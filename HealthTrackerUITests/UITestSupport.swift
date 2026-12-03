@@ -48,11 +48,31 @@ extension XCTestCase {
 
     func press(_ element: XCUIElement) {
         #if os(macOS)
+        reveal(element)
         element.click()
         #else
         element.tap()
         #endif
     }
+
+    #if os(macOS)
+    /// Scrolls the scroll view holding `element` until it can be clicked.
+    /// macOS UI tests don't scroll to an element before clicking it.
+    func reveal(_ element: XCUIElement) {
+        guard !element.isHittable else { return }
+        let app = XCUIApplication()
+        let scrollView = (app.sheets.firstMatch.exists ? app.sheets.firstMatch : app.windows.firstMatch)
+            .scrollViews.firstMatch
+        guard scrollView.exists else { return }
+        var delta: CGFloat = element.frame.midY > scrollView.frame.midY ? -120 : 120
+        for _ in 0..<15 where !element.isHittable {
+            let before = abs(element.frame.midY - scrollView.frame.midY)
+            scrollView.scroll(byDeltaX: 0, deltaY: delta)
+            // Flip if that moved the element further away.
+            if abs(element.frame.midY - scrollView.frame.midY) > before { delta = -delta }
+        }
+    }
+    #endif
 
     func press(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         press(element(identifier, in: app, file: file, line: line))
