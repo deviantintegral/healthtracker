@@ -10,8 +10,19 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - App and UI code (`HealthTracker/`, `HealthTrackerTests/`) can't be built in the Linux VM. It is only verified by CI or on a Mac. Say so rather than claiming it works.
 - Deployment targets: iOS 27.0 and macOS 27.0. Bundle ID: `ca.furrypaws.healthtracker`.
 - There is no paid Apple Developer account. CI does no real signing (no TestFlight, no secrets).
-- CI (`.github/workflows/ci.yml`) has never run because the GitHub repo doesn't exist yet. Lint workflow changes with `actionlint`.
+- CI (`.github/workflows/ci.yml`) runs on every push and PR at https://github.com/deviantintegral/healthtracker. Lint workflow changes with `actionlint`.
 - Plans live in `.ai/strikethroo` and are run with the `/st-*` skills. Don't ignore or delete those files.
+
+## Commits and pull requests
+
+- Use [Conventional Commits](https://www.conventionalcommits.org/) for every commit and PR title, for example `feat(log): add meal editing` or `fix(ci): …`. release-please builds the changelog and version from them.
+- Never push to `main`. Every change goes through a PR, even when self-merging.
+- PRs are squash-merged (the only merge method enabled). The PR title becomes the commit on `main`, and the PR body becomes its message, so write both for someone reading the history later.
+- Keep PRs focused: one plan, or one fix, per PR. Commits inside a PR can be granular. They stay visible on the PR but don't reach the changelog.
+- PR body: a Summary, what changed and why, Verification (what was run, its result, and what is **unverified**), and Screenshots for UI-visible work (see the Strikethroo POST_EXECUTION hook). Say "None" when there is no UI.
+- Wait for CI to pass before merging. If something can't be checked in CI, say so in the PR body.
+- `main` is protected by the `main` repository ruleset: PRs only, squash only, linear history, required CI checks and resolved conversations, and no force-push or deletion. Admins can bypass it only when merging a PR. Use `gh pr merge --admin` only for release-please PRs, which get no CI run.
+- Release PRs from release-please (`chore(main): release …`) only change `CHANGELOG.md`, `version.txt`, `.release-please-manifest.json` and `project.yml`'s `MARKETING_VERSION`. Merging one tags a GitHub release.
 
 ## Commands
 

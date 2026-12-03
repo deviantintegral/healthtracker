@@ -1,0 +1,28 @@
+name: PR title
+
+# PRs are squash-merged and the PR title becomes the commit on main that
+# release-please reads, so it must be a conventional commit.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  conventional-title:
+    name: Conventional commit title
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([a-z0-9._/-]+\))?!?: [^ ].*$'
+          if printf '%s' "$TITLE" | grep -Eq "$pattern"; then
+            echo "OK: $TITLE"
+          else
+            echo "::error::PR title is not a conventional commit: \"$TITLE\""
+            echo "Expected: type(optional-scope): summary, e.g. \"feat(log): add meal editing\"."
+            exit 1
+          fi
