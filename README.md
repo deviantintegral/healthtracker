@@ -114,3 +114,13 @@ Packages/HealthStore/      Apple-only SwiftData package (schema, migrations, con
 .ai/strikethroo/           Strikethroo plans and config
 .claude/skills/            Strikethroo skills
 ```
+
+## License
+
+Copyright (C) 2026 Andrew Berry and HealthTracker contributors.
+
+HealthTracker is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. See [`LICENSE`](LICENSE).
+
+It includes an additional permission under GPLv3 section 7 that allows distribution through app stores such as the Apple App Store, as long as the full source stays freely available under the same terms. See [`LICENSE-EXCEPTION.md`](LICENSE-EXCEPTION.md). Contributions are accepted under the same license and exception.
+
+HealthTracker is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
