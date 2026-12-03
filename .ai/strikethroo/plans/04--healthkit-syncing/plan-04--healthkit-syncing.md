@@ -212,3 +212,67 @@ Uses plan 3's `DailyActivity` upsert helper and nutrient catalogue HealthKit ide
 ### Change Log
 
 - 2026-12-03: Refined. Health-sourced weights are now fully read-only (HealthKit can't delete other apps' samples), imported weights are de-duplicated across devices by sample UUID, the Active Energy day key matches plan 3, and the PR shows the Health UI with embedded screenshots.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 01: Weight reconciliation rules] --> 002[Task 02: Food and activity rules]
+    001 --> 005[Task 05: HealthSync package and gateway]
+    002 --> 005
+    003[Task 03: SchemaV3 and migration] --> 004[Task 04: Store sync helpers]
+    004 --> 006[Task 06: Sync engine]
+    005 --> 006
+    005 --> 007[Task 07: Entitlements and CI]
+    006 --> 008[Task 08: App sync coordinator]
+    007 --> 008
+    004 --> 009[Task 09: Health UI]
+    008 --> 009
+    009 --> 010[Task 10: Health UI test]
+    007 --> 011[Task 11: Docs]
+    009 --> 011
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### Phase 1: Rules and schema
+**Parallel Tasks:**
+- Task 01: Weight reconciliation rules and shared sync types in HealthCore
+- Task 03: SchemaV3 with sync identity, tombstones and device-local sync state
+
+### Phase 2: Food rules and store helpers
+**Parallel Tasks:**
+- Task 02: Food write and Active Energy reconciliation rules (depends on: 01)
+- Task 04: HealthStore helpers for versioned edits, tombstones and Health weight upserts (depends on: 03)
+
+### Phase 3: HealthKit gateway
+**Parallel Tasks:**
+- Task 05: HealthSync package with the gateway protocol, fake and HealthKit implementation (depends on: 01, 02)
+
+### Phase 4: Engine and build setup
+**Parallel Tasks:**
+- Task 06: HealthSync engine and its tests against the fake gateway (depends on: 04, 05)
+- Task 07: iOS-only HealthKit entitlement, usage strings, background-delivery flag and CI (depends on: 05)
+
+### Phase 5: App coordinator
+**Parallel Tasks:**
+- Task 08: App sync coordinator: connect, triggers and the UI-test fake (depends on: 06, 07)
+
+### Phase 6: Health UI
+**Parallel Tasks:**
+- Task 09: Settings > Apple Health, Today's connect prompt, read-only Health weights and sync-aware edits (depends on: 04, 08)
+
+### Phase 7: Verification and documentation
+**Parallel Tasks:**
+- Task 10: UI test for the Health pane and a read-only Health weight (depends on: 09)
+- Task 11: Document Health integration, the device checklist and conventions (depends on: 07, 09)
+
+### Post-phase Actions
+After each phase: commit; push after phases 4, 6 and 7 and confirm CI (Apple code compiles only on CI).
+
+### Execution Summary
+- Total Phases: 7
+- Total Tasks: 11
