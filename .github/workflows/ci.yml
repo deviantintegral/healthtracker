@@ -1,7 +1,11 @@
 name: CI
 
+# Pushes to PR branches are covered by the pull_request event, so push only
+# runs for main. This avoids two macOS runs per PR push.
 on:
   push:
+    branches:
+      - main
   pull_request:
 
 permissions:
