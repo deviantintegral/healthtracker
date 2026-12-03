@@ -40,7 +40,7 @@ final class LoggingFlowTests: XCTestCase {
 
         // Today: 2000 − 150 + 0 active.
         select(section: "today", title: "Today", in: app)
-        XCTAssertEqual(element("today-remaining", in: app).label, "1,850 kcal")
+        XCTAssertEqual(displayedText("today-remaining", in: app), "1,850 kcal")
         attachScreenshot(named: "Today kcal", app: app)
 
         // Weight: 80 kg.
@@ -48,7 +48,7 @@ final class LoggingFlowTests: XCTestCase {
         press("add-weight", in: app)
         type("80", into: "weight-value", in: app)
         press("weight-save", in: app)
-        XCTAssertEqual(element("weight-row-value", in: app).label, "80.0 kg")
+        XCTAssertEqual(displayedText("weight-row-value", in: app), "80.0 kg")
 
         // Switch units and check the conversions.
         openSettings(app)
@@ -57,11 +57,11 @@ final class LoggingFlowTests: XCTestCase {
         closeSettings(app)
 
         select(section: "today", title: "Today", in: app)
-        XCTAssertEqual(element("today-remaining", in: app).label, "7,740 kJ")
+        XCTAssertEqual(displayedText("today-remaining", in: app), "7,740 kJ")
         attachScreenshot(named: "Today kJ", app: app)
 
         select(section: "weight", title: "Weight", in: app)
-        XCTAssertEqual(element("weight-row-value", in: app).label, "176.4 lb")
+        XCTAssertEqual(displayedText("weight-row-value", in: app), "176.4 lb")
         attachScreenshot(named: "Weight lb", app: app)
     }
 

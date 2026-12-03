@@ -40,6 +40,14 @@ extension XCTestCase {
         return element
     }
 
+    /// The text an element shows. iOS exposes a label's text as its
+    /// `label`; macOS exposes a static text's string as its `value`.
+    func displayedText(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> String {
+        let found = element(identifier, in: app, file: file, line: line)
+        if let value = found.value as? String, !value.isEmpty { return value }
+        return found.label
+    }
+
     func press(_ element: XCUIElement) {
         #if os(macOS)
         reveal(element)
