@@ -2,7 +2,7 @@
 id: 5
 group: "app"
 dependencies: [4]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftui
@@ -17,10 +17,10 @@ Add the per-device body-weight (kg/lb) and energy (kcal/kJ) unit settings with l
 swiftui (AppStorage, Form, Measurement formatting).
 
 ## Acceptance Criteria
-- [ ] `@AppStorage` keys `bodyWeightUnit` (kg/lb) and `energyUnit` (kcal/kJ); defaults from `Locale.current.measurementSystem` (US → lb, otherwise kg; energy defaults to kcal, with kJ for locales whose food labels lead with kJ: AU, NZ).
-- [ ] Formatting helpers format energy (kcal stored) and weight (kg stored) in the chosen unit with `Measurement`, and parse user input in the chosen unit back to canonical units.
-- [ ] Settings > General has a Units section with both pickers, and a Calorie Goal section with a field in the chosen energy unit that saves a new `CalorieGoal` effective today (replacing a goal already effective today rather than duplicating it) and a read-only history, newest first.
-- [ ] CI builds the app.
+- [x] `@AppStorage` keys `bodyWeightUnit` (kg/lb) and `energyUnit` (kcal/kJ); defaults from `Locale.current.measurementSystem` (US → lb, otherwise kg; energy defaults to kcal, with kJ for locales whose food labels lead with kJ: AU, NZ).
+- [x] Formatting helpers format energy (kcal stored) and weight (kg stored) in the chosen unit with `Measurement`, and parse user input in the chosen unit back to canonical units.
+- [x] Settings > General has a Units section with both pickers, and a Calorie Goal section with a field in the chosen energy unit that saves a new `CalorieGoal` effective today (replacing a goal already effective today rather than duplicating it) and a read-only history, newest first.
+- [x] CI builds the app.
 
 Use your internal Todo tool to track these and keep on track.
 

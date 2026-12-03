@@ -2,7 +2,7 @@
 id: 4
 group: "healthstore"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftdata
@@ -18,10 +18,10 @@ Add HealthStore query helpers (a day's meals, foods by search text, weights in a
 swiftdata, swift-testing.
 
 ## Acceptance Criteria
-- [ ] `FetchDescriptor` helpers: `Meal.on(_ day: LoggedDay)` (meals whose logged day in their own time zone matches), `Food.matching(_ text:)` (name/brand, case-insensitive, sorted by name), `WeightEntry.newestFirst`, `CalorieGoal.all`.
-- [ ] `DailyActivityStore.upsert(day:timeZone:activeKilocalories:in:)` updates the existing record for the day or inserts one, merges duplicates (keeps the most recently updated, deletes the rest), and `activity(for:in:)` picks the same deterministic winner.
-- [ ] `DaySummary.load(day:in:)` returns eaten energy, nutrient totals with incomplete set, the goal in effect, active energy (nil when absent) and `RemainingCalories`.
-- [ ] HealthStore tests cover: meals on a day across time zones; food search; goal in effect; upsert insert/update; duplicate merge; `DaySummary` arithmetic with and without goal/activity.
+- [x] `FetchDescriptor` helpers: `Meal.on(_ day: LoggedDay)` (meals whose logged day in their own time zone matches), `Food.matching(_ text:)` (name/brand, case-insensitive, sorted by name), `WeightEntry.newestFirst`, `CalorieGoal.all`.
+- [x] `DailyActivityStore.upsert(day:timeZone:activeKilocalories:in:)` updates the existing record for the day or inserts one, merges duplicates (keeps the most recently updated, deletes the rest), and `activity(for:in:)` picks the same deterministic winner.
+- [x] `DaySummary.load(day:in:)` returns eaten energy, nutrient totals with incomplete set, the goal in effect, active energy (nil when absent) and `RemainingCalories`.
+- [x] HealthStore tests cover: meals on a day across time zones; food search; goal in effect; upsert insert/update; duplicate merge; `DaySummary` arithmetic with and without goal/activity.
 
 Use your internal Todo tool to track these and keep on track.
 

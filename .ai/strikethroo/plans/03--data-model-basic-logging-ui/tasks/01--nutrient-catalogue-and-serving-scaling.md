@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swift
@@ -18,14 +18,14 @@ Add the pure nutrition value types to HealthCore: the nutrient catalogue (units,
 swift (value types, Codable), swift-testing.
 
 ## Acceptance Criteria
-- [ ] `Nutrient` enum covers the full label set: energy, total fat, saturated fat, trans fat, polyunsaturated fat, monounsaturated fat, cholesterol, sodium, potassium, total carbohydrate, dietary fibre, total sugars, added sugars, protein, vitamin A, vitamin C, vitamin D, calcium, iron. Each has a stable `String` raw value, a canonical `NutrientUnit` (kcal, g, mg, µg), a label display order (`CaseIterable` order) and its HealthKit dietary quantity identifier as a string (e.g. `HKQuantityTypeIdentifierDietaryEnergyConsumed`).
-- [ ] `NutrientValues` (Codable, Equatable, Sendable) maps nutrients to amounts in canonical units, encodes keyed by raw value, treats missing as unknown, and supports `+` (unknown stays unknown only if missing from both), `scaled(by:)` and subscript access.
-- [ ] `EnergyUnit` (kcal, kJ) with conversion (1 kcal = 4.184 kJ).
-- [ ] `LabelBasis` (Codable): `.serving(name:, grams:, milliliters:)` with optional weight/volume, `.per100Grams`, `.per100Milliliters`. `ServingSize` (name, optional grams, optional millilitres).
-- [ ] `EntryAmount` (Codable): `.servings(count, servingName)`, `.grams(Double)`, `.milliliters(Double)`. `ServingScaler.factor(for:basis:servings:)` returns `Result<Double, ScalingError>` (or throws), with `ScalingError.notConvertible` when, for example, grams are logged against a per-serving basis with no serving weight.
-- [ ] `DailySummarizer`, `HealthSample`, `DailySummary` and their tests are removed.
-- [ ] `swift test` in `Packages/HealthCore` passes on Linux, with tests for: every basis × amount combination including impossible conversions; kJ↔kcal; `NutrientValues` addition with missing nutrients and scaling; Codable round trip with stable keys.
-- [ ] No Apple-only imports in HealthCore.
+- [x] `Nutrient` enum covers the full label set: energy, total fat, saturated fat, trans fat, polyunsaturated fat, monounsaturated fat, cholesterol, sodium, potassium, total carbohydrate, dietary fibre, total sugars, added sugars, protein, vitamin A, vitamin C, vitamin D, calcium, iron. Each has a stable `String` raw value, a canonical `NutrientUnit` (kcal, g, mg, µg), a label display order (`CaseIterable` order) and its HealthKit dietary quantity identifier as a string (e.g. `HKQuantityTypeIdentifierDietaryEnergyConsumed`).
+- [x] `NutrientValues` (Codable, Equatable, Sendable) maps nutrients to amounts in canonical units, encodes keyed by raw value, treats missing as unknown, and supports `+` (unknown stays unknown only if missing from both), `scaled(by:)` and subscript access.
+- [x] `EnergyUnit` (kcal, kJ) with conversion (1 kcal = 4.184 kJ).
+- [x] `LabelBasis` (Codable): `.serving(name:, grams:, milliliters:)` with optional weight/volume, `.per100Grams`, `.per100Milliliters`. `ServingSize` (name, optional grams, optional millilitres).
+- [x] `EntryAmount` (Codable): `.servings(count, servingName)`, `.grams(Double)`, `.milliliters(Double)`. `ServingScaler.factor(for:basis:servings:)` returns `Result<Double, ScalingError>` (or throws), with `ScalingError.notConvertible` when, for example, grams are logged against a per-serving basis with no serving weight.
+- [x] `DailySummarizer`, `HealthSample`, `DailySummary` and their tests are removed.
+- [x] `swift test` in `Packages/HealthCore` passes on Linux, with tests for: every basis × amount combination including impossible conversions; kJ↔kcal; `NutrientValues` addition with missing nutrients and scaling; Codable round trip with stable keys.
+- [x] No Apple-only imports in HealthCore.
 
 Use your internal Todo tool to track these and keep on track.
 

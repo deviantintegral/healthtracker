@@ -2,7 +2,7 @@
 id: 6
 group: "app"
 dependencies: [4, 5]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftui
@@ -18,13 +18,13 @@ Replace the Foods placeholder with a searchable list of Foods and an add/edit fo
 swiftui (List, Form, searchable, sheets), swiftdata (`@Query`, model context edits).
 
 ## Acceptance Criteria
-- [ ] Foods list sorted by name, `.searchable` by name/brand, empty state with `ContentUnavailableView`.
-- [ ] Add (toolbar +) and edit (tap/double-click) open `FoodForm` in a sheet. Delete via swipe (iOS), context menu and Delete key (macOS). Deleting leaves logged entries intact (nullify).
-- [ ] `FoodForm`: name (required), brand, notes; basis picker (per serving with name and optional g/ml, per 100 g, per 100 ml); editable serving sizes list; nutrient fields in `Nutrient` order with unit labels; energy field in the chosen energy unit, stored as kcal.
-- [ ] All edits go through the main context (undoable). Cancel discards changes.
-- [ ] `FoodForm` is reusable by plan 5 (initialisable from a draft of value types).
-- [ ] Accessibility identifiers for the smoke test: `add-food`, `food-name`, `food-energy`, `food-save`.
-- [ ] CI builds the app.
+- [x] Foods list sorted by name, `.searchable` by name/brand, empty state with `ContentUnavailableView`.
+- [x] Add (toolbar +) and edit (tap/double-click) open `FoodForm` in a sheet. Delete via swipe (iOS), context menu and Delete key (macOS). Deleting leaves logged entries intact (nullify).
+- [x] `FoodForm`: name (required), brand, notes; basis picker (per serving with name and optional g/ml, per 100 g, per 100 ml); editable serving sizes list; nutrient fields in `Nutrient` order with unit labels; energy field in the chosen energy unit, stored as kcal.
+- [x] All edits go through the main context (undoable). Cancel discards changes.
+- [x] `FoodForm` is reusable by plan 5 (initialisable from a draft of value types).
+- [x] Accessibility identifiers for the smoke test: `add-food`, `food-name`, `food-energy`, `food-save`.
+- [x] CI builds the app.
 
 Use your internal Todo tool to track these and keep on track.
 

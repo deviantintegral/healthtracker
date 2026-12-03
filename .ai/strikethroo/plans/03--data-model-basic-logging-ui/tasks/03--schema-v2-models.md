@@ -2,7 +2,7 @@
 id: 3
 group: "healthstore"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftdata
@@ -18,12 +18,12 @@ Replace `SchemaV1` and `ProbeRecord` with `SchemaV2` holding `Food`, `Meal`, `Fo
 swiftdata, swift-testing.
 
 ## Acceptance Criteria
-- [ ] `SchemaV2` (version 2.0.0) is the only schema; `HealthStoreMigrationPlan.schemas == [SchemaV2.self]`; `SchemaV1`, `ProbeRecord` and `DeveloperSettingsSection` are deleted, and nothing references them.
-- [ ] Models: `Food` (name, brand?, notes?, `labelBasis`, `servingSizes`, `nutrients` as Codable attributes, createdAt, modifiedAt, `entries` inverse, delete rule `.nullify`); `Meal` (timestamp, timeZoneIdentifier, mealType raw string, note?, `entries` cascade); `FoodEntry` (amount as Codable `EntryAmount`, snapshot name, brand, `snapshotBasis`, `snapshotServingSizes`, `snapshotNutrients` (the label's values), computed scaled `nutrients`, optional `food`, optional `meal`); `WeightEntry` (timestamp, kilograms, note?); `CalorieGoal` (effectiveFrom, kilocalories); `DailyActivity` (day date, timeZoneIdentifier, activeKilocalories, updatedAt).
-- [ ] Every stored property is optional or defaulted; every relationship optional with an inverse; no unique attributes; no `.deny`.
-- [ ] `FoodEntry.make(food:amount:)` snapshots the food's name, brand, basis, servings and nutrient values; changing the amount re-scales from the snapshot. If the amount isn't convertible, it throws.
-- [ ] HealthStore tests (macOS CI): create/fetch/delete for each model; deleting a Food nullifies entries' `food` and keeps snapshots; deleting a Meal cascades to its entries; editing an entry's amount re-scales; undo of an insert and of an edit.
-- [ ] `grep -rnE '@Attribute\(\.unique|deleteRule: \.deny' Packages/HealthStore` prints nothing.
+- [x] `SchemaV2` (version 2.0.0) is the only schema; `HealthStoreMigrationPlan.schemas == [SchemaV2.self]`; `SchemaV1`, `ProbeRecord` and `DeveloperSettingsSection` are deleted, and nothing references them.
+- [x] Models: `Food` (name, brand?, notes?, `labelBasis`, `servingSizes`, `nutrients` as Codable attributes, createdAt, modifiedAt, `entries` inverse, delete rule `.nullify`); `Meal` (timestamp, timeZoneIdentifier, mealType raw string, note?, `entries` cascade); `FoodEntry` (amount as Codable `EntryAmount`, snapshot name, brand, `snapshotBasis`, `snapshotServingSizes`, `snapshotNutrients` (the label's values), computed scaled `nutrients`, optional `food`, optional `meal`); `WeightEntry` (timestamp, kilograms, note?); `CalorieGoal` (effectiveFrom, kilocalories); `DailyActivity` (day date, timeZoneIdentifier, activeKilocalories, updatedAt).
+- [x] Every stored property is optional or defaulted; every relationship optional with an inverse; no unique attributes; no `.deny`.
+- [x] `FoodEntry.make(food:amount:)` snapshots the food's name, brand, basis, servings and nutrient values; changing the amount re-scales from the snapshot. If the amount isn't convertible, it throws.
+- [x] HealthStore tests (macOS CI): create/fetch/delete for each model; deleting a Food nullifies entries' `food` and keeps snapshots; deleting a Meal cascades to its entries; editing an entry's amount re-scales; undo of an insert and of an edit.
+- [x] `grep -rnE '@Attribute\(\.unique|deleteRule: \.deny' Packages/HealthStore` prints nothing.
 
 Use your internal Todo tool to track these and keep on track.
 

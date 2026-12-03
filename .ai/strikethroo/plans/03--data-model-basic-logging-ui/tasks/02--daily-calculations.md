@@ -2,7 +2,7 @@
 id: 2
 group: "healthcore"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swift
@@ -18,12 +18,12 @@ Add HealthCore's daily calculations: the logged-day key (local day in the meal's
 swift, swift-testing.
 
 ## Acceptance Criteria
-- [ ] `LoggedDay` (year, month, day; Hashable, Comparable, Codable) and `LoggedDay(date:timeZone:)` using a Gregorian calendar in that zone.
-- [ ] `DailyNutrition.total(of: [NutrientValues])` returns totals plus the set of nutrients unknown for at least one entry (`incomplete`).
-- [ ] `CalorieGoalSelector.goal(for day:, in goals: [(effectiveFrom: LoggedDay, kilocalories: Double)])` returns the goal with the latest effective day on or before `day`, or nil.
-- [ ] `RemainingCalories.compute(goal:eaten:active:)` returns `.noGoal` without a goal, otherwise `goal − eaten + (active ?? 0)`.
-- [ ] `MealType` (breakfast, lunch, dinner, snack; String raw values, Codable) with `MealType.default(forHour:)`: 04:00–10:59 breakfast, 11:00–14:59 lunch, 17:00–20:59 dinner, otherwise snack. Documented in code.
-- [ ] Linux tests cover: grouping across time zones and a DST transition; totals with missing nutrients; goal selection (before first goal, on the effective day, between goals); remaining with and without goal/activity; meal-type defaults at each boundary hour.
+- [x] `LoggedDay` (year, month, day; Hashable, Comparable, Codable) and `LoggedDay(date:timeZone:)` using a Gregorian calendar in that zone.
+- [x] `DailyNutrition.total(of: [NutrientValues])` returns totals plus the set of nutrients unknown for at least one entry (`incomplete`).
+- [x] `CalorieGoalSelector.goal(for day:, in goals: [(effectiveFrom: LoggedDay, kilocalories: Double)])` returns the goal with the latest effective day on or before `day`, or nil.
+- [x] `RemainingCalories.compute(goal:eaten:active:)` returns `.noGoal` without a goal, otherwise `goal − eaten + (active ?? 0)`.
+- [x] `MealType` (breakfast, lunch, dinner, snack; String raw values, Codable) with `MealType.default(forHour:)`: 04:00–10:59 breakfast, 11:00–14:59 lunch, 17:00–20:59 dinner, otherwise snack. Documented in code.
+- [x] Linux tests cover: grouping across time zones and a DST transition; totals with missing nutrients; goal selection (before first goal, on the effective day, between goals); remaining with and without goal/activity; meal-type defaults at each boundary hour.
 
 Use your internal Todo tool to track these and keep on track.
 
