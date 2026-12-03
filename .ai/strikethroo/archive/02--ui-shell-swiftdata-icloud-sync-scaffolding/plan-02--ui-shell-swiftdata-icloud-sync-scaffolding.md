@@ -280,3 +280,39 @@ After each phase: commit, push, and confirm CI on the plan's PR (app code compil
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-03
+
+### Results
+All 6 tasks are complete on branch `feature/02--ui-shell-swiftdata-icloud-sync-scaffolding` (PR #21, stacked on the CI speed PR #20). Deliverables:
+- The Apple-only `HealthStore` package: a versioned schema with the temporary probe model, a migration plan, a container factory for in-memory, local and CloudKit stores, and 4 Swift Testing tests.
+- The `HEALTHTRACKER_CLOUDKIT` xcconfig switch, which selects the iOS or macOS CloudKit entitlements and adds a compilation condition.
+- The native shell: an iOS `TabView` with the sidebar-adaptable style and a macOS `NavigationSplitView` with an inspector. Each window keeps its state in `@SceneStorage`, and the container is shared with per-window undo.
+- View menu ⌘1–⌘4, a Settings scene and an iOS settings sheet, with the Sync status and DEBUG probe tools.
+- The `HealthTrackerUITests` smoke test with screenshots.
+- CI steps for HealthStore tests, the `.xcresult` upload and the `ui-media` export.
+- README and CLAUDE.md updates.
+
+CI passed on macOS and the iOS Simulator, and the screenshots are embedded in PR #21.
+
+### Noteworthy Events
+- The orchestrator executed the tasks inline instead of dispatching a sub-agent per task. The tasks were tightly coupled and none of the app code compiles on Linux, so CI acted as the compiler after each phase. Task-execution routing is disabled in `config.yaml`.
+- `create-feature-branch.cjs` skipped branch creation because execution started from the CI branch, not `main`. The plan branch was created by hand on top of `ci/faster-macos-runs` so the PRs stack.
+- Deviation: the default build has no entitlements file.
+  - The macOS sandbox, outgoing network and user-selected read-only file access come from build settings in the `ENABLE_APP_SANDBOX` family, which apply to macOS only.
+  - The CloudKit entitlements are split into iOS and macOS files because the push key differs by platform.
+  - Self Validation step 4 was run against those two files.
+- All CI jobs passed on the first full run (47192804224). The macOS UI test drove the ad-hoc-signed, sandboxed app on the hosted runner, so the plan's fallback for macOS UI automation wasn't needed.
+- Code review gate result (verbatim, with the reviewer's long stdout elided): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ... codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}`. Permission prompts blocked the headless `claude` reviewer from writing its readiness file.
+- Because the gate didn't run, an independent sub-agent review following the `st-code-review` procedure ran instead. The gate did not certify it. It produced 3 findings:
+  - Acted on (minor, high confidence): `HealthTrackerTests` used its own `#if HEALTHTRACKER_CLOUDKIT`, which the test target never receives, so the test would fail with the flag on. Fixed by exposing `AppStore.isCloudKitBuild` and asserting against it.
+  - Deferred (minor, medium confidence): on iPadOS, two windows active at once could route undo to the wrong window's stack. Only the DEBUG probe tools edit data today. Plan 3, which adds the real forms, should register edits with the editing window's undo manager.
+  - Not acted on (info): the plan's "two entitlements files" wording versus the build-settings approach above. This is intentional and documented in the README.
+
+### Necessary follow-ups
+- Turn on `HEALTHTRACKER_CLOUDKIT` after Apple Developer Program enrolment and run the README's two-device checklist. The CloudKit build, its entitlements merge with the sandbox build settings, and signing are all unverified.
+- Check manually on a Mac: ⌘1–⌘4, the ⌘, Settings window, Edit > Undo of probe records, multiple windows and their restoration. Check the iPad sidebar layout.
+- Plan 3: handle per-window undo routing for edits in multiple iPad windows (review finding 2).

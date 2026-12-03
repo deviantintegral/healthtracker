@@ -7,14 +7,12 @@ struct AppStoreTests {
         #expect(AppStore.configuration(arguments: ["HealthTracker", "-ui-testing"]) == .inMemory)
     }
 
-    @Test func defaultBuildUsesALocalStoreWithoutCloudKit() {
-        // CI and unsigned builds compile without HEALTHTRACKER_CLOUDKIT, so
-        // the app must never ask for a CloudKit-backed store.
-        #if HEALTHTRACKER_CLOUDKIT
-        let expected = StoreConfiguration.cloudKit(containerIdentifier: HealthStoreContainer.cloudKitContainerIdentifier)
-        #else
-        let expected = StoreConfiguration.local()
-        #endif
+    @Test func storeFollowsTheICloudBuildFlag() {
+        // Unsigned and CI builds have the flag off and must never ask for a
+        // CloudKit-backed store; builds with it on must.
+        let expected: StoreConfiguration = AppStore.isCloudKitBuild
+            ? .cloudKit(containerIdentifier: HealthStoreContainer.cloudKitContainerIdentifier)
+            : .local()
         #expect(AppStore.configuration(arguments: ["HealthTracker"]) == expected)
     }
 }
