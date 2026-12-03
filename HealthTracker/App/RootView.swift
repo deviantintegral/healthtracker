@@ -6,38 +6,17 @@ import SwiftUI
 struct RootView: View {
     @SceneStorage("selectedSection") private var selection: AppSection = .today
 
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
-
     #if os(macOS)
     @SceneStorage("sidebarHidden") private var sidebarHidden = false
     @SceneStorage("inspectorShown") private var inspectorShown = false
-    @Environment(\.appearsActive) private var appearsActive
     #else
-    @Environment(\.scenePhase) private var scenePhase
+    @State private var settingsShown = false
     #endif
 
     var body: some View {
         content
-            .onAppear(perform: adoptUndoManager)
-            #if os(macOS)
-            .onChange(of: appearsActive) { _, active in
-                if active { adoptUndoManager() }
-            }
-            #else
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active { adoptUndoManager() }
-            }
-            #endif
-    }
-
-    /// All windows share the main context. The active window lends it its
-    /// undo manager, so Edit > Undo (and shake to undo on iOS) reverts
-    /// SwiftData changes made in that window.
-    private func adoptUndoManager() {
-        if let undoManager {
-            modelContext.undoManager = undoManager
-        }
+            .focusedSceneValue(\.selectedSection, $selection)
+            .adoptsUndoManagerForModelContext()
     }
 
     #if os(macOS)
@@ -88,12 +67,24 @@ struct RootView: View {
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
                         SectionPlaceholderView(section: section)
+                            .toolbar {
+                                if section == .today {
+                                    ToolbarItem {
+                                        Button("Settings", systemImage: "gearshape") {
+                                            settingsShown = true
+                                        }
+                                    }
+                                }
+                            }
                     }
                 }
                 .accessibilityIdentifier(section.accessibilityIdentifier)
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .sheet(isPresented: $settingsShown) {
+            SettingsView()
+        }
     }
     #endif
 }

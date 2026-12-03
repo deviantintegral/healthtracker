@@ -11,8 +11,19 @@ struct HealthTrackerApp: App {
             RootView()
         }
         .modelContainer(container)
+        .commands {
+            SidebarCommands()
+            SectionCommands()
+        }
         #if os(macOS)
         .defaultSize(width: 960, height: 640)
+        #endif
+
+        #if os(macOS)
+        Settings {
+            SettingsView()
+        }
+        .modelContainer(container)
         #endif
     }
 }
