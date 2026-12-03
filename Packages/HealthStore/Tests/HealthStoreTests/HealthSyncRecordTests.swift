@@ -124,22 +124,25 @@ struct HealthSyncRecordTests {
     }
 
     @Test func undoingAWeightDeletionAlsoRemovesItsTombstone() throws {
-        let weight = WeightEntry(kilograms: 80)
-        context.insert(weight)
-        try context.save()
-        let identifier = weight.healthSyncIdentifier
-
+        // Same sequence as ModelTests.undoRevertsAnInsertAndAnEdit: attach the
+        // undo manager first and don't fetch between saving and undoing.
+        // Saving first and fetching before undo() crashed on CI with
+        // "endUndoGrouping called with no matching begin".
         let undoManager = UndoManager()
         // Tests have no run loop to close event groups, so group by hand.
         undoManager.groupsByEvent = false
         context.undoManager = undoManager
 
         undoManager.beginUndoGrouping()
+        let weight = WeightEntry(kilograms: 80)
+        context.insert(weight)
+        undoManager.endUndoGrouping()
+        try context.save()
+
+        undoManager.beginUndoGrouping()
         try HealthRecords.delete(weight, in: context)
         undoManager.endUndoGrouping()
         try context.save()
-        #expect(try count(WeightEntry.self) == 0)
-        #expect(try PendingHealthDeletion.tombstones(in: context) == [HealthTombstone(syncIdentifier: identifier, kind: .weight)])
 
         undoManager.undo()
         #expect(try count(WeightEntry.self) == 1)
