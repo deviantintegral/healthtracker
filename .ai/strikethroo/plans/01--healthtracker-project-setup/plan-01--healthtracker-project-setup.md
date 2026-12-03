@@ -203,9 +203,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Install the Swift toolchain on the Linux VM
 
-### Phase 2: Core package
+### ✅ Phase 2: Core package
 **Parallel Tasks:**
-- Task 002: Create the HealthCore Swift package with tests (depends on: 001)
+- ✔️ Task 002: Create the HealthCore Swift package with tests (depends on: 001)
 
 ### Phase 3: App project
 **Parallel Tasks:**
