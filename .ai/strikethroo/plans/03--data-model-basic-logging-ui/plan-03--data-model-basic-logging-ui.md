@@ -231,3 +231,73 @@ Apple frameworks only (SwiftUI, SwiftData, Foundation). No new third-party depen
 ### Change Log
 
 - 2026-12-03: Refined. Defined the body-weight (kg/lb) and energy (kcal/kJ) unit settings that the plan had referenced but never specified, stored them per device, and extended the smoke test and PR to show converted units with embedded screenshots.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 01: Nutrient catalogue and scaling] --> 002[Task 02: Daily calculations]
+    001 --> 003[Task 03: SchemaV2 models]
+    002 --> 003
+    003 --> 004[Task 04: Queries, upserts, DaySummary]
+    004 --> 005[Task 05: Units and goal settings]
+    004 --> 006[Task 06: Foods screen]
+    005 --> 006
+    004 --> 007[Task 07: Log screen]
+    006 --> 007
+    005 --> 008[Task 08: Today, Weight, File commands]
+    006 --> 008
+    007 --> 008
+    008 --> 009[Task 09: Logging smoke test]
+    004 --> 010[Task 10: Documentation]
+    008 --> 010
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### Phase 1: Nutrition value types
+**Parallel Tasks:**
+- Task 01: Nutrient catalogue, nutrient values and serving scaling in HealthCore
+
+### Phase 2: Daily calculations
+**Parallel Tasks:**
+- Task 02: Daily totals, goal selection, remaining calories and meal-type defaults (depends on: 01)
+
+### Phase 3: Persistent models
+**Parallel Tasks:**
+- Task 03: SchemaV2 models replacing the probe schema (depends on: 01, 02)
+
+### Phase 4: Queries
+**Parallel Tasks:**
+- Task 04: Query helpers, DailyActivity upsert and the day summary (depends on: 03)
+
+### Phase 5: Settings
+**Parallel Tasks:**
+- Task 05: Unit preferences, formatting and calorie goal settings (depends on: 04)
+
+### Phase 6: Foods
+**Parallel Tasks:**
+- Task 06: Foods screen and food form (depends on: 04, 05)
+
+### Phase 7: Log
+**Parallel Tasks:**
+- Task 07: Log screen: meals by day, food entries and day navigation (depends on: 04, 06)
+
+### Phase 8: Today, Weight and commands
+**Parallel Tasks:**
+- Task 08: Today and Weight screens, and File menu commands (depends on: 05, 06, 07)
+
+### Phase 9: Verification and documentation
+**Parallel Tasks:**
+- Task 09: Extend the UI smoke test to log food and check remaining calories (depends on: 08)
+- Task 10: Document the data model and new conventions (depends on: 04, 08)
+
+### Post-phase Actions
+After each phase: commit; push at least after phases 4, 8 and 9 and confirm CI (Apple code compiles only on CI).
+
+### Execution Summary
+- Total Phases: 9
+- Total Tasks: 10
