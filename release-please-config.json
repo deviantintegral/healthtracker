@@ -5,6 +5,7 @@
       "release-type": "simple",
       "package-name": "healthtracker",
       "bump-minor-pre-major": true,
+      "initial-version": "0.1.0",
       "extra-files": [
         {
           "type": "generic",
