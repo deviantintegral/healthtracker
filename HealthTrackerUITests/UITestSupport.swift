@@ -30,6 +30,18 @@ extension XCTestCase {
 
     func element(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let element = app.descendants(matching: .any)[identifier].firstMatch
+        #if os(macOS)
+        // On the CI runner a sheet can wait for another event before it
+        // presents, and a synthesized click sends none, so move the pointer
+        // while waiting.
+        var nudge = 0.0
+        let deadline = Date.now.addingTimeInterval(10)
+        while !element.exists, Date.now < deadline {
+            nudge = nudge == 0.45 ? 0.55 : 0.45
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: nudge, dy: 0.05)).hover()
+            _ = element.waitForExistence(timeout: 1)
+        }
+        #endif
         XCTAssertTrue(element.waitForExistence(timeout: 10), "\(identifier) not found", file: file, line: line)
         return element
     }
