@@ -3,6 +3,8 @@ import SwiftUI
 
 @main
 struct HealthTrackerApp: App {
+    static let mainWindowID = "main"
+
     /// One container shared by every window.
     private let container = AppStore.makeContainer()
 
@@ -13,12 +15,13 @@ struct HealthTrackerApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: Self.mainWindowID) {
             RootView()
         }
         .modelContainer(container)
         .commands {
             SidebarCommands()
+            NewItemCommands()
             SectionCommands()
             DayCommands()
         }

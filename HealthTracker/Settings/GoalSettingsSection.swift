@@ -17,11 +17,7 @@ struct GoalSettingsSection: View {
         Section {
             LabeledContent("Daily Goal") {
                 HStack {
-                    TextField("Goal", value: $goalValue, format: .number.precision(.fractionLength(0)))
-                        .multilineTextAlignment(.trailing)
-                        #if os(iOS)
-                        .keyboardType(.numberPad)
-                        #endif
+                    NumberField(title: "Goal", value: $goalValue, maximumFractionDigits: 0)
                         .accessibilityIdentifier("goal-value")
                     Text(energyUnit.rawValue)
                         .foregroundStyle(.secondary)

@@ -27,6 +27,12 @@ enum BodyWeightUnit: String, CaseIterable, Identifiable {
         Locale.current.measurementSystem == .us ? .pounds : .kilograms
     }
 
+    /// The stored preference, for code outside a view (views use
+    /// `@AppStorage`).
+    static var current: BodyWeightUnit {
+        UserDefaults.standard.string(forKey: PreferenceKey.bodyWeightUnit).flatMap(Self.init(rawValue:)) ?? .localeDefault
+    }
+
     func value(fromKilograms kilograms: Double) -> Double {
         Measurement(value: kilograms, unit: UnitMass.kilograms).converted(to: unit).value
     }

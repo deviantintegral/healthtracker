@@ -1,0 +1,46 @@
+import SwiftUI
+
+/// Something the File menu can create in the focused window.
+enum NewItem: String, Identifiable {
+    case meal
+    case food
+    case weight
+
+    var id: Self { self }
+
+    /// The section that shows the new item.
+    var section: AppSection {
+        switch self {
+        case .meal: .log
+        case .food: .foods
+        case .weight: .weight
+        }
+    }
+}
+
+extension FocusedValues {
+    /// Set by the focused window; a command sets it to open that item's form.
+    @Entry var newItem: Binding<NewItem?>?
+}
+
+/// File menu: New Meal takes ⌘N as the primary action (as New Message does
+/// in Mail), so New Window moves to ⌥⌘N.
+struct NewItemCommands: Commands {
+    @FocusedValue(\.newItem) private var newItem
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("New Meal") { newItem?.wrappedValue = .meal }
+                .keyboardShortcut("n", modifiers: .command)
+                .disabled(newItem == nil)
+            Button("New Food") { newItem?.wrappedValue = .food }
+                .disabled(newItem == nil)
+            Button("New Weight Entry") { newItem?.wrappedValue = .weight }
+                .disabled(newItem == nil)
+            Divider()
+            Button("New Window") { openWindow(id: HealthTrackerApp.mainWindowID) }
+                .keyboardShortcut("n", modifiers: [.command, .option])
+        }
+    }
+}

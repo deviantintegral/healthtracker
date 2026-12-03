@@ -101,12 +101,7 @@ struct FoodForm: View {
     private func amountField(_ label: LocalizedStringKey, value: Binding<Double?>, unit: String) -> some View {
         LabeledContent(label) {
             HStack {
-                TextField(label, value: value, format: .number)
-                    .multilineTextAlignment(.trailing)
-                    .labelsHidden()
-                    #if os(iOS)
-                    .keyboardType(.decimalPad)
-                    #endif
+                NumberField(title: label, value: value)
                 Text(unit).foregroundStyle(.secondary)
             }
         }
@@ -126,12 +121,7 @@ struct FoodForm: View {
         )
         return LabeledContent {
             HStack {
-                TextField(nutrient.name, value: binding, format: .number)
-                    .multilineTextAlignment(.trailing)
-                    .labelsHidden()
-                    #if os(iOS)
-                    .keyboardType(.decimalPad)
-                    #endif
+                NumberField(title: LocalizedStringKey(nutrient.name), value: binding)
                     .accessibilityIdentifier("food-\(nutrient.rawValue)")
                 Text(unit).foregroundStyle(.secondary)
             }

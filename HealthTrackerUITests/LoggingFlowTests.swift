@@ -1,0 +1,100 @@
+import XCTest
+
+/// The core flow: set a goal, create a food, log it, check remaining
+/// calories, record a weight, then switch to kJ and lb.
+final class LoggingFlowTests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testLogFoodAndSeeRemainingCaloriesInBothUnits() {
+        let app = launchApp()
+
+        // Goal: 2000 kcal (en_CA defaults to kcal and kg).
+        openSettings(app)
+        type("2000", into: "goal-value", in: app)
+        press("goal-save", in: app)
+        attachScreenshot(named: "Settings", app: app)
+        closeSettings(app)
+
+        // Food: 150 kcal per serving.
+        select(section: "foods", title: "Foods", in: app)
+        press("add-food", in: app)
+        type("Test Oats", into: "food-name", in: app)
+        type("150", into: "food-energy", in: app)
+        press("food-save", in: app)
+        _ = element("food-row-Test Oats", in: app)
+        attachScreenshot(named: "Foods", app: app)
+
+        // Log one serving in a meal now.
+        select(section: "log", title: "Log", in: app)
+        press("add-meal", in: app)
+        press("meal-save", in: app)
+        press("add-entry", in: app)
+        press("entry-food-Test Oats", in: app)
+        _ = element("entry-amount", in: app)
+        press("entry-save", in: app)
+        XCTAssertTrue(app.staticTexts["Test Oats"].waitForExistence(timeout: 10), "logged entry not shown")
+        attachScreenshot(named: "Log", app: app)
+
+        // Today: 2000 − 150 + 0 active.
+        select(section: "today", title: "Today", in: app)
+        XCTAssertEqual(element("today-remaining", in: app).label, "1,850 kcal")
+        attachScreenshot(named: "Today kcal", app: app)
+
+        // Weight: 80 kg.
+        select(section: "weight", title: "Weight", in: app)
+        press("add-weight", in: app)
+        type("80", into: "weight-value", in: app)
+        press("weight-save", in: app)
+        XCTAssertEqual(element("weight-row-value", in: app).label, "80.0 kg")
+
+        // Switch units and check the conversions.
+        openSettings(app)
+        choose("Kilojoules (kJ)", in: "units-energy", app: app)
+        choose("Pounds (lb)", in: "units-weight", app: app)
+        closeSettings(app)
+
+        select(section: "today", title: "Today", in: app)
+        XCTAssertEqual(element("today-remaining", in: app).label, "7,740 kJ")
+        attachScreenshot(named: "Today kJ", app: app)
+
+        select(section: "weight", title: "Weight", in: app)
+        XCTAssertEqual(element("weight-row-value", in: app).label, "176.4 lb")
+        attachScreenshot(named: "Weight lb", app: app)
+    }
+
+    @MainActor
+    private func openSettings(_ app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(",", modifierFlags: .command)
+        #else
+        select(section: "today", title: "Today", in: app)
+        press("open-settings", in: app)
+        #endif
+        _ = element("goal-value", in: app)
+    }
+
+    @MainActor
+    private func closeSettings(_ app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey("w", modifierFlags: .command)
+        #else
+        press(app.navigationBars.buttons["Done"].firstMatch)
+        #endif
+    }
+
+    /// Picks `option` from the picker with `identifier`.
+    @MainActor
+    private func choose(_ option: String, in identifier: String, app: XCUIApplication) {
+        press(identifier, in: app)
+        #if os(macOS)
+        let item = app.menuItems[option].firstMatch
+        #else
+        let item = app.buttons[option].firstMatch
+        #endif
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "\(option) option missing")
+        press(item)
+    }
+}

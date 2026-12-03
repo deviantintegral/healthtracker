@@ -101,12 +101,7 @@ struct AmountForm: View {
                 }
             }
             LabeledContent("Amount") {
-                TextField("Amount", value: $quantity, format: .number)
-                    .multilineTextAlignment(.trailing)
-                    .labelsHidden()
-                    #if os(iOS)
-                    .keyboardType(.decimalPad)
-                    #endif
+                NumberField(title: "Amount", value: $quantity)
                     .accessibilityIdentifier("entry-amount")
             }
             LabeledContent("Energy", value: energyPreview)

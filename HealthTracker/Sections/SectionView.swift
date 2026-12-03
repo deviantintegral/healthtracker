@@ -6,12 +6,14 @@ struct SectionView: View {
 
     var body: some View {
         switch section {
-        case .foods:
-            FoodsView()
+        case .today:
+            TodayView()
         case .log:
             LogView()
-        case .today, .weight:
-            SectionPlaceholderView(section: section)
+        case .foods:
+            FoodsView()
+        case .weight:
+            WeightView()
         }
     }
 }

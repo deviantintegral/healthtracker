@@ -1,0 +1,113 @@
+import HealthCore
+import HealthStore
+import SwiftData
+import SwiftUI
+
+/// Today's calories and nutrients.
+struct TodayView: View {
+    @Environment(\.modelContext) private var modelContext
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+
+    // These queries aren't read directly: they make the view refresh when
+    // today's meals, entries, goals or activity change.
+    @Query private var meals: [Meal]
+    @Query private var entries: [FoodEntry]
+    @Query(CalorieGoal.history) private var goals: [CalorieGoal]
+    @Query private var activities: [DailyActivity]
+
+    private let day: LoggedDay
+
+    init(day: LoggedDay = .today) {
+        self.day = day
+        _meals = Query(Meal.candidates(for: day))
+        let since = day.start(in: .current).addingTimeInterval(-DayWindowSlack.seconds)
+        _entries = Query(filter: #Predicate<FoodEntry> { $0.createdAt >= since })
+        _activities = Query(filter: #Predicate<DailyActivity> { $0.day >= since })
+    }
+
+    var body: some View {
+        let summary = refreshedSummary
+        List {
+            Section("Calories") {
+                LabeledContent("Goal", value: summary?.goalKilocalories.map(format) ?? String(localized: "No goal set"))
+                LabeledContent("Food", value: format(summary?.eatenKilocalories ?? 0))
+                LabeledContent("Active Energy", value: summary?.activeKilocalories.map(format) ?? String(localized: "No activity data"))
+                LabeledContent {
+                    Text(remainingText(summary))
+                        .font(.headline)
+                        .accessibilityIdentifier("today-remaining")
+                } label: {
+                    Text("Remaining").font(.headline)
+                }
+            }
+
+            Section {
+                if let summary, !summary.nutrition.totals.isEmpty {
+                    ForEach(summary.nutrition.totals.knownNutrients) { nutrient in
+                        NutrientTotalRow(
+                            nutrient: nutrient,
+                            amount: summary.nutrition.totals[nutrient] ?? 0,
+                            incomplete: summary.nutrition.incomplete.contains(nutrient),
+                            energyUnit: energyUnit
+                        )
+                    }
+                } else {
+                    Text("Nothing logged today.")
+                        .foregroundStyle(.secondary)
+                }
+            } header: {
+                Text("Nutrients")
+            } footer: {
+                if let summary, !summary.nutrition.incomplete.isEmpty {
+                    Text("≥ means some of today's foods don't list that nutrient, so the total is at least this much.")
+                }
+            }
+        }
+        .navigationTitle(AppSection.today.title)
+    }
+
+    private var refreshedSummary: DaySummary? {
+        _ = (meals.count, entries.count, goals.count, activities.count)
+        return try? DaySummary.load(day: day, in: modelContext)
+    }
+
+    private func format(_ kilocalories: Double) -> String {
+        energyUnit.format(kilocalories: kilocalories)
+    }
+
+    private func remainingText(_ summary: DaySummary?) -> String {
+        switch summary?.remaining {
+        case .kilocalories(let value): format(value)
+        case .noGoal, nil: String(localized: "Set a goal in Settings")
+        }
+    }
+}
+
+private struct NutrientTotalRow: View {
+    let nutrient: Nutrient
+    let amount: Double
+    let incomplete: Bool
+    let energyUnit: EnergyUnit
+
+    var body: some View {
+        LabeledContent {
+            Text((incomplete ? "≥ " : "") + value)
+        } label: {
+            Text(nutrient.name)
+                .padding(.leading, CGFloat(nutrient.labelIndent) * 12)
+        }
+    }
+
+    private var value: String {
+        if nutrient == .energy {
+            return energyUnit.format(kilocalories: amount)
+        }
+        return "\(amount.formatted(.number.precision(.fractionLength(0...1)))) \(nutrient.unit.symbol)"
+    }
+}
+
+/// Matches HealthStore's day window: a day's records fall within 14 hours
+/// either side of its UTC bounds.
+enum DayWindowSlack {
+    static let seconds: TimeInterval = 14 * 3600
+}

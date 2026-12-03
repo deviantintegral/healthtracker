@@ -13,10 +13,24 @@ struct RootView: View {
     @State private var settingsShown = false
     #endif
 
+    /// Set by File menu commands; shows that item's form in this window.
+    @State private var newItem: NewItem?
+
     var body: some View {
         content
             .focusedSceneValue(\.selectedSection, $selection)
+            .focusedSceneValue(\.newItem, $newItem)
             .adoptsUndoManagerForModelContext()
+            .onChange(of: newItem) { _, item in
+                if let item { selection = item.section }
+            }
+            .sheet(item: $newItem) { item in
+                switch item {
+                case .meal: MealForm(day: .today)
+                case .food: NewFoodSheet()
+                case .weight: WeightForm()
+                }
+            }
     }
 
     #if os(macOS)
@@ -73,6 +87,7 @@ struct RootView: View {
                                         Button("Settings", systemImage: "gearshape") {
                                             settingsShown = true
                                         }
+                                        .accessibilityIdentifier("open-settings")
                                     }
                                 }
                             }
