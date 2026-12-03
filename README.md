@@ -47,7 +47,7 @@ Builds signed this way expire after 7 days and must be reinstalled. You may need
 
 ## CI
 
-Workflow: `.github/workflows/ci.yml`, run on every push and pull request. No secrets and no signing identity are used.
+Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
 Other workflows:
 

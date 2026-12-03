@@ -1,7 +1,11 @@
 name: CI
 
+# Pushes to PR branches are covered by the pull_request event, so push only
+# runs for main. This avoids two macOS runs per PR push.
 on:
   push:
+    branches:
+      - main
   pull_request:
 
 permissions:
@@ -55,14 +59,16 @@ jobs:
       # newest installed iOS runtime. The image README lists "iPhone 17",
       # "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max" and "iPhone Air"
       # on iOS 27.2, so "iPhone 17" is the fallback if the lookup finds nothing.
+      # Only runtime keys with a purely numeric version (for example iOS-27-2) are
+      # considered; keys with other suffixes would break the numeric version sort.
       - name: Pick iOS Simulator
         id: sim
         run: |
           udid=$(xcrun simctl list devices available --json | jq -r '
             .devices
             | to_entries
-            | map(select(.key | test("SimRuntime\\.iOS-")))
-            | sort_by(.key | capture("iOS-(?<v>[0-9-]+)").v | split("-") | map(tonumber))
+            | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
+            | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
             | reverse
             | map(.value[] | select(.name | startswith("iPhone")))
             | first

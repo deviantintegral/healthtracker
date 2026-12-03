@@ -41,3 +41,6 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: "YES"
         SWIFT_VERSION: "6.0"
+        # XcodeGen derives TEST_HOST from the iOS bundle layout. On macOS the
+        # executable lives under Contents/MacOS.
+        "TEST_HOST[sdk=macosx*]": "$(BUILT_PRODUCTS_DIR)/HealthTracker.app/Contents/MacOS/HealthTracker"
