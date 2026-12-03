@@ -75,9 +75,13 @@ final class LoggingFlowTests: XCTestCase {
         // failing, and fall back to File > New Meal so the rest of the flow
         // still runs.
         if !app.buttons["meal-save"].waitForExistence(timeout: 15) {
+            // Even an expected failure stops the test when
+            // continueAfterFailure is false.
+            continueAfterFailure = true
             XCTExpectFailure("Log's New Meal toolbar button didn't present its sheet", strict: false) {
                 XCTFail("meal-save not shown after clicking New Meal in the toolbar")
             }
+            continueAfterFailure = false
             app.typeKey("n", modifierFlags: [.command, .shift])
         }
         #endif
