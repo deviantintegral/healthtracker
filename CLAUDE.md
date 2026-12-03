@@ -5,6 +5,12 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 ## Conventions
 
 - Put logic in `Packages/HealthCore`. It must not import Apple-only frameworks (SwiftUI, HealthKit, etc.), so it builds and tests on Linux.
+- Persistence lives in `Packages/HealthStore`. It is Apple-only (SwiftData) and never imports SwiftUI, UIKit or AppKit.
+- SwiftData models must work with CloudKit mirroring: no `@Attribute(.unique)`, every stored property optional or defaulted, every relationship optional, no `.deny` delete rules. Once the CloudKit schema is deployed to Production, changes are additive only (add, never rename or remove).
+- Every schema change adds a new `VersionedSchema` and lists it in `HealthStoreMigrationPlan`.
+- UI is SwiftUI plus Apple frameworks. Use AppKit or UIKit only through representables when SwiftUI lacks a capability. No cross-platform UI toolkits.
+- The Mac app should be "Mac-assed": every macOS feature gets menu-bar commands with keyboard shortcuts, works with undo, and works with multiple windows.
+- Never put iCloud/CloudKit entitlements in the default build. They are selected by `HEALTHTRACKER_CLOUDKIT` in `Config/HealthTracker.xcconfig`, set from the uncommitted `Config/Local.xcconfig`.
 - The Xcode project is generated. Edit `project.yml` and run `xcodegen generate`. Never commit `*.xcodeproj` or `*.xcworkspace`.
 - Run `swift test` in `Packages/HealthCore` before pushing.
 - App and UI code (`HealthTracker/`, `HealthTrackerTests/`) can't be built in the Linux VM. It is only verified by CI or on a Mac. Say so rather than claiming it works.
@@ -29,6 +35,9 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 ```sh
 # Linux or Mac: HealthCore tests
 cd Packages/HealthCore && swift test
+
+# Mac: HealthStore tests (SwiftData, Apple-only)
+swift test --package-path Packages/HealthStore
 
 # Mac: generate the project
 xcodegen generate
