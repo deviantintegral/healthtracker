@@ -27,6 +27,7 @@ struct HealthTrackerApp: App {
         }
         #if os(macOS)
         .defaultSize(width: 960, height: 640)
+        .defaultLaunchBehavior(.presented)
         #endif
 
         #if os(macOS)

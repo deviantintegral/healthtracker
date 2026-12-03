@@ -17,6 +17,10 @@ extension XCTestCase {
     func launchApp() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_CA"]
+        #if os(macOS)
+        // Start with a fresh window rather than restoring the last run's.
+        app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+        #endif
         app.launch()
         return app
     }
