@@ -51,6 +51,7 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
 - `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, then runs `xcodebuild test` for the `HealthTracker` scheme on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`) and on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
+  To save runner time it boots the simulator in the background first and runs the macOS tests while it boots. On pull requests it is skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and a skipped job still satisfies the required check.
 
 Other workflows:
 
