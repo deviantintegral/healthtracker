@@ -24,6 +24,9 @@ created: 2026-12-03
 | How do we prove the storage plumbing works before the real schema exists? | A throwaway probe model in a `VersionedSchema` v1 with a migration-plan skeleton. Plan 3 (data model) replaces it, and no data compatibility is kept. |
 | How is sync turned on? | A build-time flag only. It adds the iCloud entitlements and container and makes the store use CloudKit. There is no in-app toggle; sync follows the system iCloud settings. |
 | Backwards compatibility? | None. Greenfield. The placeholder UI and HealthCore's API may change freely. |
+| The GitHub repo now exists (public) and CI can run. Does anything change? | Auto-resolved (refinement, 2026-12-03): Self Validation now really pushes and watches CI. CI on `main` is the first run of plan 1's workflow, so failures in plan 1's jobs are fixed here if they surface. |
+| How is the CloudKit configuration tested without a signed, entitled test process? | Auto-resolved: tests assert the `ModelConfiguration` values (CloudKit database and container identifier) without building a CloudKit-backed `ModelContainer`, which can fail or try to reach iCloud in an unsigned process. |
+| How is UI-visible work shown in review? | User request (refinement): every PR with UI-visible changes embeds screenshots (and videos where a flow matters) in its description. CI exports XCUITest attachments as PNG/MP4; they are committed to the `pr-media` branch and linked from the PR. See the Strikethroo POST_EXECUTION hook. |
 
 ## Executive Summary
 
@@ -51,6 +54,7 @@ The real schema (meals, food products, weights, daily totals, HealthKit exercise
 ### Background
 
 - Builds on plan 01 (archived): `Packages/HealthCore` (Foundation-only, Linux-tested), an XcodeGen `project.yml` with a multiplatform `HealthTracker` target (iOS 27 / macOS 27, bundle ID `ca.furrypaws.healthtracker`) and GitHub Actions CI. CI builds unsigned for the iOS Simulator and ad-hoc-signed for macOS.
+- The GitHub repo `deviantintegral/healthtracker` now exists and is **public**, so macOS runner minutes are free and CI runs on every push and PR. Nothing secret, personal or account-specific may be committed.
 - **No paid Apple Developer account.** Free personal teams cannot use the iCloud capability. CloudKit entitlements must therefore stay out of the default build, or signing and launch will fail locally and in CI.
 - **SwiftData + CloudKit modelling rules** apply to the data-model plan, and are recorded here so it inherits them: no `@Attribute(.unique)` constraints; every stored property optional or defaulted; every relationship optional; no `.deny` delete rules; schema changes after production deployment must be additive (add, never rename or remove, in the CloudKit production environment).
 - The Linux VM cannot build any of this. Only CI and the developer's Mac can compile and run the app and HealthStore.
@@ -96,7 +100,7 @@ graph TD
   - *local*, an on-disk store in the app's default Application Support location (inside the sandbox container on macOS) with CloudKit explicitly disabled;
   - *CloudKit*, the same on-disk store with private-database mirroring to a given container identifier.
   The package has no compile-time flags. The app decides which configuration to request, so the package's behaviour is fully testable.
-- Tests (Swift Testing) cover: container creation for in-memory and local (temporary directory) configurations; inserting, fetching and deleting probe records; undo and redo of an insert through the context's undo manager; and that the CloudKit configuration requests the expected container identifier without contacting iCloud.
+- Tests (Swift Testing) cover: container creation for in-memory and local (temporary directory) configurations; inserting, fetching and deleting probe records; undo and redo of an insert through the context's undo manager; and that the CloudKit configuration requests the expected container identifier. That last test inspects the `ModelConfiguration` only and never builds a CloudKit-backed container, because unsigned test processes lack the iCloud entitlement (see Plan Clarifications).
 
 ### Sync Configuration (Build-Time Switch)
 
@@ -137,7 +141,7 @@ graph TD
 
 - `project.yml`: add the `HealthStore` local package and the app dependency, the xcconfig files, entitlements selection, the background-mode Info.plist entry and a UI test target (`HealthTrackerUITests`) in the shared scheme.
 - **UI smoke test**: a minimal XCUITest that launches the app with an in-memory store (via a launch argument) and checks that the four sections exist and can be selected. It attaches a screenshot per section to the test result. It runs on the iOS Simulator and macOS.
-- `.github/workflows/ci.yml` macOS job: add a step running HealthStore's tests (`swift test` with `Packages/HealthStore` as the package path, on the selected Xcode toolchain) and upload the `.xcresult` bundles as artifacts so screenshots can be reviewed. CloudKit stays off in CI.
+- `.github/workflows/ci.yml` macOS job: add a step running HealthStore's tests (`swift test` with `Packages/HealthStore` as the package path, on the selected Xcode toolchain) and upload the `.xcresult` bundles as artifacts. A following step exports the smoke test's screenshot (and any screen-recording) attachments to PNG/MP4 files with `xcrun xcresulttool export attachments` and uploads them as a separate, small `ui-media` artifact so they can be embedded in the PR description (see Plan Clarifications). CloudKit stays off in CI. The workflow's `push` trigger ignores the `pr-media` branch (`branches-ignore`), which holds only PR images and videos.
 - `.gitignore`: add the local xcconfig override file.
 
 ## Risk Considerations and Mitigation Strategies
@@ -160,6 +164,8 @@ graph TD
 
 - **No local compile on Linux**: all Swift in this plan except HealthCore is only compiled on CI or the Mac.
     - **Mitigation**: Keep each change small, push and check CI after each logical step, and report anything unverified honestly.
+- **macOS UI tests on hosted runners**: XCUITest on macOS needs the runner to allow UI automation (Accessibility/Automation permissions), and an ad-hoc-signed test runner may be blocked.
+    - **Mitigation**: Check on the first CI run. If the macOS UI test can't drive the app, keep the macOS unit tests, run the UI smoke test on the iOS Simulator only, and record why in the plan and README.
 - **Shortcut conflicts**: custom shortcuts can collide with system or standard menu shortcuts.
     - **Mitigation**: Use only ⌘1–⌘4 for sections (a common Mac convention for view switching) and leave the standard bindings (⌘N New Window, ⌘, Settings, ⌘Z) untouched until a feature plan claims ⌘N.
 - **Probe model left behind**: temporary code could leak into the real schema.
@@ -172,7 +178,7 @@ graph TD
 
 1. CI passes on GitHub: the Linux HealthCore job, and the macOS job, which builds and tests the app for the iOS Simulator and macOS, runs HealthStore's tests and runs the UI smoke test, all with CloudKit off.
 2. HealthStore tests pass for in-memory and local stores, cover insert, fetch, delete and undo/redo of probe records, and confirm the CloudKit configuration targets `iCloud.ca.furrypaws.healthtracker`.
-3. The UI smoke test shows all four sections (Today, Log, Foods, Weight) reachable on both iOS and macOS, with screenshots in the uploaded results.
+3. The UI smoke test shows all four sections (Today, Log, Foods, Weight) reachable on both iOS and macOS, with screenshots in the uploaded results, and those screenshots are embedded in the plan's PR description.
 4. The default build carries no iCloud/CloudKit entitlements. Setting `HEALTHTRACKER_CLOUDKIT = YES` in the local override switches the entitlements file and the store configuration with no source edits.
 5. On macOS the View menu contains the section commands with ⌘1–⌘4, Settings opens with ⌘, as a separate window, and the standard Edit menu's Undo/Redo is wired to SwiftData.
 6. No third-party or cross-platform UI dependencies are added. HealthCore still contains no Apple-only imports, and `swift test` still passes for it on Linux.
@@ -184,7 +190,7 @@ graph TD
 3. Parse `project.yml` with a YAML parser and confirm it declares the `HealthStore` package, the app dependency on it, the UI test target in the scheme and the xcconfig and entitlements settings. Run `actionlint .github/workflows/ci.yml` and confirm no findings.
 4. Inspect both entitlements files with `plutil -lint`, or parse them with Python `plistlib`. Confirm the default one has no `com.apple.developer.icloud-*` or `aps-environment` keys, and the CloudKit one has them with `iCloud.ca.furrypaws.healthtracker`.
 5. Confirm with `git check-ignore -v` that the local xcconfig override path is ignored, and that no `Package.swift` adds a remote dependency (`grep -n 'url:' Packages/*/Package.swift` returns nothing).
-6. Push the branch, then use `gh run watch` / `gh run view --log-failed` to confirm every CI job passes. Download the `.xcresult` artifacts with `gh run download`, extract the smoke-test screenshot attachments with `xcrun xcresulttool` (on a Mac or the runner) or check the test summary, and confirm each section screenshot shows the expected title. If any job fails, report it with the log excerpt instead of claiming success.
+6. Push the branch, then use `gh run watch` / `gh run view --log-failed` to confirm every CI job passes. Download the `.xcresult` artifacts with `gh run download`, extract the smoke-test screenshot attachments with `xcrun xcresulttool` (on a Mac or the runner) or check the test summary, and confirm each section screenshot shows the expected title. Download the `ui-media` artifact, commit the files to the `pr-media` branch under `pr-<number>/`, and embed them in the PR description as `raw.githubusercontent.com` links. Confirm the images render with `gh pr view --web`, or fetch each URL and check for HTTP 200. If any job fails, report it with the log excerpt instead of claiming success.
 7. Record clearly that the CloudKit-enabled path is **not verified** until the user enrols and runs the documented two-device checklist.
 
 ## Documentation
@@ -222,3 +228,7 @@ SwiftUI scene, navigation and commands APIs; SwiftData (versioned schemas, migra
 - The real data model (meals, food products, weights, daily totals, HealthKit exercise) is out of scope and belongs to the data-model plan, which must also remove the probe model and debug tools.
 - HealthKit, label scanning and any network or AI integration are out of scope.
 - ⌘N stays as the system New Window until a feature plan introduces a primary "new" action (for example New Meal) and decides its shortcut mapping.
+
+### Change Log
+
+- 2026-12-03: Refined after the GitHub repo was created. Noted the public repo and live CI, limited the CloudKit test to inspecting `ModelConfiguration`, added a macOS UI-automation risk, and added CI export of smoke-test screenshots/videos for embedding in PR descriptions.
