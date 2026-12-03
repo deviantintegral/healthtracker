@@ -215,9 +215,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 004: Add the GitHub Actions CI workflow (depends on: 002, 003)
 
-### Phase 5: Docs and ignores
+### ✅ Phase 5: Docs and ignores
 **Parallel Tasks:**
-- Task 005: Write .gitignore, README.md and CLAUDE.md (depends on: 003, 004)
+- ✔️ Task 005: Write .gitignore, README.md and CLAUDE.md (depends on: 003, 004)
 
 ### Post-phase Actions
 
