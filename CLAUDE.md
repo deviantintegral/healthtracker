@@ -21,6 +21,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Keep PRs focused: one plan, or one fix, per PR. Commits inside a PR can be granular. They stay visible on the PR but don't reach the changelog.
 - PR body: a Summary, what changed and why, Verification (what was run, its result, and what is **unverified**), and Screenshots for UI-visible work (see the Strikethroo POST_EXECUTION hook). Say "None" when there is no UI.
 - Wait for CI to pass before merging. If something can't be checked in CI, say so in the PR body.
+- `main` is protected by the `main` repository ruleset: PRs only, squash only, linear history, required CI checks and resolved conversations, and no force-push or deletion. Admins can bypass it only when merging a PR. Use `gh pr merge --admin` only for release-please PRs, which get no CI run.
 - Release PRs from release-please (`chore(main): release …`) only change `CHANGELOG.md`, `version.txt`, `.release-please-manifest.json` and `project.yml`'s `MARKETING_VERSION`. Merging one tags a GitHub release.
 
 ## Commands
