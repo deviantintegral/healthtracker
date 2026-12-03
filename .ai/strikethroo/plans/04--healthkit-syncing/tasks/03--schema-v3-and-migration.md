@@ -2,7 +2,7 @@
 id: 3
 group: "persistence"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftdata
@@ -19,15 +19,15 @@ Add `SchemaV3` with the additive fields and models plan 4 needs, a V2 → V3 mig
 SwiftData (versioned schemas, migration stages, multiple configurations), unit testing.
 
 ## Acceptance Criteria
-- [ ] `SchemaV3` (version 3.0.0) copies every V2 model and adds:
+- [x] `SchemaV3` (version 3.0.0) copies every V2 model and adds:
   - `WeightEntry`: `syncID: UUID`, `healthSyncVersion: Int`, `lastWrittenHealthVersion: Int?`, origin (app or Health), `healthSourceName: String?`, `healthSampleUUID: UUID?`.
   - `FoodEntry`: `syncID: UUID`, `healthSyncVersion: Int`, `lastWrittenHealthVersion: Int?`.
   - `PendingHealthDeletion` (synced): `syncIdentifier`, `kind`, `createdAt`.
   - `HealthSyncState` (device-local): per-type anchor data, connected flag, last sync date.
-- [ ] Every new field and model follows the CloudKit rules in CLAUDE.md (optional or defaulted, no unique attributes, no `.deny`).
-- [ ] `HealthStoreMigrationPlan` lists `[SchemaV2.self, SchemaV3.self]` with a custom V2 → V3 stage that gives every existing WeightEntry and FoodEntry a distinct UUID and marks existing weights as app-origin.
-- [ ] `HealthStoreContainer` puts `HealthSyncState` in its own `ModelConfiguration` with `cloudKitDatabase: .none` in every store configuration, while the other models keep their current configuration.
-- [ ] Tests (`swift test --package-path Packages/HealthStore`, run on CI): a V2 store with weights and entries migrates to V3 with distinct UUIDs and unchanged data; the sync-state configuration is not CloudKit-mirrored in the `.cloudKit` configuration.
+- [x] Every new field and model follows the CloudKit rules in CLAUDE.md (optional or defaulted, no unique attributes, no `.deny`).
+- [x] `HealthStoreMigrationPlan` lists `[SchemaV2.self, SchemaV3.self]` with a custom V2 → V3 stage that gives every existing WeightEntry and FoodEntry a distinct UUID and marks existing weights as app-origin.
+- [x] `HealthStoreContainer` puts `HealthSyncState` in its own `ModelConfiguration` with `cloudKitDatabase: .none` in every store configuration, while the other models keep their current configuration.
+- [x] Tests (`swift test --package-path Packages/HealthStore`, run on CI): a V2 store with weights and entries migrates to V3 with distinct UUIDs and unchanged data; the sync-state configuration is not CloudKit-mirrored in the `.cloudKit` configuration.
 
 Use your internal Todo tool to track these and keep on track.
 

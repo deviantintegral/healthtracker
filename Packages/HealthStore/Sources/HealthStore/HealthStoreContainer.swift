@@ -14,36 +14,92 @@ public enum StoreConfiguration: Sendable, Equatable {
     case cloudKit(containerIdentifier: String, url: URL? = nil)
 }
 
+/// Builds the app's `ModelContainer`. It has two configurations: the main
+/// store (every synced model, mirrored to CloudKit in `.cloudKit`) and a
+/// device-local store for `HealthSyncState`, which never mirrors.
 public enum HealthStoreContainer {
     /// The iCloud container reserved for HealthTracker.
     public static let cloudKitContainerIdentifier = "iCloud.ca.furrypaws.healthtracker"
 
     /// The current schema. Change this when a new `VersionedSchema` is added.
-    public static var schema: Schema { Schema(versionedSchema: SchemaV2.self) }
+    public static var schema: Schema { Schema(versionedSchema: SchemaV3.self) }
 
+    /// The main store's models: everything except device-local state.
+    static var mainSchema: Schema {
+        Schema(SchemaV3.mainStoreModels, version: SchemaV3.versionIdentifier)
+    }
+
+    /// The device-local store's models.
+    static var syncStateSchema: Schema {
+        Schema(SchemaV3.deviceLocalModels, version: SchemaV3.versionIdentifier)
+    }
+
+    /// Name of the device-local configuration. With SwiftData's default
+    /// location it is also the store's file name (`SyncState.store`).
+    static let syncStateConfigurationName = "SyncState"
+
+    /// The main store's configuration. It keeps its pre-V3 name and location
+    /// so existing stores open and migrate in place.
     public static func modelConfiguration(for configuration: StoreConfiguration) -> ModelConfiguration {
         switch configuration {
         case .inMemory:
-            return ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+            return ModelConfiguration(schema: mainSchema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         case .local(let url):
-            return onDisk(url: url, cloudKitDatabase: .none)
+            return onDisk(nil, schema: mainSchema, url: url, cloudKitDatabase: .none)
         case .cloudKit(let identifier, let url):
-            return onDisk(url: url, cloudKitDatabase: .private(identifier))
+            return onDisk(nil, schema: mainSchema, url: url, cloudKitDatabase: .private(identifier))
         }
+    }
+
+    /// The device-local configuration for `HealthSyncState`. It never
+    /// mirrors to CloudKit. With an explicit store URL it sits next to that
+    /// store, named after it (`Name.store` → `Name-SyncState.store`).
+    public static func syncStateConfiguration(for configuration: StoreConfiguration) -> ModelConfiguration {
+        switch configuration {
+        case .inMemory:
+            return ModelConfiguration(
+                syncStateConfigurationName,
+                schema: syncStateSchema,
+                isStoredInMemoryOnly: true,
+                cloudKitDatabase: .none
+            )
+        case .local(let url), .cloudKit(_, let url):
+            return onDisk(
+                syncStateConfigurationName,
+                schema: syncStateSchema,
+                url: url.map(syncStateURL(besides:)),
+                cloudKitDatabase: .none
+            )
+        }
+    }
+
+    /// Every configuration the container opens, main store first.
+    public static func modelConfigurations(for configuration: StoreConfiguration) -> [ModelConfiguration] {
+        [modelConfiguration(for: configuration), syncStateConfiguration(for: configuration)]
     }
 
     public static func make(_ configuration: StoreConfiguration) throws -> ModelContainer {
         try ModelContainer(
             for: schema,
             migrationPlan: HealthStoreMigrationPlan.self,
-            configurations: [modelConfiguration(for: configuration)]
+            configurations: modelConfigurations(for: configuration)
         )
     }
 
-    private static func onDisk(url: URL?, cloudKitDatabase: ModelConfiguration.CloudKitDatabase) -> ModelConfiguration {
+    static func syncStateURL(besides storeURL: URL) -> URL {
+        let name = storeURL.deletingPathExtension().lastPathComponent
+        return storeURL.deletingLastPathComponent().appending(path: "\(name)-\(syncStateConfigurationName).store")
+    }
+
+    private static func onDisk(
+        _ name: String?,
+        schema: Schema,
+        url: URL?,
+        cloudKitDatabase: ModelConfiguration.CloudKitDatabase
+    ) -> ModelConfiguration {
         if let url {
-            return ModelConfiguration(schema: schema, url: url, cloudKitDatabase: cloudKitDatabase)
+            return ModelConfiguration(name, schema: schema, url: url, cloudKitDatabase: cloudKitDatabase)
         }
-        return ModelConfiguration(schema: schema, isStoredInMemoryOnly: false, cloudKitDatabase: cloudKitDatabase)
+        return ModelConfiguration(name, schema: schema, isStoredInMemoryOnly: false, cloudKitDatabase: cloudKitDatabase)
     }
 }

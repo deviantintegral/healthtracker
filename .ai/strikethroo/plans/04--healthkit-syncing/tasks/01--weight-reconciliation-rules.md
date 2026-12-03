@@ -2,7 +2,7 @@
 id: 1
 group: "reconciliation"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swift
@@ -19,11 +19,11 @@ Add the Foundation-only value types every sync rule shares, and the weight recon
 Swift (pure value types and functions), unit testing with Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `Packages/HealthCore/Sources/HealthCore/HealthSync/` holds the shared types: a sync identifier namespace, the app's sync metadata (identifier and version), a Health sample snapshot, a pending-deletion (tombstone) snapshot and an action enum.
-- [ ] Health → app: samples not from this app produce an upsert keyed by the sample UUID; a reported deletion of such a sample produces a delete of the matching entry; two app entries with the same sample UUID produce a merge that keeps one deterministic winner.
-- [ ] App → Health: an app-origin entry whose version is newer than the last written version produces a write; a tombstone produces a delete by sync identifier; Health-origin entries never produce any app → Health action.
-- [ ] Own samples (sync identifier in the app's namespace) are never imported as new entries.
-- [ ] `cd Packages/HealthCore && swift test` exits 0 and the new tests cover each rule above.
+- [x] `Packages/HealthCore/Sources/HealthCore/HealthSync/` holds the shared types: a sync identifier namespace, the app's sync metadata (identifier and version), a Health sample snapshot, a pending-deletion (tombstone) snapshot and an action enum.
+- [x] Health → app: samples not from this app produce an upsert keyed by the sample UUID; a reported deletion of such a sample produces a delete of the matching entry; two app entries with the same sample UUID produce a merge that keeps one deterministic winner.
+- [x] App → Health: an app-origin entry whose version is newer than the last written version produces a write; a tombstone produces a delete by sync identifier; Health-origin entries never produce any app → Health action.
+- [x] Own samples (sync identifier in the app's namespace) are never imported as new entries.
+- [x] `cd Packages/HealthCore && swift test` exits 0 and the new tests cover each rule above.
 
 Use your internal Todo tool to track these and keep on track.
 
