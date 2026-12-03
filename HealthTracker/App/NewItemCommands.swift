@@ -18,6 +18,19 @@ enum NewItem: String, Identifiable {
     }
 }
 
+extension View {
+    /// Runs `action` when the File menu requests `item`, then clears the
+    /// request. Also runs on appear, because choosing the command can switch
+    /// to this section in the same update.
+    func onNewItem(_ item: NewItem, request: Binding<NewItem?>, perform action: @escaping () -> Void) -> some View {
+        task(id: request.wrappedValue) {
+            guard request.wrappedValue == item else { return }
+            request.wrappedValue = nil
+            action()
+        }
+    }
+}
+
 extension FocusedValues {
     /// Set by the focused window; a command sets it to open that item's form.
     @Entry var newItem: Binding<NewItem?>?

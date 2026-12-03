@@ -5,11 +5,13 @@ import SwiftUI
 
 /// Meals for one day, with day navigation.
 struct LogView: View {
+    @Binding var newItem: NewItem?
+
     @State private var day = LoggedDay.today
-    @State private var addingMeal = false
+    @State private var sheet: LogSheet?
 
     var body: some View {
-        DayMealsList(day: day)
+        DayMealsList(day: day) { sheet = $0 }
             .safeAreaInset(edge: .top, spacing: 0) {
                 DayNavigationBar(day: $day)
                     .background(.bar)
@@ -17,23 +19,58 @@ struct LogView: View {
             .navigationTitle(AppSection.log.title)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("New Meal", systemImage: "plus") { addingMeal = true }
+                    Button("New Meal", systemImage: "plus") { sheet = .newMeal }
                         .accessibilityIdentifier("add-meal")
                 }
             }
             .focusedSceneValue(\.logDay, $day)
-            .sheet(isPresented: $addingMeal) {
-                MealForm(day: day)
+            // The only sheet on this screen: meal sections ask for theirs
+            // through `present`, because nested sheet modifiers don't
+            // reliably present on macOS.
+            .sheet(item: $sheet) { sheet in
+                switch sheet {
+                case .newMeal: MealForm(day: day)
+                case .addEntry(let meal): EntryForm(meal: meal)
+                case .editMeal(let meal): MealForm(meal: meal)
+                case .editEntry(let entry): EntryAmountEditor(entry: entry)
+                }
             }
+            .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
+    }
+}
+
+/// A form the Log screen can show.
+private enum LogSheet: Identifiable {
+    case newMeal
+    case addEntry(Meal)
+    case editMeal(Meal)
+    case editEntry(FoodEntry)
+
+    enum ID: Hashable {
+        case newMeal
+        case addEntry(PersistentIdentifier)
+        case editMeal(PersistentIdentifier)
+        case editEntry(PersistentIdentifier)
+    }
+
+    var id: ID {
+        switch self {
+        case .newMeal: .newMeal
+        case .addEntry(let meal): .addEntry(meal.persistentModelID)
+        case .editMeal(let meal): .editMeal(meal.persistentModelID)
+        case .editEntry(let entry): .editEntry(entry.persistentModelID)
+        }
     }
 }
 
 private struct DayMealsList: View {
     let day: LoggedDay
+    let present: (LogSheet) -> Void
     @Query private var candidates: [Meal]
 
-    init(day: LoggedDay) {
+    init(day: LoggedDay, present: @escaping (LogSheet) -> Void) {
         self.day = day
+        self.present = present
         _candidates = Query(Meal.candidates(for: day))
     }
 
@@ -48,7 +85,7 @@ private struct DayMealsList: View {
     var body: some View {
         List {
             ForEach(meals) { meal in
-                MealSection(meal: meal)
+                MealSection(meal: meal, present: present)
             }
         }
         .overlay {
@@ -65,27 +102,25 @@ private struct DayMealsList: View {
 
 private struct MealSection: View {
     let meal: Meal
+    let present: (LogSheet) -> Void
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
-    @State private var addingEntry = false
-    @State private var editingMeal = false
-    @State private var editingEntry: FoodEntry?
     @State private var confirmingDelete = false
 
     var body: some View {
         Section {
             ForEach(meal.sortedEntries) { entry in
                 Button {
-                    editingEntry = entry
+                    present(.editEntry(entry))
                 } label: {
                     EntryRow(entry: entry, energyUnit: energyUnit)
                 }
                 .buttonStyle(.plain)
                 .contextMenu {
-                    Button("Edit Amount…") { editingEntry = entry }
+                    Button("Edit Amount…") { present(.editEntry(entry)) }
                     Button("Delete", role: .destructive) { delete(entry) }
                 }
             }
@@ -93,7 +128,7 @@ private struct MealSection: View {
                 let entries = meal.sortedEntries
                 for index in offsets { delete(entries[index]) }
             }
-            Button("Add Food", systemImage: "plus") { addingEntry = true }
+            Button("Add Food", systemImage: "plus") { present(.addEntry(meal)) }
                 .accessibilityIdentifier("add-entry")
         } header: {
             HStack {
@@ -101,16 +136,13 @@ private struct MealSection: View {
                 Spacer()
                 Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
                 Menu("Meal Actions", systemImage: "ellipsis.circle") {
-                    Button("Edit Meal…") { editingMeal = true }
+                    Button("Edit Meal…") { present(.editMeal(meal)) }
                     Button("Delete Meal…", role: .destructive) { confirmingDelete = true }
                 }
                 .labelStyle(.iconOnly)
                 .fixedSize()
             }
         }
-        .sheet(isPresented: $addingEntry) { EntryForm(meal: meal) }
-        .sheet(isPresented: $editingMeal) { MealForm(meal: meal) }
-        .sheet(item: $editingEntry) { EntryAmountEditor(entry: $0) }
         .confirmationDialog("Delete this meal and its foods?", isPresented: $confirmingDelete) {
             Button("Delete Meal", role: .destructive) {
                 modelContext.edit(undoManager: undoManager) { modelContext.delete(meal) }

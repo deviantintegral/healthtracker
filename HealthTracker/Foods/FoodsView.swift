@@ -9,11 +9,11 @@ struct FoodsView: View {
     @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query(Food.byName) private var foods: [Food]
+    @Binding var newItem: NewItem?
 
     @State private var searchText = ""
     @State private var selection = Set<PersistentIdentifier>()
-    @State private var editing: Food?
-    @State private var addingFood = false
+    @State private var sheet: FoodSheet?
 
     private var filteredFoods: [Food] { foods.filter { $0.matches(searchText) } }
 
@@ -27,11 +27,11 @@ struct FoodsView: View {
             }
         }
         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
-            Button("Edit…") { editing = food(for: ids.first) }
+            Button("Edit…") { sheet = food(for: ids.first).map(FoodSheet.edit) }
                 .disabled(ids.count != 1)
             Button("Delete", role: .destructive) { delete(ids.compactMap(food(for:))) }
         } primaryAction: { ids in
-            editing = food(for: ids.first)
+            sheet = food(for: ids.first).map(FoodSheet.edit)
         }
         #if os(macOS)
         .onDeleteCommand { delete(selection.compactMap(food(for:))) }
@@ -51,18 +51,23 @@ struct FoodsView: View {
         .navigationTitle(AppSection.foods.title)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("New Food", systemImage: "plus") { addingFood = true }
+                Button("New Food", systemImage: "plus") { sheet = .new }
                     .accessibilityIdentifier("add-food")
             }
         }
-        .sheet(isPresented: $addingFood) {
-            NewFoodSheet()
-        }
-        .sheet(item: $editing) { food in
-            FoodForm(title: String(localized: "Edit Food"), draft: FoodDraft(food: food)) { draft in
-                modelContext.edit(undoManager: undoManager) { draft.apply(to: food) }
+        // One sheet per screen: separate sheet modifiers on one view, or on a
+        // view and its ancestor, don't reliably present on macOS.
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .new:
+                NewFoodSheet()
+            case .edit(let food):
+                FoodForm(title: String(localized: "Edit Food"), draft: FoodDraft(food: food)) { draft in
+                    modelContext.edit(undoManager: undoManager) { draft.apply(to: food) }
+                }
             }
         }
+        .onNewItem(.food, request: $newItem) { sheet = .new }
     }
 
     private func food(for id: PersistentIdentifier?) -> Food? {
@@ -76,6 +81,18 @@ struct FoodsView: View {
             }
         }
         selection.removeAll()
+    }
+}
+
+private enum FoodSheet: Identifiable {
+    case new
+    case edit(Food)
+
+    var id: PersistentIdentifier? {
+        switch self {
+        case .new: nil
+        case .edit(let food): food.persistentModelID
+        }
     }
 }
 

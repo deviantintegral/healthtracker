@@ -8,10 +8,10 @@ struct WeightView: View {
     @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.bodyWeightUnit) private var unit: BodyWeightUnit = .localeDefault
     @Query(WeightEntry.newestFirst) private var weights: [WeightEntry]
+    @Binding var newItem: NewItem?
 
     @State private var selection = Set<PersistentIdentifier>()
-    @State private var editing: WeightEntry?
-    @State private var adding = false
+    @State private var sheet: WeightSheet?
 
     var body: some View {
         List(selection: $selection) {
@@ -29,11 +29,11 @@ struct WeightView: View {
             .onDelete { offsets in delete(offsets.map { weights[$0] }) }
         }
         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
-            Button("Edit…") { editing = weight(for: ids.first) }
+            Button("Edit…") { sheet = weight(for: ids.first).map(WeightSheet.edit) }
                 .disabled(ids.count != 1)
             Button("Delete", role: .destructive) { delete(ids.compactMap(weight(for:))) }
         } primaryAction: { ids in
-            editing = weight(for: ids.first)
+            sheet = weight(for: ids.first).map(WeightSheet.edit)
         }
         #if os(macOS)
         .onDeleteCommand { delete(selection.compactMap(weight(for:))) }
@@ -50,12 +50,17 @@ struct WeightView: View {
         .navigationTitle(AppSection.weight.title)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("New Weight Entry", systemImage: "plus") { adding = true }
+                Button("New Weight Entry", systemImage: "plus") { sheet = .new }
                     .accessibilityIdentifier("add-weight")
             }
         }
-        .sheet(isPresented: $adding) { WeightForm() }
-        .sheet(item: $editing) { WeightForm(weight: $0) }
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .new: WeightForm()
+            case .edit(let weight): WeightForm(weight: weight)
+            }
+        }
+        .onNewItem(.weight, request: $newItem) { sheet = .new }
     }
 
     private func weight(for id: PersistentIdentifier?) -> WeightEntry? {
@@ -67,5 +72,17 @@ struct WeightView: View {
             for entry in entries { modelContext.delete(entry) }
         }
         selection.removeAll()
+    }
+}
+
+private enum WeightSheet: Identifiable {
+    case new
+    case edit(WeightEntry)
+
+    var id: PersistentIdentifier? {
+        switch self {
+        case .new: nil
+        case .edit(let weight): weight.persistentModelID
+        }
     }
 }

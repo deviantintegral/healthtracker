@@ -13,7 +13,8 @@ struct RootView: View {
     @State private var settingsShown = false
     #endif
 
-    /// Set by File menu commands; shows that item's form in this window.
+    /// Set by File menu commands. The section that owns the item shows its
+    /// form and clears the request.
     @State private var newItem: NewItem?
 
     var body: some View {
@@ -23,13 +24,6 @@ struct RootView: View {
             .adoptsUndoManagerForModelContext()
             .onChange(of: newItem) { _, item in
                 if let item { selection = item.section }
-            }
-            .sheet(item: $newItem) { item in
-                switch item {
-                case .meal: MealForm(day: .today)
-                case .food: NewFoodSheet()
-                case .weight: WeightForm()
-                }
             }
     }
 
@@ -44,7 +38,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionView(section: selection)
+                SectionView(section: selection, newItem: $newItem)
             }
         }
         .inspector(isPresented: $inspectorShown) {
@@ -80,7 +74,7 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionView(section: section)
+                        SectionView(section: section, newItem: $newItem)
                             .toolbar {
                                 if section == .today {
                                     ToolbarItem {
@@ -88,6 +82,9 @@ struct RootView: View {
                                             settingsShown = true
                                         }
                                         .accessibilityIdentifier("open-settings")
+                                        .sheet(isPresented: $settingsShown) {
+                                            SettingsView()
+                                        }
                                     }
                                 }
                             }
@@ -96,9 +93,6 @@ struct RootView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .sheet(isPresented: $settingsShown) {
-            SettingsView()
-        }
     }
     #endif
 }
