@@ -119,6 +119,7 @@ private struct MealSection: View {
                     EntryRow(entry: entry, energyUnit: energyUnit)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("entry-row-\(entry.name)")
                 .contextMenu {
                     Button("Edit Amount…") { present(.editEntry(entry)) }
                     Button("Delete", role: .destructive) { delete(entry) }

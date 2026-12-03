@@ -36,20 +36,24 @@ extension FocusedValues {
     @Entry var newItem: Binding<NewItem?>?
 }
 
-/// File menu items after the system New Window, which keeps its standard
-/// ⌘N. New Meal, the most common new item, gets ⇧⌘N.
+/// File menu: New Meal takes ⌘N as the primary action (as New Message does
+/// in Mail), so New Window moves to ⌥⌘N.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
-        CommandGroup(after: .newItem) {
+        CommandGroup(replacing: .newItem) {
             Button("New Meal") { newItem?.wrappedValue = .meal }
-                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .keyboardShortcut("n", modifiers: .command)
                 .disabled(newItem == nil)
             Button("New Food") { newItem?.wrappedValue = .food }
                 .disabled(newItem == nil)
             Button("New Weight Entry") { newItem?.wrappedValue = .weight }
                 .disabled(newItem == nil)
+            Divider()
+            Button("New Window") { openWindow(id: HealthTrackerApp.mainWindowID) }
+                .keyboardShortcut("n", modifiers: [.command, .option])
         }
     }
 }

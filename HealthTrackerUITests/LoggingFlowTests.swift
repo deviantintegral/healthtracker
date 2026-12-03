@@ -35,7 +35,7 @@ final class LoggingFlowTests: XCTestCase {
         press("entry-food-Test Oats", in: app)
         _ = element("entry-amount", in: app)
         press("entry-save", in: app)
-        XCTAssertTrue(app.staticTexts["Test Oats"].waitForExistence(timeout: 10), "logged entry not shown")
+        _ = element("entry-row-Test Oats", in: app)
         attachScreenshot(named: "Log", app: app)
 
         // Today: 2000 − 150 + 0 active.
@@ -82,7 +82,7 @@ final class LoggingFlowTests: XCTestCase {
                 XCTFail("meal-save not shown after clicking New Meal in the toolbar")
             }
             continueAfterFailure = false
-            app.typeKey("n", modifierFlags: [.command, .shift])
+            app.typeKey("n", modifierFlags: .command)
         }
         #endif
     }

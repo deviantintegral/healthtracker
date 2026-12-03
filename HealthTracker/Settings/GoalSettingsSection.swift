@@ -36,7 +36,11 @@ struct GoalSettingsSection: View {
             Section("Goal History") {
                 ForEach(goals) { goal in
                     LabeledContent(
-                        goal.effectiveFrom.formatted(date: .abbreviated, time: .omitted),
+                        goal.effectiveFrom.formatted(Date.FormatStyle(
+                            date: .abbreviated,
+                            time: .omitted,
+                            timeZone: TimeZone(identifier: goal.timeZoneIdentifier) ?? .current
+                        )),
                         value: energyUnit.format(kilocalories: goal.kilocalories)
                     )
                 }

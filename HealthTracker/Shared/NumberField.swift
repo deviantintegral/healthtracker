@@ -20,6 +20,9 @@ struct NumberField: View {
             #endif
             .onAppear { text = format(value) }
             .onChange(of: text) { _, newText in
+                // Text the field set itself (on appear or after an outside
+                // change) is rounded for display; don't store the rounding.
+                guard newText != format(value) else { return }
                 let parsed = parse(newText)
                 if !Self.same(parsed, value) { value = parsed }
             }

@@ -82,9 +82,10 @@ struct FoodForm: View {
         Section {
             // Index identity keeps focus while the name is being typed.
             ForEach(draft.servingSizes.indices, id: \.self) { index in
-                HStack {
+                VStack {
                     TextField("Name", text: $draft.servingSizes[index].name)
                     amountField("Weight", value: $draft.servingSizes[index].grams, unit: "g")
+                    amountField("Volume", value: $draft.servingSizes[index].milliliters, unit: "ml")
                 }
             }
             .onDelete { draft.servingSizes.remove(atOffsets: $0) }
@@ -94,7 +95,7 @@ struct FoodForm: View {
         } header: {
             Text("Other Serving Sizes")
         } footer: {
-            Text("For example \"1 cup\" weighing 80 g.")
+            Text("For example \"1 cup\" weighing 80 g. Per-100 ml foods need the volume.")
         }
     }
 
