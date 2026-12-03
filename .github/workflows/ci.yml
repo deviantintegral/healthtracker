@@ -130,6 +130,7 @@ jobs:
       # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
       # test bundles. No Apple account or secrets are needed.
       - name: Test (macOS)
+        id: test-macos
         run: |
           xcodebuild test \
             -project HealthTracker.xcodeproj \
@@ -142,7 +143,10 @@ jobs:
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
 
+      # Runs even when the macOS tests fail, so one run reports both
+      # platforms instead of needing another macOS run to see iOS results.
       - name: Test (iOS Simulator)
+        if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
         env:
           DESTINATION: ${{ steps.sim.outputs.destination }}
         run: |

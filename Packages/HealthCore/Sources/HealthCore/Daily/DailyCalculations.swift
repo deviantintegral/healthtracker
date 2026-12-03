@@ -1,0 +1,89 @@
+import Foundation
+
+/// A day's summed nutrients. Totals are always computed, never stored, so
+/// synced devices can't disagree about them.
+public struct DailyNutritionTotal: Equatable, Sendable {
+    public let totals: NutrientValues
+    /// Nutrients known for some of the day's entries but not all, so their
+    /// totals are lower bounds.
+    public let incomplete: Set<Nutrient>
+}
+
+public enum DailyNutrition {
+    public static func total(of entries: [NutrientValues]) -> DailyNutritionTotal {
+        let totals = entries.reduce(NutrientValues(), +)
+        let incomplete = Set(totals.knownNutrients.filter { nutrient in
+            entries.contains { $0[nutrient] == nil }
+        })
+        return DailyNutritionTotal(totals: totals, incomplete: incomplete)
+    }
+}
+
+/// A calorie goal and the day it takes effect.
+public struct GoalRecord: Equatable, Sendable {
+    public let effectiveFrom: LoggedDay
+    public let kilocalories: Double
+    /// Breaks ties between goals for the same day (for example, created on
+    /// two devices): the most recently recorded wins.
+    public let recordedAt: Date
+
+    public init(effectiveFrom: LoggedDay, kilocalories: Double, recordedAt: Date) {
+        self.effectiveFrom = effectiveFrom
+        self.kilocalories = kilocalories
+        self.recordedAt = recordedAt
+    }
+}
+
+public enum CalorieGoalSelector {
+    /// The goal with the latest effective day on or before `day`, or `nil`
+    /// when no goal had started yet. Past days keep the goal they had.
+    public static func goal(for day: LoggedDay, in goals: [GoalRecord]) -> GoalRecord? {
+        goals
+            .filter { $0.effectiveFrom <= day }
+            .max { ($0.effectiveFrom, $0.recordedAt) < ($1.effectiveFrom, $1.recordedAt) }
+    }
+}
+
+/// Calories left for the day: goal − food eaten + Active Energy.
+///
+/// Resting energy is deliberately not used: the goal already assumes it, and
+/// an Apple Watch leaves gaps in it while charging.
+public enum RemainingCalories: Equatable, Sendable {
+    case noGoal
+    case kilocalories(Double)
+
+    public static func compute(goal: Double?, eaten: Double, active: Double?) -> RemainingCalories {
+        guard let goal else { return .noGoal }
+        return .kilocalories(goal - eaten + (active ?? 0))
+    }
+}
+
+public enum MealType: String, CaseIterable, Codable, Sendable, Identifiable {
+    case breakfast
+    case lunch
+    case dinner
+    case snack
+
+    public var id: Self { self }
+
+    public var name: String {
+        switch self {
+        case .breakfast: "Breakfast"
+        case .lunch: "Lunch"
+        case .dinner: "Dinner"
+        case .snack: "Snack"
+        }
+    }
+
+    /// The default meal type for a local hour (0–23):
+    /// 04:00–10:59 breakfast, 11:00–14:59 lunch, 17:00–20:59 dinner,
+    /// anything else (late night, mid-afternoon) a snack.
+    public static func `default`(forHour hour: Int) -> MealType {
+        switch hour {
+        case 4...10: .breakfast
+        case 11...14: .lunch
+        case 17...20: .dinner
+        default: .snack
+        }
+    }
+}

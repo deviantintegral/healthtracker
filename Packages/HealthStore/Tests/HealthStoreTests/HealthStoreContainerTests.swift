@@ -1,27 +1,12 @@
 import Foundation
+import HealthCore
 import SwiftData
 import Testing
 @testable import HealthStore
 
 @MainActor
 struct HealthStoreContainerTests {
-    @Test func inMemoryStoreInsertsFetchesAndDeletes() throws {
-        let container = try HealthStoreContainer.make(.inMemory)
-        let context = ModelContext(container)
-
-        context.insert(ProbeRecord(label: "first"))
-        context.insert(ProbeRecord(label: "second"))
-        try context.save()
-
-        let records = try context.fetch(FetchDescriptor<ProbeRecord>(sortBy: [SortDescriptor(\.label)]))
-        #expect(records.map(\.label) == ["first", "second"])
-
-        context.delete(records[0])
-        try context.save()
-        #expect(try context.fetchCount(FetchDescriptor<ProbeRecord>()) == 1)
-    }
-
-    @Test func localStorePersistsAcrossContainers() throws {
+    @Test func localStorePersistsFoodsAcrossContainers() throws {
         let directory = FileManager.default.temporaryDirectory
             .appending(path: "HealthStoreTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -29,36 +14,22 @@ struct HealthStoreContainerTests {
         let url = directory.appending(path: "Test.store")
 
         do {
-            let container = try HealthStoreContainer.make(.local(url: url))
-            let context = ModelContext(container)
-            context.insert(ProbeRecord(label: "persisted"))
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            context.insert(Food(
+                name: "Oats",
+                labelBasis: .serving(ServingSize(name: "40 g", grams: 40)),
+                servingSizes: [ServingSize(name: "1 cup", grams: 80)],
+                nutrients: NutrientValues([.energy: 150, .dietaryFiber: 4])
+            ))
             try context.save()
         }
 
-        let reopened = try HealthStoreContainer.make(.local(url: url))
-        let records = try ModelContext(reopened).fetch(FetchDescriptor<ProbeRecord>())
-        #expect(records.map(\.label) == ["persisted"])
-    }
-
-    @Test func undoAndRedoAnInsert() throws {
-        let container = try HealthStoreContainer.make(.inMemory)
-        let context = ModelContext(container)
-        let undoManager = UndoManager()
-        // Tests have no run loop to close event groups, so group by hand.
-        undoManager.groupsByEvent = false
-        context.undoManager = undoManager
-
-        undoManager.beginUndoGrouping()
-        context.insert(ProbeRecord(label: "undoable"))
-        undoManager.endUndoGrouping()
-        try context.save()
-        #expect(try context.fetchCount(FetchDescriptor<ProbeRecord>()) == 1)
-
-        undoManager.undo()
-        #expect(try context.fetchCount(FetchDescriptor<ProbeRecord>()) == 0)
-
-        undoManager.redo()
-        #expect(try context.fetchCount(FetchDescriptor<ProbeRecord>()) == 1)
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        let food = try #require(try reopened.fetch(FetchDescriptor<Food>()).first)
+        #expect(food.name == "Oats")
+        #expect(food.labelBasis == .serving(ServingSize(name: "40 g", grams: 40)))
+        #expect(food.servingSizes == [ServingSize(name: "1 cup", grams: 80)])
+        #expect(food.nutrients == NutrientValues([.energy: 150, .dietaryFiber: 4]))
     }
 
     @Test func configurationsTargetTheRightCloudKitContainer() {

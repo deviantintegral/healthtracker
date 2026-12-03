@@ -13,10 +13,18 @@ struct RootView: View {
     @State private var settingsShown = false
     #endif
 
+    /// Set by File menu commands. The section that owns the item shows its
+    /// form and clears the request.
+    @State private var newItem: NewItem?
+
     var body: some View {
         content
             .focusedSceneValue(\.selectedSection, $selection)
+            .focusedSceneValue(\.newItem, $newItem)
             .adoptsUndoManagerForModelContext()
+            .onChange(of: newItem) { _, item in
+                if let item { selection = item.section }
+            }
     }
 
     #if os(macOS)
@@ -30,7 +38,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionPlaceholderView(section: selection)
+                SectionView(section: selection, newItem: $newItem)
             }
         }
         .inspector(isPresented: $inspectorShown) {
@@ -66,12 +74,16 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionPlaceholderView(section: section)
+                        SectionView(section: section, newItem: $newItem)
                             .toolbar {
                                 if section == .today {
                                     ToolbarItem {
                                         Button("Settings", systemImage: "gearshape") {
                                             settingsShown = true
+                                        }
+                                        .accessibilityIdentifier("open-settings")
+                                        .sheet(isPresented: $settingsShown) {
+                                            SettingsView()
                                         }
                                     }
                                 }
@@ -81,9 +93,6 @@ struct RootView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .sheet(isPresented: $settingsShown) {
-            SettingsView()
-        }
     }
     #endif
 }

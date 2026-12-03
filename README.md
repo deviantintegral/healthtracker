@@ -57,7 +57,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned from the start (`SchemaV1` and `HealthStoreMigrationPlan`). `SchemaV1` holds only `ProbeRecord`, a temporary model for checking that storage, undo and sync work. The data-model plan replaces it.
+The schema is versioned (`SchemaV2` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -78,11 +78,29 @@ The default build has no entitlements file. Its macOS App Sandbox, outgoing netw
 
 The CloudKit path is not verified until someone enrolls and runs this check. Use two devices signed in to the same Apple ID, both running a Debug build with the flag on:
 
-1. On device A, open Settings (the gear on Today on iOS, ⌘, on a Mac) and, under Developer, tap Add Probe Record. Note the count.
-2. Bring the app to the foreground on device B. Within a minute or so the probe count matches device A.
-3. On device B, tap Delete All Probe Records.
-4. On device A, the count drops to 0.
-5. On a Mac, add a probe record, then choose Edit > Undo. The count goes back down.
+1. On device A, open Foods and add a food with a name, energy and at least two other nutrients (for example protein and sodium).
+2. Bring the app to the foreground on device B. Within a minute or so the food appears in Foods with the same nutrient values.
+3. On device B, open Log, add a meal for today and log one serving of that food.
+4. On device A, the meal and entry appear in Log, and Today's remaining calories match device B.
+5. On device A, delete the meal. On device B it disappears; the food stays in Foods.
+6. On a Mac, log an entry, then choose Edit > Undo. The entry goes away.
+
+## Data model
+
+Models live in `Packages/HealthStore` (`SchemaV2`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+
+- `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts. Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
+- `Meal`: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack, defaulted from the hour) and the time zone it was logged in. Deleting a meal deletes its entries.
+- `FoodEntry`: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. Deleting a food leaves its entries in place.
+- `WeightEntry`: body weight in kilograms.
+- `CalorieGoal`: a daily goal in kcal with the day it takes effect. The goal for a day is the latest one effective on or before it. Setting a goal twice on the same day updates it.
+- `DailyActivity`: active energy for a day, written by HealthKit sync in a later plan. Write it only with `DailyActivity.upsert`, which also merges duplicates that sync can create.
+
+Daily totals are never stored. `DaySummary.load(day:in:)` computes them from the day's entries each time, and marks a nutrient total incomplete when some entries don't record it.
+
+Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings.
+
+Display units are per-device preferences in `UserDefaults` (`PreferenceKey`), not synced: body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
 
 ## CI
 

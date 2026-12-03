@@ -19,7 +19,7 @@ public enum HealthStoreContainer {
     public static let cloudKitContainerIdentifier = "iCloud.ca.furrypaws.healthtracker"
 
     /// The current schema. Change this when a new `VersionedSchema` is added.
-    public static var schema: Schema { Schema(versionedSchema: SchemaV1.self) }
+    public static var schema: Schema { Schema(versionedSchema: SchemaV2.self) }
 
     public static func modelConfiguration(for configuration: StoreConfiguration) -> ModelConfiguration {
         switch configuration {

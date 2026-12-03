@@ -1,0 +1,117 @@
+import XCTest
+
+/// Shared helpers for the UI tests. Elements are found by accessibility
+/// identifier where the app sets one.
+@MainActor
+extension XCTestCase {
+    static var platformName: String {
+        #if os(macOS)
+        "macOS"
+        #else
+        "iOS"
+        #endif
+    }
+
+    /// Launches with an in-memory store and a fixed locale, so numbers
+    /// format the same everywhere ("1,850 kcal").
+    func launchApp() -> XCUIApplication {
+        let app = XCUIApplication()
+        // Arguments are `-key value` pairs: a key without a value takes the
+        // next key as its value, and the leftover is opened as a file on
+        // macOS, which stops the main window from opening.
+        app.launchArguments = ["-ui-testing", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_CA"]
+        #if os(macOS)
+        // Start with a fresh window rather than restoring the last run's.
+        app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+        #endif
+        app.launch()
+        return app
+    }
+
+    func element(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let element = app.descendants(matching: .any)[identifier].firstMatch
+        #if os(macOS)
+        // On the CI runner a new sheet is on screen within a second, but its
+        // contents can take 15 seconds or more to reach accessibility, so
+        // allow longer than on iOS.
+        _ = element.waitForExistence(timeout: 30)
+        #endif
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(identifier) not found", file: file, line: line)
+        return element
+    }
+
+    /// The text an element shows. iOS exposes a label's text as its
+    /// `label`; macOS exposes a static text's string as its `value`.
+    func displayedText(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> String {
+        let found = element(identifier, in: app, file: file, line: line)
+        if let value = found.value as? String, !value.isEmpty { return value }
+        return found.label
+    }
+
+    func press(_ element: XCUIElement) {
+        #if os(macOS)
+        reveal(element)
+        element.click()
+        #else
+        element.tap()
+        #endif
+    }
+
+    #if os(macOS)
+    /// Scrolls a sheet's form until `element` is fully inside the form's
+    /// frame. macOS UI tests don't scroll before clicking, and
+    /// `isHittable` is true for a field hidden under a sheet's button bar.
+    func reveal(_ element: XCUIElement) {
+        let sheet = XCUIApplication().sheets.firstMatch
+        guard sheet.exists, sheet.frame.intersects(element.frame) else { return }
+        let scrollView = sheet.scrollViews.firstMatch
+        // Buttons in the sheet's bottom bar aren't in the scroll view.
+        guard scrollView.exists,
+              scrollView.descendants(matching: .any)[element.identifier].firstMatch.exists
+        else { return }
+        func inside() -> Bool {
+            let visible = scrollView.frame
+            return element.frame.minY >= visible.minY && element.frame.maxY <= visible.maxY
+        }
+        var delta: CGFloat = element.frame.midY > scrollView.frame.midY ? -120 : 120
+        for _ in 0..<15 where !inside() {
+            let before = abs(element.frame.midY - scrollView.frame.midY)
+            scrollView.scroll(byDeltaX: 0, deltaY: delta)
+            // Flip if that moved the element further away.
+            if abs(element.frame.midY - scrollView.frame.midY) > before { delta = -delta }
+        }
+    }
+    #endif
+
+    func press(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        press(element(identifier, in: app, file: file, line: line))
+    }
+
+    func type(_ text: String, into identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let field = element(identifier, in: app, file: file, line: line)
+        press(field)
+        field.typeText(text)
+    }
+
+    func select(section id: String, title: String, in app: XCUIApplication) {
+        #if os(macOS)
+        press("section-\(id)", in: app)
+        #else
+        let tab = app.tabBars.buttons[title].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "\(title) tab missing")
+        tab.tap()
+        #endif
+    }
+
+    func attachScreenshot(named name: String, app: XCUIApplication) {
+        #if os(macOS)
+        let screenshot = app.windows.firstMatch.screenshot()
+        #else
+        let screenshot = XCUIScreen.main.screenshot()
+        #endif
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = "\(name) (\(Self.platformName))"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

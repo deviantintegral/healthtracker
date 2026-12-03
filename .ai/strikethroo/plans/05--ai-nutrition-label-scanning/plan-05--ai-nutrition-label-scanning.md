@@ -185,7 +185,7 @@ graph LR
 2. Run `grep -rniE 'barcode|upc|ean13|VNDetectBarcodes' Packages HealthTracker` and confirm there are no matches. Run `grep -rnE 'URLSession|import Network' Packages/LabelScanning` and confirm there are no matches.
 3. Grep for `@Generable` and the model factory, and confirm the PCC model is referenced only under the build-flag compilation condition. Parse the entitlements plists and confirm PCC entitlements exist only in the flagged file.
 4. Run `actionlint` on the workflow and confirm the evaluation target is not in the CI scheme. Push the branch, confirm CI passes with `gh run watch`, and inspect failures with `gh run view --log-failed`.
-5. Download the CI `.xcresult` artifacts and check the smoke test's screenshot of a pre-filled form with a flagged field. Commit the exported `ui-media` screenshots and video to the `pr-media` branch and embed or link them in the PR description, per the POST_EXECUTION hook.
+5. Download the CI `.xcresult` artifacts and check the smoke test's screenshot of a pre-filled form with a flagged field. Upload the exported `ui-media` screenshots and video to the PR description with `gh pr edit --attach`, per the POST_EXECUTION hook.
 6. Confirm the fixture metadata test exists and passes. Run it against a deliberately GPS-tagged sample, kept out of the repo, and confirm it fails.
 7. Confirm the fixtures template and README instructions (including cropping and metadata stripping) exist, and state clearly that real-device accuracy has not been measured until the user adds fixtures and runs the evaluation.
 
