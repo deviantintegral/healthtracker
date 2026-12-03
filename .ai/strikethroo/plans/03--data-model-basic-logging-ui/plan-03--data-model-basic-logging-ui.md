@@ -30,6 +30,9 @@ Later in the same conversation:
 | Weights and Health? | Weights are app-only in this plan. Health syncing is the HealthKit plan's job. |
 | UI scope? | Basic native CRUD UI filling in plan 2's placeholder sections. |
 | Backwards compatibility? | None. Plan 2's probe model and any probe data are dropped. |
+| How are display units chosen? (The plan referred to an "energy unit preference" that was never defined, and Canadian users often weigh in pounds despite a metric locale.) | User (refinement, 2026-12-03): Settings gets two pickers, body weight (kg/lb) and energy (kcal/kJ), each defaulting from the locale. Storage stays metric (kg, kcal). |
+| Where are unit preferences stored? | Assumption: per device in `@AppStorage` (UserDefaults), not in SwiftData or iCloud. They are display-only preferences, and keeping them out of the synced schema avoids a CloudKit change. Revisit if mismatched units across devices become annoying. |
+| How is UI work shown in review? | User request (refinement): the plan's PR embeds the smoke test's screenshots (and videos where a flow matters), per the Strikethroo POST_EXECUTION hook. |
 
 ## Executive Summary
 
@@ -106,13 +109,13 @@ graph LR
 
 **Objective**: Put every nutrition rule in pure, Linux-testable Swift.
 
-- **Nutrient catalogue**: an enumeration of the full label set, each with a canonical unit (kcal, g, mg, µg), a display order matching a standard label, and its HealthKit dietary quantity identifier stored as a string, so HealthCore doesn't import HealthKit. Energy is kept internally in kcal. kJ-only labels (EU) are converted on entry, and display follows the user's energy unit preference.
+- **Nutrient catalogue**: an enumeration of the full label set, each with a canonical unit (kcal, g, mg, µg), a display order matching a standard label, and its HealthKit dietary quantity identifier stored as a string, so HealthCore doesn't import HealthKit. Energy is kept internally in kcal. kJ-only labels (EU) are converted on entry, and display follows the user's energy unit setting (kcal or kJ, see Settings below).
 - **Nutrient values**: a value type mapping nutrients to amounts in canonical units, with addition and scaling. Missing means "unknown", not zero, and totals report which nutrients are incomplete for the day.
 - **Label basis and servings**: a value type describing what the label's numbers refer to (one named serving with an optional g/ml weight, or 100 g / 100 ml) and a list of named serving sizes. Scaling converts an entry amount (servings of a named size, or g/ml) into a factor against the basis. An entry in grams against a per-serving basis needs that serving's weight, and the API reports when the conversion is impossible instead of guessing.
 - **Daily calculations**: group entries by "logged day" (see below), sum snapshots, pick the `CalorieGoal` with the latest effective date on or before the day, and compute remaining = goal − food energy + active energy, with missing active energy counted as 0 and missing goal reported as "no goal".
 - **Day boundary**: a day is the local calendar day in the time zone recorded when the meal was logged. This keeps a day's meals together after travel.
 - **Meal type default**: a pure function maps a time of day to breakfast, lunch, dinner or snack, using fixed, documented hour ranges.
-- Units stay metric internally (kg, g, ml, kcal). Display formatting is the app's job, using `Measurement` and the user's locale.
+- Units stay metric internally (kg, g, ml, kcal). Display formatting is the app's job, using `Measurement` with the user's body-weight and energy unit settings (which default from the locale).
 
 ### SwiftData Models in HealthStore (SchemaV2)
 
@@ -137,9 +140,9 @@ All screens use standard SwiftUI containers (`List`, `Form`, `NavigationStack`/s
 
 - **Foods**: searchable list. Add/edit form with name, brand, label basis (per serving with weight, or per 100 g/ml), serving sizes, and the nutrient fields in standard label order, energy entry in kcal or kJ. Delete leaves past entries intact.
 - **Log**: meals for a selected day (date picker and previous/next day controls; ⌘[ and ⌘] on Mac), grouped by meal type in time order. Add a Meal (type defaulted from the time), add FoodEntries by picking a Food and an amount (servings of a size, or g/ml), and edit or delete entries and meals.
-- **Weight**: list of weight entries, newest first, and an add/edit form. Kilograms or pounds follows the locale's measurement system.
+- **Weight**: list of weight entries, newest first, and an add/edit form. Kilograms or pounds follows the body-weight unit setting. Entry is in the displayed unit and stored as kilograms.
 - **Today**: today's energy eaten, the goal, active energy (shows "No activity data" until the HealthKit plan lands), remaining calories, and nutrient totals with incomplete-data indicators.
-- **Settings**: a calorie goal field that saves a new `CalorieGoal` effective today, plus a read-only goal history.
+- **Settings**: a calorie goal field (in the chosen energy unit) that saves a new `CalorieGoal` effective today, plus a read-only goal history. A Units section has two pickers, body weight (kg/lb) and energy (kcal/kJ), each defaulting from the locale (`Locale.measurementSystem`; energy defaults to kcal for locales that label food in Calories) and stored per device in `@AppStorage`. Every weight and energy display, including Today, the Food form and the Log, follows them.
 - **Mac commands**: File > New Meal (⌘N), New Food, New Weight Entry. New Window moves to ⌥⌘N. Commands act on the focused window via plan 2's focused-value plumbing and are disabled when not applicable. Each new-item command opens the form as a sheet in the focused window.
 
 ### Tests
@@ -181,7 +184,7 @@ All screens use standard SwiftUI containers (`List`, `Form`, `NavigationStack`/s
 1. `swift test` for HealthCore passes on Linux and covers scaling, unit conversion, totals, goal selection, remaining calories, day grouping and meal-type defaults.
 2. HealthStore tests pass on macOS CI and cover each model's lifecycle, the nullify and cascade delete rules, the DailyActivity upsert and merge, the query helpers and undo.
 3. `SchemaV2` is the only schema version. The probe model, its debug tools and `SchemaV1` are gone, and all models satisfy the CloudKit rules (no unique attributes, optional or defaulted properties, optional relationships, no `.deny`).
-4. The UI smoke test creates a Food, logs it and sees the correct remaining calories on both iOS Simulator and macOS, with screenshots attached.
+4. The UI smoke test creates a Food, logs it and sees the correct remaining calories on both iOS Simulator and macOS, with screenshots attached and embedded in the plan's PR description. It also switches the energy unit to kJ and the weight unit to lb in Settings and screenshots Today and Weight showing the converted units.
 5. On macOS the File menu has New Meal (⌘N), New Food and New Weight Entry, and New Window uses ⌥⌘N.
 6. No HealthKit import or entitlement is added, and no third-party dependencies are added.
 
@@ -191,7 +194,7 @@ All screens use standard SwiftUI containers (`List`, `Form`, `NavigationStack`/s
 2. Run `grep -rnE 'import (SwiftUI|UIKit|AppKit|HealthKit|SwiftData)' Packages/HealthCore` and `grep -rn 'import HealthKit' Packages HealthTracker` and confirm both return nothing.
 3. Run `grep -rnE '@Attribute\(\.unique|deleteRule: \.deny' Packages/HealthStore` and confirm there are no matches. Grep for the probe model's type name and `SchemaV1` and confirm they're removed.
 4. Run `actionlint .github/workflows/ci.yml` and confirm no findings, and parse `project.yml` as YAML.
-5. Push the branch and use `gh run watch` and `gh run view --log-failed` to confirm all CI jobs pass. Download the `.xcresult` artifacts (`gh run download`) and check the smoke test's attachments or summary for the Today screen showing the expected remaining-calories value. Report any failure with its log excerpt.
+5. Push the branch and use `gh run watch` and `gh run view --log-failed` to confirm all CI jobs pass. Download the `.xcresult` artifacts (`gh run download`) and check the smoke test's attachments or summary for the Today screen showing the expected remaining-calories value and the kJ/lb unit screenshots. Commit the exported `ui-media` files to the `pr-media` branch and embed them in the PR description, per the POST_EXECUTION hook. Report any failure with its log excerpt.
 6. Note explicitly that CloudKit mirroring of the new models is unverified until sync is enabled (plan 2's two-device checklist), and add "check Food nutrient fields arrive intact" to that checklist.
 
 ## Documentation
@@ -224,3 +227,7 @@ Apple frameworks only (SwiftUI, SwiftData, Foundation). No new third-party depen
 
 - Out of scope: all HealthKit code and entitlements; label scanning; barcodes; favourites, recents, recipes or composite foods; charts and trends; exporting data.
 - Plan 2 must be complete before this plan runs.
+
+### Change Log
+
+- 2026-12-03: Refined. Defined the body-weight (kg/lb) and energy (kcal/kJ) unit settings that the plan had referenced but never specified, stored them per device, and extended the smoke test and PR to show converted units with embedded screenshots.
