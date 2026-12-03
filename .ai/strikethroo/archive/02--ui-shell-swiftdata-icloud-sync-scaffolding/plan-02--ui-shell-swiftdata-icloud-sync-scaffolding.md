@@ -232,3 +232,87 @@ SwiftUI scene, navigation and commands APIs; SwiftData (versioned schemas, migra
 ### Change Log
 
 - 2026-12-03: Refined after the GitHub repo was created. Noted the public repo and live CI, limited the CloudKit test to inspecting `ModelConfiguration`, added a macOS UI-automation risk, and added CI export of smoke-test screenshots/videos for embedding in PR descriptions.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 01: HealthStore package] --> 002[Task 02: Project wiring and CloudKit switch]
+    001 --> 003[Task 03: App shell and container]
+    002 --> 003
+    003 --> 004[Task 04: Commands and Settings]
+    003 --> 005[Task 05: UI smoke test and CI]
+    001 --> 006[Task 06: Documentation]
+    002 --> 006
+    004 --> 006
+    005 --> 006
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Storage package
+**Parallel Tasks:**
+- ✔️ Task 01: Create the HealthStore package (schema v1, migration plan, container factory)
+
+### ✅ Phase 2: Project wiring
+**Parallel Tasks:**
+- ✔️ Task 02: Wire HealthStore and the CloudKit build switch into the project (depends on: 01)
+
+### ✅ Phase 3: App shell
+**Parallel Tasks:**
+- ✔️ Task 03: Build the native app shell with a shared model container (depends on: 01, 02)
+
+### ✅ Phase 4: Commands, settings and verification
+**Parallel Tasks:**
+- ✔️ Task 04: Add menu commands, Settings and the debug probe tools (depends on: 03)
+- ✔️ Task 05: Add the UI smoke test and CI steps for HealthStore tests and UI media (depends on: 03)
+
+### ✅ Phase 5: Documentation
+**Parallel Tasks:**
+- ✔️ Task 06: Document the app structure, sync switch and new conventions (depends on: 01, 02, 04, 05)
+
+### Post-phase Actions
+After each phase: commit, push, and confirm CI on the plan's PR (app code compiles only on CI).
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-03
+
+### Results
+All 6 tasks are complete on branch `feature/02--ui-shell-swiftdata-icloud-sync-scaffolding` (PR #21, stacked on the CI speed PR #20). Deliverables:
+- The Apple-only `HealthStore` package: a versioned schema with the temporary probe model, a migration plan, a container factory for in-memory, local and CloudKit stores, and 4 Swift Testing tests.
+- The `HEALTHTRACKER_CLOUDKIT` xcconfig switch, which selects the iOS or macOS CloudKit entitlements and adds a compilation condition.
+- The native shell: an iOS `TabView` with the sidebar-adaptable style and a macOS `NavigationSplitView` with an inspector. Each window keeps its state in `@SceneStorage`, and the container is shared with per-window undo.
+- View menu ⌘1–⌘4, a Settings scene and an iOS settings sheet, with the Sync status and DEBUG probe tools.
+- The `HealthTrackerUITests` smoke test with screenshots.
+- CI steps for HealthStore tests, the `.xcresult` upload and the `ui-media` export.
+- README and CLAUDE.md updates.
+
+CI passed on macOS and the iOS Simulator, and the screenshots are embedded in PR #21.
+
+### Noteworthy Events
+- The orchestrator executed the tasks inline instead of dispatching a sub-agent per task. The tasks were tightly coupled and none of the app code compiles on Linux, so CI acted as the compiler after each phase. Task-execution routing is disabled in `config.yaml`.
+- `create-feature-branch.cjs` skipped branch creation because execution started from the CI branch, not `main`. The plan branch was created by hand on top of `ci/faster-macos-runs` so the PRs stack.
+- Deviation: the default build has no entitlements file.
+  - The macOS sandbox, outgoing network and user-selected read-only file access come from build settings in the `ENABLE_APP_SANDBOX` family, which apply to macOS only.
+  - The CloudKit entitlements are split into iOS and macOS files because the push key differs by platform.
+  - Self Validation step 4 was run against those two files.
+- All CI jobs passed on the first full run (47192804224). The macOS UI test drove the ad-hoc-signed, sandboxed app on the hosted runner, so the plan's fallback for macOS UI automation wasn't needed.
+- Code review gate result (verbatim, with the reviewer's long stdout elided): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ... codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}`. Permission prompts blocked the headless `claude` reviewer from writing its readiness file.
+- Because the gate didn't run, an independent sub-agent review following the `st-code-review` procedure ran instead. The gate did not certify it. It produced 3 findings:
+  - Acted on (minor, high confidence): `HealthTrackerTests` used its own `#if HEALTHTRACKER_CLOUDKIT`, which the test target never receives, so the test would fail with the flag on. Fixed by exposing `AppStore.isCloudKitBuild` and asserting against it.
+  - Deferred (minor, medium confidence): on iPadOS, two windows active at once could route undo to the wrong window's stack. Only the DEBUG probe tools edit data today. Plan 3, which adds the real forms, should register edits with the editing window's undo manager.
+  - Not acted on (info): the plan's "two entitlements files" wording versus the build-settings approach above. This is intentional and documented in the README.
+
+### Necessary follow-ups
+- Turn on `HEALTHTRACKER_CLOUDKIT` after Apple Developer Program enrolment and run the README's two-device checklist. The CloudKit build, its entitlements merge with the sandbox build settings, and signing are all unverified.
+- Check manually on a Mac: ⌘1–⌘4, the ⌘, Settings window, Edit > Undo of probe records, multiple windows and their restoration. Check the iPad sidebar layout.
+- Plan 3: handle per-window undo routing for edits in multiple iPad windows (review finding 2).
