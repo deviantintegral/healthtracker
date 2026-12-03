@@ -194,7 +194,7 @@ All screens use standard SwiftUI containers (`List`, `Form`, `NavigationStack`/s
 2. Run `grep -rnE 'import (SwiftUI|UIKit|AppKit|HealthKit|SwiftData)' Packages/HealthCore` and `grep -rn 'import HealthKit' Packages HealthTracker` and confirm both return nothing.
 3. Run `grep -rnE '@Attribute\(\.unique|deleteRule: \.deny' Packages/HealthStore` and confirm there are no matches. Grep for the probe model's type name and `SchemaV1` and confirm they're removed.
 4. Run `actionlint .github/workflows/ci.yml` and confirm no findings, and parse `project.yml` as YAML.
-5. Push the branch and use `gh run watch` and `gh run view --log-failed` to confirm all CI jobs pass. Download the `.xcresult` artifacts (`gh run download`) and check the smoke test's attachments or summary for the Today screen showing the expected remaining-calories value and the kJ/lb unit screenshots. Commit the exported `ui-media` files to the `pr-media` branch and embed them in the PR description, per the POST_EXECUTION hook. Report any failure with its log excerpt.
+5. Push the branch and use `gh run watch` and `gh run view --log-failed` to confirm all CI jobs pass. Download the `.xcresult` artifacts (`gh run download`) and check the smoke test's attachments or summary for the Today screen showing the expected remaining-calories value and the kJ/lb unit screenshots. Upload the exported `ui-media` files to the PR description with `gh pr edit --attach`, per the POST_EXECUTION hook. Report any failure with its log excerpt.
 6. Note explicitly that CloudKit mirroring of the new models is unverified until sync is enabled (plan 2's two-device checklist), and add "check Food nutrient fields arrive intact" to that checklist.
 
 ## Documentation

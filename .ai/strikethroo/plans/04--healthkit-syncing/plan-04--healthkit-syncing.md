@@ -174,7 +174,7 @@ Pure functions take snapshots of the app's records and Health's samples (as simp
 1. On Linux, run `swift test` in `Packages/HealthCore` and confirm exit code 0 with reconciliation tests present.
 2. Run `grep -rn 'import HealthKit' Packages HealthTracker` and confirm matches appear only under `Packages/HealthSync` (and any iOS-only app glue guarded for iOS). Grep HealthSync for any HealthKit save that lacks sync identifier metadata, and confirm there are none.
 3. Parse `project.yml` and the entitlements plists (Python `plistlib`) and confirm HealthKit entitlements apply to iOS only, the usage description keys are present, and background delivery follows its flag.
-4. Run `actionlint` on the workflow, push the branch, confirm CI passes with `gh run watch`, and inspect `gh run view --log-failed` on any failure. Report failures with log excerpts. Commit the exported `ui-media` screenshots to the `pr-media` branch and embed them in the PR description, per the POST_EXECUTION hook.
+4. Run `actionlint` on the workflow, push the branch, confirm CI passes with `gh run watch`, and inspect `gh run view --log-failed` on any failure. Report failures with log excerpts. Upload the exported `ui-media` screenshots to the PR description with `gh pr edit --attach`, per the POST_EXECUTION hook.
 5. Read the README checklist and confirm it covers connect, backfill, weight add both ways, app-weight edit and delete both ways, Health-sourced weight deletion in Health, food write, edit and delete, and background updates. State clearly that it has not been run.
 
 ## Documentation
