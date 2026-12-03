@@ -1,0 +1,18 @@
+import SwiftData
+import SwiftUI
+
+@main
+struct HealthTrackerApp: App {
+    /// One container shared by every window.
+    private let container = AppStore.makeContainer()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+        }
+        .modelContainer(container)
+        #if os(macOS)
+        .defaultSize(width: 960, height: 640)
+        #endif
+    }
+}

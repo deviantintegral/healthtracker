@@ -1,12 +1,20 @@
-import Foundation
+import HealthStore
 import Testing
-import HealthCore
 @testable import HealthTracker
 
-struct HealthTrackerTests {
-    @Test func summarizerIsReachableFromApp() {
-        let samples = [HealthSample(date: Date(), value: 70)]
-        let summaries = DailySummarizer.summarize(samples, calendar: .current)
-        #expect(summaries.count == 1)
+struct AppStoreTests {
+    @Test func uiTestsGetAnInMemoryStore() {
+        #expect(AppStore.configuration(arguments: ["HealthTracker", "-ui-testing"]) == .inMemory)
+    }
+
+    @Test func defaultBuildUsesALocalStoreWithoutCloudKit() {
+        // CI and unsigned builds compile without HEALTHTRACKER_CLOUDKIT, so
+        // the app must never ask for a CloudKit-backed store.
+        #if HEALTHTRACKER_CLOUDKIT
+        let expected = StoreConfiguration.cloudKit(containerIdentifier: HealthStoreContainer.cloudKitContainerIdentifier)
+        #else
+        let expected = StoreConfiguration.local()
+        #endif
+        #expect(AppStore.configuration(arguments: ["HealthTracker"]) == expected)
     }
 }
