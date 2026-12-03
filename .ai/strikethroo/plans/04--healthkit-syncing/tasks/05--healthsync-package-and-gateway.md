@@ -2,7 +2,7 @@
 id: 5
 group: "healthsync"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - healthkit
@@ -19,10 +19,10 @@ Create the Apple-only `Packages/HealthSync` package with a gateway protocol over
 HealthKit (authorization, anchored object and statistics collection queries, food correlations, sync identifier metadata, observer queries and background delivery), Swift concurrency.
 
 ## Acceptance Criteria
-- [ ] `Packages/HealthSync/Package.swift` (tools 6.0, iOS/macOS 27) depends on HealthCore and HealthStore and imports HealthKit and SwiftData only (no UI frameworks).
-- [ ] `HealthGateway` protocol: availability, authorization request and per-type status, anchored changes for body mass and food correlations (added + deleted, new anchor), daily Active Energy statistics since a date, save weight sample, save food correlation, delete by sync identifier, enable background delivery, and an observer stream.
-- [ ] `FakeHealthGateway` keeps samples in memory and replaces a sample when one with the same sync identifier and a higher version is saved, as HealthKit does.
-- [ ] `HealthKitGateway` implements the protocol; every save sets `HKMetadataKeySyncIdentifier` and `HKMetadataKeySyncVersion`.
+- [x] `Packages/HealthSync/Package.swift` (tools 6.0, iOS/macOS 27) depends on HealthCore and HealthStore and imports HealthKit and SwiftData only (no UI frameworks).
+- [x] `HealthGateway` protocol: availability, authorization request and per-type status, anchored changes for body mass and food correlations (added + deleted, new anchor), daily Active Energy statistics since a date, save weight sample, save food correlation, delete by sync identifier, enable background delivery, and an observer stream.
+- [x] `FakeHealthGateway` keeps samples in memory and replaces a sample when one with the same sync identifier and a higher version is saved, as HealthKit does.
+- [x] `HealthKitGateway` implements the protocol; every save sets `HKMetadataKeySyncIdentifier` and `HKMetadataKeySyncVersion`.
 - [ ] `swift build --package-path Packages/HealthSync` succeeds on CI (macOS); `grep -rn "HKMetadataKeySyncIdentifier" Packages/HealthSync` shows it on every save path.
 
 Use your internal Todo tool to track these and keep on track.
