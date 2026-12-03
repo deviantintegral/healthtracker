@@ -31,14 +31,13 @@ extension XCTestCase {
     func element(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let element = app.descendants(matching: .any)[identifier].firstMatch
         #if os(macOS)
-        // On the CI runner a sheet can wait for another event before it
-        // presents, and a synthesized click sends none, so move the pointer
-        // while waiting.
-        var nudge = 0.0
+        // On the CI runner a new sheet is on screen within a second, but the
+        // test's cached accessibility snapshot can miss it for 15+ seconds.
+        // Reading the app's debug description takes a fresh snapshot, as the
+        // failure handler does.
         let deadline = Date.now.addingTimeInterval(10)
         while !element.exists, Date.now < deadline {
-            nudge = nudge == 0.45 ? 0.55 : 0.45
-            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: nudge, dy: 0.05)).hover()
+            _ = app.debugDescription
             _ = element.waitForExistence(timeout: 1)
         }
         #endif
