@@ -13,7 +13,7 @@ The sections are placeholders until the feature plans fill them in.
 | Where | What runs | Status |
 | --- | --- | --- |
 | Linux VM | `swift test` for HealthCore | Verified locally |
-| GitHub Actions | HealthCore tests on Linux; HealthStore tests, the app's unit tests and a UI smoke test on macOS and an iOS Simulator | Runs on every push and PR at https://github.com/deviantintegral/healthtracker/actions |
+| GitHub Actions | HealthCore tests on Linux; HealthStore and HealthSync tests, the app's unit tests and a UI smoke test on macOS and an iOS Simulator | Runs on every push and PR at https://github.com/deviantintegral/healthtracker/actions |
 | Mac | Generate the project, open it in Xcode, run the app | Not yet tried |
 
 Nothing that imports SwiftUI or other Apple frameworks can be built on Linux. App and UI code can only be checked by CI or on a Mac.
@@ -65,14 +65,14 @@ iCloud sync needs a paid Apple Developer Program account, so it is off by defaul
 
 1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (it is not committed).
 2. Set `HEALTHTRACKER_CLOUDKIT = YES` and `DEVELOPMENT_TEAM` to your team ID.
-3. Run `xcodegen generate` and build. The flag switches `CODE_SIGN_ENTITLEMENTS` to `HealthTracker/HealthTracker-CloudKit-iOS.entitlements` or `-macOS.entitlements` (iCloud, the container and push notifications) and adds the `HEALTHTRACKER_CLOUDKIT` compilation condition, which makes the app use the CloudKit store. No source edits are needed.
+3. Run `xcodegen generate` and build. The flag switches `CODE_SIGN_ENTITLEMENTS` to `HealthTracker/HealthTracker-CloudKit-iOS.entitlements` or `-macOS.entitlements` (iCloud, the container and push notifications; the iOS file also declares HealthKit) and adds the `HEALTHTRACKER_CLOUDKIT` compilation condition, which makes the app use the CloudKit store. No source edits are needed.
 4. In Xcode, check that the team owns the `iCloud.ca.furrypaws.healthtracker` container.
 
 SwiftData creates the CloudKit schema in the Development environment automatically. Before a release, deploy it to Production in CloudKit Console. Once it is deployed, schema changes must be additive.
 
 Sync follows the system iCloud account. If the user is signed out, the app keeps working locally. Settings > Sync shows the account status.
 
-The default build has no entitlements file. Its macOS App Sandbox, outgoing network and user-selected read-only file access come from build settings (`ENABLE_APP_SANDBOX` and related) in `Config/HealthTracker.xcconfig`.
+On iOS the default build uses `HealthTracker/HealthTracker-HealthKit-iOS.entitlements` (HealthKit and its background delivery, which Apple lists as available to free personal teams). The macOS build has no entitlements file and no HealthKit entitlement. Its macOS App Sandbox, outgoing network and user-selected read-only file access come from build settings (`ENABLE_APP_SANDBOX` and related) in `Config/HealthTracker.xcconfig`.
 
 ### Two-device sync checklist
 
@@ -107,7 +107,7 @@ Display units are per-device preferences in `UserDefaults` (`PreferenceKey`), no
 Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
-- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore`, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` smoke test) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
+- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` smoke test) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
   The macOS tests run first because they need no simulator boot, which takes about 3.5 minutes cold. On pull requests it is skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and a skipped job still satisfies the required check.
 
 Other workflows:
@@ -127,6 +127,7 @@ HealthTrackerUITests/      UI smoke test (screenshots for PRs)
 Config/                    xcconfig with the iCloud sync switch; Local.xcconfig.example
 Packages/HealthCore/       Foundation-only Swift package (logic and its tests)
 Packages/HealthStore/      Apple-only SwiftData package (schema, migrations, container)
+Packages/HealthSync/       Apple-only HealthKit sync package (gateway, engine); linked on iOS only
 .github/workflows/ci.yml   CI
 .github/actionlint.yaml    Declares the xcode-27 runner label for actionlint
 .ai/strikethroo/           Strikethroo plans and config

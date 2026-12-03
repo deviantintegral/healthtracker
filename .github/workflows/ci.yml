@@ -119,9 +119,19 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      # HealthStore uses SwiftData, so it is tested here rather than on Linux.
-      - name: Test HealthStore
-        run: swift test --package-path Packages/HealthStore
+      # HealthStore (SwiftData) and HealthSync (HealthKit) are Apple-only, so
+      # they are tested here rather than on Linux. One step keeps the job
+      # short; HealthSync's tests still run when HealthStore's fail, so one
+      # run reports both. Each package has its own .build, so HealthSync
+      # recompiles HealthStore (small) rather than sharing a scratch path
+      # across two root packages. HealthSync's tests use the fake gateway:
+      # real HealthKit can't run here.
+      - name: Test HealthStore and HealthSync
+        run: |
+          status=0
+          swift test --package-path Packages/HealthStore || status=1
+          swift test --package-path Packages/HealthSync || status=1
+          exit "$status"
 
       # macOS runs first: it needs no simulator boot (about 3.5 minutes cold),
       # so build and test failures show up sooner. Booting the simulator in
@@ -145,6 +155,8 @@ jobs:
 
       # Runs even when the macOS tests fail, so one run reports both
       # platforms instead of needing another macOS run to see iOS results.
+      # Unsigned, so the HealthKit entitlement isn't applied and HealthKit
+      # authorization can't run in the simulator here.
       - name: Test (iOS Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
         env:

@@ -16,6 +16,6 @@ let package = Package(
     ],
     targets: [
         .target(name: "HealthSync", dependencies: ["HealthCore", "HealthStore"]),
-        .testTarget(name: "HealthSyncTests", dependencies: ["HealthSync"]),
+        .testTarget(name: "HealthSyncTests", dependencies: ["HealthSync", "HealthCore", "HealthStore"]),
     ]
 )

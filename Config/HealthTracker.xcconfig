@@ -15,9 +15,22 @@ ENABLE_APP_SANDBOX = YES
 ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES
 ENABLE_USER_SELECTED_FILES = readonly
 
-// The flag picks the iCloud entitlements file. The default build has none.
-// The push key differs by platform, so iOS and macOS have separate files.
-HEALTHTRACKER_ENTITLEMENTS_NO =
+// The flag and the platform pick the entitlements file:
+//
+//   HEALTHTRACKER_CLOUDKIT  iOS                                   macOS
+//   NO (default)            HealthTracker-HealthKit-iOS           (none)
+//   YES                     HealthTracker-CloudKit-iOS            HealthTracker-CloudKit-macOS
+//
+// Both iOS files declare HealthKit (com.apple.developer.healthkit, an empty
+// com.apple.developer.healthkit.access and background delivery). Apple's
+// "Supported capabilities (iOS)" table lists HealthKit for free Apple
+// Developer accounts (personal teams), and background delivery is part of
+// that capability, so neither needs a flag. macOS declares no HealthKit
+// entitlement and doesn't link HealthSync (see project.yml).
+// The push key differs by platform, so iOS and macOS have separate iCloud
+// files.
+HEALTHTRACKER_ENTITLEMENTS_NO = HealthTracker/HealthTracker-HealthKit-iOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_NO[sdk=macosx*] =
 HEALTHTRACKER_ENTITLEMENTS_YES_IOS = HealthTracker/HealthTracker-CloudKit-iOS.entitlements
 HEALTHTRACKER_ENTITLEMENTS_YES_MACOS = HealthTracker/HealthTracker-CloudKit-macOS.entitlements
 HEALTHTRACKER_ENTITLEMENTS_YES = $(HEALTHTRACKER_ENTITLEMENTS_YES_IOS)

@@ -238,24 +238,24 @@ graph TD
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: Rules and schema
+### Phase 1: Rules and schema ✅
 **Parallel Tasks:**
-- Task 01: Weight reconciliation rules and shared sync types in HealthCore
-- Task 03: SchemaV3 with sync identity, tombstones and device-local sync state
+- ✔️ Task 01: Weight reconciliation rules and shared sync types in HealthCore
+- ✔️ Task 03: SchemaV3 with sync identity, tombstones and device-local sync state
 
-### Phase 2: Food rules and store helpers
+### Phase 2: Food rules and store helpers ✅
 **Parallel Tasks:**
-- Task 02: Food write and Active Energy reconciliation rules (depends on: 01)
-- Task 04: HealthStore helpers for versioned edits, tombstones and Health weight upserts (depends on: 03)
+- ✔️ Task 02: Food write and Active Energy reconciliation rules (depends on: 01)
+- ✔️ Task 04: HealthStore helpers for versioned edits, tombstones and Health weight upserts (depends on: 03)
 
-### Phase 3: HealthKit gateway
+### Phase 3: HealthKit gateway ✅
 **Parallel Tasks:**
-- Task 05: HealthSync package with the gateway protocol, fake and HealthKit implementation (depends on: 01, 02)
+- ✔️ Task 05: HealthSync package with the gateway protocol, fake and HealthKit implementation (depends on: 01, 02)
 
-### Phase 4: Engine and build setup
+### Phase 4: Engine and build setup ✅
 **Parallel Tasks:**
-- Task 06: HealthSync engine and its tests against the fake gateway (depends on: 04, 05)
-- Task 07: iOS-only HealthKit entitlement, usage strings, background-delivery flag and CI (depends on: 05)
+- ✔️ Task 06: HealthSync engine and its tests against the fake gateway (depends on: 04, 05)
+- ✔️ Task 07: iOS-only HealthKit entitlement, usage strings, background-delivery flag and CI (depends on: 05)
 
 ### Phase 5: App coordinator
 **Parallel Tasks:**

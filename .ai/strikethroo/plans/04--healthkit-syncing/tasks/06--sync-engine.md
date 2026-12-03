@@ -2,7 +2,7 @@
 id: 6
 group: "healthsync"
 dependencies: [4, 5]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swift-concurrency
@@ -19,9 +19,9 @@ Implement the actor that runs one sync pass (weights both ways, food writes, Act
 Swift concurrency (actors, ModelActor), SwiftData.
 
 ## Acceptance Criteria
-- [ ] `HealthSyncEngine` is an actor (or `@ModelActor`) whose `run()` serialises passes: load anchors from `HealthSyncState`, query changes (all history when no anchor), apply task 1/2's actions to SwiftData and the gateway, process and remove tombstones, record `lastWrittenHealthVersion`, then save anchors and the last sync date.
-- [ ] Types the user hasn't authorised are skipped without failing the pass.
-- [ ] Tests (CI, `swift test --package-path Packages/HealthSync`) cover: first-run backfill of weights and Active Energy; an incremental run that imports only new samples and applies a Health deletion; an app weight edit producing a rewrite with a higher version and no duplicate in the fake; a pass interrupted after Health writes but before saving anchors and versions, re-run with no duplicates; partial authorization; and the contents of a written food correlation (mapped nutrients, food name, meal time, sync identifier and version).
+- [x] `HealthSyncEngine` is an actor (or `@ModelActor`) whose `run()` serialises passes: load anchors from `HealthSyncState`, query changes (all history when no anchor), apply task 1/2's actions to SwiftData and the gateway, process and remove tombstones, record `lastWrittenHealthVersion`, then save anchors and the last sync date.
+- [x] Types the user hasn't authorised are skipped without failing the pass.
+- [x] Tests (CI, `swift test --package-path Packages/HealthSync`) cover: first-run backfill of weights and Active Energy; an incremental run that imports only new samples and applies a Health deletion; an app weight edit producing a rewrite with a higher version and no duplicate in the fake; a pass interrupted after Health writes but before saving anchors and versions, re-run with no duplicates; partial authorization; and the contents of a written food correlation (mapped nutrients, food name, meal time, sync identifier and version).
 
 Use your internal Todo tool to track these and keep on track.
 
