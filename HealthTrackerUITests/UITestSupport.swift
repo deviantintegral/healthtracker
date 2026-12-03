@@ -56,16 +56,20 @@ extension XCTestCase {
     }
 
     #if os(macOS)
-    /// Scrolls the scroll view holding `element` until it can be clicked.
-    /// macOS UI tests don't scroll to an element before clicking it.
+    /// Scrolls a sheet's form until `element` is fully inside the form's
+    /// frame. macOS UI tests don't scroll before clicking, and
+    /// `isHittable` is true for a field hidden under a sheet's button bar.
     func reveal(_ element: XCUIElement) {
-        guard !element.isHittable else { return }
-        let app = XCUIApplication()
-        let scrollView = (app.sheets.firstMatch.exists ? app.sheets.firstMatch : app.windows.firstMatch)
-            .scrollViews.firstMatch
+        let sheet = XCUIApplication().sheets.firstMatch
+        guard sheet.exists, sheet.frame.intersects(element.frame) else { return }
+        let scrollView = sheet.scrollViews.firstMatch
         guard scrollView.exists else { return }
+        func inside() -> Bool {
+            let visible = scrollView.frame
+            return element.frame.minY >= visible.minY && element.frame.maxY <= visible.maxY
+        }
         var delta: CGFloat = element.frame.midY > scrollView.frame.midY ? -120 : 120
-        for _ in 0..<15 where !element.isHittable {
+        for _ in 0..<15 where !inside() {
             let before = abs(element.frame.midY - scrollView.frame.midY)
             scrollView.scroll(byDeltaX: 0, deltaY: delta)
             // Flip if that moved the element further away.
