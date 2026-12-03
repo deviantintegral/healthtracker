@@ -199,9 +199,9 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Toolchain
+### ✅ Phase 1: Toolchain
 **Parallel Tasks:**
-- Task 001: Install the Swift toolchain on the Linux VM
+- ✔️ Task 001: Install the Swift toolchain on the Linux VM
 
 ### Phase 2: Core package
 **Parallel Tasks:**
