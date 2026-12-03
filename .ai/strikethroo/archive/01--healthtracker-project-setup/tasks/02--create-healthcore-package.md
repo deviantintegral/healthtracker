@@ -2,7 +2,7 @@
 id: 2
 group: "core"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swift
@@ -19,9 +19,9 @@ Create `Packages/HealthCore`, a platform-neutral SwiftPM library holding a small
 swift (SwiftPM, Foundation), swift-testing (Swift Testing or XCTest).
 
 ## Acceptance Criteria
-- [ ] `cd Packages/HealthCore && swift test` exits 0 on the Linux VM and reports at least 3 passing tests.
-- [ ] `grep -rnE 'import (SwiftUI|UIKit|AppKit|HealthKit|Combine)' Packages/HealthCore` prints nothing.
-- [ ] `Package.swift` declares platforms `.iOS("27.0")` and `.macOS("27.0")`, a library product `HealthCore`, target `HealthCore` and test target `HealthCoreTests`.
+- [x] `cd Packages/HealthCore && swift test` exits 0 on the Linux VM and reports at least 3 passing tests.
+- [x] `grep -rnE 'import (SwiftUI|UIKit|AppKit|HealthKit|Combine)' Packages/HealthCore` prints nothing.
+- [x] `Package.swift` declares platforms `.iOS("27.0")` and `.macOS("27.0")`, a library product `HealthCore`, target `HealthCore` and test target `HealthCoreTests`.
 
 Use your internal Todo tool to track these and keep on track.
 
@@ -56,3 +56,5 @@ Steps:
    - Empty input returns `[]`.
 4. Run `swift test` from `Packages/HealthCore` and confirm it passes. Make sure `.build/` isn't committed (task 5 adds the ignore rule; just don't `git add` it).
 </details>
+
+Outcome: Swift Testing, 3 tests passing on Linux. Orchestrator lowered swift-tools-version from 6.4 to 6.0 so Xcode 27 and the CI container are not forced onto 6.4; tests re-run green.
