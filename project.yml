@@ -1,0 +1,46 @@
+name: HealthTracker
+
+options:
+  bundleIdPrefix: ca.furrypaws
+  deploymentTarget:
+    iOS: "27.0"
+    macOS: "27.0"
+
+packages:
+  HealthCore:
+    path: Packages/HealthCore
+
+targets:
+  HealthTracker:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - HealthTracker
+    dependencies:
+      - package: HealthCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker
+        INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
+        GENERATE_INFOPLIST_FILE: "YES"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+    scheme:
+      testTargets:
+        - HealthTrackerTests
+
+  HealthTrackerTests:
+    type: bundle.unit-test
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - HealthTrackerTests
+    dependencies:
+      - target: HealthTracker
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
+        SWIFT_VERSION: "6.0"
+        # XcodeGen derives TEST_HOST from the iOS bundle layout. On macOS the
+        # executable lives under Contents/MacOS.
+        "TEST_HOST[sdk=macosx*]": "$(BUILT_PRODUCTS_DIR)/HealthTracker.app/Contents/MacOS/HealthTracker"
