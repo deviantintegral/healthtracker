@@ -16,6 +16,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Decides whether the macOS job is needed. Pull requests that only touch
+  # docs, plans and repository config skip it; pushes to main always run it.
+  # A job skipped by `if:` reports success, so required checks still pass.
+  changes:
+    name: Detect app changes
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - name: Check changed files
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Paths that can't affect the app build or tests.
+          skip='^(\.ai/|\.claude/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+          printf '%s\n' "$files"
+          if printf '%s\n' "$files" | grep -Evq "$skip"; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Only docs, plans or repository config changed; skipping the macOS job."
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+
   linux:
     name: HealthCore (Linux)
     runs-on: ubuntu-latest
@@ -40,6 +73,8 @@ jobs:
     #   GA notice:    https://github.com/actions/runner-images/issues/15397
     # The image README (image version 20261123.0387.2) lists Xcode 27.0, 27.1
     # (default) and 27.2. We pin Xcode 27.2 at /Applications/Xcode_27.2.app.
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -48,12 +83,6 @@ jobs:
         run: |
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
 
       # The simulator is picked at run time: the first available iPhone on the
       # newest installed iOS runtime. The image README lists "iPhone 17",
@@ -80,16 +109,20 @@ jobs:
           fi
           xcrun simctl list devices available | grep -F "${udid:-iPhone 17}" || true
 
-      - name: Test (iOS Simulator)
+      # Skip Homebrew's auto-update, which costs more than the install itself.
+      - name: Install XcodeGen
         env:
-          DESTINATION: ${{ steps.sim.outputs.destination }}
-        run: |
-          xcodebuild test \
-            -project HealthTracker.xcodeproj \
-            -scheme HealthTracker \
-            -destination "$DESTINATION" \
-            CODE_SIGNING_ALLOWED=NO
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: brew install xcodegen
 
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      # macOS runs first: it needs no simulator boot (about 3.5 minutes cold),
+      # so build and test failures show up sooner. Booting the simulator in
+      # the background during earlier steps was tried and made the whole job
+      # about twice as slow, because the boot starves the runner.
       # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
       # test bundles. No Apple account or secrets are needed.
       - name: Test (macOS)
@@ -100,4 +133,18 @@ jobs:
             -destination 'platform=macOS' \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGNING_REQUIRED=NO \
-            DEVELOPMENT_TEAM=""
+            DEVELOPMENT_TEAM="" \
+            -enableCodeCoverage NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Test (iOS Simulator)
+        env:
+          DESTINATION: ${{ steps.sim.outputs.destination }}
+        run: |
+          xcodebuild test \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -destination "$DESTINATION" \
+            CODE_SIGNING_ALLOWED=NO \
+            -enableCodeCoverage NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
