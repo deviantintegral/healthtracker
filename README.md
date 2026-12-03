@@ -9,7 +9,7 @@ This is early scaffolding. HealthCore has a daily summary type with tests, and t
 | Where | What runs | Status |
 | --- | --- | --- |
 | Linux VM | `swift test` for HealthCore | Verified locally |
-| GitHub Actions | HealthCore tests on Linux, then the app's tests on an iOS Simulator and on macOS | Written, **never run**. The GitHub repo doesn't exist yet. |
+| GitHub Actions | HealthCore tests on Linux, then the app's tests on an iOS Simulator and on macOS | Runs on every push and PR at https://github.com/deviantintegral/healthtracker/actions |
 | Mac | Generate the project, open it in Xcode, run the app | Not yet tried |
 
 Nothing that imports SwiftUI or other Apple frameworks can be built on Linux. App and UI code can only be checked by CI or on a Mac.
@@ -49,10 +49,15 @@ Builds signed this way expire after 7 days and must be reinstalled. You may need
 
 Workflow: `.github/workflows/ci.yml`, run on every push and pull request. No secrets and no signing identity are used.
 
+Other workflows:
+
+- `pr-title.yml` checks that each PR title is a conventional commit. PRs are squash-merged, so the title becomes the commit on `main`.
+- `release-please.yml` runs on pushes to `main`. It keeps a release PR open with the next version and `CHANGELOG.md` entry, and creates a tagged GitHub release when that PR is merged. The version is also written to `MARKETING_VERSION` in `project.yml`. It uses the default `GITHUB_TOKEN`, so release PRs don't trigger CI.
+
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
 - `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, then runs `xcodebuild test` for the `HealthTracker` scheme on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`) and on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
 
-The workflow passes `actionlint` (with the `xcode-27` label declared in `.github/actionlint.yaml`), but it has not run on GitHub, so it is not known to pass. Free macOS runner minutes depend on the repository being public.
+Lint workflow changes with `actionlint` (the `xcode-27` label is declared in `.github/actionlint.yaml`). The repository is public, which keeps macOS runner minutes free.
 
 ## Layout
 

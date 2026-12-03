@@ -23,7 +23,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker
         INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
         GENERATE_INFOPLIST_FILE: "YES"
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "0.1.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
     scheme:
