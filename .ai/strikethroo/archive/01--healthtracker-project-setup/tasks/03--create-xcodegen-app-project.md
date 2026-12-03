@@ -2,7 +2,7 @@
 id: 3
 group: "app"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - xcodegen
@@ -20,11 +20,11 @@ Define a minimal `HealthTracker` SwiftUI app for iOS 27 and macOS 27 with XcodeG
 xcodegen (project.yml spec), swiftui (App/View basics).
 
 ## Acceptance Criteria
-- [ ] `project.yml` exists at the repo root and parses: `python3 -c 'import yaml; d=yaml.safe_load(open("project.yml")); print(d["name"], sorted(d["targets"]))'` prints `HealthTracker` and includes `HealthTracker` and `HealthTrackerTests`.
-- [ ] `grep -nE 'ca\.furrypaws\.healthtracker|27\.0' project.yml` shows the bundle ID and both deployment targets.
-- [ ] `HealthTracker/HealthTrackerApp.swift` and `HealthTracker/ContentView.swift` exist; `ContentView` imports and uses `HealthCore` (`DailySummarizer`).
-- [ ] `HealthTrackerTests/` has one test file that imports `HealthCore` and `@testable import HealthTracker`.
-- [ ] `swiftc -parse HealthTracker/*.swift HealthTrackerTests/*.swift` exits 0 on Linux (syntax check only; imports aren't resolved).
+- [x] `project.yml` exists at the repo root and parses: `python3 -c 'import yaml; d=yaml.safe_load(open("project.yml")); print(d["name"], sorted(d["targets"]))'` prints `HealthTracker` and includes `HealthTracker` and `HealthTrackerTests`.
+- [x] `grep -nE 'ca\.furrypaws\.healthtracker|27\.0' project.yml` shows the bundle ID and both deployment targets.
+- [x] `HealthTracker/HealthTrackerApp.swift` and `HealthTracker/ContentView.swift` exist; `ContentView` imports and uses `HealthCore` (`DailySummarizer`).
+- [x] `HealthTrackerTests/` has one test file that imports `HealthCore` and `@testable import HealthTracker`.
+- [x] `swiftc -parse HealthTracker/*.swift HealthTrackerTests/*.swift` exits 0 on Linux (syntax check only; imports aren't resolved).
 
 Use your internal Todo tool to track these and keep on track.
 
@@ -51,3 +51,5 @@ Task 2: `Packages/HealthCore` with the public `DailySummarizer`, `HealthSample` 
 4. `HealthTrackerTests/HealthTrackerTests.swift`: Swift Testing or XCTest (Xcode 27 supports both). One test confirming `DailySummarizer` is reachable from the app target, e.g. summarizing one sample yields one summary. Keep it to one test. Its job is to give CI something to run on the simulator and macOS, not to cover logic again.
 5. Run the acceptance checks. If `python3 -c 'import yaml'` fails, install it with `sudo apt-get install -y python3-yaml`. Don't run `xcodegen` on Linux; it isn't required.
 </details>
+
+Outcome: project.yml + SwiftUI app + one Swift Testing test; structural checks pass, not compiled (no Xcode on Linux). Orchestrator removed the HealthCore package dependency from HealthTrackerTests to avoid linking it into both the host app and the hosted test bundle; the tests still `import HealthCore` via the host. Unverified until CI/Mac: TEST_HOST for the multiplatform test target, platform auto-detection.
