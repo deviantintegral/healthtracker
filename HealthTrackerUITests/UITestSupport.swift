@@ -16,7 +16,10 @@ extension XCTestCase {
     /// format the same everywhere ("1,850 kcal").
     func launchApp() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_CA"]
+        // Arguments are `-key value` pairs: a key without a value takes the
+        // next key as its value, and the leftover is opened as a file on
+        // macOS, which stops the main window from opening.
+        app.launchArguments = ["-ui-testing", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_CA"]
         #if os(macOS)
         // Start with a fresh window rather than restoring the last run's.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]

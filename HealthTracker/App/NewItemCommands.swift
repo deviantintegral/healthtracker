@@ -23,9 +23,8 @@ extension FocusedValues {
     @Entry var newItem: Binding<NewItem?>?
 }
 
-/// File menu items after the system New Window (⌘N). Replacing the
-/// `.newItem` group would also remove the action macOS uses to open the
-/// first window at launch, so these are added after it instead.
+/// File menu items after the system New Window, which keeps its standard
+/// ⌘N. New Meal, the most common new item, gets ⇧⌘N.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
 
