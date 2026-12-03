@@ -10,6 +10,7 @@ struct SectionPlaceholderView: View {
         } description: {
             Text("Coming soon.")
         }
+        .accessibilityIdentifier("placeholder-\(section.rawValue)")
         .navigationTitle(section.title)
     }
 }

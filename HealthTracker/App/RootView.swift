@@ -78,7 +78,6 @@ struct RootView: View {
                             }
                     }
                 }
-                .accessibilityIdentifier(section.accessibilityIdentifier)
             }
         }
         .tabViewStyle(.sidebarAdaptable)

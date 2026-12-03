@@ -28,6 +28,6 @@ enum AppSection: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Stable identifier for UI tests.
+    /// Stable identifier for the macOS sidebar row, used by UI tests.
     var accessibilityIdentifier: String { "section-\(rawValue)" }
 }

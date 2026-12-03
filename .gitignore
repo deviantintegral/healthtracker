@@ -14,3 +14,6 @@ xcuserdata
 
 # Local build overrides (iCloud sync flag, team ID)
 Config/Local.xcconfig
+
+# CI test results and exported UI media
+/build
