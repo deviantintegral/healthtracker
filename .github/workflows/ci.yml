@@ -84,8 +84,8 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
 
-      # The simulator is picked first so it can boot while other steps run. It
-      # is the first available iPhone on the newest installed iOS runtime. The image README lists "iPhone 17",
+      # The simulator is picked at run time: the first available iPhone on the
+      # newest installed iOS runtime. The image README lists "iPhone 17",
       # "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max" and "iPhone Air"
       # on iOS 27.2, so "iPhone 17" is the fallback if the lookup finds nothing.
       # Only runtime keys with a purely numeric version (for example iOS-27-2) are
@@ -108,12 +108,6 @@ jobs:
             echo "destination=platform=iOS Simulator,name=iPhone 17,OS=latest" >> "$GITHUB_OUTPUT"
           fi
           xcrun simctl list devices available | grep -F "${udid:-iPhone 17}" || true
-          # A cold simulator boot takes minutes on the hosted runner. Start it
-          # now, in the background, so it overlaps project generation and the
-          # macOS tests. xcodebuild waits for the boot to finish if needed.
-          if [ -n "$udid" ]; then
-            (xcrun simctl boot "$udid" > /dev/null 2>&1 &)
-          fi
 
       # Skip Homebrew's auto-update, which costs more than the install itself.
       - name: Install XcodeGen
@@ -125,7 +119,10 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      # macOS runs first, while the simulator finishes booting.
+      # macOS runs first: it needs no simulator boot (about 3.5 minutes cold),
+      # so build and test failures show up sooner. Booting the simulator in
+      # the background during earlier steps was tried and made the whole job
+      # about twice as slow, because the boot starves the runner.
       # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
       # test bundles. No Apple account or secrets are needed.
       - name: Test (macOS)
