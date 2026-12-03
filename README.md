@@ -49,13 +49,13 @@ Builds signed this way expire after 7 days and must be reinstalled. You may need
 
 Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
+- `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
+- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, then runs `xcodebuild test` for the `HealthTracker` scheme on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`) and on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
+
 Other workflows:
 
 - `pr-title.yml` checks that each PR title is a conventional commit. PRs are squash-merged, so the title becomes the commit on `main`.
 - `release-please.yml` runs on pushes to `main`. It keeps a release PR open with the next version and `CHANGELOG.md` entry, and creates a tagged GitHub release when that PR is merged. The version is also written to `MARKETING_VERSION` in `project.yml`. It uses the default `GITHUB_TOKEN`, so release PRs don't trigger CI.
-
-- `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
-- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, then runs `xcodebuild test` for the `HealthTracker` scheme on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`) and on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
 
 Lint workflow changes with `actionlint` (the `xcode-27` label is declared in `.github/actionlint.yaml`). The repository is public, which keeps macOS runner minutes free.
 
