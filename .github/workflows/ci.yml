@@ -1,0 +1,103 @@
+name: CI
+
+# Pushes to PR branches are covered by the pull_request event, so push only
+# runs for main. This avoids two macOS runs per PR push.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: HealthCore (Linux)
+    runs-on: ubuntu-latest
+    # Official Swift image; 6.4 matches the Swift 6.4.3 toolchain used locally.
+    # Tags: https://hub.docker.com/_/swift
+    container: swift:6.4
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Test HealthCore
+        working-directory: Packages/HealthCore
+        run: swift test
+
+  macos:
+    name: HealthTracker (iOS Simulator + macOS)
+    # Runner label `xcode-27` is the GA Xcode 27 arm64 image (macOS 27).
+    #   Image table:  https://github.com/actions/runner-images/blob/main/README.md
+    #   Image README: https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
+    #   GA notice:    https://github.com/actions/runner-images/issues/15397
+    # The image README (image version 20261123.0387.2) lists Xcode 27.0, 27.1
+    # (default) and 27.2. We pin Xcode 27.2 at /Applications/Xcode_27.2.app.
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode 27
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      # The simulator is picked at run time: the first available iPhone on the
+      # newest installed iOS runtime. The image README lists "iPhone 17",
+      # "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max" and "iPhone Air"
+      # on iOS 27.2, so "iPhone 17" is the fallback if the lookup finds nothing.
+      # Only runtime keys with a purely numeric version (for example iOS-27-2) are
+      # considered; keys with other suffixes would break the numeric version sort.
+      - name: Pick iOS Simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r '
+            .devices
+            | to_entries
+            | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
+            | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
+            | reverse
+            | map(.value[] | select(.name | startswith("iPhone")))
+            | first
+            | .udid // empty')
+          if [ -n "$udid" ]; then
+            echo "destination=platform=iOS Simulator,id=$udid" >> "$GITHUB_OUTPUT"
+          else
+            echo "destination=platform=iOS Simulator,name=iPhone 17,OS=latest" >> "$GITHUB_OUTPUT"
+          fi
+          xcrun simctl list devices available | grep -F "${udid:-iPhone 17}" || true
+
+      - name: Test (iOS Simulator)
+        env:
+          DESTINATION: ${{ steps.sim.outputs.destination }}
+        run: |
+          xcodebuild test \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -destination "$DESTINATION" \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
+      # test bundles. No Apple account or secrets are needed.
+      - name: Test (macOS)
+        run: |
+          xcodebuild test \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -destination 'platform=macOS' \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM=""

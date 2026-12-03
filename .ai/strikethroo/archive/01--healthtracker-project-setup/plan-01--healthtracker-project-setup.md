@@ -199,28 +199,55 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Toolchain
+### ✅ Phase 1: Toolchain
 **Parallel Tasks:**
-- Task 001: Install the Swift toolchain on the Linux VM
+- ✔️ Task 001: Install the Swift toolchain on the Linux VM
 
-### Phase 2: Core package
+### ✅ Phase 2: Core package
 **Parallel Tasks:**
-- Task 002: Create the HealthCore Swift package with tests (depends on: 001)
+- ✔️ Task 002: Create the HealthCore Swift package with tests (depends on: 001)
 
-### Phase 3: App project
+### ✅ Phase 3: App project
 **Parallel Tasks:**
-- Task 003: Create the XcodeGen multiplatform SwiftUI app (depends on: 002)
+- ✔️ Task 003: Create the XcodeGen multiplatform SwiftUI app (depends on: 002)
 
-### Phase 4: CI
+### ✅ Phase 4: CI
 **Parallel Tasks:**
-- Task 004: Add the GitHub Actions CI workflow (depends on: 002, 003)
+- ✔️ Task 004: Add the GitHub Actions CI workflow (depends on: 002, 003)
 
-### Phase 5: Docs and ignores
+### ✅ Phase 5: Docs and ignores
 **Parallel Tasks:**
-- Task 005: Write .gitignore, README.md and CLAUDE.md (depends on: 003, 004)
+- ✔️ Task 005: Write .gitignore, README.md and CLAUDE.md (depends on: 003, 004)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-03
+
+### Results
+- Swift 6.4.3 installed on the Linux VM via swiftly 1.2.0 (VM-only change).
+- `Packages/HealthCore`: Foundation-only SwiftPM library (`HealthSample`, `DailySummary`, `DailySummarizer`) with 3 Swift Testing tests; `swift test` passes on Linux.
+- `project.yml` (XcodeGen): multiplatform `HealthTracker` app (iOS 27.0 / macOS 27.0, `ca.furrypaws.healthtracker`) depending on HealthCore, plus `HealthTrackerTests` in the shared scheme. Minimal SwiftUI sources.
+- `.github/workflows/ci.yml`: `linux` job (swift:6.4 container, `swift test`) and `macos` job (GitHub-hosted `xcode-27` image, Xcode 27.2, XcodeGen, `xcodebuild test` on iOS Simulator unsigned and macOS ad-hoc signed). `.github/actionlint.yaml` declares the `xcode-27` label. `actionlint` passes.
+- `.gitignore`, `README.md`, `CLAUDE.md`.
+- Self Validation steps 1–6 were run fresh by the orchestrator and all passed.
+
+### Noteworthy Events
+- `swiftly init` did not create the `swift` proxy links; `swiftly link` fixed it.
+- The orchestrator lowered HealthCore's `swift-tools-version` from 6.4 to 6.0 so Xcode 27 and the CI container aren't forced onto 6.4. Tests were re-run green.
+- The orchestrator removed the direct HealthCore package dependency from `HealthTrackerTests` to avoid linking the package into both the host app and the hosted test bundle.
+- Task 04 failed at first because actionlint 1.7.12 doesn't know the `xcode-27` runner label. The user chose to declare the label after independent verification. A separate agent confirmed the label (GA, runner-images issue #15397, 2026-11-23), the `/Applications/Xcode_27.2.app` path, the iPhone 17 simulator on iOS 27.2 and jq against actions/runner-images. `.github/actionlint.yaml` was added and the task completed.
+- Task 05's second acceptance command (`git check-ignore -q` with several paths) is invalid git usage (exit 128). It was checked per path instead, and none of the paths is ignored.
+- Code review gate result: {"kind":"skipped","reason":"review-disabled","detail":"Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in.","action":"continue","codeReview":"Skipped; Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in."}. No findings to act on.
+- Code Review: Skipped; Code review is disabled. Set code_review.enabled to true in config/config.yaml or select Enable code review in Customize to opt in.
+
+### Necessary follow-ups
+- **Unverified until the GitHub repo exists**: the whole `macos` CI job, including XcodeGen generation, the multiplatform test target's TEST_HOST, the unsigned iOS and ad-hoc macOS test runs, and `actions/checkout@v7` inside the swift container. Check the first CI run.
+- Update the README/CLAUDE.md lines saying "the GitHub repo doesn't exist yet" once it does.
+- Optionally pin actions to commit SHAs, and pin the XcodeGen version in CI.
