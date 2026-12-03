@@ -125,6 +125,10 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      # HealthStore uses SwiftData, so it is tested here rather than on Linux.
+      - name: Test HealthStore
+        run: swift test --package-path Packages/HealthStore
+
       # macOS runs first, while the simulator finishes booting.
       # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
       # test bundles. No Apple account or secrets are needed.
