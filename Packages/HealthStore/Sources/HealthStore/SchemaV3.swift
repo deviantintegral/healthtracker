@@ -176,10 +176,13 @@ public enum SchemaV3: VersionedSchema {
             StoredJSON.decode(EntryAmount.self, from: amountData) ?? .servings(1, servingName: "")
         }
 
-        /// Changes the amount, re-scaling from the snapshot taken at log time.
+        /// Changes the amount, re-scaling from the snapshot taken at log
+        /// time, and bumps the Health sync version if the amount changed.
         public func setAmount(_ amount: EntryAmount) throws(ScalingError) {
             _ = try ServingScaler.factor(for: amount, basis: snapshotBasis, servings: snapshotServingSizes)
+            guard amount != self.amount else { return }
             amountData = StoredJSON.encode(amount)
+            healthSyncVersion += 1
         }
 
         public var snapshotBasis: LabelBasis {
