@@ -207,9 +207,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: Create the HealthCore Swift package with tests (depends on: 001)
 
-### Phase 3: App project
+### ✅ Phase 3: App project
 **Parallel Tasks:**
-- Task 003: Create the XcodeGen multiplatform SwiftUI app (depends on: 002)
+- ✔️ Task 003: Create the XcodeGen multiplatform SwiftUI app (depends on: 002)
 
 ### Phase 4: CI
 **Parallel Tasks:**
