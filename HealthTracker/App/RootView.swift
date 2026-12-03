@@ -30,7 +30,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionPlaceholderView(section: selection)
+                SectionView(section: selection)
             }
         }
         .inspector(isPresented: $inspectorShown) {
@@ -66,7 +66,7 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionPlaceholderView(section: section)
+                        SectionView(section: section)
                             .toolbar {
                                 if section == .today {
                                     ToolbarItem {
