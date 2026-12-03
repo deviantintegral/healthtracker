@@ -232,3 +232,51 @@ SwiftUI scene, navigation and commands APIs; SwiftData (versioned schemas, migra
 ### Change Log
 
 - 2026-12-03: Refined after the GitHub repo was created. Noted the public repo and live CI, limited the CloudKit test to inspecting `ModelConfiguration`, added a macOS UI-automation risk, and added CI export of smoke-test screenshots/videos for embedding in PR descriptions.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 01: HealthStore package] --> 002[Task 02: Project wiring and CloudKit switch]
+    001 --> 003[Task 03: App shell and container]
+    002 --> 003
+    003 --> 004[Task 04: Commands and Settings]
+    003 --> 005[Task 05: UI smoke test and CI]
+    001 --> 006[Task 06: Documentation]
+    002 --> 006
+    004 --> 006
+    005 --> 006
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### Phase 1: Storage package
+**Parallel Tasks:**
+- Task 01: Create the HealthStore package (schema v1, migration plan, container factory)
+
+### Phase 2: Project wiring
+**Parallel Tasks:**
+- Task 02: Wire HealthStore and the CloudKit build switch into the project (depends on: 01)
+
+### Phase 3: App shell
+**Parallel Tasks:**
+- Task 03: Build the native app shell with a shared model container (depends on: 01, 02)
+
+### Phase 4: Commands, settings and verification
+**Parallel Tasks:**
+- Task 04: Add menu commands, Settings and the debug probe tools (depends on: 03)
+- Task 05: Add the UI smoke test and CI steps for HealthStore tests and UI media (depends on: 03)
+
+### Phase 5: Documentation
+**Parallel Tasks:**
+- Task 06: Document the app structure, sync switch and new conventions (depends on: 01, 02, 04, 05)
+
+### Post-phase Actions
+After each phase: commit, push, and confirm CI on the plan's PR (app code compiles only on CI).
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 6
