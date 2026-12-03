@@ -44,9 +44,6 @@ struct GeneralSettingsSection: View {
         Section("About") {
             LabeledContent("Version", value: Bundle.main.marketingVersion)
         }
-        #if DEBUG
-        DeveloperSettingsSection()
-        #endif
     }
 }
 
