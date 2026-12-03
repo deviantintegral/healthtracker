@@ -20,6 +20,7 @@ struct HealthTrackerApp: App {
         .commands {
             SidebarCommands()
             SectionCommands()
+            DayCommands()
         }
         #if os(macOS)
         .defaultSize(width: 960, height: 640)

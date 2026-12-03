@@ -8,7 +8,9 @@ struct SectionView: View {
         switch section {
         case .foods:
             FoodsView()
-        case .today, .log, .weight:
+        case .log:
+            LogView()
+        case .today, .weight:
             SectionPlaceholderView(section: section)
         }
     }
