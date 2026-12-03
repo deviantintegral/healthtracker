@@ -2,7 +2,7 @@
 id: 1
 group: "storage"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftdata

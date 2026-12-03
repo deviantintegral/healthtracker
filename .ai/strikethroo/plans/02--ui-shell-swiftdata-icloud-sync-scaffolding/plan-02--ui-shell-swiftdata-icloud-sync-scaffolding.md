@@ -253,26 +253,26 @@ graph TD
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: Storage package
+### ✅ Phase 1: Storage package
 **Parallel Tasks:**
-- Task 01: Create the HealthStore package (schema v1, migration plan, container factory)
+- ✔️ Task 01: Create the HealthStore package (schema v1, migration plan, container factory)
 
-### Phase 2: Project wiring
+### ✅ Phase 2: Project wiring
 **Parallel Tasks:**
-- Task 02: Wire HealthStore and the CloudKit build switch into the project (depends on: 01)
+- ✔️ Task 02: Wire HealthStore and the CloudKit build switch into the project (depends on: 01)
 
-### Phase 3: App shell
+### ✅ Phase 3: App shell
 **Parallel Tasks:**
-- Task 03: Build the native app shell with a shared model container (depends on: 01, 02)
+- ✔️ Task 03: Build the native app shell with a shared model container (depends on: 01, 02)
 
-### Phase 4: Commands, settings and verification
+### ✅ Phase 4: Commands, settings and verification
 **Parallel Tasks:**
-- Task 04: Add menu commands, Settings and the debug probe tools (depends on: 03)
-- Task 05: Add the UI smoke test and CI steps for HealthStore tests and UI media (depends on: 03)
+- ✔️ Task 04: Add menu commands, Settings and the debug probe tools (depends on: 03)
+- ✔️ Task 05: Add the UI smoke test and CI steps for HealthStore tests and UI media (depends on: 03)
 
-### Phase 5: Documentation
+### ✅ Phase 5: Documentation
 **Parallel Tasks:**
-- Task 06: Document the app structure, sync switch and new conventions (depends on: 01, 02, 04, 05)
+- ✔️ Task 06: Document the app structure, sync switch and new conventions (depends on: 01, 02, 04, 05)
 
 ### Post-phase Actions
 After each phase: commit, push, and confirm CI on the plan's PR (app code compiles only on CI).
