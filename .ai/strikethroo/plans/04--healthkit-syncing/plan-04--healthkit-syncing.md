@@ -18,13 +18,17 @@ Context from the same conversation: the data-model work order asked for "importe
 | --- | --- |
 | Which exercise data is imported? | Daily Active Energy totals into plan 3's `DailyActivity` record. Remaining = goal − food + active energy. |
 | Weight sync direction? | Two-way: Health samples from any source are imported, and app entries are written to Health. |
-| How do deletions propagate for weights? | Both ways. Deleting in the app removes the app's Health sample; deleting in Health removes the matching app entry. |
+| How do deletions propagate for weights? | Both ways for app-written weights: deleting in the app removes the app's Health sample, and deleting in Health removes the matching app entry. Weights from other sources follow the next row. |
 | Write logged food to Health? | Yes, one-way. Each FoodEntry is written as dietary data and kept updated or removed when the entry changes. Food is never read back from Health. |
 | Which devices sync? | Any iPhone or iPad running the app. Writes carry HealthKit sync identifiers and versions, so Health de-duplicates across devices. The Mac has no Health store and sees results through iCloud. |
 | How much history on first connect? | All available history for weights and daily Active Energy. Existing FoodEntries are also written to Health. |
 | When does sync run? | When the app comes to the foreground, after relevant saves, and through HealthKit background delivery (Active Energy hourly, weight immediately). |
 | Permission prompt? | In context: a "Connect Apple Health" control in Settings and in Today's "No activity data" state. Never at first launch. |
 | Backwards compatibility? | None required. Model changes are additive anyway. |
+| Can the app delete a weight that came from another Health source (for example a smart scale)? HealthKit only lets an app delete samples it saved itself. | User (refinement, 2026-12-03): No. Health-sourced weights are fully read-only in the app, with no edit and no delete. The row says "Delete in the Health app", and the app entry is removed when the anchored query reports the deletion. |
+| With CloudKit on, two iPhones/iPads can each import the same Health sample. How are duplicates avoided? | Auto-resolved: Health-origin WeightEntries are upserted by HealthKit sample UUID through a HealthStore helper, which also merges duplicates created concurrently on two devices (keep one, deterministic winner), matching plan 3's `DailyActivity` upsert pattern. |
+| How is the Active Energy day keyed? | Auto-resolved: as plan 3's `DailyActivity` defines it, a normalised calendar date plus the time zone identifier of the importing device at import time, written through plan 3's upsert helper. |
+| How is UI work shown in review? | User request (refinement): the plan's PR embeds screenshots of the Settings > Apple Health pane and the read-only Health weight row, per the Strikethroo POST_EXECUTION hook. |
 
 ## Executive Summary
 
@@ -94,12 +98,12 @@ graph TD
 
 Pure functions take snapshots of the app's records and Health's samples (as simple value types with identifiers, versions, dates, values and origin) and return a list of actions. They do not touch HealthKit or SwiftData.
 
-- **Weight, Health to app**: for samples not written by this app, insert a WeightEntry (origin Health) if none matches the sample UUID, and delete the WeightEntry when an anchored query reports the sample's deletion.
-- **Weight, app to Health**: write any app-origin entry whose version is newer than what was last written. When an app-origin entry is deleted, delete Health samples with its sync identifier. When a Health-origin entry is deleted in the app, delete that Health sample. Edits to Health-origin entries are not allowed in the UI, since another app owns them.
+- **Weight, Health to app**: for samples not written by this app, upsert a WeightEntry (origin Health) keyed by the sample UUID, and delete the WeightEntry when an anchored query reports the sample's deletion. The upsert merges duplicates that two devices created for the same sample while CloudKit was syncing.
+- **Weight, app to Health**: write any app-origin entry whose version is newer than what was last written. When an app-origin entry is deleted, delete Health samples with its sync identifier. Health-origin entries are never edited or deleted from the app, because HealthKit only lets an app delete its own samples. The rules produce no action for them on the app-to-Health side, and a Health-origin entry leaves the app only when Health reports its deletion.
 - **Recognising own samples**: samples whose sync identifier matches the app's namespace are never imported as new entries.
 - **Food, app to Health**: write any FoodEntry whose version is newer than last written, as one food correlation per entry (energy plus every known nutrient, mapped through the catalogue's HealthKit identifiers, with the food name and meal time as metadata). When an entry or its Meal is deleted, delete its correlation and samples by sync identifier.
-- **Active Energy**: daily statistics are turned into `DailyActivity` upserts, keyed by day in the device's current calendar.
-- **Tombstones for deletes**: SwiftData deletions on one device must reach Health from whichever device syncs. A lightweight synced "pending Health deletion" record (sync identifier, type) is created when a synced entry is deleted, processed by any HealthKit device, then removed. It is additive and CloudKit-safe.
+- **Active Energy**: daily statistics are turned into `DailyActivity` upserts, keyed by plan 3's day key (a normalised calendar date plus the importing device's time zone identifier).
+- **Tombstones for deletes**: SwiftData deletions on one device must reach Health from whichever device syncs. A lightweight synced "pending Health deletion" record (sync identifier, type) is created when an app-origin WeightEntry or a FoodEntry is deleted, processed by any HealthKit device, then removed. It is additive and CloudKit-safe.
 
 ### HealthSync Engine and Gateway
 
@@ -117,14 +121,15 @@ Pure functions take snapshots of the app's records and Health's samples (as simp
 
 - `project.yml`: HealthKit entitlement for iOS only (the iOS settings of the multiplatform target), `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` strings, and the background-delivery entitlement behind a build flag (default off) if it requires a paid account. The app depends on HealthSync on iOS only.
 - **Settings > Apple Health** (iOS/iPadOS): a Connect button that triggers the system permission sheet, connection status, last sync time and a "Sync Now" button. On macOS, the pane explains that Health sync happens on iPhone/iPad.
-- **Today**: the "No activity data" state offers Connect Apple Health on iOS. Weight rows imported from Health show their source and are read-only, with delete allowed.
+- **Today**: the "No activity data" state offers Connect Apple Health on iOS. Weight rows imported from Health show their source and are fully read-only. There is no edit, no swipe-to-delete and no Delete menu item, and the row explains "Delete in the Health app". (These rows are on the Weight screen, not Today.)
 - **Food logging**: no UI change beyond version bumps on edit. Writing to Health happens in the background of a save.
 
 ### Tests
 
-- HealthCore (Linux): every reconciliation rule, including own-sample recognition, version-based rewrites, delete propagation in both directions, tombstone handling, Health-origin edit rejection and Active Energy day bucketing across DST.
+- HealthCore (Linux): every reconciliation rule, including own-sample recognition, version-based rewrites, delete propagation in both directions for app-origin weights and food, tombstone handling, no app-side actions for Health-origin weights, duplicate-sample merging by sample UUID, and Active Energy day bucketing across DST.
 - HealthSync (macOS/iOS CI): the engine against the fake gateway, covering first-run backfill, incremental runs, interrupted-run retry idempotency, partial authorization and food correlation contents (nutrient mapping and metadata).
-- HealthStore: V2 to V3 migration assigns UUIDs and preserves data, and the sync-state configuration is not CloudKit-mirrored.
+- HealthStore: V2 to V3 migration assigns UUIDs and preserves data, the sync-state configuration is not CloudKit-mirrored, and the Health-weight upsert merges two entries with the same sample UUID into one.
+- UI smoke test (extends plan 3's): launched with the fake gateway via a launch argument, it opens Settings > Apple Health and the Weight screen with one Health-sourced row, and screenshots both. It confirms the Health row offers no delete or edit.
 
 ## Risk Considerations and Mitigation Strategies
 
@@ -134,7 +139,7 @@ Pure functions take snapshots of the app's records and Health's samples (as simp
 - **Free personal team and HealthKit entitlements**: HealthKit, or specifically background delivery, may require a paid account.
     - **Mitigation**: Verify against Apple's current capability table early in execution. Put anything gated behind a build flag that is off by default, and keep foreground sync working without it.
 - **CI can't exercise real HealthKit**: CI builds unsigned for the simulator, so authorization and real queries won't run.
-    - **Mitigation**: Engine logic is tested against the fake gateway, and the rules in HealthCore. Real HealthKit behaviour gets a documented manual checklist on the user's iPhone (connect, backfill, add weight both ways, delete both ways, log food and see it in Health's Nutrition, edit, delete).
+    - **Mitigation**: Engine logic is tested against the fake gateway, and the rules in HealthCore. Real HealthKit behaviour gets a documented manual checklist on the user's iPhone (connect, backfill, add weight both ways, delete an app weight in the app and in Health, delete a scale weight in Health and see it leave the app, log food and see it in Health's Nutrition, edit, delete).
 - **Duplicate Health samples from several devices or retries**: duplicates in Health are user-visible and hard to clean.
     - **Mitigation**: Always write with a sync identifier and version. Never write without one, and test this.
 - **Deletion while CloudKit is off**: a deletion made on an iPad with no iCloud sync can't reach the iPhone's store.
@@ -161,15 +166,16 @@ Pure functions take snapshots of the app's records and Health's samples (as simp
 3. The V2 to V3 migration test passes, and all new fields comply with the CloudKit rules.
 4. The iOS build declares the HealthKit entitlement and usage strings, and the macOS build has no HealthKit entitlement. Any paid-account-only entitlement is behind a build flag that is off by default.
 5. CI passes for all jobs.
-6. The user's manual on-device checklist (documented in README) is ready to run. The plan reports real-HealthKit behaviour as **unverified** until the user runs it on their iPhone.
+6. The plan's PR description embeds screenshots of Settings > Apple Health (iOS and the macOS explanation pane) and of a read-only Health-sourced weight row.
+7. The user's manual on-device checklist (documented in README) is ready to run. The plan reports real-HealthKit behaviour as **unverified** until the user runs it on their iPhone.
 
 ## Self Validation
 
 1. On Linux, run `swift test` in `Packages/HealthCore` and confirm exit code 0 with reconciliation tests present.
 2. Run `grep -rn 'import HealthKit' Packages HealthTracker` and confirm matches appear only under `Packages/HealthSync` (and any iOS-only app glue guarded for iOS). Grep HealthSync for any HealthKit save that lacks sync identifier metadata, and confirm there are none.
 3. Parse `project.yml` and the entitlements plists (Python `plistlib`) and confirm HealthKit entitlements apply to iOS only, the usage description keys are present, and background delivery follows its flag.
-4. Run `actionlint` on the workflow, push the branch, confirm CI passes with `gh run watch`, and inspect `gh run view --log-failed` on any failure. Report failures with log excerpts.
-5. Read the README checklist and confirm it covers connect, backfill, weight add, edit and delete both ways, food write, edit and delete, and background updates. State clearly that it has not been run.
+4. Run `actionlint` on the workflow, push the branch, confirm CI passes with `gh run watch`, and inspect `gh run view --log-failed` on any failure. Report failures with log excerpts. Commit the exported `ui-media` screenshots to the `pr-media` branch and embed them in the PR description, per the POST_EXECUTION hook.
+5. Read the README checklist and confirm it covers connect, backfill, weight add both ways, app-weight edit and delete both ways, Health-sourced weight deletion in Health, food write, edit and delete, and background updates. State clearly that it has not been run.
 
 ## Documentation
 
@@ -180,7 +186,8 @@ Yes:
   - HealthKit code lives only in HealthSync.
   - Every Health write uses a sync identifier and version.
   - Sync decisions belong in HealthCore's reconciliation rules.
-  - Health-origin weights are read-only in the UI.
+  - Health-origin weights are read-only in the UI (no edit, no delete). HealthKit can't delete other sources' samples.
+  - Imported Health samples are upserted by sample UUID, never blindly inserted.
   - Anchors are device-local and never synced.
 
 ## Resource Requirements
@@ -201,3 +208,7 @@ Uses plan 3's `DailyActivity` upsert helper and nutrient catalogue HealthKit ide
 
 - Out of scope: reading food from Health; workouts, steps or Resting Energy; writing Active Energy; watchOS app; Health data on macOS.
 - Plans 2 and 3 must be complete before this plan runs.
+
+### Change Log
+
+- 2026-12-03: Refined. Health-sourced weights are now fully read-only (HealthKit can't delete other apps' samples), imported weights are de-duplicated across devices by sample UUID, the Active Energy day key matches plan 3, and the PR shows the Health UI with embedded screenshots.
