@@ -211,9 +211,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 003: Create the XcodeGen multiplatform SwiftUI app (depends on: 002)
 
-### Phase 4: CI
+### ✅ Phase 4: CI
 **Parallel Tasks:**
-- Task 004: Add the GitHub Actions CI workflow (depends on: 002, 003)
+- ✔️ Task 004: Add the GitHub Actions CI workflow (depends on: 002, 003)
 
 ### Phase 5: Docs and ignores
 **Parallel Tasks:**
