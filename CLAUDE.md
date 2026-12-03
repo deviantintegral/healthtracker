@@ -8,6 +8,10 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Persistence lives in `Packages/HealthStore`. It is Apple-only (SwiftData) and never imports SwiftUI, UIKit or AppKit.
 - SwiftData models must work with CloudKit mirroring: no `@Attribute(.unique)`, every stored property optional or defaulted, every relationship optional, no `.deny` delete rules. Once the CloudKit schema is deployed to Production, changes are additive only (add, never rename or remove).
 - Every schema change adds a new `VersionedSchema` and lists it in `HealthStoreMigrationPlan`.
+  `SchemaV2` replaced `SchemaV1` (a probe model) outright before any real data existed. That was a one-time exception: from now on, keep old versions and add migration stages.
+- Nutrition maths (scaling, daily totals, remaining calories, unit conversion) lives in HealthCore. Daily totals are computed, never stored.
+- Add a nutrient by adding a case to `Nutrient` in HealthCore. Nutrient values are stored as JSON keyed by its raw value, so no schema change is needed.
+- Write per-day records (`DailyActivity`, `CalorieGoal`) only through their upsert helpers (`DailyActivity.upsert`, `CalorieGoal.set`), so sync duplicates merge.
 - UI is SwiftUI plus Apple frameworks. Use AppKit or UIKit only through representables when SwiftUI lacks a capability. No cross-platform UI toolkits.
 - The Mac app should be "Mac-assed": every macOS feature gets menu-bar commands with keyboard shortcuts, works with undo, and works with multiple windows.
 - Never put iCloud/CloudKit entitlements in the default build. They are selected by `HEALTHTRACKER_CLOUDKIT` in `Config/HealthTracker.xcconfig`, set from the uncommitted `Config/Local.xcconfig`.
