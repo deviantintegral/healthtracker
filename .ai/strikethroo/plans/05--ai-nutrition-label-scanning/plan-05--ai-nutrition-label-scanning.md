@@ -20,6 +20,9 @@ created: 2026-12-03
 | Mac support? | Full support: File > New Food from Photos… (open panel), drag and drop onto the Foods window, paste (⌘V) and Continuity Camera import from iPhone, all using the same pipeline. |
 | How is accuracy checked? | The user supplies about 10–20 real label photo pairs with hand-entered expected values. A device-run evaluation reports per-field accuracy. CI covers only the deterministic parts. |
 | Backwards compatibility? | None required. The schema change (thumbnail) is additive. |
+| The repo is public. Where do evaluation fixtures live? | User (refinement, 2026-12-03): committed to the repo, cropped to the product and label, with documented cropping guidance. |
+| Phone photos carry EXIF location data. How is that kept out of the public repo? | Auto-resolved, following from the answer above: fixtures must have metadata stripped (re-export, or `exiftool -all=`). A LabelScanning unit test reads every fixture with ImageIO and fails if any has a GPS dictionary, so CI blocks a leak. ImageIO is an Apple framework, so no new dependency. |
+| How is UI work shown in review? | User request (refinement): the plan's PR embeds screenshots of the scan entry points and the pre-filled form with a flagged field, and a video of the stubbed scan flow, per the Strikethroo POST_EXECUTION hook. |
 
 ## Research Findings (2026-12-03)
 
@@ -135,7 +138,7 @@ graph LR
 
 **Objective**: Measure real accuracy on the user's labels.
 
-- A fixtures folder (in the repo, `LabelScanningEvaluation/Fixtures/`) where the user adds pairs of front and panel photos with a small expected-values file per product (name, brand, basis, serving weight, nutrients). A template and instructions are provided. The user supplies about 10–20 products, including bilingual Canadian panels and at least one per-100 g label if available.
+- A fixtures folder (in the repo, `LabelScanningEvaluation/Fixtures/`) where the user adds pairs of front and panel photos with a small expected-values file per product (name, brand, basis, serving weight, nutrients). Fixtures are committed to the public repo, cropped to the packaging and label, with EXIF/GPS metadata stripped (see Plan Clarifications). A template and instructions (including cropping and metadata-stripping steps) are provided. The user supplies about 10–20 products, including bilingual Canadian panels and at least one per-100 g label if available.
 - A test target, or a debug-only in-app runner, that runs the full pipeline on a physical device or an Apple Intelligence Mac. It reports per-field exact or within-tolerance accuracy, flag precision (did flags catch the errors?), latency per scan and the model tier used. Results are written to a report file and attached to the test result.
 - It is excluded from CI, which has no Apple Intelligence. CI runs only HealthCore normalisation and check tests, plus LabelScanning unit tests that use a stubbed model returning canned drafts.
 
@@ -161,8 +164,8 @@ graph LR
 
 - **No inference on CI or the Linux VM**: the most important behaviour is only testable on the user's devices.
     - **Mitigation**: Keep deterministic logic in HealthCore (tested on Linux and CI), stub the model in LabelScanning tests, and report the device evaluation as **unverified** until the user runs it with fixtures.
-- **Fixture photos contain no personal data but are committed to a public repo**: label photos may show the user's surroundings.
-    - **Mitigation**: Document cropping guidance. The user decides what to commit, and fixtures can live in a gitignored folder if preferred.
+- **Fixture photos are committed to a public repo**: label photos may show the user's surroundings, and phone photos embed GPS location in EXIF.
+    - **Mitigation**: Document cropping guidance and require stripped metadata. A unit test fails CI if any fixture has GPS EXIF data. The user reviews each photo before committing. Git history keeps anything that is pushed, so the check must pass before push, not after.
 </details>
 
 ## Success Criteria
@@ -172,7 +175,7 @@ graph LR
 1. HealthCore normalisation and check tests pass on Linux. They cover English, French and per-100 g examples, kJ-only and kJ+kcal panels, decimal commas, every consistency rule and basis-phrase parsing.
 2. LabelScanning unit tests pass on CI using a stubbed model. They cover the pipeline flow, the unavailable-model fallback, context-budget downscaling and the PCC flag selection logic.
 3. With CloudKit and PCC flags off, the default build contains no PCC entitlement, and photos are never sent off-device (no network calls in the pipeline).
-4. The UI smoke test reaches the scan entry points on iOS and macOS. With the model stubbed via a launch argument, a scan produces a pre-filled form that saves a Food with a thumbnail.
+4. The UI smoke test reaches the scan entry points on iOS and macOS. With the model stubbed via a launch argument, a scan produces a pre-filled form that saves a Food with a thumbnail. Screenshots of the entry points and of the pre-filled form with a flagged field, and a screen recording of the stubbed scan flow, are embedded in the plan's PR description.
 5. The evaluation harness runs on the user's iPhone 16 against their fixtures and produces a per-field accuracy report. Until the user runs it, this is reported as **not yet run**.
 6. No barcode or UPC code and no third-party dependencies are added.
 
@@ -182,14 +185,15 @@ graph LR
 2. Run `grep -rniE 'barcode|upc|ean13|VNDetectBarcodes' Packages HealthTracker` and confirm there are no matches. Run `grep -rnE 'URLSession|import Network' Packages/LabelScanning` and confirm there are no matches.
 3. Grep for `@Generable` and the model factory, and confirm the PCC model is referenced only under the build-flag compilation condition. Parse the entitlements plists and confirm PCC entitlements exist only in the flagged file.
 4. Run `actionlint` on the workflow and confirm the evaluation target is not in the CI scheme. Push the branch, confirm CI passes with `gh run watch`, and inspect failures with `gh run view --log-failed`.
-5. Download the CI `.xcresult` artifacts and check the smoke test's screenshot of a pre-filled form with a flagged field.
-6. Confirm the fixtures template and README instructions exist, and state clearly that real-device accuracy has not been measured until the user adds fixtures and runs the evaluation.
+5. Download the CI `.xcresult` artifacts and check the smoke test's screenshot of a pre-filled form with a flagged field. Commit the exported `ui-media` screenshots and video to the `pr-media` branch and embed or link them in the PR description, per the POST_EXECUTION hook.
+6. Confirm the fixture metadata test exists and passes. Run it against a deliberately GPS-tagged sample, kept out of the repo, and confirm it fails.
+7. Confirm the fixtures template and README instructions (including cropping and metadata stripping) exist, and state clearly that real-device accuracy has not been measured until the user adds fixtures and runs the evaluation.
 
 ## Documentation
 
 Yes:
 
-- **README.md**: a "Label scanning" section covering how it works (on-device, no barcodes), privacy (photos stay on-device; only the front thumbnail is kept and synced), requirements (Apple Intelligence on), the PCC build flag, and how to add fixtures and run the evaluation on a device.
+- **README.md**: a "Label scanning" section covering how it works (on-device, no barcodes), privacy (photos stay on-device; only the front thumbnail is kept and synced), requirements (Apple Intelligence on), the PCC build flag, and how to add fixtures (crop, strip metadata, review before committing to the public repo) and run the evaluation on a device.
 - **CLAUDE.md**:
   - Scanning code lives in LabelScanning, and its rules in HealthCore.
   - Never auto-save AI output; always go through review.
@@ -221,3 +225,7 @@ Produces plan 3's Food value types and reuses its Food form, and adds one additi
 
 - Out of scope: barcodes and UPCs; OpenRouter or other third-party AI; ingredient lists and allergens; duplicate-Food detection or merging; re-parsing saved Foods; live camera text overlays.
 - Plans 2 and 3 must be complete before this plan runs.
+
+### Change Log
+
+- 2026-12-03: Refined. Fixtures are committed (cropped) to the public repo, with a CI test that blocks GPS EXIF metadata, and the PR shows scan UI screenshots and a stubbed-flow video.
