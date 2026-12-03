@@ -9,17 +9,29 @@ options:
 packages:
   HealthCore:
     path: Packages/HealthCore
+  HealthStore:
+    path: Packages/HealthStore
 
 targets:
   HealthTracker:
     type: application
     supportedDestinations: [iOS, macOS]
     sources:
-      - HealthTracker
+      - path: HealthTracker
+        excludes:
+          - Info.plist
     dependencies:
       - package: HealthCore
+      - package: HealthStore
+    # Entitlements and the iCloud sync switch live in the xcconfig.
+    configFiles:
+      Debug: Config/HealthTracker.xcconfig
+      Release: Config/HealthTracker.xcconfig
     settings:
       base:
+        # Only UIBackgroundModes (remote-notification, for CloudKit pushes);
+        # the rest of the Info.plist is generated.
+        INFOPLIST_FILE: HealthTracker/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker
         INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
         GENERATE_INFOPLIST_FILE: "YES"

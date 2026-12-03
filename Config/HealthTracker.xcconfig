@@ -1,0 +1,31 @@
+// Build settings for the HealthTracker app target.
+//
+// iCloud sync (CloudKit) is off by default because it needs a paid Apple
+// Developer Program account. To turn it on, copy Local.xcconfig.example to
+// Local.xcconfig (not committed) and set HEALTHTRACKER_CLOUDKIT to YES and
+// DEVELOPMENT_TEAM to your team ID.
+
+HEALTHTRACKER_CLOUDKIT = NO
+
+#include? "Local.xcconfig"
+
+// macOS capabilities, generated into the entitlements by Xcode (Apple's
+// default for new Mac apps). They don't apply to iOS.
+ENABLE_APP_SANDBOX = YES
+ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES
+ENABLE_USER_SELECTED_FILES = readonly
+
+// The flag picks the iCloud entitlements file. The default build has none.
+// The push key differs by platform, so iOS and macOS have separate files.
+HEALTHTRACKER_ENTITLEMENTS_NO =
+HEALTHTRACKER_ENTITLEMENTS_YES_IOS = HealthTracker/HealthTracker-CloudKit-iOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_YES_MACOS = HealthTracker/HealthTracker-CloudKit-macOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_YES = $(HEALTHTRACKER_ENTITLEMENTS_YES_IOS)
+HEALTHTRACKER_ENTITLEMENTS_YES[sdk=macosx*] = $(HEALTHTRACKER_ENTITLEMENTS_YES_MACOS)
+CODE_SIGN_ENTITLEMENTS = $(HEALTHTRACKER_ENTITLEMENTS_$(HEALTHTRACKER_CLOUDKIT))
+
+// The flag also adds a Swift compilation condition the app uses to pick the
+// CloudKit store.
+HEALTHTRACKER_CONDITION_NO =
+HEALTHTRACKER_CONDITION_YES = HEALTHTRACKER_CLOUDKIT
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(HEALTHTRACKER_CONDITION_$(HEALTHTRACKER_CLOUDKIT))
