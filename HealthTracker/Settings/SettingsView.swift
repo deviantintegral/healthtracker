@@ -19,7 +19,7 @@ struct SettingsView: View {
                     .formStyle(.grouped)
             }
         }
-        .frame(width: 460, height: 340)
+        .frame(width: 480, height: 520)
         .adoptsUndoManagerForModelContext()
         #else
         NavigationStack {
@@ -38,9 +38,11 @@ struct SettingsView: View {
     }
 }
 
-/// General settings. Feature plans add their preferences here.
+/// General settings: calorie goal, units and app information.
 struct GeneralSettingsSection: View {
     var body: some View {
+        GoalSettingsSection()
+        UnitsSettingsSection()
         Section("About") {
             LabeledContent("Version", value: Bundle.main.marketingVersion)
         }

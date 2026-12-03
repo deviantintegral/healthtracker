@@ -6,6 +6,12 @@ struct HealthTrackerApp: App {
     /// One container shared by every window.
     private let container = AppStore.makeContainer()
 
+    init() {
+        if ProcessInfo.processInfo.arguments.contains(AppStore.uiTestingArgument) {
+            PreferenceKey.resetForUITesting()
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

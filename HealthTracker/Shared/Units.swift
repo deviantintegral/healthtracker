@@ -1,0 +1,86 @@
+import Foundation
+import HealthCore
+
+/// Display units for body weight. Storage is always kilograms.
+enum BodyWeightUnit: String, CaseIterable, Identifiable {
+    case kilograms = "kg"
+    case pounds = "lb"
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .kilograms: String(localized: "Kilograms (kg)")
+        case .pounds: String(localized: "Pounds (lb)")
+        }
+    }
+
+    var unit: UnitMass {
+        switch self {
+        case .kilograms: .kilograms
+        case .pounds: .pounds
+        }
+    }
+
+    /// Pounds in the US measurement system, kilograms elsewhere.
+    static var localeDefault: BodyWeightUnit {
+        Locale.current.measurementSystem == .us ? .pounds : .kilograms
+    }
+
+    func value(fromKilograms kilograms: Double) -> Double {
+        Measurement(value: kilograms, unit: UnitMass.kilograms).converted(to: unit).value
+    }
+
+    func kilograms(from value: Double) -> Double {
+        Measurement(value: value, unit: unit).converted(to: .kilograms).value
+    }
+
+    func format(kilograms: Double) -> String {
+        Measurement(value: value(fromKilograms: kilograms), unit: unit)
+            .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(1))))
+    }
+}
+
+extension EnergyUnit: @retroactive Identifiable {
+    public var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .kilocalories: String(localized: "Calories (kcal)")
+        case .kilojoules: String(localized: "Kilojoules (kJ)")
+        }
+    }
+
+    /// Kilojoules where food labels lead with them (Australia, New Zealand),
+    /// Calories elsewhere.
+    static var localeDefault: EnergyUnit {
+        switch Locale.current.region?.identifier {
+        case "AU", "NZ": .kilojoules
+        default: .kilocalories
+        }
+    }
+
+    /// Formats a stored kcal value in this unit, for example "1,850 kcal".
+    func format(kilocalories: Double) -> String {
+        let value = value(fromKilocalories: kilocalories)
+        return "\(value.formatted(.number.precision(.fractionLength(0)))) \(rawValue)"
+    }
+}
+
+/// `@AppStorage` keys for per-device display preferences. They are not
+/// synced: they're display-only and keeping them out of SwiftData avoids a
+/// CloudKit schema change.
+enum PreferenceKey {
+    static let bodyWeightUnit = "bodyWeightUnit"
+    static let energyUnit = "energyUnit"
+
+    /// UI tests start from the locale defaults.
+    static func resetForUITesting() {
+        UserDefaults.standard.removeObject(forKey: bodyWeightUnit)
+        UserDefaults.standard.removeObject(forKey: energyUnit)
+    }
+}
+
+extension NutrientUnit {
+    var symbol: String { rawValue }
+}
