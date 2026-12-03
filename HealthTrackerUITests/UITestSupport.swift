@@ -31,15 +31,10 @@ extension XCTestCase {
     func element(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let element = app.descendants(matching: .any)[identifier].firstMatch
         #if os(macOS)
-        // On the CI runner a new sheet is on screen within a second, but the
-        // test's cached accessibility snapshot can miss it for 15+ seconds.
-        // Reading the app's debug description takes a fresh snapshot, as the
-        // failure handler does.
-        let deadline = Date.now.addingTimeInterval(10)
-        while !element.exists, Date.now < deadline {
-            _ = app.debugDescription
-            _ = element.waitForExistence(timeout: 1)
-        }
+        // On the CI runner a new sheet is on screen within a second, but its
+        // contents can take 15 seconds or more to reach accessibility, so
+        // allow longer than on iOS.
+        _ = element.waitForExistence(timeout: 30)
         #endif
         XCTAssertTrue(element.waitForExistence(timeout: 10), "\(identifier) not found", file: file, line: line)
         return element
@@ -62,7 +57,10 @@ extension XCTestCase {
         let sheet = XCUIApplication().sheets.firstMatch
         guard sheet.exists, sheet.frame.intersects(element.frame) else { return }
         let scrollView = sheet.scrollViews.firstMatch
-        guard scrollView.exists else { return }
+        // Buttons in the sheet's bottom bar aren't in the scroll view.
+        guard scrollView.exists,
+              scrollView.descendants(matching: .any)[element.identifier].firstMatch.exists
+        else { return }
         func inside() -> Bool {
             let visible = scrollView.frame
             return element.frame.minY >= visible.minY && element.frame.maxY <= visible.maxY
