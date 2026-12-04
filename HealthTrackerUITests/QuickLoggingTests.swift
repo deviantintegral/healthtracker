@@ -139,7 +139,7 @@ final class QuickLoggingTests: XCTestCase {
         // The Food menu, with the selection's commands enabled.
         app.menuBars.menuBarItems["Food"].click()
         let logAgainItem = app.menuBars.menuItems["Log Again Today"]
-        XCTAssertTrue(logAgainItem.waitForExistence(timeout: 10), "Food > Log Again Today missing")
+        XCTAssertTrue(logAgainItem.waitToExist(timeout: 10), "Food > Log Again Today missing")
         XCTAssertTrue(logAgainItem.isEnabled)
         XCTAssertTrue(app.menuBars.menuItems["Log Meal Again Today"].isEnabled)
         XCTAssertTrue(app.menuBars.menuItems["Add to Favourites"].exists)
@@ -188,7 +188,7 @@ final class QuickLoggingTests: XCTestCase {
 
         // Text copy and paste in the search field still work.
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        XCTAssertTrue(search.waitToExist(timeout: 10))
         search.click()
         search.typeText("oats")
         app.typeKey("a", modifierFlags: .command)
@@ -208,7 +208,7 @@ final class QuickLoggingTests: XCTestCase {
         #if os(macOS)
         app.menuBars.menuBarItems["File"].click()
         let item = app.menuBars.menuItems["New Meal"]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "File > New Meal missing")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "File > New Meal missing")
         item.click()
         #else
         press("add-meal", in: app)
@@ -247,14 +247,14 @@ final class QuickLoggingTests: XCTestCase {
     @MainActor
     private func logMealAgain(_ meal: String, app: XCUIApplication) {
         let item = mealMenuItem(meal, item: "Log Meal Again Today", app: app)
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "Log Meal Again Today missing for \(meal)")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Log Meal Again Today missing for \(meal)")
         press(item)
     }
 
     @MainActor
     private func mealMenuHas(_ meal: String, item title: String, app: XCUIApplication) -> Bool {
         let copy = mealMenuItem(meal, item: "Copy Meal", app: app)
-        XCTAssertTrue(copy.waitForExistence(timeout: 10), "\(meal) menu didn't open")
+        XCTAssertTrue(copy.waitToExist(timeout: 10), "\(meal) menu didn't open")
         #if os(macOS)
         let exists = visibleMenuItem(title, in: app, timeout: 0).exists
         #else
@@ -268,7 +268,7 @@ final class QuickLoggingTests: XCTestCase {
     private func copyMeal(_ meal: String, entry: String, app: XCUIApplication) {
         _ = element("entry-row-\(entry)", in: app)
         let item = mealMenuItem(meal, item: "Copy Meal", app: app)
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "Copy Meal missing for \(meal)")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Copy Meal missing for \(meal)")
         press(item)
     }
 
@@ -290,7 +290,7 @@ final class QuickLoggingTests: XCTestCase {
         row.press(forDuration: 1)
         let item = app.buttons["Log Again Today"].firstMatch
         #endif
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "Log Again Today missing")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Log Again Today missing")
         press(item)
     }
 
@@ -306,7 +306,7 @@ final class QuickLoggingTests: XCTestCase {
         row.press(forDuration: 1)
         let item = app.buttons.matching(NSPredicate(format: "label IN %@", titles)).firstMatch
         #endif
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "favourite item missing for \(name)")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "favourite item missing for \(name)")
         press(item)
     }
 
