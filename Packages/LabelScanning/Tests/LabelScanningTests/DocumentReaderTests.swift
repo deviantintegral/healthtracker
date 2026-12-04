@@ -3,20 +3,28 @@ import LabelScanning
 import Testing
 
 struct DocumentReaderTests {
-    /// Real OCR on a committed panel photo. On GitHub's virtual Macs, Vision
-    /// text recognition throws `unknownError` (likely no Neural Engine), so
-    /// there the failure is a known issue; on a real Mac it must pass.
+    /// Real OCR on a committed panel photo. On virtual Macs (GitHub's runners
+    /// and the UTM guests in docs/mac-vm.md), Vision text recognition throws
+    /// `unknownError` (likely no Neural Engine), so there the failure is a
+    /// known issue; on a real Mac it must pass.
     @Test func readsANutritionPanel() async throws {
         let url = Fixtures.directory.appending(path: "dole-pineapple-passion-mango-cocktail/panel.jpg")
         let image = try #require(LabelImage.load(contentsOf: url))
-        try await withKnownIssue("Vision text recognition fails on CI's virtual Macs", isIntermittent: true) {
+        try await withKnownIssue("Vision text recognition fails on virtual Macs", isIntermittent: true) {
             let page = try await DocumentReader().read(image)
             let text = page.transcript.lowercased()
             #expect(text.contains("calories"), "Transcript: \(page.transcript)")
             #expect(text.contains("sodium"))
         } when: {
-            ProcessInfo.processInfo.environment["CI"] != nil
+            ProcessInfo.processInfo.environment["CI"] != nil || isVirtualMac
         }
+    }
+
+    /// Whether this process runs in a virtual machine (`kern.hv_vmm_present`).
+    private var isVirtualMac: Bool {
+        var present: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        return sysctlbyname("kern.hv_vmm_present", &present, &size, nil, 0) == 0 && present == 1
     }
 
     @Test func downscalesToTheLongestSide() throws {

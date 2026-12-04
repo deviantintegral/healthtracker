@@ -21,7 +21,7 @@ SwiftData; Swift Testing.
 - [x] `RecipeStore.save` validates (name, servings, cooked weight, ingredients, scalability, loops), writes the recipe's per-serving nutrients, basis and incomplete list, snapshots each ingredient, then recalculates every recipe containing it in update order.
 - [x] `RecipeStore.foodDidChange` recalculates every recipe containing an edited Food, nested ones included; `RecipeStore.delete` deletes Foods leaving containing recipes' snapshots ("(deleted)" ingredients) and nutrition unchanged.
 - [x] Tests: create and log a recipe (entry copies per-serving values and incomplete list); edit an ingredient and nested recipes update while an existing entry doesn't; delete an ingredient and a recipe; loop rejected; one undo reverts an edit and its whole chain.
-- [ ] Passes on macOS CI (pending the first CI run).
+- [x] Passes on macOS CI (runs 47364918403 and later).
 
 Use your internal Todo tool to track these and keep on track.
 
