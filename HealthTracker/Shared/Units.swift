@@ -87,6 +87,17 @@ enum PreferenceKey {
     }
 }
 
+extension EntryAmount {
+    /// How an amount reads in lists: "2 × 1 slice", "60 g" or "250 ml".
+    var displayText: String {
+        switch self {
+        case .servings(let count, let name): "\(count.formatted()) × \(name)"
+        case .grams(let grams): "\(grams.formatted()) g"
+        case .milliliters(let ml): "\(ml.formatted()) ml"
+        }
+    }
+}
+
 extension NutrientUnit {
     var symbol: String { rawValue }
 }

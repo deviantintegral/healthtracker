@@ -241,6 +241,13 @@ Apple frameworks only (SwiftUI, SwiftData, Foundation). No new dependencies. Exi
 - Out of scope: logging without a meal; suggestions by frequency, meal type or time of day; recipes or composite foods; copying a single entry to a chosen meal; pasting to the system pasteboard or other apps; widgets, Siri or App Intents; editing past snapshots.
 - Plans 4 and 5 should land before this plan runs, so the schema version chains on top of theirs. If either hasn't landed, this plan's version follows the current latest and the later plan rebases.
 
+### Deviations During Execution
+
+- **Copy Meal and Paste Meal are their own Edit items** (⌘C, ⌘V), placed before the system's Cut, Copy and Paste, rather than routing the system Copy and Paste. The menu bar sends a shortcut to the first item that has it, even a disabled one, so the meal items carry ⌘C and ⌘V only while they are enabled; otherwise text fields lost copy and paste. They are enabled while the focused window shows the Log with no sheet open (scene-scoped), not only while the Log list has keyboard focus: on macOS a clicked row doesn't give the list focus, so a list-scoped focused value left them disabled. The Log has no text fields outside sheets, so text copy and paste are unaffected.
+- **The Food menu sits where SwiftUI places a `CommandMenu`** (after View), not at a chosen position.
+- **The iOS video** comes from the screen recordings Xcode 27 attaches to each UI test automatically, not from a separate recording step.
+- **SchemaV5** was used, because plan 5 added SchemaV4.
+
 ### Change Log
 
 - 2026-12-04: iPad screenshots now come from the shared iPad CI step (user decision across plans 06–10) instead of being listed as unverified.
@@ -251,3 +258,96 @@ Apple frameworks only (SwiftUI, SwiftData, Foundation). No new dependencies. Exi
   - Mac shortcuts are ⌘D for entries and ⇧⌘D for the whole meal.
 
   Other changes: the recents fetch is fixed at 200 entries; pasting onto today keeps the source's time of day; `relog` must not copy plan 4's sync fields; the text copy/paste risk is now tracked; Self Validation step 4 is clarified.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    01[Task 01: Repeat-logging rules in HealthCore] --> 03[Task 03: HealthStore quick-logging helpers]
+    02[Task 02: SchemaV5 with Food.isFavorite] --> 03
+    02 --> 05[Task 05: Favourites in Foods]
+    03 --> 04[Task 04: Add Food picker sections and prefill]
+    05 --> 04
+    03 --> 06[Task 06: Log Again, Copy Meal and Paste]
+    05 --> 06
+    05 --> 07[Task 07: Mac menu commands]
+    06 --> 07
+    04 --> 08[Task 08: QuickLoggingTests and iPad CI step]
+    05 --> 08
+    06 --> 08
+    07 --> 08
+    06 --> 09[Task 09: Document quick logging]
+    07 --> 09
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Rules and schema
+**Parallel Tasks:**
+- ✔️ Task 01: Repeat-logging rules in HealthCore
+- ✔️ Task 02: SchemaV5 with Food.isFavorite
+
+### ✅ Phase 2: Store helpers and Foods favourites
+**Parallel Tasks:**
+- ✔️ Task 03: HealthStore queries, relog, Log Again and paste helpers (depends on: 01, 02)
+- ✔️ Task 05: Favourites in Foods (depends on: 02)
+
+### ✅ Phase 3: Log and picker
+**Parallel Tasks:**
+- ✔️ Task 04: Add Food picker: Favourites, Recent and amount prefill (depends on: 03, 05)
+- ✔️ Task 06: Log Again, Copy Meal and Paste in the Log (depends on: 03, 05)
+
+### ✅ Phase 4: Mac commands
+**Parallel Tasks:**
+- ✔️ Task 07: Mac menu commands for quick logging (depends on: 05, 06)
+
+### ✅ Phase 5: Verification and documentation
+**Parallel Tasks:**
+- ✔️ Task 08: QuickLoggingTests, seed data and the iPad screenshot step (depends on: 04, 05, 06, 07)
+- ✔️ Task 09: Document quick logging (depends on: 06, 07)
+
+### Post-phase Actions
+After each phase: commit. Push after phases 2, 3 and 4 at least and confirm CI, because Apple-only code compiles only on CI.
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 9
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+All 9 tasks across 5 phases are done.
+- **HealthCore**: Foundation-only repeat-logging rules with Linux tests.
+- **HealthStore**:
+  - SchemaV5, which adds `Food.isFavorite`, with a lightweight V4→V5 stage.
+  - Store helpers: `FoodEntry.relog`/`logAgain`, `Meal.logAgain`/`paste`, recents, favourites and amount prefill. Every helper goes through `ModelContext.edit` so it undoes in one step.
+- **UI**:
+  - Favourites and Recent sections in Add Food, with the amount prefilled.
+  - Log Again and Copy Meal/Paste Meal in the Log, with a Show Today confirmation.
+  - Favourites in Foods and in the Food form.
+  - A Mac Food menu, plus Edit > Copy Meal/Paste Meal, all with shortcuts.
+- **Tests and CI**: `QuickLoggingTests` on iPhone, iPad and Mac in light and dark mode, plus a new iPad screenshot step in CI.
+- **Docs**: the README and CLAUDE.md are updated.
+
+### Noteworthy Events
+- **Copy and paste shortcuts on macOS**: ⌘C/⌘V needed three attempts.
+  - A list-scoped focused value never published, because a clicked row doesn't take keyboard focus.
+  - Items placed after the system's Copy lost the shortcut to it.
+  - Items placed before it swallowed ⌘C/⌘V in text fields while disabled.
+  - The fix: the items come first and have their shortcuts only while enabled.
+- **Show Today**: it disappeared before UI tests on iOS could tap it, so the confirmation now stays for 10 seconds.
+- **Merges**: main brought the app-recorded undo (#38), the toolbar sheet fix (#41) and plan 5's squash (#25) part-way through, and each was merged in.
+  - Main's tree matched plan 5's final commit, which was already merged, so main was merged with the `ours` strategy and no files changed.
+- **PR replaced**: PR #40 was closed when plan 5's branch was deleted, and #49 replaces it.
+- **Review gate skipped**: the code-review gate (`code-review.cjs 6 claude`) skipped. The nested reviewer failed its readiness check because it couldn't write a file without a permission approval.
+
+### Necessary follow-ups
+- Run the code review on a machine where the reviewer harness can run.
+- Check on a real Mac: two windows on different days pasting into the focused window's day, and the shortcuts on hardware.
+- Check on two devices that `isFavorite` syncs through CloudKit.

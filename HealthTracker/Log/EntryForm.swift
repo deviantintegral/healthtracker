@@ -12,24 +12,52 @@ struct EntryForm: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query(Food.byName) private var foods: [Food]
+    @Query(FoodEntry.recentHistory) private var recentHistory: [FoodEntry]
 
     @State private var searchText = ""
     @State private var chosenFood: Food?
     @State private var scanning = false
 
+    private var isSearching: Bool { !searchText.trimmed.isEmpty }
+
     var body: some View {
         NavigationStack {
-            List(foods.filter { $0.matches(searchText) }) { food in
-                Button {
-                    chosenFood = food
-                } label: {
-                    LabeledContent(food.name, value: food.brand ?? "")
+            List {
+                if isSearching {
+                    ForEach(foods.filter { $0.matches(searchText) }) { food in
+                        row(food, identifier: "entry-food-\(food.name)")
+                    }
+                } else {
+                    // Sections with nothing in them are left out, so a new
+                    // user sees only All Foods.
+                    let favorites = foods.filter(\.isFavorite)
+                    if !favorites.isEmpty {
+                        Section("Favourites") {
+                            ForEach(favorites) { food in
+                                row(food, identifier: "entry-favorite-\(food.name)")
+                            }
+                        }
+                    }
+                    let recents = Food.recents(from: recentHistory)
+                    if !recents.isEmpty {
+                        Section("Recent") {
+                            ForEach(recents) { recent in
+                                row(recent.food, lastAmount: recent.lastAmount, identifier: "entry-recent-\(recent.food.name)")
+                            }
+                        }
+                    }
+                    Section("All Foods") {
+                        ForEach(foods) { food in
+                            row(food, identifier: "entry-food-\(food.name)")
+                        }
+                    }
                 }
-                .accessibilityIdentifier("entry-food-\(food.name)")
             }
             .overlay {
                 if foods.isEmpty {
                     ContentUnavailableView("No Foods", systemImage: AppSection.foods.systemImage, description: Text("Add foods in the Foods section first."))
+                } else if isSearching && !foods.contains(where: { $0.matches(searchText) }) {
+                    ContentUnavailableView.search(text: searchText)
                 }
             }
             .searchable(text: $searchText, prompt: "Search Foods")
@@ -39,7 +67,8 @@ struct EntryForm: View {
                     title: food.name,
                     basis: food.labelBasis,
                     servings: food.servingSizes,
-                    labelNutrients: food.nutrients
+                    labelNutrients: food.nutrients,
+                    initial: food.suggestedAmount
                 ) { amount in
                     add(food, amount: amount)
                 }
@@ -63,6 +92,46 @@ struct EntryForm: View {
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif
+    }
+
+    /// A food to choose, with a star to favourite it in place. Recent rows
+    /// also show the last amount and its energy.
+    private func row(_ food: Food, lastAmount: EntryAmount? = nil, identifier: String) -> some View {
+        HStack {
+            Button {
+                chosenFood = food
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(food.name)
+                        if let detail = detail(food, lastAmount: lastAmount) {
+                            Text(detail)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(identifier)
+            FavoriteButton(food: food)
+        }
+    }
+
+    /// "Brand · 2 × 1 slice · 180 kcal", leaving out what's unknown.
+    private func detail(_ food: Food, lastAmount: EntryAmount?) -> String? {
+        var parts: [String] = []
+        if let brand = food.brand { parts.append(brand) }
+        if let lastAmount {
+            parts.append(lastAmount.displayText)
+            if let factor = try? ServingScaler.factor(for: lastAmount, basis: food.labelBasis, servings: food.servingSizes),
+               let energy = food.nutrients[.energy] {
+                parts.append(energyUnit.format(kilocalories: energy * factor))
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private func add(_ food: Food, amount: EntryAmount) {
