@@ -255,6 +255,7 @@ jobs:
               -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData
               -only-testing:HealthTrackerUITests/TrendsTests
               -only-testing:HealthTrackerUITests/DuplicateFoodTests
+              -only-testing:HealthTrackerUITests/EmptyMealsTests
             )
           fi
           set -o pipefail
