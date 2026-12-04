@@ -96,13 +96,22 @@ private enum TrendsSampleData {
                 : [(.lentilSoup, 400), (.wholeWheatToast, 70)]
             var meals: [(hour: Double, plate: Plate)] = [(7.5, breakfast), (12.5, lunch)]
             if !isToday {
-                let dinner: Plate = random.next() < 0.5
-                    ? [(.salmon, 170), (.jasmineRice, 220), (.saladWithVinaigrette, 100)]
-                    : [(.chickenBreast, 160), (.jasmineRice, 200), (.roastedBroccoli, 150)]
+                // About one dinner in seven is pizza, usually enough to go
+                // over budget.
+                let dinner: Plate
+                switch random.next() {
+                case ..<0.15: dinner = [(.pizza, 450), (.saladWithVinaigrette, 100)]
+                case ..<0.6: dinner = [(.salmon, 170), (.jasmineRice, 220), (.saladWithVinaigrette, 100)]
+                default: dinner = [(.chickenBreast, 160), (.jasmineRice, 200), (.roastedBroccoli, 150)]
+                }
                 meals.append((18.5, dinner))
                 if random.next() < 0.6 {
-                    let snack: Plate = random.next() < 0.2 ? [(.apple, 180)] : [(.greekYogurt, 170), (.almonds, 25)]
+                    // The apple is rare: its label lists no protein or fat.
+                    let snack: Plate = random.next() < 0.05 ? [(.apple, 180)] : [(.greekYogurt, 170), (.almonds, 25)]
                     meals.append((15.5, snack))
+                }
+                if random.next() < 0.1 {
+                    meals.append((20.5, [(.iceCream, 150)]))
                 }
             }
 
@@ -124,7 +133,7 @@ private enum TrendsSampleData {
 private enum SampleFood: CaseIterable, Hashable {
     case oats, blueberries, greekYogurt, wholeWheatToast, peanutButter, banana
     case chickenBreast, saladWithVinaigrette, lentilSoup, salmon, jasmineRice, roastedBroccoli
-    case apple, almonds
+    case apple, almonds, pizza, iceCream
 
     var name: String {
         switch self {
@@ -142,6 +151,8 @@ private enum SampleFood: CaseIterable, Hashable {
         case .roastedBroccoli: "Roasted Broccoli"
         case .apple: "Gala Apple"
         case .almonds: "Roasted Almonds"
+        case .pizza: "Margherita Pizza"
+        case .iceCream: "Vanilla Ice Cream"
         }
     }
 
@@ -163,6 +174,8 @@ private enum SampleFood: CaseIterable, Hashable {
         // the incomplete-data marker.
         case .apple: [.energy: 52, .totalCarbohydrate: 14]
         case .almonds: [.energy: 598, .protein: 21, .totalCarbohydrate: 21, .totalFat: 52]
+        case .pizza: [.energy: 266, .protein: 11, .totalCarbohydrate: 33, .totalFat: 10]
+        case .iceCream: [.energy: 207, .protein: 3.5, .totalCarbohydrate: 24, .totalFat: 11]
         }
     }
 }

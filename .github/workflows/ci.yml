@@ -124,6 +124,7 @@ jobs:
             | map(.value[] | select(.name | startswith("iPad")))
             | first
             | .udid // empty')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
           if [ -n "$udid" ]; then
             echo "destination=platform=iOS Simulator,id=$udid" >> "$GITHUB_OUTPUT"
           else
@@ -196,11 +197,17 @@ jobs:
       # iPad layout evidence: only the screenshot tests, in light and dark
       # mode, on an iPad. Part of this job, so it runs only when app code
       # changes. It reuses the iOS build, so the cost is mostly the boot.
+      # Booted first: a cold iPad simulator can take longer than
+      # XCUITest's app launch timeout, failing the first test.
       - name: Screenshots (iPad Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
         env:
           DESTINATION: ${{ steps.ipad.outputs.destination }}
+          UDID: ${{ steps.ipad.outputs.udid }}
         run: |
+          if [ -n "$UDID" ]; then
+            xcrun simctl bootstatus "$UDID" -b
+          fi
           xcodebuild test \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \

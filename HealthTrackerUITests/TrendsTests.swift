@@ -40,7 +40,8 @@ final class TrendsTests: XCTestCase {
         attachScreenshot(named: "Trends empty", app: app)
 
         // The empty state's next step opens the Log.
-        press("trends-log-meal", in: app)
+        // By title: the empty state's identifier covers its button's.
+        press(app.buttons["Log a Meal"].firstMatch)
         _ = element("add-meal", in: app)
     }
 
@@ -100,10 +101,14 @@ final class TrendsTests: XCTestCase {
         scrollToTop(in: app)
         press(app.buttons[range.title].firstMatch)
         #endif
-        let headline = element("trends-weight-headline", in: app)
-        let matches = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", range.caption, range.caption)
-        let shown = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: matches, object: headline)], timeout: 10)
-        XCTAssertEqual(shown, .completed, "\(range.title) not shown: \(headline.label)")
+        // One query for the headline showing this range's caption. A
+        // predicate expectation on the element re-snapshots the whole
+        // window each time, which is slow with three charts on screen.
+        let headline = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == 'trends-weight-headline' AND (label CONTAINS %@ OR value CONTAINS %@)",
+            range.caption, range.caption
+        )).firstMatch
+        XCTAssertTrue(headline.waitForExistence(timeout: 30), "\(range.title) not shown")
     }
 
     /// Hovers (Mac) or taps (iOS) the middle of a chart and checks that the

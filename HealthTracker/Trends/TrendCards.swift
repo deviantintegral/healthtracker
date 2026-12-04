@@ -513,15 +513,24 @@ struct MacrosCard: View {
                     .lineStyle(macro.strokeStyle)
                     .symbol(macro.symbol)
                     .symbolSize(report.range == .month || report.range == .year ? 16 : 30)
-                    .annotation(position: .top, spacing: 1) {
-                        if point.incomplete.contains(macro) {
-                            Text("≥")
-                                .font(.caption2)
-                                .foregroundStyle(macro.color)
-                        }
-                    }
                     .accessibilityLabel(String(localized: "\(macro.title), \(point.bucket.title)"))
                     .accessibilityValue(gramsText(point, macro))
+                }
+                // "≥" over points that are lower bounds. Only those points
+                // get an annotation, which keeps the view tree small; the
+                // line's own mark already carries the value for VoiceOver.
+                ForEach(logged.filter { $0.incomplete.contains(macro) }) { point in
+                    PointMark(
+                        x: .value("Date", point.bucket.start.chartDate, unit: xUnit),
+                        y: .value("Grams", point.grams[macro] ?? 0)
+                    )
+                    .symbolSize(0)
+                    .annotation(position: .top, spacing: 2) {
+                        Text("≥")
+                            .font(.caption2)
+                            .foregroundStyle(macro.color)
+                    }
+                    .accessibilityHidden(true)
                 }
             }
             if let selection {
