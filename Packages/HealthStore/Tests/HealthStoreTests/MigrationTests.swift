@@ -46,14 +46,12 @@ struct MigrationTests {
         #expect(weights.map(\.kilograms) == [79.5, 80])
         #expect(weights.map(\.note) == [nil, "Before"])
         #expect(weights.allSatisfy { $0.origin == .app && $0.healthSampleUUID == nil && $0.healthSourceName == nil })
-        #expect(weights.allSatisfy { $0.lastWrittenHealthVersion == nil })
 
         let entries = try context.fetch(FetchDescriptor<FoodEntry>())
         #expect(entries.count == 2)
         #expect(entries.map(\.nutrients).sorted { ($0[.energy] ?? 0) < ($1[.energy] ?? 0) }
             == [NutrientValues([.energy: 150]), NutrientValues([.energy: 300])])
         #expect(entries.allSatisfy { $0.meal?.mealType == .breakfast && $0.food?.name == "Oats" })
-        #expect(entries.allSatisfy { $0.lastWrittenHealthVersion == nil })
 
         // Every migrated row has its own identity, distinct across types.
         let ids = weights.map(\.syncID) + entries.map(\.syncID)

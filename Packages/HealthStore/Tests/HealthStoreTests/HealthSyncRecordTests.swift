@@ -43,7 +43,7 @@ struct HealthSyncRecordTests {
         #expect(kept.syncID == expectedWinner)
         #expect(kept.kilograms == 81)
         #expect(kept.origin == .health)
-        #expect(kept.syncSnapshot.origin == .health(sampleUUID: sample, sourceName: "Scale"))
+        #expect(kept.syncSnapshot(writtenVersion: nil).origin == .health(sampleUUID: sample, sourceName: "Scale"))
 
         try WeightEntry.deleteImported(sampleUUID: sample, in: context)
         try context.save()
@@ -64,7 +64,7 @@ struct HealthSyncRecordTests {
         try weight.update(note: "after run")
         try weight.update(kilograms: 81)  // unchanged: no bump
         #expect(weight.healthSyncVersion == 3)
-        #expect(weight.syncSnapshot.version == 3)
+        #expect(weight.syncSnapshot(writtenVersion: nil).version == 3)
 
         try entry.setAmount(.servings(2, servingName: "1 bar"))
         #expect(entry.healthSyncVersion == 2)
@@ -76,8 +76,8 @@ struct HealthSyncRecordTests {
         let later = meal.timestamp.addingTimeInterval(3600)
         meal.setTimestamp(later)
         #expect(entry.healthSyncVersion == 4)
-        #expect(entry.syncSnapshot.mealTime == later)
-        #expect(entry.syncSnapshot.version == 4)
+        #expect(entry.syncSnapshot(writtenVersion: nil).mealTime == later)
+        #expect(entry.syncSnapshot(writtenVersion: nil).version == 4)
     }
 
     @Test func healthOriginWeightsAreReadOnly() throws {
@@ -167,7 +167,8 @@ struct HealthSyncRecordTests {
 
     // The undo tests below follow ModelTests.undoRevertsAnInsertAndAnEdit:
     // attach the undo manager first, group by hand, and don't fetch between
-    // saving and undoing.
+    // saving and undoing. What an undo means for Health (a rewrite above the
+    // written version) is covered by HealthSyncEngineTests.
 
     /// A manually grouped undo manager attached to the test's context.
     private func attachUndoManager() -> UndoManager {
@@ -178,16 +179,7 @@ struct HealthSyncRecordTests {
         return undoManager
     }
 
-    /// Records a Health write the way the sync engine does: outside the
-    /// user's undo stack.
-    private func markWritten(_ weight: WeightEntry, undoManager: UndoManager) throws {
-        undoManager.disableUndoRegistration()
-        weight.lastWrittenHealthVersion = weight.healthSyncVersion
-        try context.save()
-        undoManager.enableUndoRegistration()
-    }
-
-    @Test func undoingAWrittenEditLeavesTheWeightNeedingARewrite() throws {
+    @Test func undoingAWeightEditRestoresItsValueAndVersion() throws {
         let undoManager = attachUndoManager()
 
         undoManager.beginUndoGrouping()
@@ -195,61 +187,19 @@ struct HealthSyncRecordTests {
         context.insert(weight)
         undoManager.endUndoGrouping()
         try context.save()
-        try markWritten(weight, undoManager: undoManager)
 
         undoManager.beginUndoGrouping()
         try weight.update(kilograms: 81)
         undoManager.endUndoGrouping()
         try context.save()
-        try markWritten(weight, undoManager: undoManager)
-        #expect(weight.lastWrittenHealthVersion == 2)
-        #expect(WeightReconciler.reconcileOutgoing(appEntries: [weight.syncSnapshot], tombstones: []).isEmpty)
+        #expect(weight.healthSyncVersion == 2)
 
-        // Undo restores version 1 while Health holds version 2. The undo
-        // leaves the engine's bookkeeping alone, so the entry is written
-        // again above version 2 and Health takes the restored value.
         undoManager.undo()
         #expect(weight.kilograms == 80)
         #expect(weight.healthSyncVersion == 1)
-        #expect(weight.lastWrittenHealthVersion == 2)
-        let actions = WeightReconciler.reconcileOutgoing(appEntries: [weight.syncSnapshot], tombstones: [])
-        guard case .writeToHealth(let write) = actions.first, actions.count == 1 else {
-            Issue.record("expected one write, got \(actions)")
-            return
-        }
-        #expect(write.version == 3)
-        #expect(write.kilograms == 80)
     }
 
-    @Test func undoingADeletionMarksTheRestoredWeightForARewrite() throws {
-        let undoManager = attachUndoManager()
-
-        undoManager.beginUndoGrouping()
-        let weight = WeightEntry(kilograms: 80)
-        context.insert(weight)
-        undoManager.endUndoGrouping()
-        try context.save()
-        try markWritten(weight, undoManager: undoManager)
-        let syncID = weight.syncID
-
-        undoManager.beginUndoGrouping()
-        try HealthRecords.delete(weight, in: context)
-        undoManager.endUndoGrouping()
-        try context.save()
-
-        // A sync pass may already have deleted the sample, so the restored
-        // entry must not still look written.
-        undoManager.undo()
-        let restored = try #require(try context.fetch(FetchDescriptor<WeightEntry>()).first)
-        #expect(restored.syncID == syncID)
-        #expect(restored.lastWrittenHealthVersion == nil)
-        #expect(restored.healthSyncVersion == 2)
-        #expect(try count(PendingHealthDeletion.self) == 0)
-        let actions = WeightReconciler.reconcileOutgoing(appEntries: [restored.syncSnapshot], tombstones: [])
-        #expect(actions == [.writeToHealth(restored.syncSnapshot)])
-    }
-
-    @Test func undoingAFoodEntryDeletionMarksItForARewrite() throws {
+    @Test func undoingAFoodEntryDeletionRestoresItWithItsIdentity() throws {
         let undoManager = attachUndoManager()
 
         undoManager.beginUndoGrouping()
@@ -257,12 +207,10 @@ struct HealthSyncRecordTests {
         let entry = try FoodEntry.make(food: food, amount: .servings(1, servingName: "1 bar"))
         context.insert(food)
         context.insert(entry)
+        try entry.setAmount(.servings(2, servingName: "1 bar"))
         undoManager.endUndoGrouping()
         try context.save()
-        undoManager.disableUndoRegistration()
-        entry.lastWrittenHealthVersion = entry.healthSyncVersion
-        try context.save()
-        undoManager.enableUndoRegistration()
+        let syncID = entry.syncID
 
         undoManager.beginUndoGrouping()
         HealthRecords.delete(entry, in: context)
@@ -271,8 +219,34 @@ struct HealthSyncRecordTests {
 
         undoManager.undo()
         let restored = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)
-        #expect(restored.lastWrittenHealthVersion == nil)
+        #expect(restored.syncID == syncID)
         #expect(restored.healthSyncVersion == 2)
-        #expect(FoodReconciler.reconcileOutgoing(entries: [restored.syncSnapshot], tombstones: []).count == 1)
+        #expect(try count(PendingHealthDeletion.self) == 0)
+    }
+
+    @Test func writtenVersionsPersistInTheSyncState() throws {
+        let state = try HealthSyncState.current(in: context)
+        #expect(state.writtenVersion(for: "weight:a") == nil)
+        state.setWrittenVersion(1, for: "weight:a")
+        state.setWrittenVersion(3, for: "food:b")
+        state.setWrittenVersion(2, for: "weight:a")
+        state.setAnchor(Data([1, 2]), for: "anchor")
+        try context.save()
+
+        // Read it back in another context, kept alive while its model is used.
+        let other = ModelContext(context.container)
+        try withExtendedLifetime(other) {
+            let reread = try HealthSyncState.current(in: other)
+            #expect(reread.writtenVersion(for: "weight:a") == 2)
+            #expect(reread.writtenVersion(for: "food:b") == 3)
+            #expect(reread.writtenVersions == ["weight:a": 2, "food:b": 3])
+            // The map is independent of the anchors stored beside it.
+            #expect(reread.anchor(for: "anchor") == Data([1, 2]))
+
+            reread.removeWrittenVersion(for: "weight:a")
+            reread.removeWrittenVersion(for: "missing")
+            #expect(reread.writtenVersion(for: "weight:a") == nil)
+            #expect(reread.writtenVersions == ["food:b": 3])
+        }
     }
 }

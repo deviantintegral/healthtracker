@@ -98,7 +98,7 @@ Models live in `Packages/HealthStore` (`SchemaV3`). Nutrition maths lives in `Pa
 - `DailyActivity`: active energy for a day, imported from Apple Health. Write it only with `DailyActivityStore.upsert`, which also merges duplicates that sync can create.
 
 - `PendingHealthDeletion`: a synced tombstone left when an app weight or food entry is deleted, so whichever iPhone or iPad syncs next deletes its Health samples.
-- `HealthSyncState`: HealthKit query anchors, the connected flag and the last sync time. It is device-local: it lives in its own `SyncState` configuration that never mirrors to iCloud.
+- `HealthSyncState`: HealthKit query anchors, the version this device last wrote to Health for each record (keyed by sync identifier), the connected flag and the last sync time. It is device-local: it lives in its own `SyncState` configuration that never mirrors to iCloud.
 
 `WeightEntry` and `FoodEntry` also carry a stable `syncID` and a Health sync version for [Health integration](#health-integration).
 
@@ -119,6 +119,8 @@ On iPhone and iPad, HealthTracker syncs with Apple Health:
 Weights imported from another Health source are read-only in the app: no edit and no delete. HealthKit only lets an app delete samples it saved. The Weight screen shows their source and "Delete in the Health app", and the entry leaves the app once Health reports the deletion.
 
 Every sample the app writes carries a HealthKit sync identifier (from the record's `syncID`) and a version that goes up on each edit. Health uses them to replace edited samples and to collapse writes of the same record from several devices or retries.
+
+The version last written to Health is kept in the device-local `HealthSyncState`, not on the record. Undo reverts a record's stored properties, so bookkeeping on the record would be reverted too and the undone value would never reach Health. Kept apart, an undone edit restores an older version than Health holds, and the engine rewrites it one above the written version (and moves the record to that version). Applying a deletion forgets the record's written version, so a deletion that is undone after it reached Health is written again as new.
 
 ### Devices
 

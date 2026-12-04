@@ -137,10 +137,9 @@ public enum SchemaV3: VersionedSchema {
         /// V2 → V3 migration stage.
         public var syncID: UUID = UUID()
         /// Increases whenever the amount, snapshot or meal time changes, so
-        /// Health replaces the samples it wrote.
+        /// Health replaces the samples it wrote. The version last written to
+        /// Health is device-local, in `HealthSyncState`.
         public var healthSyncVersion: Int = 1
-        /// The `healthSyncVersion` last written to Health; `nil` if never.
-        public var lastWrittenHealthVersion: Int?
 
         public var food: Food?
         public var meal: Meal?
@@ -226,10 +225,10 @@ public enum SchemaV3: VersionedSchema {
         /// Stable identity for Apple Health. Rows from V2 get theirs in the
         /// V2 → V3 migration stage.
         public var syncID: UUID = UUID()
-        /// Increases on every user edit, so Health replaces the sample.
+        /// Increases on every user edit, so Health replaces the sample. The
+        /// version last written to Health is device-local, in
+        /// `HealthSyncState`.
         public var healthSyncVersion: Int = 1
-        /// The `healthSyncVersion` last written to Health; `nil` if never.
-        public var lastWrittenHealthVersion: Int?
         var originRaw: String = Origin.app.rawValue
         /// For Health-origin entries, the source name shown to the user.
         public var healthSourceName: String?
@@ -324,16 +323,24 @@ public enum SchemaV3: VersionedSchema {
         }
     }
 
-    /// Device-local Health sync state: HealthKit query anchors, whether the
-    /// user connected Apple Health, and when sync last ran. Anchors only mean
-    /// something on the device that made them, so this model lives in its
-    /// own configuration that never mirrors to CloudKit. Get it with
+    /// Device-local Health sync state: HealthKit query anchors, the version
+    /// last written to Health for each record, whether the user connected
+    /// Apple Health, and when sync last ran. These describe this device's
+    /// own sync passes, so this model lives in its own configuration that
+    /// never mirrors to CloudKit. Only the sync engine writes the written
+    /// versions, so the user's undo never rolls them back. Get it with
     /// `current(in:)`.
     @Model
     public final class HealthSyncState {
         /// Archived HealthKit query anchors as JSON, keyed by the HealthKit
         /// type identifier's raw value.
         var anchorsData: Data?
+        /// The version this device last wrote to Health for each record, as
+        /// JSON keyed by Health sync identifier. It lives here rather than on
+        /// the synced records so the user's undo (which reverts a record's
+        /// stored properties) never rolls it back, and an undone edit is
+        /// still seen as differing from what Health holds.
+        var writtenVersionsData: Data?
         public var isConnected: Bool = false
         public var lastSyncDate: Date?
 
@@ -354,6 +361,35 @@ public enum SchemaV3: VersionedSchema {
 
         private var anchors: [String: Data] {
             StoredJSON.decode([String: Data].self, from: anchorsData) ?? [:]
+        }
+
+        /// The version this device last wrote to Health for a sync
+        /// identifier; `nil` if it never wrote it (or its Health samples were
+        /// deleted since).
+        public func writtenVersion(for syncIdentifier: String) -> Int? {
+            writtenVersions[syncIdentifier]
+        }
+
+        /// Records that this device wrote `version` to Health for a sync
+        /// identifier.
+        public func setWrittenVersion(_ version: Int, for syncIdentifier: String) {
+            var updated = writtenVersions
+            guard updated[syncIdentifier] != version else { return }
+            updated[syncIdentifier] = version
+            writtenVersionsData = StoredJSON.encode(updated)
+        }
+
+        /// Forgets the written version for a sync identifier, once its Health
+        /// samples are deleted. A record restored later is written again.
+        public func removeWrittenVersion(for syncIdentifier: String) {
+            var updated = writtenVersions
+            guard updated.removeValue(forKey: syncIdentifier) != nil else { return }
+            writtenVersionsData = StoredJSON.encode(updated)
+        }
+
+        /// Every written version, keyed by sync identifier.
+        public var writtenVersions: [String: Int] {
+            StoredJSON.decode([String: Int].self, from: writtenVersionsData) ?? [:]
         }
 
         /// This device's state, inserted on first use.

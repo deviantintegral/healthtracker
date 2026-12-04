@@ -8,12 +8,14 @@ import SwiftData
 /// A pass runs four sections, in order:
 ///
 /// 1. **Deletions**: pending Health deletions (tombstones) delete the app's
-///    samples by sync identifier, then the tombstones are removed. A
-///    deletion that fails keeps its tombstone for the next pass and is
-///    reported in `SyncResult.failedHealthDeletions`; the pass goes on.
+///    samples by sync identifier, then the tombstones and the records'
+///    written versions are removed. A deletion that fails keeps its
+///    tombstone for the next pass and is reported in
+///    `SyncResult.failedHealthDeletions`; the pass goes on.
 /// 2. **Writes**: new and edited app weights and food entries (and ones an
-///    undo moved off the written version) are written with their sync
-///    identifier and version, and the version is recorded.
+///    undo moved off the written version, or restored after their samples
+///    were deleted) are written with their sync identifier and version, and
+///    the version is recorded as written.
 /// 3. **Weights**: weights added or deleted in Health since the stored
 ///    anchor (all of them on the first pass) are imported or removed. The
 ///    app's own samples, just written in section 2, come back here and are
@@ -28,6 +30,12 @@ import SwiftData
 /// Health but before saving is safe to run again. The sync decisions come
 /// from HealthCore's reconcilers; store writes go through HealthStore's
 /// helpers.
+///
+/// The version last written to Health for each record is kept in the
+/// device-local `HealthSyncState`, not on the synced records. The app edits
+/// and deletes records inside the user's undo groups, and an undo reverts
+/// every stored property it touched; bookkeeping on the record would be
+/// reverted too, making Health look current while it holds the undone value.
 ///
 /// Passes are serialised: a `run()` that starts while another is in
 /// progress waits for it to finish first.
@@ -161,11 +169,15 @@ public actor HealthSyncEngine: ModelActor {
             deletions.append(HealthTombstone(syncIdentifier: identifier, kind: .food))
         }
 
+        let state = try HealthSyncState.current(in: modelContext)
         progress?(SyncProgress(phase: .deletions, completed: 0, total: deletions.count))
         for (index, tombstone) in deletions.enumerated() {
             do {
                 try await gateway.deleteObjects(syncIdentifier: tombstone.syncIdentifier, kind: tombstone.kind)
                 try PendingHealthDeletion.remove(tombstone, in: modelContext)
+                // The samples are gone. If an undo restores the record, it
+                // reads as never written and the next pass writes it again.
+                state.removeWrittenVersion(for: tombstone.syncIdentifier)
                 result.healthDeletions += 1
             } catch {
                 // Keep the tombstone for the next pass and carry on, so one
@@ -184,26 +196,24 @@ public actor HealthSyncEngine: ModelActor {
         progress: (@Sendable (SyncProgress) -> Void)?
     ) async throws {
         guard access.bodyMass else { return }
+        let state = try HealthSyncState.current(in: modelContext)
         let entries = try modelContext.fetch(FetchDescriptor<WeightEntry>())
         let byID = Dictionary(entries.map { ($0.syncID, $0) }, uniquingKeysWith: { first, _ in first })
         var writes: [AppWeightSnapshot] = []
-        for case .writeToHealth(let snapshot) in WeightReconciler.reconcileOutgoing(appEntries: entries.map(\.syncSnapshot), tombstones: []) {
+        for case .writeToHealth(let snapshot) in WeightReconciler.reconcileOutgoing(appEntries: snapshots(of: entries, in: state), tombstones: []) {
             writes.append(snapshot)
         }
 
         progress?(SyncProgress(phase: .writes, completed: 0, total: writes.count))
         for (index, snapshot) in writes.enumerated() {
             guard let sync = snapshot.syncMetadata else { continue }
-            let entry = byID[snapshot.id]
             // After an undo restored an older version, the reconciler writes
             // above the version Health holds; the entry takes that version.
-            if let entry, entry.healthSyncVersion != snapshot.version {
+            if let entry = byID[snapshot.id], entry.healthSyncVersion != snapshot.version {
                 entry.healthSyncVersion = snapshot.version
             }
             try await gateway.saveWeight(kilograms: snapshot.kilograms, date: snapshot.date, sync: sync)
-            if let entry {
-                entry.lastWrittenHealthVersion = snapshot.version
-            }
+            state.setWrittenVersion(sync.version, for: sync.identifier)
             result.weightsWritten += 1
             progress?(SyncProgress(phase: .writes, completed: index + 1, total: writes.count))
         }
@@ -224,11 +234,14 @@ public actor HealthSyncEngine: ModelActor {
         // Snapshots decode and scale each entry's nutrients, so skip entries
         // that are already written before taking them. The reconciler still
         // makes the decision.
+        let state = try HealthSyncState.current(in: modelContext)
+        let written = state.writtenVersions
         let entries = try modelContext.fetch(FetchDescriptor<FoodEntry>())
-            .filter { HealthSyncVersion.toWrite(version: $0.healthSyncVersion, lastWritten: $0.lastWrittenHealthVersion) != nil }
+            .filter { HealthSyncVersion.toWrite(version: $0.healthSyncVersion, lastWritten: written[$0.healthSyncIdentifier]) != nil }
         let byIdentifier = Dictionary(entries.map { ($0.healthSyncIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
+        let foodSnapshots = entries.map { $0.syncSnapshot(writtenVersion: written[$0.healthSyncIdentifier]) }
         var writes: [FoodCorrelationDescription] = []
-        for case .write(let description) in FoodReconciler.reconcileOutgoing(entries: entries.map(\.syncSnapshot), tombstones: []) {
+        for case .write(let description) in FoodReconciler.reconcileOutgoing(entries: foodSnapshots, tombstones: []) {
             writes.append(description)
         }
 
@@ -248,9 +261,7 @@ public actor HealthSyncEngine: ModelActor {
                 foodName: description.foodName,
                 samples: allowed
             ))
-            if let entry {
-                entry.lastWrittenHealthVersion = description.version
-            }
+            state.setWrittenVersion(description.version, for: description.syncIdentifier)
             result.foodsWritten += 1
             progress?(SyncProgress(phase: .writes, completed: index + 1, total: writes.count))
         }
@@ -276,10 +287,12 @@ public actor HealthSyncEngine: ModelActor {
         }
 
         let entries = try modelContext.fetch(FetchDescriptor<WeightEntry>())
+        // An own sample deleted in Health deletes its entry only if it was
+        // at or above the version this device last wrote.
         let actions = WeightReconciler.reconcileIncoming(
             added: changes.added,
             deleted: changes.deleted,
-            appEntries: entries.map(\.syncSnapshot)
+            appEntries: snapshots(of: entries, in: state)
         )
 
         progress?(SyncProgress(phase: .weights, completed: 0, total: actions.count))
@@ -299,6 +312,7 @@ public actor HealthSyncEngine: ModelActor {
                 result.weightsRemoved += 1
             case .deleteAppEntry(let id):
                 try WeightEntry.deleteAfterHealthDeletion(syncID: id, in: modelContext)
+                state.removeWrittenVersion(for: HealthSyncIdentifier.make(kind: .weight, id: id))
                 result.weightsRemoved += 1
             case .mergeDuplicates(let keep, _):
                 // The upsert helper merges every entry for the sample into
@@ -320,6 +334,13 @@ public actor HealthSyncEngine: ModelActor {
         }
         state.setAnchor(changes.anchor, for: key)
         try modelContext.save()
+    }
+
+    /// Weight entries as the reconciler sees them, each with the version
+    /// this device last wrote to Health.
+    private func snapshots(of entries: [WeightEntry], in state: HealthSyncState) -> [AppWeightSnapshot] {
+        let written = state.writtenVersions
+        return entries.map { $0.syncSnapshot(writtenVersion: written[$0.healthSyncIdentifier]) }
     }
 
     /// Section 4: store daily Active Energy for the last

@@ -69,6 +69,12 @@ struct HealthSyncEngineTests {
         try fresh().fetch(FetchDescriptor<WeightEntry>(sortBy: [SortDescriptor(\.timestamp)]))
     }
 
+    /// The version this device last wrote to Health for a sync identifier,
+    /// from the device-local sync state.
+    private func writtenVersion(_ syncIdentifier: String) throws -> Int? {
+        try HealthSyncState.current(in: fresh()).writtenVersion(for: syncIdentifier)
+    }
+
     /// Inserts app-origin weights and saves them.
     @discardableResult
     private func logWeights(_ kilograms: [Double]) throws -> [UUID] {
@@ -130,7 +136,7 @@ struct HealthSyncEngineTests {
         #expect(imported.map(\.kilograms) == [81, 80.5])
         #expect(imported.allSatisfy { $0.healthSourceName == "Smart Scale" })
         let app = try #require(stored.first { $0.syncID == appWeight })
-        #expect(app.lastWrittenHealthVersion == 1)
+        #expect(try writtenVersion(app.healthSyncIdentifier) == 1)
 
         let written = await health.weights.filter { $0.sourceName == FakeHealthGateway.appSourceName }
         #expect(written.compactMap(\.syncIdentifier) == [app.healthSyncIdentifier])
@@ -215,7 +221,10 @@ struct HealthSyncEngineTests {
 
         let stored = try weights()
         #expect(stored.map(\.syncID) == [ids[0]])
-        #expect(stored.first?.lastWrittenHealthVersion == 2)
+        #expect(try writtenVersion(HealthSyncIdentifier.make(kind: .weight, id: ids[0])) == 2)
+        // Deleted records' written versions are forgotten with their samples.
+        #expect(try writtenVersion(HealthSyncIdentifier.make(kind: .weight, id: ids[1])) == nil)
+        #expect(try writtenVersion(HealthSyncIdentifier.make(kind: .food, id: foodID)) == nil)
         #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
     }
 
@@ -239,27 +248,53 @@ struct HealthSyncEngineTests {
         // The sample is already gone: no tombstone, nothing else deleted.
         #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
         #expect(await health.weights.count == 1)
+        #expect(try writtenVersion(identifier) == nil)
     }
 
-    @Test func anUndoneEditIsRewrittenAboveTheVersionHealthHolds() async throws {
-        let health = FakeHealthGateway(authorized: true)
-        let id = try #require(try logWeights([80]).first)
-        let engine = makeEngine(health)
-        #expect(await engine.run().weightsWritten == 1)
+    // The undo scenarios below edit in a context set up like the app's UI:
+    // an undo manager attached before any change and grouped by hand (tests
+    // have no run loop to close event groups). As in HealthStore's
+    // ModelTests.undoRevertsAnInsertAndAnEdit, nothing is fetched in that
+    // context between saving and undoing.
 
+    /// A context with its own manually grouped undo manager, like the UI's.
+    private func uiContext() -> (context: ModelContext, undoManager: UndoManager) {
         let context = fresh()
-        let entry = try #require(try context.fetch(FetchDescriptor<WeightEntry>()).first)
-        try entry.update(kilograms: 81)
-        try context.save()
+        let undoManager = UndoManager()
+        undoManager.groupsByEvent = false
+        context.undoManager = undoManager
+        return (context, undoManager)
+    }
+
+    @Test func undoingAnEditThatReachedHealthWritesTheRestoredValueAboveIt() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        let (ui, undoManager) = uiContext()
+
+        undoManager.beginUndoGrouping()
+        let weight = WeightEntry(timestamp: day, kilograms: 80)
+        ui.insert(weight)
+        undoManager.endUndoGrouping()
+        try ui.save()
+        let identifier = weight.healthSyncIdentifier
         #expect(await engine.run().weightsWritten == 1)
 
-        // What an undo of that edit leaves: the old value and version, with
-        // the engine's last written version untouched.
-        let undoContext = fresh()
-        let undone = try #require(try undoContext.fetch(FetchDescriptor<WeightEntry>()).first)
-        undone.kilograms = 80
-        undone.healthSyncVersion = 1
-        try undoContext.save()
+        undoManager.beginUndoGrouping()
+        try weight.update(kilograms: 81)
+        undoManager.endUndoGrouping()
+        try ui.save()
+        #expect(await engine.run().weightsWritten == 1)
+        let edited = await health.weights
+        #expect(edited.map(\.value) == [81])
+        #expect(edited.compactMap(\.syncVersion) == [2])
+
+        // The undo restores 80 at version 1. The written version is
+        // device-local, so the undo leaves it at 2.
+        undoManager.undo()
+        try ui.save()
+        #expect(weight.kilograms == 80)
+        #expect(weight.healthSyncVersion == 1)
+        #expect(try writtenVersion(identifier) == 2)
 
         let result = await engine.run()
         #expect(result.succeeded, "\(String(describing: result.error))")
@@ -269,12 +304,61 @@ struct HealthSyncEngineTests {
         #expect(result.weightsRemoved == 0)
         let samples = await health.weights
         #expect(samples.count == 1)
-        #expect(samples.first?.syncIdentifier == HealthSyncIdentifier.make(kind: .weight, id: id))
+        #expect(samples.first?.syncIdentifier == identifier)
         #expect(samples.first?.syncVersion == 3)
         #expect(samples.first?.value == 80)
-        let stored = try #require(try weights().first)
-        #expect(stored.healthSyncVersion == 3)
-        #expect(stored.lastWrittenHealthVersion == 3)
+        let stored = try weights()
+        #expect(stored.count == 1)
+        #expect(stored.first?.kilograms == 80)
+        #expect(stored.first?.healthSyncVersion == 3)
+        #expect(try writtenVersion(identifier) == 3)
+
+        // Health is current again: the next pass writes nothing.
+        #expect(await engine.run().weightsWritten == 0)
+    }
+
+    @Test func undoingADeletionThatReachedHealthWritesTheWeightAgain() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        let (ui, undoManager) = uiContext()
+
+        undoManager.beginUndoGrouping()
+        let weight = WeightEntry(timestamp: day, kilograms: 80)
+        ui.insert(weight)
+        undoManager.endUndoGrouping()
+        try ui.save()
+        let identifier = weight.healthSyncIdentifier
+        #expect(await engine.run().weightsWritten == 1)
+
+        undoManager.beginUndoGrouping()
+        try HealthRecords.delete(weight, in: ui)
+        undoManager.endUndoGrouping()
+        try ui.save()
+        let deletion = await engine.run()
+        #expect(deletion.succeeded, "\(String(describing: deletion.error))")
+        #expect(deletion.healthDeletions == 1)
+        #expect(await health.weights.isEmpty)
+        #expect(try writtenVersion(identifier) == nil)
+
+        // The undo restores the weight (and removes the tombstone the pass
+        // already applied). With no written version it reads as never
+        // written.
+        undoManager.undo()
+        try ui.save()
+
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsWritten == 1)
+        #expect(result.healthDeletions == 0)
+        #expect(result.weightsRemoved == 0)
+        let samples = await health.weights
+        #expect(samples.count == 1)
+        #expect(samples.first?.syncIdentifier == identifier)
+        #expect(samples.first?.value == 80)
+        let stored = try weights()
+        #expect(stored.map(\.healthSyncIdentifier) == [identifier])
+        #expect(try writtenVersion(identifier) == stored.first?.healthSyncVersion)
+        #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
     }
 
     @Test func aFailingDeletionKeepsItsTombstoneAndTheRestOfThePassRuns() async throws {
@@ -350,8 +434,8 @@ struct HealthSyncEngineTests {
         let interrupted = await engine.run()
         #expect(interrupted.error is FakeHealthGateway.SimulatedFailure)
         #expect(await health.weights.count == 2)
-        #expect(try weights().allSatisfy { $0.lastWrittenHealthVersion == nil })
         let state = try HealthSyncState.current(in: fresh())
+        #expect(state.writtenVersions.isEmpty)
         #expect(state.lastSyncDate == nil)
         #expect(state.anchor(for: HealthAnchoredType.bodyMass.rawValue) == nil)
 
@@ -375,10 +459,11 @@ struct HealthSyncEngineTests {
             #expect(matching.count == 1)
             #expect(matching.first?.syncVersion == entry.healthSyncVersion)
             #expect(matching.first?.value == entry.kilograms)
-            #expect(entry.lastWrittenHealthVersion == entry.healthSyncVersion)
+            #expect(try writtenVersion(entry.healthSyncIdentifier) == entry.healthSyncVersion)
         }
         #expect(await health.foods.count == 1)
-        #expect(try fresh().fetch(FetchDescriptor<FoodEntry>()).first?.lastWrittenHealthVersion == 1)
+        let food = try #require(try fresh().fetch(FetchDescriptor<FoodEntry>()).first)
+        #expect(try writtenVersion(food.healthSyncIdentifier) == 1)
     }
 
     @Test func unauthorizedTypesAreSkippedWithoutFailingThePass() async throws {
@@ -407,7 +492,7 @@ struct HealthSyncEngineTests {
         #expect(try weights().compactMap(\.healthSampleUUID) == [scale])
         #expect(await health.weights.map(\.uuid) == [scale])
         let app = try #require(try weights().first { $0.syncID == ids[0] })
-        #expect(app.lastWrittenHealthVersion == nil)
+        #expect(try writtenVersion(app.healthSyncIdentifier) == nil)
         #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 1)
 
         // Food is written with the allowed nutrients only.
@@ -415,7 +500,7 @@ struct HealthSyncEngineTests {
         let food = try #require(foods.first?.food)
         #expect(food.samples.map(\.healthKitIdentifier) == ["HKQuantityTypeIdentifierDietaryEnergyConsumed"])
         let entry = try #require(try fresh().fetch(FetchDescriptor<FoodEntry>()).first { $0.syncID == foodID })
-        #expect(entry.lastWrittenHealthVersion == 1)
+        #expect(try writtenVersion(entry.healthSyncIdentifier) == 1)
     }
 
     @Test func aWrittenFoodCorrelationCarriesItsNutrientsAndMetadata() async throws {
