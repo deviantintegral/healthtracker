@@ -208,7 +208,7 @@ struct QuickLoggingTests {
 
     @Test func eachActionUndoesInOneStep() throws {
         let oats = food("Rolled oats", kcal: 150)
-        let breakfast = try meal(.breakfast, on: yesterday, hour: 8, [(oats, .servings(1, servingName: "1 serving")), (oats, .grams(10))])
+        let breakfast = try meal(.breakfast, on: yesterday, hour: 8, [(oats, .servings(1, servingName: "1 serving")), (oats, .servings(2, servingName: "1 serving"))])
         try context.save()
         let (meals, entries) = (try count(Meal.self), try count(FoodEntry.self))
 
