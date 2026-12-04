@@ -203,3 +203,84 @@ The plan hooks into plan 05's scan review and its stubbed UI test, reads plan 05
 ### Change Log
 
 - 2026-12-03: Refined. Update Existing keeps the name, brand and notes. Merge fills the kept Food's empty fields from the merged Foods. Screenshots are taken in light and dark mode, plus the shared iPad screenshot CI step if no earlier plan has added it. Other windows' sheets close for merged-away Foods.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 01: Duplicate matching rules in HealthCore] --> 002[Task 02: HealthStore helpers]
+    002 --> 003[Task 03: Possible Duplicate section]
+    002 --> 004[Task 04: Merge Foods UI]
+    003 --> 005[Task 05: UI tests and iPad CI]
+    004 --> 005
+    003 --> 006[Task 06: Documentation]
+    004 --> 006
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Matching rules
+**Parallel Tasks:**
+- ✔️ Task 01: Duplicate matching rules in HealthCore
+
+### ✅ Phase 2: Persistence
+**Parallel Tasks:**
+- ✔️ Task 02: HealthStore helpers: candidates, Update Existing and Merge (depends on: 01)
+
+### ✅ Phase 3: App UI
+**Parallel Tasks:**
+- ✔️ Task 03: Possible Duplicate section in the scan review (depends on: 02)
+- ✔️ Task 04: Merge Foods: selection, sheet and menu command (depends on: 02)
+
+### ✅ Phase 4: Verification and documentation
+**Parallel Tasks:**
+- ✔️ Task 05: UI tests, light and dark screenshots, and the iPad screenshot step (depends on: 03, 04)
+- ✔️ Task 06: Document duplicate Foods in README and CLAUDE.md (depends on: 03, 04)
+
+### Post-phase Actions
+After each phase: commit. Apple-only code (HealthStore, the app) compiles only on CI, so push after phase 4 (or earlier if a phase is risky) and confirm CI.
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+- **HealthCore**: `DuplicateMatcher` and `FoodNameTokens`. Deterministic name, brand and nutrition matching with explained reasons. Linux-tested (16 tests).
+- **HealthStore**: `Food.duplicateCandidates`, `Food.replaceLabel` (Update Existing) and `FoodMerge`/`Food.merge`. A merge repoints entries, fills blank fields, keeps a favourite and deletes the others, as one undo step. Tested on macOS CI.
+- **UI**:
+  - A Possible Duplicate section in the scan review, with Use Existing, Update Existing (confirmed first) and Save as New.
+  - Merge Foods… from the context menu, from Edit mode's bottom bar on iPhone and iPad, and from Edit > Merge Foods… ⇧⌘M on the Mac.
+- **Tests and CI**: `DuplicateFoodTests` UI tests on Mac, iPhone and iPad in light and dark mode, with a `-seed-duplicate-foods` seed. The iPad screenshot step runs them.
+- **Docs**: README and CLAUDE.md.
+
+### Noteworthy Events
+- **Review gate:** first run as `code-review.cjs 8 claude-code`, which is the wrong harness name and only printed usage. The second run, `code-review.cjs 8 claude`, printed:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ... codex/cursor/gemini/copilot/opencode: Harness executable ... was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. ..."}`
+  (repeated text shortened with "...": the nested reviewer couldn't write its readiness file without a permission approval.)
+- **Independent review (instead of the gate, at the coordinator's request):** a fresh subagent reviewed `git diff origin/main...HEAD`. It found 3 minor issues and acted on all 3 in 7994483:
+  1. A brand word was stripped from a name that didn't contain the whole brand, so "Orange Juice" by Simply Orange matched "Apple Juice". Now only a whole brand is stripped. A test fails without the fix and passes with it.
+  2. Update Existing ignored form validation. It's now disabled while the draft is invalid.
+  3. The scan review could read a food another window had merged or deleted. The section now uses a `@Query` and shows live matches only.
+  It found these correct: merge relinking, undo and redo, Health sync (samples come from entry snapshots, so no tombstones or version bumps), thresholds and the CLAUDE.md rules. Nothing was ignored.
+- **macOS:** Use Existing from the Foods list left the scan sheet open. Fixed in 145c28f: the presenter clears its sheet, and the section uses the form's `dismiss`.
+- **Merges:** main was merged four times, bringing #43, #44 and #48, then #51, then plan 06 (#49), then plan 07 (#37).
+  - Plan 06's SchemaV5 moved the duplicate helpers to `SchemaV5.Food`.
+  - A merge now keeps `isFavorite` if any merged food was a favourite.
+  - Update Existing from a starred scan stars the food.
+  - A duplicated `selectedFoods` from the plan 06 merge broke the build (run 47316107544). Fixed in 47a78cc.
+- **CI:**
+  - Run 47291996585 had an iPad "Failed to launch" timeout. It was reported to the coordinator and fixed by #48 and #51.
+  - I cancelled run 47289257894 early, which lost its log. Don't do that.
+
+### Necessary follow-ups
+- Run the code review gate where the reviewer harness can write files.
+- Check on a real Mac: ⇧⌘M and undo outside XCUITest, and two windows merging.
+- Check on two devices: a merge with CloudKit sync, where an entry logged to a merged-away food on another device keeps its snapshot but loses its link.

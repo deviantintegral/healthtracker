@@ -1,0 +1,132 @@
+import Foundation
+import HealthCore
+import SwiftData
+
+/// An existing food that is probably the same product as a draft.
+public struct DuplicateFood {
+    public let food: Food
+    public let score: Double
+    public let reasons: DuplicateReasons
+}
+
+/// What merging foods into a kept food will do, for the merge sheet to
+/// explain and for `Food.merge` to apply.
+public struct FoodMerge {
+    /// A blank field on the kept food that a merged food fills.
+    public enum Field: Sendable, CaseIterable {
+        case thumbnail
+        case brand
+        case notes
+    }
+
+    public let kept: Food
+    /// The foods to merge into `kept` and delete, most-logged first.
+    public let merged: [Food]
+    /// Blank fields on `kept` and the food each is filled from.
+    public let filled: [(field: Field, from: Food)]
+
+    /// Whether `kept` becomes a favourite because a merged food is one.
+    public var makesFavorite: Bool { !kept.isFavorite && merged.contains(where: \.isFavorite) }
+
+    /// Log entries that will point to `kept`.
+    public var repointedEntryCount: Int { merged.reduce(0) { $0 + $1.loggedEntryCount } }
+
+    /// Plans merging `foods` into `kept`. `kept` may be in `foods`; it is
+    /// never merged into itself.
+    public init(keeping kept: Food, merging foods: [Food]) {
+        self.kept = kept
+        let keptID = kept.persistentModelID
+        var seen = Set<PersistentIdentifier>()
+        let others = foods.filter { $0.persistentModelID != keptID && seen.insert($0.persistentModelID).inserted }
+        // Most-logged first; equal counts keep the caller's order.
+        merged = others.enumerated()
+            .sorted { $0.element.loggedEntryCount != $1.element.loggedEntryCount ? $0.element.loggedEntryCount > $1.element.loggedEntryCount : $0.offset < $1.offset }
+            .map(\.element)
+
+        var filled: [(field: Field, from: Food)] = []
+        if kept.thumbnailData == nil, let donor = merged.first(where: { $0.thumbnailData != nil }) {
+            filled.append((.thumbnail, donor))
+        }
+        if kept.brand.isBlank, let donor = merged.first(where: { !$0.brand.isBlank }) {
+            filled.append((.brand, donor))
+        }
+        if kept.notes.isBlank, let donor = merged.first(where: { !$0.notes.isBlank }) {
+            filled.append((.notes, donor))
+        }
+        self.filled = filled
+    }
+}
+
+extension SchemaV5.Food {
+    /// The food as the duplicate matcher sees it.
+    public var matchDescription: FoodMatchDescription {
+        FoodMatchDescription(name: name, brand: brand, labelBasis: labelBasis, servingSizes: servingSizes, nutrients: nutrients)
+    }
+
+    /// How many log entries point to this food.
+    public var loggedEntryCount: Int { entries?.count ?? 0 }
+
+    /// Existing foods that are probably the same product as `draft`, best
+    /// first, at most `DuplicateMatcher.maxCandidates`. The food list is
+    /// small enough to score in memory.
+    public static func duplicateCandidates(for draft: FoodMatchDescription, in context: ModelContext) throws -> [DuplicateFood] {
+        let foods = try context.fetch(byName)
+        let byID = Dictionary(foods.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+        let candidates = DuplicateMatcher.candidates(for: draft, among: foods.map { (id: $0.persistentModelID, food: $0.matchDescription) })
+        return candidates.compactMap { candidate in
+            byID[candidate.id].map { DuplicateFood(food: $0, score: candidate.score, reasons: candidate.reasons) }
+        }
+    }
+
+    /// Update Existing: replaces the label (basis, serving sizes and
+    /// nutrients) with a reviewed scan's, and the thumbnail with the scan's
+    /// front photo when it has one. The name, brand and notes stay, and log
+    /// entries keep their snapshots, so history doesn't change.
+    public func replaceLabel(basis: LabelBasis, servingSizes: [ServingSize], nutrients: NutrientValues, thumbnailData: Data?) {
+        labelBasis = basis
+        self.servingSizes = servingSizes
+        self.nutrients = nutrients
+        if let thumbnailData {
+            self.thumbnailData = thumbnailData
+        }
+        modifiedAt = .now
+    }
+
+    /// Merges foods into the kept one: every log entry of a merged food
+    /// points to the kept food (its logged snapshot is unchanged), the kept
+    /// food's blank thumbnail, brand and notes are filled from the merged
+    /// foods (most-logged first), and the merged foods are deleted. The kept
+    /// food's other values are unchanged.
+    ///
+    /// Wrap the call in one `ModelContext.edit(undoManager:_:)` so the merge
+    /// is a single undo step.
+    public static func merge(_ merge: FoodMerge, in context: ModelContext) {
+        let kept = merge.kept
+        for (field, donor) in merge.filled {
+            switch field {
+            case .thumbnail: kept.thumbnailData = donor.thumbnailData
+            case .brand: kept.brand = donor.brand
+            case .notes: kept.notes = donor.notes
+            }
+        }
+        // A favourite stays a favourite, whichever food is kept.
+        let makesFavorite = merge.makesFavorite
+        if makesFavorite {
+            kept.isFavorite = true
+        }
+        if !merge.filled.isEmpty || makesFavorite {
+            kept.modifiedAt = .now
+        }
+        for food in merge.merged {
+            // Copy first: setting the link removes the entry from `entries`.
+            for entry in Array(food.entries ?? []) {
+                entry.food = kept
+            }
+            context.delete(food)
+        }
+    }
+}
+
+private extension Optional where Wrapped == String {
+    var isBlank: Bool { self?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true }
+}
