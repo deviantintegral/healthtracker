@@ -241,6 +241,13 @@ Apple frameworks only (SwiftUI, SwiftData, Foundation). No new dependencies. Exi
 - Out of scope: logging without a meal; suggestions by frequency, meal type or time of day; recipes or composite foods; copying a single entry to a chosen meal; pasting to the system pasteboard or other apps; widgets, Siri or App Intents; editing past snapshots.
 - Plans 4 and 5 should land before this plan runs, so the schema version chains on top of theirs. If either hasn't landed, this plan's version follows the current latest and the later plan rebases.
 
+### Deviations During Execution
+
+- **Copy Meal and Paste Meal are their own Edit items** (⌘C, ⌘V), placed before the system's Cut, Copy and Paste, rather than routing the system Copy and Paste. The menu bar gives a shortcut to the first enabled item with it, so the meal items take ⌘C and ⌘V only while they are enabled. They are enabled while the focused window shows the Log with no sheet open (scene-scoped), not only while the Log list has keyboard focus: on macOS a clicked row doesn't give the list focus, so a list-scoped focused value left them disabled. The Log has no text fields outside sheets, so text copy and paste are unaffected.
+- **The Food menu sits where SwiftUI places a `CommandMenu`** (after View), not at a chosen position.
+- **The iOS video** comes from the screen recordings Xcode 27 attaches to each UI test automatically, not from a separate recording step.
+- **SchemaV5** was used, because plan 5 added SchemaV4.
+
 ### Change Log
 
 - 2026-12-04: iPad screenshots now come from the shared iPad CI step (user decision across plans 06–10) instead of being listed as unverified.
