@@ -37,7 +37,7 @@ final class TrendsTests: XCTestCase {
         openTrends(in: app)
         _ = element("trends-no-weights", in: app)
         _ = element("trends-no-meals", in: app)
-        attachScreenshot(named: "Trends empty", app: app)
+        attachScreenshot(named: "Trends empty states", app: app)
 
         // The empty state's next step opens the Log.
         // By title: the empty state's identifier covers its button's.

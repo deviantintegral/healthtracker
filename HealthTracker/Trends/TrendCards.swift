@@ -516,19 +516,20 @@ struct MacrosCard: View {
                     .accessibilityLabel(String(localized: "\(macro.title), \(point.bucket.title)"))
                     .accessibilityValue(gramsText(point, macro))
                 }
-                // "≥" over points that are lower bounds. Only those points
-                // get an annotation, which keeps the view tree small; the
-                // line's own mark already carries the value for VoiceOver.
+                // "≥" just above points that are lower bounds, drawn as the
+                // point's symbol. Only those points get a view, which keeps
+                // the view tree small; the line's own mark already carries
+                // the value for VoiceOver.
                 ForEach(logged.filter { $0.incomplete.contains(macro) }) { point in
                     PointMark(
                         x: .value("Date", point.bucket.start.chartDate, unit: xUnit),
                         y: .value("Grams", point.grams[macro] ?? 0)
                     )
-                    .symbolSize(0)
-                    .annotation(position: .top, spacing: 2) {
+                    .symbol {
                         Text("≥")
-                            .font(.caption2)
+                            .font(.caption2.bold())
                             .foregroundStyle(macro.color)
+                            .offset(y: -11)
                     }
                     .accessibilityHidden(true)
                 }
