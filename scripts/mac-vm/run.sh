@@ -12,8 +12,8 @@
 #   *   The job's own status.
 #
 # Environment:
-#   HEALTHTRACKER_MAC_HOSTS  SSH hosts to try, in order
-#                            (default "utm-mac-1 utm-mac-2")
+#   HEALTHTRACKER_MAC_HOSTS  SSH hosts to try, in order (default: the
+#                            utm-mac-* hosts in ~/.ssh/config)
 #   HEALTHTRACKER_MAC_WAIT   Seconds to wait when every guest is busy
 #                            (default 1800)
 #
@@ -21,7 +21,9 @@
 
 set -uo pipefail
 
-read -r -a hosts <<< "${HEALTHTRACKER_MAC_HOSTS:-utm-mac-1 utm-mac-2}"
+# By default, every utm-mac-* host that connect.sh added to ~/.ssh/config.
+default_hosts=$(awk '$1 == "Host" && $2 ~ /^utm-mac-/ { print $2 }' "$HOME/.ssh/config" 2>/dev/null | tr '\n' ' ')
+read -r -a hosts <<< "${HEALTHTRACKER_MAC_HOSTS:-$default_hosts}"
 wait_seconds="${HEALTHTRACKER_MAC_WAIT:-1800}"
 unavailable=75
 

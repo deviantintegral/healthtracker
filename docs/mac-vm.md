@@ -111,7 +111,10 @@ to be able to return to a clean guest.
 
    It's safe to run again, for example to update Xcode.
 
-For the second guest, repeat with `utm-mac-2` and port `2223`.
+For the second guest, repeat with `utm-mac-2` and port `2223`. `run.sh`
+picks it up from `~/.ssh/config` without further changes.
+
+Status: `utm-mac-1` is set up. `utm-mac-2` isn't yet.
 
 After a Sandbar reset of the Linux VM, `~/.ssh` is gone. Re-run step 5's
 Linux side (`key`, `host`, `authorize`) and add the new public key to each
@@ -131,6 +134,17 @@ scripts/mac-vm/run.sh ios -only-testing:HealthTrackerUITests/TrendsTests
 scripts/mac-vm/run.sh sh xcodebuild -version
 ```
 
+Measured on `utm-mac-1` (6 cores, 16 GB) in December 2026:
+
+| Preset | Time | Where it goes |
+| --- | --- | --- |
+| `packages` | about 40 s | Mostly compiling; the tests take about 2 s |
+| `macos` | about 15 min | Almost all UI tests (18 of them); the build and unit tests take under 30 s |
+| `ios` | about 13 min | Almost all UI tests (15 of them) |
+
+So for a fast loop, run the package tests, and only the UI tests a change
+touches with `-only-testing:`. Leave the full UI suites to CI.
+
 The flags match CI (`.github/workflows/ci.yml`). Result bundles stay on the
 guest in `~/healthtracker-jobs/<worktree>/build/results/`.
 
@@ -140,8 +154,8 @@ guest in `~/healthtracker-jobs/<worktree>/build/results/`.
 | 75 | No guest was reachable or provisioned, a guest stayed busy, or the connection dropped. Nothing is known about the change: push it and let CI test it. |
 | Anything else | The job ran and failed. |
 
-`HEALTHTRACKER_MAC_HOSTS` overrides the guests tried (default
-`utm-mac-1 utm-mac-2`). `HEALTHTRACKER_MAC_WAIT` sets how long to wait for a
+`HEALTHTRACKER_MAC_HOSTS` overrides the guests tried (default: every
+`utm-mac-*` host in `~/.ssh/config`). `HEALTHTRACKER_MAC_WAIT` sets how long to wait for a
 busy guest, in seconds (default 1800).
 
 ## Troubleshooting

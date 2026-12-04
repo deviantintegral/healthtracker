@@ -26,7 +26,7 @@ Repeat meals take a tap or two:
 | Linux VM | `swift test` for HealthCore | Verified locally |
 | GitHub Actions | HealthCore tests on Linux; HealthStore, HealthSync and LabelScanning tests, the app's unit tests and a UI smoke test on macOS and an iOS Simulator | Runs on every push and PR at https://github.com/deviantintegral/healthtracker/actions |
 | Mac | Generate the project, open it in Xcode, run the app | Not yet tried |
-| Mac VMs (UTM), optional | The Apple-only package tests and the app's tests on macOS and the iOS Simulator, driven from the Linux VM before pushing (`scripts/mac-vm/run.sh`, see [docs/mac-vm.md](docs/mac-vm.md)) | Scripts written; not yet run against a guest |
+| Mac VMs (UTM), optional | The Apple-only package tests and the app's tests on macOS and the iOS Simulator, driven from the Linux VM before pushing (`scripts/mac-vm/run.sh`, see [docs/mac-vm.md](docs/mac-vm.md)) | `utm-mac-1` set up; all suites pass there |
 
 Nothing that imports SwiftUI or other Apple frameworks can be built on Linux. App and UI code can only be checked by CI, on a Mac, or on a Mac VM.
 
