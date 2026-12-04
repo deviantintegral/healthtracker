@@ -27,8 +27,14 @@ struct LogView: View {
             }
             .overlay(alignment: .bottom) {
                 if let confirmation {
+                    // Stays until the user acts: Show Today, Dismiss, or
+                    // moving to another day. It has a button, so it doesn't
+                    // time out: someone using VoiceOver or Switch Control
+                    // can take longer than any fixed time to reach it.
                     LogAgainBanner(confirmation: confirmation) {
                         day = .today
+                        self.confirmation = nil
+                    } dismiss: {
                         self.confirmation = nil
                     }
                     .padding()
@@ -36,11 +42,6 @@ struct LogView: View {
                 }
             }
             .animation(.default, value: confirmation)
-            .task(id: confirmation) {
-                guard confirmation != nil else { return }
-                try? await Task.sleep(for: .seconds(10))
-                if !Task.isCancelled { confirmation = nil }
-            }
             .navigationTitle(AppSection.log.title)
             #if os(iOS)
             // A large title scrolls under the day-navigation inset and is
@@ -65,7 +66,10 @@ struct LogView: View {
             // fields stay with the system's Copy and Paste.
             .focusedSceneValue(\.mealPasteboard, sheet == nil ? mealPasteboard : nil)
             .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
-            .onChange(of: day) { selection.removeAll() }
+            .onChange(of: day) {
+                selection.removeAll()
+                confirmation = nil
+            }
             // The only sheet on this screen: meal sections ask for theirs
             // through `present`, because nested sheet modifiers don't
             // reliably present on macOS.
@@ -412,10 +416,12 @@ struct LogAgainConfirmation: Hashable {
     }
 }
 
-/// A short confirmation at the bottom of the Log with a Show Today button.
+/// A short confirmation at the bottom of the Log with Show Today and
+/// Dismiss buttons.
 private struct LogAgainBanner: View {
     let confirmation: LogAgainConfirmation
     let showToday: () -> Void
+    let dismiss: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
@@ -424,6 +430,12 @@ private struct LogAgainBanner: View {
             Button("Show Today", action: showToday)
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("log-again-show-today")
+            Button("Dismiss", systemImage: "xmark", action: dismiss)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("Dismiss")
+                .accessibilityIdentifier("log-again-dismiss")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
