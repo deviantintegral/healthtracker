@@ -230,15 +230,15 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 02: HealthStore helpers: candidates, Update Existing and Merge (depends on: 01)
 
-### Phase 3: App UI
+### ✅ Phase 3: App UI
 **Parallel Tasks:**
-- Task 03: Possible Duplicate section in the scan review (depends on: 02)
-- Task 04: Merge Foods: selection, sheet and menu command (depends on: 02)
+- ✔️ Task 03: Possible Duplicate section in the scan review (depends on: 02)
+- ✔️ Task 04: Merge Foods: selection, sheet and menu command (depends on: 02)
 
-### Phase 4: Verification and documentation
+### ✅ Phase 4: Verification and documentation
 **Parallel Tasks:**
-- Task 05: UI tests, light and dark screenshots, and the iPad screenshot step (depends on: 03, 04)
-- Task 06: Document duplicate Foods in README and CLAUDE.md (depends on: 03, 04)
+- ✔️ Task 05: UI tests, light and dark screenshots, and the iPad screenshot step (depends on: 03, 04)
+- ✔️ Task 06: Document duplicate Foods in README and CLAUDE.md (depends on: 03, 04)
 
 ### Post-phase Actions
 After each phase: commit. Apple-only code (HealthStore, the app) compiles only on CI, so push after phase 4 (or earlier if a phase is risky) and confirm CI.

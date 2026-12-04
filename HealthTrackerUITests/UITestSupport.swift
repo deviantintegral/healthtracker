@@ -112,7 +112,11 @@ extension XCTestCase {
         #if os(macOS)
         press("section-\(id)", in: app)
         #else
-        let tab = app.tabBars.buttons[title].firstMatch
+        var tab = app.tabBars.buttons[title].firstMatch
+        // On iPad the tabs sit in the navigation area, not in a tab bar.
+        if !tab.waitForExistence(timeout: 10) {
+            tab = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        }
         XCTAssertTrue(tab.waitForExistence(timeout: 10), "\(title) tab missing")
         tab.tap()
         #endif

@@ -1,0 +1,245 @@
+import XCTest
+
+/// Duplicate foods: the scan review's Possible Duplicate section (Use
+/// Existing, Update Existing, Save as New) and Merge Foods with undo.
+///
+/// Launched with `-seed-duplicate-foods YES` (see `UITestSeed` in the app)
+/// and the stubbed scanner, which reads Dole's Pineapple Passion Mango
+/// Cocktail. The seeded library has the same juice typed in by hand, per
+/// 100 ml and with the brand in its name, and two entries of the same Greek
+/// yogurt, each logged once today. The flows take light screenshots;
+/// `testDarkAppearanceScreenshots` takes the same screens in dark mode (with
+/// larger text on iOS).
+///
+/// No video: XCTest has no screen recording API for `xcodebuild test`.
+final class DuplicateFoodTests: XCTestCase {
+    private let juice = "Dole Pineapple Passion Mango Cocktail"
+    private let scannedJuice = "Pineapple Passion Mango Cocktail"
+    private let plainYogurt = "Plain Greek Yogurt"
+    private let zeroYogurt = "Greek yogurt, plain 0%"
+    /// The seed's goal (2,000 kcal) minus today's 333 kcal.
+    private let remainingToday = "1,667 kcal"
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    @MainActor
+    func testScanReviewOffersTheExistingFood() {
+        let app = launchSeeded()
+        select(section: "foods", title: "Foods", in: app)
+        _ = element("food-row-\(juice)", in: app)
+
+        // The scan matches the hand-typed juice.
+        scanSample(app)
+        _ = element("duplicate-row-\(juice)", in: app)
+        attachScreenshot(named: "Possible duplicate in the scan review", app: app)
+
+        // Use Existing discards the scan: no new food.
+        press("duplicate-use-\(juice)", in: app)
+        waitUntilGone("duplicate-section", in: app)
+        _ = element("food-row-\(juice)", in: app)
+        XCTAssertFalse(exists("food-row-\(scannedJuice)", in: app), "Use Existing saved a new food")
+
+        // Update Existing replaces the label and photo, after confirming.
+        scanSample(app)
+        press("duplicate-update-\(juice)", in: app)
+        let confirm = updateConfirmation(in: app)
+        attachScreenshot(named: "Update Existing confirmation", app: app)
+        press(confirm)
+        waitUntilGone("duplicate-section", in: app)
+        _ = element("food-thumbnail-\(juice)", in: app)
+        XCTAssertFalse(exists("food-row-\(scannedJuice)", in: app), "Update Existing saved a new food")
+        attachScreenshot(named: "Foods after Update Existing", app: app)
+        #if os(macOS)
+        // One undo step restores the hand-typed label, without the photo.
+        app.typeKey("z", modifierFlags: .command)
+        waitUntilGone("food-thumbnail-\(juice)", in: app)
+        #endif
+
+        // Save as New still saves the scan as its own food.
+        scanSample(app)
+        press("food-save", in: app)
+        _ = element("food-row-\(scannedJuice)", in: app)
+        _ = element("food-row-\(juice)", in: app)
+    }
+
+    /// From Add Food, Use Existing goes straight to the amount, and the
+    /// entry is logged against the existing food.
+    @MainActor
+    func testUseExistingFromAddFoodGoesToTheAmount() {
+        let app = launchSeeded()
+        select(section: "log", title: "Log", in: app)
+        press("add-entry", in: app)
+        press("entry-scan-label", in: app)
+        press("capture-use-sample", in: app)
+        press("duplicate-use-\(juice)", in: app)
+        _ = element("entry-amount", in: app)
+        press("entry-save", in: app)
+        _ = element("entry-row-\(juice)", in: app)
+    }
+
+    @MainActor
+    func testMergeTwoYogurtsKeepsTheLogAndUndoes() {
+        let app = launchSeeded()
+        select(section: "today", title: "Today", in: app)
+        XCTAssertEqual(displayedText("today-remaining", in: app), remainingToday)
+
+        select(section: "foods", title: "Foods", in: app)
+        selectYogurts(app)
+        #if os(macOS)
+        // The context menu, Edit > Merge Foods… and ⇧⌘M all open the sheet.
+        element("food-row-\(zeroYogurt)", in: app).rightClick()
+        let contextItem = app.menuItems["Merge Foods…"].firstMatch
+        XCTAssertTrue(contextItem.waitForExistence(timeout: 10), "Context menu Merge Foods… missing")
+        contextItem.click()
+        _ = element("merge-summary", in: app)
+        closeSheet(app)
+
+        openMergeFromEditMenu(app, screenshot: "Edit menu with Merge Foods")
+        _ = element("merge-summary", in: app)
+        closeSheet(app)
+
+        app.typeKey("m", modifierFlags: [.command, .shift])
+        #else
+        attachScreenshot(named: "Foods in Edit mode", app: app)
+        press("merge-foods-bar", in: app)
+        #endif
+
+        press("merge-keep-\(plainYogurt)", in: app)
+        _ = element("merge-summary", in: app)
+        attachScreenshot(named: "Merge Foods sheet", app: app)
+        press("merge-confirm", in: app)
+
+        waitUntilGone("food-row-\(zeroYogurt)", in: app)
+        _ = element("food-row-\(plainYogurt)", in: app)
+        attachScreenshot(named: "Foods after merge", app: app)
+
+        // History is unchanged: both entries keep their names and calories.
+        select(section: "log", title: "Log", in: app)
+        _ = element("entry-row-\(plainYogurt)", in: app)
+        _ = element("entry-row-\(zeroYogurt)", in: app)
+        select(section: "today", title: "Today", in: app)
+        XCTAssertEqual(displayedText("today-remaining", in: app), remainingToday)
+
+        #if os(macOS)
+        // One undo step brings the merged food back.
+        select(section: "foods", title: "Foods", in: app)
+        app.typeKey("z", modifierFlags: .command)
+        _ = element("food-row-\(zeroYogurt)", in: app)
+        _ = element("food-row-\(plainYogurt)", in: app)
+        #endif
+    }
+
+    /// The new screens in dark mode, and with larger text on iOS.
+    @MainActor
+    func testDarkAppearanceScreenshots() {
+        #if os(macOS)
+        let app = launchSeeded(["-ui-appearance", "dark"])
+        #else
+        let app = launchSeeded(["-ui-appearance", "dark", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL"])
+        #endif
+        select(section: "foods", title: "Foods", in: app)
+        scanSample(app)
+        _ = element("duplicate-row-\(juice)", in: app)
+        attachScreenshot(named: "Possible duplicate in the scan review, dark", app: app)
+        press("duplicate-update-\(juice)", in: app)
+        _ = updateConfirmation(in: app)
+        attachScreenshot(named: "Update Existing confirmation, dark", app: app)
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        press(app.alerts.buttons["Cancel"].firstMatch)
+        #endif
+        closeSheet(app)
+
+        selectYogurts(app)
+        #if os(macOS)
+        openMergeFromEditMenu(app, screenshot: "Edit menu with Merge Foods, dark")
+        #else
+        attachScreenshot(named: "Foods in Edit mode, dark", app: app)
+        press("merge-foods-bar", in: app)
+        #endif
+        _ = element("merge-summary", in: app)
+        attachScreenshot(named: "Merge Foods sheet, dark", app: app)
+    }
+
+    // MARK: Helpers
+
+    @MainActor
+    private func launchSeeded(_ arguments: [String] = []) -> XCUIApplication {
+        launchApp(arguments: ["-stub-label-scanner", "YES", "-seed-duplicate-foods", "YES"] + arguments)
+    }
+
+    /// Opens Scan Label from Foods and reads the sample photos; the review
+    /// shows the Possible Duplicate section.
+    @MainActor
+    private func scanSample(_ app: XCUIApplication) {
+        press("scan-label", in: app)
+        press("capture-use-sample", in: app)
+        _ = element("duplicate-section", in: app)
+    }
+
+    /// Selects both yogurts: ⌘-click on the Mac, Edit mode on iOS.
+    @MainActor
+    private func selectYogurts(_ app: XCUIApplication) {
+        let plain = element("food-row-\(plainYogurt)", in: app)
+        let zero = element("food-row-\(zeroYogurt)", in: app)
+        #if os(macOS)
+        plain.click()
+        XCUIElement.perform(withKeyModifiers: .command) { zero.click() }
+        #else
+        press("foods-edit", in: app)
+        plain.tap()
+        zero.tap()
+        #endif
+    }
+
+    #if os(macOS)
+    @MainActor
+    private func openMergeFromEditMenu(_ app: XCUIApplication, screenshot name: String) {
+        app.menuBars.menuBarItems["Edit"].click()
+        let item = app.menuBars.menuItems["Merge Foods…"]
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "Edit > Merge Foods… missing")
+        XCTAssertTrue(item.isEnabled, "Edit > Merge Foods… is disabled with two foods selected")
+        // The open menu is outside the window, so capture the screen.
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "\(name) (\(Self.platformName))"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        item.click()
+    }
+    #endif
+
+    @MainActor
+    private func closeSheet(_ app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "Sheet didn't close")
+        #else
+        press(app.navigationBars.buttons["Cancel"].firstMatch)
+        #endif
+    }
+
+    /// The alert's Update button: by identifier, or by its title where the
+    /// platform doesn't pass alert button identifiers on.
+    @MainActor
+    private func updateConfirmation(in app: XCUIApplication) -> XCUIElement {
+        let byIdentifier = app.descendants(matching: .any).matching(identifier: "duplicate-update-confirm").firstMatch
+        if byIdentifier.waitForExistence(timeout: 15) { return byIdentifier }
+        let byTitle = app.buttons["Update"].firstMatch
+        XCTAssertTrue(byTitle.waitForExistence(timeout: 15), "Update Existing confirmation missing")
+        return byTitle
+    }
+
+    @MainActor
+    private func exists(_ identifier: String, in app: XCUIApplication) -> Bool {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch.exists
+    }
+
+    @MainActor
+    private func waitUntilGone(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let found = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        XCTAssertTrue(found.waitForNonExistence(timeout: 30), "\(identifier) still shown", file: file, line: line)
+    }
+}

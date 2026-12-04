@@ -176,6 +176,38 @@ jobs:
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
 
+      # Screenshots on an iPad, for the PR's demo evidence. Only the UI tests
+      # that take screenshots of iPad-relevant screens run here, so the
+      # extra simulator boot stays short. The device is the first available
+      # iPad on the newest iOS runtime, picked like the iPhone above. The
+      # macOS job only runs when app code changes, so this step does too.
+      - name: Screenshots (iPad Simulator)
+        if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r '
+            .devices
+            | to_entries
+            | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
+            | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
+            | reverse
+            | map(.value[] | select(.name | startswith("iPad")))
+            | first
+            | .udid // empty')
+          if [ -z "$udid" ]; then
+            echo "::warning::No iPad simulator available; skipping iPad screenshots."
+            exit 0
+          fi
+          xcrun simctl list devices available | grep -F "$udid"
+          xcodebuild test \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -destination "platform=iOS Simulator,id=$udid" \
+            -resultBundlePath build/results/ipad.xcresult \
+            -only-testing:HealthTrackerUITests/DuplicateFoodTests \
+            CODE_SIGNING_ALLOWED=NO \
+            -enableCodeCoverage NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -190,7 +222,7 @@ jobs:
       - name: Export UI test media
         if: always()
         run: |
-          for platform in macos ios; do
+          for platform in macos ios ipad; do
             bundle="build/results/$platform.xcresult"
             if [ -d "$bundle" ]; then
               mkdir -p "build/ui-media/$platform"
