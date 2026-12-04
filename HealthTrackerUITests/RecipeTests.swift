@@ -40,11 +40,11 @@ final class RecipeTests: XCTestCase {
         openNewRecipe(app, viaShortcut: true)
         _ = element("recipe-empty", in: app)
         attachScreenshot(named: "Recipes 03 New recipe", app: app)
-        type(sauce, into: "recipe-name", in: app)
         type("2", into: "recipe-servings", in: app)
+        typeName(sauce, app: app)
         addIngredient("Lentils, cooked", app: app, screenshot: "Recipes 04 Ingredient picker")
         addIngredient("Crushed tomatoes", app: app)
-        XCTAssertEqual(displayedText("recipe-energy-per-serving", in: app), "140 kcal")
+        XCTAssertEqual(energyPerServing(app), "140 kcal")
         attachScreenshot(named: "Recipes 05 Lentil sauce", app: app)
         press("recipe-save", in: app)
         XCTAssertTrue(displayedText("food-row-\(sauce)", in: app).contains("140 kcal per serving"))
@@ -52,11 +52,11 @@ final class RecipeTests: XCTestCase {
         // 2. Lentil spaghetti: a cup of spaghetti and a serving of the sauce,
         // 1 serving: 220 + 140 = 360 kcal.
         openNewRecipe(app, viaShortcut: false)
-        type(pasta, into: "recipe-name", in: app)
         type("1", into: "recipe-servings", in: app)
+        typeName(pasta, app: app)
         addIngredient("Spaghetti, cooked", app: app)
         addIngredient(sauce, app: app)
-        XCTAssertEqual(displayedText("recipe-energy-per-serving", in: app), "360 kcal")
+        XCTAssertEqual(energyPerServing(app), "360 kcal")
         attachScreenshot(named: "Recipes 06 Nested recipe", app: app)
         press("recipe-save", in: app)
         XCTAssertTrue(displayedText("food-row-\(pasta)", in: app).contains("360 kcal per serving"))
@@ -72,7 +72,7 @@ final class RecipeTests: XCTestCase {
         attachScreenshot(named: "Recipes 07 Picker without loops", app: app)
         press("ingredient-food-Olive oil", in: app)
         press("entry-save", in: app)
-        XCTAssertEqual(displayedText("recipe-energy-per-serving", in: app), "200 kcal")
+        XCTAssertEqual(energyPerServing(app), "200 kcal")
         press("recipe-save", in: app)
         XCTAssertTrue(waitForText("420 kcal per serving", in: "food-row-\(pasta)", app: app), "the nested recipe wasn't recalculated")
 
@@ -87,7 +87,7 @@ final class RecipeTests: XCTestCase {
         _ = element("entry-row-\(pasta)", in: app)
         attachScreenshot(named: "Recipes 08 Log with a recipe portion", app: app)
         select(section: "today", title: "Today", in: app)
-        XCTAssertEqual(displayedText("today-food", in: app), "420 kcal")
+        XCTAssertEqual(shownValue("today-food", app: app), "420 kcal")
 
         // 5. The tomatoes turn out to be 70 kcal per ½ cup. Both recipes
         // change: the sauce to 210, the spaghetti to 430. Today doesn't.
@@ -99,7 +99,7 @@ final class RecipeTests: XCTestCase {
         XCTAssertTrue(displayedText("food-row-\(sauce)", in: app).contains("210 kcal per serving"))
         attachScreenshot(named: "Recipes 09 Recipes after an ingredient edit", app: app)
         select(section: "today", title: "Today", in: app)
-        XCTAssertEqual(displayedText("today-food", in: app), "420 kcal")
+        XCTAssertEqual(shownValue("today-food", app: app), "420 kcal")
 
         #if os(macOS)
         // One undo reverts the edit and its whole recalculation chain.
@@ -120,7 +120,7 @@ final class RecipeTests: XCTestCase {
         attachScreenshot(named: "Dark Foods with recipes", app: app)
 
         openForEditing("Tomato lentil soup", app: app)
-        _ = element("recipe-energy-per-serving", in: app)
+        _ = scrolled(to: "recipe-energy-per-serving", in: app)
         attachScreenshot(named: "Dark recipe editor", app: app)
         cancelSheet(app)
 
@@ -183,7 +183,7 @@ final class RecipeTests: XCTestCase {
     /// Adds one of the food's first serving size from the editor.
     @MainActor
     private func addIngredient(_ name: String, app: XCUIApplication, screenshot: String? = nil) {
-        press("recipe-add-ingredient", in: app)
+        press(scrolled(to: "recipe-add-ingredient", in: app))
         let row = element("ingredient-food-\(name)", in: app)
         if let screenshot {
             attachScreenshot(named: screenshot, app: app)
@@ -207,6 +207,61 @@ final class RecipeTests: XCTestCase {
         #endif
         XCTAssertTrue(item.waitForExistence(timeout: 10), "Edit… missing for \(name)")
         press(item)
+    }
+
+    /// Types the recipe's name. On iOS it ends with Return, which closes
+    /// the keyboard: on iPad the keyboard pushes the sheet up, and a tap
+    /// meant for the form can land outside the sheet and dismiss it.
+    @MainActor
+    private func typeName(_ name: String, app: XCUIApplication) {
+        #if os(macOS)
+        type(name, into: "recipe-name", in: app)
+        #else
+        type(name + "\n", into: "recipe-name", in: app)
+        #endif
+    }
+
+    /// The editor's energy per serving, scrolled into view.
+    @MainActor
+    private func energyPerServing(_ app: XCUIApplication) -> String {
+        _ = scrolled(to: "recipe-energy-per-serving", in: app)
+        return shownValue("recipe-energy-per-serving", app: app)
+    }
+
+    /// A `LabeledContent` value's text. iOS reads the row's label with it
+    /// ("Energy, 140 kcal"), so keep what follows the last ", " (numbers
+    /// group with a comma but no space, as in "1,850 kcal").
+    @MainActor
+    private func shownValue(_ identifier: String, app: XCUIApplication) -> String {
+        let text = displayedText(identifier, in: app)
+        guard let range = text.range(of: ", ", options: .backwards) else { return text }
+        return String(text[range.upperBound...])
+    }
+
+    /// The element, after scrolling the sheet's form on iOS until it can
+    /// be tapped. A form loads its rows lazily, and an iPad sheet is short,
+    /// so the nutrition rows aren't there until scrolled to. macOS scrolls
+    /// in `press` (`reveal`).
+    @MainActor
+    private func scrolled(to identifier: String, in app: XCUIApplication) -> XCUIElement {
+        #if os(iOS)
+        let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        // Drag up from inside the form, below the sheet's Save button,
+        // which stays in the navigation bar.
+        let save = element("recipe-save", in: app)
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let lower = origin.withOffset(CGVector(dx: save.frame.minX - 150, dy: save.frame.maxY + 360))
+        let upper = origin.withOffset(CGVector(dx: save.frame.minX - 150, dy: save.frame.maxY + 80))
+        for _ in 0..<8 where !(target.exists && target.isHittable) {
+            // Back down if an earlier scroll went past it; otherwise on.
+            if target.exists, target.frame.midY < save.frame.maxY {
+                upper.press(forDuration: 0.05, thenDragTo: lower)
+            } else {
+                lower.press(forDuration: 0.05, thenDragTo: upper)
+            }
+        }
+        #endif
+        return element(identifier, in: app)
     }
 
     @MainActor
