@@ -32,6 +32,11 @@ struct TodayView: View {
                 LabeledContent("Goal", value: summary?.goalKilocalories.map(format) ?? String(localized: "No goal set"))
                 LabeledContent("Food", value: format(summary?.eatenKilocalories ?? 0))
                 LabeledContent("Active Energy", value: summary?.activeKilocalories.map(format) ?? String(localized: "No activity data"))
+                #if os(iOS)
+                if summary?.activeKilocalories == nil {
+                    ConnectHealthPrompt()
+                }
+                #endif
                 LabeledContent {
                     Text(remainingText(summary))
                         .font(.headline)
@@ -82,6 +87,24 @@ struct TodayView: View {
         }
     }
 }
+
+#if os(iOS)
+/// Offers to connect Apple Health when Today has no Active Energy. Shows
+/// nothing once connected, or on a device without Health.
+private struct ConnectHealthPrompt: View {
+    /// Optional, so previews without a coordinator don't crash.
+    @Environment(HealthSyncCoordinator.self) private var healthSync: HealthSyncCoordinator?
+
+    var body: some View {
+        if let healthSync, healthSync.isAvailable, !healthSync.isConnected {
+            Button("Connect Apple Health", systemImage: "heart") {
+                Task { await healthSync.connect() }
+            }
+            .accessibilityIdentifier("today-connect-health")
+        }
+    }
+}
+#endif
 
 private struct NutrientTotalRow: View {
     let nutrient: Nutrient

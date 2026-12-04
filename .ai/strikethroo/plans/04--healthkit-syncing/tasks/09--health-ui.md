@@ -2,7 +2,7 @@
 id: 9
 group: "app"
 dependencies: [4, 8]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftui
@@ -17,11 +17,11 @@ Expose the Health connection in Settings and Today, make Health-sourced weights 
 SwiftUI.
 
 ## Acceptance Criteria
-- [ ] Settings > Apple Health (iOS/iPadOS): Connect button, per-type status ("Connected" / "No data from Health" wording, never "denied"), last sync time, first-sync progress and Sync Now. Identifier `health-connect` on the button, `health-status` on the status.
-- [ ] Settings > Apple Health (macOS): explains that Health sync runs on iPhone and iPad and results arrive through iCloud.
-- [ ] Today's "No activity data" state offers Connect Apple Health on iOS.
-- [ ] Weight rows from Health show the source name, have no edit, no swipe-to-delete, no Delete menu item and no ⌫ delete on macOS, and say "Delete in the Health app". Identifier `weight-row-health` on such rows.
-- [ ] Every weight, food entry and meal edit or delete in the app goes through task 4's helpers (version bump, tombstone), keeping plan 3's undo registration.
+- [x] Settings > Apple Health (iOS/iPadOS): Connect button, per-type status ("Connected" / "No data from Health" wording, never "denied"), last sync time, first-sync progress and Sync Now. Identifier `health-connect` on the button, `health-status` on the status.
+- [x] Settings > Apple Health (macOS): explains that Health sync runs on iPhone and iPad and results arrive through iCloud.
+- [x] Today's "No activity data" state offers Connect Apple Health on iOS.
+- [x] Weight rows from Health show the source name, have no edit, no swipe-to-delete, no Delete menu item and no ⌫ delete on macOS, and say "Delete in the Health app". Identifier `weight-row-health` on such rows.
+- [x] Every weight, food entry and meal edit or delete in the app goes through task 4's helpers (version bump, tombstone), keeping plan 3's undo registration.
 
 Use your internal Todo tool to track these and keep on track.
 

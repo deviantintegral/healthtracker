@@ -261,9 +261,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 08: App sync coordinator: connect, triggers and the UI-test fake (depends on: 06, 07)
 
-### Phase 6: Health UI
+### Phase 6: Health UI ✅
 **Parallel Tasks:**
-- Task 09: Settings > Apple Health, Today's connect prompt, read-only Health weights and sync-aware edits (depends on: 04, 08)
+- ✔️ Task 09: Settings > Apple Health, Today's connect prompt, read-only Health weights and sync-aware edits (depends on: 04, 08)
 
 ### Phase 7: Verification and documentation
 **Parallel Tasks:**
