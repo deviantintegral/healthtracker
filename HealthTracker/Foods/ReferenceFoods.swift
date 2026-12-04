@@ -394,18 +394,18 @@ struct FoodDataSourcesView: View {
     }
 }
 
+#if os(macOS)
 /// Food Data Sources in its own window on the Mac (Help > Food Data
-/// Sources) and pushed from Settings on iOS.
+/// Sources).
 struct FoodDataSourcesWindow: View {
     var body: some View {
         NavigationStack {
             FoodDataSourcesView()
         }
-        #if os(macOS)
         .frame(minWidth: 460, idealWidth: 540, minHeight: 480, idealHeight: 640)
-        #endif
     }
 }
+#endif
 
 #if os(macOS)
 /// Help > Food Data Sources. It has no shortcut: Help items conventionally

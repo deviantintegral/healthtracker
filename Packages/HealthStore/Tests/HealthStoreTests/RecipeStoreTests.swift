@@ -459,4 +459,44 @@ struct RecipeStoreTests {
         #expect(try copies().count == 1)
         #expect(try stored("Flatbread").sortedIngredients.map { $0.food?.persistentModelID } == [copy.persistentModelID])
     }
+
+    /// The flour was copied and edited (in another window, say) after it
+    /// was chosen: the recipe's totals use the copy, as its rows do.
+    @Test func anEditedExistingCopyGivesTheRecipesTotals() throws {
+        let flour = ReferenceFood(
+            id: "cnf:4422", dataset: .cnf, name: "Wheat flour, white, all purpose", group: "Cereals",
+            nutrients: NutrientValues([.energy: 364]),
+            portions: [ServingSize(name: "1 cup", grams: 125)]
+        )
+        let draft = RecipeIngredientDraft(reference: flour, amount: .grams(100))
+        try edit {
+            ReferenceFoodStore.food(for: flour, in: context).nutrients = NutrientValues([.energy: 400])
+        }
+        try edit {
+            try RecipeStore.save(nil, name: "Pancakes", servings: 1, cookedWeightGrams: nil, ingredients: [draft], in: context)
+        }
+        #expect(try copies().count == 1)
+        #expect(approximately(try stored("Pancakes").nutrients[.energy], 400))
+
+        // A copy whose serving was renamed can't scale "1 cup": the save is
+        // refused and makes no new copy.
+        let oats = ReferenceFood(
+            id: "cnf:4500", dataset: .cnf, name: "Oats, rolled", group: "Cereals",
+            nutrients: NutrientValues([.energy: 380]),
+            portions: [ServingSize(name: "1 cup", grams: 81)]
+        )
+        try edit {
+            ReferenceFoodStore.food(for: oats, in: context).servingSizes = [ServingSize(name: "1 bowl", grams: 81)]
+        }
+        let cup = RecipeIngredientDraft(reference: oats, amount: .servings(1, servingName: "1 cup"))
+        #expect(throws: RecipeSaveError.self) {
+            try edit {
+                try RecipeStore.save(
+                    nil, name: "Porridge", servings: 1, cookedWeightGrams: nil,
+                    ingredients: [RecipeIngredientDraft(reference: flour, amount: .grams(10)), cup], in: context
+                )
+            }
+        }
+        #expect(try copies().count == 2)
+    }
 }

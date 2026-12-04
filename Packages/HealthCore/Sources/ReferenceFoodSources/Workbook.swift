@@ -49,6 +49,8 @@ private final class SharedStringsParser: NSObject, XMLParserDelegate {
     private var strings: [String] = []
     private var current: String?
     private var inText = false
+    /// Inside a phonetic run, whose text isn't part of the string.
+    private var inPhonetic = false
 
     static func parse(_ data: Data) throws -> [String] {
         let parser = SharedStringsParser()
@@ -59,9 +61,8 @@ private final class SharedStringsParser: NSObject, XMLParserDelegate {
     func parser(_ parser: XMLParser, didStartElement element: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String] = [:]) {
         switch element {
         case "si": current = ""
-        case "t": inText = true
-        // Phonetic runs aren't part of the text.
-        case "rPh": inText = false
+        case "t": inText = !inPhonetic
+        case "rPh": inPhonetic = true
         default: break
         }
     }
@@ -76,6 +77,7 @@ private final class SharedStringsParser: NSObject, XMLParserDelegate {
             strings.append(current ?? "")
             current = nil
         case "t": inText = false
+        case "rPh": inPhonetic = false
         default: break
         }
     }

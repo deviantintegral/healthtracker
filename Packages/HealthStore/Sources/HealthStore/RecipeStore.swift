@@ -203,12 +203,25 @@ public enum RecipeStore {
 
         // Every check has passed, so copying reference foods can't leave a
         // copy behind from a refused save.
+        var newCopies: [Food] = []
         let ingredients = ingredients.map { draft in
             guard draft.liveFood == nil, let reference = draft.reference else { return draft }
             var resolved = draft
-            resolved.food = ReferenceFoodStore.food(for: reference, in: context)
+            let copy = ReferenceFoodStore.food(for: reference, in: context)
+            if context.insertedModelsArray.contains(where: { $0.persistentModelID == copy.persistentModelID }) {
+                newCopies.append(copy)
+            }
+            resolved.food = copy
             resolved.reference = nil
             return resolved
+        }
+        // An existing copy (made in another window, or by sync, after the
+        // ingredient was chosen) may have been edited, so the totals come
+        // from the copies, as the rows' snapshots do.
+        let resolvedCalculation = calculate(ingredients, servings: servings, cookedWeightGrams: cookedWeightGrams)
+        guard resolvedCalculation.isValid else {
+            for copy in newCopies { context.delete(copy) }
+            throw .invalid(resolvedCalculation.problems)
         }
 
         let target: Food
@@ -243,7 +256,7 @@ public enum RecipeStore {
             context.delete(leftover)
         }
 
-        apply(calculation, to: target)
+        apply(resolvedCalculation, to: target)
         // The graph is given the new ingredients explicitly: rows deleted
         // above stay in the relationship until the context saves.
         recalculateRecipes(containing: target, in: context, ingredients: ingredients.compactMap(\.liveFood))

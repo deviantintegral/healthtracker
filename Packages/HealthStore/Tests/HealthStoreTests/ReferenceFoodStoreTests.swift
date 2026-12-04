@@ -59,6 +59,17 @@ struct ReferenceFoodStoreTests {
         #expect(!food.isFavorite)
     }
 
+    /// A search that finds the reference food also finds its copy, which
+    /// takes its place in the list.
+    @Test func aCopyMatchesTheSearchesItsReferenceFoodMatches() {
+        let copy = ReferenceFoodStore.food(for: apple, in: context)
+        for text in ["apple", "apple raw with skin", "Skin APPLE", "raw, with"] {
+            #expect(copy.matches(text), "\(text)")
+        }
+        #expect(!copy.matches("apple pie"))
+        #expect(!copy.matches("pple raw"))
+    }
+
     @Test func laterUsesReuseTheCopyEvenAfterItIsEdited() throws {
         let first = ReferenceFoodStore.food(for: apple, in: context)
         // Found before saving too, so two uses in one edit make one copy.
