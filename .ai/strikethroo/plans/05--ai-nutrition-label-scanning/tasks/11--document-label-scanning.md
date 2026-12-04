@@ -2,7 +2,7 @@
 id: 11
 group: "documentation"
 dependencies: [7, 8, 10]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - technical-writing
@@ -17,9 +17,9 @@ Add the README "Label scanning" section and the CLAUDE.md conventions the plan l
 technical-writing.
 
 ## Acceptance Criteria
-- [ ] README "Label scanning": how it works (on-device Vision OCR plus Foundation Models, no barcodes), privacy (photos stay on the device; the panel photo is discarded), requirements (Apple Intelligence on), the `HEALTHTRACKER_PCC` build flag, the Mac input methods, adding fixtures, and running the evaluation, stating that device accuracy has not been measured yet.
-- [ ] CLAUDE.md: scanning code lives in LabelScanning and its rules in HealthCore; never auto-save AI output; no barcode/UPC features; no network in the pipeline unless a flagged model tier is chosen; model tiers are added through the `LanguageModel` protocol only; LabelScanning tests run in CI's macOS job.
-- [ ] `grep -n "Label scanning" README.md` finds the section.
+- [x] README "Label scanning": how it works (on-device Vision OCR plus Foundation Models, no barcodes), privacy (photos stay on the device; the panel photo is discarded), requirements (Apple Intelligence on), the `HEALTHTRACKER_PCC` build flag, the Mac input methods, adding fixtures, and running the evaluation, stating that device accuracy has not been measured yet.
+- [x] CLAUDE.md: scanning code lives in LabelScanning and its rules in HealthCore; never auto-save AI output; no barcode/UPC features; no network in the pipeline unless a flagged model tier is chosen; model tiers are added through the `LanguageModel` protocol only; LabelScanning tests run in CI's macOS job.
+- [x] `grep -n "Label scanning" README.md` finds the section.
 
 Use your internal Todo tool to track these and keep on track.
 

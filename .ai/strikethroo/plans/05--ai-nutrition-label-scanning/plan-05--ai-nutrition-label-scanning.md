@@ -285,10 +285,10 @@ graph TD
 - ✔️ Task 07: iOS guided two-shot capture and scan entry points (depends on: 06)
 - ✔️ Task 08: Mac scan inputs: open panel, drop, paste and Continuity Camera (depends on: 01, 06)
 
-### Phase 7: Verification and documentation
+### ✅ Phase 7: Verification and documentation
 **Parallel Tasks:**
-- Task 09: UI test for the stubbed scan flow on iOS and macOS (depends on: 07, 08)
-- Task 11: Document label scanning in README and CLAUDE.md (depends on: 07, 08, 10)
+- ✔️ Task 09: UI test for the stubbed scan flow on iOS and macOS (depends on: 07, 08)
+- ✔️ Task 11: Document label scanning in README and CLAUDE.md (depends on: 07, 08, 10)
 
 ### Phase 8: Food thumbnail (blocked until plan 4 merges)
 **Parallel Tasks:**

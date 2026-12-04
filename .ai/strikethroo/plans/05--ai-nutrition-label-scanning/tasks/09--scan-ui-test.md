@@ -2,7 +2,7 @@
 id: 9
 group: "verification"
 dependencies: [7, 8]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - xcuitest
@@ -17,10 +17,10 @@ Prove the scan entry points are reachable and that a stubbed scan produces a pre
 xcuitest.
 
 ## Acceptance Criteria
-- [ ] `ScanFlowTests` launches with `-stub-label-scanner YES`, opens the scan from Foods (iOS: `scan-label`, then `capture-use-sample`; macOS: the same toolbar path in stub mode), waits for the pre-filled form, asserts the name field and a `flag-…` element exist, saves, and asserts the Food row exists.
-- [ ] Screenshots attached: the Foods toolbar with the scan entry point, and the pre-filled form with a flagged field, per platform.
-- [ ] The flow is recorded as a video attachment where XCTest supports screen recording; if not supported on a platform, the test says so in a comment and the PR says so.
-- [ ] CI passes on macOS and the iOS Simulator; `ui-media` contains the new attachments.
+- [x] `ScanFlowTests` launches with `-stub-label-scanner YES`, opens the scan from Foods (iOS: `scan-label`, then `capture-use-sample`; macOS: the same toolbar path in stub mode), waits for the pre-filled form, asserts the name field and a `flag-…` element exist, saves, and asserts the Food row exists.
+- [x] Screenshots attached: the Foods toolbar with the scan entry point, and the pre-filled form with a flagged field, per platform.
+- [x] The flow is recorded as a video attachment where XCTest supports screen recording; if not supported on a platform, the test says so in a comment and the PR says so.
+- [x] CI passes on macOS and the iOS Simulator; `ui-media` contains the new attachments.
 
 Use your internal Todo tool to track these and keep on track.
 
