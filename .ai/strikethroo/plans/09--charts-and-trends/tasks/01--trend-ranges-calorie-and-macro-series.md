@@ -2,7 +2,7 @@
 id: 1
 group: "aggregation"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swift
@@ -19,13 +19,13 @@ Add the Foundation-only range model (Week, Month, 6 Months, Year with day and we
 Swift (pure value types), unit testing with Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `TrendRange` has Week (7 days), Month (last 30 days), 6 Months (26 weekly buckets) and Year (52 weekly buckets), all ending on the given `today`. Weekly buckets start on a `firstWeekday` parameter (1 = Sunday … 7 = Saturday) and the last bucket is the current, partial week.
-- [ ] Calorie series: per bucket, eaten kcal (nil when nothing logged), budget (goal + Active Energy, activity 0 when missing, nil without a goal) and goal. Weekly buckets average eaten over logged days and budget/goal over days with a goal.
-- [ ] Calorie summary: average eaten per logged day, average budget, on-budget days out of logged days with a goal.
-- [ ] Macro series: protein, carbohydrate and fat grams per bucket, averaged over logged days, with an incomplete flag per macro; range shares from 4/4/9 kcal per gram that add up to 100 %.
-- [ ] Today is drawn (its daily point exists) but excluded from every average, the macro shares and the on-budget count, including the current week's bucket average.
-- [ ] A lookup returns the bucket (and its values) containing a given day, for the selection label.
-- [ ] `cd Packages/HealthCore && swift test` exits 0, with tests for: day and week lists (a week crossing a year boundary, a Monday-first week), averages skipping unlogged days, budget with and without goal or activity, goal change mid-range, weekly buckets, macro grams, incomplete flags and shares, and today's exclusion.
+- [x] `TrendRange` has Week (7 days), Month (last 30 days), 6 Months (26 weekly buckets) and Year (52 weekly buckets), all ending on the given `today`. Weekly buckets start on a `firstWeekday` parameter (1 = Sunday … 7 = Saturday) and the last bucket is the current, partial week.
+- [x] Calorie series: per bucket, eaten kcal (nil when nothing logged), budget (goal + Active Energy, activity 0 when missing, nil without a goal) and goal. Weekly buckets average eaten over logged days and budget/goal over days with a goal.
+- [x] Calorie summary: average eaten per logged day, average budget, on-budget days out of logged days with a goal.
+- [x] Macro series: protein, carbohydrate and fat grams per bucket, averaged over logged days, with an incomplete flag per macro; range shares from 4/4/9 kcal per gram that add up to 100 %.
+- [x] Today is drawn (its daily point exists) but excluded from every average, the macro shares and the on-budget count, including the current week's bucket average.
+- [x] A lookup returns the bucket (and its values) containing a given day, for the selection label.
+- [x] `cd Packages/HealthCore && swift test` exits 0, with tests for: day and week lists (a week crossing a year boundary, a Monday-first week), averages skipping unlogged days, budget with and without goal or activity, goal change mid-range, weekly buckets, macro grams, incomplete flags and shares, and today's exclusion.
 
 Use your internal Todo tool to track these and keep on track.
 

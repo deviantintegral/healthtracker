@@ -244,9 +244,9 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Range and series aggregation
+### ✅ Phase 1: Range and series aggregation
 **Parallel Tasks:**
-- Task 1: Trend ranges, calorie series and macro series in HealthCore
+- ✔️ Task 1: Trend ranges, calorie series and macro series in HealthCore
 
 ### Phase 2: Weight trend
 **Parallel Tasks:**
