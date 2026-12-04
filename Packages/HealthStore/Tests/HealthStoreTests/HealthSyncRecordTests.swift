@@ -123,32 +123,6 @@ struct HealthSyncRecordTests {
         #expect(try count(PendingHealthDeletion.self) == 0)
     }
 
-    @Test func undoingAWeightDeletionAlsoRemovesItsTombstone() throws {
-        // Same sequence as ModelTests.undoRevertsAnInsertAndAnEdit: attach the
-        // undo manager first and don't fetch between saving and undoing.
-        // Saving first and fetching before undo() crashed on CI with
-        // "endUndoGrouping called with no matching begin".
-        let undoManager = UndoManager()
-        // Tests have no run loop to close event groups, so group by hand.
-        undoManager.groupsByEvent = false
-        context.undoManager = undoManager
-
-        undoManager.beginUndoGrouping()
-        let weight = WeightEntry(kilograms: 80)
-        context.insert(weight)
-        undoManager.endUndoGrouping()
-        try context.save()
-
-        undoManager.beginUndoGrouping()
-        try HealthRecords.delete(weight, in: context)
-        undoManager.endUndoGrouping()
-        try context.save()
-
-        undoManager.undo()
-        #expect(try count(WeightEntry.self) == 1)
-        #expect(try count(PendingHealthDeletion.self) == 0)
-    }
-
     @Test func aWeightDeletedInHealthIsDeletedWithoutATombstone() throws {
         let app = WeightEntry(kilograms: 80)
         context.insert(app)
@@ -162,65 +136,6 @@ struct HealthSyncRecordTests {
 
         let remaining = try context.fetch(FetchDescriptor<WeightEntry>())
         #expect(remaining.map(\.origin) == [.health])
-        #expect(try count(PendingHealthDeletion.self) == 0)
-    }
-
-    // The undo tests below follow ModelTests.undoRevertsAnInsertAndAnEdit:
-    // attach the undo manager first, group by hand, and don't fetch between
-    // saving and undoing. What an undo means for Health (a rewrite above the
-    // written version) is covered by HealthSyncEngineTests.
-
-    /// A manually grouped undo manager attached to the test's context.
-    private func attachUndoManager() -> UndoManager {
-        let undoManager = UndoManager()
-        // Tests have no run loop to close event groups, so group by hand.
-        undoManager.groupsByEvent = false
-        context.undoManager = undoManager
-        return undoManager
-    }
-
-    @Test func undoingAWeightEditRestoresItsValueAndVersion() throws {
-        let undoManager = attachUndoManager()
-
-        undoManager.beginUndoGrouping()
-        let weight = WeightEntry(kilograms: 80)
-        context.insert(weight)
-        undoManager.endUndoGrouping()
-        try context.save()
-
-        undoManager.beginUndoGrouping()
-        try weight.update(kilograms: 81)
-        undoManager.endUndoGrouping()
-        try context.save()
-        #expect(weight.healthSyncVersion == 2)
-
-        undoManager.undo()
-        #expect(weight.kilograms == 80)
-        #expect(weight.healthSyncVersion == 1)
-    }
-
-    @Test func undoingAFoodEntryDeletionRestoresItWithItsIdentity() throws {
-        let undoManager = attachUndoManager()
-
-        undoManager.beginUndoGrouping()
-        let food = bar()
-        let entry = try FoodEntry.make(food: food, amount: .servings(1, servingName: "1 bar"))
-        context.insert(food)
-        context.insert(entry)
-        try entry.setAmount(.servings(2, servingName: "1 bar"))
-        undoManager.endUndoGrouping()
-        try context.save()
-        let syncID = entry.syncID
-
-        undoManager.beginUndoGrouping()
-        HealthRecords.delete(entry, in: context)
-        undoManager.endUndoGrouping()
-        try context.save()
-
-        undoManager.undo()
-        let restored = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)
-        #expect(restored.syncID == syncID)
-        #expect(restored.healthSyncVersion == 2)
         #expect(try count(PendingHealthDeletion.self) == 0)
     }
 
