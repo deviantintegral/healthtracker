@@ -117,7 +117,9 @@ to be able to return to a clean guest.
 For the second guest, repeat with `utm-mac-2` and port `2223`. `run.sh`
 picks it up from `~/.ssh/config` without further changes.
 
-Status: `utm-mac-1` is set up. `utm-mac-2` isn't yet.
+Status: `utm-mac-1` and `utm-mac-2` are set up. Both come back on their own
+after a reboot: automatic login, then the tunnel daemon reconnects within
+about 30 seconds.
 
 After a Sandbar reset of the Linux VM, `~/.ssh` is gone. Re-run step 5's
 Linux side (`key`, `host`, `authorize`) and add the new public key to each
