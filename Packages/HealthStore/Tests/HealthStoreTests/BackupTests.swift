@@ -68,11 +68,17 @@ struct BackupTests {
         let state = try HealthSyncState.current(in: context)
         state.setAnchor(Data([1, 2, 3]), for: "HKQuantityTypeIdentifierBodyMass")
         state.setWrittenVersion(1, for: morning.healthSyncIdentifier)
+        state.lastSyncDate = date("2026-11-03T12:00:00Z")
         try context.save()
     }
 
     private func summaries(_ context: ModelContext) throws -> [DaySummary] {
         try (-1...2).map { try DaySummary.load(day: nov2.adding(days: $0), in: context) }
+    }
+
+    /// `backup` without Health's weights, which a restore leaves to Health.
+    private func appRecords(_ backup: HealthBackup) -> HealthBackup {
+        backup.restorePlan.records
     }
 
     @Test func exportRestoreAndExportAgainGiveIdenticalDataAndDays() throws {
@@ -88,24 +94,38 @@ struct BackupTests {
         #expect(entries.first?.healthSyncVersion == 2)
         #expect(backup.foods.first?.thumbnail?.count == 2_000)
 
-        // Through the file format, as a real restore is.
+        // Through the file format, as a real restore is, into a new store.
         let decoded = try HealthBackupCodec.decode(try HealthBackupCodec.encode(backup)).backup
         let restored = try newContext()
-        try BackupRestorer.replaceAll(with: decoded, in: restored)
+        let summary = try BackupRestorer.replaceAll(with: decoded, in: restored)
 
-        #expect(try BackupExporter.backup(from: restored, exportedAt: exportedAt, appVersion: "0.1.0") == decoded)
+        // Everything but Health's weight, which Health sync brings back.
+        #expect(summary.weights == 1)
+        #expect(try BackupExporter.backup(from: restored, exportedAt: exportedAt, appVersion: "0.1.0") == appRecords(decoded))
         #expect(try summaries(restored) == summaries(original))
         // Health identity survives, so Health replaces rather than duplicates.
-        let originalWeights = try original.fetch(WeightEntry.newestFirst)
+        let originalWeight = try #require(try original.fetch(WeightEntry.newestFirst).first { $0.origin == .app })
         let restoredWeights = try restored.fetch(WeightEntry.newestFirst)
-        #expect(restoredWeights.map(\.healthSyncIdentifier) == originalWeights.map(\.healthSyncIdentifier))
-        #expect(restoredWeights.map(\.origin) == [.health, .app])
-        #expect(restoredWeights.first?.healthSampleUUID == originalWeights.first?.healthSampleUUID)
+        #expect(restoredWeights.map(\.healthSyncIdentifier) == [originalWeight.healthSyncIdentifier])
+        #expect(restoredWeights.map(\.origin) == [.app])
         // Nothing was removed from an empty store, so nothing is tombstoned.
         #expect(try count(PendingHealthDeletion.self, in: restored) == 0)
     }
 
-    @Test func restoreReplacesEverythingTombstonesRemovedAppRecordsAndResetsAnchors() throws {
+    @Test func restoringADevicesOwnBackupChangesNothing() throws {
+        let context = try newContext()
+        try seed(context)
+        let backup = try BackupExporter.backup(from: context, exportedAt: exportedAt)
+        let days = try summaries(context)
+
+        try BackupRestorer.replaceAll(with: backup, in: context)
+
+        #expect(try BackupExporter.backup(from: context, exportedAt: exportedAt) == backup)
+        #expect(try summaries(context) == days)
+        #expect(try count(PendingHealthDeletion.self, in: context) == 0)
+    }
+
+    @Test func restoreReplacesTheAppsRecordsAndTombstonesRemovedOnes() throws {
         let context = try newContext()
         try seed(context)
         let keptWeight = try context.fetch(WeightEntry.newestFirst).first { $0.origin == .app }!
@@ -126,21 +146,110 @@ struct BackupTests {
         #expect(try count(Meal.self, in: context) == 0)
         #expect(try count(FoodEntry.self, in: context) == 0)
         #expect(try count(CalorieGoal.self, in: context) == 0)
-        #expect(try count(DailyActivity.self, in: context) == 0)
         let weights = try context.fetch(WeightEntry.newestFirst)
-        #expect(weights.map(\.kilograms) == [74])
-        #expect(weights.first?.syncID == keptWeight.syncID)
+        #expect(weights.map(\.kilograms) == [72.1, 74])
+        #expect(weights.last?.syncID == keptWeight.syncID)
 
         // Removed food entries leave tombstones; the restored weight and the
         // Health-origin weight (not the app's sample) don't.
         let tombstones = try PendingHealthDeletion.all(in: context).map(\.syncIdentifier)
         #expect(Set(tombstones) == Set(removedEntryIDs))
 
-        // Anchors reset; written versions kept, so the older restored
-        // version is rewritten above what Health holds.
+        // Written versions are kept, so the older restored version is
+        // rewritten above what Health holds.
         let state = try HealthSyncState.current(in: context)
-        #expect(state.anchor(for: "HKQuantityTypeIdentifierBodyMass") == nil)
-        #expect(state.writtenVersion(for: weights[0].healthSyncIdentifier) == 1)
+        #expect(state.writtenVersion(for: weights[1].healthSyncIdentifier) == 1)
+    }
+
+    @Test func healthDataSurvivesARestoreOnAnyDevice() throws {
+        // A restore on a Mac, which doesn't sync with Health, reaches the
+        // iPhone through iCloud. The iPhone's anchor is already past these
+        // samples, so anything deleted here would never come back.
+        let context = try newContext()
+        try seed(context)
+        let healthWeight = try context.fetch(WeightEntry.newestFirst).first { $0.origin == .health }!
+        let sampleUUID = healthWeight.healthSampleUUID
+        let anchor = try HealthSyncState.current(in: context).anchor(for: "HKQuantityTypeIdentifierBodyMass")
+
+        // An older backup: no activity, and a Health weight since deleted in
+        // Health, which must not come back as a ghost the app can't delete.
+        let ghost = HealthBackup.Weight(
+            syncID: UUID(), timestamp: date("2026-10-01T11:00:00Z"), kilograms: 75, origin: "health",
+            healthSourceName: "Smart Scale", healthSampleUUID: UUID()
+        )
+        try BackupRestorer.replaceAll(with: HealthBackup(weights: [ghost]), in: context)
+
+        let weights = try context.fetch(WeightEntry.newestFirst)
+        #expect(weights.map(\.healthSampleUUID) == [sampleUUID])
+        #expect(weights.map(\.origin) == [.health])
+        #expect(try count(DailyActivity.self, in: context) == 2)
+        // Anchors are kept, so deletions Health reports later still apply.
+        let state = try HealthSyncState.current(in: context)
+        #expect(state.anchor(for: "HKQuantityTypeIdentifierBodyMass") == anchor)
+        // The next sync re-reads all Active Energy, not just recent days.
+        #expect(state.lastSyncDate == nil)
+    }
+
+    @Test func activityFromTheBackupFillsOnlyDaysTheDeviceLacks() throws {
+        let context = try newContext()
+        try seed(context)
+        let backup = HealthBackup(dailyActivity: [
+            // Health already gave this day a value on this device; it stays.
+            HealthBackup.DailyActivity(day: nov2.start(in: toronto), timeZone: toronto.identifier, activeKilocalories: 999),
+            // An older day Health no longer has here comes back.
+            HealthBackup.DailyActivity(day: nov2.adding(days: -60).start(in: toronto), timeZone: toronto.identifier, activeKilocalories: 321),
+        ])
+        try BackupRestorer.replaceAll(with: backup, in: context)
+
+        #expect(try DailyActivityStore.activity(for: nov2, in: context)?.activeKilocalories == 412.5)
+        #expect(try DailyActivityStore.activity(for: nov2.adding(days: -60), in: context)?.activeKilocalories == 321)
+        #expect(try count(DailyActivity.self, in: context) == 3)
+    }
+
+    @Test func goalsAndActivityOnTheSameDaysSurviveRepeatedRestores() throws {
+        // The store already has goals and activity on the backup's days, so
+        // the per-day helpers find existing records while restoring.
+        let context = try newContext()
+        try seed(context)
+        var backup = try BackupExporter.backup(from: context, exportedAt: exportedAt)
+        for index in backup.calorieGoals.indices { backup.calorieGoals[index].kilocalories! += 100 }
+
+        for _ in 0..<2 {
+            try BackupRestorer.replaceAll(with: backup, in: context)
+            let goals = try context.fetch(CalorieGoal.history)
+            #expect(goals.map(\.kilocalories).sorted() == [2050, 2200])
+            #expect(try CalorieGoal.inEffect(on: nov2, in: context)?.kilocalories == 2050)
+            #expect(try count(DailyActivity.self, in: context) == 2)
+            #expect(try DailyActivityStore.activity(for: nov2, in: context)?.activeKilocalories == 412.5)
+        }
+        // And in a fresh context, so it's what was saved.
+        let reread = ModelContext(context.container)
+        #expect(try reread.fetch(CalorieGoal.history).map(\.kilocalories).sorted() == [2050, 2200])
+        #expect(try count(DailyActivity.self, in: reread) == 2)
+    }
+
+    @Test func unreadableRecordsAreSkippedRatherThanRestoredWithDefaults() throws {
+        let context = try newContext()
+        let backup = try HealthBackupCodec.decode(Data("""
+        {"format": "healthtracker-backup", "formatVersion": 1, "foods": [], "meals": [],
+         "weights": [
+           {"timestamp": "2026-11-02T11:45:00Z", "kilograms": "heavy", "origin": "app"},
+           {"timestamp": "2026-11-02T11:45:00Z", "kilograms": 72, "origin": "watch"},
+           {"timestamp": "2026-11-02T11:45:00Z", "kilograms": 72},
+           {"timestamp": "2026-11-03T11:45:00Z", "kilograms": 71.5, "origin": "app"}
+         ],
+         "calorieGoals": [{"effectiveFrom": "someday", "kilocalories": 1800}],
+         "dailyActivity": [{"activeKilocalories": 100}]}
+        """.utf8)).backup
+
+        let summary = try BackupRestorer.replaceAll(with: backup, in: context)
+
+        #expect(summary.weights == 1)
+        let weights = try context.fetch(WeightEntry.newestFirst)
+        #expect(weights.map(\.kilograms) == [71.5])
+        #expect(weights.map(\.origin) == [.app])
+        #expect(try count(CalorieGoal.self, in: context) == 0)
+        #expect(try count(DailyActivity.self, in: context) == 0)
     }
 
     @Test func aFailedRestoreLeavesTheStoreUntouched() throws {
@@ -154,7 +263,7 @@ struct BackupTests {
         }
         #expect(try BackupExporter.backup(from: context, exportedAt: exportedAt) == before)
         #expect(try count(PendingHealthDeletion.self, in: context) == 0)
-        #expect(try HealthSyncState.current(in: context).anchor(for: "HKQuantityTypeIdentifierBodyMass") != nil)
+        #expect(try HealthSyncState.current(in: context).lastSyncDate != nil)
     }
 
     @Test func everyRestoreTakesASafetyBackupThatRestorePreviousDataBringsBack() async throws {
@@ -171,9 +280,10 @@ struct BackupTests {
         let service = BackupService(modelContainer: container, safetyBackups: safety, appVersion: "0.1.0")
         await #expect(throws: BackupServiceError.noSafetyBackup) { try await service.restorePrevious() }
 
-        let replacement = HealthBackup(weights: [HealthBackup.Weight(timestamp: date("2026-11-04T12:00:00Z"), kilograms: 70)])
+        let replacement = HealthBackup(weights: [HealthBackup.Weight(timestamp: date("2026-11-04T12:00:00Z"), kilograms: 70, origin: "app")])
         try await service.restore(replacement)
-        #expect(try count(WeightEntry.self, in: ModelContext(container)) == 1)
+        // The app weight is replaced; Health's stays.
+        #expect(try count(WeightEntry.self, in: ModelContext(container)) == 2)
 
         // The safety backup holds the data from before the restore.
         let latest = try #require(safety.latest())
@@ -186,7 +296,34 @@ struct BackupTests {
         // backup (of the replacement), so it can be reversed too.
         try await service.restorePrevious()
         #expect(try BackupExporter.backup(from: ModelContext(container), exportedAt: exportedAt) == seeded)
-        #expect(safety.latest()?.backup.weights.map(\.kilograms) == [70])
+        #expect(safety.latest()?.backup.weights.filter { $0.origin == "app" }.map(\.kilograms) == [70])
+    }
+
+    @Test func safetyCopiesFromEarlierRestoresAreKept() async throws {
+        // Restoring A and then B mustn't lose the data from before A.
+        let container = try HealthStoreContainer.make(.inMemory)
+        try seed(ModelContext(container))
+        let directory = FileManager.default.temporaryDirectory.appending(path: "SafetyBackupTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let safety = SafetyBackupStore(directory: directory, limit: 3)
+        let service = BackupService(modelContainer: container, safetyBackups: safety, appVersion: nil)
+
+        func weight(_ kilograms: Double) -> HealthBackup {
+            HealthBackup(weights: [HealthBackup.Weight(timestamp: date("2026-11-04T12:00:00Z"), kilograms: kilograms, origin: "app")])
+        }
+        func appWeights(_ copy: DecodedHealthBackup) -> [Double] {
+            copy.backup.weights.filter { $0.origin == "app" }.compactMap(\.kilograms)
+        }
+        try await service.restore(weight(80))
+        try await service.restore(weight(81))
+        // Newest first: the data before B, then the original from before A.
+        #expect(safety.copies().map(appWeights) == [[80], [72.3]])
+
+        // Only the newest `limit` copies are kept.
+        try await service.restore(weight(82))
+        try await service.restore(weight(83))
+        #expect(safety.copies().map(appWeights) == [[82], [81], [80]])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false)).count == 3)
     }
 
     @Test func restoreRefusesToRunWithoutASafetyBackup() async throws {

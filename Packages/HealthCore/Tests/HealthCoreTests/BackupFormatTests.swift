@@ -60,7 +60,6 @@ struct BackupFormatTests {
         let decoded = try HealthBackupCodec.decode(data)
         #expect(decoded.backup == backup)
         #expect(decoded.formatVersion == 1)
-        #expect(!decoded.isNewerThanApp)
 
         let text = try #require(String(data: data, encoding: .utf8))
         #expect(text.contains("\"format\" : \"healthtracker-backup\""))
@@ -115,18 +114,27 @@ struct BackupFormatTests {
         #expect(decoded.backup.exportedAt == nil)
     }
 
-    @Test func unknownFieldsAndNewerVersionsAreReadWithAWarning() throws {
+    @Test func unknownFieldsAreIgnored() throws {
         let decoded = try HealthBackupCodec.decode(json("""
-        {"format": "healthtracker-backup", "formatVersion": 7, "newTopLevel": {"a": 1},
+        {"format": "healthtracker-backup", "formatVersion": 1, "newTopLevel": {"a": 1},
          "foods": [{"id": "f", "name": "Pear", "barcode": "0123456789012", "rating": 5}],
          "meals": [], "weights": [{"kilograms": 70, "bodyFat": 0.2}], "calorieGoals": [], "dailyActivity": [], "recipes": []}
         """))
-        #expect(decoded.formatVersion == 7)
-        #expect(decoded.isNewerThanApp)
+        #expect(decoded.formatVersion == 1)
         #expect(decoded.backup.foods == [HealthBackup.Food(id: "f", name: "Pear")])
         #expect(decoded.backup.weights.first?.kilograms == 70)
-        // Saving it again writes this app's version.
-        #expect(decoded.backup.formatVersion == HealthBackup.currentFormatVersion)
+    }
+
+    @Test func newerFormatVersionsAreRefused() {
+        // A later version means existing fields are read differently, so
+        // reading the file as version 1 could restore wrong values.
+        let newer = HealthBackup.currentFormatVersion + 1
+        #expect(throws: HealthBackupError.newerVersion(newer)) {
+            try HealthBackupCodec.decode(json(#"{"format": "healthtracker-backup", "formatVersion": \#(newer), "foods": [], "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": []}"#))
+        }
+        #expect(throws: HealthBackupError.damaged) {
+            try HealthBackupCodec.decode(json(#"{"format": "healthtracker-backup", "formatVersion": 0, "foods": [], "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": []}"#))
+        }
     }
 
     @Test func otherFilesAreRejectedWithAReason() {

@@ -16,9 +16,10 @@ extension FocusedValues {
     @Entry var dataAction: Binding<DataAction?>?
 }
 
-/// File menu: Export Backup… (⇧⌘E), Export as CSV… (⌥⇧⌘E) and Restore
-/// from Backup…. Restore deliberately has no shortcut: it's rare and
-/// replaces all data (the recorded exception to the shortcut rule).
+/// File menu: Export Backup… (⇧⌘E), Export as CSV… (⌥⇧⌘E), Restore from
+/// Backup… and Restore Previous Data…. The restores deliberately have no
+/// shortcut: they're rare and replace all data (the recorded exception to
+/// the shortcut rule).
 struct DataCommands: Commands {
     @FocusedValue(\.dataAction) private var dataAction
 
@@ -32,6 +33,8 @@ struct DataCommands: Commands {
                 .disabled(dataAction == nil)
             Divider()
             Button("Restore from Backup…") { dataAction?.wrappedValue = .restoreBackup }
+                .disabled(dataAction == nil)
+            Button("Restore Previous Data…") { dataAction?.wrappedValue = .restorePrevious }
                 .disabled(dataAction == nil)
         }
     }

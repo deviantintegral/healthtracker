@@ -9,18 +9,18 @@ public enum HealthBackupError: Error, Equatable, Sendable {
     /// The file is a HealthTracker backup, but its required parts are
     /// missing or damaged.
     case damaged
+    /// A newer app wrote the file in a format version this app can't read.
+    /// The version only goes up when existing data must be read differently,
+    /// so reading it as an older version could restore wrong values.
+    case newerVersion(Int)
 }
 
-/// A decoded backup and what the restore confirmation needs to know about
-/// its version.
+/// A decoded backup and the format version its file declared.
 public struct DecodedHealthBackup: Equatable, Sendable {
     public var backup: HealthBackup
-    /// The format version the file declares.
+    /// The format version the file declares, never above
+    /// `HealthBackup.currentFormatVersion`.
     public var formatVersion: Int
-
-    /// Whether a newer app wrote the file. It still restores, but fields this
-    /// version doesn't know are left out, so the UI warns first.
-    public var isNewerThanApp: Bool { formatVersion > HealthBackup.currentFormatVersion }
 }
 
 /// Reads and writes `HealthBackup` as JSON.
@@ -37,13 +37,15 @@ public enum HealthBackupCodec {
         return try encoder.encode(backup)
     }
 
-    /// Decodes any version of the format. Throws `HealthBackupError`.
+    /// Decodes any version of the format up to this app's. Throws
+    /// `HealthBackupError`.
     public static func decode(_ data: Data) throws(HealthBackupError) -> DecodedHealthBackup {
         guard (try? JSONSerialization.jsonObject(with: data)) != nil else { throw .notJSON }
         guard let header = try? JSONDecoder().decode(Header.self, from: data),
               header.format == HealthBackup.formatMarker
         else { throw .notABackup }
-        guard let version = header.formatVersion else { throw .damaged }
+        guard let version = header.formatVersion, version >= 1 else { throw .damaged }
+        guard version <= HealthBackup.currentFormatVersion else { throw .newerVersion(version) }
 
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in
@@ -54,7 +56,7 @@ public enum HealthBackupCodec {
         }
         do {
             var backup = try decoder.decode(HealthBackup.self, from: data)
-            // Re-saving a newer file writes this app's version.
+            // Re-saving an older file writes this app's version.
             backup.formatVersion = HealthBackup.currentFormatVersion
             return DecodedHealthBackup(backup: backup, formatVersion: version)
         } catch {

@@ -27,9 +27,20 @@ struct PendingRestore: Identifiable {
     }
 
     let id = UUID()
-    let backup: HealthBackup
-    let isNewerThanApp: Bool
+    /// What can be restored: the chosen file, or every safety copy, newest
+    /// first.
+    let choices: [HealthBackup]
     let source: Source
+
+    init(file backup: HealthBackup, name: String) {
+        choices = [backup]
+        source = .file(name: name)
+    }
+
+    init(safetyCopies: [HealthBackup]) {
+        choices = safetyCopies
+        source = .previousData
+    }
 }
 
 /// A message shown after an action, with what to do next.
@@ -139,14 +150,15 @@ private struct BackupFlow: ViewModifier {
                 importKind = .backup
             }
         case .restorePrevious:
-            guard let latest = BackupFiles.safetyBackups.latest() else {
+            let copies = BackupFiles.safetyBackups.copies()
+            guard !copies.isEmpty else {
                 message = BackupMessage(
                     title: String(localized: "No Previous Data"),
                     message: String(localized: "A safety copy of your data is saved each time you restore a backup. There isn't one yet.")
                 )
                 return
             }
-            pendingRestore = PendingRestore(backup: latest.backup, isNewerThanApp: latest.isNewerThanApp, source: .previousData)
+            pendingRestore = PendingRestore(safetyCopies: copies.map(\.backup))
         }
     }
 
@@ -202,7 +214,12 @@ private struct BackupFlow: ViewModifier {
         }
         do {
             let decoded = try HealthBackupCodec.decode(data)
-            pendingRestore = PendingRestore(backup: decoded.backup, isNewerThanApp: decoded.isNewerThanApp, source: .file(name: name))
+            pendingRestore = PendingRestore(file: decoded.backup, name: name)
+        } catch HealthBackupError.newerVersion {
+            message = BackupMessage(
+                title: String(localized: "Update HealthTracker First"),
+                message: String(localized: "“\(name)” was saved by a newer version of HealthTracker, in a format this version can’t read. Update HealthTracker, then restore it.")
+            )
         } catch HealthBackupError.damaged {
             message = BackupMessage(
                 title: String(localized: "Backup Is Damaged"),

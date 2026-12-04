@@ -11,13 +11,17 @@ public enum BackupServiceError: Error, Equatable, Sendable {
     case noSafetyBackup
 }
 
-/// Where the safety backup taken before every restore is kept: one file in
-/// the app's own storage, replaced by each restore.
+/// Where the safety backups taken before each restore are kept: dated files
+/// in the app's own storage. The newest `limit` are kept, so restoring one
+/// backup and then another still leaves the data from before the first.
 public struct SafetyBackupStore: Sendable {
     public let directory: URL
+    /// How many safety backups to keep; older ones are deleted.
+    public let limit: Int
 
-    public init(directory: URL) {
+    public init(directory: URL, limit: Int = 5) {
         self.directory = directory
+        self.limit = max(1, limit)
     }
 
     /// Application Support, inside the sandbox on macOS.
@@ -25,30 +29,55 @@ public struct SafetyBackupStore: Sendable {
         SafetyBackupStore(directory: URL.applicationSupportDirectory.appending(path: "Safety Backup", directoryHint: .isDirectory))
     }
 
-    public var fileURL: URL { directory.appending(path: "Safety Backup.json") }
+    private static let prefix = "Safety Backup "
+    private static let stamp = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
 
-    func write(_ data: Data) throws {
+    /// Adds a safety backup, then deletes the oldest beyond `limit`.
+    func write(_ data: Data, at date: Date = .now) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try data.write(to: fileURL, options: .atomic)
+        // File names sort by time (UTC, fixed width, no colons). A new name
+        // always sorts after the newest, even within one millisecond or if
+        // the clock went back.
+        let newest = try files().first?.lastPathComponent
+        var time = date
+        var name: String
+        repeat {
+            name = Self.prefix + time.formatted(Self.stamp).replacingOccurrences(of: ":", with: "-") + ".json"
+            time += 0.001
+        } while name <= (newest ?? "")
+        try data.write(to: directory.appending(path: name), options: .atomic)
+        for old in try files().dropFirst(limit) {
+            try? FileManager.default.removeItem(at: old)
+        }
     }
 
-    func read() throws -> Data? {
-        guard FileManager.default.fileExists(atPath: fileURL.path(percentEncoded: false)) else { return nil }
-        return try Data(contentsOf: fileURL)
+    /// Safety backup files, newest first.
+    private func files() throws -> [URL] {
+        try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix(Self.prefix) && $0.pathExtension == "json" }
+            .sorted { $0.lastPathComponent > $1.lastPathComponent }
     }
 
-    /// The latest safety backup, if one exists and can be read.
+    /// Every readable safety backup, newest first.
+    public func copies() -> [DecodedHealthBackup] {
+        guard let files = try? files() else { return [] }
+        return files.compactMap { url in
+            guard let data = try? Data(contentsOf: url) else { return nil }
+            return try? HealthBackupCodec.decode(data)
+        }
+    }
+
+    /// The newest readable safety backup.
     public func latest() -> DecodedHealthBackup? {
-        guard let data = try? read() else { return nil }
-        return try? HealthBackupCodec.decode(data)
+        copies().first
     }
 }
 
 /// Exports and restores off the main actor, in its own context.
 ///
-/// Every restore first exports the current data to the safety backup and
-/// refuses to run if that fails. Restoring the safety backup itself takes a
-/// new safety backup first, so it can be reversed in turn.
+/// Every restore first exports the current data to a new safety backup and
+/// refuses to run if that fails. Restoring a safety backup takes a new one
+/// first too, so it can be reversed in turn.
 public actor BackupService: ModelActor {
     public nonisolated let modelContainer: ModelContainer
     public nonisolated let modelExecutor: any ModelExecutor
@@ -71,8 +100,8 @@ public actor BackupService: ModelActor {
         try BackupExporter.backup(from: modelContext, appVersion: appVersion)
     }
 
-    /// Writes a safety backup of the current data, then replaces it with
-    /// `backup`'s.
+    /// Writes a safety backup of the current data, then replaces the app's
+    /// records with `backup`'s (see `BackupRestorer`).
     @discardableResult
     public func restore(_ backup: HealthBackup) throws -> HealthBackup.Summary {
         do {
@@ -84,10 +113,10 @@ public actor BackupService: ModelActor {
         return try BackupRestorer.replaceAll(with: backup, in: modelContext)
     }
 
-    /// Restores the latest safety backup (Restore Previous Data).
+    /// Restores the newest safety backup (Restore Previous Data).
     @discardableResult
     public func restorePrevious() throws -> HealthBackup.Summary {
-        guard let data = try? safetyBackups.read() else { throw BackupServiceError.noSafetyBackup }
-        return try restore(try HealthBackupCodec.decode(data).backup)
+        guard let latest = safetyBackups.latest() else { throw BackupServiceError.noSafetyBackup }
+        return try restore(latest.backup)
     }
 }

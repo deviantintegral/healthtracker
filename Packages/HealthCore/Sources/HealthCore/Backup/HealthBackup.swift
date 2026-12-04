@@ -8,12 +8,13 @@ import Foundation
 ///
 /// Compatibility rules:
 /// - Only `format`, `formatVersion` and the record arrays are required.
-///   Every field on a record is optional when read and falls back to the
-///   model's default, so older files (missing newer fields) and newer files
-///   (with fields this version doesn't know, which are ignored) both read.
+///   Every field on a record is optional when read, so older files (missing
+///   newer fields) and files with fields this version doesn't know (which
+///   are ignored) both read. A restore skips records whose required fields
+///   are missing (`BackupRestorePlan`).
 /// - Adding an optional field never changes `formatVersion`. The version
 ///   goes up only when existing data must be read differently, and the
-///   decoder keeps reading every earlier version.
+///   decoder keeps reading every earlier version. It refuses later versions.
 public struct HealthBackup: Codable, Equatable, Sendable {
     /// The value of `format` in every backup file.
     public static let formatMarker = "healthtracker-backup"

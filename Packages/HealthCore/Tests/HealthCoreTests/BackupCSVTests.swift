@@ -92,5 +92,9 @@ struct BackupCSVTests {
         #expect(BackupCSV.number(2.999) == "3")
         #expect(BackupCSV.number(-1.25) == "-1.25")
         #expect(BackupCSV.number(-0.001) == "0")
+        // Beyond Int64 hundredths, whole numbers instead of a crash.
+        #expect(BackupCSV.number(1e30) == "1000000000000000019884624838656")
+        #expect(BackupCSV.number(-1e20) == "-100000000000000000000")
+        #expect(BackupCSV.number(.infinity) == "")
     }
 }

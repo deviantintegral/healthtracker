@@ -30,7 +30,16 @@ Keys are written in sorted order and pretty-printed, so two backups diff cleanly
 
 ## Records
 
-Every record field is optional when read. A missing or unreadable value falls back to the app's default (for example an empty name, or the meal type the time of day suggests).
+Every record field is optional when read, so one odd value never makes the whole file unreadable. When restoring, a missing or unreadable optional value falls back to the app's default (for example an empty brand, or the meal type the time of day suggests). A record missing a **required** field is skipped instead, and the confirmation says how many: a default there would be wrong data, and could reach Apple Health. The required fields are:
+
+| Record | Required |
+| --- | --- |
+| Food | `name`, `labelBasis`, `nutrients` |
+| Meal | `timestamp` (a skipped meal skips its entries) |
+| Food entry | `amount` (above zero), `labelBasis`, `labelNutrients` |
+| Weight | `origin` of `app`, `timestamp`, `kilograms` (above zero) |
+| Calorie goal | `effectiveFrom`, `kilocalories` |
+| Daily activity | `day`, `activeKilocalories` |
 
 **Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (a small JPEG of the product front from a label scan, base64; absent in files from before label scanning).
 
@@ -38,7 +47,7 @@ Every record field is optional when read. A missing or unreadable value falls ba
 
 **Food entry** (inside a meal): `syncID` (UUID, also the Apple Health sync identifier), `healthSyncVersion`, `foodID` (the food's `id`; absent when the food was deleted after logging), `name` and `brand` as logged, `amount`, `labelBasis`, `servingSizes` and `labelNutrients` (the label snapshot taken when logged), `createdAt`. Nutrients eaten = `labelNutrients` scaled from `labelBasis` to `amount`.
 
-**Weight**: `syncID`, `healthSyncVersion`, `timestamp`, `kilograms`, `note`, `origin` (`app` or `health`), and for Health-origin weights `healthSourceName` and `healthSampleUUID`.
+**Weight**: `syncID`, `healthSyncVersion`, `timestamp`, `kilograms`, `note`, `origin` (`app` or `health`), and for Health-origin weights `healthSourceName` and `healthSampleUUID`. Health-origin weights are exported for people reading the file, but a restore never brings them back: they are Health's data, and Health sync keeps them current.
 
 **Calorie goal**: `effectiveFrom` (start of the first day, in `timeZone`), `timeZone`, `kilocalories`, `createdAt`. The goal for a day is the latest one starting on or before it.
 
@@ -50,7 +59,7 @@ Not included: display unit preferences (per device), Health sync state such as q
 
 - Adding an optional field does **not** change `formatVersion`. Readers ignore keys they don't know, so older apps read newer files, and fields an older file lacks take defaults.
 - `formatVersion` goes up only when existing data has to be read differently. The app keeps reading every earlier version.
-- A file with a higher `formatVersion` than the app knows still restores, after a warning that unknown data will be left out.
+- A file with a higher `formatVersion` than the app knows is refused, with a message to update the app. Reading it as an older version could restore wrong values.
 - Every schema change in `Packages/HealthStore` must add its fields here and in `HealthBackup`; `BackupTests.theBackupCoversEveryStoredProperty` fails until it does.
 
 ## CSV export

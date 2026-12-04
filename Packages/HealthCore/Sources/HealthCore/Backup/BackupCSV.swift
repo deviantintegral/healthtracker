@@ -71,6 +71,8 @@ public enum BackupCSV {
     static func number(_ value: Double) -> String {
         let hundredths = (value * 100).rounded()
         guard hundredths.isFinite else { return "" }
+        // Too large for Int64 hundredths; decimals don't matter at this size.
+        guard abs(hundredths) < 1e17 else { return String(format: "%.0f", value) }
         let negative = hundredths < 0
         let magnitude = Int64(abs(hundredths))
         let whole = magnitude / 100

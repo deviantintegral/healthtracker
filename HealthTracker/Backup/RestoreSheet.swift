@@ -4,14 +4,19 @@ import SwiftUI
 
 /// Confirms a restore, then shows its progress and result.
 ///
-/// It shows what the backup holds and that it replaces all current data,
-/// and offers a destructive Restore button. Cancelling changes nothing.
+/// It shows what the restore writes and that it replaces the app's data,
+/// and offers a destructive Restore button. Cancelling changes nothing. For
+/// Restore Previous Data it offers every safety copy, newest first.
 struct RestoreSheet: View {
     let pending: PendingRestore
     let restore: @MainActor (HealthBackup) async throws -> HealthBackup.Summary
 
     @Environment(\.dismiss) private var dismiss
     @State private var phase: Phase = .confirm
+    /// The chosen entry in `pending.choices`.
+    @State private var choice = 0
+
+    private var backup: HealthBackup { pending.choices[min(choice, pending.choices.count - 1)] }
 
     private enum Phase {
         case confirm
@@ -76,7 +81,8 @@ struct RestoreSheet: View {
     }
 
     private var confirmation: some View {
-        let summary = pending.backup.summary
+        let plan = backup.restorePlan
+        let summary = plan.records.summary
         return Form {
             Section {
                 switch pending.source {
@@ -85,9 +91,22 @@ struct RestoreSheet: View {
                         .lineLimit(2)
                         .truncationMode(.middle)
                 case .previousData:
-                    LabeledContent("Contents", value: String(localized: "Your data from before the last restore"))
+                    LabeledContent(
+                        "Contents",
+                        value: choice == 0
+                            ? String(localized: "Your data from before the last restore")
+                            : String(localized: "Your data from before an earlier restore")
+                    )
+                    if pending.choices.count > 1 {
+                        Picker("Safety Copy", selection: $choice) {
+                            ForEach(pending.choices.indices, id: \.self) { index in
+                                Text(savedDate(pending.choices[index])).tag(index)
+                            }
+                        }
+                        .accessibilityIdentifier("restore-safety-copy")
+                    }
                 }
-                LabeledContent("Saved", value: summary.exportedAt?.formatted(date: .abbreviated, time: .shortened) ?? String(localized: "Unknown"))
+                LabeledContent("Saved", value: savedDate(backup))
                 if let appVersion = summary.appVersion {
                     LabeledContent("App Version", value: appVersion)
                 }
@@ -104,15 +123,20 @@ struct RestoreSheet: View {
                 count("Days of Active Energy", summary.activityDays)
             }
 
-            if pending.isNewerThanApp {
+            if plan.healthWeights > 0 || plan.unreadable > 0 {
                 Section {
-                    Label {
-                        Text("This backup was made by a newer version of HealthTracker. Anything this version doesn’t know about will be left out. Update HealthTracker first to restore everything.")
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
+                    if plan.healthWeights > 0 {
+                        Text("\(plan.healthWeights) weights from Apple Health aren’t restored. Apple Health keeps them, and HealthTracker reads them from there.")
                     }
-                    .accessibilityIdentifier("restore-newer-warning")
+                    if plan.unreadable > 0 {
+                        Label {
+                            Text("\(plan.unreadable) records in this backup are damaged and will be skipped.")
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
+                        .accessibilityIdentifier("restore-skipped-warning")
+                    }
                 }
             }
 
@@ -134,9 +158,13 @@ struct RestoreSheet: View {
 
     private var replaceWarning: String {
         if AppStore.isCloudKitBuild {
-            return String(localized: "Restoring replaces all foods, meals, weights, goals and activity in HealthTracker with the backup’s, on this device and on every device signed in to your iCloud account.")
+            return String(localized: "Restoring replaces all foods, meals, calorie goals and weights you entered in HealthTracker with the backup’s, on this device and on every device signed in to your iCloud account. Weights and Active Energy from Apple Health stay.")
         }
-        return String(localized: "Restoring replaces all foods, meals, weights, goals and activity in HealthTracker on this device with the backup’s.")
+        return String(localized: "Restoring replaces all foods, meals, calorie goals and weights you entered in HealthTracker on this device with the backup’s. Weights and Active Energy from Apple Health stay.")
+    }
+
+    private func savedDate(_ backup: HealthBackup) -> String {
+        backup.exportedAt?.formatted(date: .abbreviated, time: .shortened) ?? String(localized: "Unknown")
     }
 
     @ToolbarContentBuilder
@@ -186,7 +214,7 @@ struct RestoreSheet: View {
     private func runRestore() async {
         phase = .restoring
         do {
-            phase = .restored(try await restore(pending.backup))
+            phase = .restored(try await restore(backup))
         } catch BackupServiceError.safetyBackupFailed {
             phase = .failed(
                 title: String(localized: "Restore Didn’t Start"),
