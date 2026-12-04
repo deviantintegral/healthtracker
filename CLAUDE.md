@@ -12,6 +12,10 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Nutrition maths (scaling, daily totals, remaining calories, unit conversion) lives in HealthCore. Daily totals are computed, never stored.
 - Add a nutrient by adding a case to `Nutrient` in HealthCore. Nutrient values are stored as JSON keyed by its raw value, so no schema change is needed.
 - Write per-day records only through their helpers: `DailyActivityStore.upsert` (updates the day's record and deletes sync duplicates) and `CalorieGoal.set` (updates that day's goal instead of adding one). Reads pick one record consistently when sync creates duplicates.
+- Label scanning code lives in `Packages/LabelScanning` (Apple-only: Vision, Foundation Models; never UI frameworks). Its rules (normalisation, checks) live in HealthCore and are tested on Linux.
+- Never auto-save AI output. A scan only pre-fills the food form; the user reviews and saves.
+- No barcode or UPC features.
+- No network calls in the scanning pipeline unless a build-flagged model tier is chosen (`HEALTHTRACKER_PCC`). Add model tiers only through Foundation Models' `LanguageModel` protocol, passed to `LabelScanner` as a `ScanModel`.
 - UI is SwiftUI plus Apple frameworks. Use AppKit or UIKit only through representables when SwiftUI lacks a capability. No cross-platform UI toolkits.
 - The Mac app should be "Mac-assed": every macOS feature gets menu-bar commands with keyboard shortcuts, works with undo, and works with multiple windows.
 - Never put iCloud/CloudKit entitlements in the default build. They are selected by `HEALTHTRACKER_CLOUDKIT` in `Config/HealthTracker.xcconfig`, set from the uncommitted `Config/Local.xcconfig`.
@@ -43,6 +47,12 @@ cd Packages/HealthCore && swift test
 
 # Mac: HealthStore tests (SwiftData, Apple-only)
 swift test --package-path Packages/HealthStore
+
+# Mac: LabelScanning tests (stubbed model; CI runs these too)
+swift test --package-path Packages/LabelScanning
+
+# Apple Intelligence Mac: label scanning accuracy on the fixtures
+LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation
 
 # Mac: generate the project
 xcodegen generate

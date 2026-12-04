@@ -4,6 +4,7 @@ A multiplatform SwiftUI health tracking app for iOS and macOS (deployment target
 
 - `Packages/HealthCore`: Foundation-only logic, built and tested on Linux.
 - `Packages/HealthStore`: Apple-only persistence. It owns the SwiftData schema, migration plan and `ModelContainer`, and imports no UI frameworks.
+- `Packages/LabelScanning`: Apple-only nutrition label scanning with Vision and Foundation Models. It imports no UI frameworks and makes no network calls.
 - The app (`HealthTracker/`): a native SwiftUI shell. iOS has a tab bar (a sidebar on iPad) with Today, Log, Foods and Weight. macOS has a sidebar window with View menu commands (⌘1–⌘4), a Settings window (⌘,), undo and redo for data changes, and multiple windows that restore their state.
 
 The sections are placeholders until the feature plans fill them in.
@@ -102,12 +103,41 @@ Remaining calories = goal − eaten + active energy. With no goal, Today asks yo
 
 Display units are per-device preferences in `UserDefaults` (`PreferenceKey`), not synced: body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
 
+## Label scanning
+
+A Food can be created from two photos, the product front and its Nutrition Facts panel, instead of typing the label in. There are no barcodes or UPCs: barcode databases differ by region and are often wrong.
+
+How it works, on iPhone and on Apple silicon Macs:
+
+1. Vision's document recognition reads the photos' text and the panel's table, on the device.
+2. Apple's on-device Foundation Models model reads the photos plus that text and fills in a structured draft: name, brand, label basis, serving sizes and nutrient rows as printed. It first asks for structured output with the photos attached. If that fails, it transcribes the photos to text and then structures the text. Photos are scaled down or dropped until the prompt fits the model's context window.
+3. HealthCore turns the rows into app values (English and French names, decimal commas, kJ to kcal, salt to sodium) and checks them: energy against 4/4/9 kcal per gram of carbohydrate, protein and fat, parts larger than the nutrient they belong to, impossible amounts per 100 g, a missing serving weight, unrecognised rows, and fields the model wasn't sure about.
+4. The usual food form opens pre-filled, with suspect fields marked and the photos alongside. Nothing is saved until you tap Save.
+
+If Apple Intelligence is off, unsupported or still downloading, the form opens blank with the photos and the reason.
+
+**Privacy.** With the default build, photos never leave the device. Nothing is stored: the photos are dropped when the form closes.
+
+**Requirements.** A device that supports Apple Intelligence (for example any iPhone 16 or an Apple silicon Mac), with Apple Intelligence turned on. Until the evaluation below is run, accuracy is not measured.
+
+**Where to scan from.** iOS: Scan Label in the Foods toolbar or in the Log's Add Food picker, then the camera or photo library for each shot. macOS: the same buttons, File > New Food from Photos… (⇧⌘O), dropping or pasting (⌘V) photos on the Foods list, or File > Import from iPhone or iPad (Continuity Camera). With two photos, the Mac guesses which is the panel; Swap fixes a wrong guess.
+
+**Private Cloud Compute.** Set `HEALTHTRACKER_PCC = YES` in `Config/Local.xcconfig` to also offer Apple's larger server model, which is tried before the on-device one. It needs Apple's managed PCC entitlement (and so a paid developer account), and sends the photos to Apple's servers. The flag adds the `HEALTHTRACKER_PCC` compilation condition and switches to an entitlements file with `com.apple.developer.private-cloud-compute`. That key name comes from Apple's developer forums, not Apple's documentation, and is unverified. Without the flag, the app contains no PCC code.
+
+**Fixtures and the evaluation.** `LabelScanningEvaluation/Fixtures` holds real label photos with hand-entered expected values. See its README for adding a product (crop, strip metadata, review before committing: the repository is public) and for running the evaluation on an Apple Intelligence Mac:
+
+```sh
+LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation
+```
+
+CI runs the LabelScanning tests with a stubbed model (no Apple Intelligence on the runners), plus a check that no fixture has GPS metadata. UI tests launch with `-stub-label-scanner YES` to scan without a camera or model.
+
 ## CI
 
 Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
-- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore`, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` smoke test) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
+- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test` for `Packages/HealthStore` and `Packages/LabelScanning`, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` smoke test) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
   The macOS tests run first because they need no simulator boot, which takes about 3.5 minutes cold. On pull requests it is skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and a skipped job still satisfies the required check.
 
 Other workflows:
@@ -124,9 +154,11 @@ project.yml                XcodeGen spec (source of truth for the Xcode project)
 HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/
 HealthTrackerTests/        App unit tests
 HealthTrackerUITests/      UI smoke test (screenshots for PRs)
-Config/                    xcconfig with the iCloud sync switch; Local.xcconfig.example
+Config/                    xcconfig with the iCloud sync and PCC switches; Local.xcconfig.example
 Packages/HealthCore/       Foundation-only Swift package (logic and its tests)
 Packages/HealthStore/      Apple-only SwiftData package (schema, migrations, container)
+Packages/LabelScanning/    Apple-only label scanning (Vision OCR, Foundation Models)
+LabelScanningEvaluation/   Label photo fixtures and expected values for the evaluation
 .github/workflows/ci.yml   CI
 .github/actionlint.yaml    Declares the xcode-27 runner label for actionlint
 .ai/strikethroo/           Strikethroo plans and config

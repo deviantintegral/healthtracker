@@ -14,7 +14,7 @@ extension XCTestCase {
 
     /// Launches with an in-memory store and a fixed locale, so numbers
     /// format the same everywhere ("1,850 kcal").
-    func launchApp() -> XCUIApplication {
+    func launchApp(extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         // Arguments are `-key value` pairs: a key without a value takes the
         // next key as its value, and the leftover is opened as a file on
@@ -24,6 +24,7 @@ extension XCTestCase {
         // Start with a fresh window rather than restoring the last run's.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         #endif
+        app.launchArguments += extraArguments
         app.launch()
         return app
     }

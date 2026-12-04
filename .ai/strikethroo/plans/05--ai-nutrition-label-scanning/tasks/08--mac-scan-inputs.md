@@ -21,8 +21,8 @@ swiftui, appkit-representables.
 ## Acceptance Criteria
 - [x] File > New Food from Photos… (⇧⌘O) opens an image-only open panel (`fileImporter`, one or two images).
 - [x] Foods accepts dropped images (`dropDestination(for: Data.self)` or file URLs) and pasted images (`onPasteCommand`/`pasteDestination`).
-- [x] File > Import from iPhone > Take Photo uses Continuity Camera through an AppKit representable implementing `NSServicesMenuRequestor` (`ImportFromDevicesCommands` where available).
-- [x] With two images, an assignment step guesses the panel with `NutritionPanelDetector` on OCR text and offers Swap; with one image, the user chooses front or panel.
+- [x] File > Import from iPhone > Take Photo uses Continuity Camera through SwiftUI's `ImportFromDevicesCommands` and `importsItemProviders` (no AppKit representable was needed; deviation from the original note).
+- [x] With two images, an assignment step guesses the panel with `NutritionPanelDetector` on OCR text and offers Swap; a single image is placed by the same guess, and Swap moves it.
 - [x] Every input ends in `ScanReviewSheet`. Menu commands have keyboard shortcuts where standard, work in the focused window, and saved Foods undo like any insert.
 - [x] CI builds and tests pass on macOS.
 
