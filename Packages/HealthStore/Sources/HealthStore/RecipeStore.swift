@@ -237,10 +237,10 @@ public enum RecipeStore {
     /// merged foods (with their own ingredients) go, so only a loop through
     /// `kept` can appear.
     static func mergeCreatesLoop(keeping kept: Food, merging merged: [Food], in context: ModelContext) -> Bool {
-        guard let recipes = try? recipes(in: context) else { return false }
+        guard let stored = try? recipes(in: context) else { return false }
         let keptID = kept.persistentModelID
         let mergedIDs = Set(merged.map(\.persistentModelID))
-        let graph = RecipeGraph(recipes: recipes.filter { !mergedIDs.contains($0.persistentModelID) }.map { recipe in
+        let graph = RecipeGraph(recipes: stored.filter { !mergedIDs.contains($0.persistentModelID) }.map { recipe in
             (recipe: recipe.persistentModelID, ingredients: recipe.sortedIngredients.compactMap { row in
                 row.food.map { mergedIDs.contains($0.persistentModelID) ? keptID : $0.persistentModelID }
             })

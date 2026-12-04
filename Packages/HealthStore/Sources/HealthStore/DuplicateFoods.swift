@@ -50,9 +50,10 @@ public struct FoodMerge {
         var seen = Set<PersistentIdentifier>()
         let others = foods.filter { $0.persistentModelID != keptID && seen.insert($0.persistentModelID).inserted }
         // Most-logged first; equal counts keep the caller's order.
-        merged = others.enumerated()
+        let merged = others.enumerated()
             .sorted { $0.element.loggedEntryCount != $1.element.loggedEntryCount ? $0.element.loggedEntryCount > $1.element.loggedEntryCount : $0.offset < $1.offset }
             .map(\.element)
+        self.merged = merged
 
         var filled: [(field: Field, from: Food)] = []
         if kept.thumbnailData == nil, let donor = merged.first(where: { $0.thumbnailData != nil }) {
@@ -65,7 +66,11 @@ public struct FoodMerge {
             filled.append((.notes, donor))
         }
         self.filled = filled
-        createsLoop = kept.modelContext.map { RecipeStore.mergeCreatesLoop(keeping: kept, merging: merged, in: $0) } ?? false
+        if let context = kept.modelContext {
+            createsLoop = RecipeStore.mergeCreatesLoop(keeping: kept, merging: merged, in: context)
+        } else {
+            createsLoop = false
+        }
     }
 }
 
