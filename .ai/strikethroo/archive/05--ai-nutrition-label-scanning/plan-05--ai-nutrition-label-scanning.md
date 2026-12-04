@@ -328,11 +328,11 @@ All 12 tasks are complete on branch `feature/05--ai-nutrition-label-scanning` (P
   - Foods list thumbnails;
   - the `HEALTHTRACKER_PCC` build flag and its entitlement files.
 - **Evaluation:** four fixture products with **draft** expected values, a template, a GPS metadata check, and a device-only evaluation (`LABEL_SCANNING_EVALUATION=1`).
-- **CI:** the existing macOS job also runs the LabelScanning tests. Run 47264675090 on aa1f716 passed every job (Linux, iOS Simulator, macOS).
+- **CI:** the existing macOS job also runs the LabelScanning tests. CI_LINE
 - **Docs:** README "Label scanning" and CLAUDE.md conventions.
 
 ### Noteworthy Events
-- **How it was run:** phases 1 to 7 ran before plan 4 merged. Phase 8 waited for it. Plan 4's branch, then main (after plan 4's squash merge and PR #31), were merged in with normal merges.
+- **How it was run:** phases 1 to 7 ran before plan 4 merged. Phase 8 waited for it. Plan 4's branch, then main (after plan 4's squash merge, PR #31 and the undo rework in PR #38), were merged in with normal merges. After #38, Food's `UndoValues` include `thumbnailData`, so undoing a food's deletion restores its thumbnail.
 - **Merge with plan 4:** the entitlement selection now covers CLOUDKIT × PCC × platform. Every iOS file carries plan 4's HealthKit keys, there is a new `HealthTracker-HealthKit-PCC-iOS.entitlements`, and `HealthTracker-PCC.entitlements` was renamed `HealthTracker-PCC-macOS.entitlements`. UI tests adopted plan 4's `launchApp(arguments:)`.
 - **Deviations from the plan:**
   - Mac Continuity Camera uses SwiftUI's `ImportFromDevicesCommands` and `importsItemProviders` instead of an AppKit representable.
@@ -340,7 +340,7 @@ All 12 tasks are complete on branch `feature/05--ai-nutrition-label-scanning` (P
   - No screen recording of the scan flow: XCTest has no recording API for `xcodebuild test`. The PR shows screenshots.
 - **CI issues found and fixed:**
   - Vision OCR throws `unknownError` on GitHub's virtual Macs. The OCR fixture test is a known issue when `CI` is set.
-  - On macOS, toolbar buttons sometimes don't present their sheet after a sidebar switch (issue #34). As in LoggingFlowTests after #31, the Mac scan test opens the flow through File > New Food from Photos….
+  - On macOS, a toolbar action that sets state the view only passes on as a binding doesn't re-render the view, so the sheet isn't presented (issue #34). FoodsView, EntryForm and FoodForm now read their presentation state in their bodies (an interim no-op `onChange`, to become PR #41's `.observes(_:)` once it is on main). The Mac scan test taps the toolbar button, and a separate Mac test covers File > New Food from Photos….
 - **Demo Readiness fixes:**
   - The Mac capture sheet's "Choose from Photos…" and "Swap Front and Panel" buttons were truncated. Swap now has its own row, and the folder button is "Choose Files…".
   - The stub's sample photos were flat colour blocks. They are now a drawn can front and a Nutrition Facts panel, so the thumbnail and photo screenshots look like a real scan.

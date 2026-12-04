@@ -109,10 +109,8 @@ struct FoodForm: View {
                         .inspectorColumnWidth(min: 240, ideal: 320)
                 }
             }
-            // Toolbar actions set this state; reading it here makes the view
-            // re-render so macOS presents it (issue #34). Replace with
-            // `.observes(...)` once #41 is on main.
-            .onChange(of: photosShown) {}
+            // The Photos toolbar button sets `photosShown`; see `observes(_:)`.
+            .observes(photosShown)
         }
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: photos == nil ? 500 : 820, minHeight: 560, idealHeight: 680)
