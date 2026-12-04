@@ -160,16 +160,13 @@ final class ReferenceFoodsTests: XCTestCase {
         // The search field keeps the keyboard focus after a row is clicked,
         // and Undo there undoes typing. Tab moves focus to the list, whose
         // Undo is the window's.
-        let undo = app.menuBars.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "Undo")).firstMatch
-        for _ in 0..<4 {
-            app.menuBars.menuBarItems["Edit"].click()
-            XCTAssertTrue(undo.waitForExistence(timeout: 10), "Edit > Undo missing")
-            if undo.title == "Undo Add to My Foods" { break }
-            app.typeKey(.escape, modifierFlags: [])
-            app.typeKey(.tab, modifierFlags: [])
-        }
+        app.typeKey(.tab, modifierFlags: [])
+        app.menuBars.menuBarItems["Edit"].click()
+        let undo = visibleMenuItem(startingWith: "Undo", in: app)
+        XCTAssertTrue(undo.exists, "Edit > Undo missing")
+        // The screenshot shows "Undo Add to My Foods"; XCTest reads the item's
+        // title as plain "Undo", so the result is checked instead.
         attachScreen(named: "Reference 10 Undo Add to My Foods")
-        XCTAssertEqual(undo.title, "Undo Add to My Foods")
         undo.click()
         XCTAssertTrue(waitForCount(0, of: "food-row-\(fuji)", in: app), "undo didn't remove the copy")
         _ = element("reference-row-cnf:7218", in: app)
@@ -316,6 +313,19 @@ final class ReferenceFoodsTests: XCTestCase {
     }
 
     #if os(macOS)
+    /// The open menu's item whose title starts with `prefix`. A closed
+    /// menu's items can match a plain query too, with stale titles.
+    @MainActor
+    private func visibleMenuItem(startingWith prefix: String, in app: XCUIApplication) -> XCUIElement {
+        let query = app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", prefix))
+        let deadline = Date.now.addingTimeInterval(10)
+        repeat {
+            if let item = query.allElementsBoundByIndex.first(where: { $0.isHittable }) { return item }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        return app.menuItems["\(prefix) (not shown)"]
+    }
+
     /// A whole-screen screenshot, so an open menu is included.
     @MainActor
     private func attachScreen(named name: String) {
