@@ -15,7 +15,7 @@ public struct RecentFoodRecord: Identifiable {
     public var id: PersistentIdentifier { food.persistentModelID }
 }
 
-extension SchemaV5.FoodEntry {
+extension SchemaV6.FoodEntry {
     /// How many of the latest entries the recents ranking looks at. Enough
     /// for normal use without scanning years of history.
     public static let recentHistoryLimit = 200
@@ -51,6 +51,7 @@ extension SchemaV5.FoodEntry {
                 basis: source.snapshotBasis,
                 servingSizes: source.snapshotServingSizes,
                 labelNutrients: source.labelNutrients,
+                incompleteNutrients: source.incompleteNutrients,
                 amount: source.amount
             )
             entry.food = food
@@ -91,7 +92,7 @@ extension SchemaV5.FoodEntry {
     }
 }
 
-extension SchemaV5.Food {
+extension SchemaV6.Food {
     /// Favourite foods by name.
     public static var favorites: FetchDescriptor<Food> {
         FetchDescriptor<Food>(
@@ -127,7 +128,7 @@ extension SchemaV5.Food {
     }
 }
 
-extension SchemaV5.Meal {
+extension SchemaV6.Meal {
     /// The meal as the Log Again rules see it.
     var slot: MealSlot<PersistentIdentifier> {
         MealSlot(id: persistentModelID, mealType: mealType, timestamp: timestamp, day: loggedDay)

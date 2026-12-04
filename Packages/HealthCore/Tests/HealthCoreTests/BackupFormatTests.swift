@@ -31,6 +31,19 @@ struct BackupFormatTests {
                     id: "food-2", name: "Milk, 2%", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50]),
                     thumbnail: Data([0xFF, 0xD8, 0xFF, 0xD9]), isFavorite: true
                 ),
+                HealthBackup.Food(
+                    id: "food-3", name: "Porridge", labelBasis: .serving(ServingSize(name: "serving", grams: 300)),
+                    nutrients: NutrientValues([.energy: 250]), recipeServings: 2, recipeCookedWeightGrams: 600,
+                    incompleteNutrients: ["sodium"],
+                    ingredients: [
+                        HealthBackup.RecipeIngredient(
+                            foodID: "food-1", amount: .servings(2, servingName: "1/2 cup"), name: "Large Flake Oats", brand: "Quaker",
+                            labelBasis: .serving(half), servingSizes: [], nutrients: label, incompleteNutrients: [],
+                            createdAt: date("2026-11-01T12:00:00Z")
+                        ),
+                        HealthBackup.RecipeIngredient(name: "Old honey", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 300])),
+                    ]
+                ),
             ],
             meals: [
                 HealthBackup.Meal(
@@ -42,6 +55,11 @@ struct BackupFormatTests {
                             labelNutrients: label, createdAt: date("2026-11-02T12:31:00Z")
                         ),
                         HealthBackup.FoodEntry(foodID: "food-2", name: "Milk, 2%", amount: .milliliters(250), labelBasis: .per100Milliliters),
+                        HealthBackup.FoodEntry(
+                            foodID: "food-3", name: "Porridge", amount: .servings(1, servingName: "serving"),
+                            labelBasis: .serving(ServingSize(name: "serving", grams: 300)), labelNutrients: NutrientValues([.energy: 250]),
+                            incompleteNutrients: ["sodium"]
+                        ),
                     ]
                 ),
             ],
@@ -70,8 +88,12 @@ struct BackupFormatTests {
         #expect(text.contains("\"thumbnail\" : \"/9j/2Q==\""))
         #expect(text.range(of: "\"appVersion\"")!.lowerBound < text.range(of: "\"weights\"")!.lowerBound)
         #expect(backup.summary == HealthBackup.Summary(
-            exportedAt: backup.exportedAt, appVersion: "0.1.0", foods: 2, meals: 1, foodEntries: 2, weights: 2, calorieGoals: 1, activityDays: 1
+            exportedAt: backup.exportedAt, appVersion: "0.1.0", foods: 3, meals: 1, foodEntries: 3, weights: 2, calorieGoals: 1, activityDays: 1,
+            recipeIngredients: 2
         ))
+        // A recipe's ingredients sit inside its food, in order.
+        #expect(text.contains("\"recipeServings\" : 2"))
+        #expect(decoded.backup.foods.last?.ingredients?.map(\.name) == ["Large Flake Oats", "Old honey"])
     }
 
     @Test func theCommittedVersion1FixtureStillDecodes() throws {
@@ -93,6 +115,10 @@ struct BackupFormatTests {
         #expect(backup.summary.foodEntries == 1)
         // Written before label scanning and favourites.
         #expect(backup.foods.allSatisfy { $0.thumbnail == nil && $0.isFavorite == nil })
+        // And before recipes: no food is a recipe and nothing is incomplete.
+        #expect(backup.foods.allSatisfy { $0.recipeServings == nil && $0.recipeCookedWeightGrams == nil && $0.incompleteNutrients == nil && $0.ingredients == nil })
+        #expect(entry.incompleteNutrients == nil)
+        #expect(backup.summary.recipeIngredients == 0)
     }
 
     @Test func missingAndUnreadableFieldsFallBackWithoutFailingTheFile() throws {

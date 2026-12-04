@@ -186,6 +186,81 @@ struct MigrationTests {
         #expect(try reopened.fetch(Food.byName).map(\.isFavorite) == [false, true])
     }
 
+    @Test func v5StoreMigratesToV6WithNoRecipesAndNothingIncomplete() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV6MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let syncID: UUID
+
+        // A store written by the V5 app: main store plus device-local state.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV5.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV5.mainStoreModels, version: SchemaV5.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV5.deviceLocalModels, version: SchemaV5.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            let oats = SchemaV5.Food(
+                name: "Rolled oats",
+                labelBasis: .serving(ServingSize(name: "½ cup (40 g)", grams: 40)),
+                nutrients: NutrientValues([.energy: 150, .totalFat: 2.5])
+            )
+            oats.isFavorite = true
+            context.insert(oats)
+            let meal = SchemaV5.Meal(mealType: .breakfast)
+            context.insert(meal)
+            let entry = try SchemaV5.FoodEntry.make(food: oats, amount: .servings(2, servingName: "½ cup (40 g)"))
+            context.insert(entry)
+            entry.meal = meal
+            syncID = entry.syncID
+            try SchemaV5.HealthSyncState.current(in: context).isConnected = true
+            try context.save()
+        }
+
+        // The current container migrates it. The food isn't a recipe, and
+        // the entry has nothing incomplete.
+        let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        let oats = try #require(try context.fetch(Food.byName).first)
+        #expect(oats.name == "Rolled oats")
+        #expect(oats.isFavorite)
+        #expect(!oats.isRecipe)
+        #expect(oats.recipeCookedWeightGrams == nil)
+        #expect(oats.incompleteNutrients.isEmpty)
+        #expect(oats.sortedIngredients.isEmpty)
+        #expect(oats.usedIn?.isEmpty ?? true)
+        let entry = try #require(oats.entries?.first)
+        #expect(entry.syncID == syncID)
+        #expect(entry.nutrients == NutrientValues([.energy: 300, .totalFat: 5]))
+        #expect(entry.incompleteNutrients.isEmpty)
+        #expect(try HealthSyncState.current(in: context).isConnected)
+        #expect(try context.fetchCount(FetchDescriptor<RecipeIngredient>()) == 0)
+
+        // The migrated food can go into a new recipe.
+        let recipe = try RecipeStore.save(
+            nil,
+            name: "Overnight oats",
+            servings: 2,
+            cookedWeightGrams: nil,
+            ingredients: [RecipeIngredientDraft(food: oats, amount: .servings(2, servingName: "½ cup (40 g)"))],
+            in: context
+        )
+        try context.save()
+        #expect(recipe.nutrients == NutrientValues([.energy: 150, .totalFat: 2.5]))
+    }
+
     @Test func newRowsGetTheirOwnSyncIDs() throws {
         let context = ModelContext(try HealthStoreContainer.make(.inMemory))
         let first = WeightEntry(kilograms: 80)

@@ -20,7 +20,7 @@ public struct DaySummary: Equatable, Sendable {
         let entries = try Meal.on(day, in: context).flatMap { $0.entries ?? [] }
         return DaySummary(
             day: day,
-            nutrition: DailyNutrition.total(of: entries.map(\.nutrients)),
+            nutrition: DailyNutrition.total(logged: entries.map(\.loggedNutrition)),
             goalKilocalories: try CalorieGoal.inEffect(on: day, in: context)?.kilocalories,
             activeKilocalories: try DailyActivityStore.activity(for: day, in: context)?.activeKilocalories
         )

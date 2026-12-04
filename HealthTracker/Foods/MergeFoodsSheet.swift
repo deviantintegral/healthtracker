@@ -43,6 +43,8 @@ struct MergeFoodsSheet: View {
 
     private var kept: Food? { liveFoods.first { $0.persistentModelID == keptID } }
 
+    private var plan: FoodMerge? { kept.map { FoodMerge(keeping: $0, merging: liveFoods) } }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -58,10 +60,19 @@ struct MergeFoodsSheet: View {
                     Text("The other foods are merged into the one you keep.")
                 }
 
-                if let kept {
+                if let plan {
                     Section("What Happens") {
-                        Text(summary(of: FoodMerge(keeping: kept, merging: liveFoods)))
-                            .accessibilityIdentifier("merge-summary")
+                        if plan.createsLoop {
+                            Label {
+                                Text("\(plan.kept.name) is a recipe that contains one of these foods, so merging would make it contain itself. Keep another food, or remove that ingredient first.")
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                            }
+                            .accessibilityIdentifier("merge-loop")
+                        } else {
+                            Text(summary(of: plan))
+                                .accessibilityIdentifier("merge-summary")
+                        }
                     }
                 }
             }
@@ -73,7 +84,7 @@ struct MergeFoodsSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Merge") { merge() }
-                        .disabled(kept == nil)
+                        .disabled(plan?.createsLoop ?? true)
                         .accessibilityIdentifier("merge-confirm")
                 }
             }
@@ -84,8 +95,7 @@ struct MergeFoodsSheet: View {
     }
 
     private func merge() {
-        guard let kept else { return }
-        let plan = FoodMerge(keeping: kept, merging: liveFoods)
+        guard let plan, !plan.createsLoop else { return }
         merged = true
         onMerge(plan)
         dismiss()
@@ -104,6 +114,14 @@ struct MergeFoodsSheet: View {
             sentences.append(String(localized: "1 log entry will point to \(name). Its logged nutrition doesn't change."))
         case let count:
             sentences.append(String(localized: "\(count) log entries will point to \(name). Their logged nutrition doesn't change."))
+        }
+        switch merge.repointedIngredientCount {
+        case 0:
+            break
+        case 1:
+            sentences.append(String(localized: "1 recipe ingredient will use \(name), and its recipe is recalculated."))
+        case let count:
+            sentences.append(String(localized: "\(count) recipe ingredients will use \(name), and their recipes are recalculated."))
         }
         let removed = merge.merged.count
         sentences.append(removed == 1
