@@ -162,6 +162,7 @@ final class QuickLoggingTests: XCTestCase {
         app.typeKey("[", modifierFlags: .command)
         press("entry-row-\(peanutButter)", in: app)
         app.typeKey("c", modifierFlags: .command)
+        XCTAssertTrue(element("log-paste-meal", in: app).isEnabled, "⌘C didn't copy the meal")
         app.typeKey("[", modifierFlags: .command)
         app.typeKey("v", modifierFlags: .command)
         _ = element("entry-row-\(peanutButter)", in: app)

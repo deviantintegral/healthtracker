@@ -35,7 +35,7 @@ struct LogView: View {
             .animation(.default, value: confirmation)
             .task(id: confirmation) {
                 guard confirmation != nil else { return }
-                try? await Task.sleep(for: .seconds(6))
+                try? await Task.sleep(for: .seconds(10))
                 if !Task.isCancelled { confirmation = nil }
             }
             .navigationTitle(AppSection.log.title)

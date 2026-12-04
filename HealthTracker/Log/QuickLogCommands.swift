@@ -41,21 +41,25 @@ extension FocusedValues {
 /// window shows a Log with no sheet open (Copy Meal also needs entries
 /// selected in one meal). Anywhere else they are disabled and the system's
 /// Copy and Paste handle ⌘C and ⌘V, so text fields in Foods, Settings and
-/// sheets copy and paste text as usual. A view-scoped focused value on the
+/// sheets copy and paste text as usual.
+///
+/// The items come before the system's Cut, Copy and Paste: the menu bar
+/// gives a shortcut to the first enabled item with it, so placed after them
+/// the system's Copy took ⌘C in the Log. A view-scoped focused value on the
 /// Log list was tried first, but a clicked row doesn't give the list
 /// keyboard focus, so the items stayed disabled.
 struct MealPasteboardCommands: Commands {
     @FocusedValue(\.mealPasteboard) private var pasteboard
 
     var body: some Commands {
-        CommandGroup(after: .pasteboard) {
-            Divider()
+        CommandGroup(before: .pasteboard) {
             Button("Copy Meal") { pasteboard?.copy?() }
                 .keyboardShortcut("c", modifiers: .command)
                 .disabled(pasteboard?.copy == nil)
             Button("Paste Meal") { pasteboard?.paste?() }
                 .keyboardShortcut("v", modifiers: .command)
                 .disabled(pasteboard?.paste == nil)
+            Divider()
         }
     }
 }
