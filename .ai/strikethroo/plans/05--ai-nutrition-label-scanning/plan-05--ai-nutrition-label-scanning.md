@@ -276,9 +276,9 @@ graph TD
 - ✔️ Task 05: App scan service, stubbed scanner and the PCC build flag (depends on: 04)
 - ✔️ Task 10: Device-run evaluation harness, expected values and fixture template (depends on: 04)
 
-### Phase 5: Review
+### ✅ Phase 5: Review
 **Parallel Tasks:**
-- Task 06: Review form with flagged fields, photos and the unavailable fallback (depends on: 05)
+- ✔️ Task 06: Review form with flagged fields, photos and the unavailable fallback (depends on: 05)
 
 ### Phase 6: Capture
 **Parallel Tasks:**

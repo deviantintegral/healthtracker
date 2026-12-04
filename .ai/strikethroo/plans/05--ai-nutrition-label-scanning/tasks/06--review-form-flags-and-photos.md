@@ -2,7 +2,7 @@
 id: 6
 group: "app"
 dependencies: [5]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftui
@@ -17,12 +17,12 @@ Open plan 3's Food form pre-filled from a scan, with flagged fields marked and e
 swiftui.
 
 ## Acceptance Criteria
-- [ ] `FoodForm` accepts optional flags and photos. Flagged fields show system warning styling (an `exclamationmark.triangle.fill` in `.orange`/`.yellow`) and the flag's explanation; each flagged row has accessibility identifier `flag-<field>`.
-- [ ] A "Photos" button in the form shows the front and panel photos (sheet on iOS, inspector on macOS).
-- [ ] When the scan was unavailable or failed, the form opens with whatever the draft has (blank otherwise), the photos, and a banner with the reason; on iOS the banner links to Settings via `UIApplication.openSettingsURLString`.
-- [ ] `ScanReviewSheet` runs `LabelScanService` with a progress view, then shows the form; Save inserts the Food through `modelContext.edit(undoManager:)`, so undo works.
-- [ ] The front image stays in memory on the review until task 12 stores it as a thumbnail.
-- [ ] CI builds and the existing UI tests still pass.
+- [x] `FoodForm` accepts optional flags and photos. Flagged fields show system warning styling (an `exclamationmark.triangle.fill` in `.orange`/`.yellow`) and the flag's explanation; each flagged row has accessibility identifier `flag-<field>`.
+- [x] A "Photos" button in the form shows the front and panel photos (sheet on iOS, inspector on macOS).
+- [x] When the scan was unavailable or failed, the form opens with whatever the draft has (blank otherwise), the photos, and a banner with the reason; on iOS the banner links to Settings via `UIApplication.openSettingsURLString`.
+- [x] `ScanReviewSheet` runs `LabelScanService` with a progress view, then shows the form; Save inserts the Food through `modelContext.edit(undoManager:)`, so undo works.
+- [x] The front image stays in memory on the review until task 12 stores it as a thumbnail.
+- [x] CI builds and the existing UI tests still pass.
 
 Use your internal Todo tool to track these and keep on track.
 
