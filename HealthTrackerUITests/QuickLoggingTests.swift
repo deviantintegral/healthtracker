@@ -17,6 +17,7 @@ final class QuickLoggingTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    @MainActor
     private func launch(appearance: String) -> XCUIApplication {
         launchApp(arguments: ["-seed-quick-logging", "YES", "-ui-appearance", appearance])
     }
