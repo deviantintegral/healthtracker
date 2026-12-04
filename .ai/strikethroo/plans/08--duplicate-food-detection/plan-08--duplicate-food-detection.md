@@ -226,9 +226,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 01: Duplicate matching rules in HealthCore
 
-### Phase 2: Persistence
+### ✅ Phase 2: Persistence
 **Parallel Tasks:**
-- Task 02: HealthStore helpers: candidates, Update Existing and Merge (depends on: 01)
+- ✔️ Task 02: HealthStore helpers: candidates, Update Existing and Merge (depends on: 01)
 
 ### Phase 3: App UI
 **Parallel Tasks:**
