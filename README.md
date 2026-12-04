@@ -26,7 +26,7 @@ On iPhone and iPad, Settings > Reminders turns on a daily notification for Break
 - **Skipped when already logged.** A meal reminder is skipped if that meal is already logged today, and the Weight reminder if a weight is logged, including weights from Apple Health and meals synced from your other devices once they arrive.
 - **Tapping one** opens Add Food for today's meal of that type (a cancelled Add Food leaves no empty meal), or a new weight entry.
 - **iPhone and iPad only.** The Mac has no reminders, so you aren't notified twice.
-- **Kept on the device.** The settings aren't synced or backed up, so a restore or a new phone starts with every reminder off.
+- **Kept on the device.** The settings aren't synced or in HealthTracker's own backups, so restoring one of those doesn't bring them back. A device backup can bring the settings back but not the notification permission, so they show as off until you turn them on again.
 - **Planned 7 days ahead.** Notifications are scheduled for the next 7 days each time the app runs, so they stop if HealthTracker isn't opened for 7 days.
 
 ## Where things run

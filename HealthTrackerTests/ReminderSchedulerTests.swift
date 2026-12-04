@@ -125,6 +125,26 @@ struct ReminderSchedulerTests {
         #expect(center.requests.count == ReminderPlanner.windowDays - 1)
     }
 
+    @Test func settingsRestoredWithoutPermissionShowOffUntilTurnedOn() async {
+        // A device backup restores the settings but not the permission.
+        let allowed = InMemoryReminderCenter()
+        await makeScheduler(allowed).setEnabled(true, for: .lunch)
+        let restored = InMemoryReminderCenter()
+        let scheduler = makeScheduler(restored)
+        await scheduler.refreshAuthorization()
+        await scheduler.replanNow()
+
+        #expect(scheduler.settings[.lunch].isOn)
+        #expect(!scheduler.showsOn(.lunch))
+        #expect(restored.requests.isEmpty)
+
+        await scheduler.setEnabled(true, for: .lunch)
+
+        #expect(restored.requestCount == 1)
+        #expect(scheduler.showsOn(.lunch))
+        #expect(restored.requests.count == ReminderPlanner.windowDays)
+    }
+
     @Test func uiTestLaunchArgumentsSeedSettingsAndStubPermission() async throws {
         let seeded = ReminderScheduler.make(
             container: container,

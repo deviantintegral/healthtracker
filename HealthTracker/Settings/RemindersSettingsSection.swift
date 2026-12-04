@@ -34,7 +34,7 @@ private struct ReminderRows: View {
             ForEach(Reminder.allCases) { reminder in
                 Toggle(reminder.name, isOn: isOn(reminder))
                     .accessibilityIdentifier("reminder-toggle-\(reminder.rawValue)")
-                if reminders.settings[reminder].isOn {
+                if reminders.showsOn(reminder) {
                     DatePicker("Time", selection: time(reminder), displayedComponents: .hourAndMinute)
                         .accessibilityLabel(Text("\(reminder.name) time"))
                         .accessibilityIdentifier("reminder-time-\(reminder.rawValue)")
@@ -56,7 +56,7 @@ private struct ReminderRows: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("reminders-denied")
-        if let url = URL(string: UIApplication.openSettingsURLString) {
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
             Button("Open Settings") { openURL(url) }
                 .accessibilityIdentifier("reminders-open-settings")
         }
@@ -64,8 +64,11 @@ private struct ReminderRows: View {
 
     private func isOn(_ reminder: Reminder) -> Binding<Bool> {
         Binding(
-            get: { turningOn.contains(reminder) || reminders.settings[reminder].isOn },
+            get: { turningOn.contains(reminder) || reminders.showsOn(reminder) },
             set: { newValue in
+                // Ignore taps while permission is being asked for, so an
+                // off tap can't race the pending on.
+                guard !turningOn.contains(reminder) else { return }
                 if newValue {
                     turningOn.insert(reminder)
                 }

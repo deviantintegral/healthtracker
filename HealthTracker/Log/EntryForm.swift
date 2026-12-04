@@ -161,12 +161,18 @@ struct EntryForm: View {
             case .meal(let meal):
                 entry.meal = meal
             case .newMeal(let type):
-                // Timestamped now, in the current time zone, as Log Again
-                // makes a meal. Inserted in the same edit, so one undo
-                // removes the meal and the food.
-                let meal = Meal(timestamp: .now, timeZone: .current, mealType: type)
-                modelContext.insert(meal)
-                entry.meal = meal
+                // A meal of this type may have been logged since the form
+                // opened (another window, iCloud). Otherwise a new one,
+                // timestamped now in the current time zone, as Log Again
+                // makes it. Inserted in the same edit, so one undo removes
+                // the meal and the food.
+                if let meal = try? Meal.todaysMeal(ofType: type, in: modelContext) {
+                    entry.meal = meal
+                } else {
+                    let meal = Meal(timestamp: .now, timeZone: .current, mealType: type)
+                    modelContext.insert(meal)
+                    entry.meal = meal
+                }
             }
         }
         dismiss()

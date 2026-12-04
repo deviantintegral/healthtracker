@@ -11,6 +11,9 @@ struct RootView: View {
     @SceneStorage("inspectorShown") private var inspectorShown = false
     #else
     @State private var settingsShown = false
+    /// A tapped reminder's form, held while Settings closes: the section
+    /// can't present its sheet over Settings.
+    @State private var itemAfterSettings: NewItem?
     /// Tapped reminders, shared by every window.
     @Environment(ReminderRouter.self) private var reminderRouter
     @Environment(\.scenePhase) private var scenePhase
@@ -46,7 +49,20 @@ struct RootView: View {
         guard scenePhase == .active, reminderRouter.pending != nil,
               let reminder = reminderRouter.take()
         else { return }
-        newItem = reminder.newItem
+        if settingsShown {
+            itemAfterSettings = reminder.newItem
+            settingsShown = false
+        } else {
+            newItem = reminder.newItem
+        }
+    }
+
+    /// Settings closed: open the form a reminder tap asked for meanwhile.
+    private func settingsDismissed() {
+        if let item = itemAfterSettings {
+            itemAfterSettings = nil
+            newItem = item
+        }
     }
     #endif
 
@@ -105,7 +121,7 @@ struct RootView: View {
                                             settingsShown = true
                                         }
                                         .accessibilityIdentifier("open-settings")
-                                        .sheet(isPresented: $settingsShown) {
+                                        .sheet(isPresented: $settingsShown, onDismiss: settingsDismissed) {
                                             SettingsView()
                                                 .preferredColorScheme(UITestSeed.colorScheme)
                                         }

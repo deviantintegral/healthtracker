@@ -38,9 +38,9 @@ final class ReminderScheduler {
 
     /// Every reminder's switch and time.
     private(set) var settings: ReminderSettings
-    /// Whether reminders may be shown. Refreshed at launch, on foreground
-    /// and when a reminder is turned on.
-    private(set) var authorization: ReminderAuthorization = .notDetermined
+    /// Whether reminders may be shown, or `nil` until first read. Refreshed
+    /// at launch, on foreground and when a reminder is turned on.
+    private(set) var authorization: ReminderAuthorization?
 
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let center: any ReminderNotificationCenter
@@ -178,6 +178,14 @@ final class ReminderScheduler {
         replanSoon()
     }
 
+    /// Whether `reminder`'s switch shows as on. A reminder stored on while
+    /// the app has never been asked for permission (settings restored from
+    /// a device backup, which doesn't carry the permission) shows as off,
+    /// so turning it on asks. Revoked permission keeps the switch on.
+    func showsOn(_ reminder: Reminder) -> Bool {
+        settings[reminder].isOn && authorization != .notDetermined
+    }
+
     // MARK: Planning
 
     /// Re-reads the notification permission.
@@ -228,6 +236,8 @@ final class ReminderScheduler {
     /// permission, or with every reminder off, removes them all and keeps
     /// the settings.
     private func replan() async {
+        // Until permission is first read, leave what's pending alone.
+        guard let authorization else { return }
         let pending = await center.pendingReminders()
         guard authorization == .allowed, settings.anyOn else {
             center.removePending(Array(pending.keys))
@@ -257,6 +267,11 @@ final class ReminderScheduler {
             stale.append(identifier)
         }
         center.removePending(stale)
+        // A reminder already shown today for something now logged would
+        // be wrong in Notification Center.
+        center.removeDelivered(Reminder.allCases
+            .filter { loggedState[today]?.satisfies($0) ?? false }
+            .map { ReminderPlanner.identifier(for: $0, on: today) })
 
         let kept = Set(pending.keys).subtracting(stale)
         let missing = plan.filter { !kept.contains($0.identifier) }

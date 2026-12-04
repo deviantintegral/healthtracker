@@ -26,6 +26,8 @@ protocol ReminderNotificationCenter: AnyObject {
     func pendingReminders() async -> [String: Date]
     func add(_ reminders: [PlannedReminder]) async
     func removePending(_ identifiers: [String])
+    /// Removes delivered notifications from Notification Center.
+    func removeDelivered(_ identifiers: [String])
 }
 
 /// `UNUserNotificationCenter`. The center is fetched in each method rather
@@ -66,7 +68,6 @@ final class SystemReminderCenter: ReminderNotificationCenter {
     }
 
     func add(_ reminders: [PlannedReminder]) async {
-        let center = UNUserNotificationCenter.current()
         for reminder in reminders {
             let content = UNMutableNotificationContent()
             content.title = reminder.title
@@ -78,13 +79,18 @@ final class SystemReminderCenter: ReminderNotificationCenter {
             let request = UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger)
             // A failed add is retried by the next re-plan, which finds it
             // missing.
-            try? await center.add(request)
+            try? await UNUserNotificationCenter.current().add(request)
         }
     }
 
     func removePending(_ identifiers: [String]) {
         guard !identifiers.isEmpty else { return }
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+
+    func removeDelivered(_ identifiers: [String]) {
+        guard !identifiers.isEmpty else { return }
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: identifiers)
     }
 }
 
@@ -132,5 +138,7 @@ final class InMemoryReminderCenter: ReminderNotificationCenter {
             requests[identifier] = nil
         }
     }
+
+    func removeDelivered(_ identifiers: [String]) {}
 }
 #endif
