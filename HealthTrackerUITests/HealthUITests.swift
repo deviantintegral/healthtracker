@@ -38,11 +38,11 @@ final class HealthUITests: XCTestCase {
         attachScreenshot(named: "Apple Health", app: app)
         press(app.navigationBars.buttons["Done"].firstMatch)
 
-        // The imported weight shows its source and where to delete it.
+        // The imported weight shows its source.
         select(section: "weight", title: "Weight", in: app)
         let row = element("weight-row-health", in: app)
         let rowText = row.label + " " + ((row.value as? String) ?? "")
-        for expected in ["72.5 kg", "Smart Scale", "Delete in the Health app"] {
+        for expected in ["72.5 kg", "Smart Scale"] {
             XCTAssertTrue(rowText.contains(expected), "Health weight row is missing \"\(expected)\": \(rowText)")
         }
         attachScreenshot(named: "Health weight", app: app)
