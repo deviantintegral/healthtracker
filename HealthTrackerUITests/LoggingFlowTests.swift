@@ -91,6 +91,10 @@ final class LoggingFlowTests: XCTestCase {
     private func openSettings(_ app: XCUIApplication) {
         #if os(macOS)
         app.typeKey(",", modifierFlags: .command)
+        // macOS remembers the last Settings tab across launches, and
+        // HealthUITests leaves it on Apple Health.
+        let general = app.toolbars.buttons["General"].firstMatch
+        if general.waitForExistence(timeout: 30) { general.click() }
         #else
         select(section: "today", title: "Today", in: app)
         press("open-settings", in: app)
