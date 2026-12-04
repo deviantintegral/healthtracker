@@ -11,6 +11,8 @@ struct FoodsView: View {
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query(Food.byName) private var foods: [Food]
     @Binding var newItem: NewItem?
+    /// A name Siri asked to open New Food with.
+    @Binding var newFoodName: String?
 
     @State private var searchText = ""
     @State private var selection = Set<PersistentIdentifier>()
@@ -96,7 +98,7 @@ struct FoodsView: View {
                 .accessibilityIdentifier("foods-favorites-filter")
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("New Food", systemImage: "plus") { sheet = .new }
+                Button("New Food", systemImage: "plus") { sheet = .new(FoodDraft()) }
                     .accessibilityIdentifier("add-food")
             }
             ToolbarItem(placement: .primaryAction) {
@@ -127,8 +129,8 @@ struct FoodsView: View {
         // view and its ancestor, don't reliably present on macOS.
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .new:
-                NewFoodSheet()
+            case .new(let draft):
+                NewFoodSheet(draft: draft)
             case .edit(let food):
                 FoodForm(title: String(localized: "Edit Food"), draft: FoodDraft(food: food)) { draft in
                     modelContext.edit(undoManager: undoManager) { draft.apply(to: food) }
@@ -160,7 +162,16 @@ struct FoodsView: View {
         }
         .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
-        .onNewItem(.food, request: $newItem) { sheet = .new }
+        .onNewItem(.food, request: $newItem) { sheet = .new(FoodDraft()) }
+        // Siri found no food with a name and the user chose to add it: only
+        // the name is filled in, nothing is estimated.
+        .task(id: newFoodName) {
+            guard let name = newFoodName else { return }
+            newFoodName = nil
+            var draft = FoodDraft()
+            draft.name = name
+            sheet = .new(draft)
+        }
         // Stub mode (UI tests) skips the open panel, which tests can't drive.
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: !LabelScanService.isStubbed)) }
         // The toolbar buttons (New Food, Scan Label, Merge) set `sheet`; see `observes(_:)`.
@@ -199,14 +210,14 @@ struct FoodsView: View {
 }
 
 private enum FoodSheet: Identifiable {
-    case new
+    case new(FoodDraft)
     case edit(Food)
     case scan(ScanStart)
     case merge([Food])
 
     var id: AnyHashable {
         switch self {
-        case .new: AnyHashable("new")
+        case .new(let draft): AnyHashable("new-\(draft.name)")
         case .edit(let food): AnyHashable(food.persistentModelID)
         case .scan(let start): AnyHashable(start.id)
         case .merge(let foods): AnyHashable(foods.map(\.persistentModelID))

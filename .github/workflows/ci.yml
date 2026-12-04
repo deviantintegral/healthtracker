@@ -193,6 +193,11 @@ jobs:
       - name: Test LabelScanning
         run: swift test --package-path Packages/LabelScanning
 
+      # Siri's actions, entities and Spotlight indexing against an in-memory
+      # store. Live Siri can't run here.
+      - name: Test HealthIntents
+        run: swift test --package-path Packages/HealthIntents
+
       # macOS runs first: it needs no simulator boot (about 3.5 minutes cold),
       # so build and test failures show up sooner. Booting the simulator in
       # the background during earlier steps was tried and made the whole job
@@ -265,8 +270,9 @@ jobs:
       # Screenshots on an iPad, for the PR's demo evidence: only the UI
       # tests that take screenshots of iPad-relevant screens (quick logging,
       # the backup flow's export, restore and result, Trends in light and
-      # dark mode, and duplicate Foods), so the extra run stays short. Part of this job, so
-      # it runs only when app code changes, and it reuses the iOS build.
+      # dark mode, duplicate Foods, and Siri's prefilled New Food), so the
+      # extra run stays short. Part of this job, so it runs only when app
+      # code changes, and it reuses the iOS build.
       # The iPad comes from "Pick iPad Simulator". It is booted before
       # xcodebuild for the same reason as the iPhone, and the iPhone is shut
       # down first so the 3-vCPU runner boots only one simulator at a time.
@@ -289,6 +295,7 @@ jobs:
             -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData \
             -only-testing:HealthTrackerUITests/TrendsTests \
             -only-testing:HealthTrackerUITests/DuplicateFoodTests \
+            -only-testing:HealthTrackerUITests/SiriTests \
             -resultBundlePath build/results/ipad.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \

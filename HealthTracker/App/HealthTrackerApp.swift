@@ -1,3 +1,4 @@
+import HealthIntents
 import SwiftData
 import SwiftUI
 
@@ -7,6 +8,9 @@ struct HealthTrackerApp: App {
 
     /// One container shared by every window.
     private let container: ModelContainer
+    /// Keeps Foods and logged foods in the on-device Spotlight index, for
+    /// Siri. Siri's intents use the same container.
+    private let spotlightIndexer: SpotlightIndexer
 
     #if os(iOS)
     /// Health sync, shared by every window. iPhone and iPad only: the Mac
@@ -24,6 +28,7 @@ struct HealthTrackerApp: App {
         UITestSeed.seedTrendsIfRequested(container)
         self.container = container
         AppStore.prepareForUITesting(container)
+        spotlightIndexer = SiriSetup.start(container: container)
         #if os(iOS)
         healthSync = HealthSyncCoordinator.make(container: container)
         // HealthKit wants observer queries set up early at launch to deliver
