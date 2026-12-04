@@ -18,12 +18,12 @@ Create the Apple-only `Packages/LabelScanning` package (depends on HealthCore; i
 swift, vision-ocr.
 
 ## Acceptance Criteria
-- [ ] `Packages/LabelScanning/Package.swift` (tools 6.0, iOS/macOS 27) with a `LabelScanning` library and `LabelScanningTests`.
-- [ ] `DocumentReader.read(_ image: CGImage) async throws -> RecognizedPage` using `RecognizeDocumentsRequest` with automatic language detection (English and French): full transcript, lines ordered by text height (most prominent first), and table rows as cell strings.
-- [ ] `FixtureMetadataTests` reads every image under `LabelScanningEvaluation/Fixtures` with ImageIO and fails if any has a GPS dictionary; it also fails if no fixtures are found.
-- [ ] An OCR test reads one fixture panel and finds a nutrition keyword.
-- [ ] CI's macOS job runs `swift test --package-path Packages/LabelScanning`; `actionlint` passes.
-- [ ] `grep -rnE 'URLSession|import Network|SwiftUI|UIKit|AppKit' Packages/LabelScanning` prints nothing.
+- [x] `Packages/LabelScanning/Package.swift` (tools 6.0, iOS/macOS 27) with a `LabelScanning` library and `LabelScanningTests`.
+- [x] `DocumentReader.read(_ image: CGImage) async throws -> RecognizedPage` using `RecognizeDocumentsRequest` with automatic language detection (English and French): full transcript, lines ordered by text height (most prominent first), and table rows as cell strings.
+- [x] `FixtureMetadataTests` reads every image under `LabelScanningEvaluation/Fixtures` with ImageIO and fails if any has a GPS dictionary; it also fails if no fixtures are found.
+- [x] An OCR test reads one fixture panel and finds a nutrition keyword.
+- [x] CI's macOS job runs `swift test --package-path Packages/LabelScanning`; `actionlint` passes.
+- [x] `grep -rnE 'URLSession|import Network|SwiftUI|UIKit|AppKit' Packages/LabelScanning` prints nothing.
 
 Use your internal Todo tool to track these and keep on track.
 

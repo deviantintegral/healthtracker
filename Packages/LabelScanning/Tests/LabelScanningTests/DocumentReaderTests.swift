@@ -9,7 +9,7 @@ struct DocumentReaderTests {
     @Test func readsANutritionPanel() async throws {
         let url = Fixtures.directory.appending(path: "dole-pineapple-passion-mango-cocktail/panel.jpg")
         let image = try #require(LabelImage.load(contentsOf: url))
-        await withKnownIssue("Vision text recognition fails on CI's virtual Macs", isIntermittent: true) {
+        try await withKnownIssue("Vision text recognition fails on CI's virtual Macs", isIntermittent: true) {
             let page = try await DocumentReader().read(image)
             let text = page.transcript.lowercased()
             #expect(text.contains("calories"), "Transcript: \(page.transcript)")

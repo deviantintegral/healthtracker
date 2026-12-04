@@ -2,7 +2,7 @@
 id: 4
 group: "labelscanning"
 dependencies: [2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swift
@@ -19,13 +19,13 @@ Turn OCR output and photos into a `LabelDraft` with the on-device Foundation Mod
 swift, foundation-models.
 
 ## Acceptance Criteria
-- [ ] `@Generable` `GeneratedLabel` mirrors `ScannedLabel` (name, brand, net quantity, basis text, serving texts, nutrient rows, uncertain fields) with `@Guide` descriptions and converts to `ScannedLabel`.
-- [ ] `LabelReader` protocol (the stub seam). `FoundationModelLabelReader` tries guided generation with image attachments first and, if that throws, falls back to an image-to-text transcription followed by a text-only guided call. The strategy used is reported.
-- [ ] `PromptBudget` decides, from the context size and token counts, whether to send both images, a downscaled panel, the panel only, or OCR text only. Deterministic and unit-tested.
-- [ ] `ModelTierSelector` picks on-device or PCC from whether the app supplied a PCC model, its availability, and on-device availability. It returns a typed `ScanUnavailableReason` instead of throwing.
-- [ ] `LabelScanner.scan(front:panel:) async -> ScanOutcome` runs OCR, selection, the reader and `LabelDraftBuilder`, and returns a draft (with tier and strategy), `.unavailable(reason)` or `.failed`. A PCC error falls back to on-device.
-- [ ] `PrivateCloudComputeLanguageModel` is not referenced anywhere in the package.
-- [ ] LabelScanning tests with stubs cover the pipeline flow to a flagged draft, the unavailable fallback, budget downscaling decisions and PCC selection, and pass on CI.
+- [x] `@Generable` `GeneratedLabel` mirrors `ScannedLabel` (name, brand, net quantity, basis text, serving texts, nutrient rows, uncertain fields) with `@Guide` descriptions and converts to `ScannedLabel`.
+- [x] `LabelReader` protocol (the stub seam). `FoundationModelLabelReader` tries guided generation with image attachments first and, if that throws, falls back to an image-to-text transcription followed by a text-only guided call. The strategy used is reported.
+- [x] `PromptBudget` decides, from the context size and token counts, whether to send both images, a downscaled panel, the panel only, or OCR text only. Deterministic and unit-tested.
+- [x] `ModelTierSelector` picks on-device or PCC from whether the app supplied a PCC model, its availability, and on-device availability. It returns a typed `ScanUnavailableReason` instead of throwing.
+- [x] `LabelScanner.scan(front:panel:) async -> ScanOutcome` runs OCR, selection, the reader and `LabelDraftBuilder`, and returns a draft (with tier and strategy), `.unavailable(reason)` or `.failed`. A PCC error falls back to on-device.
+- [x] `PrivateCloudComputeLanguageModel` is not referenced anywhere in the package.
+- [x] LabelScanning tests with stubs cover the pipeline flow to a flagged draft, the unavailable fallback, budget downscaling decisions and PCC selection, and pass on CI.
 
 Use your internal Todo tool to track these and keep on track.
 

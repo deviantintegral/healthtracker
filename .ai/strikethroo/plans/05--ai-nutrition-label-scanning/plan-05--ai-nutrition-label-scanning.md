@@ -267,9 +267,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 02: Consistency and plausibility checks that flag suspect fields (depends on: 01)
 
-### Phase 3: Model pipeline
+### ✅ Phase 3: Model pipeline
 **Parallel Tasks:**
-- Task 04: Foundation Models parsing pipeline with availability, context budget and tier selection (depends on: 02, 03)
+- ✔️ Task 04: Foundation Models parsing pipeline with availability, context budget and tier selection (depends on: 02, 03)
 
 ### Phase 4: App service and evaluation
 **Parallel Tasks:**
