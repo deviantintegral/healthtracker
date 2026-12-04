@@ -11,6 +11,9 @@ struct RootView: View {
     @SceneStorage("inspectorShown") private var inspectorShown = false
     #else
     @State private var settingsShown = false
+    /// Tapped reminders, shared by every window.
+    @Environment(ReminderRouter.self) private var reminderRouter
+    @Environment(\.scenePhase) private var scenePhase
     #endif
 
     /// Set by File menu commands. The section that owns the item shows its
@@ -28,7 +31,24 @@ struct RootView: View {
             .onChange(of: newItem) { _, item in
                 if let item { selection = item.section }
             }
+            #if os(iOS)
+            // A tapped reminder opens its form in the active window: iOS
+            // brings that window forward for the tap. `take()` clears the
+            // request, so other windows don't open it too.
+            .onAppear(perform: openTappedReminder)
+            .onChange(of: scenePhase) { openTappedReminder() }
+            .onChange(of: reminderRouter.pending) { openTappedReminder() }
+            #endif
     }
+
+    #if os(iOS)
+    private func openTappedReminder() {
+        guard scenePhase == .active, reminderRouter.pending != nil,
+              let reminder = reminderRouter.take()
+        else { return }
+        newItem = reminder.newItem
+    }
+    #endif
 
     #if os(macOS)
     private var content: some View {
@@ -104,4 +124,7 @@ struct RootView: View {
 #Preview {
     RootView()
         .modelContainer(AppStore.makeContainer(.inMemory))
+        #if os(iOS)
+        .environment(ReminderRouter())
+        #endif
 }

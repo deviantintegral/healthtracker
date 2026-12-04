@@ -2,7 +2,7 @@
 id: 4
 group: "app"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swiftui
@@ -18,12 +18,14 @@ Tapping a reminder (or its foreground banner) opens Add Food for today's meal of
 SwiftUI state and navigation; the notification-centre delegate.
 
 ## Acceptance Criteria
-- [ ] An iOS-only `UNUserNotificationCenterDelegate` set at launch shows banners in the foreground and turns a tap into a request for the active window.
-- [ ] Requests reuse the `NewItem` path: `RootView` selects Log or Weight; the Log switches to today and opens Add Food for the meal chosen by `LogAgainRule.target(forMealType:…)`, or for a new meal; Weight opens the new weight form.
-- [ ] `EntryForm` gains a new-meal-on-save mode: saving inserts the meal and the entry in one undoable edit; Cancel inserts nothing.
-- [ ] Only one window handles a tap.
-- [ ] `-ui-testing YES -open-reminder lunch|weight` delivers a tap through the same code after launch.
-- [ ] macOS build unaffected.
+- [x] An iOS-only `UNUserNotificationCenterDelegate` set at launch shows banners in the foreground and turns a tap into a request for the active window.
+- [x] Requests reuse the `NewItem` path: `RootView` selects Log or Weight; the Log switches to today and opens Add Food for the meal chosen by `LogAgainRule.target(forMealType:…)`, or for a new meal; Weight opens the new weight form.
+- [x] `EntryForm` gains a new-meal-on-save mode: saving inserts the meal and the entry in one undoable edit; Cancel inserts nothing.
+- [x] Only one window handles a tap.
+- [x] `-ui-testing YES -open-reminder lunch|weight` delivers a tap through the same code after launch.
+- [x] macOS build unaffected.
+
+Verification note: app code and the new HealthStore test (`todaysMealOfATypeIsTheLatestOrNone`) can't build on the Linux VM; they are verified only by CI (macOS, iPhone and iPad jobs) and task 6's UI tests. HealthCore is unchanged.
 
 Use your internal Todo tool to track these and keep on track.
 

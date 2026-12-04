@@ -161,6 +161,19 @@ extension SchemaV5.Meal {
         return target
     }
 
+    /// Today's meal of `type` that a new food goes into (the latest of
+    /// today's meals of that type), or `nil` when a new meal is needed.
+    public static func todaysMeal(ofType type: MealType, now: Date = .now, timeZone: TimeZone = .current, in context: ModelContext) throws -> Meal? {
+        let today = LoggedDay(date: now, timeZone: timeZone)
+        let todaysMeals = try Meal.on(today, in: context)
+        switch LogAgainRule.target(forMealType: type, today: today, todaysMeals: todaysMeals.map(\.slot)) {
+        case .existing(let id):
+            return todaysMeals.first { $0.persistentModelID == id }
+        case .newMeal:
+            return nil
+        }
+    }
+
     /// Pastes a copy of this meal onto `day`: a new meal at this meal's time
     /// of day, in `timeZone`, with its type and note, and every entry
     /// re-logged. Returns the new meal.

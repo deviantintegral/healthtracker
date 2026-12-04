@@ -3,9 +3,27 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
+/// Where `EntryForm` puts the food it adds.
+enum EntryDestination {
+    /// An existing meal.
+    case meal(Meal)
+    /// A new meal of this type, timestamped now. It's created only when a
+    /// food is saved, so cancelling leaves no empty meal.
+    case newMeal(MealType)
+}
+
 /// Adds a food to a meal: pick a food, then an amount.
 struct EntryForm: View {
-    let meal: Meal
+    let destination: EntryDestination
+
+    init(meal: Meal) {
+        destination = .meal(meal)
+    }
+
+    /// Adds to a new meal of `type`, created when the food is saved.
+    init(newMealOf type: MealType) {
+        destination = .newMeal(type)
+    }
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
@@ -139,7 +157,17 @@ struct EntryForm: View {
         modelContext.edit(undoManager: undoManager) {
             guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return }
             modelContext.insert(entry)
-            entry.meal = meal
+            switch destination {
+            case .meal(let meal):
+                entry.meal = meal
+            case .newMeal(let type):
+                // Timestamped now, in the current time zone, as Log Again
+                // makes a meal. Inserted in the same edit, so one undo
+                // removes the meal and the food.
+                let meal = Meal(timestamp: .now, timeZone: .current, mealType: type)
+                modelContext.insert(meal)
+                entry.meal = meal
+            }
         }
         dismiss()
     }

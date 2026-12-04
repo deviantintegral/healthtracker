@@ -73,11 +73,25 @@ struct LogView: View {
                 switch sheet {
                 case .newMeal: MealForm(day: day)
                 case .addEntry(let meal): EntryForm(meal: meal)
+                case .addEntryToNewMeal(let type): EntryForm(newMealOf: type)
                 case .editMeal(let meal): MealForm(meal: meal)
                 case .editEntry(let entry): EntryAmountEditor(entry: entry)
                 }
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
+            // A meal reminder: Add Food for today's meal of its type, or
+            // for a new one. Like `onNewItem`, it also runs on appear and
+            // replaces any open sheet.
+            .task(id: newItem) {
+                guard case .addFood(let type) = newItem else { return }
+                newItem = nil
+                day = .today
+                if let meal = try? Meal.todaysMeal(ofType: type, in: modelContext) {
+                    sheet = .addEntry(meal)
+                } else {
+                    sheet = .addEntryToNewMeal(type)
+                }
+            }
             // The toolbar button sets `sheet`; see `observes(_:)`.
             .observes(sheet == nil)
             // Follow the date past midnight if the Log was showing today;
@@ -205,12 +219,15 @@ private struct LogActions {
 private enum LogSheet: Identifiable {
     case newMeal
     case addEntry(Meal)
+    /// Add Food for a new meal of this type, created when the food is saved.
+    case addEntryToNewMeal(MealType)
     case editMeal(Meal)
     case editEntry(FoodEntry)
 
     enum ID: Hashable {
         case newMeal
         case addEntry(PersistentIdentifier)
+        case addEntryToNewMeal(MealType)
         case editMeal(PersistentIdentifier)
         case editEntry(PersistentIdentifier)
     }
@@ -219,6 +236,7 @@ private enum LogSheet: Identifiable {
         switch self {
         case .newMeal: .newMeal
         case .addEntry(let meal): .addEntry(meal.persistentModelID)
+        case .addEntryToNewMeal(let type): .addEntryToNewMeal(type)
         case .editMeal(let meal): .editMeal(meal.persistentModelID)
         case .editEntry(let entry): .editEntry(entry.persistentModelID)
         }

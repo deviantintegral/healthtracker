@@ -1,19 +1,24 @@
+import HealthCore
 import SwiftUI
 
-/// Something the File menu can create in the focused window.
-enum NewItem: String, Identifiable {
+/// Something the File menu (or, on iOS, a tapped reminder) can create in
+/// the focused window.
+enum NewItem: Hashable, Identifiable {
     case meal
     case food
     /// A food scanned from photos (File > New Food from Photos…).
     case foodFromPhotos
     case weight
+    /// Add Food for today's meal of this type, or for a new meal of this
+    /// type when there's none yet. Requested by a meal reminder.
+    case addFood(MealType)
 
     var id: Self { self }
 
     /// The section that shows the new item.
     var section: AppSection {
         switch self {
-        case .meal: .log
+        case .meal, .addFood: .log
         case .food, .foodFromPhotos: .foods
         case .weight: .weight
         }

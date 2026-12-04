@@ -1,5 +1,8 @@
 import SwiftData
 import SwiftUI
+#if os(iOS)
+import UserNotifications
+#endif
 
 @main
 struct HealthTrackerApp: App {
@@ -14,6 +17,11 @@ struct HealthTrackerApp: App {
     private let healthSync: HealthSyncCoordinator
     /// Logging reminders, shared by every window. iPhone and iPad only.
     private let reminders: ReminderScheduler
+    /// Tapped reminders waiting for a window to open their form.
+    private let reminderRouter: ReminderRouter
+    /// The notification center keeps only a weak reference to its
+    /// delegate, so the app holds it.
+    private let notificationDelegate: ReminderNotificationDelegate
     @Environment(\.scenePhase) private var scenePhase
     #endif
 
@@ -34,6 +42,12 @@ struct HealthTrackerApp: App {
         reminders = ReminderScheduler.make(container: container)
         // Plans reminders already on. This never asks for permission.
         reminders.start()
+        // Set before launch finishes, so a tap that launches the app is
+        // delivered. UI tests can pass a tap with `-open-reminder`.
+        let reminderRouter = ReminderRouter.make()
+        self.reminderRouter = reminderRouter
+        notificationDelegate = ReminderNotificationDelegate(router: reminderRouter)
+        UNUserNotificationCenter.current().delegate = notificationDelegate
         #endif
     }
 
@@ -44,6 +58,7 @@ struct HealthTrackerApp: App {
                 #if os(iOS)
                 .environment(healthSync)
                 .environment(reminders)
+                .environment(reminderRouter)
                 #endif
         }
         .modelContainer(container)

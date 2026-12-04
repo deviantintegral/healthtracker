@@ -38,6 +38,7 @@ struct SettingsView: View {
                 GeneralSettingsSection()
                 SyncSettingsSection()
                 HealthSettingsSection()
+                RemindersSettingsSection()
                 DataSettingsSection(request: $dataAction)
             }
             .accessibilityIdentifier("settings-form")

@@ -256,10 +256,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 003: iOS reminder scheduler, permission state and re-plan triggers (depends on: 001, 002)
 
-### Phase 4: UI
+### ✅ Phase 4: UI
 **Parallel Tasks:**
-- Task 004: Reminder tap routing and Add Food for a new meal (depends on: 001, 003)
-- Task 005: Settings > Reminders section (depends on: 003)
+- ✔️ Task 004: Reminder tap routing and Add Food for a new meal (depends on: 001, 003)
+- ✔️ Task 005: Settings > Reminders section (depends on: 003)
 
 ### Phase 5: Verification and docs
 **Parallel Tasks:**

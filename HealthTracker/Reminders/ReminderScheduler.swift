@@ -237,12 +237,14 @@ final class ReminderScheduler {
         let date = now()
         let calendar = Calendar.current
         let today = LoggedDay(date: date, timeZone: calendar.timeZone)
-        let loggedState = (try? ReminderLoggedState.load(
+        // If the store can't be read, keep what's pending rather than
+        // remind about meals that may already be logged.
+        guard let loggedState = try? ReminderLoggedState.load(
             from: today,
             days: ReminderPlanner.windowDays,
             timeZone: calendar.timeZone,
             in: container.mainContext
-        )) ?? [:]
+        ) else { return }
         let plan = ReminderPlanner.plan(settings: settings, loggedState: loggedState, now: date, calendar: calendar)
         let planned = Dictionary(plan.map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
 
