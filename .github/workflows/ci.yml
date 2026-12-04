@@ -243,8 +243,9 @@ jobs:
       # iPad layout evidence: only the screenshot tests, in light and dark
       # mode, on an iPad. Part of this job, so it runs only when app code
       # changes. It reuses the iOS build, so the cost is mostly the boot.
-      # Booted first: a cold iPad simulator can take longer than
-      # XCUITest's app launch timeout, failing the first test.
+      # Booted first, as for the iOS step: a cold boot inside xcodebuild
+      # overlaps XCTest's stall window. The iPhone is shut down first, so
+      # the 3-vCPU runner boots only one simulator at a time.
       - name: Screenshots (iPad Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
         env:
@@ -252,7 +253,9 @@ jobs:
           UDID: ${{ steps.ipad.outputs.udid }}
         run: |
           if [ -n "$UDID" ]; then
-            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl shutdown all || true
+            xcrun simctl boot "$UDID"
+            time xcrun simctl bootstatus "$UDID" -b
           fi
           xcodebuild test \
             -project HealthTracker.xcodeproj \
