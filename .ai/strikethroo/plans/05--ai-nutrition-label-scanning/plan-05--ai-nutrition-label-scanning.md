@@ -263,9 +263,9 @@ graph TD
 - ✔️ Task 01: Normalise scanned label values in HealthCore
 - ✔️ Task 03: LabelScanning package with Vision document OCR and the fixture metadata test
 
-### Phase 2: Checks
+### ✅ Phase 2: Checks
 **Parallel Tasks:**
-- Task 02: Consistency and plausibility checks that flag suspect fields (depends on: 01)
+- ✔️ Task 02: Consistency and plausibility checks that flag suspect fields (depends on: 01)
 
 ### Phase 3: Model pipeline
 **Parallel Tasks:**

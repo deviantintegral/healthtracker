@@ -2,7 +2,7 @@
 id: 2
 group: "healthcore"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swift
@@ -18,10 +18,10 @@ Produce per-field flags for a normalised label so the review form can highlight 
 swift, swift-testing.
 
 ## Acceptance Criteria
-- [ ] `LabelField` (name, brand, basis, servingWeight, nutrient(Nutrient)) and `LabelFlag` (field plus a reason with a short English explanation).
-- [ ] Checks: energy vs 4/4/9 from carbohydrate/protein/fat within a documented tolerance (alcohol and fibre caveat in a comment); sugars ≤ carbohydrate, added sugars ≤ sugars, fibre ≤ carbohydrate, saturated + trans ≤ fat; plausible per-100 g ranges (macronutrients ≤ 100 g, energy ≤ 900 kcal per 100 g); serving weight or volume missing on a per-serving basis; unmapped nutrient rows; fields the model reported as uncertain.
-- [ ] `LabelDraftBuilder.build(from: ScannedLabel) -> LabelDraft` (normalised values plus flags).
-- [ ] `swift test` in `Packages/HealthCore` exits 0, with tests that trigger every rule and a clean label that produces no flags.
+- [x] `LabelField` (name, brand, basis, servingWeight, nutrient(Nutrient)) and `LabelFlag` (field plus a reason with a short English explanation).
+- [x] Checks: energy vs 4/4/9 from carbohydrate/protein/fat within a documented tolerance (alcohol and fibre caveat in a comment); sugars ≤ carbohydrate, added sugars ≤ sugars, fibre ≤ carbohydrate, saturated + trans ≤ fat; plausible per-100 g ranges (macronutrients ≤ 100 g, energy ≤ 900 kcal per 100 g); serving weight or volume missing on a per-serving basis; unmapped nutrient rows; fields the model reported as uncertain.
+- [x] `LabelDraftBuilder.build(from: ScannedLabel) -> LabelDraft` (normalised values plus flags).
+- [x] `swift test` in `Packages/HealthCore` exits 0, with tests that trigger every rule and a clean label that produces no flags.
 
 Use your internal Todo tool to track these and keep on track.
 
