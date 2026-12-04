@@ -6,9 +6,12 @@ import SwiftUI
 /// Adds a food to a meal: pick a food, then an amount.
 struct EntryForm: View {
     let meal: Meal
+    /// The presenting window's undo manager, which records the new entry.
+    /// A sheet's own may not be its window's on macOS, so ⌘Z there after
+    /// the sheet closes wouldn't undo it.
+    var undoManager: UndoManager?
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query(Food.byName) private var foods: [Food]

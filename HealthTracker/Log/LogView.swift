@@ -72,7 +72,7 @@ struct LogView: View {
             .sheet(item: $sheet) { sheet in
                 switch sheet {
                 case .newMeal: MealForm(day: day)
-                case .addEntry(let meal): EntryForm(meal: meal)
+                case .addEntry(let meal): EntryForm(meal: meal, undoManager: undoManager)
                 case .editMeal(let meal): MealForm(meal: meal)
                 case .editEntry(let entry): EntryAmountEditor(entry: entry)
                 }

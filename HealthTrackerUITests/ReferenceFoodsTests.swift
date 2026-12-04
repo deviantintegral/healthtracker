@@ -33,39 +33,7 @@ final class ReferenceFoodsTests: XCTestCase {
     func testSearchAddLogAndCredits() {
         let app = launch(appearance: "light")
 
-        // 1. Searching Foods for "apple" shows the user's Apple, then
-        // reference foods with their source tags, Canada first.
-        select(section: "foods", title: "Foods", in: app)
-        search("apple", in: app)
-        _ = element("food-row-Apple", in: app)
-        _ = element("reference-row-cnf:1487", in: app)
-        attachScreenshot(named: "Reference 01 Foods search for apple", app: app)
-
-        // 2. A CoFID apple's detail notes that UK carbohydrate excludes fibre.
-        search("apples eating raw", in: app)
-        open(element("reference-row-\(cofidApple)", in: app))
-        _ = element("reference-detail-name", in: app)
-        _ = element("reference-excludes-fibre", in: app)
-        attachScreenshot(named: "Reference 02 UK apple detail", app: app)
-        closeDetail(app)
-
-        // 3. The CNF apple's detail; Add to My Foods opens the new food with
-        // its Source row.
-        search("apple raw with skin", in: app)
-        open(element("reference-row-\(cnfApple)", in: app))
-        XCTAssertEqual(displayedText("reference-detail-name", in: app), cnfAppleName)
-        attachScreenshot(named: "Reference 03 Canadian apple detail", app: app)
-        press("reference-add", in: app)
-        let source = displayedText("food-source", in: app)
-        XCTAssertTrue(source.contains("Canadian Nutrient File, Health Canada, 2026 · food code 1696"), "Source row reads “\(source)”")
-        attachScreenshot(named: "Reference 04 Copied food with its Source row", app: app)
-        cancelSheet(app)
-        // The copy replaces the reference row.
-        _ = element("food-row-\(cnfAppleName)", in: app)
-        XCTAssertTrue(waitForCount(0, of: "reference-row-\(cnfApple)", in: app), "the copied reference food is still listed")
-        clearSearch(in: app)
-
-        // 4. Add Food finds USDA flour; 1 cup (125 g) at 364 kcal per 100 g
+        // 1. Add Food finds USDA flour; 1 cup (125 g) at 364 kcal per 100 g
         // logs 455 kcal.
         select(section: "log", title: "Log", in: app)
         openNewMeal(app)
@@ -93,17 +61,55 @@ final class ReferenceFoodsTests: XCTestCase {
         XCTAssertTrue(waitForCount(0, of: "food-row-\(usdaFlourName)", in: app), "undo didn't remove the copied flour")
         #endif
 
-        // 5. Food Data Sources credits each source.
+        // 2. Food Data Sources credits each source.
         openFoodDataSources(app)
         _ = element("food-data-source-cnf", in: app)
         _ = element("food-data-source-fdc", in: app)
         attachFoodDataSourcesScreenshot(named: "Reference 08 Food Data Sources", app: app)
+        closeFoodDataSources(app)
+
+        // 3. Searching Foods for "apple" shows the user's Apple, then
+        // reference foods with their source tags, Canada first. Last,
+        // because searching on iPhone hides the tab bar.
+        select(section: "foods", title: "Foods", in: app)
+        search("apple", in: app)
+        _ = element("food-row-Apple", in: app)
+        _ = element("reference-row-cnf:1487", in: app)
+        attachScreenshot(named: "Reference 01 Foods search for apple", app: app)
+
+        // 4. A CoFID apple's detail notes that UK carbohydrate excludes fibre.
+        search("apples eating raw", in: app)
+        open(element("reference-row-\(cofidApple)", in: app))
+        _ = element("reference-detail-name", in: app)
+        _ = element("reference-excludes-fibre", in: app)
+        attachScreenshot(named: "Reference 02 UK apple detail", app: app)
+        closeDetail(app)
+
+        // 5. The CNF apple's detail; Add to My Foods opens the new food with
+        // its Source row.
+        search("apple raw with skin", in: app)
+        open(element("reference-row-\(cnfApple)", in: app))
+        XCTAssertEqual(displayedText("reference-detail-name", in: app), cnfAppleName)
+        attachScreenshot(named: "Reference 03 Canadian apple detail", app: app)
+        press("reference-add", in: app)
+        let source = displayedText("food-source", in: app)
+        XCTAssertTrue(source.contains("Canadian Nutrient File, Health Canada, 2026 · food code 1696"), "Source row reads “\(source)”")
+        attachScreenshot(named: "Reference 04 Copied food with its Source row", app: app)
+        cancelSheet(app)
+        // The copy replaces the reference row.
+        _ = element("food-row-\(cnfAppleName)", in: app)
+        XCTAssertTrue(waitForCount(0, of: "reference-row-\(cnfApple)", in: app), "the copied reference food is still listed")
     }
 
     /// The reference screens in dark mode, for the PR's evidence.
     @MainActor
     func testDarkModeScreenshots() {
         let app = launch(appearance: "dark")
+        openFoodDataSources(app)
+        _ = element("food-data-source-cnf", in: app)
+        attachFoodDataSourcesScreenshot(named: "Dark Food Data Sources", app: app)
+        closeFoodDataSources(app)
+
         select(section: "foods", title: "Foods", in: app)
         search("apple", in: app)
         _ = element("reference-row-cnf:1487", in: app)
@@ -116,11 +122,6 @@ final class ReferenceFoodsTests: XCTestCase {
         _ = element("food-source-excludes-fibre", in: app)
         attachScreenshot(named: "Dark copied food with its Source row", app: app)
         cancelSheet(app)
-        clearSearch(in: app)
-
-        openFoodDataSources(app)
-        _ = element("food-data-source-cnf", in: app)
-        attachFoodDataSourcesScreenshot(named: "Dark Food Data Sources", app: app)
     }
 
     #if os(macOS)
@@ -153,7 +154,12 @@ final class ReferenceFoodsTests: XCTestCase {
         press("reference-row-cnf:7218", in: app)
         app.typeKey("k", modifierFlags: [.command, .option])
         _ = element("food-row-\(fuji)", in: app)
-        app.typeKey("z", modifierFlags: .command)
+        app.menuBars.menuBarItems["Edit"].click()
+        let undo = app.menuBars.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "Undo")).firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 10), "Edit > Undo missing")
+        attachScreen(named: "Reference 10 Undo Add to My Foods")
+        XCTAssertEqual(undo.title, "Undo Add to My Foods")
+        undo.click()
         XCTAssertTrue(waitForCount(0, of: "food-row-\(fuji)", in: app), "undo didn't remove the copy")
         _ = element("reference-row-cnf:7218", in: app)
 
@@ -161,7 +167,7 @@ final class ReferenceFoodsTests: XCTestCase {
         app.menuBars.menuBarItems["Help"].click()
         let help = app.menuBars.menuItems["Food Data Sources"]
         XCTAssertTrue(help.waitForExistence(timeout: 10), "Help > Food Data Sources missing")
-        attachScreen(named: "Reference 10 Help menu")
+        attachScreen(named: "Reference 11 Help menu")
         app.typeKey(.escape, modifierFlags: [])
     }
     #endif
@@ -172,6 +178,13 @@ final class ReferenceFoodsTests: XCTestCase {
     @MainActor
     private func search(_ text: String, in app: XCUIApplication) {
         let field = app.searchFields.firstMatch
+        #if os(iOS)
+        // On iPad the field can sit behind a Search button in the toolbar.
+        if !field.waitForExistence(timeout: 5) {
+            let button = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Search", "Search")).firstMatch
+            if button.exists { button.tap() }
+        }
+        #endif
         XCTAssertTrue(field.waitForExistence(timeout: 10), "no search field")
         press(field)
         #if os(macOS)
@@ -184,18 +197,17 @@ final class ReferenceFoodsTests: XCTestCase {
         field.typeText(text)
     }
 
+    /// Closes the Food Data Sources window on macOS, and Settings on iOS.
     @MainActor
-    private func clearSearch(in app: XCUIApplication) {
-        let field = app.searchFields.firstMatch
-        guard field.exists else { return }
+    private func closeFoodDataSources(_ app: XCUIApplication) {
         #if os(macOS)
-        press(field)
-        app.typeKey("a", modifierFlags: .command)
-        app.typeKey(.delete, modifierFlags: [])
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(app.windows["Food Data Sources"].waitForNonExistence(timeout: 10), "the window didn't close")
         #else
-        // Cancel ends the search and hides the keyboard.
-        let cancel = app.buttons["Cancel"].firstMatch
-        if cancel.exists { cancel.tap() }
+        // Back to Settings, then Done.
+        press(app.navigationBars.buttons.firstMatch)
+        press(app.navigationBars.buttons["Done"].firstMatch)
+        XCTAssertTrue(app.descendants(matching: .any)["settings-form"].waitForNonExistence(timeout: 10), "Settings didn't close")
         #endif
     }
 
