@@ -5,7 +5,7 @@ import XCTest
 final class SmokeTests: XCTestCase {
     /// Each section and an element only that section's screen shows.
     private let sections: [(id: String, title: String, marker: String)] = [
-        ("today", "Today", "today-remaining"),
+        ("today", "Today", "today-set-goal"),
         ("log", "Log", "add-meal"),
         ("foods", "Foods", "add-food"),
         ("weight", "Weight", "add-weight"),

@@ -215,6 +215,12 @@ flowchart LR
 - Snack has no reminder, by the user's choice.
 - No notification actions (such as "Log Again"), no weekday choice, no sync and no backup of settings: all were offered and declined.
 
+### Overlap with Plans 13 and 14
+
+- Plan 14 (empty meals in the Log) also gives `EntryForm` a pending-meal mode that saves the meal with its first food. If plan 14 lands first, the reminder tap uses that mode instead of adding its own. If this plan lands first, plan 14 builds on this one. Either way there is one pending-meal mode in `EntryForm`.
+- Plan 14 treats a saved meal with no foods as that type being logged in the Log. Reminders deliberately don't: a meal needs at least one entry to skip its reminder (approved scope), because an empty meal hasn't been logged in the sense the reminder asks about.
+- Plan 13 (Siri conversational logging) writes entries through the same HealthStore models, so its saves trigger a re-plan like any other.
+
 ### Decision Log
 
 - Reminders are planned ahead as one-off notifications for 7 days, not repeating triggers, because a repeating trigger can't skip a day that's already logged.
@@ -223,7 +229,7 @@ flowchart LR
 
 ### Change Log
 
-- 2026-12-04: Refined. Added revoked-permission and foreground-banner behaviour (user), the target-meal rule and `EntryForm`'s new-meal-on-save mode (from `LogAgainRule`), iPad multi-window handling (assumption), a revoked-state screenshot and a no-empty-meal UI test; removed the Mac "no Reminders tab" UI test as extra scope; made today's past times explicit in the success criteria.
+- 2026-12-04: Refined. Added revoked-permission and foreground-banner behaviour (user), the target-meal rule and `EntryForm`'s new-meal-on-save mode (from `LogAgainRule`), iPad multi-window handling (assumption), a revoked-state screenshot and a no-empty-meal UI test; removed the Mac "no Reminders tab" UI test as extra scope; made today's past times explicit in the success criteria; noted the overlap with plans 13 and 14.
 
 ## Execution Blueprint
 

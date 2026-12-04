@@ -164,7 +164,7 @@ On iPhone and iPad, HealthTracker syncs with Apple Health:
 - **Weight** syncs both ways. Weights logged in the app are written to Health. Weights from other sources (a smart scale, another app, manual entries in Health) are imported. Deleting an app weight in the app deletes its Health sample, and deleting it in Health deletes it from the app.
 - **Food** is written one way. Each `FoodEntry` becomes a Health food correlation of dietary samples (energy plus every nutrient with a HealthKit type), with the food name and meal time. Editing an entry rewrites it, and deleting the entry or its meal deletes it. Food is never read back from Health.
 
-Weights imported from another Health source are read-only in the app: no edit and no delete. HealthKit only lets an app delete samples it saved. The Weight screen shows their source and "Delete in the Health app", and the entry leaves the app once Health reports the deletion.
+Weights imported from another Health source are read-only in the app: no edit and no delete. HealthKit only lets an app delete samples it saved. The Weight screen shows their source ("From …"), and the entry leaves the app once Health reports the deletion.
 
 Every sample the app writes carries a HealthKit sync identifier (from the record's `syncID`) and a version that goes up on each edit. Health uses them to replace edited samples and to collapse writes of the same record from several devices or retries.
 
@@ -213,7 +213,7 @@ Real HealthKit behaviour is **unverified**: this checklist has not been run yet.
 1. **Connect**: open Settings > Apple Health and tap Connect Apple Health. The permission sheet appears (and not before). Allow everything.
 2. **Backfill**: after the first sync, Today shows today's Active Energy in remaining calories, and the Weight screen lists your Health weight history, each with its source.
 3. **Weight, app to Health**: add a weight in the app. It appears in the Health app's Weight data, with HealthTracker as the source.
-4. **Weight, Health to app**: add a weight in the Health app. Bring HealthTracker to the foreground; it appears on the Weight screen, read-only, with its source and "Delete in the Health app".
+4. **Weight, Health to app**: add a weight in the Health app. Bring HealthTracker to the foreground; it appears on the Weight screen, read-only, with its source.
 5. **App weight edit**: edit the app weight from step 3. Health shows the new value, with no duplicate sample.
 6. **Rapid edits**: edit the same app weight twice in quick succession, then bring HealthTracker to the foreground to sync again. Health shows exactly one sample for it, with the latest value, and the weight is still in the app. HealthKit is expected to keep one sample per sync identifier, replacing it only on a higher sync version; `FakeHealthGateway` assumes a save at an equal or lower version is silently ignored rather than an error. Both are **unverified** on a device.
 7. **App weight delete, in the app**: delete that weight in the app. It disappears from Health.
