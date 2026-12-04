@@ -19,7 +19,7 @@ final class HealthUITests: XCTestCase {
         #if os(macOS)
         app.typeKey(",", modifierFlags: .command)
         let tab = app.toolbars.buttons["Apple Health"].firstMatch
-        XCTAssertTrue(tab.waitForExistence(timeout: 30), "Apple Health settings tab missing")
+        XCTAssertTrue(tab.waitToExist(timeout: 30), "Apple Health settings tab missing")
         tab.click()
         _ = element("health-status", in: app)
         attachScreenshot(named: "Apple Health", app: app)
@@ -49,9 +49,9 @@ final class HealthUITests: XCTestCase {
 
         // Read-only: no swipe-to-delete, and tapping it opens no editor.
         row.swipeLeft()
-        XCTAssertFalse(app.buttons["Delete"].waitForExistence(timeout: 2), "Health weight offers Delete")
+        XCTAssertFalse(app.buttons["Delete"].waitToExist(timeout: 2), "Health weight offers Delete")
         row.tap()
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "weight-save").firstMatch.waitForExistence(timeout: 2), "Health weight opened an editor")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "weight-save").firstMatch.waitToExist(timeout: 2), "Health weight opened an editor")
         #endif
     }
 

@@ -98,7 +98,7 @@ final class ScanFlowTests: XCTestCase {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
         app.menuBars.menuBarItems["File"].click()
         let item = app.menuBars.menuItems["New Food from Photos…"]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "File > New Food from Photos… missing")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "File > New Food from Photos… missing")
         item.click()
         _ = element("capture-use-sample", in: app)
     }
