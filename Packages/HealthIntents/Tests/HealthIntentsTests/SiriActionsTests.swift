@@ -135,6 +135,30 @@ struct SiriActionsTests {
         #expect(actions.amount(inItem: "greek yogurt", for: oikos) == .servings(1, servingName: "¾ cup (175 g)"))
     }
 
+    @Test func aRecipePortionIsLoggedByName() throws {
+        let beans = food("Black beans", serving: "½ cup (130 g)", grams: 130, kcal: 110)
+        let turkey = food("Ground turkey", serving: "100 g", grams: 100, kcal: 150)
+        let chili = try RecipeStore.save(
+            nil, name: "Turkey chili", servings: 4, cookedWeightGrams: 1400,
+            ingredients: [
+                RecipeIngredientDraft(food: beans, amount: .servings(4, servingName: "½ cup (130 g)")),
+                RecipeIngredientDraft(food: turkey, amount: .grams(500)),
+            ],
+            in: context
+        )
+        try context.save()
+
+        guard case .food(let found, let amount) = try actions.resolve("a portion of turkey chili") else {
+            Issue.record("A recipe should resolve like any food")
+            return
+        }
+        #expect(found.persistentModelID == chili.persistentModelID)
+        let entry = try #require(try actions.log([SpokenLogItem(food: found, amount: amount)], meal: .dinner, day: nil).entries.first)
+        // A quarter of (4 × 110 + 5 × 150) kcal.
+        #expect(abs((entry.nutrients[.energy] ?? 0) - Double(4 * 110 + 5 * 150) / 4) < 0.001)
+        #expect(entry.name == "Turkey chili")
+    }
+
     // MARK: Changing and deleting
 
     @Test func changingAnEntryBumpsItsVersionAndMovingItLeavesNoEmptyMeal() throws {

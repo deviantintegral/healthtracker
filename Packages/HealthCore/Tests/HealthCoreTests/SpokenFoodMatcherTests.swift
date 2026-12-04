@@ -140,6 +140,21 @@ struct SpokenFoodMatcherTests {
         #expect(SpokenFoodMatcher.match(food: "a medium apple", amount: "one", candidates: foods) == .none)
     }
 
+    @Test func aRecipeIsLoggedByTheServing() {
+        // RecipeCalculator's basis: one "serving", with grams when the
+        // cooked weight is known.
+        let chili = food("chili", "Turkey chili", basis: .serving(ServingSize(name: RecipeCalculator.servingName, grams: 350)))
+        let serving = RecipeCalculator.servingName
+        #expect(SpokenFoodMatcher.match(food: "turkey chili", amount: nil, candidates: [chili]) == .single("chili", .servings(1, servingName: serving)))
+        #expect(SpokenFoodMatcher.match(food: "turkey chili", amount: "two servings", candidates: [chili]) == .single("chili", .servings(2, servingName: serving)))
+        #expect(SpokenFoodMatcher.match(food: "a portion of turkey chili", amount: nil, candidates: [chili]) == .single("chili", .servings(1, servingName: serving)))
+        #expect(SpokenFoodMatcher.match(food: "half a portion of turkey chili", amount: nil, candidates: [chili]) == .single("chili", .servings(0.5, servingName: serving)))
+        #expect(SpokenFoodMatcher.match(food: "turkey chili", amount: "200 grams", candidates: [chili]) == .single("chili", .grams(200)))
+        // Without a cooked weight, grams don't fit and Siri asks.
+        let soup = food("soup", "Lentil soup", basis: .serving(ServingSize(name: RecipeCalculator.servingName)))
+        #expect(SpokenFoodMatcher.match(food: "lentil soup", amount: "200 grams", candidates: [soup]) == .needsAmount("soup", [ServingSize(name: RecipeCalculator.servingName)]))
+    }
+
     @Test func changedAmountKeepsTheUnitForABareNumber() {
         let basis = LabelBasis.serving(slice)
         let toast = [ServingSize(name: "1 cup", grams: 120)]

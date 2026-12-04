@@ -35,9 +35,12 @@ a lock so each guest runs one job at a time. If every guest is busy it waits
 
 Apple's macOS licence allows at most two macOS VMs per Mac. On an M2 Max
 (12 cores, 64 GB), two guests with 6 cores and 16 GB each leave the host
-32 GB. Give each about 120 GB of disk: macOS, Xcode (about 10 GB, as a
-copy loses the installer's compression), the Command Line Tools and an iOS
-runtime (8 GB) use about 50 GB, and DerivedData and simulators grow.
+32 GB. Give each about 120 GB of disk: macOS, Xcode, the Command Line
+Tools and an iOS runtime (8 GB) use about 45–50 GB, and DerivedData and
+simulators grow. Xcode takes about 4 GB when installed from a `.xip`,
+which keeps Apple's APFS compression, and about 10 GB when copied as an
+`Xcode.app`, which loses it. Don't try to re-compress a copied Xcode with
+`afsctool`: on macOS 27 the kernel then refuses to load its binaries.
 
 Apple Intelligence (Foundation Models) doesn't run in a macOS VM, so the
 label scanning evaluation still needs a real Mac. The stubbed LabelScanning
@@ -114,7 +117,9 @@ to be able to return to a clean guest.
 For the second guest, repeat with `utm-mac-2` and port `2223`. `run.sh`
 picks it up from `~/.ssh/config` without further changes.
 
-Status: `utm-mac-1` is set up. `utm-mac-2` isn't yet.
+Status: `utm-mac-1` and `utm-mac-2` are set up. Both come back on their own
+after a reboot: automatic login, then the tunnel daemon reconnects within
+about 30 seconds.
 
 After a Sandbar reset of the Linux VM, `~/.ssh` is gone. Re-run step 5's
 Linux side (`key`, `host`, `authorize`) and add the new public key to each

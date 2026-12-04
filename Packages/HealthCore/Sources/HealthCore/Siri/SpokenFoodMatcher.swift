@@ -286,6 +286,8 @@ enum SpokenText {
         "teaspoon": "tsp",
         "ounce": "oz",
         "piece": "pc",
+        // Recipes are logged by the serving ("a portion of chili").
+        "portion": "serving",
     ]
 
     /// Units measured rather than counted, by their singular spoken form.

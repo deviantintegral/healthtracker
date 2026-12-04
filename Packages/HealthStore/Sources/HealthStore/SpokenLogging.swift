@@ -8,7 +8,7 @@ import SwiftData
 // Like the other helpers, nothing here saves: the caller wraps the call in
 // `ModelContext.edit(undoManager:_:)`.
 
-extension SchemaV5.Food {
+extension SchemaV6.Food {
     /// Every food as the spoken food matcher sees it, with its favourite
     /// flag and, from the latest entries, when it was last logged and how
     /// much.
@@ -42,7 +42,7 @@ extension SchemaV5.Food {
     }
 }
 
-extension SchemaV5.Meal {
+extension SchemaV6.Meal {
     /// Where a spoken log goes: the day, meal type and time, and the
     /// existing meal of that type on that day to join, if there is one.
     public static func spokenTarget(
@@ -69,7 +69,7 @@ public struct SpokenLogItem {
     }
 }
 
-extension SchemaV5.FoodEntry {
+extension SchemaV6.FoodEntry {
     /// Logs every item into the meal `target` names: the existing meal, or
     /// a new one of its type at its time. Each entry snapshots its food. If
     /// any amount doesn't scale against its food, nothing is inserted.
@@ -143,7 +143,7 @@ extension SchemaV5.FoodEntry {
     }
 }
 
-extension SchemaV5.WeightEntry {
+extension SchemaV6.WeightEntry {
     /// Logs an app-origin weight, which the next Health sync writes to
     /// Apple Health.
     @discardableResult

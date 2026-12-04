@@ -77,15 +77,20 @@ public enum BackupRestorer {
             context.delete(entry)
         }
         for record in try context.fetch(FetchDescriptor<Meal>()) { context.delete(record) }
+        // A food's delete cascades to its recipe rows; this also catches
+        // rows whose recipe sync never delivered.
+        for record in try context.fetch(FetchDescriptor<RecipeIngredient>()) { context.delete(record) }
         for record in try context.fetch(FetchDescriptor<Food>()) { context.delete(record) }
     }
 
-    /// Inserts the backup's foods, meals with their entries, and app
-    /// weights. The plan has already dropped records missing a required
-    /// field, so the fallbacks here only cover optional ones.
+    /// Inserts the backup's foods with their recipe ingredients, meals with
+    /// their entries, and app weights. The plan has already dropped records
+    /// missing a required field, so the fallbacks here only cover optional
+    /// ones. Recipes keep the nutrition in the file; nothing is recalculated.
     private static func insert(_ backup: HealthBackup, in context: ModelContext) throws {
         let now = Date.now
         var foodsByID: [String: Food] = [:]
+        var recipes: [(Food, [HealthBackup.RecipeIngredient])] = []
         for record in backup.foods {
             let food = Food(
                 name: record.name ?? "",
@@ -99,9 +104,37 @@ public enum BackupRestorer {
             food.modifiedAt = record.modifiedAt ?? food.createdAt
             food.thumbnailData = record.thumbnail
             food.isFavorite = record.isFavorite ?? false
+            food.recipeServings = record.recipeServings
+            food.recipeCookedWeightGrams = record.recipeCookedWeightGrams
+            food.incompleteNutrients = Set(backupValue: record.incompleteNutrients)
             context.insert(food)
             if let id = record.id, foodsByID[id] == nil {
                 foodsByID[id] = food
+            }
+            if let ingredients = record.ingredients, !ingredients.isEmpty {
+                recipes.append((food, ingredients))
+            }
+        }
+
+        // After every food exists, so an ingredient can link to a food later
+        // in the file. As with entries, an ingredient whose food isn't in the
+        // file keeps its snapshot and links to nothing.
+        for (recipe, records) in recipes {
+            for (position, record) in records.enumerated() {
+                guard let amount = record.amount, let basis = record.labelBasis, let nutrients = record.nutrients else { continue }
+                let snapshot = IngredientSnapshot(
+                    name: record.name ?? "",
+                    brand: record.brand,
+                    basis: basis,
+                    servingSizes: record.servingSizes ?? [],
+                    nutrients: nutrients,
+                    incomplete: Set(backupValue: record.incompleteNutrients)
+                )
+                let ingredient = RecipeIngredient(snapshot: snapshot, amount: amount, position: position)
+                ingredient.createdAt = record.createdAt ?? recipe.createdAt
+                context.insert(ingredient)
+                ingredient.recipe = recipe
+                ingredient.food = record.foodID.flatMap { foodsByID[$0] }
             }
         }
 
@@ -122,6 +155,7 @@ public enum BackupRestorer {
                     basis: basis,
                     servingSizes: entryRecord.servingSizes ?? [],
                     labelNutrients: labelNutrients,
+                    incompleteNutrients: Set(backupValue: entryRecord.incompleteNutrients),
                     amount: amount
                 )
                 entry.syncID = entryRecord.syncID ?? UUID()

@@ -14,10 +14,11 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Add a nutrient by adding a case to `Nutrient` in HealthCore. Nutrient values are stored as JSON keyed by its raw value, so no schema change is needed.
 - Re-logging and pasting create entries only through `FoodEntry.relog` and the HealthStore helpers built on it (`FoodEntry.logAgain`, `Meal.logAgain`, `Meal.paste`), so the snapshot rule (current label, else the old snapshot) stays in one place. Rules for recents, prefilled amounts and target meals live in HealthCore's `QuickLogging`.
 - Undo is recorded by the app, not SwiftData: make user edits through `ModelContext.edit(undoManager:_:)` (HealthStore's `ModelUndo.swift`), which saves and registers the undo. Never set `ModelContext.undoManager`: SwiftData's own undo isn't saved. A new stored property on a user-edited model goes into its extension in `UndoableModels.swift`; `ModelUndoTests.undoCoversEveryStoredProperty` fails until it does.
+- Recipes: recipe maths (sums, per-serving values, incomplete nutrients) and graph rules (loop check, candidates, recalculation order) live in HealthCore (`RecipeCalculator`, `RecipeGraph`). Write recipes, and save or delete any `Food`, only through HealthStore's `RecipeStore` (`save`, `foodDidChange` in the same edit as a Food change, `delete`), so recipes containing the food are recalculated in one undoable change.
 - Write per-day records only through their helpers: `DailyActivityStore.upsert` (updates the day's record and deletes sync duplicates) and `CalorieGoal.set` (updates that day's goal instead of adding one). Reads pick one record consistently when sync creates duplicates.
 - Label scanning code lives in `Packages/LabelScanning` (Apple-only: Vision, Foundation Models; never UI frameworks). Its rules (normalisation, checks) live in HealthCore and are tested on Linux.
 - Never auto-save AI output. A scan only pre-fills the food form; the user reviews and saves.
-- Duplicate Food matching lives in HealthCore (`DuplicateMatcher`). Merge Foods only through HealthStore's `Food.merge` (it repoints entries; never edit their snapshots), and update a Food from a scan only through `Food.replaceLabel`. The scan review never merges or overwrites without the user's choice.
+- Duplicate Food matching lives in HealthCore (`DuplicateMatcher`). Merge Foods only through HealthStore's `Food.merge` (it repoints entries and recipe ingredients, recalculates recipes, and refuses a merge that would make a recipe contain itself; never edit entry snapshots), and update a Food from a scan only through `Food.replaceLabel` (it recalculates recipes too). Recipes are never duplicate candidates. The scan review never merges or overwrites without the user's choice.
 - No barcode or UPC features.
 - No network calls in the scanning pipeline unless a build-flagged model tier is chosen (`HEALTHTRACKER_PCC`). Add model tiers only through Foundation Models' `LanguageModel` protocol, passed to `LabelScanner` as a `ScanModel`.
 - Apple Health (README "Health integration"):
@@ -47,10 +48,10 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - The Xcode project is generated. Edit `project.yml` and run `xcodegen generate`. Never commit `*.xcodeproj` or `*.xcworkspace`.
 - Run `swift test` in `Packages/HealthCore` before pushing.
 - App and UI code (`HealthTracker/`, `HealthTrackerTests/`) can't be built in the Linux VM. It is only verified by CI, on a Mac, or on a Mac VM. Say so rather than claiming it works.
-- A Mac VM, `utm-mac-1` (UTM, reached over SSH; `docs/mac-vm.md`), is available alongside GitHub Actions for building and testing Apple code before pushing. It may be off.
+- Two Mac VMs, `utm-mac-1` and `utm-mac-2` (UTM, reached over SSH; `docs/mac-vm.md`), are available alongside GitHub Actions for building and testing Apple code before pushing. `run.sh` picks a free one. Either may be off.
   - Use `scripts/mac-vm/run.sh` with `packages` (about 40 s), `macos` or `ios` (about 15 and 13 min, nearly all UI tests), or `sh CMD...`. For app changes, run the package tests and only the affected UI tests with `-only-testing:`, and leave the full UI suites to CI.
   - Exit status 75 means no VM was available and nothing ran: push and let CI test it, as before. Don't treat 75 as a failure or wait for the VM to come up.
-  - One job runs per VM at a time; others wait, up to 30 minutes.
+  - One job runs per VM at a time; when both are busy, others wait up to 30 minutes.
   - A pass on the VM doesn't replace CI. Still wait for CI before merging.
   - Vision OCR and Apple Intelligence don't work in a VM, as on CI.
 - Deployment targets: iOS 27.0 and macOS 27.0. Bundle ID: `ca.furrypaws.healthtracker`.

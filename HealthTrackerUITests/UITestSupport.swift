@@ -117,6 +117,23 @@ extension XCTestCase {
         press(element(identifier, in: app, file: file, line: line))
     }
 
+    /// Presses a toolbar button. When the toolbar is too narrow for all its
+    /// buttons (Foods on iPad), iOS moves the last ones into its More menu,
+    /// so look there when the button isn't on the bar.
+    func pressToolbarButton(_ identifier: String, label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(iOS)
+        let button = app.buttons.matching(identifier: identifier).firstMatch
+        if !button.waitForExistence(timeout: 5) {
+            press(app.buttons.matching(identifier: "TopOverflowBarButtonItem").firstMatch)
+            let item = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, label)).firstMatch
+            XCTAssertTrue(item.waitForExistence(timeout: 10), "\(label) missing from the toolbar and its More menu", file: file, line: line)
+            press(item)
+            return
+        }
+        #endif
+        press(identifier, in: app, file: file, line: line)
+    }
+
     func type(_ text: String, into identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let field = element(identifier, in: app, file: file, line: line)
         press(field)

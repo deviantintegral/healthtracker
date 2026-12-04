@@ -1,0 +1,349 @@
+import Foundation
+import HealthCore
+import os
+import SwiftData
+
+private let logger = Logger(subsystem: "ca.furrypaws.healthtracker", category: "Recipes")
+
+/// A food's name and label as a recipe ingredient sees it: what a
+/// `RecipeIngredient` row snapshots, so a recipe keeps its nutrition if the
+/// food is deleted.
+public struct IngredientSnapshot: Equatable, Sendable {
+    public var name: String
+    public var brand: String?
+    public var basis: LabelBasis
+    public var servingSizes: [ServingSize]
+    public var nutrients: NutrientValues
+    public var incomplete: Set<Nutrient>
+
+    public init(
+        name: String,
+        brand: String? = nil,
+        basis: LabelBasis,
+        servingSizes: [ServingSize] = [],
+        nutrients: NutrientValues,
+        incomplete: Set<Nutrient> = []
+    ) {
+        self.name = name
+        self.brand = brand
+        self.basis = basis
+        self.servingSizes = servingSizes
+        self.nutrients = nutrients
+        self.incomplete = incomplete
+    }
+
+    /// `food`'s current name and label.
+    public init(food: Food) {
+        self.init(
+            name: food.name,
+            brand: food.brand,
+            basis: food.labelBasis,
+            servingSizes: food.servingSizes,
+            nutrients: food.nutrients,
+            incomplete: food.incompleteNutrients
+        )
+    }
+
+    /// The label with an amount, as the recipe calculation takes it.
+    public func values(amount: EntryAmount) -> RecipeIngredientValues {
+        RecipeIngredientValues(basis: basis, servingSizes: servingSizes, nutrients: nutrients, incomplete: incomplete, amount: amount)
+    }
+}
+
+/// Stores a set of incomplete nutrients as a JSON array of raw values, in
+/// label order. Empty is stored as `nil`, as label foods and older rows
+/// have it. Unknown values (from a newer app version) are dropped.
+enum IncompleteNutrients {
+    static func encode(_ nutrients: Set<Nutrient>) -> Data? {
+        guard !nutrients.isEmpty else { return nil }
+        return StoredJSON.encode(Nutrient.allCases.filter(nutrients.contains).map(\.rawValue))
+    }
+
+    static func decode(_ data: Data?) -> Set<Nutrient> {
+        Set((StoredJSON.decode([String].self, from: data) ?? []).compactMap(Nutrient.init(rawValue:)))
+    }
+}
+
+/// One ingredient in a recipe being edited: a live food, or the snapshot
+/// of one that was deleted, and the amount used.
+public struct RecipeIngredientDraft: Identifiable {
+    public let id = UUID()
+    /// `nil` when the ingredient's food was deleted.
+    public var food: Food?
+    /// The label to use when `food` is `nil`.
+    public var snapshot: IngredientSnapshot
+    public var amount: EntryAmount
+
+    public init(food: Food, amount: EntryAmount) {
+        self.food = food
+        self.snapshot = IngredientSnapshot(food: food)
+        self.amount = amount
+    }
+
+    /// The draft for an existing row: its food if that still exists,
+    /// otherwise the row's snapshot.
+    public init(_ row: RecipeIngredient) {
+        self.food = row.food
+        self.snapshot = row.snapshot
+        self.amount = row.amount
+    }
+
+    /// The ingredient's food, unless it was deleted since, perhaps in
+    /// another window while this recipe was being edited.
+    public var liveFood: Food? {
+        guard let food, food.modelContext != nil, !food.isDeleted else { return nil }
+        return food
+    }
+
+    /// Whether the ingredient's food was deleted.
+    public var isDeleted: Bool { liveFood == nil }
+
+    /// The label the recipe uses: the food's current one, or the snapshot.
+    public var label: IngredientSnapshot {
+        liveFood.map(IngredientSnapshot.init(food:)) ?? snapshot
+    }
+
+    public var values: RecipeIngredientValues { label.values(amount: amount) }
+}
+
+/// Why `RecipeStore.save` refused a recipe.
+public enum RecipeSaveError: Error, Equatable {
+    case emptyName
+    /// The recipe's servings, cooked weight or ingredients are invalid.
+    case invalid([RecipeProblem])
+    /// An ingredient contains the recipe, directly or through nesting.
+    case loop
+    /// The recipe was deleted (perhaps in another window) while it was
+    /// being edited.
+    case recipeDeleted
+}
+
+/// The only way to write recipes, and the path every food save and delete
+/// takes so recipes containing the food are recalculated. Each helper makes
+/// its changes in the caller's context without saving, so one
+/// `ModelContext.edit(undoManager:_:)` around the call makes the edit and
+/// its whole recalculation chain one undoable change.
+@MainActor
+public enum RecipeStore {
+    /// The nutrition `ingredients` give, for the editor's live summary.
+    public static func calculate(_ ingredients: [RecipeIngredientDraft], servings: Double?, cookedWeightGrams: Double?) -> RecipeCalculation {
+        RecipeCalculator.calculate(ingredients: ingredients.map(\.values), servings: servings, cookedWeightGrams: cookedWeightGrams)
+    }
+
+    /// Foods that can be added to `recipe` (any food for a new recipe), by
+    /// name: not the recipe itself, nor a recipe that contains it.
+    ///
+    /// - Throws: `RecipeGraphError.loop` if the stored recipe already
+    ///   contains itself (after concurrent edits on two devices).
+    public static func candidates(for recipe: Food?, in context: ModelContext) throws -> [Food] {
+        let foods = try context.fetch(Food.byName)
+        let byID = Dictionary(foods.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+        let ids = try graph(in: context).candidates(for: recipe?.persistentModelID, among: foods.map(\.persistentModelID))
+        return ids.compactMap { byID[$0] }
+    }
+
+    /// Whether `recipe` contains itself in the stored data, so it can't be
+    /// recalculated until an ingredient is removed.
+    public static func containsLoop(_ recipe: Food, in context: ModelContext) -> Bool {
+        (try? graph(in: context).containsLoop(through: recipe.persistentModelID)) ?? false
+    }
+
+    /// Saves a new recipe (`recipe` is `nil`) or an edited one, then
+    /// recalculates every recipe that contains it. Changes nothing if it
+    /// throws.
+    @discardableResult
+    public static func save(
+        _ recipe: Food?,
+        name: String,
+        servings: Double?,
+        cookedWeightGrams: Double?,
+        ingredients: [RecipeIngredientDraft],
+        in context: ModelContext
+    ) throws(RecipeSaveError) -> Food {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { throw .emptyName }
+        let calculation = calculate(ingredients, servings: servings, cookedWeightGrams: cookedWeightGrams)
+        guard calculation.isValid, let servings else { throw .invalid(calculation.problems) }
+        if let recipe {
+            guard recipe.modelContext != nil, !recipe.isDeleted else { throw .recipeDeleted }
+            let ingredientIDs = ingredients.compactMap { $0.liveFood?.persistentModelID }
+            let graph = (try? graph(in: context)) ?? RecipeGraph(recipes: [])
+            guard !graph.replacingIngredients(of: recipe.persistentModelID, with: ingredientIDs).containsLoop(through: recipe.persistentModelID) else {
+                throw .loop
+            }
+        }
+
+        let target: Food
+        if let recipe {
+            target = recipe
+        } else {
+            target = Food(name: name)
+            context.insert(target)
+        }
+        update(target, \.name, to: name)
+        update(target, \.recipeServings, to: servings)
+        update(target, \.recipeCookedWeightGrams, to: cookedWeightGrams)
+
+        let rows = target.sortedIngredients
+        for (position, draft) in ingredients.enumerated() {
+            let row: RecipeIngredient
+            if position < rows.count {
+                row = rows[position]
+            } else {
+                row = RecipeIngredient(snapshot: draft.label, amount: draft.amount, position: position)
+                context.insert(row)
+                row.recipe = target
+            }
+            update(row, \.position, to: position)
+            update(row, \.amount, to: draft.amount)
+            update(row, \.snapshot, to: draft.label)
+            if row.food?.persistentModelID != draft.liveFood?.persistentModelID {
+                row.food = draft.liveFood
+            }
+        }
+        for leftover in rows.dropFirst(ingredients.count) {
+            context.delete(leftover)
+        }
+
+        apply(calculation, to: target)
+        // The graph is given the new ingredients explicitly: rows deleted
+        // above stay in the relationship until the context saves.
+        recalculateRecipes(containing: target, in: context, ingredients: ingredients.compactMap(\.liveFood))
+        return target
+    }
+
+    /// Recalculates every recipe that contains `food`, directly or through
+    /// nesting, after the food was edited. Call it in the same edit as the
+    /// change. Recipes in a stored loop are left as they are (the editor
+    /// shows the problem); every other containing recipe is recalculated.
+    public static func foodDidChange(_ food: Food, in context: ModelContext) {
+        recalculateRecipes(containing: food, in: context)
+    }
+
+    /// Deletes foods and recipes. A recipe's ingredient rows go with it.
+    /// Recipes that contained a deleted food keep it as a deleted
+    /// ingredient, with its snapshot, so their nutrition doesn't change and
+    /// nothing needs recalculating. Logged entries keep their snapshots.
+    public static func delete(_ foods: [Food], in context: ModelContext) {
+        for food in foods {
+            context.delete(food)
+        }
+    }
+
+    // MARK: Merging foods
+
+    /// Whether merging `merged` into `kept` would make a recipe contain
+    /// itself. Ingredients that use a merged food would use `kept`, and the
+    /// merged foods (with their own ingredients) go, so only a loop through
+    /// `kept` can appear.
+    static func mergeCreatesLoop(keeping kept: Food, merging merged: [Food], in context: ModelContext) -> Bool {
+        guard let stored = try? recipes(in: context) else { return false }
+        let keptID = kept.persistentModelID
+        let mergedIDs = Set(merged.map(\.persistentModelID))
+        let graph = RecipeGraph(recipes: stored.filter { !mergedIDs.contains($0.persistentModelID) }.map { recipe in
+            (recipe: recipe.persistentModelID, ingredients: recipe.sortedIngredients.compactMap { row in
+                row.food.map { mergedIDs.contains($0.persistentModelID) ? keptID : $0.persistentModelID }
+            })
+        })
+        return graph.containsLoop(through: keptID)
+    }
+
+    /// Points the recipe ingredients that use a merged food at `kept`. Part
+    /// of `Food.merge`, which then recalculates the recipes containing
+    /// `kept`.
+    static func repointIngredients(from merged: [Food], to kept: Food) {
+        for food in merged {
+            // Copy first: setting the link removes the row from `usedIn`.
+            for row in Array(food.usedIn ?? []) where !row.isDeleted {
+                row.food = kept
+            }
+        }
+    }
+
+    // MARK: Recalculation
+
+    /// The stored recipes' ingredient links.
+    static func graph(in context: ModelContext) throws -> RecipeGraph<PersistentIdentifier> {
+        try graph(of: recipes(in: context))
+    }
+
+    private static func graph(of recipes: [Food]) -> RecipeGraph<PersistentIdentifier> {
+        RecipeGraph(recipes: recipes.map { recipe in
+            (recipe: recipe.persistentModelID, ingredients: recipe.sortedIngredients.compactMap { $0.food?.persistentModelID })
+        })
+    }
+
+    private static func recipes(in context: ModelContext) throws -> [Food] {
+        try context.fetch(FetchDescriptor<Food>(
+            predicate: #Predicate { $0.recipeServings != nil },
+            sortBy: [SortDescriptor(\.createdAt)]
+        ))
+    }
+
+    /// - Parameter ingredients: `food`'s ingredients when it is a recipe
+    ///   just saved, in place of what its relationship holds.
+    private static func recalculateRecipes(containing food: Food, in context: ModelContext, ingredients: [Food]? = nil) {
+        do {
+            let recipes = try recipes(in: context)
+            let byID = Dictionary(recipes.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+            var graph = graph(of: recipes)
+            if let ingredients {
+                graph = graph.replacingIngredients(of: food.persistentModelID, with: ingredients.map(\.persistentModelID))
+            }
+            let update = graph.updateOrder(after: food.persistentModelID)
+            if !update.inLoop.isEmpty {
+                logger.error("\(update.inLoop.count, privacy: .public) recipes contain themselves and weren't recalculated")
+            }
+            for id in update.order {
+                if let recipe = byID[id] {
+                    recalculate(recipe)
+                }
+            }
+        } catch {
+            logger.error("Couldn't recalculate the recipes containing a food: \(error, privacy: .public)")
+        }
+    }
+
+    /// Refreshes `recipe`'s ingredient snapshots from their foods and
+    /// recalculates it. An ingredient whose food's new label can't scale
+    /// its amount keeps its previous snapshot, so the recipe never silently
+    /// loses an ingredient; the editor flags it.
+    private static func recalculate(_ recipe: Food) {
+        let rows = recipe.sortedIngredients
+        for row in rows {
+            guard let food = row.food else { continue }
+            let fresh = IngredientSnapshot(food: food)
+            if ServingScaler.canScale(row.amount, basis: fresh.basis, servings: fresh.servingSizes) {
+                update(row, \.snapshot, to: fresh)
+            }
+        }
+        let calculation = RecipeCalculator.calculate(
+            ingredients: rows.map { $0.snapshot.values(amount: $0.amount) },
+            servings: recipe.recipeServings,
+            cookedWeightGrams: recipe.recipeCookedWeightGrams
+        )
+        guard !calculation.problems.contains(.invalidServings), !calculation.problems.contains(.invalidCookedWeight) else { return }
+        apply(calculation, to: recipe)
+    }
+
+    /// Writes a calculation's per-serving values into the recipe's label.
+    private static func apply(_ calculation: RecipeCalculation, to recipe: Food) {
+        var changed = false
+        changed = update(recipe, \.labelBasis, to: calculation.basis) || changed
+        changed = update(recipe, \.servingSizes, to: []) || changed
+        changed = update(recipe, \.nutrients, to: calculation.perServing) || changed
+        changed = update(recipe, \.incompleteNutrients, to: calculation.incomplete) || changed
+        if changed {
+            recipe.modifiedAt = .now
+        }
+    }
+
+    /// Sets a value only when it differs, so unchanged rows and recipes stay
+    /// out of the undo record and out of iCloud. Returns whether it changed.
+    @discardableResult
+    private static func update<Model: AnyObject, Value: Equatable>(_ model: Model, _ keyPath: ReferenceWritableKeyPath<Model, Value>, to value: Value) -> Bool {
+        guard model[keyPath: keyPath] != value else { return false }
+        model[keyPath: keyPath] = value
+        return true
+    }
+}
