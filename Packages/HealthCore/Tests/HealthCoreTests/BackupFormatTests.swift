@@ -1,0 +1,133 @@
+import Foundation
+import Testing
+import HealthCore
+
+struct BackupFormatTests {
+    private func date(_ iso: String) -> Date {
+        try! Date(iso, strategy: .iso8601)
+    }
+
+    private func fixture(_ name: String) throws -> Data {
+        let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures"))
+        return try Data(contentsOf: url)
+    }
+
+    private func json(_ text: String) -> Data { Data(text.utf8) }
+
+    /// A document using every field.
+    private var fullBackup: HealthBackup {
+        let half = ServingSize(name: "1/2 cup", grams: 40)
+        let label = NutrientValues([.energy: 150, .protein: 5, .sodium: 0])
+        return HealthBackup(
+            exportedAt: date("2026-12-03T18:30:00Z").addingTimeInterval(0.25),
+            appVersion: "0.1.0",
+            foods: [
+                HealthBackup.Food(
+                    id: "food-1", name: "Large Flake Oats", brand: "Quaker", notes: "Cook with water",
+                    labelBasis: .serving(half), servingSizes: [ServingSize(name: "1 cup", grams: 80)], nutrients: label,
+                    createdAt: date("2026-10-30T12:00:00Z"), modifiedAt: date("2026-10-31T12:00:00Z")
+                ),
+                HealthBackup.Food(id: "food-2", name: "Milk, 2%", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50])),
+            ],
+            meals: [
+                HealthBackup.Meal(
+                    timestamp: date("2026-11-02T12:30:00Z"), timeZone: "America/Toronto", mealType: "breakfast", note: "Before the run",
+                    entries: [
+                        HealthBackup.FoodEntry(
+                            syncID: UUID(), healthSyncVersion: 2, foodID: "food-1", name: "Large Flake Oats", brand: "Quaker",
+                            amount: .servings(1.5, servingName: "1/2 cup"), labelBasis: .serving(half), servingSizes: [],
+                            labelNutrients: label, createdAt: date("2026-11-02T12:31:00Z")
+                        ),
+                        HealthBackup.FoodEntry(foodID: "food-2", name: "Milk, 2%", amount: .milliliters(250), labelBasis: .per100Milliliters),
+                    ]
+                ),
+            ],
+            weights: [
+                HealthBackup.Weight(syncID: UUID(), healthSyncVersion: 3, timestamp: date("2026-11-02T11:45:00Z"), kilograms: 72.4, note: "Morning", origin: "app"),
+                HealthBackup.Weight(syncID: UUID(), timestamp: date("2026-11-03T11:40:00Z"), kilograms: 72.1, origin: "health", healthSourceName: "Smart Scale", healthSampleUUID: UUID()),
+            ],
+            calorieGoals: [HealthBackup.CalorieGoal(effectiveFrom: date("2026-11-01T04:00:00Z"), timeZone: "America/Toronto", kilocalories: 2100, createdAt: date("2026-11-01T14:05:00Z"))],
+            dailyActivity: [HealthBackup.DailyActivity(day: date("2026-11-02T05:00:00Z"), timeZone: "America/Toronto", activeKilocalories: 412.5, updatedAt: date("2026-11-03T02:00:00Z"))]
+        )
+    }
+
+    @Test func aFullBackupRoundTripsAsReadableJSON() throws {
+        let backup = fullBackup
+        let data = try HealthBackupCodec.encode(backup)
+        let decoded = try HealthBackupCodec.decode(data)
+        #expect(decoded.backup == backup)
+        #expect(decoded.formatVersion == 1)
+        #expect(!decoded.isNewerThanApp)
+
+        let text = try #require(String(data: data, encoding: .utf8))
+        #expect(text.contains("\"format\" : \"healthtracker-backup\""))
+        #expect(text.contains("\"exportedAt\" : \"2026-12-03T18:30:00.250Z\""))
+        // Nutrients stay keyed by their raw value; keys are sorted.
+        #expect(text.contains("\"energy\" : 150"))
+        #expect(text.range(of: "\"appVersion\"")!.lowerBound < text.range(of: "\"weights\"")!.lowerBound)
+        #expect(backup.summary == HealthBackup.Summary(
+            exportedAt: backup.exportedAt, appVersion: "0.1.0", foods: 2, meals: 1, foodEntries: 2, weights: 2, calorieGoals: 1, activityDays: 1
+        ))
+    }
+
+    @Test func theCommittedVersion1FixtureStillDecodes() throws {
+        let decoded = try HealthBackupCodec.decode(try fixture("backup-v1"))
+        let backup = decoded.backup
+        #expect(decoded.formatVersion == 1)
+        #expect(backup.exportedAt == date("2026-12-03T18:30:00Z").addingTimeInterval(0.25))
+        #expect(backup.foods.first?.labelBasis == .serving(ServingSize(name: "1/2 cup", grams: 40)))
+        #expect(backup.foods.first?.nutrients?[.energy] == 150)
+        let entry = try #require(backup.meals.first?.entries?.first)
+        #expect(entry.foodID == "food-1")
+        #expect(entry.syncID == UUID(uuidString: "7C1F0E5A-2B7D-4E58-9A51-3C1D6F0B8A11"))
+        #expect(entry.amount == .servings(1.5, servingName: "1/2 cup"))
+        #expect(entry.nutrientsEaten?[.energy] == 225)
+        #expect(backup.weights.map(\.origin) == ["app", "health"])
+        #expect(backup.weights.last?.healthSourceName == "Smart Scale")
+        #expect(backup.calorieGoals.first?.kilocalories == 2100)
+        #expect(backup.dailyActivity.first?.activeKilocalories == 412.5)
+        #expect(backup.summary.foodEntries == 1)
+    }
+
+    @Test func missingAndUnreadableFieldsFallBackWithoutFailingTheFile() throws {
+        let decoded = try HealthBackupCodec.decode(json("""
+        {"format": "healthtracker-backup", "formatVersion": 1,
+         "foods": [{"name": "Apple", "labelBasis": {"perServingOfSomethingNew": {}}, "createdAt": "yesterday"}],
+         "meals": [{"timestamp": "2026-11-02T12:30:00Z", "entries": [{"name": "Apple", "amount": 3}]}],
+         "weights": [{"kilograms": "heavy"}], "calorieGoals": [], "dailyActivity": []}
+        """))
+        let food = try #require(decoded.backup.foods.first)
+        #expect(food.name == "Apple")
+        #expect(food.labelBasis == nil)
+        #expect(food.createdAt == nil)
+        #expect(food.id == nil)
+        // Whole seconds are accepted, as a person might type them.
+        #expect(decoded.backup.meals.first?.timestamp == date("2026-11-02T12:30:00Z"))
+        #expect(decoded.backup.meals.first?.entries?.first?.amount == nil)
+        #expect(decoded.backup.weights.first?.kilograms == nil)
+        #expect(decoded.backup.exportedAt == nil)
+    }
+
+    @Test func unknownFieldsAndNewerVersionsAreReadWithAWarning() throws {
+        let decoded = try HealthBackupCodec.decode(json("""
+        {"format": "healthtracker-backup", "formatVersion": 7, "newTopLevel": {"a": 1},
+         "foods": [{"id": "f", "name": "Pear", "thumbnail": "iVBORw0KGgo=", "rating": 5}],
+         "meals": [], "weights": [{"kilograms": 70, "bodyFat": 0.2}], "calorieGoals": [], "dailyActivity": [], "recipes": []}
+        """))
+        #expect(decoded.formatVersion == 7)
+        #expect(decoded.isNewerThanApp)
+        #expect(decoded.backup.foods == [HealthBackup.Food(id: "f", name: "Pear")])
+        #expect(decoded.backup.weights.first?.kilograms == 70)
+        // Saving it again writes this app's version.
+        #expect(decoded.backup.formatVersion == HealthBackup.currentFormatVersion)
+    }
+
+    @Test func otherFilesAreRejectedWithAReason() {
+        #expect(throws: HealthBackupError.notJSON) { try HealthBackupCodec.decode(json("Date,Weight\n2026-11-02,72.4")) }
+        #expect(throws: HealthBackupError.notABackup) { try HealthBackupCodec.decode(json(#"{"foods": []}"#)) }
+        #expect(throws: HealthBackupError.notABackup) { try HealthBackupCodec.decode(json(#"[1, 2]"#)) }
+        #expect(throws: HealthBackupError.notABackup) { try HealthBackupCodec.decode(json(#"{"format": "another-app"}"#)) }
+        #expect(throws: HealthBackupError.damaged) { try HealthBackupCodec.decode(json(#"{"format": "healthtracker-backup", "formatVersion": 1}"#)) }
+        #expect(throws: HealthBackupError.damaged) { try HealthBackupCodec.decode(json(#"{"format": "healthtracker-backup", "foods": []}"#)) }
+    }
+}

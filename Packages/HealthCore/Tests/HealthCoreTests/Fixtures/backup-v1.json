@@ -1,0 +1,117 @@
+{
+  "appVersion" : "0.1.0",
+  "calorieGoals" : [
+    {
+      "createdAt" : "2026-11-01T14:05:00.000Z",
+      "effectiveFrom" : "2026-11-01T04:00:00.000Z",
+      "kilocalories" : 2100,
+      "timeZone" : "America/Toronto"
+    }
+  ],
+  "dailyActivity" : [
+    {
+      "activeKilocalories" : 412.5,
+      "day" : "2026-11-02T05:00:00.000Z",
+      "timeZone" : "America/Toronto",
+      "updatedAt" : "2026-11-03T02:00:00.000Z"
+    }
+  ],
+  "exportedAt" : "2026-12-03T18:30:00.250Z",
+  "foods" : [
+    {
+      "brand" : "Quaker",
+      "createdAt" : "2026-10-30T12:00:00.000Z",
+      "id" : "food-1",
+      "labelBasis" : {
+        "serving" : {
+          "_0" : {
+            "grams" : 40,
+            "name" : "1/2 cup"
+          }
+        }
+      },
+      "modifiedAt" : "2026-10-30T12:00:00.000Z",
+      "name" : "Large Flake Oats",
+      "notes" : "Cook with water",
+      "nutrients" : {
+        "energy" : 150,
+        "protein" : 5,
+        "sodium" : 0,
+        "totalCarbohydrate" : 27,
+        "totalFat" : 3
+      },
+      "servingSizes" : [
+        {
+          "grams" : 80,
+          "name" : "1 cup"
+        }
+      ]
+    }
+  ],
+  "format" : "healthtracker-backup",
+  "formatVersion" : 1,
+  "meals" : [
+    {
+      "entries" : [
+        {
+          "amount" : {
+            "servings" : {
+              "_0" : 1.5,
+              "servingName" : "1/2 cup"
+            }
+          },
+          "brand" : "Quaker",
+          "createdAt" : "2026-11-02T12:31:00.000Z",
+          "foodID" : "food-1",
+          "healthSyncVersion" : 2,
+          "labelBasis" : {
+            "serving" : {
+              "_0" : {
+                "grams" : 40,
+                "name" : "1/2 cup"
+              }
+            }
+          },
+          "labelNutrients" : {
+            "energy" : 150,
+            "protein" : 5,
+            "sodium" : 0,
+            "totalCarbohydrate" : 27,
+            "totalFat" : 3
+          },
+          "name" : "Large Flake Oats",
+          "servingSizes" : [
+            {
+              "grams" : 80,
+              "name" : "1 cup"
+            }
+          ],
+          "syncID" : "7C1F0E5A-2B7D-4E58-9A51-3C1D6F0B8A11"
+        }
+      ],
+      "mealType" : "breakfast",
+      "note" : "Before the run",
+      "timeZone" : "America/Toronto",
+      "timestamp" : "2026-11-02T12:30:00.000Z"
+    }
+  ],
+  "weights" : [
+    {
+      "healthSyncVersion" : 1,
+      "kilograms" : 72.4,
+      "note" : "Morning",
+      "origin" : "app",
+      "syncID" : "0A3E5B8C-1D2F-4A6B-8C9D-0E1F2A3B4C5D",
+      "timestamp" : "2026-11-02T11:45:00.000Z"
+    },
+    {
+      "healthSampleUUID" : "F1E2D3C4-B5A6-4978-8695-A4B3C2D1E0F9",
+      "healthSourceName" : "Smart Scale",
+      "healthSyncVersion" : 1,
+      "kilograms" : 72.1,
+      "origin" : "health",
+      "syncID" : "5D4C3B2A-1F0E-4D9C-8B7A-695847362514",
+      "timestamp" : "2026-11-03T11:40:00.000Z"
+    }
+  ]
+}

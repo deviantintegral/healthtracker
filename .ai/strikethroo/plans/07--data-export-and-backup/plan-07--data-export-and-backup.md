@@ -220,3 +220,45 @@ Apple frameworks and Foundation only. No new third-party dependencies. Existing 
 
 - 2026-12-04: iPad screenshots now come from the shared iPad CI step (user decision across plans 06–10) instead of being listed as unverified.
 - 2026-12-03: Refined. Added Restore Previous Data (restores the latest safety backup) as the way back from a restore. Recorded no shortcut for Restore as a deliberate exception. Export as CSV now saves both files into one folder the user picks. CSV values are fixed metric units named in the headers. Weight rows in CSV use the exporting device's time zone, and empty meals produce no rows.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 01: Backup format and codec] --> 002[Task 02: CSV export]
+    001 --> 003[Task 03: Store export and restore]
+    002 --> 004[Task 04: App backup UI]
+    003 --> 004
+    004 --> 005[Task 05: Backup UI test and iPad CI]
+    003 --> 006[Task 06: Backup docs]
+    004 --> 006
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Format
+**Parallel Tasks:**
+- ✔️ Task 01: Backup document format and tolerant codec
+
+### Phase 2: CSV and store mapping
+**Parallel Tasks:**
+- Task 02: CSV builders for the food log and weights (depends on: 01)
+- Task 03: HealthStore exporter, restorer and safety backup (depends on: 01)
+
+### Phase 3: App
+**Parallel Tasks:**
+- Task 04: Export, CSV and restore UI on iOS, iPadOS and macOS (depends on: 02, 03)
+
+### Phase 4: Verification and docs
+**Parallel Tasks:**
+- Task 05: Backup UI test with screenshots, and the iPad screenshot CI step (depends on: 04)
+- Task 06: Document the backup format, the commands and the rules (depends on: 03, 04)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 6
