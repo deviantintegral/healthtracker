@@ -41,7 +41,13 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Never put iCloud/CloudKit entitlements in the default build. They are selected by `HEALTHTRACKER_CLOUDKIT` in `Config/HealthTracker.xcconfig`, set from the uncommitted `Config/Local.xcconfig`.
 - The Xcode project is generated. Edit `project.yml` and run `xcodegen generate`. Never commit `*.xcodeproj` or `*.xcworkspace`.
 - Run `swift test` in `Packages/HealthCore` before pushing.
-- App and UI code (`HealthTracker/`, `HealthTrackerTests/`) can't be built in the Linux VM. It is only verified by CI or on a Mac. Say so rather than claiming it works.
+- App and UI code (`HealthTracker/`, `HealthTrackerTests/`) can't be built in the Linux VM. It is only verified by CI, on a Mac, or on a Mac VM. Say so rather than claiming it works.
+- A Mac VM, `utm-mac-1` (UTM, reached over SSH; `docs/mac-vm.md`), is available alongside GitHub Actions for building and testing Apple code before pushing. It may be off.
+  - Use `scripts/mac-vm/run.sh` with `packages` (about 40 s), `macos` or `ios` (about 15 and 13 min, nearly all UI tests), or `sh CMD...`. For app changes, run the package tests and only the affected UI tests with `-only-testing:`, and leave the full UI suites to CI.
+  - Exit status 75 means no VM was available and nothing ran: push and let CI test it, as before. Don't treat 75 as a failure or wait for the VM to come up.
+  - One job runs per VM at a time; others wait, up to 30 minutes.
+  - A pass on the VM doesn't replace CI. Still wait for CI before merging.
+  - Vision OCR and Apple Intelligence don't work in a VM, as on CI.
 - Deployment targets: iOS 27.0 and macOS 27.0. Bundle ID: `ca.furrypaws.healthtracker`.
 - There is no paid Apple Developer account. CI does no real signing (no TestFlight, no secrets).
 - CI (`.github/workflows/ci.yml`) runs on every push and PR at https://github.com/deviantintegral/healthtracker. Lint workflow changes with `actionlint`.

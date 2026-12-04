@@ -14,6 +14,9 @@ struct TodayView: View {
     @Query private var entries: [FoodEntry]
     @Query(CalorieGoal.history) private var goals: [CalorieGoal]
     @Query private var activities: [DailyActivity]
+    #if os(iOS)
+    @State private var settingsShown = false
+    #endif
 
     private let day: LoggedDay
 
@@ -38,9 +41,13 @@ struct TodayView: View {
                 }
                 #endif
                 LabeledContent {
-                    Text(remainingText(summary))
-                        .font(.headline)
-                        .accessibilityIdentifier("today-remaining")
+                    if case .kilocalories(let value) = summary?.remaining {
+                        Text(format(value))
+                            .font(.headline)
+                            .accessibilityIdentifier("today-remaining")
+                    } else {
+                        setGoalButton
+                    }
                 } label: {
                     Text("Remaining").font(.headline)
                 }
@@ -80,11 +87,21 @@ struct TodayView: View {
         energyUnit.format(kilocalories: kilocalories)
     }
 
-    private func remainingText(_ summary: DaySummary?) -> String {
-        switch summary?.remaining {
-        case .kilocalories(let value): format(value)
-        case .noGoal, nil: String(localized: "Set a goal in Settings")
-        }
+    /// Opens Settings, where the goal is set, with the gear the Settings
+    /// toolbar button uses.
+    @ViewBuilder
+    private var setGoalButton: some View {
+        #if os(macOS)
+        SettingsLink { Label("Set a Goal", systemImage: "gearshape") }
+            .accessibilityIdentifier("today-set-goal")
+        #else
+        Button("Set a Goal", systemImage: "gearshape") { settingsShown = true }
+            .accessibilityIdentifier("today-set-goal")
+            .sheet(isPresented: $settingsShown) {
+                SettingsView()
+                    .preferredColorScheme(UITestSeed.colorScheme)
+            }
+        #endif
     }
 }
 
