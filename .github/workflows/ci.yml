@@ -221,7 +221,8 @@ jobs:
       # that take screenshots of iPad-relevant screens run here, so the
       # extra simulator boot stays short. The device is the first available
       # iPad on the newest iOS runtime, picked like the iPhone above. The
-      # macOS job only runs when app code changes, so this step does too.
+      # macOS job only runs when app code changes, so this step does too. The
+      # iPad is booted before xcodebuild for the same reason as the iPhone.
       - name: Screenshots (iPad Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
         run: |
@@ -239,6 +240,9 @@ jobs:
             exit 0
           fi
           xcrun simctl list devices available | grep -F "$udid"
+          xcrun simctl shutdown all || true
+          xcrun simctl boot "$udid"
+          time xcrun simctl bootstatus "$udid" -b
           xcodebuild test \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
