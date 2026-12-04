@@ -283,10 +283,10 @@ graph TD
 - ✔️ Task 01: Repeat-logging rules in HealthCore
 - ✔️ Task 02: SchemaV5 with Food.isFavorite
 
-### Phase 2: Store helpers and Foods favourites
+### ✅ Phase 2: Store helpers and Foods favourites
 **Parallel Tasks:**
-- Task 03: HealthStore queries, relog, Log Again and paste helpers (depends on: 01, 02)
-- Task 05: Favourites in Foods (depends on: 02)
+- ✔️ Task 03: HealthStore queries, relog, Log Again and paste helpers (depends on: 01, 02)
+- ✔️ Task 05: Favourites in Foods (depends on: 02)
 
 ### Phase 3: Log and picker
 **Parallel Tasks:**

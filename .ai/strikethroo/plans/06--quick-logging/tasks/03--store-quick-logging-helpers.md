@@ -2,7 +2,7 @@
 id: 3
 group: "store"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftdata
@@ -19,12 +19,12 @@ Give the app tested helpers for recents, favourites, the last amount, re-logging
 SwiftData; Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `FoodEntry.recentHistory` fetches the latest 200 entries by `createdAt`; `Food.recents(from:limit:)` ranks them with HealthCore into foods with their last amount; `Food.favorites` fetches favourites by name; `Food.lastLoggedAmount` gives the food's last amount.
-- [ ] `FoodEntry.relog(_:)` returns a new, unattached entry using the snapshot rule, keeping the Food link when the food exists, with a fresh `syncID`, `healthSyncVersion` 1 and new `createdAt`.
-- [ ] `FoodEntry.logAgain(_:now:timeZone:in:)` and `Meal.logAgain(now:timeZone:in:)` resolve today's target meal(s) with HealthCore, create a meal only when needed, insert the re-logged entries and return the target meals.
-- [ ] `Meal.paste(onto:timeZone:in:)` creates a new meal on the day at the source's time of day, with the source's type and note, and re-logs every entry.
-- [ ] `Meal.withID(_:in:)` resolves a copied meal's identifier in any context, or `nil` once deleted.
-- [ ] HealthStore tests cover recents order/limit/deleted foods, favourites, relog (current label, deleted food, no longer scales), Log Again into an existing and a new meal and onto today, paste onto another day and today, resolving from a second context, and undo of each in one step. They pass on macOS CI.
+- [x] `FoodEntry.recentHistory` fetches the latest 200 entries by `createdAt`; `Food.recents(from:limit:)` ranks them with HealthCore into foods with their last amount; `Food.favorites` fetches favourites by name; `Food.lastLoggedAmount` gives the food's last amount.
+- [x] `FoodEntry.relog(_:)` returns a new, unattached entry using the snapshot rule, keeping the Food link when the food exists, with a fresh `syncID`, `healthSyncVersion` 1 and new `createdAt`.
+- [x] `FoodEntry.logAgain(_:now:timeZone:in:)` and `Meal.logAgain(now:timeZone:in:)` resolve today's target meal(s) with HealthCore, create a meal only when needed, insert the re-logged entries and return the target meals.
+- [x] `Meal.paste(onto:timeZone:in:)` creates a new meal on the day at the source's time of day, with the source's type and note, and re-logs every entry.
+- [x] `Meal.withID(_:in:)` resolves a copied meal's identifier in any context, or `nil` once deleted.
+- [x] HealthStore tests cover recents order/limit/deleted foods, favourites, relog (current label, deleted food, no longer scales), Log Again into an existing and a new meal and onto today, paste onto another day and today, resolving from a second context, and undo of each in one step. They pass on macOS CI.
 
 Use your internal Todo tool to track these and keep on track.
 

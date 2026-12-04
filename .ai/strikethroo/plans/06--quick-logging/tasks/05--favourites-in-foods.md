@@ -2,7 +2,7 @@
 id: 5
 group: "app"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftui
@@ -17,12 +17,12 @@ Let the user star foods from the Foods list and the Food form, and filter Foods 
 SwiftUI lists, context menus, swipe actions, toolbars.
 
 ## Acceptance Criteria
-- [ ] Favourite rows show a star (with an accessibility label, not colour alone).
-- [ ] The context menu offers Add to Favourites / Remove from Favourites; iOS rows have a leading swipe action for the same.
-- [ ] `FoodForm` has a Favourite toggle, carried by `FoodDraft.isFavorite`.
-- [ ] A Favourites filter toggle in the toolbar; with it on and no favourites, a "No Favourites" empty state explains how to add one. The search empty state still applies.
-- [ ] Every change goes through `modelContext.edit(undoManager:)` with an undo action name.
-- [ ] CI compiles the app on iOS and macOS.
+- [x] Favourite rows show a star (with an accessibility label, not colour alone).
+- [x] The context menu offers Add to Favourites / Remove from Favourites; iOS rows have a leading swipe action for the same.
+- [x] `FoodForm` has a Favourite toggle, carried by `FoodDraft.isFavorite`.
+- [x] A Favourites filter toggle in the toolbar; with it on and no favourites, a "No Favourites" empty state explains how to add one. The search empty state still applies.
+- [x] Every change goes through `modelContext.edit(undoManager:)` with an undo action name.
+- [x] CI compiles the app on iOS and macOS.
 
 Use your internal Todo tool to track these and keep on track.
 

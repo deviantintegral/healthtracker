@@ -23,7 +23,7 @@ struct LogSelectionActions {
     let logMealAgain: (() -> Void)?
 }
 
-/// Copy and Paste of meals while the Log list has focus. `nil` actions are
+/// Copy and Paste of meals in the focused window's Log. `nil` actions are
 /// disabled.
 struct MealPasteboardActions {
     let copy: (() -> Void)?
@@ -33,13 +33,17 @@ struct MealPasteboardActions {
 extension FocusedValues {
     /// The focused window's Log selection, if it has one.
     @Entry var logSelectionActions: LogSelectionActions?
-    /// Set only while the Log list itself has focus.
+    /// Set while a Log is shown with no sheet open.
     @Entry var mealPasteboard: MealPasteboardActions?
 }
 
-/// Edit > Copy Meal (⌘C) and Paste Meal (⌘V), enabled only while the Log
-/// list has focus. Anywhere else the system's Copy and Paste handle ⌘C and
-/// ⌘V, so text fields copy and paste text as usual.
+/// Edit > Copy Meal (⌘C) and Paste Meal (⌘V), enabled only while the focused
+/// window shows a Log with no sheet open (Copy Meal also needs entries
+/// selected in one meal). Anywhere else they are disabled and the system's
+/// Copy and Paste handle ⌘C and ⌘V, so text fields in Foods, Settings and
+/// sheets copy and paste text as usual. A view-scoped focused value on the
+/// Log list was tried first, but a clicked row doesn't give the list
+/// keyboard focus, so the items stayed disabled.
 struct MealPasteboardCommands: Commands {
     @FocusedValue(\.mealPasteboard) private var pasteboard
 

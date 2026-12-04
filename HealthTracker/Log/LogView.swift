@@ -53,6 +53,11 @@ struct LogView: View {
             }
             .focusedSceneValue(\.logDay, $day)
             .focusedSceneValue(\.logSelectionActions, selectionActions)
+            // Withheld while a sheet is open, so ⌘C and ⌘V in its text
+            // fields stay with the system's Copy and Paste. Reading `sheet`
+            // here also re-renders the view when the toolbar presents one
+            // (issue #34).
+            .focusedSceneValue(\.mealPasteboard, sheet == nil ? mealPasteboard : nil)
             .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
             .onChange(of: day) { selection.removeAll() }
             // The only sheet on this screen: meal sections ask for theirs
@@ -77,8 +82,7 @@ struct LogView: View {
             logAgain: logAgain,
             logMealAgain: logMealAgain,
             copy: { MealClipboard.shared.mealID = $0.persistentModelID },
-            delete: delete,
-            mealPasteboard: mealPasteboard
+            delete: delete
         )
     }
 
@@ -163,7 +167,7 @@ struct LogView: View {
         return LogSelectionActions(logAgain: { logAgain(entries) }, logMealAgain: logMealAgain)
     }
 
-    /// ⌘C and ⌘V for meals, published only while the Log list has focus.
+    /// Edit > Copy Meal and Paste Meal (⌘C, ⌘V) for the focused window.
     private var mealPasteboard: MealPasteboardActions {
         var copy: (() -> Void)?
         if let meal = selectedMeal {
@@ -180,7 +184,6 @@ private struct LogActions {
     let logMealAgain: (Meal) -> Void
     let copy: (Meal) -> Void
     let delete: ([FoodEntry]) -> Void
-    let mealPasteboard: MealPasteboardActions
 }
 
 /// A form the Log screen can show.
@@ -240,10 +243,6 @@ private struct DayMealsList: View {
                     }
                 }
             }
-            // View-scoped, not scene-scoped: Edit > Copy Meal and Paste Meal
-            // (⌘C, ⌘V) apply only while this list has focus, so text fields
-            // keep the system's copy and paste.
-            .focusedValue(\.mealPasteboard, actions.mealPasteboard)
     }
 
     #if os(macOS)

@@ -221,7 +221,7 @@ final class QuickLoggingTests: XCTestCase {
     private func mealMenuItem(_ meal: String, item title: String, app: XCUIApplication) -> XCUIElement {
         press("meal-actions-\(meal)", in: app)
         #if os(macOS)
-        return app.menuItems[title].firstMatch
+        return visibleMenuItem(title, in: app)
         #else
         return app.buttons[title].firstMatch
         #endif
@@ -248,7 +248,7 @@ final class QuickLoggingTests: XCTestCase {
         let copy = mealMenuItem(meal, item: "Copy Meal", app: app)
         XCTAssertTrue(copy.waitForExistence(timeout: 10), "\(meal) menu didn't open")
         #if os(macOS)
-        let exists = app.menuItems[title].exists
+        let exists = visibleMenuItem(title, in: app, timeout: 0).exists
         #else
         let exists = app.buttons[title].exists
         #endif
@@ -277,7 +277,7 @@ final class QuickLoggingTests: XCTestCase {
         let row = element("entry-row-\(name)", in: app)
         #if os(macOS)
         row.rightClick()
-        let item = app.menuItems["Log Again Today"].firstMatch
+        let item = visibleMenuItem("Log Again Today", in: app)
         #else
         row.press(forDuration: 1)
         let item = app.buttons["Log Again Today"].firstMatch
@@ -290,14 +290,14 @@ final class QuickLoggingTests: XCTestCase {
     @MainActor
     private func toggleFavorite(_ name: String, app: XCUIApplication) {
         let row = element("food-row-\(name)", in: app)
+        let titles = ["Add to Favourites", "Remove from Favourites"]
         #if os(macOS)
         row.rightClick()
-        let menu = app.menuItems
+        let item = visibleMenuItem(titles, in: app)
         #else
         row.press(forDuration: 1)
-        let menu = app.buttons
+        let item = app.buttons.matching(NSPredicate(format: "label IN %@", titles)).firstMatch
         #endif
-        let item = menu.matching(NSPredicate(format: "label IN %@", ["Add to Favourites", "Remove from Favourites"])).firstMatch
         XCTAssertTrue(item.waitForExistence(timeout: 10), "favourite item missing for \(name)")
         press(item)
     }
@@ -315,6 +315,26 @@ final class QuickLoggingTests: XCTestCase {
     }
 
     #if os(macOS)
+    /// The open menu's item titled `title`. The Food and Edit menus have
+    /// items with the same titles, so a plain query can find a closed
+    /// menu-bar item instead.
+    @MainActor
+    private func visibleMenuItem(_ titles: [String], in app: XCUIApplication, timeout: TimeInterval = 10) -> XCUIElement {
+        let query = app.menuItems.matching(NSPredicate(format: "title IN %@", titles))
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if let item = query.allElementsBoundByIndex.first(where: { $0.isHittable }) { return item }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        // Not shown: return an element that doesn't exist.
+        return app.menuItems["\(titles.joined()) (not shown)"]
+    }
+
+    @MainActor
+    private func visibleMenuItem(_ title: String, in app: XCUIApplication, timeout: TimeInterval = 10) -> XCUIElement {
+        visibleMenuItem([title], in: app, timeout: timeout)
+    }
+
     /// A whole-screen screenshot, so an open menu is included.
     @MainActor
     private func attachScreen(named name: String) {
