@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import HealthCore
+@testable import HealthCore
 
 struct BackupFormatTests {
     private func date(_ iso: String) -> Date {
@@ -123,6 +123,19 @@ struct BackupFormatTests {
         #expect(decoded.formatVersion == 1)
         #expect(decoded.backup.foods == [HealthBackup.Food(id: "f", name: "Pear")])
         #expect(decoded.backup.weights.first?.kilograms == 70)
+    }
+
+    @Test func datesSurviveRepeatedRoundTripsUnchanged() throws {
+        // A restored backup exported again must hold the same dates.
+        for step in 0..<2_000 {
+            let date = Date(timeIntervalSince1970: 1_796_000_000 + Double(step) * 0.0137 + 0.00031)
+            let once = try HealthBackupCodec.decode(HealthBackupCodec.encode(HealthBackup(exportedAt: date))).backup
+            let twice = try HealthBackupCodec.decode(HealthBackupCodec.encode(once)).backup
+            #expect(twice.exportedAt == once.exportedAt)
+            #expect(abs(try #require(once.exportedAt).timeIntervalSince(date)) <= 0.0005)
+        }
+        #expect(HealthBackupCodec.millisecondString(Date(timeIntervalSince1970: 1_796_000_000.9996)) == "2026-11-30T00:53:21.000Z")
+        #expect(HealthBackupCodec.millisecondString(Date(timeIntervalSince1970: -0.25)) == "1969-12-31T23:59:59.750Z")
     }
 
     @Test func newerFormatVersionsAreRefused() {

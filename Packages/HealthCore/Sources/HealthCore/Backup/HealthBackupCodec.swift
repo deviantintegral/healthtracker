@@ -32,7 +32,7 @@ public enum HealthBackupCodec {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
-            try container.encode(date.formatted(fractionalISO8601))
+            try container.encode(millisecondString(date))
         }
         return try encoder.encode(backup)
     }
@@ -70,6 +70,18 @@ public enum HealthBackupCodec {
     }
 
     private static let fractionalISO8601 = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
+    /// ISO 8601 in UTC, rounded to the millisecond. The fraction is written
+    /// from whole milliseconds rather than by the formatter, which truncates
+    /// the binary value: a date read back from a file could otherwise be
+    /// written 1 ms earlier, drifting on every export and restore.
+    static func millisecondString(_ date: Date) -> String {
+        let milliseconds = (date.timeIntervalSince1970 * 1000).rounded()
+        let seconds = (milliseconds / 1000).rounded(.down)
+        let fraction = Int(milliseconds - seconds * 1000)
+        let whole = Date(timeIntervalSince1970: seconds).formatted(.iso8601)
+        return String(whole.dropLast()) + String(format: ".%03dZ", fraction)
+    }
 
     /// Accepts ISO 8601 with or without fractional seconds, so a hand-edited
     /// file still reads.
