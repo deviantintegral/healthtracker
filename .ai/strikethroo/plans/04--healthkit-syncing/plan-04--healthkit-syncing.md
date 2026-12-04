@@ -257,9 +257,9 @@ graph TD
 - ✔️ Task 06: HealthSync engine and its tests against the fake gateway (depends on: 04, 05)
 - ✔️ Task 07: iOS-only HealthKit entitlement, usage strings, background-delivery flag and CI (depends on: 05)
 
-### Phase 5: App coordinator
+### Phase 5: App coordinator ✅
 **Parallel Tasks:**
-- Task 08: App sync coordinator: connect, triggers and the UI-test fake (depends on: 06, 07)
+- ✔️ Task 08: App sync coordinator: connect, triggers and the UI-test fake (depends on: 06, 07)
 
 ### Phase 6: Health UI
 **Parallel Tasks:**

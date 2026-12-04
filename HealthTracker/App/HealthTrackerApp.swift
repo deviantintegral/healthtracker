@@ -6,17 +6,35 @@ struct HealthTrackerApp: App {
     static let mainWindowID = "main"
 
     /// One container shared by every window.
-    private let container = AppStore.makeContainer()
+    private let container: ModelContainer
+
+    #if os(iOS)
+    /// Health sync, shared by every window. iPhone and iPad only: the Mac
+    /// has no Health store and doesn't link HealthSync.
+    private let healthSync: HealthSyncCoordinator
+    @Environment(\.scenePhase) private var scenePhase
+    #endif
 
     init() {
         if ProcessInfo.processInfo.arguments.contains(AppStore.uiTestingArgument) {
             PreferenceKey.resetForUITesting()
         }
+        let container = AppStore.makeContainer()
+        self.container = container
+        #if os(iOS)
+        healthSync = HealthSyncCoordinator.make(container: container)
+        // HealthKit wants observer queries set up early at launch to deliver
+        // background updates. This never asks for permission.
+        healthSync.start()
+        #endif
     }
 
     var body: some Scene {
         WindowGroup(id: Self.mainWindowID) {
             RootView()
+                #if os(iOS)
+                .environment(healthSync)
+                #endif
         }
         .modelContainer(container)
         .commands {
@@ -28,6 +46,13 @@ struct HealthTrackerApp: App {
         #if os(macOS)
         .defaultSize(width: 960, height: 640)
         .defaultLaunchBehavior(.presented)
+        #endif
+        #if os(iOS)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                healthSync.sceneDidBecomeActive()
+            }
+        }
         #endif
 
         #if os(macOS)
