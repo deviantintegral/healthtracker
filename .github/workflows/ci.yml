@@ -191,6 +191,12 @@ jobs:
             echo "::error::No iPad simulator is available on this runner image."
             exit 1
           fi
+          # Boot it and wait for the boot to finish first. Left to
+          # xcodebuild, the cold iPad's test runner timed out "waiting for
+          # AX loaded notification" before any test ran.
+          udid=${DESTINATION##*id=}
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
           xcodebuild test \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
