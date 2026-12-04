@@ -382,7 +382,7 @@ Foods, Add Food and Add Ingredient show Reference Foods sections. A reference fo
   - On macOS, the Add Food sheet's own undo manager isn't the window's, so `EntryForm` now takes the presenter's.
   - The Mac search field keeps first responder, so ⌘Z there means Undo Typing. The test tabs to the list first.
   - XCTest reads the Edit menu item's title as "Undo", so the test checks the undo's result instead.
-  - On iPad the search field sits behind a toolbar Search button, and Clear collapses the search.
+  - On iPad the search field sits behind a toolbar Search button, Clear collapses the search, and the detail sheet's form loads rows lazily (the test scrolls to the fibre note).
   - On iPhone, searching hides the tab bar.
 - Plan 10 (#53) was squash-merged while this branch was stacked on it. GitHub closed the stacked PR #66 when its base branch was deleted. main was merged in with #53's head (b34a451) as the merge base, so plan 10's files took main's versions without hand resolution, and a new PR replaced #66.
 

@@ -84,7 +84,7 @@ final class ReferenceFoodsTests: XCTestCase {
         search("apples eating raw", in: app)
         open(element("reference-row-\(cofidApple)", in: app))
         _ = element("reference-detail-name", in: app)
-        _ = element("reference-excludes-fibre", in: app)
+        _ = scrolledTo("reference-excludes-fibre", in: app)
         attachScreenshot(named: "Reference 02 UK apple detail", app: app)
         closeDetail(app)
 
@@ -95,6 +95,7 @@ final class ReferenceFoodsTests: XCTestCase {
         XCTAssertEqual(displayedText("reference-detail-name", in: app), cnfAppleName)
         attachScreenshot(named: "Reference 03 Canadian apple detail", app: app)
         press("reference-add", in: app)
+        _ = scrolledTo("food-source", in: app)
         let source = displayedText("food-source", in: app)
         XCTAssertTrue(source.contains("Canadian Nutrient File, Health Canada, 2026 · food code 1696"), "Source row reads “\(source)”")
         attachScreenshot(named: "Reference 04 Copied food with its Source row", app: app)
@@ -119,10 +120,10 @@ final class ReferenceFoodsTests: XCTestCase {
         attachScreenshot(named: "Dark Foods search for apple", app: app)
         search("apples eating raw", in: app)
         open(element("reference-row-\(cofidApple)", in: app))
-        _ = element("reference-excludes-fibre", in: app)
+        _ = scrolledTo("reference-excludes-fibre", in: app)
         attachScreenshot(named: "Dark UK apple detail", app: app)
         press("reference-add", in: app)
-        _ = element("food-source-excludes-fibre", in: app)
+        _ = scrolledTo("food-source-excludes-fibre", in: app)
         attachScreenshot(named: "Dark copied food with its Source row", app: app)
         cancelSheet(app)
     }
@@ -139,14 +140,14 @@ final class ReferenceFoodsTests: XCTestCase {
         // Nothing selected: the item is disabled.
         app.menuBars.menuBarItems["Food"].click()
         let item = app.menuBars.menuItems["Add to My Foods"]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "Food > Add to My Foods missing")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Food > Add to My Foods missing")
         XCTAssertFalse(item.isEnabled, "Add to My Foods is enabled with nothing selected")
         app.typeKey(.escape, modifierFlags: [])
 
         // The menu item copies the selected reference food.
         press("reference-row-\(cnfApple)", in: app)
         app.menuBars.menuBarItems["Food"].click()
-        XCTAssertTrue(item.waitForExistence(timeout: 10))
+        XCTAssertTrue(item.waitToExist(timeout: 10))
         XCTAssertTrue(item.isEnabled, "Add to My Foods is disabled with a reference food selected")
         attachScreen(named: "Reference 09 Food menu")
         item.click()
@@ -174,7 +175,7 @@ final class ReferenceFoodsTests: XCTestCase {
         // Help > Food Data Sources (no shortcut, by design).
         app.menuBars.menuBarItems["Help"].click()
         let help = app.menuBars.menuItems["Food Data Sources"]
-        XCTAssertTrue(help.waitForExistence(timeout: 10), "Help > Food Data Sources missing")
+        XCTAssertTrue(help.waitToExist(timeout: 10), "Help > Food Data Sources missing")
         attachScreen(named: "Reference 11 Help menu")
         app.typeKey(.escape, modifierFlags: [])
     }
@@ -188,12 +189,12 @@ final class ReferenceFoodsTests: XCTestCase {
         let field = app.searchFields.firstMatch
         #if os(iOS)
         // On iPad the field can sit behind a Search button in the toolbar.
-        if !field.waitForExistence(timeout: 5) {
+        if !field.waitToExist(timeout: 5) {
             let button = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Search", "Search")).firstMatch
             if button.exists { button.tap() }
         }
         #endif
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "no search field")
+        XCTAssertTrue(field.waitToExist(timeout: 10), "no search field")
         #if os(iOS)
         // Still focused from the last search, the cursor is at the end; a
         // tap could move it.
@@ -221,13 +222,28 @@ final class ReferenceFoodsTests: XCTestCase {
     private func closeFoodDataSources(_ app: XCUIApplication) {
         #if os(macOS)
         app.typeKey("w", modifierFlags: .command)
-        XCTAssertTrue(app.windows["Food Data Sources"].waitForNonExistence(timeout: 10), "the window didn't close")
+        XCTAssertTrue(app.windows["Food Data Sources"].waitToDisappear(timeout: 10), "the window didn't close")
         #else
         // Back to Settings, then Done.
         press(app.navigationBars.buttons.firstMatch)
         press(app.navigationBars.buttons["Done"].firstMatch)
-        XCTAssertTrue(app.descendants(matching: .any)["settings-form"].waitForNonExistence(timeout: 10), "Settings didn't close")
+        XCTAssertTrue(app.descendants(matching: .any)["settings-form"].waitToDisappear(timeout: 10), "Settings didn't close")
         #endif
+    }
+
+    /// The element, after scrolling the frontmost form to it on iOS: a form
+    /// loads its rows lazily, so on iPad's shorter sheets rows below the
+    /// fold (such as Carbohydrate's fibre note) aren't in the accessibility
+    /// tree until shown. macOS forms aren't lazy, so it only waits there.
+    @MainActor
+    private func scrolledTo(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        #if !os(macOS)
+        let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        for _ in 0..<8 where !(target.waitToExist(timeout: 1) && target.isHittable) {
+            app.swipeUp()
+        }
+        #endif
+        return element(identifier, in: app, file: file, line: line)
     }
 
     /// Opens a list row: a tap on iOS, a double-click on macOS.
@@ -244,7 +260,7 @@ final class ReferenceFoodsTests: XCTestCase {
     private func closeDetail(_ app: XCUIApplication) {
         #if os(macOS)
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "the detail didn't close")
+        XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "the detail didn't close")
         #else
         press(app.navigationBars.buttons["Done"].firstMatch)
         #endif
@@ -254,7 +270,7 @@ final class ReferenceFoodsTests: XCTestCase {
     private func cancelSheet(_ app: XCUIApplication) {
         #if os(macOS)
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "the sheet didn't close")
+        XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "the sheet didn't close")
         #else
         press(app.navigationBars.buttons["Cancel"].firstMatch)
         #endif
@@ -267,7 +283,7 @@ final class ReferenceFoodsTests: XCTestCase {
         #if os(macOS)
         app.menuBars.menuBarItems["File"].click()
         let item = app.menuBars.menuItems["New Meal"]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "File > New Meal missing")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "File > New Meal missing")
         item.click()
         #else
         press("add-meal", in: app)
@@ -280,10 +296,10 @@ final class ReferenceFoodsTests: XCTestCase {
         #if os(macOS)
         app.menuBars.menuBarItems["Help"].click()
         let item = app.menuBars.menuItems["Food Data Sources"]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "Help > Food Data Sources missing")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Help > Food Data Sources missing")
         item.click()
         #else
-        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitForExistence(timeout: 10) {
+        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
             select(section: "today", title: "Today", in: app)
         }
         press("open-settings", in: app)
@@ -302,7 +318,7 @@ final class ReferenceFoodsTests: XCTestCase {
     private func attachFoodDataSourcesScreenshot(named name: String, app: XCUIApplication) {
         #if os(macOS)
         let window = app.windows["Food Data Sources"].firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: 10), "no Food Data Sources window")
+        XCTAssertTrue(window.waitToExist(timeout: 10), "no Food Data Sources window")
         let attachment = XCTAttachment(screenshot: window.screenshot())
         attachment.name = "\(name) (\(Self.platformName))"
         attachment.lifetime = .keepAlways
