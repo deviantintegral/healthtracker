@@ -252,17 +252,17 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 2: Weight trend and combined trend report in HealthCore (depends on: 1)
 
-### Phase 3: Loader
+### ✅ Phase 3: Loader
 **Parallel Tasks:**
-- Task 3: Trend range loader in HealthStore (depends on: 1, 2)
+- ✔️ Task 3: Trend range loader in HealthStore (depends on: 1, 2)
 
-### Phase 4: Trends section
+### ✅ Phase 4: Trends section
 **Parallel Tasks:**
-- Task 4: Trends section with weight, calories and macros charts (depends on: 3)
+- ✔️ Task 4: Trends section with weight, calories and macros charts (depends on: 3)
 
-### Phase 5: Mac commands
+### ✅ Phase 5: Mac commands
 **Parallel Tasks:**
-- Task 5: View menu range commands for Trends (depends on: 4)
+- ✔️ Task 5: View menu range commands for Trends (depends on: 4)
 
 ### Phase 6: Evidence and documentation
 **Parallel Tasks:**

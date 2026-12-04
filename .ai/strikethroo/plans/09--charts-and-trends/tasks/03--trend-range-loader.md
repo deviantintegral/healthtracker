@@ -2,7 +2,7 @@
 id: 3
 group: "store"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftdata
@@ -18,11 +18,11 @@ Load everything a range needs in a few SwiftData fetches, map it to HealthCore i
 SwiftData fetching, Swift Testing on macOS.
 
 ## Acceptance Criteria
-- [ ] One public function (for example `TrendLoader.report(range:today:firstWeekday:timeZone:in:)`) fetches meals in the range's widened window (the `DayWindow` approach, then filtered by each meal's `loggedDay`), all calorie goals, `DailyActivity` in the range via a duplicate-safe `DailyActivityStore` read, and all weights.
-- [ ] It never writes or inserts.
-- [ ] HealthStore tests (in-memory containers) cover: meals in other time zones near midnight, duplicate `DailyActivity` rows, a goal change mid-range, an empty store, and a Year-sized data set loading in reasonable time.
-- [ ] No change to `SchemaV2.swift`, `SchemaV3.swift` or `MigrationPlan.swift`.
-- [ ] `swift test --package-path Packages/HealthStore` passes on macOS CI.
+- [x] One public function (for example `TrendLoader.report(range:today:firstWeekday:timeZone:in:)`) fetches meals in the range's widened window (the `DayWindow` approach, then filtered by each meal's `loggedDay`), all calorie goals, `DailyActivity` in the range via a duplicate-safe `DailyActivityStore` read, and all weights.
+- [x] It never writes or inserts.
+- [x] HealthStore tests (in-memory containers) cover: meals in other time zones near midnight, duplicate `DailyActivity` rows, a goal change mid-range, an empty store, and a Year-sized data set loading in reasonable time.
+- [x] No change to `SchemaV2.swift`, `SchemaV3.swift` or `MigrationPlan.swift`.
+- [x] `swift test --package-path Packages/HealthStore` passes on macOS CI.
 
 Use your internal Todo tool to track these and keep on track.
 

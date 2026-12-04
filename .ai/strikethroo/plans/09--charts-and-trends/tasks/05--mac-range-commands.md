@@ -2,7 +2,7 @@
 id: 5
 group: "app"
 dependencies: [4]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftui
@@ -17,10 +17,10 @@ Add View > Week, Month, 6 Months and Year (⌥⌘1–⌥⌘4), enabled only when
 SwiftUI commands and focused values.
 
 ## Acceptance Criteria
-- [ ] A focused scene value exposes the Trends range binding only while Trends is shown.
-- [ ] Four View menu items with ⌥⌘1–⌥⌘4 and a check mark on the current range; disabled outside Trends.
-- [ ] Each window keeps its own range (the binding is per scene).
-- [ ] CI compiles on macOS and iOS.
+- [x] A focused scene value exposes the Trends range binding only while Trends is shown.
+- [x] Four View menu items with ⌥⌘1–⌥⌘4 and a check mark on the current range; disabled outside Trends.
+- [x] Each window keeps its own range (the binding is per scene).
+- [x] CI compiles on macOS and iOS.
 
 Use your internal Todo tool to track these and keep on track.
 
