@@ -73,7 +73,9 @@ struct MealForm: View {
         let note = note.trimmed.isEmpty ? nil : note.trimmed
         modelContext.edit(undoManager: undoManager) {
             if let meal {
-                meal.timestamp = timestamp
+                // Bumps the entries' Health sync versions, since Health
+                // stores the meal time on each entry's samples.
+                meal.setTimestamp(timestamp)
                 meal.mealType = mealType
                 meal.note = note
             } else {

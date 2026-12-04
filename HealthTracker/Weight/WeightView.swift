@@ -16,27 +16,31 @@ struct WeightView: View {
     var body: some View {
         List(selection: $selection) {
             ForEach(weights) { weight in
-                LabeledContent {
-                    Text(unit.format(kilograms: weight.kilograms))
-                        .accessibilityIdentifier("weight-row-value")
-                } label: {
-                    Text(weight.timestamp.formatted(date: .abbreviated, time: .shortened))
-                    if let note = weight.note {
-                        Text(note)
-                    }
-                }
+                WeightRow(weight: weight, unit: unit)
+                    // Health-origin weights are read-only: HealthKit only
+                    // lets the app delete its own samples.
+                    .deleteDisabled(weight.isReadOnly)
             }
             .onDelete { offsets in delete(offsets.map { weights[$0] }) }
         }
         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
-            Button("Edit…") { sheet = weight(for: ids.first).map(WeightSheet.edit) }
-                .disabled(ids.count != 1)
-            Button("Delete", role: .destructive) { delete(ids.compactMap(weight(for:))) }
+            let editable = editableWeights(ids)
+            if !ids.isEmpty && editable.isEmpty {
+                // Only Health weights: no Edit or Delete, just where to go.
+                Text("Delete in the Health app")
+            } else {
+                Button("Edit…") { sheet = editable.first.map(WeightSheet.edit) }
+                    .disabled(ids.count != 1 || editable.count != 1)
+                Button("Delete", role: .destructive) { delete(editable) }
+            }
         } primaryAction: { ids in
-            sheet = weight(for: ids.first).map(WeightSheet.edit)
+            guard ids.count == 1 else { return }
+            sheet = editableWeights(ids).first.map(WeightSheet.edit)
         }
         #if os(macOS)
-        .onDeleteCommand { delete(selection.compactMap(weight(for:))) }
+        // Edit > Delete and ⌫ skip Health weights, and are disabled when
+        // only Health weights are selected.
+        .onDeleteCommand(perform: deleteSelectionCommand)
         #endif
         .overlay {
             if weights.isEmpty {
@@ -63,16 +67,70 @@ struct WeightView: View {
         .onNewItem(.weight, request: $newItem) { sheet = .new }
     }
 
-    private func weight(for id: PersistentIdentifier?) -> WeightEntry? {
-        weights.first { $0.persistentModelID == id }
+    /// The app-origin weights among `ids`; Health weights are read-only.
+    private func editableWeights(_ ids: Set<PersistentIdentifier>) -> [WeightEntry] {
+        weights.filter { ids.contains($0.persistentModelID) && !$0.isReadOnly }
     }
 
+    #if os(macOS)
+    private var deleteSelectionCommand: (() -> Void)? {
+        let entries = editableWeights(selection)
+        guard !entries.isEmpty else { return nil }
+        return { delete(entries) }
+    }
+    #endif
+
+    /// Deletes app-origin weights through `HealthRecords`, which records a
+    /// tombstone so their Health samples are deleted too. Health weights
+    /// are skipped.
     private func delete(_ entries: [WeightEntry]) {
+        let deletable = entries.filter { !$0.isReadOnly }
+        guard !deletable.isEmpty else { return }
         modelContext.edit(undoManager: undoManager) {
-            for entry in entries { modelContext.delete(entry) }
+            for entry in deletable {
+                try? HealthRecords.delete(entry, in: modelContext)
+            }
         }
         selection.removeAll()
     }
+}
+
+/// One weight. A weight imported from Health shows its source and says
+/// where to delete it.
+private struct WeightRow: View {
+    let weight: WeightEntry
+    let unit: BodyWeightUnit
+
+    var body: some View {
+        if weight.isReadOnly {
+            content
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("weight-row-health")
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
+        LabeledContent {
+            Text(unit.format(kilograms: weight.kilograms))
+                .accessibilityIdentifier("weight-row-value")
+        } label: {
+            Text(weight.timestamp.formatted(date: .abbreviated, time: .shortened))
+            if let note = weight.note {
+                Text(note)
+            }
+            if weight.isReadOnly {
+                Text("From \(weight.healthSourceName ?? String(localized: "Apple Health"))")
+                Text("Delete in the Health app")
+            }
+        }
+    }
+}
+
+private extension WeightEntry {
+    /// Imported from another Health source, so read-only in the app.
+    var isReadOnly: Bool { origin == .health }
 }
 
 private enum WeightSheet: Identifiable {

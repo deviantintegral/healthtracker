@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHealthShareUsageDescription</key>
+	<string>HealthTracker reads your active energy to work out your remaining calories, and your weight to keep it in sync with Apple Health.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>HealthTracker saves the weights and food you log to Apple Health.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

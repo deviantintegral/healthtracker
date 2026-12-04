@@ -58,9 +58,10 @@ struct WeightForm: View {
         let note = note.trimmed.isEmpty ? nil : note.trimmed
         modelContext.edit(undoManager: undoManager) {
             if let weight {
-                weight.kilograms = kilograms
-                weight.timestamp = timestamp
-                weight.note = note
+                // Bumps the Health sync version, so Health gets the edit.
+                // Health-origin weights never reach this form; `update`
+                // refuses them anyway.
+                try? weight.update(kilograms: kilograms, timestamp: timestamp, note: .some(note))
             } else {
                 modelContext.insert(WeightEntry(timestamp: timestamp, kilograms: kilograms, note: note))
             }

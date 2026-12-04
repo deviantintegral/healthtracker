@@ -4,6 +4,7 @@ A multiplatform SwiftUI health tracking app for iOS and macOS (deployment target
 
 - `Packages/HealthCore`: Foundation-only logic, built and tested on Linux.
 - `Packages/HealthStore`: Apple-only persistence. It owns the SwiftData schema, migration plan and `ModelContainer`, and imports no UI frameworks.
+- `Packages/HealthSync`: Apple-only Apple Health sync (HealthKit). It is linked into the iOS app only. See [Health integration](#health-integration).
 - The app (`HealthTracker/`): a native SwiftUI shell. iOS has a tab bar (a sidebar on iPad) with Today, Log, Foods and Weight. macOS has a sidebar window with View menu commands (⌘1–⌘4), a Settings window (⌘,), undo and redo for data changes, and multiple windows that restore their state.
 
 The sections are placeholders until the feature plans fill them in.
@@ -13,7 +14,7 @@ The sections are placeholders until the feature plans fill them in.
 | Where | What runs | Status |
 | --- | --- | --- |
 | Linux VM | `swift test` for HealthCore | Verified locally |
-| GitHub Actions | HealthCore tests on Linux; HealthStore tests, the app's unit tests and a UI smoke test on macOS and an iOS Simulator | Runs on every push and PR at https://github.com/deviantintegral/healthtracker/actions |
+| GitHub Actions | HealthCore tests on Linux; HealthStore and HealthSync tests, the app's unit tests and a UI smoke test on macOS and an iOS Simulator | Runs on every push and PR at https://github.com/deviantintegral/healthtracker/actions |
 | Mac | Generate the project, open it in Xcode, run the app | Not yet tried |
 
 Nothing that imports SwiftUI or other Apple frameworks can be built on Linux. App and UI code can only be checked by CI or on a Mac.
@@ -57,7 +58,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV2` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV3`, migrated from `SchemaV2` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -65,14 +66,14 @@ iCloud sync needs a paid Apple Developer Program account, so it is off by defaul
 
 1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (it is not committed).
 2. Set `HEALTHTRACKER_CLOUDKIT = YES` and `DEVELOPMENT_TEAM` to your team ID.
-3. Run `xcodegen generate` and build. The flag switches `CODE_SIGN_ENTITLEMENTS` to `HealthTracker/HealthTracker-CloudKit-iOS.entitlements` or `-macOS.entitlements` (iCloud, the container and push notifications) and adds the `HEALTHTRACKER_CLOUDKIT` compilation condition, which makes the app use the CloudKit store. No source edits are needed.
+3. Run `xcodegen generate` and build. The flag switches `CODE_SIGN_ENTITLEMENTS` to `HealthTracker/HealthTracker-CloudKit-iOS.entitlements` or `-macOS.entitlements` (iCloud, the container and push notifications; the iOS file also declares HealthKit) and adds the `HEALTHTRACKER_CLOUDKIT` compilation condition, which makes the app use the CloudKit store. No source edits are needed.
 4. In Xcode, check that the team owns the `iCloud.ca.furrypaws.healthtracker` container.
 
 SwiftData creates the CloudKit schema in the Development environment automatically. Before a release, deploy it to Production in CloudKit Console. Once it is deployed, schema changes must be additive.
 
 Sync follows the system iCloud account. If the user is signed out, the app keeps working locally. Settings > Sync shows the account status.
 
-The default build has no entitlements file. Its macOS App Sandbox, outgoing network and user-selected read-only file access come from build settings (`ENABLE_APP_SANDBOX` and related) in `Config/HealthTracker.xcconfig`.
+On iOS the default build uses `HealthTracker/HealthTracker-HealthKit-iOS.entitlements` (HealthKit and its background delivery, which Apple lists as available to free personal teams). The macOS build has no entitlements file and no HealthKit entitlement. Its macOS App Sandbox, outgoing network and user-selected read-only file access come from build settings (`ENABLE_APP_SANDBOX` and related) in `Config/HealthTracker.xcconfig`.
 
 ### Two-device sync checklist
 
@@ -87,14 +88,19 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV2`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV3`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
 - `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts. Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
 - `Meal`: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack, defaulted from the hour) and the time zone it was logged in. Deleting a meal deletes its entries.
 - `FoodEntry`: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. Deleting a food leaves its entries in place.
-- `WeightEntry`: body weight in kilograms.
+- `WeightEntry`: body weight in kilograms. Its origin is the app or Apple Health (with the Health source name and sample UUID).
 - `CalorieGoal`: a daily goal in kcal with the day it takes effect. The goal for a day is the latest one effective on or before it. Setting a goal twice on the same day updates it.
-- `DailyActivity`: active energy for a day, written by HealthKit sync in a later plan. Write it only with `DailyActivity.upsert`, which also merges duplicates that sync can create.
+- `DailyActivity`: active energy for a day, imported from Apple Health. Write it only with `DailyActivityStore.upsert`, which also merges duplicates that sync can create.
+
+- `PendingHealthDeletion`: a synced tombstone left when an app weight or food entry is deleted, so whichever iPhone or iPad syncs next deletes its Health samples.
+- `HealthSyncState`: HealthKit query anchors, the version this device last wrote to Health for each record (keyed by sync identifier), the connected flag and the last sync time. It is device-local: it lives in its own `SyncState` configuration that never mirrors to iCloud.
+
+`WeightEntry` and `FoodEntry` also carry a stable `syncID` and a Health sync version for [Health integration](#health-integration).
 
 Daily totals are never stored. `DaySummary.load(day:in:)` computes them from the day's entries each time, and marks a nutrient total incomplete when some entries don't record it.
 
@@ -102,12 +108,82 @@ Remaining calories = goal − eaten + active energy. With no goal, Today asks yo
 
 Display units are per-device preferences in `UserDefaults` (`PreferenceKey`), not synced: body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
 
+## Health integration
+
+On iPhone and iPad, HealthTracker syncs with Apple Health:
+
+- **Active Energy** is read as daily totals into `DailyActivity`, so remaining calories include activity (for example from an Apple Watch).
+- **Weight** syncs both ways. Weights logged in the app are written to Health. Weights from other sources (a smart scale, another app, manual entries in Health) are imported. Deleting an app weight in the app deletes its Health sample, and deleting it in Health deletes it from the app.
+- **Food** is written one way. Each `FoodEntry` becomes a Health food correlation of dietary samples (energy plus every nutrient with a HealthKit type), with the food name and meal time. Editing an entry rewrites it, and deleting the entry or its meal deletes it. Food is never read back from Health.
+
+Weights imported from another Health source are read-only in the app: no edit and no delete. HealthKit only lets an app delete samples it saved. The Weight screen shows their source and "Delete in the Health app", and the entry leaves the app once Health reports the deletion.
+
+Every sample the app writes carries a HealthKit sync identifier (from the record's `syncID`) and a version that goes up on each edit. Health uses them to replace edited samples and to collapse writes of the same record from several devices or retries.
+
+The version last written to Health is kept in the device-local `HealthSyncState`, not on the record. Undo reverts a record's stored properties, so bookkeeping on the record would be reverted too and the undone value would never reach Health. Kept apart, an undone edit restores an older version than Health holds, and the engine rewrites it one above the written version (and moves the record to that version). Applying a deletion forgets the record's written version, so a deletion that is undone after it reached Health is written again as new.
+
+### Devices
+
+- **iPhone and iPad**: each device that connects syncs with its own Health store. The connection and query anchors are per device.
+- **Mac**: macOS has no Health store, so the Mac app doesn't link HealthSync and declares no HealthKit entitlement. It sees imported weights and Active Energy, and its logged food and weights reach Health, only through iCloud, so only when `HEALTHTRACKER_CLOUDKIT` is on (see [Turning on iCloud sync](#turning-on-icloud-sync)). Settings > Apple Health on the Mac explains this.
+
+Without iCloud, each iPhone or iPad has its own store. Sync identifiers still keep Health free of duplicates, but a deletion made on one device can't reach another device's store.
+
+### Connecting and permissions
+
+Nothing is asked at launch. The user connects from Settings > Apple Health, or from Today's "No activity data" state, and iOS shows its permission sheet. The app asks to read weight and Active Energy, and to write weight and the dietary types in the nutrient catalogue. The usage strings are `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` in `HealthTracker/Info.plist`.
+
+Settings > Apple Health shows each kind of data (weight, Active Energy, nutrition), the last sync time, first-sync progress and a Sync Now button. HealthKit doesn't tell apps whether reading is allowed, so Active Energy with no data shows "No data from Health" rather than "denied". A type the user stops the app writing shows "Writing turned off in Health", and its writes are skipped.
+
+### When sync runs
+
+`HealthSyncCoordinator` (`HealthTracker/Health/`, iOS only) runs the `HealthSyncEngine`:
+
+- when the app becomes active;
+- about two seconds after a save that touches weights, food entries or pending deletions;
+- through HealthKit background delivery: weight immediately, Active Energy hourly. iOS throttles background work, so these runs are best effort.
+
+The first sync imports all weight and Active Energy history and writes all existing food entries.
+
+### Entitlements and accounts
+
+The iOS app uses `HealthTracker/HealthTracker-HealthKit-iOS.entitlements` by default, or `HealthTracker-CloudKit-iOS.entitlements` when iCloud is on. Both declare `com.apple.developer.healthkit`, an empty `com.apple.developer.healthkit.access` and `com.apple.developer.healthkit.background-delivery`. `Config/HealthTracker.xcconfig` picks the file. There is no build flag for HealthKit: per Apple's documentation ("Supported capabilities (iOS)", checked 2026-12-03), HealthKit is available to free Apple Developer accounts (personal teams), and background delivery is part of that capability. This has not yet been confirmed by building to a device with a personal team. If provisioning fails, background delivery is the part to put behind a flag.
+
+### Code
+
+- `Packages/HealthCore/Sources/HealthCore/HealthSync/`: the sync decisions. `WeightReconciler`, `FoodReconciler` and `ActivityReconciler` are pure functions, tested on Linux.
+- `Packages/HealthStore`: `SchemaV3` and the helpers in `HealthSyncRecords.swift` that edit and delete synced records, bump versions and leave tombstones.
+- `Packages/HealthSync`: the `HealthGateway` protocol, `HealthKitGateway` (the only code that imports HealthKit), `FakeHealthGateway` for tests and the `HealthSyncEngine` actor. Its tests run on macOS: `swift test --package-path Packages/HealthSync`.
+- The app: `HealthSyncCoordinator` and Settings > Apple Health (`HealthTracker/Settings/HealthSettingsSection.swift`). UI tests launch with `-ui-testing YES -fake-health YES` to use the fake instead of HealthKit.
+
+CI builds unsigned for the iOS Simulator, so the HealthKit entitlement isn't applied there and real HealthKit can't run. The engine is tested against the fake gateway, and the rules in HealthCore.
+
+### On-device checklist
+
+Real HealthKit behaviour is **unverified**: this checklist has not been run yet. Use an iPhone with Health data and a build from [Running on your own iPhone](#running-on-your-own-iphone).
+
+1. **Connect**: open Settings > Apple Health and tap Connect Apple Health. The permission sheet appears (and not before). Allow everything.
+2. **Backfill**: after the first sync, Today shows today's Active Energy in remaining calories, and the Weight screen lists your Health weight history, each with its source.
+3. **Weight, app to Health**: add a weight in the app. It appears in the Health app's Weight data, with HealthTracker as the source.
+4. **Weight, Health to app**: add a weight in the Health app. Bring HealthTracker to the foreground; it appears on the Weight screen, read-only, with its source and "Delete in the Health app".
+5. **App weight edit**: edit the app weight from step 3. Health shows the new value, with no duplicate sample.
+6. **Rapid edits**: edit the same app weight twice in quick succession, then bring HealthTracker to the foreground to sync again. Health shows exactly one sample for it, with the latest value, and the weight is still in the app. HealthKit is expected to keep one sample per sync identifier, replacing it only on a higher sync version; `FakeHealthGateway` assumes a save at an equal or lower version is silently ignored rather than an error. Both are **unverified** on a device.
+7. **App weight delete, in the app**: delete that weight in the app. It disappears from Health.
+8. **App weight delete, in Health**: add another weight in the app, sync, then delete it in the Health app. It disappears from the app.
+9. **Health-sourced weight delete**: delete the weight from step 4 (or a smart-scale weight) in the Health app. It disappears from the app. Confirm the app offers no edit or delete for such weights.
+10. **Food write**: log a food with energy and some other nutrients. Health > Nutrition shows the energy and nutrients at the meal time.
+11. **Food edit**: change the entry's amount, and move its meal to another time. Health shows the new values and time, with no duplicates.
+12. **Food delete**: delete the entry, then a whole meal. Their nutrition data disappears from Health.
+13. **Background updates**: with HealthTracker in the background, step on a smart scale or add a weight in Health, then wait. Open HealthTracker: the weight is already there. Check that Active Energy for today updates within a few hours without opening the app.
+14. **Partial permission**: in the Health app, turn off HealthTracker's write access for weight. Settings > Apple Health shows weight as "Writing turned off in Health", and logging a weight still works in the app.
+15. **Across devices** (needs `HEALTHTRACKER_CLOUDKIT`): with the app on an iPad or Mac on the same iCloud account, Health weights and Active Energy from the iPhone appear there, and food logged there reaches Health once the iPhone syncs.
+
 ## CI
 
 Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
-- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore`, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` smoke test) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
+- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` smoke test) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
   The macOS tests run first because they need no simulator boot, which takes about 3.5 minutes cold. On pull requests it is skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and a skipped job still satisfies the required check.
 
 Other workflows:
@@ -121,12 +197,13 @@ Lint workflow changes with `actionlint` (the `xcode-27` label is declared in `.g
 
 ```
 project.yml                XcodeGen spec (source of truth for the Xcode project)
-HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/
+HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/, Health/ (iOS sync coordinator)
 HealthTrackerTests/        App unit tests
 HealthTrackerUITests/      UI smoke test (screenshots for PRs)
 Config/                    xcconfig with the iCloud sync switch; Local.xcconfig.example
 Packages/HealthCore/       Foundation-only Swift package (logic and its tests)
 Packages/HealthStore/      Apple-only SwiftData package (schema, migrations, container)
+Packages/HealthSync/       Apple-only HealthKit sync package (gateway, engine); linked on iOS only
 .github/workflows/ci.yml   CI
 .github/actionlint.yaml    Declares the xcode-27 runner label for actionlint
 .ai/strikethroo/           Strikethroo plans and config

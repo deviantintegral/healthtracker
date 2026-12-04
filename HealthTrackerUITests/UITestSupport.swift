@@ -13,13 +13,14 @@ extension XCTestCase {
     }
 
     /// Launches with an in-memory store and a fixed locale, so numbers
-    /// format the same everywhere ("1,850 kcal").
-    func launchApp() -> XCUIApplication {
+    /// format the same everywhere ("1,850 kcal"). `arguments` are added
+    /// after those, also as `-key value` pairs.
+    func launchApp(arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         // Arguments are `-key value` pairs: a key without a value takes the
         // next key as its value, and the leftover is opened as a file on
         // macOS, which stops the main window from opening.
-        app.launchArguments = ["-ui-testing", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_CA"]
+        app.launchArguments = ["-ui-testing", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_CA"] + arguments
         #if os(macOS)
         // Start with a fresh window rather than restoring the last run's.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]

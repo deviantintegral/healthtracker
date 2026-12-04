@@ -42,4 +42,18 @@ struct HealthStoreContainerTests {
         #expect(HealthStoreContainer.modelConfiguration(for: .local()).cloudKitContainerIdentifier == nil)
         #expect(HealthStoreContainer.modelConfiguration(for: .inMemory).cloudKitContainerIdentifier == nil)
     }
+
+    @Test func syncStateIsDeviceLocalInEveryConfiguration() {
+        let cloudKit = StoreConfiguration.cloudKit(containerIdentifier: HealthStoreContainer.cloudKitContainerIdentifier)
+        for configuration in [cloudKit, .local(), .inMemory] {
+            let main = HealthStoreContainer.modelConfiguration(for: configuration)
+            let syncState = HealthStoreContainer.syncStateConfiguration(for: configuration)
+            #expect(syncState.cloudKitContainerIdentifier == nil)
+            #expect(syncState.schema?.entities.map(\.name) == ["HealthSyncState"])
+            #expect(main.schema?.entities.contains { $0.name == "HealthSyncState" } == false)
+            #expect(HealthStoreContainer.modelConfigurations(for: configuration).count == 2)
+        }
+        // The synced models still mirror to the app's container.
+        #expect(HealthStoreContainer.modelConfiguration(for: cloudKit).cloudKitContainerIdentifier == "iCloud.ca.furrypaws.healthtracker")
+    }
 }
