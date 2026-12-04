@@ -49,6 +49,7 @@ struct HealthTrackerApp: App {
             TrendRangeCommands()
             DayCommands()
             FoodCommands()
+            MergeFoodsCommands()
             #if os(macOS)
             // On iPad, Copy Meal and Paste Meal are in the meal menu and the
             // Log toolbar; ⌘C and ⌘V stay with text editing.

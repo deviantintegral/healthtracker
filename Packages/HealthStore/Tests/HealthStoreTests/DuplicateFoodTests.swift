@@ -1,0 +1,210 @@
+import Foundation
+import HealthCore
+import SwiftData
+import Testing
+@testable import HealthStore
+
+/// Duplicate candidates, Update Existing and Merge Foods against the store.
+/// Checks read the store through a second context, as `ModelUndoTests` do.
+@MainActor
+struct DuplicateFoodTests {
+    private let container: ModelContainer
+    private let context: ModelContext
+    private let undoManager = UndoManager()
+    private let day = LoggedDay(year: 2026, month: 11, day: 30)
+
+    init() throws {
+        container = try HealthStoreContainer.make(.inMemory)
+        context = ModelContext(container)
+        undoManager.groupsByEvent = false
+    }
+
+    private func edit(_ body: () throws -> Void) rethrows {
+        undoManager.beginUndoGrouping()
+        defer { undoManager.endUndoGrouping() }
+        try context.edit(undoManager: undoManager, body)
+    }
+
+    private func stored<M: PersistentModel>(_ type: M.Type) throws -> [M] {
+        try ModelContext(container).fetch(FetchDescriptor<M>())
+    }
+
+    private let cheeriosLabel = LabelBasis.serving(ServingSize(name: "⅔ cup (29 g)", grams: 29))
+    private let cheeriosNutrients = NutrientValues([.energy: 110, .totalFat: 2, .totalCarbohydrate: 22, .totalSugars: 1, .protein: 3, .sodium: 160])
+
+    private func yogurt(_ name: String, energy: Double, brand: String? = nil, notes: String? = nil) -> Food {
+        Food(
+            name: name, brand: brand, notes: notes,
+            labelBasis: .serving(ServingSize(name: "¾ cup (175 g)", grams: 175)),
+            nutrients: NutrientValues([.energy: energy, .totalFat: 0, .protein: 18])
+        )
+    }
+
+    /// Logs one serving of each food in a breakfast on `day`.
+    private func logBreakfast(_ foods: [Food]) throws {
+        let meal = Meal(timestamp: day.start(in: .current).addingTimeInterval(8 * 3600), timeZone: .current, mealType: .breakfast)
+        context.insert(meal)
+        for food in foods {
+            let entry = try FoodEntry.make(food: food, amount: .servings(1, servingName: "¾ cup (175 g)"))
+            context.insert(entry)
+            entry.meal = meal
+        }
+    }
+
+    @Test func candidatesForAScannedDraft() throws {
+        let typed = Food(name: "cheerios", labelBasis: cheeriosLabel, nutrients: cheeriosNutrients)
+        let honeyNut = Food(
+            name: "Honey Nut Cheerios", brand: "General Mills",
+            labelBasis: .serving(ServingSize(name: "¾ cup (29 g)", grams: 29)),
+            nutrients: NutrientValues([.energy: 110, .totalFat: 1.5, .totalCarbohydrate: 23, .totalSugars: 9, .protein: 2, .sodium: 150])
+        )
+        for food in [typed, honeyNut, Food(name: "Rolled Oats")] { context.insert(food) }
+        try context.save()
+
+        let draft = FoodMatchDescription(name: "Cheerios", brand: "General Mills", labelBasis: .per100Grams, nutrients: cheeriosNutrients.scaled(by: 100 / 29))
+        let found = try Food.duplicateCandidates(for: draft, in: context)
+        #expect(found.map(\.food.name) == ["cheerios"])
+        #expect(found.first?.reasons.name == .same)
+        #expect(found.first?.reasons.brand == .notCompared)
+    }
+
+    @Test func updateExistingReplacesTheLabelAndKeepsNameAndHistory() throws {
+        let food = Food(name: "Cheerios", brand: "General Mills", notes: "Kids' bowl", labelBasis: .serving(ServingSize(name: "1 cup (27 g)", grams: 27)), nutrients: NutrientValues([.energy: 100]))
+        try edit {
+            context.insert(food)
+            try logBreakfastWithServing(food, serving: "1 cup (27 g)")
+        }
+        let entryBefore = try #require(try stored(FoodEntry.self).first)
+        let snapshot = (entryBefore.labelNutrients, entryBefore.snapshotBasis, entryBefore.healthSyncVersion)
+        let thumbnail = Data([0xFF, 0xD8, 0xFF])
+
+        edit {
+            food.replaceLabel(basis: cheeriosLabel, servingSizes: [ServingSize(name: "1 cup", grams: 44)], nutrients: cheeriosNutrients, thumbnailData: thumbnail)
+        }
+
+        let updated = try #require(try stored(Food.self).first)
+        #expect(updated.name == "Cheerios")
+        #expect(updated.brand == "General Mills")
+        #expect(updated.notes == "Kids' bowl")
+        #expect(updated.labelBasis == cheeriosLabel)
+        #expect(updated.servingSizes == [ServingSize(name: "1 cup", grams: 44)])
+        #expect(updated.nutrients == cheeriosNutrients)
+        #expect(updated.thumbnailData == thumbnail)
+        let entry = try #require(try stored(FoodEntry.self).first)
+        #expect(entry.labelNutrients == snapshot.0)
+        #expect(entry.snapshotBasis == snapshot.1)
+        #expect(entry.healthSyncVersion == snapshot.2)
+
+        // One undo step restores the old label.
+        undoManager.undo()
+        let restored = try #require(try stored(Food.self).first)
+        #expect(restored.nutrients == NutrientValues([.energy: 100]))
+        #expect(restored.thumbnailData == nil)
+    }
+
+    private func logBreakfastWithServing(_ food: Food, serving: String) throws {
+        let meal = Meal(timestamp: day.start(in: .current).addingTimeInterval(8 * 3600), timeZone: .current, mealType: .breakfast)
+        context.insert(meal)
+        let entry = try FoodEntry.make(food: food, amount: .servings(1, servingName: serving))
+        context.insert(entry)
+        entry.meal = meal
+    }
+
+    @Test func mergeRepointsEntriesFillsBlanksAndKeepsTotals() throws {
+        let kept = yogurt("Plain Greek Yogurt", energy: 100)
+        let zero = yogurt("Greek yogurt, plain 0%", energy: 90, brand: "Oikos", notes: "Blue tub")
+        let third = yogurt("Greek Yogurt Plain", energy: 95, brand: "Liberté")
+        third.thumbnailData = Data([1, 2, 3])
+        try edit {
+            for food in [kept, zero, third] { context.insert(food) }
+            // `zero` is the most logged, so it fills the brand before `third`.
+            try logBreakfast([kept, zero, zero, third])
+        }
+        let totalsBefore = try DaySummary.load(day: day, in: context).nutrition
+
+        let merge = FoodMerge(keeping: kept, merging: [kept, third, zero])
+        #expect(merge.merged.map(\.name) == ["Greek yogurt, plain 0%", "Greek Yogurt Plain"])
+        #expect(merge.repointedEntryCount == 3)
+        #expect(merge.filled.map { $0.field } == [.thumbnail, .brand, .notes])
+        #expect(merge.filled.map { $0.from.name } == ["Greek Yogurt Plain", "Greek yogurt, plain 0%", "Greek yogurt, plain 0%"])
+
+        edit { Food.merge(merge, in: context) }
+
+        let foods = try stored(Food.self)
+        #expect(foods.map(\.name) == ["Plain Greek Yogurt"])
+        let survivor = try #require(foods.first)
+        #expect(survivor.brand == "Oikos")
+        #expect(survivor.notes == "Blue tub")
+        #expect(survivor.thumbnailData == Data([1, 2, 3]))
+        #expect(survivor.nutrients == NutrientValues([.energy: 100, .totalFat: 0, .protein: 18]))
+        let entries = try stored(FoodEntry.self)
+        #expect(entries.count == 4)
+        #expect(entries.allSatisfy { $0.food?.name == "Plain Greek Yogurt" })
+        // Snapshots, and so the day's totals, are unchanged.
+        #expect(Set(entries.map(\.name)) == ["Plain Greek Yogurt", "Greek yogurt, plain 0%", "Greek Yogurt Plain"])
+        #expect(try DaySummary.load(day: day, in: ModelContext(container)).nutrition == totalsBefore)
+    }
+
+    @Test func mergeKeepsTheKeptFoodsOwnValues() throws {
+        let kept = yogurt("Plain Greek Yogurt", energy: 100, brand: "Liberté", notes: "Fridge")
+        kept.thumbnailData = Data([9])
+        let other = yogurt("Greek yogurt, plain 0%", energy: 90, brand: "Oikos", notes: "Blue tub")
+        other.thumbnailData = Data([1])
+        edit { for food in [kept, other] { context.insert(food) } }
+
+        let merge = FoodMerge(keeping: kept, merging: [other])
+        #expect(merge.filled.isEmpty)
+        edit { Food.merge(merge, in: context) }
+
+        let survivor = try #require(try stored(Food.self).first)
+        #expect(survivor.brand == "Liberté")
+        #expect(survivor.notes == "Fridge")
+        #expect(survivor.thumbnailData == Data([9]))
+        #expect(try stored(Food.self).count == 1)
+    }
+
+    @Test func aMergedFavouriteKeepsTheKeptFoodAFavourite() throws {
+        let kept = yogurt("Plain Greek Yogurt", energy: 100)
+        let favourite = yogurt("Greek yogurt, plain 0%", energy: 90)
+        favourite.isFavorite = true
+        edit { for food in [kept, favourite] { context.insert(food) } }
+
+        let merge = FoodMerge(keeping: kept, merging: [favourite])
+        #expect(merge.makesFavorite)
+        edit { Food.merge(merge, in: context) }
+        #expect(try #require(try stored(Food.self).first).isFavorite)
+
+        undoManager.undo()
+        let restored = try stored(Food.self)
+        #expect(restored.count == 2)
+        #expect(restored.first { $0.name == "Plain Greek Yogurt" }?.isFavorite == false)
+        #expect(restored.first { $0.name == "Greek yogurt, plain 0%" }?.isFavorite == true)
+
+        // Keeping the favourite needs no change.
+        #expect(!FoodMerge(keeping: favourite, merging: [kept]).makesFavorite)
+    }
+
+    @Test func undoingAMergeRestoresTheFoodsAndTheirLinks() throws {
+        let kept = yogurt("Plain Greek Yogurt", energy: 100)
+        let other = yogurt("Greek yogurt, plain 0%", energy: 90, brand: "Oikos")
+        try edit {
+            context.insert(kept)
+            context.insert(other)
+            try logBreakfast([kept, other])
+        }
+        edit { Food.merge(FoodMerge(keeping: kept, merging: [other]), in: context) }
+        #expect(try stored(Food.self).count == 1)
+
+        undoManager.undo()
+        let foods = try stored(Food.self)
+        #expect(Set(foods.map(\.name)) == ["Plain Greek Yogurt", "Greek yogurt, plain 0%"])
+        #expect(foods.first { $0.name == "Plain Greek Yogurt" }?.brand == nil)
+        let entries = try stored(FoodEntry.self)
+        // Each entry links to the food it was logged from again.
+        #expect(entries.allSatisfy { $0.food?.name == $0.name })
+
+        undoManager.redo()
+        #expect(try stored(Food.self).map(\.name) == ["Plain Greek Yogurt"])
+        #expect(try stored(FoodEntry.self).allSatisfy { $0.food?.name == "Plain Greek Yogurt" })
+    }
+}

@@ -264,8 +264,8 @@ jobs:
 
       # Screenshots on an iPad, for the PR's demo evidence: only the UI
       # tests that take screenshots of iPad-relevant screens (quick logging,
-      # the backup flow's export, restore and result, and Trends in light
-      # and dark mode), so the extra run stays short. Part of this job, so
+      # the backup flow's export, restore and result, Trends in light and
+      # dark mode, and duplicate Foods), so the extra run stays short. Part of this job, so
       # it runs only when app code changes, and it reuses the iOS build.
       # The iPad comes from "Pick iPad Simulator". It is booted before
       # xcodebuild for the same reason as the iPhone, and the iPhone is shut
@@ -288,6 +288,7 @@ jobs:
             -only-testing:HealthTrackerUITests/QuickLoggingTests \
             -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData \
             -only-testing:HealthTrackerUITests/TrendsTests \
+            -only-testing:HealthTrackerUITests/DuplicateFoodTests \
             -only-testing:HealthTrackerUITests/RecipeTests \
             -resultBundlePath build/results/ipad.xcresult \
             CODE_SIGNING_ALLOWED=NO \
