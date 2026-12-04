@@ -1,0 +1,121 @@
+import HealthStore
+import SwiftData
+import SwiftUI
+
+/// Settings > Data: export a backup or CSV files, restore from a backup,
+/// and restore the safety copy taken before the last restore. The actions
+/// run through `request`, handled by the view's `backupFlow`.
+struct DataSettingsSection: View {
+    @Binding var request: DataAction?
+
+    @Query(DataSettingsSection.first(Food.self)) private var foods: [Food]
+    @Query(DataSettingsSection.first(Meal.self)) private var meals: [Meal]
+    @Query(DataSettingsSection.first(WeightEntry.self)) private var weights: [WeightEntry]
+    @Query(DataSettingsSection.first(CalorieGoal.self)) private var goals: [CalorieGoal]
+
+    @State private var safetyBackupDate: Date?
+    @State private var hasSafetyBackup = false
+
+    private static func first<Model: PersistentModel>(_ type: Model.Type) -> FetchDescriptor<Model> {
+        var descriptor = FetchDescriptor<Model>()
+        descriptor.fetchLimit = 1
+        return descriptor
+    }
+
+    /// Daily activity alone isn't worth exporting: it comes back from Health.
+    private var isEmpty: Bool {
+        foods.isEmpty && meals.isEmpty && weights.isEmpty && goals.isEmpty
+    }
+
+    var body: some View {
+        Section {
+            row(
+                title: "Backup",
+                detail: isEmpty
+                    ? String(localized: "Nothing to export yet. Log a meal or a weight first.")
+                    : String(localized: "Everything in one file you can restore later."),
+                button: "Export…",
+                accessibilityLabel: "Export Backup",
+                identifier: "data-export-backup",
+                action: .exportBackup
+            )
+            .disabled(isEmpty)
+            row(
+                title: "Spreadsheet",
+                detail: isEmpty
+                    ? String(localized: "Nothing to export yet.")
+                    : String(localized: "Your food log and weights as CSV files."),
+                button: "Export…",
+                accessibilityLabel: "Export as CSV",
+                identifier: "data-export-csv",
+                action: .exportCSV
+            )
+            .disabled(isEmpty)
+            row(
+                title: "Restore",
+                detail: String(localized: "Replace all data with a backup file."),
+                button: "Restore…",
+                accessibilityLabel: "Restore from Backup",
+                identifier: "data-restore",
+                action: .restoreBackup
+            )
+            row(
+                title: "Previous Data",
+                detail: previousDataDetail,
+                button: "Restore",
+                accessibilityLabel: "Restore Previous Data",
+                identifier: "data-restore-previous",
+                action: .restorePrevious
+            )
+            .disabled(!hasSafetyBackup)
+        } header: {
+            Text("Data")
+        } footer: {
+            Text("Backups are files you keep, in Files, iCloud Drive or a folder on your Mac. Display units aren’t included.")
+        }
+        .task { loadSafetyBackup() }
+        .onReceive(NotificationCenter.default.publisher(for: .healthTrackerDataRestored)) { _ in
+            loadSafetyBackup()
+        }
+    }
+
+    private var previousDataDetail: String {
+        guard hasSafetyBackup else {
+            return String(localized: "Undoes a restore. Available after you restore a backup.")
+        }
+        guard let safetyBackupDate else {
+            return String(localized: "Undoes the last restore.")
+        }
+        return String(localized: "Undoes the last restore. Data from \(safetyBackupDate.formatted(date: .abbreviated, time: .shortened)).")
+    }
+
+    private func row(
+        title: LocalizedStringKey,
+        detail: String,
+        button: LocalizedStringKey,
+        accessibilityLabel: LocalizedStringKey,
+        identifier: String,
+        action: DataAction
+    ) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Button(button) { request = action }
+                .buttonStyle(.bordered)
+                .accessibilityLabel(accessibilityLabel)
+                .accessibilityIdentifier(identifier)
+        }
+    }
+
+    private func loadSafetyBackup() {
+        let latest = BackupFiles.safetyBackups.latest()
+        hasSafetyBackup = latest != nil
+        safetyBackupDate = latest?.backup.exportedAt
+    }
+}

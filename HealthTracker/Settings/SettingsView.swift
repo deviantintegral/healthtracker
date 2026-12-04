@@ -1,11 +1,14 @@
 import SwiftUI
 
 /// Shared settings content: a tabbed Settings window on macOS (⌘,) and a
-/// sheet presented from Today on iOS.
+/// sheet presented from Today on iOS. Data has its own tab on macOS and
+/// the last section on iOS.
 struct SettingsView: View {
     #if os(iOS)
     @Environment(\.dismiss) private var dismiss
     #endif
+    /// Set by Settings > Data; `backupFlow` runs it in this window.
+    @State private var dataAction: DataAction?
 
     var body: some View {
         #if os(macOS)
@@ -22,6 +25,11 @@ struct SettingsView: View {
                 Form { HealthSettingsSection() }
                     .formStyle(.grouped)
             }
+            Tab("Data", systemImage: "externaldrive") {
+                Form { DataSettingsSection(request: $dataAction) }
+                    .formStyle(.grouped)
+                    .backupFlow(request: $dataAction)
+            }
         }
         .frame(width: 480, height: 520)
         .adoptsUndoManagerForModelContext()
@@ -31,7 +39,9 @@ struct SettingsView: View {
                 GeneralSettingsSection()
                 SyncSettingsSection()
                 HealthSettingsSection()
+                DataSettingsSection(request: $dataAction)
             }
+            .backupFlow(request: $dataAction)
             .navigationTitle("Settings")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -54,7 +64,8 @@ struct GeneralSettingsSection: View {
     }
 }
 
-private extension Bundle {
+extension Bundle {
+    /// The app's marketing version, such as "0.1.0".
     var marketingVersion: String {
         object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }

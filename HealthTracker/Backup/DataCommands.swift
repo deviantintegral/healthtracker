@@ -1,0 +1,38 @@
+import SwiftUI
+
+/// A backup action requested from the File menu or Settings > Data.
+enum DataAction: String, Identifiable {
+    case exportBackup
+    case exportCSV
+    case restoreBackup
+    case restorePrevious
+
+    var id: Self { self }
+}
+
+extension FocusedValues {
+    /// Set by the focused window; a command sets it to start that action
+    /// there, so the save or open panel appears on that window.
+    @Entry var dataAction: Binding<DataAction?>?
+}
+
+/// File menu: Export Backup… (⇧⌘E), Export as CSV… (⌥⇧⌘E) and Restore
+/// from Backup…. Restore deliberately has no shortcut: it's rare and
+/// replaces all data (the recorded exception to the shortcut rule).
+struct DataCommands: Commands {
+    @FocusedValue(\.dataAction) private var dataAction
+
+    var body: some Commands {
+        CommandGroup(replacing: .importExport) {
+            Button("Export Backup…") { dataAction?.wrappedValue = .exportBackup }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .disabled(dataAction == nil)
+            Button("Export as CSV…") { dataAction?.wrappedValue = .exportCSV }
+                .keyboardShortcut("e", modifiers: [.command, .shift, .option])
+                .disabled(dataAction == nil)
+            Divider()
+            Button("Restore from Backup…") { dataAction?.wrappedValue = .restoreBackup }
+                .disabled(dataAction == nil)
+        }
+    }
+}

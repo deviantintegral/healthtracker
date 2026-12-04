@@ -13,7 +13,8 @@ HEALTHTRACKER_CLOUDKIT = NO
 // default for new Mac apps). They don't apply to iOS.
 ENABLE_APP_SANDBOX = YES
 ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES
-ENABLE_USER_SELECTED_FILES = readonly
+// Read-write, so backups and CSV files can be saved where the user picks.
+ENABLE_USER_SELECTED_FILES = readwrite
 
 // The flag and the platform pick the entitlements file:
 //

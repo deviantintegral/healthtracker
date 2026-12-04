@@ -21,6 +21,7 @@ struct HealthTrackerApp: App {
         }
         let container = AppStore.makeContainer()
         self.container = container
+        AppStore.prepareForUITesting(container)
         #if os(iOS)
         healthSync = HealthSyncCoordinator.make(container: container)
         // HealthKit wants observer queries set up early at launch to deliver
@@ -40,6 +41,7 @@ struct HealthTrackerApp: App {
         .commands {
             SidebarCommands()
             NewItemCommands()
+            DataCommands()
             SectionCommands()
             DayCommands()
         }

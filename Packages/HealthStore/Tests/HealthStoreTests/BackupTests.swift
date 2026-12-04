@@ -159,7 +159,8 @@ struct BackupTests {
         let container = try HealthStoreContainer.make(.inMemory)
         let context = ModelContext(container)
         try seed(context)
-        let seeded = try BackupExporter.backup(from: context, exportedAt: exportedAt)
+        // At the file's millisecond precision, as the safety backup stores it.
+        let seeded = try HealthBackupCodec.decode(HealthBackupCodec.encode(BackupExporter.backup(from: context, exportedAt: exportedAt))).backup
 
         let directory = FileManager.default.temporaryDirectory.appending(path: "SafetyBackupTests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
