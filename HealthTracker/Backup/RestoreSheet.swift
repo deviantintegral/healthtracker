@@ -8,7 +8,7 @@ import SwiftUI
 /// and offers a destructive Restore button. Cancelling changes nothing.
 struct RestoreSheet: View {
     let pending: PendingRestore
-    let restore: (HealthBackup) async throws -> HealthBackup.Summary
+    let restore: @MainActor (HealthBackup) async throws -> HealthBackup.Summary
 
     @Environment(\.dismiss) private var dismiss
     @State private var phase: Phase = .confirm
@@ -79,20 +79,23 @@ struct RestoreSheet: View {
         let summary = pending.backup.summary
         return Form {
             Section {
-                if case .file(let name) = pending.source {
+                switch pending.source {
+                case .file(let name):
                     LabeledContent("File", value: name)
                         .lineLimit(2)
                         .truncationMode(.middle)
+                case .previousData:
+                    LabeledContent("Contents", value: String(localized: "Your data from before the last restore"))
                 }
                 LabeledContent("Saved", value: summary.exportedAt?.formatted(date: .abbreviated, time: .shortened) ?? String(localized: "Unknown"))
                 if let appVersion = summary.appVersion {
                     LabeledContent("App Version", value: appVersion)
                 }
             } header: {
-                Text(pending.source.isPreviousData ? "Safety Copy" : "Backup")
+                Text(pending.source.isPreviousData ? "Safety Copy" : "Backup File")
             }
 
-            Section("Contents") {
+            Section("Records") {
                 count("Foods", summary.foods)
                 count("Meals", summary.meals)
                 count("Food Entries", summary.foodEntries)

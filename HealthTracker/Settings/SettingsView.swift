@@ -41,6 +41,7 @@ struct SettingsView: View {
                 HealthSettingsSection()
                 DataSettingsSection(request: $dataAction)
             }
+            .accessibilityIdentifier("settings-form")
             .backupFlow(request: $dataAction)
             .navigationTitle("Settings")
             .toolbar {

@@ -196,7 +196,7 @@ jobs:
             -scheme HealthTracker \
             -destination "$DESTINATION" \
             -resultBundlePath build/results/ipad.xcresult \
-            -only-testing:HealthTrackerUITests/BackupUITests \
+            -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData \
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO

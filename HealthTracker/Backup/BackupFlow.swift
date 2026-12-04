@@ -2,6 +2,7 @@ import HealthCore
 import HealthStore
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 extension View {
     /// Runs the backup actions requested through `request`: the save and

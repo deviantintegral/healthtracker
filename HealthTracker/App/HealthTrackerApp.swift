@@ -33,6 +33,7 @@ struct HealthTrackerApp: App {
     var body: some Scene {
         WindowGroup(id: Self.mainWindowID) {
             RootView()
+                .uiTestAppearance()
                 #if os(iOS)
                 .environment(healthSync)
                 #endif
@@ -60,6 +61,7 @@ struct HealthTrackerApp: App {
         #if os(macOS)
         Settings {
             SettingsView()
+                .uiTestAppearance()
         }
         .modelContainer(container)
         #endif

@@ -71,7 +71,11 @@ struct DataSettingsSection: View {
         } header: {
             Text("Data")
         } footer: {
-            Text("Backups are files you keep, in Files, iCloud Drive or a folder on your Mac. Display units aren’t included.")
+            #if os(macOS)
+            Text("Backups are files you keep, in a folder on your Mac or in iCloud Drive. Display units aren’t included.")
+            #else
+            Text("Backups are files you keep, in Files or iCloud Drive. Display units aren’t included.")
+            #endif
         }
         .task { loadSafetyBackup() }
         .onReceive(NotificationCenter.default.publisher(for: .healthTrackerDataRestored)) { _ in

@@ -15,12 +15,6 @@ final class BackupUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    override func tearDown() {
-        #if os(iOS)
-        XCUIDevice.shared.appearance = .light
-        #endif
-    }
-
     @MainActor
     func testExportRestoreAndRestorePreviousData() {
         let app = launchApp(arguments: Self.arguments)
@@ -35,9 +29,6 @@ final class BackupUITests: XCTestCase {
         openDataSettings(app)
         press("data-export-backup", in: app)
         dismissMessage(titled: "Backup Exported", in: app)
-        press("data-export-csv", in: app)
-        dismissMessage(titled: "CSV Files Exported", in: app)
-        attachScreenshot(named: "Settings > Data", app: app)
 
         // Restore the backup just exported.
         press("data-restore", in: app)
@@ -52,23 +43,23 @@ final class BackupUITests: XCTestCase {
         // The restore took a safety copy, so Restore Previous Data is on.
         let previous = element("data-restore-previous", in: app)
         XCTAssertTrue(waitUntilEnabled(previous), "Restore Previous Data stayed disabled after a restore")
+        attachScreenshot(named: "Settings > Data", app: app)
         press(previous)
         _ = element("restore-replace-warning", in: app)
-        XCTAssertTrue(text(containing: "Safety Copy", in: app).exists, "Restore Previous Data didn't show the safety copy")
+        XCTAssertTrue(text(containing: "before the last restore", in: app).exists, "Restore Previous Data didn't show the safety copy")
         press("restore-confirm", in: app)
         _ = element("restore-result", in: app)
         press("restore-done", in: app)
+
+        // Both CSV files go into one folder.
+        press("data-export-csv", in: app)
+        dismissMessage(titled: "CSV Files Exported", in: app)
     }
 
     /// The Data section and the restore summary in dark mode.
     @MainActor
     func testDataScreensInDarkMode() {
-        #if os(iOS)
-        XCUIDevice.shared.appearance = .dark
-        let app = launchApp(arguments: Self.arguments)
-        #else
-        let app = launchApp(arguments: Self.arguments + ["-AppleInterfaceStyle", "Dark"])
-        #endif
+        let app = launchApp(arguments: Self.arguments + ["-ui-test-appearance", "dark"])
 
         openDataSettings(app)
         press("data-export-backup", in: app)
@@ -91,11 +82,18 @@ final class BackupUITests: XCTestCase {
         tab.click()
         _ = element("data-export-backup", in: app)
         #else
-        select(section: "today", title: "Today", in: app)
+        // The app opens on Today, which holds the Settings button. On iPad
+        // the tab bar isn't a `tabBars` element, so only switch if needed.
+        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitForExistence(timeout: 10) {
+            select(section: "today", title: "Today", in: app)
+        }
         press("open-settings", in: app)
+        // Scroll the Settings form itself: on iPad it's a form sheet, and a
+        // swipe outside it would scroll the view behind.
+        let form = element("settings-form", in: app)
         let target = app.descendants(matching: .any)["data-restore-previous"].firstMatch
         for _ in 0..<10 where !(target.exists && target.isHittable) {
-            app.swipeUp()
+            form.swipeUp()
         }
         _ = element("data-export-backup", in: app)
         #endif
