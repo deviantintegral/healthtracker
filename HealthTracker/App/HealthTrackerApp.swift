@@ -41,6 +41,7 @@ struct HealthTrackerApp: App {
             SidebarCommands()
             NewItemCommands()
             SectionCommands()
+            TrendRangeCommands()
             DayCommands()
         }
         #if os(macOS)
