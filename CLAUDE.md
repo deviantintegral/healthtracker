@@ -27,6 +27,12 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   - Health-origin weights are read-only in the UI (no edit, no delete): HealthKit can't delete other sources' samples. They leave the app only when Health reports the deletion.
   - Import Health weights with `WeightEntry.upsertFromHealth`, keyed by sample UUID. Never insert them directly.
   - Query anchors live in the device-local `HealthSyncState` configuration and are never synced.
+- Backups (README "Backup and export", `docs/backup-format.md`):
+  - The backup format, its encoding and decoding, and the CSV builders live in HealthCore (`HealthBackup`, `HealthBackupCodec`, `BackupCSV`). HealthStore only maps models to and from it (`BackupExporter`, `BackupRestorer`, `BackupService`).
+  - Every schema change also extends the backup: add the field to `HealthBackup` as an optional, map it in the exporter and restorer, and list it in `BackupTests.theBackupCoversEveryStoredProperty`, which fails until you do.
+  - Adding an optional field doesn't bump `HealthBackup.currentFormatVersion`. Bump it only when existing data must be read differently, and keep decoding every earlier version (the committed fixtures must keep passing).
+  - A restore replaces only the app's own records. It never deletes or restores Health-origin weights or existing days of Active Energy (a Mac restore reaches the iPhone through iCloud, past its anchors), never resets query anchors, and skips records missing a required field (`BackupRestorePlan`).
+  - Restore from Backup… and Restore Previous Data… have no keyboard shortcut on purpose: they're rare and replace all data. This is the one recorded exception to the shortcut rule below.
 - UI is SwiftUI plus Apple frameworks. Use AppKit or UIKit only through representables when SwiftUI lacks a capability. No cross-platform UI toolkits.
 - A view whose toolbar button presents a sheet must read the presentation state in its body (`.observes(sheet == nil)`). On macOS, a toolbar action's write to state the view only passes on as a binding doesn't re-render the view, so the sheet never appears (issue #34).
 - The Mac app should be "Mac-assed": every macOS feature gets menu-bar commands with keyboard shortcuts, works with undo, and works with multiple windows.

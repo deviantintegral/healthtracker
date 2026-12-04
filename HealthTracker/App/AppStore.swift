@@ -27,6 +27,20 @@ enum AppStore {
             : .local()
     }
 
+    /// Launch argument UI tests add to start with `SampleData`.
+    static let seedSampleDataArgument = "-seed-sample-data"
+
+    /// Under `-ui-testing`: clears the UI-test backup folder and, with
+    /// `-seed-sample-data`, fills the in-memory store with sample data.
+    @MainActor
+    static func prepareForUITesting(_ container: ModelContainer, arguments: [String] = ProcessInfo.processInfo.arguments) {
+        guard arguments.contains(uiTestingArgument) else { return }
+        BackupFiles.resetUITestFolder()
+        if arguments.contains(seedSampleDataArgument) {
+            SampleData.insert(into: container.mainContext)
+        }
+    }
+
     static func makeContainer(_ configuration: StoreConfiguration = configuration()) -> ModelContainer {
         do {
             return try HealthStoreContainer.make(configuration)
