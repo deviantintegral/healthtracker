@@ -51,7 +51,7 @@ struct FoodForm: View {
             Form {
                 // Absent, not empty, when nothing matches.
                 if let duplicateActions, !duplicates.isEmpty {
-                    PossibleDuplicateSection(duplicates: duplicates, draft: draft, actions: duplicateActions)
+                    PossibleDuplicateSection(duplicates: duplicates, draft: draft, actions: duplicateActions) { dismiss() }
                 }
 
                 if let notice {

@@ -22,8 +22,10 @@ struct PossibleDuplicateSection: View {
     let duplicates: [DuplicateFood]
     let draft: FoodDraft
     let actions: DuplicateActions
+    /// Closes the review. The form passes its own `dismiss`, so the section
+    /// doesn't depend on the environment inside a form row.
+    let finish: () -> Void
 
-    @Environment(\.dismiss) private var dismiss
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @State private var pendingUpdate: Food?
 
@@ -32,7 +34,7 @@ struct PossibleDuplicateSection: View {
             ForEach(duplicates, id: \.food.persistentModelID) { duplicate in
                 DuplicateRow(duplicate: duplicate, energyUnit: energyUnit) {
                     actions.useExisting(duplicate.food)
-                    dismiss()
+                    finish()
                 } update: {
                     pendingUpdate = duplicate.food
                 }
@@ -51,7 +53,7 @@ struct PossibleDuplicateSection: View {
             Button("Update") {
                 actions.updateExisting(food, draft)
                 pendingUpdate = nil
-                dismiss()
+                finish()
             }
             .accessibilityIdentifier("duplicate-update-confirm")
             Button("Cancel", role: .cancel) { pendingUpdate = nil }

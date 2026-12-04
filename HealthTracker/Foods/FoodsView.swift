@@ -105,6 +105,9 @@ struct FoodsView: View {
                 }
             case .scan(let start):
                 CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles, undoManager: undoManager) { food in
+                    // Close the sheet here too: on macOS, the review's own
+                    // dismiss can leave it open once the selection changes.
+                    self.sheet = nil
                     select(food)
                 }
             case .merge(let foods):
