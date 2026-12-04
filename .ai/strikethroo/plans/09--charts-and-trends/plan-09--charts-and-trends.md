@@ -223,3 +223,54 @@ Apple frameworks only (SwiftUI, Swift Charts, SwiftData, Foundation). No new dep
 ### Change Log
 
 - 2026-12-03: Refined. Today is drawn but excluded from averages, shares and the on-budget count. Added tap and hover selection of a day's values. Confirmed ranges end today. Added the shared iPad screenshot CI step (if not already present) and light and dark screenshots on iPhone, iPad and Mac. Defined Month as the last 30 days and weekly buckets as ending with the current week.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: Ranges, calorie and macro series] --> 002[Task 2: Weight trend and report]
+    001 --> 003[Task 3: Range loader]
+    002 --> 003
+    003 --> 004[Task 4: Trends section and charts]
+    004 --> 005[Task 5: Mac range commands]
+    004 --> 006[Task 6: UI tests, seed data, iPad step]
+    005 --> 006
+    004 --> 007[Task 7: Documentation]
+    005 --> 007
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: Range and series aggregation
+**Parallel Tasks:**
+- Task 1: Trend ranges, calorie series and macro series in HealthCore
+
+### Phase 2: Weight trend
+**Parallel Tasks:**
+- Task 2: Weight trend and combined trend report in HealthCore (depends on: 1)
+
+### Phase 3: Loader
+**Parallel Tasks:**
+- Task 3: Trend range loader in HealthStore (depends on: 1, 2)
+
+### Phase 4: Trends section
+**Parallel Tasks:**
+- Task 4: Trends section with weight, calories and macros charts (depends on: 3)
+
+### Phase 5: Mac commands
+**Parallel Tasks:**
+- Task 5: View menu range commands for Trends (depends on: 4)
+
+### Phase 6: Evidence and documentation
+**Parallel Tasks:**
+- Task 6: Trends UI tests, seed data and iPad screenshot step (depends on: 4, 5)
+- Task 7: Document Trends in README and CLAUDE.md (depends on: 4, 5)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 6
+- Total Tasks: 7
