@@ -44,6 +44,7 @@ private struct ReminderRows: View {
             Text("Reminders")
         } footer: {
             Text("A reminder is skipped when that meal or the day's weight is already logged. Reminders are kept on this device only, and stop if HealthTracker isn't opened for 7 days.")
+                .accessibilityIdentifier("reminders-footer")
         }
     }
 

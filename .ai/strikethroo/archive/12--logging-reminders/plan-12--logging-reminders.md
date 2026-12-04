@@ -276,3 +276,37 @@ graph TD
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+Optional iOS logging reminders for Breakfast, Lunch, Dinner and Weight.
+- HealthCore: `ReminderPlanner` (7-day one-off plan, skip rules, DST-safe local times, text) and `LogAgainRule.target(forMealType:)`.
+- HealthStore: `ReminderLoggedState.load` and `Meal.todaysMeal(ofType:)`. No schema, migration, backup or sync change.
+- iOS app:
+  - `ReminderScheduler`: settings in `UserDefaults`, permission state, and diffed `UNUserNotificationCenter` requests. It re-plans at launch, on foreground, on saves in any context, on iCloud merges, on time changes and on settings changes.
+  - The Settings > Reminders section, with the denied and revoked states.
+  - Tap routing through `NewItem`, and an `EntryForm` new-meal-on-save mode.
+- Tests: HealthCore planner tests (130 HealthCore tests pass on Linux), a HealthStore query test, app unit tests with an in-memory notification centre, and `ReminderTests` UI tests on iPhone and iPad. README and CLAUDE.md are updated. PR #67.
+
+### Noteworthy Events
+- Code review gate result, verbatim: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}`. The readiness probe can't write its file in this environment, so the gate always skips here. As the brief requires, an independent general-purpose subagent reviewed the cumulative diff instead.
+- Independent review findings acted on:
+  - A tap while Settings was open was lost. A tap now closes any Settings sheet, wherever it was opened, and then opens its form.
+  - Settings restored from a device backup without permission showed as on. They now show off until turned on.
+  - Launch could wipe pending requests before the first permission read.
+  - Delivered reminders now cleared once logged.
+  - A possible duplicate meal from the new-meal mode.
+  - A toggle race while permission was being asked for.
+  - A possible Sendable issue from reusing the notification centre.
+  - Open Settings now goes to the notification settings.
+- Not acted on: the iPad multi-window choice (the first active window takes the tap, which may not be the window iOS brought forward). That is the plan's stated assumption, and it is listed as unverified in the PR.
+- The plan landed on main mid-execution (#69). It was merged into the branch with its conflict resolved, keeping main's text plus this blueprint.
+- The first CI run on the PR was green. One iPad UI test was retried after the known "does not have a process ID" runner flake. The screenshots cut off the end of the Reminders section, so the UI test now scrolls until the section's footer is fully visible.
+
+### Necessary follow-ups
+- On-device checks: the real permission alert, delivery on a locked device, the foreground banner, a real tap (including one while Settings is open), iCloud cancelling a phone reminder, and a device-backup restore.
+- Plan 14 (#64) also adds a pending-meal mode to `EntryForm`. Whichever PR merges second must unify on the first one's mode.

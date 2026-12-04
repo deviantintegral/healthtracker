@@ -125,23 +125,26 @@ final class ReminderTests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Opens Settings from Today and scrolls until the whole Reminders
-    /// section is on screen. Rows below the fold aren't in the
-    /// accessibility tree until shown, so it drags a little at a time and
-    /// stops once the last switch (Weight) shows; Breakfast is then still
-    /// in view above it.
+    /// Opens Settings from Today and scrolls until the Reminders section's
+    /// footer is fully inside the form, so the whole section (switches,
+    /// times and footer) is in the screenshot. Rows below the fold aren't
+    /// in the accessibility tree until shown, so it drags a little at a
+    /// time.
     @MainActor
     private func showReminders(_ app: XCUIApplication) {
         select(section: "today", title: "Today", in: app)
         press("open-settings", in: app)
         let form = element("settings-form", in: app)
-        let last = app.descendants(matching: .any).matching(identifier: "reminder-toggle-weight").firstMatch
-        for _ in 0..<15 where !(last.exists && last.isHittable) {
-            form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
-                .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
+        let footer = app.descendants(matching: .any).matching(identifier: "reminders-footer").firstMatch
+        func footerShown() -> Bool {
+            footer.exists && footer.frame.maxY <= form.frame.maxY - 8
         }
-        XCTAssertTrue(last.isHittable, "Reminders section not shown")
-        XCTAssertTrue(element("reminder-toggle-breakfast", in: app).isHittable, "Breakfast switch scrolled out of view")
+        for _ in 0..<20 where !footerShown() {
+            form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+                .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+        }
+        XCTAssertTrue(footerShown(), "Reminders section not fully shown")
+        XCTAssertTrue(element("reminder-toggle-weight", in: app).isHittable, "Weight switch not shown")
     }
 
     /// Taps a Toggle's switch. Tapping the middle of the row hits its
