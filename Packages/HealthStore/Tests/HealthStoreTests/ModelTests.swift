@@ -28,7 +28,11 @@ struct ModelTests {
     /// An undo after a save must itself be saved, or the store (and every
     /// other context, including the Health sync engine's) keeps the undone
     /// value.
-    @Test func anUndoneEditIsSavedToTheStore() throws {
+    /// Runs on a plain context and on the container's main context, which
+    /// is the one the app's views edit through.
+    @Test(arguments: [false, true])
+    func anUndoneEditIsSavedToTheStore(onMainContext: Bool) throws {
+        let context = onMainContext ? self.context.container.mainContext : self.context
         let undoManager = UndoManager()
         undoManager.groupsByEvent = false
         context.undoManager = undoManager
