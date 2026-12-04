@@ -35,8 +35,9 @@ a lock so each guest runs one job at a time. If every guest is busy it waits
 
 Apple's macOS licence allows at most two macOS VMs per Mac. On an M2 Max
 (12 cores, 64 GB), two guests with 6 cores and 16 GB each leave the host
-32 GB. Give each about 120 GB of disk: Xcode and an iOS runtime take about
-50 GB, and DerivedData and simulators grow.
+32 GB. Give each about 120 GB of disk: macOS, Xcode (about 10 GB, as a
+copy loses the installer's compression), the Command Line Tools and an iOS
+runtime (8 GB) use about 50 GB, and DerivedData and simulators grow.
 
 Apple Intelligence (Foundation Models) doesn't run in a macOS VM, so the
 label scanning evaluation still needs a real Mac. The stubbed LabelScanning

@@ -93,10 +93,11 @@ case "$installed" in
     esac
     echo "Copying Xcode $version to /Applications/Xcode.app"
     sudo rm -rf /Applications/Xcode.app
-    # --hfsCompression applies APFS transparent compression, as the .xip
-    # installer does. Copies made with `ditto -c -k` or scp arrive
-    # uncompressed and would otherwise take about three times the space.
-    sudo ditto --hfsCompression "$src" /Applications/Xcode.app
+    # Uncompressed, about 10 GB: a copy made with `ditto -c -k` or scp loses
+    # the .xip's APFS compression, and ditto's --hfsCompression doesn't
+    # restore it on macOS 27 (it silently did nothing on a plain copy and
+    # failed on every file extracting from a zip).
+    sudo ditto "$src" /Applications/Xcode.app
     sudo xattr -dr com.apple.quarantine /Applications/Xcode.app 2>/dev/null || true
     [ -z "$tmp" ] || rm -rf "$tmp"
     installed="$version"
@@ -116,6 +117,17 @@ else
   # No Apple ID needed for the runtime.
   xcodebuild -downloadPlatform iOS
 fi
+# -downloadPlatform also fetched a device-specific runtime
+# (SimRuntime.iOS-27-2-iPhone19-4, another 8 GB) that no simulator uses.
+# Keep only runtimes with a purely numeric identifier, as CI's simulator
+# picker does.
+for image in $(xcrun simctl runtime list -j | jq -r '
+    to_entries[]
+    | select(.value.runtimeIdentifier | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$") | not)
+    | .key'); do
+  echo "Deleting device-specific runtime $image"
+  xcrun simctl runtime delete "$image"
+done
 xcrun simctl list runtimes available
 
 step "Allowing tests to run over SSH"
@@ -142,6 +154,9 @@ command -v xcodegen >/dev/null || brew install xcodegen
 # macOS ships jq; install it only if this release doesn't.
 command -v jq >/dev/null || brew install jq
 xcodegen --version
+# Homebrew's installer installs the Command Line Tools and switches the
+# active developer directory to them, which breaks xcodebuild and simctl.
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 
 if [ -n "$tunnel_target" ]; then
   step "Installing the reverse tunnel to $tunnel_target (port $tunnel_port)"
@@ -195,6 +210,9 @@ auto_login=$(defaults read /Library/Preferences/com.apple.loginwindow autoLoginU
 if [ "$auto_login" != "$USER" ]; then
   warn "automatic login is not set to $USER. UI tests need a logged-in GUI session after every reboot (docs/mac-vm.md)."
 fi
+[ "$(xcode-select -p)" = /Applications/Xcode.app/Contents/Developer ] ||
+  die "the active developer directory is $(xcode-select -p), not Xcode"
+xcrun simctl help >/dev/null || die "simctl doesn't work"
 swift --version
 echo
 echo "Done. $(xcodebuild -version | head -n 1), $(xcodegen --version)"
