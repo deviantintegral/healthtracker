@@ -251,121 +251,110 @@ struct HealthSyncEngineTests {
         #expect(try writtenVersion(identifier) == nil)
     }
 
-    // The undo scenarios below edit in a context set up like the app's UI:
-    // an undo manager attached before any change and grouped by hand (tests
-    // have no run loop to close event groups). As in HealthStore's
-    // ModelTests.undoRevertsAnInsertAndAnEdit, nothing is fetched in that
-    // context between saving and undoing.
+    // The undo scenarios below edit like the app's UI: through
+    // `ModelContext.edit(undoManager:_:)`, which saves and records the undo.
+    // Tests have no run loop to close event groups, so they group by hand.
 
-    /// A context with its own manually grouped undo manager, like the UI's.
+    /// A UI-like context and a manually grouped undo manager.
     private func uiContext() -> (context: ModelContext, undoManager: UndoManager) {
-        let context = fresh()
         let undoManager = UndoManager()
         undoManager.groupsByEvent = false
-        context.undoManager = undoManager
-        return (context, undoManager)
+        return (fresh(), undoManager)
+    }
+
+    private func edit(_ context: ModelContext, _ undoManager: UndoManager, _ body: () throws -> Void) rethrows {
+        undoManager.beginUndoGrouping()
+        defer { undoManager.endUndoGrouping() }
+        try context.edit(undoManager: undoManager, body)
     }
 
     @Test func undoingAnEditThatReachedHealthWritesTheRestoredValueAboveIt() async throws {
-        try await withKnownIssue("SwiftData doesn't save an undone change: after undo() the context has no changes, so the store keeps the undone value. Remove once the app records undo itself.", isIntermittent: true) {
-            let health = FakeHealthGateway(authorized: true)
-            let engine = makeEngine(health)
-            let (ui, undoManager) = uiContext()
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        let (ui, undoManager) = uiContext()
 
-            undoManager.beginUndoGrouping()
-            let weight = WeightEntry(timestamp: day, kilograms: 80)
-            ui.insert(weight)
-            undoManager.endUndoGrouping()
-            try ui.save()
-            let identifier = weight.healthSyncIdentifier
-            #expect(await engine.run().weightsWritten == 1)
+        let weight = WeightEntry(timestamp: day, kilograms: 80)
+        edit(ui, undoManager) { ui.insert(weight) }
+        let identifier = weight.healthSyncIdentifier
+        #expect(await engine.run().weightsWritten == 1)
 
-            undoManager.beginUndoGrouping()
-            try weight.update(kilograms: 81)
-            undoManager.endUndoGrouping()
-            try ui.save()
-            #expect(await engine.run().weightsWritten == 1)
-            let edited = await health.weights
-            #expect(edited.map(\.value) == [81])
-            #expect(edited.compactMap(\.syncVersion) == [2])
+        try edit(ui, undoManager) { try weight.update(kilograms: 81) }
+        #expect(await engine.run().weightsWritten == 1)
+        let edited = await health.weights
+        #expect(edited.map(\.value) == [81])
+        #expect(edited.compactMap(\.syncVersion) == [2])
 
-            // The undo restores 80 at version 1. The written version is
-            // device-local, so the undo leaves it at 2.
-            undoManager.undo()
-            // The app's run loop processes pending changes after an undo; tests have none.
-            ui.processPendingChanges()
-            try ui.save()
-            #expect(weight.kilograms == 80)
-            #expect(weight.healthSyncVersion == 1)
-            #expect(try writtenVersion(identifier) == 2)
+        // The undo restores 80 at version 1. The written version is
+        // device-local, so the undo leaves it at 2.
+        undoManager.undo()
+        let undone = try weights()
+        #expect(undone.map(\.kilograms) == [80])
+        #expect(undone.map(\.healthSyncVersion) == [1])
+        #expect(try writtenVersion(identifier) == 2)
 
-            let result = await engine.run()
-            #expect(result.succeeded, "\(String(describing: result.error))")
-            #expect(result.weightsWritten == 1)
-            // The replaced version-2 sample comes back as a deletion below the
-            // written version, which must not delete the entry.
-            #expect(result.weightsRemoved == 0)
-            let samples = await health.weights
-            #expect(samples.count == 1)
-            #expect(samples.first?.syncIdentifier == identifier)
-            #expect(samples.first?.syncVersion == 3)
-            #expect(samples.first?.value == 80)
-            let stored = try weights()
-            #expect(stored.count == 1)
-            #expect(stored.first?.kilograms == 80)
-            #expect(stored.first?.healthSyncVersion == 3)
-            #expect(try writtenVersion(identifier) == 3)
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsWritten == 1)
+        // The replaced version-2 sample comes back as a deletion below the
+        // written version, which must not delete the entry.
+        #expect(result.weightsRemoved == 0)
+        let samples = await health.weights
+        #expect(samples.count == 1)
+        #expect(samples.first?.syncIdentifier == identifier)
+        #expect(samples.first?.syncVersion == 3)
+        #expect(samples.first?.value == 80)
+        let stored = try weights()
+        #expect(stored.count == 1)
+        #expect(stored.first?.kilograms == 80)
+        #expect(stored.first?.healthSyncVersion == 3)
+        #expect(try writtenVersion(identifier) == 3)
 
-            // Health is current again: the next pass writes nothing.
-            #expect(await engine.run().weightsWritten == 0)
-        }
+        // Health is current again: the next pass writes nothing.
+        #expect(await engine.run().weightsWritten == 0)
     }
 
     @Test func undoingADeletionThatReachedHealthWritesTheWeightAgain() async throws {
-        try await withKnownIssue("SwiftData doesn't save an undone change: after undo() the context has no changes, so the store keeps the undone value. Remove once the app records undo itself.", isIntermittent: true) {
-            let health = FakeHealthGateway(authorized: true)
-            let engine = makeEngine(health)
-            let (ui, undoManager) = uiContext()
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        let (ui, undoManager) = uiContext()
 
-            undoManager.beginUndoGrouping()
-            let weight = WeightEntry(timestamp: day, kilograms: 80)
-            ui.insert(weight)
-            undoManager.endUndoGrouping()
-            try ui.save()
-            let identifier = weight.healthSyncIdentifier
-            #expect(await engine.run().weightsWritten == 1)
+        let weight = WeightEntry(timestamp: day, kilograms: 80)
+        edit(ui, undoManager) { ui.insert(weight) }
+        let identifier = weight.healthSyncIdentifier
+        #expect(await engine.run().weightsWritten == 1)
 
-            undoManager.beginUndoGrouping()
-            try HealthRecords.delete(weight, in: ui)
-            undoManager.endUndoGrouping()
-            try ui.save()
-            let deletion = await engine.run()
-            #expect(deletion.succeeded, "\(String(describing: deletion.error))")
-            #expect(deletion.healthDeletions == 1)
-            #expect(await health.weights.isEmpty)
-            #expect(try writtenVersion(identifier) == nil)
+        try edit(ui, undoManager) { try HealthRecords.delete(weight, in: ui) }
+        let deletion = await engine.run()
+        #expect(deletion.succeeded, "\(String(describing: deletion.error))")
+        #expect(deletion.healthDeletions == 1)
+        #expect(await health.weights.isEmpty)
+        #expect(try writtenVersion(identifier) == nil)
 
-            // The undo restores the weight (and removes the tombstone the pass
-            // already applied). With no written version it reads as never
-            // written.
-            undoManager.undo()
-            ui.processPendingChanges()
-            try ui.save()
+        // The undo restores the weight. The pass already applied and removed
+        // its tombstone, so there's nothing left to remove. With no written
+        // version the weight reads as never written.
+        undoManager.undo()
 
-            let result = await engine.run()
-            #expect(result.succeeded, "\(String(describing: result.error))")
-            #expect(result.weightsWritten == 1)
-            #expect(result.healthDeletions == 0)
-            #expect(result.weightsRemoved == 0)
-            let samples = await health.weights
-            #expect(samples.count == 1)
-            #expect(samples.first?.syncIdentifier == identifier)
-            #expect(samples.first?.value == 80)
-            let stored = try weights()
-            #expect(stored.map(\.healthSyncIdentifier) == [identifier])
-            #expect(try writtenVersion(identifier) == stored.first?.healthSyncVersion)
-            #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
-        }
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsWritten == 1)
+        #expect(result.healthDeletions == 0)
+        #expect(result.weightsRemoved == 0)
+        let samples = await health.weights
+        #expect(samples.count == 1)
+        #expect(samples.first?.syncIdentifier == identifier)
+        #expect(samples.first?.value == 80)
+        let stored = try weights()
+        #expect(stored.map(\.healthSyncIdentifier) == [identifier])
+        #expect(try writtenVersion(identifier) == stored.first?.healthSyncVersion)
+        #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
+
+        // Redo deletes it again, from Health too.
+        undoManager.redo()
+        let redone = await engine.run()
+        #expect(redone.healthDeletions == 1)
+        #expect(await health.weights.isEmpty)
+        #expect(try weights().isEmpty)
     }
 
     @Test func aFailingDeletionKeepsItsTombstoneAndTheRestOfThePassRuns() async throws {
