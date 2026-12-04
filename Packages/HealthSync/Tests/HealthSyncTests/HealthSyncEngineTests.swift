@@ -291,6 +291,8 @@ struct HealthSyncEngineTests {
         // The undo restores 80 at version 1. The written version is
         // device-local, so the undo leaves it at 2.
         undoManager.undo()
+        // The app's run loop processes pending changes after an undo; tests have none.
+        ui.processPendingChanges()
         try ui.save()
         #expect(weight.kilograms == 80)
         #expect(weight.healthSyncVersion == 1)
@@ -344,6 +346,7 @@ struct HealthSyncEngineTests {
         // already applied). With no written version it reads as never
         // written.
         undoManager.undo()
+        ui.processPendingChanges()
         try ui.save()
 
         let result = await engine.run()

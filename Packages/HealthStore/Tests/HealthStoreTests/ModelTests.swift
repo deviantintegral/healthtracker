@@ -45,6 +45,8 @@ struct ModelTests {
         try context.save()
 
         undoManager.undo()
+        // The app's run loop processes pending changes after an undo; tests have none.
+        context.processPendingChanges()
         #expect(weight.kilograms == 80)
         #expect(context.hasChanges, "undo didn't mark the context as changed")
         try context.save()
