@@ -59,6 +59,36 @@ struct BackupRestorePlanTests {
         ))
     }
 
+    @Test func aRecipeKeepsItsReadableIngredientsAndSkipsTheRest() throws {
+        let backup = try decode("""
+        {"format": "healthtracker-backup", "formatVersion": 1,
+         "foods": [
+           {"id": "food-1", "name": "Oats", "labelBasis": {"per100Grams": {}}, "nutrients": {"energy": 380}},
+           {"id": "food-2", "name": "Porridge", "labelBasis": {"serving": {"_0": {"name": "serving", "grams": 300}}},
+            "nutrients": {"energy": 250}, "recipeServings": 2, "incompleteNutrients": ["sodium", "somethingNew"],
+            "ingredients": [
+              {"foodID": "food-1", "amount": {"grams": {"_0": 80}}, "name": "Oats", "labelBasis": {"per100Grams": {}}, "nutrients": {"energy": 380}},
+              {"foodID": "food-1", "amount": {"grams": {"_0": 0}}, "name": "Oats", "labelBasis": {"per100Grams": {}}, "nutrients": {"energy": 380}},
+              {"name": "Honey", "amount": {"grams": {"_0": 20}}, "labelBasis": {"per100Grams": {}}}
+            ]},
+           {"name": "Broken recipe", "recipeServings": 1, "nutrients": {"energy": 1},
+            "ingredients": [{"amount": {"grams": {"_0": 20}}, "labelBasis": {"per100Grams": {}}, "nutrients": {"energy": 1}}]}
+         ],
+         "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": []}
+        """)
+        let plan = backup.restorePlan
+        #expect(plan.records.foods.map(\.name) == ["Oats", "Porridge"])
+        let porridge = try #require(plan.records.foods.last)
+        #expect(porridge.recipeServings == 2)
+        // Unknown nutrient names are kept in the file's values; the store
+        // drops the ones it doesn't know.
+        #expect(porridge.incompleteNutrients == ["sodium", "somethingNew"])
+        #expect(porridge.ingredients?.map(\.amount) == [.grams(80)])
+        // A zero amount and a missing label, then the broken recipe and its
+        // one ingredient.
+        #expect(plan.unreadable == 4)
+    }
+
     @Test func onlyAppWeightsAreRestored() {
         // Health's own weights are left to Health sync, and a weight whose
         // origin can't be read mustn't be written to Health as the app's.

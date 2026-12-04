@@ -107,3 +107,11 @@ extension EntryAmount {
 extension NutrientUnit {
     var symbol: String { rawValue }
 }
+
+extension Nutrient {
+    /// An amount in this nutrient's unit, such as "12.5 g". Energy uses
+    /// `EnergyUnit.format(kilocalories:)` instead.
+    func format(_ amount: Double) -> String {
+        "\(amount.formatted(.number.precision(.fractionLength(0...1)))) \(unit.symbol)"
+    }
+}

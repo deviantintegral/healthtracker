@@ -235,3 +235,76 @@ Apple frameworks only. No new dependencies. Existing CI, which already exports U
 ### Change Log
 
 - 2026-12-03: Refined (one round). Stored incomplete nutrients on recipe Foods and FoodEntries so day totals keep the flag. Defined a deleted ingredient's "(deleted)" behaviour. Added the shared iPad screenshot CI step (light and dark mode, app changes only). Checked ⇧⌘N against plans 6–8. Recipes always open in the recipe editor. Named the Food write paths that go through `RecipeStore`.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Recipe maths and graph in HealthCore] --> 002[Task 002: SchemaV6 and undo]
+    001 --> 003[Task 003: RecipeStore]
+    002 --> 003
+    003 --> 004[Task 004: Recipe UI]
+    003 --> 006[Task 006: Document recipes]
+    004 --> 005[Task 005: UI tests and iPad CI]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Recipe rules
+**Parallel Tasks:**
+- ✔️ Task 001: Recipe maths and graph rules in HealthCore
+
+### ✅ Phase 2: Schema
+**Parallel Tasks:**
+- ✔️ Task 002: SchemaV6, RecipeIngredient and undo (depends on: 001)
+
+### ✅ Phase 3: Store
+**Parallel Tasks:**
+- ✔️ Task 003: RecipeStore save, recalculate and delete (depends on: 001, 002)
+
+### ✅ Phase 4: UI and docs
+**Parallel Tasks:**
+- ✔️ Task 004: Recipe editor, Foods integration and File > New Recipe (depends on: 003)
+- ✔️ Task 006: Document recipes (depends on: 003)
+
+### ✅ Phase 5: UI tests
+**Parallel Tasks:**
+- ✔️ Task 005: Recipe UI test, screenshots and iPad CI registration (depends on: 004)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 6
+
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+Recipes are Foods with servings, an optional cooked weight and ordered `RecipeIngredient` rows. Per-serving nutrition (with incomplete nutrients marked "≥") is calculated by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields, so logging, snapshots, backups and Health treat a recipe like any food. Recipes nest; `RecipeGraph` refuses loops and orders recalculation. `RecipeStore` is the only write path for recipes and Food saves and deletes, and recalculates containing recipes in one undoable edit. Deleted ingredients stay as "(deleted)" rows with their snapshot.
+
+`SchemaV6` (V2–V5 kept, lightweight V5→V6 stage) follows the CloudKit rules. Undo coverage, backup export and restore (optional fields, format version 1, ingredient links remapped) and `docs/backup-format.md` cover recipes. Merge Foods (plan 8) repoints ingredients, recalculates and refuses merges that would make a recipe contain itself; Update Existing recalculates; recipes are never duplicate candidates.
+
+The app has a recipe editor, a loop-free ingredient picker, recipe rows in Foods, File > New Recipe (⇧⌘N, no clashes) and recipe logging in servings or grams. `RecipeTests` runs on macOS, iPhone and iPad, with light and dark screenshots. HealthCore: 131 tests pass on Linux. CI run 47394427921 is green on every job.
+
+### Noteworthy Events
+- Review gate JSON line, verbatim (Code Review: Failed, no certified review):
+
+  ```json
+  {"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create the file. The shell command was blocked before it ran: Claude Code requires approval before a command writes files in this workspace, and that approval wasn't given.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:574bf62e-4c90-4f4c-8bd1-a2c4308d39d0\\n' > strikethroo-readiness.txt\n```\n\n`printf` turns the `\\n` into a single newline byte, so the file would hold exactly the content you specified. To go ahead, approve the write when prompted (or allow it in your permission settings) and I'll run it again and check the bytes. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create the file. The shell command was blocked before it ran: Claude Code requires approval before a command writes files in this workspace, and that approval wasn't given. This is the command I tried: ```bash printf 'strikethroo-readiness:574bf62e-4c90-4f4c-8bd1-a2c4308d39d0\\n' > strikethroo-readiness.txt ``` `printf` turns the `\\n` into a single newline byte, so the file would hold exactly the content you specified. To go ahead, approve the write when prompted (or allow it in your permission settings) and I'll run it again and check the bytes. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+  ```
+
+  No findings were produced, so none were acted on. The review is uncertified, not clean. A separate independent review (a fresh subagent given the diff) found five issues: four were fixed with tests (a stored loop blocking recalculation, a food deleted mid-edit, undo re-linking the wrong row, a test reading a stale context), and one is a follow-up (below).
+- main was merged in several times (plans 7, 8 and 9, #54 parallel CI, #55 test retries, #57, #58, #59, #60, #63). Plan 7 added recipe backup coverage; plan 8 needed ingredient repointing and loop refusal in Merge Foods.
+- UI test problems on CI, each root-caused: the macOS sheet's bottom bar sat under the Dock on the 768-pt runner screen (the editor's frame was shrunk); iOS `LabeledContent` folds its label into the value; the iPad form loads rows lazily and the keyboard covers them; and on iPad the Foods toolbar overflows into More, hiding New Recipe and Scan Label (a shared `pressToolbarButton` helper now looks there).
+- A plan 8 merge change didn't compile (`FoodMerge` captured `self` before initialisation); caught by CI run 47357190933 and fixed.
+
+### Necessary follow-ups
+- A recipe ingredient whose food's new label can't convert its amount keeps its old snapshot silently; only the editor shows it. Consider a "needs attention" marker on the recipe's Foods row.
+- CloudKit mirroring of recipes, real devices and a physical Mac, two Mac windows editing one recipe, large Dynamic Type and VoiceOver are unverified.

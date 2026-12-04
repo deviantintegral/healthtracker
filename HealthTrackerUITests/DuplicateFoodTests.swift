@@ -175,7 +175,7 @@ final class DuplicateFoodTests: XCTestCase {
     /// shows the Possible Duplicate section.
     @MainActor
     private func scanSample(_ app: XCUIApplication) {
-        press("scan-label", in: app)
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
         press("capture-use-sample", in: app)
         _ = element("duplicate-section", in: app)
     }

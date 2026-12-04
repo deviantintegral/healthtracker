@@ -345,6 +345,92 @@ struct BackupTests {
         #expect(try count(Meal.self, in: ModelContext(container)) == 2)
     }
 
+    @Test func recipesRoundTripWithIngredientsLinkedToTheRestoredFoods() throws {
+        let original = try newContext()
+        let oats = Food(name: "Oats", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 380, .sodium: 5]))
+        let honey = Food(name: "Honey", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 300]))
+        original.insert(oats)
+        original.insert(honey)
+        // Porridge: 80 g oats (304 kcal) and 20 g honey (60 kcal, no
+        // sodium), in two servings. The bowl nests a serving of it.
+        let porridge = try RecipeStore.save(
+            nil, name: "Porridge", servings: 2, cookedWeightGrams: 600,
+            ingredients: [RecipeIngredientDraft(food: oats, amount: .grams(80)), RecipeIngredientDraft(food: honey, amount: .grams(20))],
+            in: original
+        )
+        try RecipeStore.save(
+            nil, name: "Breakfast bowl", servings: 1, cookedWeightGrams: nil,
+            ingredients: [RecipeIngredientDraft(food: porridge, amount: .servings(1, servingName: RecipeCalculator.servingName))],
+            in: original
+        )
+        // A deleted ingredient keeps its snapshot and links to nothing.
+        RecipeStore.delete([honey], in: original)
+        let meal = Meal(timestamp: date("2026-11-02T12:30:00Z"), timeZone: toronto, mealType: .breakfast)
+        original.insert(meal)
+        let entry = try FoodEntry.make(food: porridge, amount: .servings(1, servingName: RecipeCalculator.servingName))
+        original.insert(entry)
+        entry.meal = meal
+        try original.save()
+        #expect(porridge.incompleteNutrients == [.sodium])
+
+        let backup = try BackupExporter.backup(from: original, exportedAt: exportedAt)
+        #expect(backup.summary.recipeIngredients == 3)
+        let exportedPorridge = try #require(backup.foods.first { $0.name == "Porridge" })
+        #expect(exportedPorridge.recipeServings == 2)
+        #expect(exportedPorridge.recipeCookedWeightGrams == 600)
+        #expect(exportedPorridge.incompleteNutrients == ["sodium"])
+        #expect(exportedPorridge.ingredients?.map(\.name) == ["Oats", "Honey"])
+        #expect(exportedPorridge.ingredients?.last?.foodID == nil)
+        #expect(backup.foods.first { $0.name == "Oats" }?.ingredients == nil)
+        #expect(backup.meals.first?.entries?.first?.incompleteNutrients == ["sodium"])
+
+        let decoded = try HealthBackupCodec.decode(try HealthBackupCodec.encode(backup)).backup
+        let restored = try newContext()
+        try BackupRestorer.replaceAll(with: decoded, in: restored)
+        #expect(try BackupExporter.backup(from: restored, exportedAt: exportedAt) == decoded)
+        #expect(try summaries(restored) == summaries(original))
+
+        // The links point at the restored foods, so editing one still
+        // recalculates the recipes that use it, through the nesting.
+        let foods = try restored.fetch(FetchDescriptor<Food>())
+        let restoredOats = try #require(foods.first { $0.name == "Oats" })
+        let restoredPorridge = try #require(foods.first { $0.name == "Porridge" })
+        let bowl = try #require(foods.first { $0.name == "Breakfast bowl" })
+        #expect(restoredPorridge.sortedIngredients.map { $0.food?.name } == ["Oats", nil])
+        #expect(restoredPorridge.sortedIngredients.map(\.position) == [0, 1])
+        #expect(bowl.sortedIngredients.first?.food === restoredPorridge)
+        #expect(try restored.fetch(FetchDescriptor<FoodEntry>()).first?.incompleteNutrients == [.sodium])
+        restoredOats.nutrients = NutrientValues([.energy: 400, .sodium: 5])
+        RecipeStore.foodDidChange(restoredOats, in: restored)
+        // (320 + 60) ÷ 2.
+        #expect(abs((bowl.nutrients[.energy] ?? 0) - 190) < 0.001)
+
+        // Restoring again over the recipes replaces them, rows included.
+        try BackupRestorer.replaceAll(with: decoded, in: restored)
+        #expect(try count(RecipeIngredient.self, in: restored) == 3)
+        #expect(try count(Food.self, in: restored) == 3)
+    }
+
+    @Test func aBackupFromBeforeRecipesRestoresPlainFoods() throws {
+        let file = """
+        {"format": "healthtracker-backup", "formatVersion": 1,
+         "foods": [{"id": "food-1", "name": "Oats", "labelBasis": {"per100Grams": {}}, "nutrients": {"energy": 380}}],
+         "meals": [{"timestamp": "2026-11-02T12:30:00Z", "entries": [
+           {"foodID": "food-1", "name": "Oats", "amount": {"grams": {"_0": 40}}, "labelBasis": {"per100Grams": {}}, "labelNutrients": {"energy": 380}}
+         ]}],
+         "weights": [], "calorieGoals": [], "dailyActivity": []}
+        """
+        let context = try newContext()
+        try BackupRestorer.replaceAll(with: try HealthBackupCodec.decode(Data(file.utf8)).backup, in: context)
+        let food = try #require(try context.fetch(FetchDescriptor<Food>()).first)
+        #expect(!food.isRecipe)
+        #expect(food.recipeCookedWeightGrams == nil)
+        #expect(food.incompleteNutrients.isEmpty)
+        #expect(food.sortedIngredients.isEmpty)
+        #expect(try context.fetch(FetchDescriptor<FoodEntry>()).first?.incompleteNutrients.isEmpty == true)
+        #expect(try count(RecipeIngredient.self, in: context) == 0)
+    }
+
     /// Every stored attribute and relationship of every model must be in
     /// the backup, or listed here as deliberately left out. When this fails
     /// after a schema change, map the new field in `BackupExporter`,
@@ -352,10 +438,18 @@ struct BackupTests {
     /// docs/backup-format.md), then add it here.
     @Test func theBackupCoversEveryStoredProperty() {
         let mapped: [String: Set<String>] = [
-            "Food": ["name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries"],
+            "Food": [
+                "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries",
+                "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn",
+            ],
+            // `position` is the ingredient's order in its recipe's array.
+            "RecipeIngredient": [
+                "amountData", "position", "name", "brand", "basisData", "servingSizesData", "nutrientsData", "incompleteNutrientsData", "createdAt",
+                "recipe", "food",
+            ],
             "Meal": ["timestamp", "timeZoneIdentifier", "mealTypeRaw", "note", "entries"],
             "FoodEntry": [
-                "amountData", "name", "brand", "basisData", "servingSizesData", "labelNutrientsData", "createdAt",
+                "amountData", "name", "brand", "basisData", "servingSizesData", "labelNutrientsData", "incompleteNutrientsData", "createdAt",
                 "syncID", "healthSyncVersion", "food", "meal",
             ],
             "WeightEntry": ["timestamp", "kilograms", "note", "syncID", "healthSyncVersion", "originRaw", "healthSourceName", "healthSampleUUID"],

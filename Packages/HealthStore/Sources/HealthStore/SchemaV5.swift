@@ -2,7 +2,8 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before recipes. Frozen: it is kept only so
+/// `HealthStoreMigrationPlan` can migrate older stores to `SchemaV6`.
 ///
 /// SchemaV5 adds `Food.isFavorite`, so favourite foods sync with the rest
 /// of the data. It is additive: SchemaV4 stores migrate with a lightweight
@@ -409,12 +410,3 @@ public enum SchemaV5: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV5.Food
-public typealias Meal = SchemaV5.Meal
-public typealias FoodEntry = SchemaV5.FoodEntry
-public typealias WeightEntry = SchemaV5.WeightEntry
-public typealias CalorieGoal = SchemaV5.CalorieGoal
-public typealias DailyActivity = SchemaV5.DailyActivity
-public typealias PendingHealthDeletion = SchemaV5.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV5.HealthSyncState

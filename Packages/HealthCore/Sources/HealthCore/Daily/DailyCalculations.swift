@@ -9,11 +9,30 @@ public struct DailyNutritionTotal: Equatable, Sendable {
     public let incomplete: Set<Nutrient>
 }
 
+/// One logged entry's nutrients, with the nutrients it already knows are
+/// partial sums (a logged recipe portion whose ingredients didn't all state
+/// them).
+public struct LoggedNutrition: Equatable, Sendable {
+    public var nutrients: NutrientValues
+    public var incomplete: Set<Nutrient>
+
+    public init(nutrients: NutrientValues, incomplete: Set<Nutrient> = []) {
+        self.nutrients = nutrients
+        self.incomplete = incomplete
+    }
+}
+
 public enum DailyNutrition {
     public static func total(of entries: [NutrientValues]) -> DailyNutritionTotal {
-        let totals = entries.reduce(NutrientValues(), +)
+        total(logged: entries.map { LoggedNutrition(nutrients: $0) })
+    }
+
+    /// A nutrient is incomplete when some entries don't state it, or when an
+    /// entry records it as incomplete.
+    public static func total(logged entries: [LoggedNutrition]) -> DailyNutritionTotal {
+        let totals = entries.map(\.nutrients).reduce(NutrientValues(), +)
         let incomplete = Set(totals.knownNutrients.filter { nutrient in
-            entries.contains { $0[nutrient] == nil }
+            entries.contains { $0.nutrients[nutrient] == nil || $0.incomplete.contains(nutrient) }
         })
         return DailyNutritionTotal(totals: totals, incomplete: incomplete)
     }
