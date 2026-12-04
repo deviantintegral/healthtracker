@@ -2,7 +2,7 @@
 id: 2
 group: "healthcore-rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swift
@@ -18,10 +18,10 @@ Add the Foundation-only rules that pick the day, meal and timestamp for a spoken
 Swift value types, date maths; Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `SpokenLogTarget.make(meal:day:now:timeZone:existingMeals:)` returns the logged day, meal type (default `MealType.default(forHour:)`), timestamp and a `LogAgainTarget` (the latest existing meal of that type on that day, or a new meal).
-- [ ] Timestamps: today with no meal, or the meal the hour suggests, is `now`; another meal type uses that meal's usual time on that day, but never later than `now` on today; a past day with no meal uses the current time of day on that day.
-- [ ] `SiriAnswers` words: calories left or over, "no goal set" and "nothing logged" variants; a nutrient's total (marked "at least" when incomplete); a day's entries grouped by meal (optionally one meal); the latest weight; the weight trend's change over a range; and average calories over a range with days on budget. Numbers are rounded as the app shows them (energy 0 decimals in kcal or kJ, weight 1 decimal in kg or lb, nutrients 0–1 decimals).
-- [ ] `cd Packages/HealthCore && swift test` exits 0 with tests for midnight boundaries, a non-UTC time zone, joining an existing meal, a meal type later than now, and each answer variant including kJ and lb.
+- [x] `SpokenLogTarget.make(meal:day:now:timeZone:existingMeals:)` returns the logged day, meal type (default `MealType.default(forHour:)`), timestamp and a `LogAgainTarget` (the latest existing meal of that type on that day, or a new meal).
+- [x] Timestamps: today with no meal, or the meal the hour suggests, is `now`; another meal type uses that meal's usual time on that day, but never later than `now` on today; a past day with no meal uses the current time of day on that day.
+- [x] `SiriAnswers` words: calories left or over, "no goal set" and "nothing logged" variants; a nutrient's total (marked "at least" when incomplete); a day's entries grouped by meal (optionally one meal); the latest weight; the weight trend's change over a range; and average calories over a range with days on budget. Numbers are rounded as the app shows them (energy 0 decimals in kcal or kJ, weight 1 decimal in kg or lb, nutrients 0–1 decimals).
+- [x] `cd Packages/HealthCore && swift test` exits 0 with tests for midnight boundaries, a non-UTC time zone, joining an existing meal, a meal type later than now, and each answer variant including kJ and lb.
 
 Use your internal Todo tool to track these and keep on track.
 

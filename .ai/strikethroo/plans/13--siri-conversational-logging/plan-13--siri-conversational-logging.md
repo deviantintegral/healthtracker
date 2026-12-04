@@ -265,10 +265,10 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: HealthCore rules
+### ✅ Phase 1: HealthCore rules
 **Parallel Tasks:**
-- Task 1: SpokenFoodMatcher
-- Task 2: SpokenLogTarget and SiriAnswers
+- ✔️ Task 1: SpokenFoodMatcher
+- ✔️ Task 2: SpokenLogTarget and SiriAnswers
 
 ### Phase 2: HealthIntents package
 **Parallel Tasks:**

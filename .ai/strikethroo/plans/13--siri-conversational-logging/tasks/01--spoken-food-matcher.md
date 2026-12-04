@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore-rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swift
@@ -19,12 +19,12 @@ Add the Foundation-only rule that matches a spoken food phrase (and optional amo
 Swift value types and string handling; Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `SpokenFoodMatcher.match(food:amount:candidates:)` returns `.single(id, EntryAmount)`, `.needsAmount(id, [ServingSize])`, `.several([id])` (best first, at most five) or `.none`.
-- [ ] Normalisation ignores case, diacritics, punctuation, plurals and leading articles. Exact name (or name plus brand, either order) beats a prefix match, which beats a word match. Only an exact match with exactly one winner can be `.single` or `.needsAmount`; every other match is `.several`, even with one candidate.
-- [ ] Favourites, then recency, only order ties and never promote a weak match.
-- [ ] Amounts: a named serving ("a medium" → "1 medium (118 g)"), a count of a serving with its quantity taken into account ("a cup" against "½ cup (40 g)" → 2 servings), grams and millilitres when `ServingScaler.canScale` allows, number words, "half a", digits. With no amount the default is `AmountPrefill.initialAmount` (last amount), then one of the label's own serving; with neither, `.needsAmount`. An amount that fits no serving or basis is `.needsAmount`, never a guess.
-- [ ] A phrase like "a medium apple" or "two slices of toast" with no separate amount is split into amount and food when a food's name ends the phrase.
-- [ ] `cd Packages/HealthCore && swift test` exits 0 with tests for exact/prefix/word tiers, ties, plurals, brand, an unknown serving, a basis that can't take grams, the default amount, and the phrase split.
+- [x] `SpokenFoodMatcher.match(food:amount:candidates:)` returns `.single(id, EntryAmount)`, `.needsAmount(id, [ServingSize])`, `.several([id])` (best first, at most five) or `.none`.
+- [x] Normalisation ignores case, diacritics, punctuation, plurals and leading articles. Exact name (or name plus brand, either order) beats a prefix match, which beats a word match. Only an exact match with exactly one winner can be `.single` or `.needsAmount`; every other match is `.several`, even with one candidate.
+- [x] Favourites, then recency, only order ties and never promote a weak match.
+- [x] Amounts: a named serving ("a medium" → "1 medium (118 g)"), a count of a serving with its quantity taken into account ("a cup" against "½ cup (40 g)" → 2 servings), grams and millilitres when `ServingScaler.canScale` allows, number words, "half a", digits. With no amount the default is `AmountPrefill.initialAmount` (last amount), then one of the label's own serving; with neither, `.needsAmount`. An amount that fits no serving or basis is `.needsAmount`, never a guess.
+- [x] A phrase like "a medium apple" or "two slices of toast" with no separate amount is split into amount and food when a food's name ends the phrase.
+- [x] `cd Packages/HealthCore && swift test` exits 0 with tests for exact/prefix/word tiers, ties, plurals, brand, an unknown serving, a basis that can't take grams, the default amount, and the phrase split.
 
 Use your internal Todo tool to track these and keep on track.
 
