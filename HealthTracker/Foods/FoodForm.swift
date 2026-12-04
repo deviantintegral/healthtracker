@@ -55,6 +55,10 @@ struct FoodForm: View {
                         .accessibilityIdentifier("food-form-favorite")
                 }
 
+                if let referenceID = draft.referenceID {
+                    ReferenceSourceSection(referenceID: referenceID)
+                }
+
                 Section {
                     Picker("Values Are", selection: $draft.basisKind) {
                         ForEach(FoodDraft.BasisKind.allCases) { Text($0.title).tag($0) }

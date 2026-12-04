@@ -16,6 +16,9 @@ public final class ReferenceCatalogue: Sendable {
         /// How many leading words make up the name's first comma segment,
         /// such as 1 for "Apples, raw, with skin".
         var firstSegmentCount: Int
+        /// How many leading words make up its first two segments, such as
+        /// 2 for "Apples, raw, with skin".
+        var twoSegmentCount: Int
         var sortName: String
     }
 
@@ -27,9 +30,13 @@ public final class ReferenceCatalogue: Sendable {
         sources = file.sources
         foods = file.foods
         entries = file.foods.map { food in
-            let segments = food.name.split(separator: ",", maxSplits: 1)
-            let firstSegment = segments.first.map { SearchText.words(in: String($0)) } ?? []
-            return Entry(words: SearchText.words(in: food.name), firstSegmentCount: firstSegment.count, sortName: SearchText.normalize(food.name))
+            let segments = food.name.split(separator: ",", omittingEmptySubsequences: false).map { SearchText.words(in: String($0)).count }
+            return Entry(
+                words: SearchText.words(in: food.name),
+                firstSegmentCount: segments.first ?? 0,
+                twoSegmentCount: segments.prefix(2).reduce(0, +),
+                sortName: SearchText.normalize(food.name)
+            )
         }
         byID = Dictionary(file.foods.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
@@ -55,6 +62,12 @@ public final class ReferenceCatalogue: Sendable {
     /// prefix, ignoring case, accents and word order), best first: by match
     /// quality, then the region's own source, then name.
     ///
+    /// Better matches always come first. When the matches of one quality
+    /// don't all fit in what's left of `limit`, the places are shared
+    /// between sources in turn (the region's own first), so one source's
+    /// long run of names (USDA's canned, dried and frozen apples) can't
+    /// crowd another source's plain apple out of the list.
+    ///
     /// - Parameters:
     ///   - region: an ISO 3166 region code, such as "CA".
     ///   - excluding: IDs to leave out, such as foods already copied.
@@ -75,13 +88,42 @@ public final class ReferenceCatalogue: Sendable {
             if lhsName != rhsName { return lhsName < rhsName }
             return foods[lhs.index].id < foods[rhs.index].id
         }
-        return matches.prefix(limit).map { foods[$0.index] }
+        guard matches.count > limit else { return matches.map { foods[$0.index] } }
+
+        // The positions (in `matches`) that make the list.
+        var kept: [Int] = []
+        var start = 0
+        while start < matches.count, kept.count < limit {
+            let quality = matches[start].quality
+            let end = matches[start...].firstIndex { $0.quality != quality } ?? matches.endIndex
+            let room = limit - kept.count
+            if end - start <= room {
+                kept += start..<end
+            } else {
+                // Sorted by source within the quality, so each source's run
+                // is already in name order.
+                let runs = Dictionary(grouping: start..<end) { matches[$0].source }
+                    .sorted { $0.key < $1.key }
+                    .map(\.value)
+                var round = 0
+                while kept.count < limit {
+                    for run in runs where round < run.count && kept.count < limit {
+                        kept.append(run[round])
+                    }
+                    round += 1
+                }
+            }
+            start = end
+        }
+        return kept.sorted().map { foods[matches[$0].index] }
     }
 
     /// `nil` when some query word matches no name word. Otherwise 0 when
     /// every word of the name's first comma segment is matched ("apple"
-    /// for "Apples, raw"), 1 when the name's first word is, 2 for any
-    /// other match ("apple" for "Juice, apple").
+    /// for "Apples, raw"), 1 when some word of it is ("flour" for "Wheat
+    /// flour, white"), 2 when a word of the second segment is ("flour" for
+    /// "Grains, wheat flour"), and 3 for a match further on ("flour" for
+    /// "Chicken, back, flour coated").
     private static func quality(of entry: Entry, for queryWords: [String]) -> Int? {
         var matched = Array(repeating: false, count: entry.words.count)
         for queryWord in queryWords {
@@ -92,8 +134,11 @@ public final class ReferenceCatalogue: Sendable {
             }
             if !found { return nil }
         }
-        if entry.firstSegmentCount > 0, matched.prefix(entry.firstSegmentCount).allSatisfy({ $0 }) { return 0 }
-        return matched.first == true ? 1 : 2
+        let first = matched.prefix(entry.firstSegmentCount)
+        if !first.isEmpty, first.allSatisfy({ $0 }) { return 0 }
+        if first.contains(true) { return 1 }
+        if matched.prefix(entry.twoSegmentCount).contains(true) { return 2 }
+        return 3
     }
 }
 

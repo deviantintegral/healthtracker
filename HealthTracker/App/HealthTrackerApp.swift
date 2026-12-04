@@ -58,6 +58,8 @@ struct HealthTrackerApp: App {
             // File > Import from iPhone or iPad (Continuity Camera). The
             // Foods list and the scan sheet accept the photo.
             ImportFromDevicesCommands()
+            // Help > Food Data Sources.
+            FoodDataSourcesCommands()
             #endif
         }
         #if os(macOS)
@@ -78,6 +80,17 @@ struct HealthTrackerApp: App {
                 .preferredColorScheme(UITestSeed.colorScheme)
         }
         .modelContainer(container)
+
+        // Help > Food Data Sources opens this; it isn't listed in the Window
+        // menu.
+        Window("Food Data Sources", id: FoodDataSourcesCommands.windowID) {
+            FoodDataSourcesWindow()
+                .preferredColorScheme(UITestSeed.colorScheme)
+        }
+        .commandsRemoved()
+        .defaultSize(width: 540, height: 640)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
         #endif
     }
 }

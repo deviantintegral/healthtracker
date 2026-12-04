@@ -36,7 +36,7 @@ struct ReferenceCatalogueTests {
         #expect(catalogue.search("apple", region: "CA").map(\.id) == [
             // The first comma segment is fully matched.
             "cnf:1480", "fdc:1750340", "fdc:171688", "cofid:14-319",
-            // The first word is matched.
+            // A word of the first segment is matched.
             "fdc:173944",
             // Matched elsewhere in the name.
             "cnf:1500",
@@ -58,6 +58,28 @@ struct ReferenceCatalogueTests {
             Self.food("cnf:\($0)", .cnf, "Apple \($0)")
         }))
         #expect(many.search("apple", region: "CA").count == ReferenceCatalogue.searchLimit)
+    }
+
+    @Test("Gives each source a share of the limit, so a long tail can't crowd another source out")
+    func sourceShares() {
+        let foods = (0..<60).map { Self.food("fdc:\($0)", .fdcSRLegacy, String(format: "Apples, canned, %02d", $0)) }
+            + [Self.food("cofid:14-319", .cofid, "Apples, eating, raw, flesh and skin")]
+        let catalogue = ReferenceCatalogue(file: ReferenceCatalogueFile(sources: [], foods: foods))
+        let results = catalogue.search("apple", region: "US").map(\.id)
+        #expect(results.count == ReferenceCatalogue.searchLimit)
+        #expect(results.last == "cofid:14-319")
+        #expect(results.prefix(3) == ["fdc:0", "fdc:1", "fdc:2"])
+    }
+
+    @Test("Ranks a match in the second segment above one further on")
+    func segmentQuality() {
+        let catalogue = ReferenceCatalogue(file: ReferenceCatalogueFile(sources: [], foods: [
+            Self.food("cnf:1", .cnf, "Chicken, back, flour coated, fried"),
+            Self.food("cnf:2", .cnf, "Grains, wheat flour, white, all purpose"),
+            Self.food("fdc:3", .fdcSRLegacy, "Wheat flour, white, all-purpose"),
+            Self.food("fdc:4", .fdcFoundation, "Flour, wheat, all-purpose"),
+        ]))
+        #expect(catalogue.search("flour", region: "CA").map(\.id) == ["fdc:4", "fdc:3", "cnf:2", "cnf:1"])
     }
 
     @Test("Round-trips through the compact file format")

@@ -2,7 +2,7 @@
 id: 6
 group: "docs"
 dependencies: [2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - technical-writing
@@ -17,9 +17,9 @@ Document what ships, the data sources and licences, how to regenerate the catalo
 Technical writing.
 
 ## Acceptance Criteria
-- [ ] README: "Reference foods", "Data sources and licences" (separate from the code licence), regeneration steps and the two-device checklist item.
-- [ ] CLAUDE.md: `ReferenceFoodStore` is the only writer of copies; Help > Food Data Sources is a recorded shortcut exception; `ReferenceFoods.json` is generated, never hand-edited; CNF values aren't modified; new data sources need a licence check.
-- [ ] `docs/backup-format.md` lists `referenceID`.
+- [x] README: "Reference foods", "Data sources and licences" (separate from the code licence), regeneration steps and the two-device checklist item.
+- [x] CLAUDE.md: `ReferenceFoodStore` is the only writer of copies; Help > Food Data Sources is a recorded shortcut exception; `ReferenceFoods.json` is generated, never hand-edited; CNF values aren't modified; new data sources need a licence check.
+- [x] `docs/backup-format.md` lists `referenceID`.
 
 Use your internal Todo tool to track these and keep on track.
 

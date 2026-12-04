@@ -42,23 +42,14 @@ public enum ReferenceDataset: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    /// The short tag shown on a reference food's row.
+    /// A short English tag, for the generator's counts. The app shows
+    /// its own localized tags.
     public var tag: String {
         switch self {
         case .cnf: "Canada"
         case .fdcFoundation: "USDA Foundation"
         case .fdcSRLegacy: "USDA SR Legacy"
         case .cofid: "UK"
-        }
-    }
-
-    /// The dataset's full name, for VoiceOver and the detail screen.
-    public var fullName: String {
-        switch self {
-        case .cnf: "Canadian Nutrient File, Health Canada"
-        case .fdcFoundation: "USDA FoodData Central, Foundation Foods"
-        case .fdcSRLegacy: "USDA FoodData Central, SR Legacy"
-        case .cofid: "UK Composition of Foods Integrated Dataset (CoFID)"
         }
     }
 }

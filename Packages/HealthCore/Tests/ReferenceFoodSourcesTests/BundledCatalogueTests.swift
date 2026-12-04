@@ -99,5 +99,17 @@ struct BundledCatalogueTests {
         let results = catalogue.search("apple", region: "CA")
         #expect(results.first?.dataset == .cnf)
         #expect(Set(results.map(\.dataset)) == Set(ReferenceDataset.allCases))
+        // The plain apples of every source, including CoFID's, make the list.
+        let ids = Set(results.map(\.id))
+        #expect(ids.isSuperset(of: ["cnf:1696", "fdc:171688", "fdc:1750340", "cofid:14-319"]))
+    }
+
+    @Test("Searching all-purpose flour in Canada finds each source's flour")
+    func flourSearch() {
+        let ids = Set(catalogue.search("all purpose flour", region: "CA").map(\.id))
+        #expect(ids.isSuperset(of: ["cnf:6642", "fdc:168894", "fdc:789890"]))
+        // The flour the UI test logs by the cup.
+        let cup = catalogue.search("all-purpose flour bleached enriched", region: "CA")
+        #expect(cup.contains { $0.id == "fdc:168894" && $0.portions.contains { $0.name == "1 cup" } })
     }
 }

@@ -13,18 +13,28 @@ struct FoodsView: View {
     @Binding var newItem: NewItem?
 
     @State private var searchText = ""
-    @State private var selection = Set<PersistentIdentifier>()
+    @State private var selection = Set<FoodListItem>()
     @State private var sheet: FoodSheet?
+    @State private var referenceResults = ReferenceResults()
     @SceneStorage("foodsFavoritesOnly") private var favoritesOnly = false
 
     private var filteredFoods: [Food] {
         foods.filter { (!favoritesOnly || $0.isFavorite) && $0.matches(searchText) }
     }
 
+    /// Reference foods matching the search. The favourites filter hides
+    /// them: a reference food becomes a favourite only as a copy.
+    private var referenceFoods: [ReferenceFood] {
+        favoritesOnly || searchText.trimmed.isEmpty ? [] : referenceResults.foods
+    }
+
+    private var isSearching: Bool { !searchText.trimmed.isEmpty }
+
     var body: some View {
         List(selection: $selection) {
             ForEach(filteredFoods) { food in
                 FoodRow(food: food, energyUnit: energyUnit)
+                    .tag(FoodListItem.food(food.persistentModelID))
                     .swipeActions(edge: .leading) {
                         Button(Favorites.title(for: [food]), systemImage: Favorites.systemImage(for: [food])) {
                             Favorites.toggle([food], in: modelContext, undoManager: undoManager)
@@ -35,19 +45,54 @@ struct FoodsView: View {
             .onDelete { offsets in
                 delete(offsets.map { filteredFoods[$0] })
             }
+            ReferenceFoodsSection(results: referenceFoods) { reference in
+                ReferenceFoodRow(food: reference, energyUnit: energyUnit)
+                    .accessibilityIdentifier("reference-row-\(reference.id)")
+                    .tag(FoodListItem.reference(reference.id))
+                    .swipeActions(edge: .leading) {
+                        Button("Add to Favourites", systemImage: "star") {
+                            ReferenceFoodActions.favorite([reference], in: modelContext, undoManager: undoManager)
+                        }
+                        .tint(.yellow)
+                    }
+            }
         }
-        .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
-            Button("Edit…") { sheet = food(for: ids.first).map(FoodSheet.edit(_:)) }
-                .disabled(ids.count != 1)
-            let chosen = ids.compactMap(food(for:))
+        .contextMenu(forSelectionType: FoodListItem.self) { items in
+            let chosen = items.compactMap(food(for:))
+            let references = items.compactMap(reference(for:))
+            if references.isEmpty {
+                Button("Edit…") { sheet = chosen.first.map(FoodSheet.edit(_:)) }
+                    .disabled(items.count != 1)
+            } else {
+                Button("Show Details…") { sheet = references.first.map(FoodSheet.reference) }
+                    .disabled(items.count != 1)
+                Button("Add to My Foods", systemImage: "plus") { _ = addToMyFoods(references) }
+            }
             if !chosen.isEmpty {
                 Button(Favorites.title(for: chosen), systemImage: Favorites.systemImage(for: chosen)) {
                     Favorites.toggle(chosen, in: modelContext, undoManager: undoManager)
                 }
+            } else if !references.isEmpty {
+                Button("Add to Favourites", systemImage: "star") {
+                    ReferenceFoodActions.favorite(references, in: modelContext, undoManager: undoManager)
+                }
             }
-            Button("Delete", role: .destructive) { delete(ids.compactMap(food(for:))) }
-        } primaryAction: { ids in
-            sheet = food(for: ids.first).map(FoodSheet.edit(_:))
+            if !chosen.isEmpty {
+                Button("Delete", role: .destructive) { delete(chosen) }
+            }
+        } primaryAction: { items in
+            guard items.count == 1, let item = items.first else { return }
+            if let food = food(for: item) {
+                sheet = .edit(food)
+            } else if let reference = reference(for: item) {
+                sheet = .reference(reference)
+            }
+        }
+        // Searches the reference foods off the main thread, again whenever
+        // the text or the user's copies change.
+        .task(id: ReferenceQuery(text: searchText, copied: ReferenceSearch.copiedIDs(foods))) {
+            let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
+            if !Task.isCancelled { referenceResults = results }
         }
         #if os(macOS)
         .onDeleteCommand { delete(selection.compactMap(food(for:))) }
@@ -58,14 +103,18 @@ struct FoodsView: View {
         #endif
         .searchable(text: $searchText, prompt: "Search Foods")
         .overlay {
-            if foods.isEmpty {
+            if foods.isEmpty && !isSearching {
                 ContentUnavailableView {
                     Label("No Foods", systemImage: AppSection.foods.systemImage)
                 } description: {
-                    Text("Add a food from its nutrition label, then build recipes from your foods.")
+                    Text("Add a food from its nutrition label, then build recipes from your foods. Searching also finds common foods, such as apples or flour.")
                 }
-            } else if filteredFoods.isEmpty && !searchText.trimmed.isEmpty {
-                ContentUnavailableView.search(text: searchText)
+            } else if isSearching {
+                // Wait for the reference search before saying nothing matched.
+                if filteredFoods.isEmpty && referenceFoods.isEmpty
+                    && (favoritesOnly || referenceResults.isCurrent(for: searchText)) {
+                    ContentUnavailableView.search(text: searchText)
+                }
             } else if filteredFoods.isEmpty {
                 ContentUnavailableView {
                     Label("No Favourites", systemImage: "star")
@@ -120,9 +169,19 @@ struct FoodsView: View {
                 RecipeEditor(recipe: recipe)
             case .scan(let start):
                 CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles)
+            case .reference(let reference):
+                ReferenceFoodDetail(food: reference) {
+                    // Opens the new copy in its editor.
+                    if let copy = addToMyFoods([reference]).first {
+                        self.sheet = .editFood(copy)
+                    }
+                }
             }
         }
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
+        .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
+            _ = addToMyFoods(selectedReferences)
+        })
         .onNewItem(.food, request: $newItem) { sheet = .new }
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         // Stub mode (UI tests) skips the open panel, which tests can't drive.
@@ -134,8 +193,27 @@ struct FoodsView: View {
 
     private var selectedFoods: [Food] { selection.compactMap(food(for:)) }
 
-    private func food(for id: PersistentIdentifier?) -> Food? {
-        foods.first { $0.persistentModelID == id }
+    private var selectedReferences: [ReferenceFood] {
+        referenceFoods.filter { selection.contains(.reference($0.id)) }
+    }
+
+    private func food(for item: FoodListItem) -> Food? {
+        guard case .food(let id) = item else { return nil }
+        return foods.first { $0.persistentModelID == id }
+    }
+
+    private func reference(for item: FoodListItem) -> ReferenceFood? {
+        guard case .reference(let id) = item else { return nil }
+        return referenceFoods.first { $0.id == id }
+    }
+
+    /// Copies `references` as one undoable change and selects the copies,
+    /// which take the reference rows' place in the list.
+    @discardableResult
+    private func addToMyFoods(_ references: [ReferenceFood]) -> [Food] {
+        let copies = ReferenceFoodActions.addToMyFoods(references, in: modelContext, undoManager: undoManager)
+        selection = Set(copies.map { FoodListItem.food($0.persistentModelID) })
+        return copies
     }
 
     /// Recipes that contained a deleted food keep it as a deleted
@@ -154,6 +232,7 @@ private enum FoodSheet: Identifiable {
     case scan(ScanStart)
     case newRecipe
     case editRecipe(Food)
+    case reference(ReferenceFood)
 
     /// The editor for `food`: the recipe editor for a recipe, otherwise the
     /// food form.
@@ -167,8 +246,16 @@ private enum FoodSheet: Identifiable {
         case .editFood(let food), .editRecipe(let food): AnyHashable(food.persistentModelID)
         case .scan(let start): AnyHashable(start.id)
         case .newRecipe: AnyHashable("newRecipe")
+        case .reference(let food): AnyHashable("reference-\(food.id)")
         }
     }
+}
+
+/// A row in the Foods list: one of the user's foods, or a reference food
+/// shown while searching.
+private enum FoodListItem: Hashable {
+    case food(PersistentIdentifier)
+    case reference(String)
 }
 
 /// How a scan starts: empty, with photos, or with the file picker open.
