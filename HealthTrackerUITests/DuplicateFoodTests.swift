@@ -91,7 +91,7 @@ final class DuplicateFoodTests: XCTestCase {
         // The context menu, Edit > Merge Foods… and ⇧⌘M all open the sheet.
         element("food-row-\(zeroYogurt)", in: app).rightClick()
         let contextItem = app.menuItems["Merge Foods…"].firstMatch
-        XCTAssertTrue(contextItem.waitForExistence(timeout: 10), "Context menu Merge Foods… missing")
+        XCTAssertTrue(contextItem.waitToExist(timeout: 10), "Context menu Merge Foods… missing")
         contextItem.click()
         _ = element("merge-summary", in: app)
         closeSheet(app)
@@ -200,7 +200,7 @@ final class DuplicateFoodTests: XCTestCase {
     private func openMergeFromEditMenu(_ app: XCUIApplication, screenshot name: String) {
         app.menuBars.menuBarItems["Edit"].click()
         let item = app.menuBars.menuItems["Merge Foods…"]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "Edit > Merge Foods… missing")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Edit > Merge Foods… missing")
         XCTAssertTrue(item.isEnabled, "Edit > Merge Foods… is disabled with two foods selected")
         // The open menu is outside the window, so capture the screen.
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -215,7 +215,7 @@ final class DuplicateFoodTests: XCTestCase {
     private func closeSheet(_ app: XCUIApplication) {
         #if os(macOS)
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "Sheet didn't close")
+        XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "Sheet didn't close")
         #else
         press(app.navigationBars.buttons["Cancel"].firstMatch)
         #endif
@@ -226,9 +226,9 @@ final class DuplicateFoodTests: XCTestCase {
     @MainActor
     private func updateConfirmation(in app: XCUIApplication) -> XCUIElement {
         let byIdentifier = app.descendants(matching: .any).matching(identifier: "duplicate-update-confirm").firstMatch
-        if byIdentifier.waitForExistence(timeout: 15) { return byIdentifier }
+        if byIdentifier.waitToExist(timeout: 15) { return byIdentifier }
         let byTitle = app.buttons["Update"].firstMatch
-        XCTAssertTrue(byTitle.waitForExistence(timeout: 15), "Update Existing confirmation missing")
+        XCTAssertTrue(byTitle.waitToExist(timeout: 15), "Update Existing confirmation missing")
         return byTitle
     }
 
@@ -240,6 +240,6 @@ final class DuplicateFoodTests: XCTestCase {
     @MainActor
     private func waitUntilGone(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let found = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        XCTAssertTrue(found.waitForNonExistence(timeout: 30), "\(identifier) still shown", file: file, line: line)
+        XCTAssertTrue(found.waitToDisappear(timeout: 30), "\(identifier) still shown", file: file, line: line)
     }
 }

@@ -61,9 +61,11 @@ extension XCTestCase {
         // On the CI runner a new sheet is on screen within a second, but its
         // contents can take 15 seconds or more to reach accessibility, so
         // allow longer than on iOS.
-        _ = element.waitForExistence(timeout: 30)
+        let timeout: TimeInterval = 40
+        #else
+        let timeout: TimeInterval = 10
         #endif
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(identifier) not found", file: file, line: line)
+        XCTAssertTrue(element.waitToExist(timeout: timeout), "\(identifier) not found", file: file, line: line)
         return element
     }
 
@@ -126,10 +128,10 @@ extension XCTestCase {
         #else
         var tab = app.tabBars.buttons[title].firstMatch
         // On iPad the tabs sit in the navigation area, not in a tab bar.
-        if !tab.waitForExistence(timeout: 10) {
+        if !tab.waitToExist(timeout: 10) {
             tab = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
         }
-        XCTAssertTrue(tab.waitForExistence(timeout: 10), "\(title) tab missing")
+        XCTAssertTrue(tab.waitToExist(timeout: 10), "\(title) tab missing")
         tab.tap()
         #endif
     }
@@ -144,5 +146,21 @@ extension XCTestCase {
         attachment.name = "\(name) (\(Self.platformName))"
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+extension XCUIElement {
+    /// `waitForExistence(timeout:)`, but returns at once if the element is
+    /// already there. `waitForExistence` polls about once a second, so it
+    /// cost about 1.1 s even for an element already on screen: over half of
+    /// each UI test's time went to those waits.
+    func waitToExist(timeout: TimeInterval) -> Bool {
+        exists || waitForExistence(timeout: timeout)
+    }
+
+    /// `waitForNonExistence(timeout:)`, but returns at once if the element
+    /// is already gone.
+    func waitToDisappear(timeout: TimeInterval) -> Bool {
+        !exists || waitForNonExistence(timeout: timeout)
     }
 }

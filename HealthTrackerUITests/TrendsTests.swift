@@ -83,7 +83,7 @@ final class TrendsTests: XCTestCase {
         #else
         // iPhone has a tab bar; iPad shows the tabs in a bar at the top.
         let tab = app.tabBars.buttons["Trends"].firstMatch
-        if tab.waitForExistence(timeout: 5) {
+        if tab.waitToExist(timeout: 5) {
             tab.tap()
         } else {
             press(app.buttons["Trends"].firstMatch)
@@ -108,7 +108,7 @@ final class TrendsTests: XCTestCase {
             format: "identifier == 'trends-weight-headline' AND (label CONTAINS %@ OR value CONTAINS %@)",
             range.caption, range.caption
         )).firstMatch
-        XCTAssertTrue(headline.waitForExistence(timeout: 30), "\(range.title) not shown")
+        XCTAssertTrue(headline.waitToExist(timeout: 30), "\(range.title) not shown")
     }
 
     /// Hovers (Mac) or taps (iOS) the middle of a chart and checks that the

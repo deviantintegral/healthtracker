@@ -78,13 +78,13 @@ final class BackupUITests: XCTestCase {
         #if os(macOS)
         app.typeKey(",", modifierFlags: .command)
         let tab = app.toolbars.buttons["Data"].firstMatch
-        XCTAssertTrue(tab.waitForExistence(timeout: 30), "Data settings tab missing")
+        XCTAssertTrue(tab.waitToExist(timeout: 30), "Data settings tab missing")
         tab.click()
         _ = element("data-export-backup", in: app)
         #else
         // The app opens on Today, which holds the Settings button. On iPad
         // the tab bar isn't a `tabBars` element, so only switch if needed.
-        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitForExistence(timeout: 10) {
+        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
             select(section: "today", title: "Today", in: app)
         }
         press("open-settings", in: app)
@@ -102,9 +102,9 @@ final class BackupUITests: XCTestCase {
     /// Waits for the message titled `title`, then dismisses it with OK.
     @MainActor
     private func dismissMessage(titled title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(text(containing: title, in: app).waitForExistence(timeout: 30), "No “\(title)” message", file: file, line: line)
+        XCTAssertTrue(text(containing: title, in: app).waitToExist(timeout: 30), "No “\(title)” message", file: file, line: line)
         let ok = app.buttons["OK"].firstMatch
-        XCTAssertTrue(ok.waitForExistence(timeout: 10), "No OK button on “\(title)”", file: file, line: line)
+        XCTAssertTrue(ok.waitToExist(timeout: 10), "No OK button on “\(title)”", file: file, line: line)
         press(ok)
     }
 
