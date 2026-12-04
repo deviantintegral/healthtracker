@@ -20,7 +20,7 @@ final class LoggingFlowTests: XCTestCase {
 
         // Food: 150 kcal per serving.
         select(section: "foods", title: "Foods", in: app)
-        openNew("add-food", menuItem: "New Food", in: app)
+        press("add-food", in: app)
         type("Test Oats", into: "food-name", in: app)
         type("150", into: "food-energy", in: app)
         press("food-save", in: app)
@@ -29,7 +29,7 @@ final class LoggingFlowTests: XCTestCase {
 
         // Log one serving in a meal now.
         select(section: "log", title: "Log", in: app)
-        openNew("add-meal", menuItem: "New Meal", in: app)
+        press("add-meal", in: app)
         press("meal-save", in: app)
         press("add-entry", in: app)
         press("entry-food-Test Oats", in: app)
@@ -45,7 +45,7 @@ final class LoggingFlowTests: XCTestCase {
 
         // Weight: 80 kg.
         select(section: "weight", title: "Weight", in: app)
-        openNew("add-weight", menuItem: "New Weight Entry", in: app)
+        press("add-weight", in: app)
         type("80", into: "weight-value", in: app)
         press("weight-save", in: app)
         XCTAssertEqual(displayedText("weight-row-value", in: app), "80.0 kg")
@@ -65,21 +65,23 @@ final class LoggingFlowTests: XCTestCase {
         attachScreenshot(named: "Weight lb", app: app)
     }
 
-    /// Opens a new item's form: the toolbar button on iOS, the File menu
-    /// on macOS. On the macOS runner the toolbar + button sometimes doesn't
-    /// present its sheet (issue #34), so the Mac flow uses File > New
-    /// until that is fixed.
+    #if os(macOS)
+    /// Each section's File > New command opens its form. The flow above
+    /// uses the toolbar + buttons.
     @MainActor
-    private func openNew(_ toolbarButton: String, menuItem: String, in app: XCUIApplication) {
-        #if os(macOS)
-        app.menuBars.menuBarItems["File"].click()
-        let item = app.menuBars.menuItems[menuItem]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "File > \(menuItem) missing")
-        item.click()
-        #else
-        press(toolbarButton, in: app)
-        #endif
+    func testFileMenuOpensNewItemForms() {
+        let app = launchApp()
+        for (menuItem, field) in [("New Food", "food-name"), ("New Meal", "meal-save"), ("New Weight Entry", "weight-value")] {
+            app.menuBars.menuBarItems["File"].click()
+            let item = app.menuBars.menuItems[menuItem]
+            XCTAssertTrue(item.waitForExistence(timeout: 10), "File > \(menuItem) missing")
+            item.click()
+            _ = element(field, in: app)
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "\(menuItem) form didn't close")
+        }
     }
+    #endif
 
     @MainActor
     private func openSettings(_ app: XCUIApplication) {
