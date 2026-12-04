@@ -2,7 +2,8 @@ import XCTest
 
 /// Label scanning with the stubbed scanner (`-stub-label-scanner`): no
 /// camera, OCR or Apple Intelligence, which CI doesn't have. Checks the
-/// entry points, the pre-filled form with a flagged field, and saving.
+/// entry points, the pre-filled form with a flagged field, and saving with
+/// a thumbnail.
 ///
 /// No video: XCTest has no screen recording API for `xcodebuild test`, so
 /// the PR shows screenshots only.
@@ -36,6 +37,8 @@ final class ScanFlowTests: XCTestCase {
 
         press("food-save", in: app)
         _ = element("food-row-Pineapple Passion Mango Cocktail", in: app)
+        // Saving keeps a thumbnail of the front photo.
+        _ = element("food-thumbnail-Pineapple Passion Mango Cocktail", in: app)
         attachScreenshot(named: "Foods after scan", app: app)
     }
 

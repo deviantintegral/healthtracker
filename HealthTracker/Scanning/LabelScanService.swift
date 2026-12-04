@@ -7,7 +7,7 @@ import FoundationModels
 #endif
 
 /// The photos of one scan. They stay in memory only: the panel is never
-/// stored, and the front isn't stored yet either.
+/// stored, and saving keeps just a small thumbnail of the front.
 struct ScanPhotos {
     var front: CGImage?
     var panel: CGImage?

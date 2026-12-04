@@ -1,9 +1,11 @@
 import HealthStore
+import LabelScanning
 import SwiftData
 import SwiftUI
 
 /// Reads the label in `photos`, then shows the food form pre-filled for
-/// review. Nothing is saved until the user taps Save.
+/// review. Nothing is saved until the user taps Save, which keeps a
+/// thumbnail of the front photo on the new food.
 struct ScanReviewSheet: View {
     let photos: ScanPhotos
     /// Called with the new food after it's inserted.
@@ -25,6 +27,9 @@ struct ScanReviewSheet: View {
                     notice: review.notice
                 ) { draft in
                     let food = draft.makeFood()
+                    // Only a small JPEG of the front is kept; the panel photo
+                    // is dropped with the sheet.
+                    food.thumbnailData = review.photos.front.flatMap { LabelImage.thumbnailJPEG(from: $0) }
                     modelContext.edit(undoManager: undoManager) {
                         modelContext.insert(food)
                     }

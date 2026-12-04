@@ -1,5 +1,6 @@
 import HealthCore
 import HealthStore
+import LabelScanning
 import SwiftData
 import SwiftUI
 
@@ -138,6 +139,15 @@ private struct FoodRow: View {
     let energyUnit: EnergyUnit
 
     var body: some View {
+        HStack(spacing: 10) {
+            if let thumbnail = food.thumbnailData {
+                FoodThumbnail(data: thumbnail, name: food.name)
+            }
+            details
+        }
+    }
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(food.name)
             HStack(spacing: 4) {
@@ -160,6 +170,33 @@ private struct FoodRow: View {
         case .serving(let serving): "\(energy) per \(serving.name)"
         case .per100Grams: "\(energy) per 100 g"
         case .per100Milliliters: "\(energy) per 100 ml"
+        }
+    }
+}
+
+/// The product photo kept from a label scan, decoded off the row's body.
+private struct FoodThumbnail: View {
+    let data: Data
+    let name: String
+    @State private var image: CGImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Rectangle().fill(.quaternary)
+            }
+        }
+        .frame(width: 40, height: 40)
+        .clipShape(.rect(cornerRadius: 6))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Product photo")
+        .accessibilityIdentifier("food-thumbnail-\(name)")
+        .task(id: data) {
+            image = LabelImage.load(data: data, maxPixelSize: 120)
         }
     }
 }

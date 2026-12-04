@@ -26,4 +26,13 @@ struct DocumentReaderTests {
         #expect(max(small.width, small.height) == 512)
         #expect(LabelImage.downscaled(small, longestSide: 1024).width == small.width)
     }
+
+    @Test func makesASmallJPEGThumbnail() throws {
+        let url = Fixtures.directory.appending(path: "wowbutter-creamy/front.jpg")
+        let image = try #require(LabelImage.load(contentsOf: url))
+        let data = try #require(LabelImage.thumbnailJPEG(from: image))
+        let thumbnail = try #require(LabelImage.load(data: data))
+        #expect(max(thumbnail.width, thumbnail.height) == LabelImage.thumbnailLongestSide)
+        #expect(data.count < 200_000)
+    }
 }

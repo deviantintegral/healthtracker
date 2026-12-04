@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import UniformTypeIdentifiers
 
 /// Loads and resizes photos with ImageIO and Core Graphics, so the package
 /// needs no UI framework.
@@ -52,5 +53,29 @@ public enum LabelImage {
         context.interpolationQuality = .high
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         return context.makeImage() ?? image
+    }
+
+    /// The longest side of a Food's stored thumbnail, in pixels.
+    public static let thumbnailLongestSide = 512
+
+    /// A JPEG of `image` scaled down to `longestSide`, for storing as a
+    /// Food's thumbnail. `nil` if encoding fails.
+    public static func thumbnailJPEG(
+        from image: CGImage,
+        longestSide: Int = thumbnailLongestSide,
+        quality: Double = 0.7
+    ) -> Data? {
+        let small = downscaled(image, longestSide: longestSide)
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(
+            data as CFMutableData,
+            UTType.jpeg.identifier as CFString,
+            1,
+            nil
+        ) else { return nil }
+        let options: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: quality]
+        CGImageDestinationAddImage(destination, small, options as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return data as Data
     }
 }
