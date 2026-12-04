@@ -32,13 +32,23 @@ struct MergeFoodsSheet: View {
         _keptID = State(initialValue: mostLogged?.element.persistentModelID)
     }
 
-    private var kept: Food? { foods.first { $0.persistentModelID == keptID } }
+    /// Set once the merge is applied, so the sheet doesn't read the deleted
+    /// foods while it closes.
+    @State private var merged = false
+
+    /// Foods still in the store. Another window can merge or delete one
+    /// while this sheet is open; reading a deleted model's values can trap.
+    private var liveFoods: [Food] {
+        merged ? [] : foods.filter { !$0.isDeleted && $0.modelContext != nil }
+    }
+
+    private var kept: Food? { liveFoods.first { $0.persistentModelID == keptID } }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    ForEach(foods) { food in
+                    ForEach(liveFoods) { food in
                         KeepRow(food: food, energyUnit: energyUnit, isKept: food.persistentModelID == keptID) {
                             keptID = food.persistentModelID
                         }
@@ -51,7 +61,7 @@ struct MergeFoodsSheet: View {
 
                 if let kept {
                     Section("What Happens") {
-                        Text(summary(of: FoodMerge(keeping: kept, merging: foods)))
+                        Text(summary(of: FoodMerge(keeping: kept, merging: liveFoods)))
                             .accessibilityIdentifier("merge-summary")
                     }
                 }
@@ -76,7 +86,8 @@ struct MergeFoodsSheet: View {
 
     private func merge() {
         guard let kept else { return }
-        let plan = FoodMerge(keeping: kept, merging: foods)
+        let plan = FoodMerge(keeping: kept, merging: liveFoods)
+        merged = true
         modelContext.edit(undoManager: undoManager) {
             Food.merge(plan, in: modelContext)
         }
