@@ -192,3 +192,34 @@ The change is limited to the Log screen (`LogView`, `MealForm`, `EntryForm`), on
 ### Change Log
 
 - 2026-12-04: Refinement (st-refine-plan). Made the flow evidence numbered screenshots, since XCTest has no video under `xcodebuild test`. Kept +'s noon default on other days and limited typical times to prefilling Edit Meal on empty meals. Recorded the sort order for same-minute empty meals and the VoiceOver wording for empty meals. Added the overlap with recipes PR #53 as a risk, and confirmed Today is unaffected.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: EmptyMeals rules in HealthCore] --> 002[Task 002: Empty meals in the Log]
+    002 --> 003[Task 003: UI tests and evidence]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: HealthCore Rules
+**Parallel Tasks:**
+- ✔️ Task 001: EmptyMeals rules in HealthCore, with Linux tests
+
+### Phase 2: Log UI
+**Parallel Tasks:**
+- Task 002: Empty meals in the Log, saved with their first food (depends on: 001)
+
+### Phase 3: UI Tests
+**Parallel Tasks:**
+- Task 003: UI tests for empty meals and the updated logging flows (depends on: 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 3
