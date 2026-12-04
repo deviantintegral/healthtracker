@@ -248,9 +248,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: Trend ranges, calorie series and macro series in HealthCore
 
-### Phase 2: Weight trend
+### ✅ Phase 2: Weight trend
 **Parallel Tasks:**
-- Task 2: Weight trend and combined trend report in HealthCore (depends on: 1)
+- ✔️ Task 2: Weight trend and combined trend report in HealthCore (depends on: 1)
 
 ### Phase 3: Loader
 **Parallel Tasks:**
