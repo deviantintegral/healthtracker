@@ -128,7 +128,7 @@ final class TrendsTests: XCTestCase {
 
     @MainActor
     private func scrollToTop(in app: XCUIApplication) {
-        let picker = app.descendants(matching: .any)["trends-range"].firstMatch
+        let picker = app.descendants(matching: .any).matching(identifier: "trends-range").firstMatch
         #if os(macOS)
         scrollIntoView(picker, in: app)
         #else
