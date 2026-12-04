@@ -4,9 +4,9 @@ import SwiftData
 /// Lists every schema version in order. Each schema change adds a new
 /// `VersionedSchema` here and, when needed, a migration stage.
 public enum HealthStoreMigrationPlan: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self] }
+    public static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self] }
 
-    public static var stages: [MigrationStage] { [migrateV2toV3, migrateV3toV4, migrateV4toV5] }
+    public static var stages: [MigrationStage] { [migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6] }
 
     /// V2 → V3 adds columns and models only. A lightweight migration would
     /// give every existing row the same `syncID` default, so afterwards each
@@ -40,5 +40,13 @@ public enum HealthStoreMigrationPlan: SchemaMigrationPlan {
     /// lightweight migration is enough.
     static var migrateV4toV5: MigrationStage {
         .lightweight(fromVersion: SchemaV4.self, toVersion: SchemaV5.self)
+    }
+
+    /// V5 → V6 adds recipes: optional `Food` and `FoodEntry` columns, two
+    /// optional `Food` relationships and the `RecipeIngredient` model. Every
+    /// existing food reads as not a recipe and nothing as incomplete, so a
+    /// lightweight migration is enough.
+    static var migrateV5toV6: MigrationStage {
+        .lightweight(fromVersion: SchemaV5.self, toVersion: SchemaV6.self)
     }
 }

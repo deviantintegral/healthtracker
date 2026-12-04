@@ -14,7 +14,7 @@ enum DayWindow {
     }
 }
 
-extension SchemaV5.Meal {
+extension SchemaV6.Meal {
     /// Meals that may be on `day`, oldest first. Narrow the result with
     /// `on(_:)`; a predicate can't evaluate each meal's own time zone.
     public static func candidates(for day: LoggedDay) -> FetchDescriptor<Meal> {
@@ -31,7 +31,7 @@ extension SchemaV5.Meal {
     }
 }
 
-extension SchemaV5.Food {
+extension SchemaV6.Food {
     /// All foods by name. Filter with `matches(_:)` for search; the food list
     /// is small enough to filter in memory.
     public static var byName: FetchDescriptor<Food> {
@@ -52,7 +52,7 @@ extension SchemaV5.Food {
     }
 }
 
-extension SchemaV5.WeightEntry {
+extension SchemaV6.WeightEntry {
     public static var newestFirst: FetchDescriptor<WeightEntry> {
         FetchDescriptor<WeightEntry>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
     }
@@ -66,7 +66,7 @@ extension SchemaV5.WeightEntry {
     }
 }
 
-extension SchemaV5.CalorieGoal {
+extension SchemaV6.CalorieGoal {
     /// Every goal, newest effective date first (the Settings history).
     public static var history: FetchDescriptor<CalorieGoal> {
         FetchDescriptor<CalorieGoal>(sortBy: [

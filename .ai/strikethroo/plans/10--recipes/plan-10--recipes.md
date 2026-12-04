@@ -257,13 +257,13 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Recipe maths and graph rules in HealthCore
 
-### Phase 2: Schema
+### ✅ Phase 2: Schema
 **Parallel Tasks:**
-- Task 002: SchemaV6, RecipeIngredient and undo (depends on: 001)
+- ✔️ Task 002: SchemaV6, RecipeIngredient and undo (depends on: 001)
 
-### Phase 3: Store
+### ✅ Phase 3: Store
 **Parallel Tasks:**
-- Task 003: RecipeStore save, recalculate and delete (depends on: 001, 002)
+- ✔️ Task 003: RecipeStore save, recalculate and delete (depends on: 001, 002)
 
 ### Phase 4: UI and docs
 **Parallel Tasks:**

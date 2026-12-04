@@ -1,0 +1,313 @@
+import Foundation
+import HealthCore
+import SwiftData
+import Testing
+@testable import HealthStore
+
+/// Recipes through `RecipeStore`: saving, nesting, recalculation after an
+/// ingredient changes, deletion and undo. Checks read the store through a
+/// second context, so they see what was saved.
+@MainActor
+struct RecipeStoreTests {
+    private let container: ModelContainer
+    private let context: ModelContext
+    private let undoManager = UndoManager()
+
+    init() throws {
+        container = try HealthStoreContainer.make(.inMemory)
+        context = ModelContext(container)
+        undoManager.groupsByEvent = false
+    }
+
+    private func edit(_ body: () throws -> Void) rethrows {
+        undoManager.beginUndoGrouping()
+        defer { undoManager.endUndoGrouping() }
+        try context.edit(undoManager: undoManager, body)
+    }
+
+    /// The stored food named `name`, read through a new context.
+    private func stored(_ name: String) throws -> Food {
+        let foods = try ModelContext(container).fetch(Food.byName)
+        return try #require(foods.first { $0.name == name }, "no food named \(name)")
+    }
+
+    private func energy(_ name: String) throws -> Double? {
+        try stored(name).nutrients[.energy]
+    }
+
+    private func approximately(_ a: Double?, _ b: Double) -> Bool {
+        guard let a else { return false }
+        return abs(a - b) < 1e-9
+    }
+
+    /// 1 cup (200 g) of cooked lentils; states fat.
+    private func lentils() -> Food {
+        Food(
+            name: "Lentils, cooked",
+            labelBasis: .serving(ServingSize(name: "1 cup", grams: 200)),
+            nutrients: NutrientValues([.energy: 230, .protein: 18, .totalFat: 0.8])
+        )
+    }
+
+    /// ½ cup (125 g) of tomato sauce; doesn't state fat.
+    private func tomatoSauce() -> Food {
+        Food(
+            name: "Tomato sauce",
+            labelBasis: .serving(ServingSize(name: "½ cup", grams: 125)),
+            nutrients: NutrientValues([.energy: 50, .protein: 2])
+        )
+    }
+
+    /// 1 cup (140 g) of cooked spaghetti.
+    private func spaghetti() -> Food {
+        Food(
+            name: "Spaghetti, cooked",
+            labelBasis: .serving(ServingSize(name: "1 cup", grams: 140)),
+            nutrients: NutrientValues([.energy: 220, .protein: 8, .totalFat: 1.3])
+        )
+    }
+
+    private func one(_ food: Food, _ count: Double = 1) -> RecipeIngredientDraft {
+        guard case .serving(let serving) = food.labelBasis else {
+            return RecipeIngredientDraft(food: food, amount: .grams(100 * count))
+        }
+        return RecipeIngredientDraft(food: food, amount: .servings(count, servingName: serving.name))
+    }
+
+    private func recipeServing(_ count: Double = 1) -> EntryAmount {
+        .servings(count, servingName: RecipeCalculator.servingName)
+    }
+
+    /// Lentil sauce (2 servings: lentils and tomato sauce) inside Lentil
+    /// pasta (1 serving: spaghetti and one serving of the sauce).
+    private func makeNestedRecipes() throws -> (lentils: Food, sauce: Food, spaghetti: Food, lentilSauce: Food, pasta: Food) {
+        let lentils = lentils(), sauce = tomatoSauce(), spaghetti = spaghetti()
+        var lentilSauce: Food!
+        var pasta: Food!
+        try edit {
+            for food in [lentils, sauce, spaghetti] {
+                context.insert(food)
+            }
+            lentilSauce = try RecipeStore.save(nil, name: "Lentil sauce", servings: 2, cookedWeightGrams: 650, ingredients: [one(lentils, 2), one(sauce, 2)], in: context)
+            pasta = try RecipeStore.save(
+                nil, name: "Lentil pasta", servings: 1, cookedWeightGrams: nil,
+                ingredients: [one(spaghetti), RecipeIngredientDraft(food: lentilSauce, amount: recipeServing())],
+                in: context
+            )
+        }
+        return (lentils, sauce, spaghetti, lentilSauce, pasta)
+    }
+
+    @Test func aRecipeIsAPerServingFoodThatLogsLikeAnyOther() throws {
+        let recipes = try makeNestedRecipes()
+        // Lentil sauce: (460 + 100) kcal ÷ 2 servings, 325 g each.
+        let sauce = try stored("Lentil sauce")
+        #expect(sauce.isRecipe)
+        #expect(sauce.recipeServings == 2)
+        #expect(approximately(sauce.nutrients[.energy], 280))
+        #expect(sauce.labelBasis == .serving(ServingSize(name: RecipeCalculator.servingName, grams: 325)))
+        #expect(sauce.incompleteNutrients == [.totalFat])
+        #expect(sauce.sortedIngredients.map(\.snapshot.name) == ["Lentils, cooked", "Tomato sauce"])
+        // Lentil pasta: 220 + 280.
+        #expect(approximately(try energy("Lentil pasta"), 500))
+        #expect(try stored("Lentil pasta").incompleteNutrients == [.totalFat])
+
+        // A logged portion snapshots the per-serving values and copies the
+        // incomplete list, so the day's totals flag fat.
+        let meal = Meal(mealType: .dinner)
+        try edit {
+            context.insert(meal)
+            let entry = try FoodEntry.make(food: recipes.pasta, amount: recipeServing())
+            context.insert(entry)
+            entry.meal = meal
+            // Grams need a cooked weight: the sauce has one, the pasta not.
+            #expect(throws: ScalingError.self) { try FoodEntry.make(food: recipes.pasta, amount: .grams(100)) }
+            let sauceEntry = try FoodEntry.make(food: recipes.lentilSauce, amount: .grams(130))
+            context.insert(sauceEntry)
+            sauceEntry.meal = meal
+        }
+        let summary = try DaySummary.load(day: meal.loggedDay, in: ModelContext(container))
+        #expect(approximately(summary.eatenKilocalories, 500 + 112))
+        #expect(summary.nutrition.incomplete == [.totalFat])
+    }
+
+    @Test func editingAnIngredientRecalculatesEveryRecipeContainingItButNotLoggedEntries() throws {
+        let recipes = try makeNestedRecipes()
+        let meal = Meal(mealType: .dinner)
+        try edit {
+            context.insert(meal)
+            let entry = try FoodEntry.make(food: recipes.pasta, amount: recipeServing())
+            context.insert(entry)
+            entry.meal = meal
+        }
+
+        // The tomato sauce gets fat and 30 kcal more per serving.
+        edit {
+            recipes.sauce.nutrients = NutrientValues([.energy: 80, .protein: 2, .totalFat: 0.5])
+            RecipeStore.foodDidChange(recipes.sauce, in: context)
+        }
+        // (460 + 160) ÷ 2, then 220 + 310.
+        #expect(approximately(try energy("Lentil sauce"), 310))
+        #expect(approximately(try energy("Lentil pasta"), 530))
+        #expect(try stored("Lentil sauce").incompleteNutrients.isEmpty)
+        #expect(try stored("Lentil pasta").incompleteNutrients.isEmpty)
+
+        // The logged portion keeps what was eaten.
+        let entries = try ModelContext(container).fetch(FetchDescriptor<FoodEntry>())
+        #expect(entries.map(\.nutrients[.energy]) == [500])
+        #expect(entries.map(\.incompleteNutrients) == [[.totalFat]])
+
+        // Renaming a nested recipe refreshes its row's name in the outer one.
+        try edit {
+            try RecipeStore.save(
+                recipes.lentilSauce, name: "Red lentil sauce", servings: 2, cookedWeightGrams: 650,
+                ingredients: recipes.lentilSauce.sortedIngredients.map(RecipeIngredientDraft.init), in: context
+            )
+        }
+        #expect(try stored("Lentil pasta").sortedIngredients.map(\.snapshot.name) == ["Spaghetti, cooked", "Red lentil sauce"])
+    }
+
+    @Test func oneUndoRevertsAnEditAndItsWholeRecalculationChain() throws {
+        let recipes = try makeNestedRecipes()
+        edit {
+            recipes.lentils.nutrients = NutrientValues([.energy: 330, .protein: 18, .totalFat: 0.8])
+            RecipeStore.foodDidChange(recipes.lentils, in: context)
+        }
+        #expect(approximately(try energy("Lentil sauce"), 380))
+        #expect(approximately(try energy("Lentil pasta"), 600))
+
+        undoManager.undo()
+        #expect(try energy("Lentils, cooked") == 230)
+        #expect(approximately(try energy("Lentil sauce"), 280))
+        #expect(approximately(try energy("Lentil pasta"), 500))
+        #expect(try stored("Lentil sauce").sortedIngredients.first?.snapshot.nutrients[.energy] == 230)
+
+        undoManager.redo()
+        #expect(approximately(try energy("Lentil pasta"), 600))
+    }
+
+    @Test func editingARecipesIngredientsReusesAndRemovesRowsAndUndoes() throws {
+        let recipes = try makeNestedRecipes()
+        // Drop the tomato sauce, use 3 cups of lentils.
+        try edit {
+            try RecipeStore.save(
+                recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: nil,
+                ingredients: [one(recipes.lentils, 3)], in: context
+            )
+        }
+        #expect(approximately(try energy("Lentil sauce"), 345))
+        #expect(approximately(try energy("Lentil pasta"), 565))
+        #expect(try stored("Lentil sauce").labelBasis == .serving(ServingSize(name: RecipeCalculator.servingName)))
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<RecipeIngredient>()) == 3)
+
+        undoManager.undo()
+        let sauce = try stored("Lentil sauce")
+        #expect(sauce.sortedIngredients.map(\.amount) == [.servings(2, servingName: "1 cup"), .servings(2, servingName: "½ cup")])
+        #expect(sauce.recipeCookedWeightGrams == 650)
+        #expect(approximately(sauce.nutrients[.energy], 280))
+        #expect(approximately(try energy("Lentil pasta"), 500))
+    }
+
+    @Test func deletingAnIngredientKeepsTheRecipesNutritionThroughItsSnapshot() throws {
+        let recipes = try makeNestedRecipes()
+        edit { RecipeStore.delete([recipes.sauce], in: context) }
+        let sauce = try stored("Lentil sauce")
+        let rows = sauce.sortedIngredients
+        #expect(rows.map(\.snapshot.name) == ["Lentils, cooked", "Tomato sauce"])
+        #expect(rows.map { $0.food == nil } == [false, true])
+        #expect(approximately(sauce.nutrients[.energy], 280))
+
+        // The editor keeps the deleted ingredient, and saving still works.
+        let drafts = rows.map(RecipeIngredientDraft.init)
+        #expect(drafts.map(\.isDeleted) == [false, true])
+        #expect(RecipeStore.calculate(drafts, servings: 2, cookedWeightGrams: nil).isValid)
+
+        // Undoing the deletion links the row to the food again.
+        undoManager.undo()
+        #expect(try stored("Lentil sauce").sortedIngredients.map { $0.food?.name } == ["Lentils, cooked", "Tomato sauce"])
+    }
+
+    @Test func deletingARecipeDeletesItsRowsButKeepsEntriesAndOuterRecipes() throws {
+        let recipes = try makeNestedRecipes()
+        let meal = Meal(mealType: .lunch)
+        try edit {
+            context.insert(meal)
+            let entry = try FoodEntry.make(food: recipes.lentilSauce, amount: recipeServing(2))
+            context.insert(entry)
+            entry.meal = meal
+        }
+        edit { RecipeStore.delete([recipes.lentilSauce], in: context) }
+
+        let check = ModelContext(container)
+        // The pasta's two rows remain; the sauce's two are gone.
+        #expect(try check.fetchCount(FetchDescriptor<RecipeIngredient>()) == 2)
+        #expect(try check.fetch(FetchDescriptor<FoodEntry>()).map(\.nutrients[.energy]) == [560])
+        let pasta = try stored("Lentil pasta")
+        #expect(pasta.sortedIngredients.map { $0.food == nil } == [false, true])
+        #expect(approximately(pasta.nutrients[.energy], 500))
+
+        // Undo restores the recipe with its ingredients, linked both ways.
+        undoManager.undo()
+        let sauce = try stored("Lentil sauce")
+        #expect(sauce.sortedIngredients.map { $0.food?.name } == ["Lentils, cooked", "Tomato sauce"])
+        #expect(try stored("Lentil pasta").sortedIngredients.last?.food?.name == "Lentil sauce")
+        #expect(try check.fetch(FetchDescriptor<FoodEntry>()).first?.food?.name == "Lentil sauce")
+    }
+
+    @Test func aRecipeCantContainItself() throws {
+        let recipes = try makeNestedRecipes()
+        // The sauce can't take the pasta, which contains it, nor itself.
+        #expect(throws: RecipeSaveError.loop) {
+            try RecipeStore.save(
+                recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: nil,
+                ingredients: [one(recipes.lentils), RecipeIngredientDraft(food: recipes.pasta, amount: recipeServing())], in: context
+            )
+        }
+        #expect(throws: RecipeSaveError.loop) {
+            try RecipeStore.save(
+                recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: nil,
+                ingredients: [RecipeIngredientDraft(food: recipes.lentilSauce, amount: recipeServing())], in: context
+            )
+        }
+        let candidates = try RecipeStore.candidates(for: recipes.lentilSauce, in: context).map(\.name)
+        #expect(candidates == ["Lentils, cooked", "Spaghetti, cooked", "Tomato sauce"])
+        #expect(try RecipeStore.candidates(for: nil, in: context).count == 5)
+
+        // Invalid recipes are refused too, and nothing is written.
+        #expect(throws: RecipeSaveError.emptyName) {
+            try RecipeStore.save(nil, name: " ", servings: 2, cookedWeightGrams: nil, ingredients: [one(recipes.lentils)], in: context)
+        }
+        #expect(throws: RecipeSaveError.invalid([.unscalableIngredient(index: 0)])) {
+            try RecipeStore.save(nil, name: "Odd", servings: 2, cookedWeightGrams: nil, ingredients: [RecipeIngredientDraft(food: recipes.pasta, amount: .grams(10))], in: context)
+        }
+        #expect(try context.fetchCount(FetchDescriptor<Food>()) == 5)
+    }
+
+    @Test func aStoredLoopStopsRecalculationInsteadOfHanging() throws {
+        let recipes = try makeNestedRecipes()
+        // Simulate two devices each adding one recipe to the other.
+        let row = RecipeIngredient(snapshot: IngredientSnapshot(food: recipes.pasta), amount: recipeServing(), position: 2)
+        context.insert(row)
+        row.recipe = recipes.lentilSauce
+        row.food = recipes.pasta
+        try context.save()
+
+        #expect(RecipeStore.containsLoop(recipes.lentilSauce, in: context))
+        #expect(throws: RecipeGraphError.loop) { try RecipeStore.candidates(for: recipes.lentilSauce, in: context) }
+        // Editing an ingredient leaves the looped recipes as they were.
+        edit {
+            recipes.lentils.nutrients = NutrientValues([.energy: 330])
+            RecipeStore.foodDidChange(recipes.lentils, in: context)
+        }
+        #expect(approximately(try energy("Lentil pasta"), 500))
+        // Removing the offending ingredient fixes it.
+        try edit {
+            try RecipeStore.save(
+                recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: nil,
+                ingredients: [one(recipes.lentils, 2), one(recipes.sauce, 2)], in: context
+            )
+        }
+        #expect(!RecipeStore.containsLoop(recipes.lentilSauce, in: context))
+        #expect(approximately(try energy("Lentil pasta"), 220 + 380))
+    }
+}

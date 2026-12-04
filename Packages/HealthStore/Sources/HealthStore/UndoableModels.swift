@@ -24,9 +24,16 @@ extension Food: UndoableModel {
         /// The scanned front's JPEG thumbnail, so undoing a delete restores it.
         var thumbnailData: Data?
         var isFavorite: Bool
+        var recipeServings: Double?
+        var recipeCookedWeightGrams: Double?
+        var incompleteNutrientsData: Data?
         /// Deleting a food nullifies its entries' link to it; re-creating
         /// it links them again.
         var entryIDs: [PersistentIdentifier]
+        /// Likewise for the recipe ingredients made from it. A recipe's own
+        /// `ingredients` are restored from each row's side
+        /// (`RecipeIngredient.recipe`).
+        var usedInIDs: [PersistentIdentifier]
     }
 
     public var undoValues: UndoValues {
@@ -36,7 +43,10 @@ extension Food: UndoableModel {
             createdAt: createdAt, modifiedAt: modifiedAt,
             thumbnailData: thumbnailData,
             isFavorite: isFavorite,
-            entryIDs: (entries ?? []).map(\.persistentModelID)
+            recipeServings: recipeServings, recipeCookedWeightGrams: recipeCookedWeightGrams,
+            incompleteNutrientsData: incompleteNutrientsData,
+            entryIDs: (entries ?? []).map(\.persistentModelID),
+            usedInIDs: (usedIn ?? []).map(\.persistentModelID)
         )
     }
 
@@ -51,15 +61,78 @@ extension Food: UndoableModel {
         modifiedAt = values.modifiedAt
         thumbnailData = values.thumbnailData
         isFavorite = values.isFavorite
+        recipeServings = values.recipeServings
+        recipeCookedWeightGrams = values.recipeCookedWeightGrams
+        incompleteNutrientsData = values.incompleteNutrientsData
         for entry in resolver.models(values.entryIDs, as: FoodEntry.self) where entry.food == nil {
             entry.food = self
+        }
+        for ingredient in resolver.models(values.usedInIDs, as: RecipeIngredient.self) where ingredient.food == nil {
+            ingredient.food = self
         }
     }
 
     public static func makeForUndo() -> Food { Food(name: "") }
 
     public static var undoPropertyNames: Set<String> {
-        ["name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries"]
+        [
+            "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt",
+            "thumbnailData", "isFavorite", "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData",
+            "entries", "ingredients", "usedIn",
+        ]
+    }
+
+    /// A recipe's ingredient rows are deleted with it (cascade).
+    public var undoCascade: [any UndoableModel] { ingredients ?? [] }
+}
+
+extension RecipeIngredient: UndoableModel {
+    public struct UndoValues {
+        var amountData: Data?
+        var position: Int
+        var name: String
+        var brand: String?
+        var basisData: Data?
+        var servingSizesData: Data?
+        var nutrientsData: Data?
+        var incompleteNutrientsData: Data?
+        var createdAt: Date
+        var recipeID: PersistentIdentifier?
+        var foodID: PersistentIdentifier?
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(
+            amountData: amountData, position: position, name: name, brand: brand,
+            basisData: basisData, servingSizesData: servingSizesData, nutrientsData: nutrientsData,
+            incompleteNutrientsData: incompleteNutrientsData, createdAt: createdAt,
+            recipeID: recipe?.persistentModelID, foodID: food?.persistentModelID
+        )
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        amountData = values.amountData
+        position = values.position
+        name = values.name
+        brand = values.brand
+        basisData = values.basisData
+        servingSizesData = values.servingSizesData
+        nutrientsData = values.nutrientsData
+        incompleteNutrientsData = values.incompleteNutrientsData
+        createdAt = values.createdAt
+        recipe = resolver.model(values.recipeID, as: Food.self)
+        food = resolver.model(values.foodID, as: Food.self)
+    }
+
+    public static func makeForUndo() -> RecipeIngredient {
+        RecipeIngredient(snapshot: IngredientSnapshot(name: "", basis: .per100Grams, nutrients: NutrientValues()), amount: .grams(0), position: 0)
+    }
+
+    public static var undoPropertyNames: Set<String> {
+        [
+            "amountData", "position", "name", "brand", "basisData", "servingSizesData", "nutrientsData",
+            "incompleteNutrientsData", "createdAt", "recipe", "food",
+        ]
     }
 }
 
@@ -108,6 +181,7 @@ extension FoodEntry: UndoableModel {
         var basisData: Data?
         var servingSizesData: Data?
         var labelNutrientsData: Data?
+        var incompleteNutrientsData: Data?
         var createdAt: Date
         var syncID: UUID
         var healthSyncVersion: Int
@@ -119,7 +193,7 @@ extension FoodEntry: UndoableModel {
         UndoValues(
             amountData: amountData, name: name, brand: brand,
             basisData: basisData, servingSizesData: servingSizesData, labelNutrientsData: labelNutrientsData,
-            createdAt: createdAt, syncID: syncID, healthSyncVersion: healthSyncVersion,
+            incompleteNutrientsData: incompleteNutrientsData, createdAt: createdAt, syncID: syncID, healthSyncVersion: healthSyncVersion,
             foodID: food?.persistentModelID, mealID: meal?.persistentModelID
         )
     }
@@ -131,6 +205,7 @@ extension FoodEntry: UndoableModel {
         basisData = values.basisData
         servingSizesData = values.servingSizesData
         labelNutrientsData = values.labelNutrientsData
+        incompleteNutrientsData = values.incompleteNutrientsData
         createdAt = values.createdAt
         syncID = values.syncID
         healthSyncVersion = values.healthSyncVersion
@@ -145,7 +220,7 @@ extension FoodEntry: UndoableModel {
     public static var undoPropertyNames: Set<String> {
         [
             "amountData", "name", "brand", "basisData", "servingSizesData", "labelNutrientsData",
-            "createdAt", "syncID", "healthSyncVersion", "food", "meal",
+            "incompleteNutrientsData", "createdAt", "syncID", "healthSyncVersion", "food", "meal",
         ]
     }
 
