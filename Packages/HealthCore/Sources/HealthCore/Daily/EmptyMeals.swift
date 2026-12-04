@@ -38,6 +38,17 @@ public enum EmptyMeals {
         return MealType.allCases.filter { !present.contains($0) }
     }
 
+    /// The saved meal that the first food for a type's empty meal goes
+    /// into: the latest of `meals` (the day's saved meals) of `type`. One
+    /// may have been logged since the empty meal was shown (in another
+    /// window, or through iCloud). `nil` means a new meal is saved.
+    ///
+    /// Only for the empty meal standing in for a missing type: a meal the
+    /// user added with + is always saved as its own meal.
+    public static func savedMeal<ID>(for type: MealType, among meals: [(id: ID, type: MealType, time: Date)]) -> ID? {
+        meals.filter { $0.type == type }.max { $0.time < $1.time }?.id
+    }
+
     /// An empty meal's time: `fixed` if the user set one; otherwise the
     /// current minute when `day` is today in `timeZone`; otherwise the
     /// type's typical time on `day`.

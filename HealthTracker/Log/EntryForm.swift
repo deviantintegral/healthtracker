@@ -3,26 +3,28 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
-/// Adds a food to a meal: pick a food, then an amount.
-///
-/// The meal is either saved, or an empty one from the Log. An empty meal
-/// is inserted together with its first food, in one undoable edit.
-struct EntryForm: View {
-    enum Target {
-        case meal(Meal)
-        case empty(EmptyMeal)
-    }
+/// Where `EntryForm` puts the food it adds.
+enum EntryDestination {
+    /// An existing meal.
+    case meal(Meal)
+    /// A meal that isn't stored yet (`EmptyMeal`). It's inserted together
+    /// with its first food, in one undoable edit, so cancelling leaves no
+    /// empty meal behind.
+    case emptyMeal(EmptyMeal)
+}
 
-    let target: Target
+/// Adds a food to a meal: pick a food, then an amount.
+struct EntryForm: View {
+    let destination: EntryDestination
     /// Called after the food is logged.
     var onLogged: () -> Void = {}
 
     init(meal: Meal) {
-        target = .meal(meal)
+        destination = .meal(meal)
     }
 
-    init(emptyMeal: EmptyMeal, onLogged: @escaping () -> Void) {
-        target = .empty(emptyMeal)
+    init(emptyMeal: EmptyMeal, onLogged: @escaping () -> Void = {}) {
+        destination = .emptyMeal(emptyMeal)
         self.onLogged = onLogged
     }
 
@@ -158,13 +160,18 @@ struct EntryForm: View {
         let logged = modelContext.edit(undoManager: undoManager) { () -> Bool in
             guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return false }
             let meal: Meal
-            switch target {
+            switch destination {
             case .meal(let saved):
                 meal = saved
-            case .empty(let empty):
-                // Today the meal takes the minute its first food is added.
-                meal = Meal(timestamp: empty.time(), timeZone: .current, mealType: empty.mealType, note: empty.note)
-                modelContext.insert(meal)
+            case .emptyMeal(let empty):
+                if let saved = savedMeal(standingInFor: empty) {
+                    meal = saved
+                } else {
+                    // Today the meal takes the minute its first food is
+                    // added.
+                    meal = Meal(timestamp: empty.time(), timeZone: .current, mealType: empty.mealType, note: empty.note)
+                    modelContext.insert(meal)
+                }
             }
             modelContext.insert(entry)
             entry.meal = meal
@@ -172,6 +179,18 @@ struct EntryForm: View {
         }
         if logged { onLogged() }
         dismiss()
+    }
+
+    /// For the empty meal standing in for a missing type: a meal of that
+    /// type saved since it was shown (another window, iCloud), so the day
+    /// doesn't get a second one. A meal added with + is always its own.
+    private func savedMeal(standingInFor empty: EmptyMeal) -> Meal? {
+        guard case .slot = empty.id, let meals = try? Meal.on(empty.day, in: modelContext) else { return nil }
+        let id = EmptyMeals.savedMeal(
+            for: empty.mealType,
+            among: meals.map { (id: $0.persistentModelID, type: $0.mealType, time: $0.timestamp) }
+        )
+        return meals.first { $0.persistentModelID == id }
     }
 }
 

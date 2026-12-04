@@ -19,6 +19,17 @@ struct EmptyMealsTests {
         #expect(EmptyMeals.missingTypes(saved: MealType.allCases, unsaved: []).isEmpty)
     }
 
+    @Test func aTypeLoggedSinceTakesTheFirstFood() {
+        let now = date("2026-12-04T17:41:37Z")
+        let meals: [(id: Int, type: MealType, time: Date)] = [
+            (1, .lunch, now.addingTimeInterval(-600)),
+            (2, .breakfast, now.addingTimeInterval(-3600)),
+            (3, .lunch, now.addingTimeInterval(-60)),
+        ]
+        #expect(EmptyMeals.savedMeal(for: .lunch, among: meals) == 3)
+        #expect(EmptyMeals.savedMeal(for: .dinner, among: meals) == nil)
+    }
+
     @Test func typicalTimes() {
         #expect(EmptyMeals.typicalTime(of: .breakfast) == EmptyMeals.TimeOfDay(hour: 8, minute: 0))
         #expect(EmptyMeals.typicalTime(of: .lunch) == EmptyMeals.TimeOfDay(hour: 12, minute: 0))
