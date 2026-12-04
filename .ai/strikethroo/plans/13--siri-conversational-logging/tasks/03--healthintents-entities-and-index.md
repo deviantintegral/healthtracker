@@ -2,7 +2,7 @@
 id: 3
 group: "healthintents"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - app-intents
@@ -19,12 +19,12 @@ Create `Packages/HealthIntents` (AppIntents and CoreSpotlight, no UI frameworks 
 App Intents entities and queries; SwiftData.
 
 ## Acceptance Criteria
-- [ ] `Packages/HealthIntents/Package.swift` follows `LabelScanning`'s layout (iOS 27, macOS 27, depends on HealthCore and HealthStore, a test target) and conforms a type to `AppIntentsPackage`.
-- [ ] Entity IDs are the model's `PersistentIdentifier` encoded as a string; a test round-trips one through a saved in-memory store.
-- [ ] `FoodEntity` and `FoodEntryEntity` are `IndexedEntity`s; `FoodEntity`'s string query ranks with `SpokenFoodMatcher.ranked`; `FoodEntryEntity`'s suggested entities are today's entries, newest first; `WeightEntryEntity` is not indexed and shows its origin.
-- [ ] HealthStore gains `FoodEntry.log(_:into:in:)` (snapshots via `FoodEntry.make` and inserts into a target meal, creating it if needed) and `WeightEntry.log(kilograms:at:in:)`, so HealthIntents never calls `context.insert`/`context.delete` itself.
-- [ ] `SpotlightIndexer` indexes and removes Foods and food entries, and reindexes everything when its stored index version changes; a save-notification handler maps inserted, updated and deleted identifiers to index and remove calls.
-- [ ] `grep -rE "import (SwiftUI|UIKit|AppKit|HealthKit)" Packages/HealthIntents` prints nothing.
+- [x] `Packages/HealthIntents/Package.swift` follows `LabelScanning`'s layout (iOS 27, macOS 27, depends on HealthCore and HealthStore, a test target) and conforms a type to `AppIntentsPackage`.
+- [x] Entity IDs are the model's `PersistentIdentifier` encoded as a string; a test round-trips one through a saved in-memory store.
+- [x] `FoodEntity` and `FoodEntryEntity` are `IndexedEntity`s; `FoodEntity`'s string query ranks with `SpokenFoodMatcher.ranked`; `FoodEntryEntity`'s suggested entities are today's entries, newest first; `WeightEntryEntity` is not indexed and shows its origin.
+- [x] HealthStore gains `FoodEntry.log(_:into:in:)` (snapshots via `FoodEntry.make` and inserts into a target meal, creating it if needed) and `WeightEntry.log(kilograms:at:in:)`, so HealthIntents never calls `context.insert`/`context.delete` itself.
+- [x] `SpotlightIndexer` indexes and removes Foods and food entries, and reindexes everything when its stored index version changes; a save-notification handler maps inserted, updated and deleted identifiers to index and remove calls.
+- [x] `grep -rE "import (SwiftUI|UIKit|AppKit|HealthKit)" Packages/HealthIntents` prints nothing.
 
 Use your internal Todo tool to track these and keep on track.
 

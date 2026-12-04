@@ -270,21 +270,21 @@ graph TD
 - ✔️ Task 1: SpokenFoodMatcher
 - ✔️ Task 2: SpokenLogTarget and SiriAnswers
 
-### Phase 2: HealthIntents package
+### ✅ Phase 2: HealthIntents package
 **Parallel Tasks:**
-- Task 3: Entities, queries, write helpers and Spotlight indexing (depends on: 1)
+- ✔️ Task 3: Entities, queries, write helpers and Spotlight indexing (depends on: 1)
 
-### Phase 3: Intents
+### ✅ Phase 3: Intents
 **Parallel Tasks:**
-- Task 4: Siri intents, App Shortcuts and package tests (depends on: 1, 2, 3)
+- ✔️ Task 4: Siri intents, App Shortcuts and package tests (depends on: 1, 2, 3)
 
-### Phase 4: App
+### ✅ Phase 4: App
 **Parallel Tasks:**
-- Task 5: App integration, CI and the prefilled New Food UI test (depends on: 4)
+- ✔️ Task 5: App integration, CI and the prefilled New Food UI test (depends on: 4)
 
-### Phase 5: Documentation
+### ✅ Phase 5: Documentation
 **Parallel Tasks:**
-- Task 6: README and CLAUDE.md (depends on: 5)
+- ✔️ Task 6: README and CLAUDE.md (depends on: 5)
 
 ### Post-phase Actions
 

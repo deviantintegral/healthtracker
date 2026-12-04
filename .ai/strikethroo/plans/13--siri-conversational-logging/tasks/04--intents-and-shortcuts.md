@@ -2,7 +2,7 @@
 id: 4
 group: "healthintents"
 dependencies: [1, 2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - app-intents
@@ -19,12 +19,12 @@ Add the log, change, delete and question intents and the `AppShortcutsProvider`,
 App Intents (parameters, disambiguation, confirmation, dialogs); SwiftData.
 
 ## Acceptance Criteria
-- [ ] `LogFoodIntent` logs several items into one meal in one save only when every item is `.single`; `.several` asks with `requestDisambiguation`; `.needsAmount` asks for the amount with the food's servings; any `.none` logs nothing, names the food, and offers to open New Food with that name.
-- [ ] `LogWeightIntent`, `ChangeFoodEntryIntent` (through `FoodEntry.setAmount` and `Meal.setTimestamp`), `ChangeWeightIntent` (through `WeightEntry.update`), `DeleteFoodEntryIntent` and `DeleteWeightIntent` (through `HealthRecords.delete`, always after `requestConfirmation`) write only through HealthStore helpers, with `edit(undoManager: nil)`. Health-origin weights are refused with a spoken reason.
-- [ ] `AskCaloriesLeftIntent`, `AskNutrientTotalIntent`, `AskDayLogIntent` and `AskTrendIntent` answer from `DaySummary` and `TrendLoader` through `SiriAnswers`.
-- [ ] Every intent sets `authenticationPolicy` to require an unlocked device: `grep -L authenticationPolicy` over the intent files prints nothing.
-- [ ] `AppShortcutsProvider` has phrases for log food, log weight, calories left and what I ate.
-- [ ] Package tests (CI macOS job, `swift test --package-path Packages/HealthIntents`) cover single, several and none, needs-amount, one save for several items, a version bump on change, a tombstone on delete, refusal of Health-origin weights, and that the answers match `DaySummary` and `TrendReport`.
+- [x] `LogFoodIntent` logs several items into one meal in one save only when every item is `.single`; `.several` asks with `requestDisambiguation`; `.needsAmount` asks for the amount with the food's servings; any `.none` logs nothing, names the food, and offers to open New Food with that name.
+- [x] `LogWeightIntent`, `ChangeFoodEntryIntent` (through `FoodEntry.setAmount` and `Meal.setTimestamp`), `ChangeWeightIntent` (through `WeightEntry.update`), `DeleteFoodEntryIntent` and `DeleteWeightIntent` (through `HealthRecords.delete`, always after `requestConfirmation`) write only through HealthStore helpers, with `edit(undoManager: nil)`. Health-origin weights are refused with a spoken reason.
+- [x] `AskCaloriesLeftIntent`, `AskNutrientTotalIntent`, `AskDayLogIntent` and `AskTrendIntent` answer from `DaySummary` and `TrendLoader` through `SiriAnswers`.
+- [x] Every intent sets `authenticationPolicy` to require an unlocked device: `grep -L authenticationPolicy` over the intent files prints nothing.
+- [x] `AppShortcutsProvider` has phrases for log food, log weight, calories left and what I ate.
+- [x] Package tests (CI macOS job, `swift test --package-path Packages/HealthIntents`) cover single, several and none, needs-amount, one save for several items, a version bump on change, a tombstone on delete, refusal of Health-origin weights, and that the answers match `DaySummary` and `TrendReport`.
 
 Use your internal Todo tool to track these and keep on track.
 

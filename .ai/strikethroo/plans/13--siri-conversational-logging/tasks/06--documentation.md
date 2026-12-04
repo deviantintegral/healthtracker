@@ -2,7 +2,7 @@
 id: 6
 group: "docs"
 dependencies: [5]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - technical-writing
@@ -17,9 +17,9 @@ Document Siri and Shortcuts for users and the HealthIntents conventions for cont
 Technical writing.
 
 ## Acceptance Criteria
-- [ ] README has a "Siri and Shortcuts" section: example phrases, what Siri can and can't do (no estimates, no recipes or reference foods, Health weights read-only, no undo for Siri writes), Spotlight indexing and its privacy, the unlocked-device rule and the macOS caveats; the package list names `Packages/HealthIntents`.
-- [ ] CLAUDE.md has the HealthIntents convention bullet, the `swift test --package-path Packages/HealthIntents` command, and Siri and Shortcuts recorded as an exception to the Mac menu-command rule.
-- [ ] `grep -n "HealthIntents" README.md CLAUDE.md` shows both.
+- [x] README has a "Siri and Shortcuts" section: example phrases, what Siri can and can't do (no estimates, no recipes or reference foods, Health weights read-only, no undo for Siri writes), Spotlight indexing and its privacy, the unlocked-device rule and the macOS caveats; the package list names `Packages/HealthIntents`.
+- [x] CLAUDE.md has the HealthIntents convention bullet, the `swift test --package-path Packages/HealthIntents` command, and Siri and Shortcuts recorded as an exception to the Mac menu-command rule.
+- [x] `grep -n "HealthIntents" README.md CLAUDE.md` shows both.
 
 Use your internal Todo tool to track these and keep on track.
 
