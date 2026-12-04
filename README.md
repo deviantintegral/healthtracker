@@ -15,7 +15,7 @@ The sections are placeholders until the feature plans fill them in.
 Repeat meals take a tap or two:
 
 - **Recent and favourite foods.** While its search is empty, Add Food shows Favourites (foods you starred) and Recent (the last 10 distinct foods logged, from the latest 200 entries) above All Foods. Choosing a food fills in the amount you logged last time, if it still fits the food's label. Star foods in Foods (context menu, a leading swipe on iOS, or the Food form), and filter Foods to favourites.
-- **Log Again.** Log Again Today on an entry, or Log Meal Again Today on a past meal's menu, adds it to today's meal of the same type, creating that meal if needed. On today's entries it adds another copy to the same meal. From another day the Log stays put and confirms where it went, with a Show Today button. Re-logged entries use the food's current label, or the old entry's snapshot if the food was deleted or the amount no longer fits.
+- **Log Again.** Log Again Today on an entry, or Log Meal Again Today on a past meal's menu, adds it to today's meal of the same type, creating that meal if needed. On today's entries it adds another copy to the same meal. From another day the Log stays put and confirms where it went, with Show Today and Dismiss buttons. The confirmation stays until you use one of them or move to another day. Re-logged entries use the food's current label, or the old entry's snapshot if the food was deleted or the amount no longer fits.
 - **Copy and paste a meal.** Copy Meal in a meal's menu, then Paste Meal in the Log toolbar puts a copy on the day shown, at the same time of day. The copy is held in the app (shared by its windows), not on the system pasteboard.
 - **On the Mac**, select entries in the Log: Edit > Copy Meal (⌘C) and Paste Meal (⌘V) work while a window shows the Log with no sheet open; elsewhere ⌘C and ⌘V copy and paste text as usual. The Food menu has Log Again Today (⌘D), Log Meal Again Today (⇧⌘D) and Add to / Remove from Favourites (⇧⌘L) for the Log or Foods selection. Each can be undone.
 
@@ -45,7 +45,7 @@ The app ships a read-only catalogue of 10,530 generic foods (`ReferenceFoods.jso
 | Linux VM | `swift test` for HealthCore | Verified locally |
 | GitHub Actions | HealthCore tests on Linux; HealthStore, HealthSync and LabelScanning tests, the app's unit tests and a UI smoke test on macOS and an iOS Simulator | Runs on every push and PR at https://github.com/deviantintegral/healthtracker/actions |
 | Mac | Generate the project, open it in Xcode, run the app | Not yet tried |
-| Mac VMs (UTM), optional | The Apple-only package tests and the app's tests on macOS and the iOS Simulator, driven from the Linux VM before pushing (`scripts/mac-vm/run.sh`, see [docs/mac-vm.md](docs/mac-vm.md)) | `utm-mac-1` set up; all suites pass there |
+| Mac VMs (UTM), optional | The Apple-only package tests and the app's tests on macOS and the iOS Simulator, driven from the Linux VM before pushing (`scripts/mac-vm/run.sh`, see [docs/mac-vm.md](docs/mac-vm.md)) | `utm-mac-1` and `utm-mac-2` set up; all suites pass there |
 
 Nothing that imports SwiftUI or other Apple frameworks can be built on Linux. App and UI code can only be checked by CI, on a Mac, or on a Mac VM.
 
