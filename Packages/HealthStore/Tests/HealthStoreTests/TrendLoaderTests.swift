@@ -73,7 +73,7 @@ struct TrendLoaderTests {
         let calories = try report().calories
         #expect(calories.point(containing: dec1.adding(days: -1))?.budgetKilocalories == 2000)
         // Same winner as DailyActivityStore.activity(for:): most recent.
-        #expect(calories.point(containing: dec1)?.budgetKilocalories == 1800 + 450)
+        #expect(calories.point(containing: dec1)?.budgetKilocalories == 2250.0)
         #expect(try DailyActivityStore.activity(for: dec1, in: context)?.activeKilocalories == 450)
         // The loader never writes: the duplicate is still there.
         #expect(try context.fetchCount(FetchDescriptor<DailyActivity>()) == 2)
