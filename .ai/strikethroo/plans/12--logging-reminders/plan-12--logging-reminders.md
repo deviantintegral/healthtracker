@@ -224,3 +224,49 @@ flowchart LR
 ### Change Log
 
 - 2026-12-04: Refined. Added revoked-permission and foreground-banner behaviour (user), the target-meal rule and `EntryForm`'s new-meal-on-save mode (from `LogAgainRule`), iPad multi-window handling (assumption), a revoked-state screenshot and a no-empty-meal UI test; removed the Mac "no Reminders tab" UI test as extra scope; made today's past times explicit in the success criteria.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Reminder rules in HealthCore] --> 002[Task 002: Logged state query]
+    001 --> 003[Task 003: iOS reminder scheduler]
+    002 --> 003
+    001 --> 004[Task 004: Tap routing]
+    003 --> 004
+    003 --> 005[Task 005: Settings Reminders section]
+    004 --> 006[Task 006: UI tests and docs]
+    005 --> 006
+```
+
+### ✅ Phase 1: Rules
+**Parallel Tasks:**
+- ✔️ Task 001: Reminder rules in HealthCore
+
+### Phase 2: Store query
+**Parallel Tasks:**
+- Task 002: Logged state query in HealthStore (depends on: 001)
+
+### Phase 3: Scheduler
+**Parallel Tasks:**
+- Task 003: iOS reminder scheduler, permission state and re-plan triggers (depends on: 001, 002)
+
+### Phase 4: UI
+**Parallel Tasks:**
+- Task 004: Reminder tap routing and Add Food for a new meal (depends on: 001, 003)
+- Task 005: Settings > Reminders section (depends on: 003)
+
+### Phase 5: Verification and docs
+**Parallel Tasks:**
+- Task 006: Reminder UI tests, CI iPad step and documentation (depends on: 004, 005)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 6

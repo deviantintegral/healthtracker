@@ -143,6 +143,19 @@ struct LogAgainRuleTests {
         #expect(LogAgainRule.target(forMeal: past, today: today, todaysMeals: [current]) == .existing(2))
         #expect(LogAgainRule.target(forMeal: current, today: today, todaysMeals: [current]) == nil)
     }
+
+    @Test func aMealTypeTargetsTodaysLatestMealOfThatTypeOrANewOne() {
+        let todays = [
+            meal(1, .breakfast, "2026-03-10T12:00:00Z", on: today),
+            meal(2, .breakfast, "2026-03-10T14:00:00Z", on: today),
+            meal(3, .lunch, "2026-03-10T17:00:00Z", on: today),
+            // Not today, so ignored even if passed in.
+            meal(4, .dinner, "2026-03-09T23:00:00Z", on: yesterday),
+        ]
+        #expect(LogAgainRule.target(forMealType: .breakfast, today: today, todaysMeals: todays) == .existing(2))
+        #expect(LogAgainRule.target(forMealType: .lunch, today: today, todaysMeals: todays) == .existing(3))
+        #expect(LogAgainRule.target(forMealType: .dinner, today: today, todaysMeals: todays) == .newMeal(.dinner))
+    }
 }
 
 struct PasteRuleTests {

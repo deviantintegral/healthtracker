@@ -136,11 +136,18 @@ public enum LogAgainRule {
         if source.day == today {
             return .existing(source.id)
         }
-        let sameType = todaysMeals.filter { $0.day == today && $0.mealType == source.mealType }
+        return target(forMealType: source.mealType, today: today, todaysMeals: todaysMeals)
+    }
+
+    /// Today's meal of a type: the latest of today's meals of `mealType`,
+    /// or a new one. Meals in `todaysMeals` that aren't on `today` are
+    /// ignored.
+    public static func target<MealID>(forMealType mealType: MealType, today: LoggedDay, todaysMeals: [MealSlot<MealID>]) -> LogAgainTarget<MealID> {
+        let sameType = todaysMeals.filter { $0.day == today && $0.mealType == mealType }
         if let latest = sameType.max(by: { $0.timestamp < $1.timestamp }) {
             return .existing(latest.id)
         }
-        return .newMeal(source.mealType)
+        return .newMeal(mealType)
     }
 
     /// Whether a whole meal can be logged again: only from another day.
