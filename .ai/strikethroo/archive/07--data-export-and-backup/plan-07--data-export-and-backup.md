@@ -305,9 +305,28 @@ All 6 tasks are complete on branch `feature/07--data-export-and-backup` (PR #37)
   - The cold iPad simulator timed out "waiting for AX loaded notification" twice, so CI now boots it first.
   - Main gained the #34 `observes(_:)` helper, which the backup flow now uses. Main also gained app-recorded undo (#38): each window now clears its own undo manager after a restore, and no undo manager is attached to the model context.
 
+### Independent review fixes
+After the gate, an independent review of PR #37 found issues. These were fixed:
+- A restore no longer deletes or restores Health-origin weights, or deletes existing days of Active Energy. A Mac restore reaches the iPhone through iCloud past its anchors, and a restored Health weight could be a ghost.
+- Query anchors are kept, and `lastSyncDate` is cleared so Active Energy is re-read in full.
+- Records missing required fields are skipped (`BackupRestorePlan`), and an unknown weight origin isn't treated as `app`.
+- Newer format versions are refused.
+- The newest five dated safety copies are kept, and Restore Previous Data offers them all and is in the File menu.
+- Goals are replaced in place, before any deletion.
+- `BackupCSV.number` no longer traps on huge values.
+
+Recorded, not fixed:
+- Restored sync versions on a new device.
+- A sync pass overlapping a restore.
+- Undo on another device after a restore.
+
+The reasons are in the PR body.
+
 ### Necessary follow-ups
 - Plan 5 merged first, so this branch already backs up its Food thumbnail (`thumbnail`, base64 JPEG).
 - **Plans 6, 10 and 11 must extend the backup when they add model fields.** Each needs an optional `HealthBackup` field, the exporter and restorer mapping, and an entry in `BackupTests.theBackupCoversEveryStoredProperty`, which fails until that is done. Adding fields doesn't bump `formatVersion`.
 - Check the real save and open panels, the folder picker, ⇧⌘E and ⌥⇧⌘E, and Restore from Backup on a Mac, iPhone and iPad.
 - Check a restore with iCloud sync on (README two-device checklist, step 7).
 - Check a restore followed by a Health sync on a device (sync identifiers de-duplicate; tombstones remove deleted records).
+- Check a restore on the Mac with Health connected on the iPhone (README checklist step 8).
+- Decide whether a restore should bump sync versions, pause Health sync while it runs, or clear undo on other devices (review items 7 and 9, and undo).

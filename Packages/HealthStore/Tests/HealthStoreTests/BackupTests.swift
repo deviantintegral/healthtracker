@@ -295,7 +295,10 @@ struct BackupTests {
         // Restore Previous Data brings it back, after taking its own safety
         // backup (of the replacement), so it can be reversed too.
         try await service.restorePrevious()
-        #expect(try BackupExporter.backup(from: ModelContext(container), exportedAt: exportedAt) == seeded)
+        // Compared at the file's precision: days of Active Energy aren't
+        // replaced, so they keep their full-precision dates.
+        let restored = try BackupExporter.backup(from: ModelContext(container), exportedAt: exportedAt)
+        #expect(try HealthBackupCodec.decode(HealthBackupCodec.encode(restored)).backup == seeded)
         #expect(safety.latest()?.backup.weights.filter { $0.origin == "app" }.map(\.kilograms) == [70])
     }
 
