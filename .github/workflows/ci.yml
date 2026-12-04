@@ -239,6 +239,11 @@ jobs:
             exit 0
           fi
           xcrun simctl list devices available | grep -F "$udid"
+          # Boot first, as for the iPhone: a cold boot inside xcodebuild can
+          # outlast XCTest's stall window.
+          xcrun simctl shutdown all || true
+          xcrun simctl boot "$udid"
+          time xcrun simctl bootstatus "$udid" -b
           xcodebuild test \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
