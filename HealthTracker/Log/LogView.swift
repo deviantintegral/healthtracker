@@ -41,6 +41,8 @@ struct LogView: View {
                 }
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
+            // The toolbar button sets `sheet`; see `observes(_:)`.
+            .observes(sheet == nil)
     }
 }
 

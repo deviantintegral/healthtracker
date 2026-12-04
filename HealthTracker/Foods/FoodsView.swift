@@ -68,6 +68,8 @@ struct FoodsView: View {
             }
         }
         .onNewItem(.food, request: $newItem) { sheet = .new }
+        // The toolbar button sets `sheet`; see `observes(_:)`.
+        .observes(sheet == nil)
     }
 
     private func food(for id: PersistentIdentifier?) -> Food? {
