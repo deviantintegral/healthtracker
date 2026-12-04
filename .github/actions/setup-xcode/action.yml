@@ -1,0 +1,60 @@
+name: Set up Xcode project
+description: >-
+  Selects Xcode 27.2, removes the image's unused simulator runtimes, installs
+  XcodeGen and generates the project. Shared by the macOS CI jobs.
+
+runs:
+  using: composite
+  steps:
+    # Runner label `xcode-27` is the GA Xcode 27 arm64 image (macOS 27).
+    #   Image table:  https://github.com/actions/runner-images/blob/main/README.md
+    #   Image README: https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
+    #   GA notice:    https://github.com/actions/runner-images/issues/15397
+    # The image README (image version 20261123.0387.2) lists Xcode 27.0, 27.1
+    # (default) and 27.2. We pin Xcode 27.2 at /Applications/Xcode_27.2.app.
+    - name: Select Xcode 27
+      shell: bash
+      run: |
+        sudo xcode-select -s /Applications/Xcode_27.2.app
+        xcodebuild -version
+
+    # The image's tvOS and watchOS runtimes (tvOS 27.0 is installed twice)
+    # fail to unmount about every 10 minutes. Each attempt makes
+    # xcodebuild recompute its runtime tables on its main thread, which
+    # delayed the first UI test's app launch by 30-109 s and failed it
+    # ("Failed to launch ... Timed out while launching application via
+    # Xcode"). Only iOS runtimes are needed, so delete the rest first.
+    - name: Remove unused simulator runtimes
+      shell: bash
+      run: |
+        # For diagnosis: the JSON's non-iOS entries.
+        xcrun simctl runtime list -j | jq 'with_entries(select(.value.platformIdentifier | test("iphonesimulator") | not))'
+        # The text listing groups disk images under "-- <platform> --"
+        # headings and names each by the ID `runtime delete` takes.
+        # The list changes while images mount and unmount, so list again
+        # after each pass. "unknown" covers images that failed to mount.
+        for pass in 1 2 3; do
+          ids=$(xcrun simctl runtime list | awk '/^-- .* --$/ { platform = $2 } platform != "" && platform != "iOS" && match($0, /[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+/) { print substr($0, RSTART, RLENGTH) }')
+          [ -z "$ids" ] && break
+          echo "Pass $pass: deleting $ids"
+          for id in $ids; do
+            xcrun simctl runtime delete "$id" || true
+          done
+          sleep 5
+        done
+        xcrun simctl runtime list
+        if xcrun simctl runtime list | grep -E '^-- .* --$' | grep -qv '^-- iOS --$'; then
+          echo "::warning::Non-iOS simulator runtimes remain"
+        fi
+
+    # Skip Homebrew's auto-update, which costs more than the install itself.
+    - name: Install XcodeGen
+      shell: bash
+      env:
+        HOMEBREW_NO_AUTO_UPDATE: "1"
+        HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      run: brew install xcodegen
+
+    - name: Generate Xcode project
+      shell: bash
+      run: xcodegen generate
