@@ -78,7 +78,8 @@ struct FoodsView: View {
             }
         }
         .onNewItem(.food, request: $newItem) { sheet = .new }
-        .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: true)) }
+        // Stub mode (UI tests) skips the open panel, which tests can't drive.
+        .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: !LabelScanService.isStubbed)) }
     }
 
     private func food(for id: PersistentIdentifier?) -> Food? {
