@@ -130,6 +130,7 @@ jobs:
             | map(.value[] | select(.name | startswith("iPhone")))
             | first
             | .udid // empty')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
           if [ -n "$udid" ]; then
             echo "destination=platform=iOS Simulator,id=$udid" >> "$GITHUB_OUTPUT"
           else
@@ -190,11 +191,23 @@ jobs:
       # platforms instead of needing another macOS run to see iOS results.
       # Unsigned, so the HealthKit entitlement isn't applied and HealthKit
       # authorization can't run in the simulator here.
+      # Boot the simulator and wait for it here, in the foreground, rather
+      # than letting xcodebuild boot it. A cold boot takes about 4 minutes
+      # on the 3-vCPU runner; inside xcodebuild it overlapped XCTest's
+      # stall window, and the test runner was killed while still loading
+      # accessibility ("The test runner crashed while preparing to run
+      # tests: ... XCTWaiter(StallHandling) handleStalledWait").
       - name: Test (iOS Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
         env:
           DESTINATION: ${{ steps.sim.outputs.destination }}
+          UDID: ${{ steps.sim.outputs.udid }}
         run: |
+          if [ -n "$UDID" ]; then
+            xcrun simctl shutdown all || true
+            xcrun simctl boot "$UDID"
+            time xcrun simctl bootstatus "$UDID" -b
+          fi
           xcodebuild test \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
