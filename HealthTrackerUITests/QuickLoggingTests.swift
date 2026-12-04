@@ -27,11 +27,9 @@ final class QuickLoggingTests: XCTestCase {
         let app = launch(appearance: "light")
         select(section: "log", title: "Log", in: app)
 
-        // 1. A new meal's Add Food picker shows Favourites and Recent, and a
-        // recent food opens with its last amount.
-        openNewMeal(app)
-        press("meal-save", in: app)
-        press("add-entry", in: app)
+        // 1. Today's empty Lunch: its Add Food picker shows Favourites and
+        // Recent, and a recent food opens with its last amount.
+        press("empty-meal-add-Lunch", in: app)
         _ = element("entry-favorite-\(yogurt)", in: app)
         _ = element("entry-recent-\(bread)", in: app)
         attachScreenshot(named: "01 Add Food with Favourites and Recent", app: app)
@@ -193,20 +191,6 @@ final class QuickLoggingTests: XCTestCase {
     #endif
 
     // MARK: Helpers
-
-    /// File > New Meal on macOS (the toolbar button sometimes doesn't
-    /// present its sheet there, issue #34); the toolbar on iOS.
-    @MainActor
-    private func openNewMeal(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.menuBars.menuBarItems["File"].click()
-        let item = app.menuBars.menuItems["New Meal"]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "File > New Meal missing")
-        item.click()
-        #else
-        press("add-meal", in: app)
-        #endif
-    }
 
     @MainActor
     private func previousDay(_ app: XCUIApplication) {
