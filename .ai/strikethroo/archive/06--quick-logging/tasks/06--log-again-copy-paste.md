@@ -2,7 +2,7 @@
 id: 6
 group: "app"
 dependencies: [3, 5]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftui
@@ -18,13 +18,13 @@ Add Log Again Today to entries, Log Meal Again Today and Copy Meal to meal heade
 SwiftUI lists, menus, overlays and accessibility.
 
 ## Acceptance Criteria
-- [ ] Entry context menu: Log Again Today on every day. Meal header menu: Log Meal Again Today only for meals not on today, and Copy Meal.
-- [ ] Paste Meal toolbar button, enabled only when the clipboard holds a meal that still exists; pastes onto the shown day.
-- [ ] `MealClipboard` is app-wide, in memory, shared by every window, and never touches the system pasteboard.
-- [ ] From a day other than today, Log Again shows a self-dismissing confirmation ("Added to today's Breakfast") with Show Today, announced to VoiceOver. No confirmation on today.
-- [ ] On macOS, entry rows are selectable (meal headers are not); the list context menu and double-click act on the selection.
-- [ ] Each action is one `modelContext.edit(undoManager:)` call with an undo action name.
-- [ ] CI compiles the app on iOS and macOS, and LoggingFlowTests still passes.
+- [x] Entry context menu: Log Again Today on every day. Meal header menu: Log Meal Again Today only for meals not on today, and Copy Meal.
+- [x] Paste Meal toolbar button, enabled only when the clipboard holds a meal that still exists; pastes onto the shown day.
+- [x] `MealClipboard` is app-wide, in memory, shared by every window, and never touches the system pasteboard.
+- [x] From a day other than today, Log Again shows a self-dismissing confirmation ("Added to today's Breakfast") with Show Today, announced to VoiceOver. No confirmation on today.
+- [x] On macOS, entry rows are selectable (meal headers are not); the list context menu and double-click act on the selection.
+- [x] Each action is one `modelContext.edit(undoManager:)` call with an undo action name.
+- [x] CI compiles the app on iOS and macOS, and LoggingFlowTests still passes.
 
 Use your internal Todo tool to track these and keep on track.
 

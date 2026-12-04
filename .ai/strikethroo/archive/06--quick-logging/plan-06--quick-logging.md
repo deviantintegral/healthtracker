@@ -295,19 +295,19 @@ graph TD
 - ✔️ Task 03: HealthStore queries, relog, Log Again and paste helpers (depends on: 01, 02)
 - ✔️ Task 05: Favourites in Foods (depends on: 02)
 
-### Phase 3: Log and picker
+### ✅ Phase 3: Log and picker
 **Parallel Tasks:**
-- Task 04: Add Food picker: Favourites, Recent and amount prefill (depends on: 03, 05)
-- Task 06: Log Again, Copy Meal and Paste in the Log (depends on: 03, 05)
+- ✔️ Task 04: Add Food picker: Favourites, Recent and amount prefill (depends on: 03, 05)
+- ✔️ Task 06: Log Again, Copy Meal and Paste in the Log (depends on: 03, 05)
 
-### Phase 4: Mac commands
+### ✅ Phase 4: Mac commands
 **Parallel Tasks:**
-- Task 07: Mac menu commands for quick logging (depends on: 05, 06)
+- ✔️ Task 07: Mac menu commands for quick logging (depends on: 05, 06)
 
-### Phase 5: Verification and documentation
+### ✅ Phase 5: Verification and documentation
 **Parallel Tasks:**
-- Task 08: QuickLoggingTests, seed data and the iPad screenshot step (depends on: 04, 05, 06, 07)
-- Task 09: Document quick logging (depends on: 06, 07)
+- ✔️ Task 08: QuickLoggingTests, seed data and the iPad screenshot step (depends on: 04, 05, 06, 07)
+- ✔️ Task 09: Document quick logging (depends on: 06, 07)
 
 ### Post-phase Actions
 After each phase: commit. Push after phases 2, 3 and 4 at least and confirm CI, because Apple-only code compiles only on CI.
@@ -315,3 +315,39 @@ After each phase: commit. Push after phases 2, 3 and 4 at least and confirm CI, 
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 9
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+All 9 tasks across 5 phases are done.
+- **HealthCore**: Foundation-only repeat-logging rules with Linux tests.
+- **HealthStore**:
+  - SchemaV5, which adds `Food.isFavorite`, with a lightweight V4→V5 stage.
+  - Store helpers: `FoodEntry.relog`/`logAgain`, `Meal.logAgain`/`paste`, recents, favourites and amount prefill. Every helper goes through `ModelContext.edit` so it undoes in one step.
+- **UI**:
+  - Favourites and Recent sections in Add Food, with the amount prefilled.
+  - Log Again and Copy Meal/Paste Meal in the Log, with a Show Today confirmation.
+  - Favourites in Foods and in the Food form.
+  - A Mac Food menu, plus Edit > Copy Meal/Paste Meal, all with shortcuts.
+- **Tests and CI**: `QuickLoggingTests` on iPhone, iPad and Mac in light and dark mode, plus a new iPad screenshot step in CI.
+- **Docs**: the README and CLAUDE.md are updated.
+
+### Noteworthy Events
+- **Copy and paste shortcuts on macOS**: ⌘C/⌘V needed three attempts.
+  - A list-scoped focused value never published, because a clicked row doesn't take keyboard focus.
+  - Items placed after the system's Copy lost the shortcut to it.
+  - Items placed before it swallowed ⌘C/⌘V in text fields while disabled.
+  - The fix: the items come first and have their shortcuts only while enabled.
+- **Show Today**: it disappeared before UI tests on iOS could tap it, so the confirmation now stays for 10 seconds.
+- **Merges**: main brought the app-recorded undo (#38), the toolbar sheet fix (#41) and plan 5's squash (#25) part-way through, and each was merged in.
+  - Main's tree matched plan 5's final commit, which was already merged, so main was merged with the `ours` strategy and no files changed.
+- **PR replaced**: PR #40 was closed when plan 5's branch was deleted, and #49 replaces it.
+- **Review gate skipped**: the code-review gate (`code-review.cjs 6 claude`) skipped. The nested reviewer failed its readiness check because it couldn't write a file without a permission approval.
+
+### Necessary follow-ups
+- Run the code review on a machine where the reviewer harness can run.
+- Check on a real Mac: two windows on different days pasting into the focused window's day, and the shortcuts on hardware.
+- Check on two devices that `isFavorite` syncs through CloudKit.

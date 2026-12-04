@@ -2,7 +2,7 @@
 id: 8
 group: "tests"
 dependencies: [4, 5, 6, 7]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - xcuitest
@@ -19,12 +19,12 @@ Drive the quick-logging flows on iOS and macOS with realistic seeded data, attac
 XCUITest; GitHub Actions.
 
 ## Acceptance Criteria
-- [ ] UI-test-only launch arguments (honoured only with `-ui-testing`) seed realistic foods, yesterday's breakfast and lunch and one favourite, and force light or dark appearance.
-- [ ] `QuickLoggingTests` covers: picker sections and a prefilled recent amount; Log Meal Again Today with its confirmation and Show Today; Log Again on today's entry; no Log Meal Again on today's meal; Copy/Paste onto an earlier day and Undo; favourite/unfavourite in Foods with the filter and its empty state.
-- [ ] On macOS it drives ⌘C/⌘V, ⌘D, ⇧⌘D and ⇧⌘L through the keyboard and menu bar, checks Undo, and checks text copy and paste in the Foods search field.
-- [ ] Screenshots in light and dark mode on iPhone, iPad and Mac.
-- [ ] CI runs QuickLoggingTests on an iPad simulator in the macOS job and exports its media into `ui-media`; `actionlint` passes.
-- [ ] CI is green apart from the known #34 flake.
+- [x] UI-test-only launch arguments (honoured only with `-ui-testing`) seed realistic foods, yesterday's breakfast and lunch and one favourite, and force light or dark appearance.
+- [x] `QuickLoggingTests` covers: picker sections and a prefilled recent amount; Log Meal Again Today with its confirmation and Show Today; Log Again on today's entry; no Log Meal Again on today's meal; Copy/Paste onto an earlier day and Undo; favourite/unfavourite in Foods with the filter and its empty state.
+- [x] On macOS it drives ⌘C/⌘V, ⌘D, ⇧⌘D and ⇧⌘L through the keyboard and menu bar, checks Undo, and checks text copy and paste in the Foods search field.
+- [x] Screenshots in light and dark mode on iPhone, iPad and Mac.
+- [x] CI runs QuickLoggingTests on an iPad simulator in the macOS job and exports its media into `ui-media`; `actionlint` passes.
+- [x] CI is green apart from the known #34 flake.
 
 Use your internal Todo tool to track these and keep on track.
 

@@ -2,7 +2,7 @@
 id: 7
 group: "app"
 dependencies: [5, 6]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftui
@@ -17,11 +17,11 @@ Expose Copy and Paste of meals, Log Again Today, Log Meal Again Today and Favour
 SwiftUI `Commands` and focused values.
 
 ## Acceptance Criteria
-- [ ] ⌘C / ⌘V copy the meal containing the Log selection and paste onto the focused Log's day, only while the Log list has focus; text fields keep normal copy and paste.
-- [ ] A Food menu with Log Again Today (⌘D), Log Meal Again Today (⇧⌘D) and Add to / Remove from Favourites (⇧⌘L), disabled when they don't apply (no selection, meal on today, selection spanning meals).
-- [ ] Commands reach the focused window through focused values; two windows paste onto their own day.
-- [ ] Undo names each action.
-- [ ] CI compiles the app on macOS and iOS.
+- [x] ⌘C / ⌘V copy the meal containing the Log selection and paste onto the focused Log's day, only while the Log list has focus; text fields keep normal copy and paste.
+- [x] A Food menu with Log Again Today (⌘D), Log Meal Again Today (⇧⌘D) and Add to / Remove from Favourites (⇧⌘L), disabled when they don't apply (no selection, meal on today, selection spanning meals).
+- [x] Commands reach the focused window through focused values; two windows paste onto their own day.
+- [x] Undo names each action.
+- [x] CI compiles the app on macOS and iOS.
 
 Use your internal Todo tool to track these and keep on track.
 
