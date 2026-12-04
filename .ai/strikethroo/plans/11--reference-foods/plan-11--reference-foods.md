@@ -326,10 +326,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 01: Reference food model, catalogue loading, search and region ranking
 
-### Phase 2: Data and store
+### ✅ Phase 2: Data and store
 **Parallel Tasks:**
-- Task 02: Source mappers, subset rules, generator and the committed catalogue (depends on: 01)
-- Task 03: SchemaV7 with Food.referenceID, ReferenceFoodStore, undo, backup and recipes (depends on: 01)
+- ✔️ Task 02: Source mappers, subset rules, generator and the committed catalogue (depends on: 01)
+- ✔️ Task 03: SchemaV7 with Food.referenceID, ReferenceFoodStore, undo, backup and recipes (depends on: 01)
 
 ### Phase 3: UI and documentation
 **Parallel Tasks:**

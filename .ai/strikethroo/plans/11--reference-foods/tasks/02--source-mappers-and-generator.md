@@ -2,7 +2,7 @@
 id: 2
 group: "data"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swift
@@ -19,10 +19,10 @@ Map USDA FoodData Central (Foundation Foods and SR Legacy), CNF 2026 and CoFID 2
 Swift parsing (CSV, JSON, spreadsheet XML); food composition data.
 
 ## Acceptance Criteria
-- [ ] Mapper tests on committed fixture excerpts cover nutrient codes, units, energy fallback (1008 → 2048 → 2047), "Tr"/"N", portions (RACC and 100 g dropped) and the subset rules (groups, brands, "weighed with").
-- [ ] The generator downloads pinned URLs, checks SHA-256, prints per-source, per-group counts and writes the resource deterministically; re-running reproduces it byte for byte.
-- [ ] A resource test checks headers, unique IDs, names, energy, known nutrient keys, no excluded groups or deny-listed brands, the expected staples and spot values against the source rows.
-- [ ] `swift test` in `Packages/HealthCore` passes on Linux.
+- [x] Mapper tests on committed fixture excerpts cover nutrient codes, units, energy fallback (1008 → 2048 → 2047), "Tr"/"N", portions (RACC and 100 g dropped) and the subset rules (groups, brands, "weighed with").
+- [x] The generator downloads pinned URLs, checks SHA-256, prints per-source, per-group counts and writes the resource deterministically; re-running reproduces it byte for byte.
+- [x] A resource test checks headers, unique IDs, names, energy, known nutrient keys, no excluded groups or deny-listed brands, the expected staples and spot values against the source rows.
+- [x] `swift test` in `Packages/HealthCore` passes on Linux.
 
 Use your internal Todo tool to track these and keep on track.
 

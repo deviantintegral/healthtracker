@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
+<row r="1"><c r="A1" t="inlineStr"><is><t> </t></is></c><c r="B1" t="s"><v>1</v></c><c r="H1" t="s"><v>30</v></c><c r="I1" t="s"><v>31</v></c><c r="M1" t="s"><v>32</v></c></row>
+<row r="2"><c r="H2" t="s"><v>33</v></c><c r="I2" t="s"><v>34</v></c><c r="M2" t="s"><v>35</v></c></row>
+<row r="3"><c r="H3" t="inlineStr"><is><t>Sodium</t></is></c></row>
+<row r="4"><c r="A4" t="s"><v>28</v></c><c r="H4"><v>1</v></c><c r="I4"><v>100</v></c><c r="M4"><v>0.09</v></c></row>
+<row r="5"><c r="A5" t="s"><v>29</v></c><c r="H5"><v>0</v></c><c r="I5"><v>2</v></c><c r="M5" t="s"><v>19</v></c></row>
+</sheetData></worksheet>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
+<row r="1"><c r="A1" t="s"><v>0</v></c><c r="J1" t="s"><v>36</v></c><c r="K1" t="s"><v>37</v></c><c r="X1" t="s"><v>38</v></c></row>
+<row r="2"><c r="J2" t="s"><v>39</v></c><c r="K2" t="s"><v>40</v></c><c r="X2" t="s"><v>41</v></c></row>
+<row r="3"><c r="J3" t="inlineStr"><is><t>Retinol Equivalent</t></is></c></row>
+<row r="4"><c r="A4" t="s"><v>28</v></c><c r="J4"><v>2</v></c><c r="K4"><v>0</v></c><c r="X4"><v>6</v></c></row>
+<row r="5"><c r="A5" t="s"><v>29</v></c><c r="X5"><v>0</v></c></row>
+</sheetData></worksheet>

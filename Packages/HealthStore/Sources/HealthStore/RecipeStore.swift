@@ -44,6 +44,16 @@ public struct IngredientSnapshot: Equatable, Sendable {
         )
     }
 
+    /// A bundled reference food's published name and label, per 100 g.
+    public init(reference: ReferenceFood) {
+        self.init(
+            name: reference.name,
+            basis: reference.labelBasis,
+            servingSizes: reference.portions,
+            nutrients: reference.nutrients
+        )
+    }
+
     /// The label with an amount, as the recipe calculation takes it.
     public func values(amount: EntryAmount) -> RecipeIngredientValues {
         RecipeIngredientValues(basis: basis, servingSizes: servingSizes, nutrients: nutrients, incomplete: incomplete, amount: amount)
@@ -64,12 +74,17 @@ enum IncompleteNutrients {
     }
 }
 
-/// One ingredient in a recipe being edited: a live food, or the snapshot
-/// of one that was deleted, and the amount used.
+/// One ingredient in a recipe being edited: a live food, a bundled
+/// reference food not copied yet, or the snapshot of a food that was
+/// deleted, and the amount used.
 public struct RecipeIngredientDraft: Identifiable {
     public let id = UUID()
-    /// `nil` when the ingredient's food was deleted.
+    /// `nil` when the ingredient's food was deleted, or is a reference food
+    /// not copied yet.
     public var food: Food?
+    /// A reference food chosen in the editor. `RecipeStore.save` copies it
+    /// into the user's foods (or reuses the existing copy) in the same edit.
+    public var reference: ReferenceFood?
     /// The label to use when `food` is `nil`.
     public var snapshot: IngredientSnapshot
     public var amount: EntryAmount
@@ -77,6 +92,15 @@ public struct RecipeIngredientDraft: Identifiable {
     public init(food: Food, amount: EntryAmount) {
         self.food = food
         self.snapshot = IngredientSnapshot(food: food)
+        self.amount = amount
+    }
+
+    /// A reference food, copied into the user's foods when the recipe is
+    /// saved.
+    public init(reference: ReferenceFood, amount: EntryAmount) {
+        self.food = nil
+        self.reference = reference
+        self.snapshot = IngredientSnapshot(reference: reference)
         self.amount = amount
     }
 
@@ -95,10 +119,12 @@ public struct RecipeIngredientDraft: Identifiable {
         return food
     }
 
-    /// Whether the ingredient's food was deleted.
-    public var isDeleted: Bool { liveFood == nil }
+    /// Whether the ingredient's food was deleted. A reference food not
+    /// copied yet isn't.
+    public var isDeleted: Bool { liveFood == nil && reference == nil }
 
-    /// The label the recipe uses: the food's current one, or the snapshot.
+    /// The label the recipe uses: the food's current one, or the snapshot
+    /// (a reference food's label, until it is copied).
     public var label: IngredientSnapshot {
         liveFood.map(IngredientSnapshot.init(food:)) ?? snapshot
     }
@@ -149,8 +175,10 @@ public enum RecipeStore {
     }
 
     /// Saves a new recipe (`recipe` is `nil`) or an edited one, then
-    /// recalculates every recipe that contains it. Changes nothing if it
-    /// throws.
+    /// recalculates every recipe that contains it. Reference food
+    /// ingredients are copied into the user's foods (or their existing
+    /// copies reused) with `ReferenceFoodStore`, in the same edit, and the
+    /// rows link to the copies. Changes nothing if it throws.
     @discardableResult
     public static func save(
         _ recipe: Food?,
@@ -171,6 +199,16 @@ public enum RecipeStore {
             guard !graph.replacingIngredients(of: recipe.persistentModelID, with: ingredientIDs).containsLoop(through: recipe.persistentModelID) else {
                 throw .loop
             }
+        }
+
+        // Every check has passed, so copying reference foods can't leave a
+        // copy behind from a refused save.
+        let ingredients = ingredients.map { draft in
+            guard draft.liveFood == nil, let reference = draft.reference else { return draft }
+            var resolved = draft
+            resolved.food = ReferenceFoodStore.food(for: reference, in: context)
+            resolved.reference = nil
+            return resolved
         }
 
         let target: Food

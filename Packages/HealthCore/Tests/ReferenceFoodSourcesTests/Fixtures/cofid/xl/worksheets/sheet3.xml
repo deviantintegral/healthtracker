@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
+<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="D1" t="s"><v>2</v></c><c r="J1" t="s"><v>3</v></c><c r="K1" t="s"><v>4</v></c><c r="L1" t="s"><v>5</v></c><c r="M1" t="s"><v>6</v></c><c r="Q1" t="s"><v>7</v></c><c r="Z1" t="s"><v>8</v></c><c r="AB1" t="s"><v>9</v></c><c r="AJ1" t="s"><v>10</v></c></row>
+<row r="2"><c r="J2" t="s"><v>11</v></c><c r="K2" t="s"><v>12</v></c><c r="L2" t="s"><v>13</v></c><c r="M2" t="s"><v>14</v></c><c r="Q2" t="s"><v>15</v></c><c r="Z2" t="s"><v>16</v></c><c r="AB2" t="s"><v>17</v></c><c r="AJ2" t="s"><v>18</v></c></row>
+<row r="3"><c r="J3" t="inlineStr"><is><t>Protein</t></is></c></row>
+<row r="4"><c r="A4" t="s"><v>28</v></c><c r="B4" t="s"><v>21</v></c><c r="D4" t="s"><v>22</v></c><c r="J4"><v>0.6</v></c><c r="K4"><v>0.5</v></c><c r="L4"><v>11.6</v></c><c r="M4"><v>51</v></c><c r="Q4"><v>11.6</v></c><c r="Z4"><v>1.2</v></c><c r="AB4"><v>0.11999999999999999</v></c><c r="AJ4" t="s"><v>20</v></c></row>
+<row r="5"><c r="A5" t="s"><v>29</v></c><c r="B5" t="s"><v>23</v></c><c r="D5" t="s"><v>24</v></c><c r="J5" t="s"><v>19</v></c><c r="K5"><v>0</v></c><c r="L5"><v>105</v></c><c r="M5"><v>394</v></c><c r="Q5"><v>105</v></c><c r="Z5"><v>0</v></c></row>
+<row r="6"><c r="A6" t="inlineStr"><is><t>14-320</t></is></c><c r="B6" t="s"><v>25</v></c><c r="D6" t="s"><v>22</v></c><c r="M6"><v>41</v></c></row>
+<row r="7"><c r="A7" t="inlineStr"><is><t>17-001</t></is></c><c r="B7" t="s"><v>26</v></c><c r="D7" t="s"><v>27</v></c><c r="M7"><v>32</v></c></row>
+</sheetData></worksheet>

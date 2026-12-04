@@ -2,7 +2,7 @@
 id: 3
 group: "store"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swiftdata
@@ -18,11 +18,11 @@ Add SchemaV7 (`Food.referenceID: String?`) with a lightweight V6→V7 stage, `Re
 SwiftData under CloudKit rules; Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `SchemaV7` copies V6 and adds only `Food.referenceID`; V6 is frozen and kept; the migration plan lists V2–V7 with a lightweight V6→V7 stage.
-- [ ] `ReferenceFoodStore.food(for:in:)` reuses the oldest copy or creates one (published name, no brand, per 100 g, portions, nutrients).
-- [ ] `referenceID` is in `UndoableModels.swift`, the backup format (HealthCore record, exporter, restorer, docs) and both completeness tests.
-- [ ] `RecipeIngredientDraft` can hold a reference food; `RecipeStore.save` copies it in the same edit.
-- [ ] HealthStore tests (create, reuse, oldest wins, one-step undo with an entry, migration) pass on macOS CI.
+- [x] `SchemaV7` copies V6 and adds only `Food.referenceID`; V6 is frozen and kept; the migration plan lists V2–V7 with a lightweight V6→V7 stage.
+- [x] `ReferenceFoodStore.food(for:in:)` reuses the oldest copy or creates one (published name, no brand, per 100 g, portions, nutrients).
+- [x] `referenceID` is in `UndoableModels.swift`, the backup format (HealthCore record, exporter, restorer, docs) and both completeness tests.
+- [x] `RecipeIngredientDraft` can hold a reference food; `RecipeStore.save` copies it in the same edit.
+- [x] HealthStore tests (create, reuse, oldest wins, one-step undo with an entry, migration) pass on macOS CI.
 
 Use your internal Todo tool to track these and keep on track.
 
