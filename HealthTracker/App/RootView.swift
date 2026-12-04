@@ -19,6 +19,13 @@ struct RootView: View {
 
     var body: some View {
         content
+            #if os(macOS)
+            .overlay(alignment: .bottomTrailing) {
+                Text(ToolbarProbe.shared.log.joined(separator: ","))
+                    .font(.system(size: 6))
+                    .accessibilityIdentifier("toolbar-probe")
+            }
+            #endif
             .focusedSceneValue(\.selectedSection, $selection)
             .focusedSceneValue(\.newItem, $newItem)
             .adoptsUndoManagerForModelContext()

@@ -54,13 +54,13 @@ struct WeightView: View {
         .navigationTitle(AppSection.weight.title)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("New Weight Entry", systemImage: "plus") { sheet = .new }
+                Button("New Weight Entry", systemImage: "plus") { ToolbarProbe.shared.note("weight-action"); sheet = .new }
                     .accessibilityIdentifier("add-weight")
             }
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .new: WeightForm()
+            case .new: WeightForm().onAppear { ToolbarProbe.shared.note("weight-form") }
             case .edit(let weight): WeightForm(weight: weight)
             }
         }

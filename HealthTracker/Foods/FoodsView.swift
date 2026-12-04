@@ -51,7 +51,7 @@ struct FoodsView: View {
         .navigationTitle(AppSection.foods.title)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("New Food", systemImage: "plus") { sheet = .new }
+                Button("New Food", systemImage: "plus") { ToolbarProbe.shared.note("food-action"); sheet = .new }
                     .accessibilityIdentifier("add-food")
             }
         }
@@ -60,7 +60,7 @@ struct FoodsView: View {
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .new:
-                NewFoodSheet()
+                NewFoodSheet().onAppear { ToolbarProbe.shared.note("food-form") }
             case .edit(let food):
                 FoodForm(title: String(localized: "Edit Food"), draft: FoodDraft(food: food)) { draft in
                     modelContext.edit(undoManager: undoManager) { draft.apply(to: food) }
