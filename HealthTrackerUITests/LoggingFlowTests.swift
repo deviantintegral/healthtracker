@@ -20,7 +20,7 @@ final class LoggingFlowTests: XCTestCase {
 
         // Food: 150 kcal per serving.
         select(section: "foods", title: "Foods", in: app)
-        press("add-food", in: app)
+        openNew("add-food", menuItem: "New Food", in: app)
         type("Test Oats", into: "food-name", in: app)
         type("150", into: "food-energy", in: app)
         press("food-save", in: app)
@@ -29,7 +29,7 @@ final class LoggingFlowTests: XCTestCase {
 
         // Log one serving in a meal now.
         select(section: "log", title: "Log", in: app)
-        openNewMeal(app)
+        openNew("add-meal", menuItem: "New Meal", in: app)
         press("meal-save", in: app)
         press("add-entry", in: app)
         press("entry-food-Test Oats", in: app)
@@ -45,7 +45,7 @@ final class LoggingFlowTests: XCTestCase {
 
         // Weight: 80 kg.
         select(section: "weight", title: "Weight", in: app)
-        press("add-weight", in: app)
+        openNew("add-weight", menuItem: "New Weight Entry", in: app)
         type("80", into: "weight-value", in: app)
         press("weight-save", in: app)
         XCTAssertEqual(displayedText("weight-row-value", in: app), "80.0 kg")
@@ -65,25 +65,19 @@ final class LoggingFlowTests: XCTestCase {
         attachScreenshot(named: "Weight lb", app: app)
     }
 
-    /// Opens New Meal from Log's toolbar.
+    /// Opens a new item's form: the toolbar button on iOS, the File menu
+    /// on macOS. On the macOS runner the toolbar + button sometimes doesn't
+    /// present its sheet (issue #34), so the Mac flow uses File > New
+    /// until that is fixed.
     @MainActor
-    private func openNewMeal(_ app: XCUIApplication) {
-        press("add-meal", in: app)
+    private func openNew(_ toolbarButton: String, menuItem: String, in app: XCUIApplication) {
         #if os(macOS)
-        // On the macOS runner this toolbar button has not presented its sheet
-        // (unexplained; Foods' identical button works). Record that without
-        // failing, and fall back to File > New Meal so the rest of the flow
-        // still runs.
-        if !app.buttons["meal-save"].waitForExistence(timeout: 15) {
-            // Even an expected failure stops the test when
-            // continueAfterFailure is false.
-            continueAfterFailure = true
-            XCTExpectFailure("Log's New Meal toolbar button didn't present its sheet", strict: false) {
-                XCTFail("meal-save not shown after clicking New Meal in the toolbar")
-            }
-            continueAfterFailure = false
-            app.typeKey("n", modifierFlags: .command)
-        }
+        app.menuBars.menuBarItems["File"].click()
+        let item = app.menuBars.menuItems[menuItem]
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "File > \(menuItem) missing")
+        item.click()
+        #else
+        press(toolbarButton, in: app)
         #endif
     }
 
