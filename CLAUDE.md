@@ -16,6 +16,14 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Never auto-save AI output. A scan only pre-fills the food form; the user reviews and saves.
 - No barcode or UPC features.
 - No network calls in the scanning pipeline unless a build-flagged model tier is chosen (`HEALTHTRACKER_PCC`). Add model tiers only through Foundation Models' `LanguageModel` protocol, passed to `LabelScanner` as a `ScanModel`.
+- Apple Health (README "Health integration"):
+  - HealthKit code lives only in `Packages/HealthSync` (in its sources, only `HealthKitGateway` imports HealthKit). HealthSync is linked on iOS only, so app code imports it only under `#if os(iOS)`.
+  - Sync decisions (what to write, import or delete) belong in HealthCore's reconcilers (`WeightReconciler`, `FoodReconciler`, `ActivityReconciler`), not in the engine or UI.
+  - Every Health write carries a sync identifier (`HealthSyncIdentifier`) and version (`HKMetadataKeySyncIdentifier`, `HKMetadataKeySyncVersion`). Never write without them.
+  - Edit and delete synced records only through HealthStore's helpers, so versions are bumped and tombstones (`PendingHealthDeletion`) are recorded: `HealthRecords.delete`, `WeightEntry.update`, `FoodEntry.setAmount` and `refreshSnapshot`, `Meal.setTimestamp`.
+  - Health-origin weights are read-only in the UI (no edit, no delete): HealthKit can't delete other sources' samples. They leave the app only when Health reports the deletion.
+  - Import Health weights with `WeightEntry.upsertFromHealth`, keyed by sample UUID. Never insert them directly.
+  - Query anchors live in the device-local `HealthSyncState` configuration and are never synced.
 - UI is SwiftUI plus Apple frameworks. Use AppKit or UIKit only through representables when SwiftUI lacks a capability. No cross-platform UI toolkits.
 - The Mac app should be "Mac-assed": every macOS feature gets menu-bar commands with keyboard shortcuts, works with undo, and works with multiple windows.
 - Never put iCloud/CloudKit entitlements in the default build. They are selected by `HEALTHTRACKER_CLOUDKIT` in `Config/HealthTracker.xcconfig`, set from the uncommitted `Config/Local.xcconfig`.
@@ -53,6 +61,8 @@ swift test --package-path Packages/LabelScanning
 
 # Apple Intelligence Mac: label scanning accuracy on the fixtures
 LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation
+# Mac: HealthSync tests (HealthKit engine against the fake gateway)
+swift test --package-path Packages/HealthSync
 
 # Mac: generate the project
 xcodegen generate

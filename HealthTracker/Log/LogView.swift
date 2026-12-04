@@ -146,13 +146,15 @@ private struct MealSection: View {
         }
         .confirmationDialog("Delete this meal and its foods?", isPresented: $confirmingDelete) {
             Button("Delete Meal", role: .destructive) {
-                modelContext.edit(undoManager: undoManager) { modelContext.delete(meal) }
+                // Through HealthRecords, so each entry's Health samples are
+                // deleted too.
+                modelContext.edit(undoManager: undoManager) { HealthRecords.delete(meal, in: modelContext) }
             }
         }
     }
 
     private func delete(_ entry: FoodEntry) {
-        modelContext.edit(undoManager: undoManager) { modelContext.delete(entry) }
+        modelContext.edit(undoManager: undoManager) { HealthRecords.delete(entry, in: modelContext) }
     }
 }
 

@@ -18,6 +18,10 @@ struct SettingsView: View {
                 Form { SyncSettingsSection() }
                     .formStyle(.grouped)
             }
+            Tab("Apple Health", systemImage: "heart") {
+                Form { HealthSettingsSection() }
+                    .formStyle(.grouped)
+            }
         }
         .frame(width: 480, height: 520)
         .adoptsUndoManagerForModelContext()
@@ -26,6 +30,7 @@ struct SettingsView: View {
             Form {
                 GeneralSettingsSection()
                 SyncSettingsSection()
+                HealthSettingsSection()
             }
             .navigationTitle("Settings")
             .toolbar {

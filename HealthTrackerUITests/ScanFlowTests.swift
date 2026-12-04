@@ -13,7 +13,7 @@ final class ScanFlowTests: XCTestCase {
 
     @MainActor
     func testStubbedScanPrefillsAFlaggedFoodThatSaves() {
-        let app = launchApp(extraArguments: ["-stub-label-scanner", "YES"])
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
 
         select(section: "foods", title: "Foods", in: app)
         _ = element("scan-label", in: app)

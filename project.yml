@@ -13,6 +13,8 @@ packages:
     path: Packages/HealthStore
   LabelScanning:
     path: Packages/LabelScanning
+  HealthSync:
+    path: Packages/HealthSync
 
 targets:
   HealthTracker:
@@ -26,14 +28,20 @@ targets:
       - package: HealthCore
       - package: HealthStore
       - package: LabelScanning
+      # HealthKit sync is iOS-only. destinationFilters (not platformFilter,
+      # which is for Mac Catalyst) keeps it off the macOS destination, so
+      # app code must guard `import HealthSync` with `#if os(iOS)`.
+      - package: HealthSync
+        destinationFilters: [iOS]
     # Entitlements and the iCloud sync switch live in the xcconfig.
     configFiles:
       Debug: Config/HealthTracker.xcconfig
       Release: Config/HealthTracker.xcconfig
     settings:
       base:
-        # Only UIBackgroundModes (remote-notification, for CloudKit pushes);
-        # the rest of the Info.plist is generated.
+        # Only UIBackgroundModes (remote-notification, for CloudKit pushes)
+        # and the HealthKit usage strings; the rest of the Info.plist is
+        # generated.
         INFOPLIST_FILE: HealthTracker/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker
         INFOPLIST_KEY_CFBundleDisplayName: HealthTracker

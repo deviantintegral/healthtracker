@@ -17,19 +17,31 @@ ENABLE_APP_SANDBOX = YES
 ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES
 ENABLE_USER_SELECTED_FILES = readonly
 
-// The flags pick the entitlements file, named <CLOUDKIT>_<PCC>. The default
-// build has none. The iCloud push key differs by platform, so the CloudKit
-// files are per platform.
-HEALTHTRACKER_ENTITLEMENTS_NO_NO =
-HEALTHTRACKER_ENTITLEMENTS_YES_NO_IOS = HealthTracker/HealthTracker-CloudKit-iOS.entitlements
-HEALTHTRACKER_ENTITLEMENTS_YES_NO_MACOS = HealthTracker/HealthTracker-CloudKit-macOS.entitlements
-HEALTHTRACKER_ENTITLEMENTS_YES_NO = $(HEALTHTRACKER_ENTITLEMENTS_YES_NO_IOS)
-HEALTHTRACKER_ENTITLEMENTS_YES_NO[sdk=macosx*] = $(HEALTHTRACKER_ENTITLEMENTS_YES_NO_MACOS)
-HEALTHTRACKER_ENTITLEMENTS_NO_YES = HealthTracker/HealthTracker-PCC.entitlements
-HEALTHTRACKER_ENTITLEMENTS_YES_YES_IOS = HealthTracker/HealthTracker-CloudKit-PCC-iOS.entitlements
-HEALTHTRACKER_ENTITLEMENTS_YES_YES_MACOS = HealthTracker/HealthTracker-CloudKit-PCC-macOS.entitlements
-HEALTHTRACKER_ENTITLEMENTS_YES_YES = $(HEALTHTRACKER_ENTITLEMENTS_YES_YES_IOS)
-HEALTHTRACKER_ENTITLEMENTS_YES_YES[sdk=macosx*] = $(HEALTHTRACKER_ENTITLEMENTS_YES_YES_MACOS)
+// The flags and the platform pick the entitlements file, named
+// HEALTHTRACKER_ENTITLEMENTS_<CLOUDKIT>_<PCC>:
+//
+//   CLOUDKIT  PCC  iOS                              macOS
+//   NO        NO   HealthTracker-HealthKit-iOS      (none)
+//   YES       NO   HealthTracker-CloudKit-iOS       HealthTracker-CloudKit-macOS
+//   NO        YES  HealthTracker-HealthKit-PCC-iOS  HealthTracker-PCC-macOS
+//   YES       YES  HealthTracker-CloudKit-PCC-iOS   HealthTracker-CloudKit-PCC-macOS
+//
+// Every iOS file declares HealthKit (com.apple.developer.healthkit, an empty
+// com.apple.developer.healthkit.access and background delivery). Apple's
+// "Supported capabilities (iOS)" table lists HealthKit for free Apple
+// Developer accounts (personal teams), and background delivery is part of
+// that capability, so neither needs a flag. macOS declares no HealthKit
+// entitlement and doesn't link HealthSync (see project.yml).
+// The push key differs by platform, so iOS and macOS have separate iCloud
+// files.
+HEALTHTRACKER_ENTITLEMENTS_NO_NO = HealthTracker/HealthTracker-HealthKit-iOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_NO_NO[sdk=macosx*] =
+HEALTHTRACKER_ENTITLEMENTS_YES_NO = HealthTracker/HealthTracker-CloudKit-iOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_YES_NO[sdk=macosx*] = HealthTracker/HealthTracker-CloudKit-macOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_NO_YES = HealthTracker/HealthTracker-HealthKit-PCC-iOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_NO_YES[sdk=macosx*] = HealthTracker/HealthTracker-PCC-macOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_YES_YES = HealthTracker/HealthTracker-CloudKit-PCC-iOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_YES_YES[sdk=macosx*] = HealthTracker/HealthTracker-CloudKit-PCC-macOS.entitlements
 CODE_SIGN_ENTITLEMENTS = $(HEALTHTRACKER_ENTITLEMENTS_$(HEALTHTRACKER_CLOUDKIT)_$(HEALTHTRACKER_PCC))
 
 // The flags also add Swift compilation conditions: HEALTHTRACKER_CLOUDKIT

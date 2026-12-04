@@ -25,6 +25,43 @@ struct ModelTests {
         try context.fetchCount(FetchDescriptor<M>())
     }
 
+    /// An undo after a save must itself be saved, or the store (and every
+    /// other context, including the Health sync engine's) keeps the undone
+    /// value.
+    /// Runs on a plain context and on the container's main context, which
+    /// is the one the app's views edit through.
+    @Test(arguments: [false, true])
+    func anUndoneEditIsSavedToTheStore(onMainContext: Bool) throws {
+        try withKnownIssue("SwiftData doesn't save an undone change: after undo() the context has no changes, so the store keeps the undone value. Remove once the app records undo itself.", isIntermittent: true) {
+            let context = onMainContext ? self.context.container.mainContext : self.context
+            let undoManager = UndoManager()
+            undoManager.groupsByEvent = false
+            context.undoManager = undoManager
+
+            undoManager.beginUndoGrouping()
+            let weight = WeightEntry(kilograms: 80)
+            context.insert(weight)
+            undoManager.endUndoGrouping()
+            try context.save()
+
+            undoManager.beginUndoGrouping()
+            weight.kilograms = 81
+            undoManager.endUndoGrouping()
+            try context.save()
+
+            undoManager.undo()
+            // The app's run loop processes pending changes after an undo; tests have none.
+            context.processPendingChanges()
+            #expect(weight.kilograms == 80)
+            #expect(context.hasChanges, "undo didn't mark the context as changed")
+            try context.save()
+
+            let other = ModelContext(context.container)
+            let stored = try other.fetch(FetchDescriptor<WeightEntry>())
+            #expect(stored.map(\.kilograms) == [80])
+        }
+    }
+
     @Test func everyModelCanBeCreatedFetchedAndDeleted() throws {
         let food = oats()
         let meal = Meal(mealType: .breakfast)

@@ -1,0 +1,97 @@
+import Foundation
+import HealthCore
+import SwiftData
+import Testing
+@testable import HealthStore
+
+@MainActor
+struct MigrationTests {
+    @Test func v2StoreMigratesToV3WithDistinctSyncIDsAndUnchangedData() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreMigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let morning = try Date("2026-03-01T13:00:00Z", strategy: .iso8601)
+
+        // A store written by the V2 app.
+        do {
+            let schema = Schema(versionedSchema: SchemaV2.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)]
+            )
+            let context = ModelContext(container)
+            let food = SchemaV2.Food(
+                name: "Oats",
+                labelBasis: .serving(ServingSize(name: "1 cup", grams: 40)),
+                nutrients: NutrientValues([.energy: 150])
+            )
+            let meal = SchemaV2.Meal(timestamp: morning, mealType: .breakfast)
+            context.insert(food)
+            context.insert(meal)
+            for servings in [1.0, 2.0] {
+                let entry = try SchemaV2.FoodEntry.make(food: food, amount: .servings(servings, servingName: "1 cup"))
+                context.insert(entry)
+                entry.meal = meal
+            }
+            context.insert(SchemaV2.WeightEntry(timestamp: morning, kilograms: 80, note: "Before"))
+            context.insert(SchemaV2.WeightEntry(timestamp: morning.addingTimeInterval(86_400), kilograms: 79.5))
+            try context.save()
+        }
+
+        let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+
+        let weights = try context.fetch(WeightEntry.newestFirst)
+        #expect(weights.map(\.kilograms) == [79.5, 80])
+        #expect(weights.map(\.note) == [nil, "Before"])
+        #expect(weights.allSatisfy { $0.origin == .app && $0.healthSampleUUID == nil && $0.healthSourceName == nil })
+
+        let entries = try context.fetch(FetchDescriptor<FoodEntry>())
+        #expect(entries.count == 2)
+        #expect(entries.map(\.nutrients).sorted { ($0[.energy] ?? 0) < ($1[.energy] ?? 0) }
+            == [NutrientValues([.energy: 150]), NutrientValues([.energy: 300])])
+        #expect(entries.allSatisfy { $0.meal?.mealType == .breakfast && $0.food?.name == "Oats" })
+
+        // Every migrated row has its own identity, distinct across types.
+        let ids = weights.map(\.syncID) + entries.map(\.syncID)
+        #expect(Set(ids).count == 4)
+    }
+
+    @Test func newRowsGetTheirOwnSyncIDs() throws {
+        let context = ModelContext(try HealthStoreContainer.make(.inMemory))
+        let first = WeightEntry(kilograms: 80)
+        let second = WeightEntry(kilograms: 81)
+        context.insert(first)
+        context.insert(second)
+        try context.save()
+        #expect(first.syncID != second.syncID)
+        #expect(first.origin == .app)
+    }
+
+    @Test func syncStateLivesInItsOwnStoreFile() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreSyncStateTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            let state = try HealthSyncState.current(in: context)
+            state.isConnected = true
+            state.setAnchor(Data([1, 2, 3]), for: "HKQuantityTypeIdentifierBodyMass")
+            try context.save()
+        }
+
+        let syncStateURL = try #require(HealthStoreContainer.syncStateConfiguration(for: .local(url: url)).url)
+        #expect(syncStateURL != url)
+        #expect(FileManager.default.fileExists(atPath: syncStateURL.path(percentEncoded: false)))
+
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        let state = try HealthSyncState.current(in: reopened)
+        #expect(state.isConnected)
+        #expect(state.anchor(for: "HKQuantityTypeIdentifierBodyMass") == Data([1, 2, 3]))
+        #expect(try reopened.fetchCount(FetchDescriptor<HealthSyncState>()) == 1)
+    }
+}

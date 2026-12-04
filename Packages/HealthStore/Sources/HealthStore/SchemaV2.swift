@@ -2,7 +2,8 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's data model.
+/// HealthTracker's data model before Apple Health sync. Frozen: it is kept
+/// only so `HealthStoreMigrationPlan` can migrate V2 stores to `SchemaV3`.
 ///
 /// SchemaV2 replaced the temporary probe schema (V1) outright, a one-time
 /// exception allowed because no data had reached CloudKit production. From
@@ -246,10 +247,3 @@ public enum SchemaV2: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV2.Food
-public typealias Meal = SchemaV2.Meal
-public typealias FoodEntry = SchemaV2.FoodEntry
-public typealias WeightEntry = SchemaV2.WeightEntry
-public typealias CalorieGoal = SchemaV2.CalorieGoal
-public typealias DailyActivity = SchemaV2.DailyActivity
