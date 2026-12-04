@@ -33,6 +33,24 @@ public enum DailyActivityStore {
         return record
     }
 
+    /// Active Energy for each day from `first` through `last` that has a
+    /// record, picking the same winner as `activity(for:in:)` when sync
+    /// created duplicates.
+    public static func activity(from first: LoggedDay, through last: LoggedDay, in context: ModelContext) throws -> [LoggedDay: Double] {
+        let (start, end) = DayWindow.bounds(from: first, through: last)
+        let descriptor = FetchDescriptor<DailyActivity>(
+            predicate: #Predicate { $0.day >= start && $0.day < end },
+            sortBy: [SortDescriptor(\.updatedAt, order: .reverse)]
+        )
+        var result: [LoggedDay: Double] = [:]
+        for record in try context.fetch(descriptor) {
+            let day = record.loggedDay
+            guard first <= day, day <= last, result[day] == nil else { continue }
+            result[day] = record.activeKilocalories
+        }
+        return result
+    }
+
     /// Records on `day`, winner first.
     static func records(for day: LoggedDay, in context: ModelContext) throws -> [DailyActivity] {
         let (start, end) = DayWindow.bounds(for: day)
