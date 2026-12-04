@@ -1,5 +1,12 @@
-// Copy to Config/Local.xcconfig (not committed) to turn on iCloud sync.
-// Needs an Apple Developer Program membership.
+// Copy to Config/Local.xcconfig (not committed) to turn on features that
+// need an Apple Developer Program membership.
 
+// iCloud sync.
 HEALTHTRACKER_CLOUDKIT = YES
+
+// Private Cloud Compute for label scanning: Apple's larger server model,
+// used before the on-device one. Needs Apple's managed PCC entitlement.
+// Photos are sent to Apple's servers when this is on.
+HEALTHTRACKER_PCC = NO
+
 DEVELOPMENT_TEAM = ABCDE12345

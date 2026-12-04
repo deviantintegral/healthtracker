@@ -31,6 +31,10 @@ final class LoggingFlowTests: XCTestCase {
         select(section: "log", title: "Log", in: app)
         press("add-meal", in: app)
         press("meal-save", in: app)
+        // `launchApp` sets the app's clock to around noon, so a new meal
+        // defaults to lunch.
+        let header = displayedText("meal-header", in: app)
+        XCTAssertTrue(header.hasPrefix("Lunch ·"), "The new meal isn't lunch, so the app's time zone wasn't set: \(header)")
         press("add-entry", in: app)
         press("entry-food-Test Oats", in: app)
         _ = element("entry-amount", in: app)

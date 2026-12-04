@@ -4,6 +4,7 @@ A multiplatform SwiftUI health tracking app for iOS and macOS (deployment target
 
 - `Packages/HealthCore`: Foundation-only logic, built and tested on Linux.
 - `Packages/HealthStore`: Apple-only persistence. It owns the SwiftData schema, migration plan and `ModelContainer`, and imports no UI frameworks.
+- `Packages/LabelScanning`: Apple-only nutrition label scanning with Vision and Foundation Models. It imports no UI frameworks and makes no network calls.
 - `Packages/HealthSync`: Apple-only Apple Health sync (HealthKit). It is linked into the iOS app only. See [Health integration](#health-integration).
 - The app (`HealthTracker/`): a native SwiftUI shell. iOS has a tab bar (a sidebar on iPad) with Today, Log, Foods, Weight and Trends. macOS has a sidebar window with View menu commands (⌘1–⌘5 for the sections, ⌥⌘1–⌥⌘4 for the Trends range), a Settings window (⌘,), undo and redo for data changes, and multiple windows that restore their state.
 
@@ -14,7 +15,7 @@ The sections are placeholders until the feature plans fill them in.
 | Where | What runs | Status |
 | --- | --- | --- |
 | Linux VM | `swift test` for HealthCore | Verified locally |
-| GitHub Actions | HealthCore tests on Linux; HealthStore and HealthSync tests, the app's unit tests and a UI smoke test on macOS and an iOS Simulator | Runs on every push and PR at https://github.com/deviantintegral/healthtracker/actions |
+| GitHub Actions | HealthCore tests on Linux; HealthStore, HealthSync and LabelScanning tests, the app's unit tests and a UI smoke test on macOS and an iOS Simulator | Runs on every push and PR at https://github.com/deviantintegral/healthtracker/actions |
 | Mac | Generate the project, open it in Xcode, run the app | Not yet tried |
 
 Nothing that imports SwiftUI or other Apple frameworks can be built on Linux. App and UI code can only be checked by CI or on a Mac.
@@ -58,7 +59,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV3`, migrated from `SchemaV2` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV4`, migrated from `SchemaV2` and `SchemaV3` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -88,9 +89,9 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV3`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV4`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
-- `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts. Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
+- `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label. Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
 - `Meal`: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack, defaulted from the hour) and the time zone it was logged in. Deleting a meal deletes its entries.
 - `FoodEntry`: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. Deleting a food leaves its entries in place.
 - `WeightEntry`: body weight in kilograms. Its origin is the app or Apple Health (with the Health source name and sample UUID).
@@ -164,7 +165,7 @@ The iOS app uses `HealthTracker/HealthTracker-HealthKit-iOS.entitlements` by def
 ### Code
 
 - `Packages/HealthCore/Sources/HealthCore/HealthSync/`: the sync decisions. `WeightReconciler`, `FoodReconciler` and `ActivityReconciler` are pure functions, tested on Linux.
-- `Packages/HealthStore`: `SchemaV3` and the helpers in `HealthSyncRecords.swift` that edit and delete synced records, bump versions and leave tombstones.
+- `Packages/HealthStore`: the sync fields added in `SchemaV3` and the helpers in `HealthSyncRecords.swift` that edit and delete synced records, bump versions and leave tombstones.
 - `Packages/HealthSync`: the `HealthGateway` protocol, `HealthKitGateway` (the only code that imports HealthKit), `FakeHealthGateway` for tests and the `HealthSyncEngine` actor. Its tests run on macOS: `swift test --package-path Packages/HealthSync`.
 - The app: `HealthSyncCoordinator` and Settings > Apple Health (`HealthTracker/Settings/HealthSettingsSection.swift`). UI tests launch with `-ui-testing YES -fake-health YES` to use the fake instead of HealthKit.
 
@@ -190,12 +191,41 @@ Real HealthKit behaviour is **unverified**: this checklist has not been run yet.
 14. **Partial permission**: in the Health app, turn off HealthTracker's write access for weight. Settings > Apple Health shows weight as "Writing turned off in Health", and logging a weight still works in the app.
 15. **Across devices** (needs `HEALTHTRACKER_CLOUDKIT`): with the app on an iPad or Mac on the same iCloud account, Health weights and Active Energy from the iPhone appear there, and food logged there reaches Health once the iPhone syncs.
 
+## Label scanning
+
+A Food can be created from two photos, the product front and its Nutrition Facts panel, instead of typing the label in. There are no barcodes or UPCs: barcode databases differ by region and are often wrong.
+
+How it works, on iPhone and on Apple silicon Macs:
+
+1. Vision's document recognition reads the photos' text and the panel's table, on the device.
+2. Apple's on-device Foundation Models model reads the photos plus that text and fills in a structured draft: name, brand, label basis, serving sizes and nutrient rows as printed. It first asks for structured output with the photos attached. If that fails, it transcribes the photos to text and then structures the text. Photos are scaled down or dropped until the prompt fits the model's context window.
+3. HealthCore turns the rows into app values (English and French names, decimal commas, kJ to kcal, salt to sodium) and checks them: energy against 4/4/9 kcal per gram of carbohydrate, protein and fat, parts larger than the nutrient they belong to, impossible amounts per 100 g, a missing serving weight, unrecognised rows, and fields the model wasn't sure about.
+4. The usual food form opens pre-filled, with suspect fields marked and the photos alongside. Nothing is saved until you tap Save. Saving keeps a thumbnail of the front photo on the food, shown in the Foods list.
+
+If Apple Intelligence is off, unsupported or still downloading, the form opens blank with the photos and the reason.
+
+**Privacy.** With the default build, the photos are read on the device. Only a small thumbnail of the product front (512 pixels on the longest side, JPEG) is kept with the food. It syncs through iCloud like the rest of the food when iCloud sync is on. The full photos and the panel photo are never stored: they are dropped when the form closes.
+
+**Requirements.** A device that supports Apple Intelligence (for example any iPhone 16 or an Apple silicon Mac), with Apple Intelligence turned on. Until the evaluation below is run, accuracy is not measured.
+
+**Where to scan from.** iOS: Scan Label in the Foods toolbar or in the Log's Add Food picker, then the camera or photo library for each shot. macOS: the same buttons, File > New Food from Photos… (⇧⌘O), dropping or pasting (⌘V) photos on the Foods list, or File > Import from iPhone or iPad (Continuity Camera). With two photos, the Mac guesses which is the panel; Swap fixes a wrong guess.
+
+**Private Cloud Compute.** Set `HEALTHTRACKER_PCC = YES` in `Config/Local.xcconfig` to also offer Apple's larger server model, which is tried before the on-device one. It needs Apple's managed PCC entitlement (and so a paid developer account), and sends the photos to Apple's servers. The flag adds the `HEALTHTRACKER_PCC` compilation condition and switches to an entitlements file with `com.apple.developer.private-cloud-compute`. That key name comes from Apple's developer forums, not Apple's documentation, and is unverified. Without the flag, the app contains no PCC code.
+
+**Fixtures and the evaluation.** `LabelScanningEvaluation/Fixtures` holds real label photos with hand-entered expected values. See its README for adding a product (crop, strip metadata, review before committing: the repository is public) and for running the evaluation on an Apple Intelligence Mac:
+
+```sh
+LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation
+```
+
+CI runs the LabelScanning tests with a stubbed model (no Apple Intelligence on the runners), plus a check that no fixture has GPS metadata. UI tests launch with `-stub-label-scanner YES` to scan without a camera or model.
+
 ## CI
 
 Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
-- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). It then runs the screenshot tests (`TrendsTests`, light and dark mode) on an iPad simulator. The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
+- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` in another, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). It then runs the screenshot tests (`TrendsTests`, light and dark mode) on an iPad simulator. The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
   The macOS tests run first because they need no simulator boot, which takes about 3.5 minutes cold. On pull requests it is skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and a skipped job still satisfies the required check.
 
 Other workflows:
@@ -212,9 +242,11 @@ project.yml                XcodeGen spec (source of truth for the Xcode project)
 HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/, Health/ (iOS sync coordinator)
 HealthTrackerTests/        App unit tests
 HealthTrackerUITests/      UI tests (screenshots for PRs)
-Config/                    xcconfig with the iCloud sync switch; Local.xcconfig.example
+Config/                    xcconfig with the iCloud sync and PCC switches; Local.xcconfig.example
 Packages/HealthCore/       Foundation-only Swift package (logic and its tests)
 Packages/HealthStore/      Apple-only SwiftData package (schema, migrations, container)
+Packages/LabelScanning/    Apple-only label scanning (Vision OCR, Foundation Models)
+LabelScanningEvaluation/   Label photo fixtures and expected values for the evaluation
 Packages/HealthSync/       Apple-only HealthKit sync package (gateway, engine); linked on iOS only
 .github/workflows/ci.yml   CI
 .github/actionlint.yaml    Declares the xcode-27 runner label for actionlint

@@ -45,6 +45,11 @@ struct HealthTrackerApp: App {
             SectionCommands()
             TrendRangeCommands()
             DayCommands()
+            #if os(macOS)
+            // File > Import from iPhone or iPad (Continuity Camera). The
+            // Foods list and the scan sheet accept the photo.
+            ImportFromDevicesCommands()
+            #endif
         }
         #if os(macOS)
         .defaultSize(width: 960, height: 640)

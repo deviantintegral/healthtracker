@@ -2,27 +2,54 @@ import HealthCore
 import SwiftUI
 
 /// Add or edit a food. Edits a draft; `onSave` receives it on Save.
+///
+/// After a label scan, the form also shows the fields the checks flagged,
+/// the scan's photos for comparison, and why the scan didn't fill the form
+/// in, if it didn't.
 struct FoodForm: View {
     let title: String
+    let flags: [LabelFlag]
+    let photos: ScanPhotos?
+    let notice: ScanNotice?
     let onSave: (FoodDraft) -> Void
 
     @State private var draft: FoodDraft
+    @State private var photosShown = false
     @Environment(\.dismiss) private var dismiss
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
-    init(title: String, draft: FoodDraft = FoodDraft(), onSave: @escaping (FoodDraft) -> Void) {
+    init(
+        title: String,
+        draft: FoodDraft = FoodDraft(),
+        flags: [LabelFlag] = [],
+        photos: ScanPhotos? = nil,
+        notice: ScanNotice? = nil,
+        onSave: @escaping (FoodDraft) -> Void
+    ) {
         self.title = title
+        self.flags = flags
+        self.photos = photos
+        self.notice = notice
         self.onSave = onSave
         _draft = State(initialValue: draft)
+        // Show the photos straight away when the form has to be filled in
+        // from them.
+        _photosShown = State(initialValue: notice != nil && photos?.isEmpty == false)
     }
 
     var body: some View {
         NavigationStack {
             Form {
+                if let notice {
+                    ScanNoticeSection(notice: notice)
+                }
+
                 Section {
                     TextField("Name", text: $draft.name)
                         .accessibilityIdentifier("food-name")
+                    FlagNotes(flags: flags(for: .name), field: .name)
                     TextField("Brand", text: $draft.brand)
+                    FlagNotes(flags: flags(for: .brand), field: .brand)
                     TextField("Notes", text: $draft.notes, axis: .vertical)
                 }
 
@@ -30,10 +57,12 @@ struct FoodForm: View {
                     Picker("Values Are", selection: $draft.basisKind) {
                         ForEach(FoodDraft.BasisKind.allCases) { Text($0.title).tag($0) }
                     }
+                    FlagNotes(flags: flags(for: .basis), field: .basis)
                     if draft.basisKind == .serving {
                         TextField("Serving Name", text: $draft.servingName)
                         amountField("Serving Weight", value: $draft.servingGrams, unit: "g")
                         amountField("Serving Volume", value: $draft.servingMilliliters, unit: "ml")
+                        FlagNotes(flags: flags(for: .servingWeight), field: .servingWeight)
                     }
                 } header: {
                     Text("Label")
@@ -44,8 +73,10 @@ struct FoodForm: View {
                 servingSizesSection
 
                 Section("Nutrition \(basisDescription)") {
+                    FlagNotes(flags: flags(for: .nutrients), field: .nutrients)
                     ForEach(Nutrient.allCases) { nutrient in
                         nutrientField(nutrient)
+                        FlagNotes(flags: flags(for: .nutrient(nutrient)), field: .nutrient(nutrient))
                     }
                 }
             }
@@ -54,6 +85,14 @@ struct FoodForm: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                }
+                if let photos, !photos.isEmpty {
+                    ToolbarItem {
+                        Button(photosShown ? "Hide Photos" : "Show Photos", systemImage: "photo.on.rectangle") {
+                            photosShown.toggle()
+                        }
+                        .accessibilityIdentifier("scan-photos")
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
@@ -64,10 +103,22 @@ struct FoodForm: View {
                     .accessibilityIdentifier("food-save")
                 }
             }
+            .inspector(isPresented: $photosShown) {
+                if let photos {
+                    ScanPhotosView(photos: photos)
+                        .inspectorColumnWidth(min: 240, ideal: 320)
+                }
+            }
+            // The Photos toolbar button sets `photosShown`; see `observes(_:)`.
+            .observes(photosShown)
         }
         #if os(macOS)
-        .frame(minWidth: 460, idealWidth: 500, minHeight: 560, idealHeight: 680)
+        .frame(minWidth: 460, idealWidth: photos == nil ? 500 : 820, minHeight: 560, idealHeight: 680)
         #endif
+    }
+
+    private func flags(for field: LabelField) -> [LabelFlag] {
+        flags.filter { $0.field == field }
     }
 
     private var basisDescription: String {
@@ -129,6 +180,84 @@ struct FoodForm: View {
         } label: {
             Text(nutrient.name)
                 .padding(.leading, CGFloat(nutrient.labelIndent) * 12)
+        }
+    }
+}
+
+/// Explains why a field was flagged, under the field.
+private struct FlagNotes: View {
+    let flags: [LabelFlag]
+    let field: LabelField
+
+    var body: some View {
+        if !flags.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(flags, id: \.self) { flag in
+                    Label {
+                        Text(flag.message)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text("Check this value: \(flags.map(\.message).joined(separator: " "))"))
+            .accessibilityIdentifier("flag-\(field.key)")
+        }
+    }
+}
+
+/// Why the scan didn't fill the form in.
+private struct ScanNoticeSection: View {
+    let notice: ScanNotice
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Section {
+            Label {
+                Text(notice.message)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.yellow)
+            }
+            .accessibilityIdentifier("scan-notice")
+            #if os(iOS)
+            if notice.canOpenSettings, let url = URL(string: UIApplication.openSettingsURLString) {
+                Button("Open Settings") { openURL(url) }
+            }
+            #endif
+        }
+    }
+}
+
+/// The scan's photos, for comparing against the form.
+struct ScanPhotosView: View {
+    let photos: ScanPhotos
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                photo(photos.panel, title: "Nutrition Panel")
+                photo(photos.front, title: "Front")
+            }
+            .padding()
+        }
+        .accessibilityIdentifier("scan-photos-view")
+    }
+
+    @ViewBuilder
+    private func photo(_ image: CGImage?, title: LocalizedStringKey) -> some View {
+        if let image {
+            VStack(alignment: .leading) {
+                Text(title).font(.headline)
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(.rect(cornerRadius: 8))
+            }
         }
     }
 }
