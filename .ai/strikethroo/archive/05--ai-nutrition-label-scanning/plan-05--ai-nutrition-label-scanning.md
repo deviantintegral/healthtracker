@@ -328,7 +328,7 @@ All 12 tasks are complete on branch `feature/05--ai-nutrition-label-scanning` (P
   - Foods list thumbnails;
   - the `HEALTHTRACKER_PCC` build flag and its entitlement files.
 - **Evaluation:** four fixture products with **draft** expected values, a template, a GPS metadata check, and a device-only evaluation (`LABEL_SCANNING_EVALUATION=1`).
-- **CI:** the existing macOS job also runs the LabelScanning tests. CI_LINE
+- **CI:** the existing macOS job also runs the LabelScanning tests. Run 47275101836 on 6553eeb (after merging main with PRs #38 and #41) passed every job (Linux, iOS Simulator, macOS).
 - **Docs:** README "Label scanning" and CLAUDE.md conventions.
 
 ### Noteworthy Events
@@ -357,5 +357,4 @@ All 12 tasks are complete on branch `feature/05--ai-nutrition-label-scanning` (P
 - Run the OCR fixture test on a real Mac. It can't pass on CI.
 - Build with `HEALTHTRACKER_PCC = YES` on a paid account, and confirm the entitlement key `com.apple.developer.private-cloud-compute`. It comes from Apple's developer forums and is unverified.
 - Exercise the real camera, photo library, drop, paste and Continuity Camera paths, and the Log's Scan Label entry, on devices. The UI test covers only the stubbed path.
-- Check the Mac toolbar Scan Label button on a real Mac (issue #34).
 - Check the Foods thumbnail syncs through CloudKit once iCloud is on (an external-storage asset).
