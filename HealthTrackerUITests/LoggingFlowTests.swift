@@ -68,23 +68,13 @@ final class LoggingFlowTests: XCTestCase {
     /// Opens New Meal from Log's toolbar.
     @MainActor
     private func openNewMeal(_ app: XCUIApplication) {
-        press("add-meal", in: app)
         #if os(macOS)
-        // On the macOS runner this toolbar button has not presented its sheet
-        // (unexplained; Foods' identical button works). Record that without
-        // failing, and fall back to File > New Meal so the rest of the flow
-        // still runs.
-        if !app.buttons["meal-save"].waitForExistence(timeout: 15) {
-            // Even an expected failure stops the test when
-            // continueAfterFailure is false.
-            continueAfterFailure = true
-            XCTExpectFailure("Log's New Meal toolbar button didn't present its sheet", strict: false) {
-                XCTFail("meal-save not shown after clicking New Meal in the toolbar")
-            }
-            continueAfterFailure = false
-            app.typeKey("n", modifierFlags: .command)
-        }
+        // A window shows one sheet at a time. On the runner, the Foods
+        // sheet can still be closing when the click lands, and the new
+        // sheet is then never presented.
+        XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "previous sheet still open")
         #endif
+        press("add-meal", in: app)
     }
 
     @MainActor

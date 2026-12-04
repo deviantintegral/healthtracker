@@ -17,6 +17,11 @@ struct LogView: View {
                     .background(.bar)
             }
             .navigationTitle(AppSection.log.title)
+            #if os(iOS)
+            // A large title scrolls under the day-navigation inset and is
+            // hidden by it, so Log uses the inline title.
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("New Meal", systemImage: "plus") { sheet = .newMeal }
