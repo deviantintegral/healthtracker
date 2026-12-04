@@ -251,3 +251,60 @@ Apple frameworks only (SwiftUI, SwiftData, Foundation). No new dependencies. Exi
   - Mac shortcuts are ⌘D for entries and ⇧⌘D for the whole meal.
 
   Other changes: the recents fetch is fixed at 200 entries; pasting onto today keeps the source's time of day; `relog` must not copy plan 4's sync fields; the text copy/paste risk is now tracked; Self Validation step 4 is clarified.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    01[Task 01: Repeat-logging rules in HealthCore] --> 03[Task 03: HealthStore quick-logging helpers]
+    02[Task 02: SchemaV5 with Food.isFavorite] --> 03
+    02 --> 05[Task 05: Favourites in Foods]
+    03 --> 04[Task 04: Add Food picker sections and prefill]
+    05 --> 04
+    03 --> 06[Task 06: Log Again, Copy Meal and Paste]
+    05 --> 06
+    05 --> 07[Task 07: Mac menu commands]
+    06 --> 07
+    04 --> 08[Task 08: QuickLoggingTests and iPad CI step]
+    05 --> 08
+    06 --> 08
+    07 --> 08
+    06 --> 09[Task 09: Document quick logging]
+    07 --> 09
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### Phase 1: Rules and schema
+**Parallel Tasks:**
+- Task 01: Repeat-logging rules in HealthCore
+- Task 02: SchemaV5 with Food.isFavorite
+
+### Phase 2: Store helpers and Foods favourites
+**Parallel Tasks:**
+- Task 03: HealthStore queries, relog, Log Again and paste helpers (depends on: 01, 02)
+- Task 05: Favourites in Foods (depends on: 02)
+
+### Phase 3: Log and picker
+**Parallel Tasks:**
+- Task 04: Add Food picker: Favourites, Recent and amount prefill (depends on: 03, 05)
+- Task 06: Log Again, Copy Meal and Paste in the Log (depends on: 03, 05)
+
+### Phase 4: Mac commands
+**Parallel Tasks:**
+- Task 07: Mac menu commands for quick logging (depends on: 05, 06)
+
+### Phase 5: Verification and documentation
+**Parallel Tasks:**
+- Task 08: QuickLoggingTests, seed data and the iPad screenshot step (depends on: 04, 05, 06, 07)
+- Task 09: Document quick logging (depends on: 06, 07)
+
+### Post-phase Actions
+After each phase: commit. Push after phases 2, 3 and 4 at least and confirm CI, because Apple-only code compiles only on CI.
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 9
