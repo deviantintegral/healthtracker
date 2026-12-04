@@ -71,11 +71,24 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         /// Starred by the user. Files from before favourites have none, which
         /// restores as not favourite.
         public var isFavorite: Bool?
+        /// Set only on a recipe: how many servings it makes. Its label is then
+        /// nutrition per serving, calculated from `ingredients`. Files from
+        /// before recipes have none.
+        public var recipeServings: Double?
+        /// A recipe's total cooked weight in grams, if known.
+        public var recipeCookedWeightGrams: Double?
+        /// `Nutrient` raw values the label's sums are incomplete for, because
+        /// some of a recipe's ingredients don't state them.
+        public var incompleteNutrients: [String]?
+        /// A recipe's ingredients, in order.
+        public var ingredients: [RecipeIngredient]?
 
         public init(
             id: String? = nil, name: String? = nil, brand: String? = nil, notes: String? = nil,
             labelBasis: LabelBasis? = nil, servingSizes: [ServingSize]? = nil, nutrients: NutrientValues? = nil,
-            createdAt: Date? = nil, modifiedAt: Date? = nil, thumbnail: Data? = nil, isFavorite: Bool? = nil
+            createdAt: Date? = nil, modifiedAt: Date? = nil, thumbnail: Data? = nil, isFavorite: Bool? = nil,
+            recipeServings: Double? = nil, recipeCookedWeightGrams: Double? = nil,
+            incompleteNutrients: [String]? = nil, ingredients: [RecipeIngredient]? = nil
         ) {
             self.id = id
             self.name = name
@@ -88,6 +101,10 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.modifiedAt = modifiedAt
             self.thumbnail = thumbnail
             self.isFavorite = isFavorite
+            self.recipeServings = recipeServings
+            self.recipeCookedWeightGrams = recipeCookedWeightGrams
+            self.incompleteNutrients = incompleteNutrients
+            self.ingredients = ingredients
         }
 
         public init(from decoder: any Decoder) throws {
@@ -103,6 +120,54 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             modifiedAt = c.lenient(Date.self, .modifiedAt)
             thumbnail = c.lenient(Data.self, .thumbnail)
             isFavorite = c.lenient(Bool.self, .isFavorite)
+            recipeServings = c.lenient(Double.self, .recipeServings)
+            recipeCookedWeightGrams = c.lenient(Double.self, .recipeCookedWeightGrams)
+            incompleteNutrients = c.lenient([String].self, .incompleteNutrients)
+            ingredients = c.lenient([RecipeIngredient].self, .ingredients)
+        }
+    }
+
+    /// One ingredient of a recipe (inside a food): an amount of a food, with
+    /// the snapshot of that food's label the recipe was last calculated from.
+    public struct RecipeIngredient: Codable, Equatable, Sendable {
+        /// The `Food.id` of the ingredient, if that food still exists.
+        public var foodID: String?
+        public var amount: EntryAmount?
+        public var name: String?
+        public var brand: String?
+        public var labelBasis: LabelBasis?
+        public var servingSizes: [ServingSize]?
+        public var nutrients: NutrientValues?
+        public var incompleteNutrients: [String]?
+        public var createdAt: Date?
+
+        public init(
+            foodID: String? = nil, amount: EntryAmount? = nil, name: String? = nil, brand: String? = nil,
+            labelBasis: LabelBasis? = nil, servingSizes: [ServingSize]? = nil, nutrients: NutrientValues? = nil,
+            incompleteNutrients: [String]? = nil, createdAt: Date? = nil
+        ) {
+            self.foodID = foodID
+            self.amount = amount
+            self.name = name
+            self.brand = brand
+            self.labelBasis = labelBasis
+            self.servingSizes = servingSizes
+            self.nutrients = nutrients
+            self.incompleteNutrients = incompleteNutrients
+            self.createdAt = createdAt
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            foodID = c.lenient(String.self, .foodID)
+            amount = c.lenient(EntryAmount.self, .amount)
+            name = c.lenient(String.self, .name)
+            brand = c.lenient(String.self, .brand)
+            labelBasis = c.lenient(LabelBasis.self, .labelBasis)
+            servingSizes = c.lenient([ServingSize].self, .servingSizes)
+            nutrients = c.lenient(NutrientValues.self, .nutrients)
+            incompleteNutrients = c.lenient([String].self, .incompleteNutrients)
+            createdAt = c.lenient(Date.self, .createdAt)
         }
     }
 
@@ -149,11 +214,14 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var servingSizes: [ServingSize]?
         public var labelNutrients: NutrientValues?
         public var createdAt: Date?
+        /// `Nutrient` raw values `labelNutrients` are incomplete for (logged
+        /// from a recipe whose ingredients don't all state them).
+        public var incompleteNutrients: [String]?
 
         public init(
             syncID: UUID? = nil, healthSyncVersion: Int? = nil, foodID: String? = nil, name: String? = nil, brand: String? = nil,
             amount: EntryAmount? = nil, labelBasis: LabelBasis? = nil, servingSizes: [ServingSize]? = nil,
-            labelNutrients: NutrientValues? = nil, createdAt: Date? = nil
+            labelNutrients: NutrientValues? = nil, createdAt: Date? = nil, incompleteNutrients: [String]? = nil
         ) {
             self.syncID = syncID
             self.healthSyncVersion = healthSyncVersion
@@ -165,6 +233,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.servingSizes = servingSizes
             self.labelNutrients = labelNutrients
             self.createdAt = createdAt
+            self.incompleteNutrients = incompleteNutrients
         }
 
         public init(from decoder: any Decoder) throws {
@@ -179,6 +248,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             servingSizes = c.lenient([ServingSize].self, .servingSizes)
             labelNutrients = c.lenient(NutrientValues.self, .labelNutrients)
             createdAt = c.lenient(Date.self, .createdAt)
+            incompleteNutrients = c.lenient([String].self, .incompleteNutrients)
         }
 
         /// Nutrients for the amount eaten, or `nil` if the amount can't be
@@ -289,7 +359,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             foodEntries: meals.reduce(0) { $0 + ($1.entries?.count ?? 0) },
             weights: weights.count,
             calorieGoals: calorieGoals.count,
-            activityDays: dailyActivity.count
+            activityDays: dailyActivity.count,
+            recipeIngredients: foods.reduce(0) { $0 + ($1.ingredients?.count ?? 0) }
         )
     }
 
@@ -302,8 +373,13 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var weights: Int
         public var calorieGoals: Int
         public var activityDays: Int
+        /// Ingredients across every recipe in `foods`.
+        public var recipeIngredients: Int
 
-        public init(exportedAt: Date?, appVersion: String?, foods: Int, meals: Int, foodEntries: Int, weights: Int, calorieGoals: Int, activityDays: Int) {
+        public init(
+            exportedAt: Date?, appVersion: String?, foods: Int, meals: Int, foodEntries: Int, weights: Int,
+            calorieGoals: Int, activityDays: Int, recipeIngredients: Int = 0
+        ) {
             self.exportedAt = exportedAt
             self.appVersion = appVersion
             self.foods = foods
@@ -312,11 +388,12 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.weights = weights
             self.calorieGoals = calorieGoals
             self.activityDays = activityDays
+            self.recipeIngredients = recipeIngredients
         }
 
         /// Whether the backup holds no records at all.
         public var isEmpty: Bool {
-            foods + meals + foodEntries + weights + calorieGoals + activityDays == 0
+            foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients == 0
         }
     }
 }

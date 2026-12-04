@@ -50,7 +50,28 @@ public enum BackupExporter {
                     createdAt: food.createdAt,
                     modifiedAt: food.modifiedAt,
                     thumbnail: food.thumbnailData,
-                    isFavorite: food.isFavorite
+                    isFavorite: food.isFavorite,
+                    recipeServings: food.recipeServings,
+                    recipeCookedWeightGrams: food.recipeCookedWeightGrams,
+                    incompleteNutrients: food.incompleteNutrients.backupValue,
+                    // Ingredients are written in the recipe's order, which a
+                    // restore numbers again from 0.
+                    ingredients: food.isRecipe
+                        ? food.sortedIngredients.map { ingredient in
+                            let snapshot = ingredient.snapshot
+                            return HealthBackup.RecipeIngredient(
+                                foodID: ingredient.food.flatMap { foodIDs[$0.persistentModelID] },
+                                amount: ingredient.amount,
+                                name: snapshot.name,
+                                brand: snapshot.brand,
+                                labelBasis: snapshot.basis,
+                                servingSizes: snapshot.servingSizes,
+                                nutrients: snapshot.nutrients,
+                                incompleteNutrients: snapshot.incomplete.backupValue,
+                                createdAt: ingredient.createdAt
+                            )
+                        }
+                        : nil
                 )
             },
             meals: meals.map { meal in
@@ -70,7 +91,8 @@ public enum BackupExporter {
                             labelBasis: entry.snapshotBasis,
                             servingSizes: entry.snapshotServingSizes,
                             labelNutrients: entry.labelNutrients,
-                            createdAt: entry.createdAt
+                            createdAt: entry.createdAt,
+                            incompleteNutrients: entry.incompleteNutrients.backupValue
                         )
                     }
                 )
@@ -104,6 +126,19 @@ public enum BackupExporter {
                 )
             }
         )
+    }
+}
+
+extension Set<Nutrient> {
+    /// Sorted raw values, or `nil` when empty, as the store keeps them.
+    var backupValue: [String]? {
+        isEmpty ? nil : map(\.rawValue).sorted()
+    }
+
+    /// The nutrients a backup lists, leaving out names this version
+    /// doesn't know.
+    init(backupValue: [String]?) {
+        self.init((backupValue ?? []).compactMap(Nutrient.init(rawValue:)))
     }
 }
 
