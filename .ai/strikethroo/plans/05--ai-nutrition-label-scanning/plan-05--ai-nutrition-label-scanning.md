@@ -258,10 +258,10 @@ graph TD
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: Deterministic rules and OCR package
+### ✅ Phase 1: Deterministic rules and OCR package
 **Parallel Tasks:**
-- Task 01: Normalise scanned label values in HealthCore
-- Task 03: LabelScanning package with Vision document OCR and the fixture metadata test
+- ✔️ Task 01: Normalise scanned label values in HealthCore
+- ✔️ Task 03: LabelScanning package with Vision document OCR and the fixture metadata test
 
 ### Phase 2: Checks
 **Parallel Tasks:**

@@ -123,6 +123,11 @@ jobs:
       - name: Test HealthStore
         run: swift test --package-path Packages/HealthStore
 
+      # Vision OCR, the stubbed scan pipeline and the fixture GPS check. The
+      # device evaluation skips itself: the runner has no Apple Intelligence.
+      - name: Test LabelScanning
+        run: swift test --package-path Packages/LabelScanning
+
       # macOS runs first: it needs no simulator boot (about 3.5 minutes cold),
       # so build and test failures show up sooner. Booting the simulator in
       # the background during earlier steps was tried and made the whole job
