@@ -25,10 +25,8 @@ struct WeightView: View {
         }
         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
             let editable = editableWeights(ids)
-            if !ids.isEmpty && editable.isEmpty {
-                // Only Health weights: no Edit or Delete, just where to go.
-                Text("Delete in the Health app")
-            } else {
+            // Only Health weights selected: no menu, as they're read-only.
+            if ids.isEmpty || !editable.isEmpty {
                 Button("Edit…") { sheet = editable.first.map(WeightSheet.edit) }
                     .disabled(ids.count != 1 || editable.count != 1)
                 Button("Delete", role: .destructive) { delete(editable) }
@@ -124,7 +122,6 @@ private struct WeightRow: View {
             }
             if weight.isReadOnly {
                 Text("From \(weight.healthSourceName ?? String(localized: "Apple Health"))")
-                Text("Delete in the Health app")
             }
         }
     }
