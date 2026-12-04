@@ -92,10 +92,18 @@ jobs:
       # Xcode"). Only iOS runtimes are needed, so delete the rest first.
       - name: Remove unused simulator runtimes
         run: |
-          for id in $(xcrun simctl runtime list -j | jq -r 'to_entries[] | select(.value.platformIdentifier | test("iphonesimulator") | not) | .key'); do
+          # For diagnosis: the JSON's non-iOS entries.
+          xcrun simctl runtime list -j | jq 'with_entries(select(.value.platformIdentifier | test("iphonesimulator") | not))'
+          # The text listing groups disk images under "-- <platform> --"
+          # headings and names each by the ID `runtime delete` takes.
+          ids=$(xcrun simctl runtime list | awk '/^-- .* --$/ { platform = $2 } platform != "" && platform != "iOS" && match($0, /[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+/) { print substr($0, RSTART, RLENGTH) }')
+          for id in $ids; do
             xcrun simctl runtime delete "$id" || echo "::warning::Could not delete simulator runtime $id"
           done
           xcrun simctl runtime list
+          if xcrun simctl runtime list | grep -qE '^-- (tvOS|watchOS|visionOS|xrOS) --'; then
+            echo "::warning::Non-iOS simulator runtimes remain"
+          fi
 
       # The simulator is picked at run time: the first available iPhone on the
       # newest installed iOS runtime. The image README lists "iPhone 17",
