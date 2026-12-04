@@ -15,13 +15,22 @@ struct FoodsView: View {
     @State private var searchText = ""
     @State private var selection = Set<PersistentIdentifier>()
     @State private var sheet: FoodSheet?
+    @SceneStorage("foodsFavoritesOnly") private var favoritesOnly = false
 
-    private var filteredFoods: [Food] { foods.filter { $0.matches(searchText) } }
+    private var filteredFoods: [Food] {
+        foods.filter { (!favoritesOnly || $0.isFavorite) && $0.matches(searchText) }
+    }
 
     var body: some View {
         List(selection: $selection) {
             ForEach(filteredFoods) { food in
                 FoodRow(food: food, energyUnit: energyUnit)
+                    .swipeActions(edge: .leading) {
+                        Button(Favorites.title(for: [food]), systemImage: Favorites.systemImage(for: [food])) {
+                            Favorites.toggle([food], in: modelContext, undoManager: undoManager)
+                        }
+                        .tint(.yellow)
+                    }
             }
             .onDelete { offsets in
                 delete(offsets.map { filteredFoods[$0] })
@@ -30,6 +39,12 @@ struct FoodsView: View {
         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
             Button("Edit…") { sheet = food(for: ids.first).map(FoodSheet.edit) }
                 .disabled(ids.count != 1)
+            let chosen = ids.compactMap(food(for:))
+            if !chosen.isEmpty {
+                Button(Favorites.title(for: chosen), systemImage: Favorites.systemImage(for: chosen)) {
+                    Favorites.toggle(chosen, in: modelContext, undoManager: undoManager)
+                }
+            }
             Button("Delete", role: .destructive) { delete(ids.compactMap(food(for:))) }
         } primaryAction: { ids in
             sheet = food(for: ids.first).map(FoodSheet.edit)
@@ -49,12 +64,27 @@ struct FoodsView: View {
                 } description: {
                     Text("Add a food from its nutrition label.")
                 }
-            } else if filteredFoods.isEmpty {
+            } else if filteredFoods.isEmpty && !searchText.trimmed.isEmpty {
                 ContentUnavailableView.search(text: searchText)
+            } else if filteredFoods.isEmpty {
+                ContentUnavailableView {
+                    Label("No Favourites", systemImage: "star")
+                } description: {
+                    Text("Star a food to keep it here and at the top of Add Food.")
+                }
+                .accessibilityIdentifier("foods-no-favorites")
             }
         }
         .navigationTitle(AppSection.foods.title)
         .toolbar {
+            ToolbarItem {
+                Toggle(isOn: $favoritesOnly) {
+                    Label("Favourites", systemImage: favoritesOnly ? "star.fill" : "star")
+                }
+                .toggleStyle(.button)
+                .help(favoritesOnly ? "Show All Foods" : "Show Only Favourites")
+                .accessibilityIdentifier("foods-favorites-filter")
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("New Food", systemImage: "plus") { sheet = .new }
                     .accessibilityIdentifier("add-food")
@@ -78,10 +108,13 @@ struct FoodsView: View {
                 CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles)
             }
         }
+        .focusedSceneValue(\.favoriteTarget, selectedFoods.isEmpty ? nil : FavoriteTarget(foods: selectedFoods))
         .onNewItem(.food, request: $newItem) { sheet = .new }
         // Stub mode (UI tests) skips the open panel, which tests can't drive.
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: !LabelScanService.isStubbed)) }
     }
+
+    private var selectedFoods: [Food] { selection.compactMap(food(for:)) }
 
     private func food(for id: PersistentIdentifier?) -> Food? {
         foods.first { $0.persistentModelID == id }
@@ -144,6 +177,13 @@ private struct FoodRow: View {
                 FoodThumbnail(data: thumbnail, name: food.name)
             }
             details
+            if food.isFavorite {
+                Spacer()
+                Image(systemName: "star.fill")
+                    .foregroundStyle(.yellow)
+                    .accessibilityLabel("Favourite")
+                    .accessibilityIdentifier("food-favorite-\(food.name)")
+            }
         }
     }
 
