@@ -108,7 +108,7 @@ final class ReminderTests: XCTestCase {
         press(app.navigationBars.buttons["Cancel"].firstMatch)
 
         // The seed has no meals today, so the Log is empty.
-        XCTAssertTrue(app.staticTexts["No Meals"].firstMatch.waitForExistence(timeout: 10), "Log isn't empty after Cancel")
+        XCTAssertTrue(app.staticTexts["No Meals"].firstMatch.waitToExist(timeout: 10), "Log isn't empty after Cancel")
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "meal-actions-Dinner").firstMatch.waitForExistence(timeout: 2),
             "Cancel left an empty Dinner"
