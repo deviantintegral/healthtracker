@@ -43,9 +43,11 @@ extension FocusedValues {
 /// Copy and Paste handle ⌘C and ⌘V, so text fields in Foods, Settings and
 /// sheets copy and paste text as usual.
 ///
-/// The items come before the system's Cut, Copy and Paste: the menu bar
-/// gives a shortcut to the first enabled item with it, so placed after them
-/// the system's Copy took ⌘C in the Log. A view-scoped focused value on the
+/// The menu bar sends a shortcut to the first item that has it, even a
+/// disabled one, which then swallows it. So the items come before the
+/// system's Cut, Copy and Paste (after them, the system's Copy took ⌘C in
+/// the Log), and each has its shortcut only while it is enabled (otherwise
+/// it took ⌘C and ⌘V from text fields). A view-scoped focused value on the
 /// Log list was tried first, but a clicked row doesn't give the list
 /// keyboard focus, so the items stayed disabled.
 struct MealPasteboardCommands: Commands {
@@ -53,14 +55,16 @@ struct MealPasteboardCommands: Commands {
 
     var body: some Commands {
         CommandGroup(before: .pasteboard) {
-            Button("Copy Meal") { pasteboard?.copy?() }
-                .keyboardShortcut("c", modifiers: .command)
-                .disabled(pasteboard?.copy == nil)
-            Button("Paste Meal") { pasteboard?.paste?() }
-                .keyboardShortcut("v", modifiers: .command)
-                .disabled(pasteboard?.paste == nil)
+            item("Copy Meal", key: "c", action: pasteboard?.copy)
+            item("Paste Meal", key: "v", action: pasteboard?.paste)
             Divider()
         }
+    }
+
+    private func item(_ title: LocalizedStringKey, key: KeyEquivalent, action: (() -> Void)?) -> some View {
+        Button(title) { action?() }
+            .keyboardShortcut(action == nil ? nil : KeyboardShortcut(key, modifiers: .command))
+            .disabled(action == nil)
     }
 }
 

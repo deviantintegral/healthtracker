@@ -243,7 +243,7 @@ Apple frameworks only (SwiftUI, SwiftData, Foundation). No new dependencies. Exi
 
 ### Deviations During Execution
 
-- **Copy Meal and Paste Meal are their own Edit items** (⌘C, ⌘V), placed before the system's Cut, Copy and Paste, rather than routing the system Copy and Paste. The menu bar gives a shortcut to the first enabled item with it, so the meal items take ⌘C and ⌘V only while they are enabled. They are enabled while the focused window shows the Log with no sheet open (scene-scoped), not only while the Log list has keyboard focus: on macOS a clicked row doesn't give the list focus, so a list-scoped focused value left them disabled. The Log has no text fields outside sheets, so text copy and paste are unaffected.
+- **Copy Meal and Paste Meal are their own Edit items** (⌘C, ⌘V), placed before the system's Cut, Copy and Paste, rather than routing the system Copy and Paste. The menu bar sends a shortcut to the first item that has it, even a disabled one, so the meal items carry ⌘C and ⌘V only while they are enabled; otherwise text fields lost copy and paste. They are enabled while the focused window shows the Log with no sheet open (scene-scoped), not only while the Log list has keyboard focus: on macOS a clicked row doesn't give the list focus, so a list-scoped focused value left them disabled. The Log has no text fields outside sheets, so text copy and paste are unaffected.
 - **The Food menu sits where SwiftUI places a `CommandMenu`** (after View), not at a chosen position.
 - **The iOS video** comes from the screen recordings Xcode 27 attaches to each UI test automatically, not from a separate recording step.
 - **SchemaV5** was used, because plan 5 added SchemaV4.
