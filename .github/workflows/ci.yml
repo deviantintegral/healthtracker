@@ -121,15 +121,18 @@ jobs:
       - name: Pick iOS Simulator
         id: sim
         run: |
-          udid=$(xcrun simctl list devices available --json | jq -r '
-            .devices
-            | to_entries
-            | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
-            | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
-            | reverse
-            | map(.value[] | select(.name | startswith("iPhone")))
-            | first
-            | .udid // empty')
+          newest() {
+            xcrun simctl list devices available --json | jq -r --arg prefix "$1" '
+              .devices
+              | to_entries
+              | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
+              | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
+              | reverse
+              | map(.value[] | select(.name | startswith($prefix)))
+              | first
+              | .udid // empty'
+          }
+          udid=$(newest iPhone)
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
           if [ -n "$udid" ]; then
             echo "destination=platform=iOS Simulator,id=$udid" >> "$GITHUB_OUTPUT"
@@ -242,12 +245,12 @@ jobs:
 
       # Screenshots on an iPad, for the PR's demo evidence: only the UI
       # tests that take screenshots of iPad-relevant screens (quick logging,
-      # and Trends in light and dark mode), so the extra run stays short.
-      # Part of this job, so it runs only when app code changes, and it
-      # reuses the iOS build. The iPad comes from "Pick iPad Simulator". It
-      # is booted before xcodebuild for the same reason as the iPhone, and
-      # the iPhone is shut down first so the 3-vCPU runner boots only one
-      # simulator at a time.
+      # the backup flow's export, restore and result, and Trends in light
+      # and dark mode), so the extra run stays short. Part of this job, so
+      # it runs only when app code changes, and it reuses the iOS build.
+      # The iPad comes from "Pick iPad Simulator". It is booted before
+      # xcodebuild for the same reason as the iPhone, and the iPhone is shut
+      # down first so the 3-vCPU runner boots only one simulator at a time.
       - name: Screenshots (iPad Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
         env:
@@ -264,6 +267,7 @@ jobs:
             -scheme HealthTracker \
             -destination "$DESTINATION" \
             -only-testing:HealthTrackerUITests/QuickLoggingTests \
+            -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData \
             -only-testing:HealthTrackerUITests/TrendsTests \
             -resultBundlePath build/results/ipad.xcresult \
             CODE_SIGNING_ALLOWED=NO \

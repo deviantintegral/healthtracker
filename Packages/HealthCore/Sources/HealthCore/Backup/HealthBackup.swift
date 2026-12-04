@@ -1,0 +1,330 @@
+import Foundation
+
+/// A complete HealthTracker backup: every synced record, as plain values.
+///
+/// This is the open, documented file format (`docs/backup-format.md`). The
+/// store maps its models to and from it; `HealthBackupCodec` reads and
+/// writes it as JSON.
+///
+/// Compatibility rules:
+/// - Only `format`, `formatVersion` and the record arrays are required.
+///   Every field on a record is optional when read, so older files (missing
+///   newer fields) and files with fields this version doesn't know (which
+///   are ignored) both read. A restore skips records whose required fields
+///   are missing (`BackupRestorePlan`).
+/// - Adding an optional field never changes `formatVersion`. The version
+///   goes up only when existing data must be read differently, and the
+///   decoder keeps reading every earlier version. It refuses later versions.
+public struct HealthBackup: Codable, Equatable, Sendable {
+    /// The value of `format` in every backup file.
+    public static let formatMarker = "healthtracker-backup"
+    /// The format version this app writes.
+    public static let currentFormatVersion = 1
+
+    public var format: String
+    public var formatVersion: Int
+    public var exportedAt: Date?
+    /// The exporting app's marketing version, for people reading the file.
+    public var appVersion: String?
+    public var foods: [Food]
+    public var meals: [Meal]
+    public var weights: [Weight]
+    public var calorieGoals: [CalorieGoal]
+    public var dailyActivity: [DailyActivity]
+
+    public init(
+        exportedAt: Date? = nil,
+        appVersion: String? = nil,
+        foods: [Food] = [],
+        meals: [Meal] = [],
+        weights: [Weight] = [],
+        calorieGoals: [CalorieGoal] = [],
+        dailyActivity: [DailyActivity] = []
+    ) {
+        self.format = Self.formatMarker
+        self.formatVersion = Self.currentFormatVersion
+        self.exportedAt = exportedAt
+        self.appVersion = appVersion
+        self.foods = foods
+        self.meals = meals
+        self.weights = weights
+        self.calorieGoals = calorieGoals
+        self.dailyActivity = dailyActivity
+    }
+
+    /// A reusable food and its label.
+    public struct Food: Codable, Equatable, Sendable {
+        /// Identifies the food within this file only; entries refer to it.
+        public var id: String?
+        public var name: String?
+        public var brand: String?
+        public var notes: String?
+        public var labelBasis: LabelBasis?
+        public var servingSizes: [ServingSize]?
+        /// Label values for `labelBasis`, keyed by `Nutrient` raw value.
+        public var nutrients: NutrientValues?
+        public var createdAt: Date?
+        public var modifiedAt: Date?
+        /// A small JPEG of the product front, from a label scan. Base64 in
+        /// the JSON. Files from before label scanning have none.
+        public var thumbnail: Data?
+        /// Starred by the user. Files from before favourites have none, which
+        /// restores as not favourite.
+        public var isFavorite: Bool?
+
+        public init(
+            id: String? = nil, name: String? = nil, brand: String? = nil, notes: String? = nil,
+            labelBasis: LabelBasis? = nil, servingSizes: [ServingSize]? = nil, nutrients: NutrientValues? = nil,
+            createdAt: Date? = nil, modifiedAt: Date? = nil, thumbnail: Data? = nil, isFavorite: Bool? = nil
+        ) {
+            self.id = id
+            self.name = name
+            self.brand = brand
+            self.notes = notes
+            self.labelBasis = labelBasis
+            self.servingSizes = servingSizes
+            self.nutrients = nutrients
+            self.createdAt = createdAt
+            self.modifiedAt = modifiedAt
+            self.thumbnail = thumbnail
+            self.isFavorite = isFavorite
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = c.lenient(String.self, .id)
+            name = c.lenient(String.self, .name)
+            brand = c.lenient(String.self, .brand)
+            notes = c.lenient(String.self, .notes)
+            labelBasis = c.lenient(LabelBasis.self, .labelBasis)
+            servingSizes = c.lenient([ServingSize].self, .servingSizes)
+            nutrients = c.lenient(NutrientValues.self, .nutrients)
+            createdAt = c.lenient(Date.self, .createdAt)
+            modifiedAt = c.lenient(Date.self, .modifiedAt)
+            thumbnail = c.lenient(Data.self, .thumbnail)
+            isFavorite = c.lenient(Bool.self, .isFavorite)
+        }
+    }
+
+    /// An eating occasion with its food entries.
+    public struct Meal: Codable, Equatable, Sendable {
+        public var timestamp: Date?
+        /// The time zone the meal was logged in; it decides the meal's day.
+        public var timeZone: String?
+        /// A `MealType` raw value.
+        public var mealType: String?
+        public var note: String?
+        public var entries: [FoodEntry]?
+
+        public init(timestamp: Date? = nil, timeZone: String? = nil, mealType: String? = nil, note: String? = nil, entries: [FoodEntry]? = nil) {
+            self.timestamp = timestamp
+            self.timeZone = timeZone
+            self.mealType = mealType
+            self.note = note
+            self.entries = entries
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            timestamp = c.lenient(Date.self, .timestamp)
+            timeZone = c.lenient(String.self, .timeZone)
+            mealType = c.lenient(String.self, .mealType)
+            note = c.lenient(String.self, .note)
+            entries = c.lenient([FoodEntry].self, .entries)
+        }
+    }
+
+    /// A logged amount of a food, with the snapshot of its label taken when
+    /// it was logged.
+    public struct FoodEntry: Codable, Equatable, Sendable {
+        /// Stable identity, also used as the Apple Health sync identifier.
+        public var syncID: UUID?
+        public var healthSyncVersion: Int?
+        /// The `Food.id` this entry was logged from, if the food still exists.
+        public var foodID: String?
+        public var name: String?
+        public var brand: String?
+        public var amount: EntryAmount?
+        public var labelBasis: LabelBasis?
+        public var servingSizes: [ServingSize]?
+        public var labelNutrients: NutrientValues?
+        public var createdAt: Date?
+
+        public init(
+            syncID: UUID? = nil, healthSyncVersion: Int? = nil, foodID: String? = nil, name: String? = nil, brand: String? = nil,
+            amount: EntryAmount? = nil, labelBasis: LabelBasis? = nil, servingSizes: [ServingSize]? = nil,
+            labelNutrients: NutrientValues? = nil, createdAt: Date? = nil
+        ) {
+            self.syncID = syncID
+            self.healthSyncVersion = healthSyncVersion
+            self.foodID = foodID
+            self.name = name
+            self.brand = brand
+            self.amount = amount
+            self.labelBasis = labelBasis
+            self.servingSizes = servingSizes
+            self.labelNutrients = labelNutrients
+            self.createdAt = createdAt
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            syncID = c.lenient(UUID.self, .syncID)
+            healthSyncVersion = c.lenient(Int.self, .healthSyncVersion)
+            foodID = c.lenient(String.self, .foodID)
+            name = c.lenient(String.self, .name)
+            brand = c.lenient(String.self, .brand)
+            amount = c.lenient(EntryAmount.self, .amount)
+            labelBasis = c.lenient(LabelBasis.self, .labelBasis)
+            servingSizes = c.lenient([ServingSize].self, .servingSizes)
+            labelNutrients = c.lenient(NutrientValues.self, .labelNutrients)
+            createdAt = c.lenient(Date.self, .createdAt)
+        }
+
+        /// Nutrients for the amount eaten, or `nil` if the amount can't be
+        /// related to the label.
+        public var nutrientsEaten: NutrientValues? {
+            guard let amount, let labelNutrients,
+                  let factor = try? ServingScaler.factor(for: amount, basis: labelBasis ?? .per100Grams, servings: servingSizes ?? [])
+            else { return nil }
+            return labelNutrients.scaled(by: factor)
+        }
+    }
+
+    /// A body weight measurement.
+    public struct Weight: Codable, Equatable, Sendable {
+        public var syncID: UUID?
+        public var healthSyncVersion: Int?
+        public var timestamp: Date?
+        public var kilograms: Double?
+        public var note: String?
+        /// `app` (entered in HealthTracker) or `health` (imported from another
+        /// Apple Health source).
+        public var origin: String?
+        public var healthSourceName: String?
+        public var healthSampleUUID: UUID?
+
+        public init(
+            syncID: UUID? = nil, healthSyncVersion: Int? = nil, timestamp: Date? = nil, kilograms: Double? = nil,
+            note: String? = nil, origin: String? = nil, healthSourceName: String? = nil, healthSampleUUID: UUID? = nil
+        ) {
+            self.syncID = syncID
+            self.healthSyncVersion = healthSyncVersion
+            self.timestamp = timestamp
+            self.kilograms = kilograms
+            self.note = note
+            self.origin = origin
+            self.healthSourceName = healthSourceName
+            self.healthSampleUUID = healthSampleUUID
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            syncID = c.lenient(UUID.self, .syncID)
+            healthSyncVersion = c.lenient(Int.self, .healthSyncVersion)
+            timestamp = c.lenient(Date.self, .timestamp)
+            kilograms = c.lenient(Double.self, .kilograms)
+            note = c.lenient(String.self, .note)
+            origin = c.lenient(String.self, .origin)
+            healthSourceName = c.lenient(String.self, .healthSourceName)
+            healthSampleUUID = c.lenient(UUID.self, .healthSampleUUID)
+        }
+    }
+
+    /// A daily calorie goal from `effectiveFrom` onwards.
+    public struct CalorieGoal: Codable, Equatable, Sendable {
+        /// Start of the effective day in `timeZone`.
+        public var effectiveFrom: Date?
+        public var timeZone: String?
+        public var kilocalories: Double?
+        public var createdAt: Date?
+
+        public init(effectiveFrom: Date? = nil, timeZone: String? = nil, kilocalories: Double? = nil, createdAt: Date? = nil) {
+            self.effectiveFrom = effectiveFrom
+            self.timeZone = timeZone
+            self.kilocalories = kilocalories
+            self.createdAt = createdAt
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            effectiveFrom = c.lenient(Date.self, .effectiveFrom)
+            timeZone = c.lenient(String.self, .timeZone)
+            kilocalories = c.lenient(Double.self, .kilocalories)
+            createdAt = c.lenient(Date.self, .createdAt)
+        }
+    }
+
+    /// One day's Active Energy total.
+    public struct DailyActivity: Codable, Equatable, Sendable {
+        /// Start of the day in `timeZone`.
+        public var day: Date?
+        public var timeZone: String?
+        public var activeKilocalories: Double?
+        public var updatedAt: Date?
+
+        public init(day: Date? = nil, timeZone: String? = nil, activeKilocalories: Double? = nil, updatedAt: Date? = nil) {
+            self.day = day
+            self.timeZone = timeZone
+            self.activeKilocalories = activeKilocalories
+            self.updatedAt = updatedAt
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            day = c.lenient(Date.self, .day)
+            timeZone = c.lenient(String.self, .timeZone)
+            activeKilocalories = c.lenient(Double.self, .activeKilocalories)
+            updatedAt = c.lenient(Date.self, .updatedAt)
+        }
+    }
+
+    /// What the restore confirmation shows.
+    public var summary: Summary {
+        Summary(
+            exportedAt: exportedAt,
+            appVersion: appVersion,
+            foods: foods.count,
+            meals: meals.count,
+            foodEntries: meals.reduce(0) { $0 + ($1.entries?.count ?? 0) },
+            weights: weights.count,
+            calorieGoals: calorieGoals.count,
+            activityDays: dailyActivity.count
+        )
+    }
+
+    public struct Summary: Equatable, Sendable {
+        public var exportedAt: Date?
+        public var appVersion: String?
+        public var foods: Int
+        public var meals: Int
+        public var foodEntries: Int
+        public var weights: Int
+        public var calorieGoals: Int
+        public var activityDays: Int
+
+        public init(exportedAt: Date?, appVersion: String?, foods: Int, meals: Int, foodEntries: Int, weights: Int, calorieGoals: Int, activityDays: Int) {
+            self.exportedAt = exportedAt
+            self.appVersion = appVersion
+            self.foods = foods
+            self.meals = meals
+            self.foodEntries = foodEntries
+            self.weights = weights
+            self.calorieGoals = calorieGoals
+            self.activityDays = activityDays
+        }
+
+        /// Whether the backup holds no records at all.
+        public var isEmpty: Bool {
+            foods + meals + foodEntries + weights + calorieGoals + activityDays == 0
+        }
+    }
+}
+
+extension KeyedDecodingContainer {
+    /// Decodes a value if present and readable; anything else is `nil`, so
+    /// one odd field never makes a whole backup unreadable.
+    func lenient<T: Decodable>(_ type: T.Type, _ key: Key) -> T? {
+        (try? decodeIfPresent(type, forKey: key)) ?? nil
+    }
+}

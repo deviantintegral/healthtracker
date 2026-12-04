@@ -95,7 +95,9 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 4. On device A, the meal and entry appear in Log, and Today's remaining calories match device B.
 5. On device A, delete the meal. On device B it disappears; the food stays in Foods.
 6. On a Mac, log an entry, then choose Edit > Undo. The entry goes away.
-7. On device A, star a food in Foods. On device B it shows the star and appears under Favourites in Add Food.
+7. On device A, restore a backup (Settings > Data > Restore). Device B ends up with the same foods, meals and weights as device A.
+8. With Apple Health connected on the iPhone, restore an older backup on the Mac. On the iPhone, weights from Health and past days of Active Energy are unchanged.
+9. On device A, star a food in Foods. On device B it shows the star and appears under Favourites in Add Food.
 
 ## Data model
 
@@ -130,6 +132,19 @@ The Trends section charts weight, calories and macros with Swift Charts. Nothing
 - **Gaps and today**: days with nothing logged are gaps, never zeros, and are left out of averages. So are days whose entries list no energy: their calories are unknown, not 0. Today is drawn but left out of averages, macro shares and the on-budget count until it is over; in the weekly ranges this holds on the first day of the week too, when the current week holds only today. The weight trend includes today's weigh-ins, and counts a Health sample once even when sync briefly duplicates it.
 
 Hover (Mac) or tap (iOS) a chart to read a day's or week's values.
+
+## Backup and export
+
+All data lives on one device until iCloud sync is on, so HealthTracker can save it to files you keep. Nothing goes to a server.
+
+- **Export Backup…** (File menu, ⇧⌘E on the Mac; Settings > Data on iPhone and iPad) saves everything to one JSON file, `HealthTracker Backup <date>.json`, wherever the system save panel reaches: Files, iCloud Drive or a Mac folder. It holds every food, meal, food entry, weight, calorie goal and day of Active Energy, including Health sync identifiers. Display units and Health sync state are device settings and stay out. The format is open and documented in [docs/backup-format.md](docs/backup-format.md).
+- **Export as CSV…** (⌥⇧⌘E; Settings > Data) asks for a folder and saves two spreadsheet files into it: the food log (one row per entry, nutrients in kcal, g, mg and µg) and weights (kg). An existing file is never replaced; a number is added instead. CSV is export-only.
+- **Restore from Backup…** (File menu, deliberately without a shortcut; Settings > Data) opens a backup, shows what it holds, and after confirmation **replaces the app's data** with it: foods, meals, calorie goals and the weights entered in HealthTracker. It reads backups from this and older app versions, and refuses a file from a newer format version with a message to update. Records missing a required field are skipped, and the confirmation says how many (`docs/backup-format.md`).
+- **Before every restore**, the current data is saved as a dated safety copy in the app's own storage. The newest five are kept. If saving fails, nothing is restored. **Restore Previous Data** (File menu and Settings > Data) offers those copies, newest first, so a restore can be reversed, even after restoring twice. It takes a safety copy of its own first. Edit > Undo can't reverse a restore.
+- **Apple Health**: Health's data survives a restore on any device, including a Mac restore that reaches the iPhone through iCloud. Weights imported from Health and days of Active Energy already on the device stay as they are; the backup only adds Active Energy for days the device lacks, and never restores Health-origin weights. Restored weights and food entries keep their sync identifiers, so Health replaces their samples instead of gaining copies, and app records the restore removed are deleted from Health at the next sync. The restoring device's next sync re-reads Active Energy from the start. Query anchors are kept, so deletions Health reports later still apply.
+- **iCloud**: with iCloud sync on, a restore replaces the data on every device signed in to the account. The confirmation says so.
+
+UI tests skip the system panels: `-ui-testing -ui-test-backups YES` makes export and restore use a temporary folder, and `-seed-sample-data YES` starts with three weeks of sample data. The real save and open panels are checked by hand.
 
 ## Health integration
 
@@ -236,7 +251,7 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
 - `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` in another, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
-  After the iPhone run, the screenshot UI tests (`QuickLoggingTests` and `TrendsTests`) run again on an iPad simulator (the first iPad on the newest iOS runtime, booted before the tests start), and their media goes into `ui-media` too. UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, and `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy.
+  After the iPhone run, the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, and `TrendsTests`) run again on an iPad simulator (the first iPad on the newest iOS runtime, booted before the tests start), and their media goes into `ui-media` too. UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, and `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy.
   The macOS tests run first because they need no simulator boot, which takes about 3.5 minutes cold. On pull requests it is skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and a skipped job still satisfies the required check.
 
 Other workflows:
@@ -250,9 +265,10 @@ Lint workflow changes with `actionlint` (the `xcode-27` label is declared in `.g
 
 ```
 project.yml                XcodeGen spec (source of truth for the Xcode project)
-HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/, Health/ (iOS sync coordinator)
+HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/, Backup/, Health/ (iOS sync coordinator)
 HealthTrackerTests/        App unit tests
 HealthTrackerUITests/      UI tests (screenshots for PRs)
+docs/                      Reference docs (backup format)
 Config/                    xcconfig with the iCloud sync and PCC switches; Local.xcconfig.example
 Packages/HealthCore/       Foundation-only Swift package (logic and its tests)
 Packages/HealthStore/      Apple-only SwiftData package (schema, migrations, container)
