@@ -11,6 +11,8 @@ packages:
     path: Packages/HealthCore
   HealthStore:
     path: Packages/HealthStore
+  LabelScanning:
+    path: Packages/LabelScanning
 
 targets:
   HealthTracker:
@@ -23,6 +25,7 @@ targets:
     dependencies:
       - package: HealthCore
       - package: HealthStore
+      - package: LabelScanning
     # Entitlements and the iCloud sync switch live in the xcconfig.
     configFiles:
       Debug: Config/HealthTracker.xcconfig
@@ -34,6 +37,7 @@ targets:
         INFOPLIST_FILE: HealthTracker/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker
         INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
+        INFOPLIST_KEY_NSCameraUsageDescription: "HealthTracker uses the camera to photograph food packaging, so it can read the nutrition label."
         GENERATE_INFOPLIST_FILE: "YES"
         MARKETING_VERSION: "0.1.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"

@@ -2,7 +2,7 @@
 id: 10
 group: "evaluation"
 dependencies: [4]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swift
@@ -18,11 +18,11 @@ Measure real scanning accuracy on the committed fixtures: per-product expected-v
 swift, swift-testing.
 
 ## Acceptance Criteria
-- [ ] `expected.json` for each of the 4 fixture products (name, brand, basis, serving weight/volume, nutrients in canonical units), clearly marked as drafts to verify against the physical labels.
-- [ ] `LabelScanningEvaluation/Fixtures/expected.template.json` and README instructions for adding a product (crop, strip metadata, write expected values, review before committing).
-- [ ] `LabelScanningEvaluationTests` (test target in the LabelScanning package) runs only when `LABEL_SCANNING_EVALUATION=1` and the on-device model is available. It scans each fixture and reports per-field exact or within-tolerance accuracy, flag precision (share of flags on fields that were wrong) and recall, latency per scan, model tier and strategy, writes a Markdown report and attaches it to the test result.
-- [ ] Without the variable (as on CI), the evaluation is skipped and the CI run passes.
-- [ ] An `ExpectedValues` decoding test (runs on CI) loads every `expected.json`, so malformed files fail CI.
+- [x] `expected.json` for each of the 4 fixture products (name, brand, basis, serving weight/volume, nutrients in canonical units), clearly marked as drafts to verify against the physical labels.
+- [x] `LabelScanningEvaluation/Fixtures/expected.template.json` and README instructions for adding a product (crop, strip metadata, write expected values, review before committing).
+- [x] `EvaluationTests` (in the LabelScanning package's test target, sharing its fixture helpers) runs only when `LABEL_SCANNING_EVALUATION=1` and the on-device model is available. It scans each fixture and reports per-field exact or within-tolerance accuracy, flag precision (share of flags on fields that were wrong) and recall, latency per scan, model tier and strategy, writes a Markdown report and attaches it to the test result.
+- [x] Without the variable (as on CI), the evaluation is skipped and the CI run passes.
+- [x] An `ExpectedValues` decoding test (runs on CI) loads every `expected.json`, so malformed files fail CI.
 
 Use your internal Todo tool to track these and keep on track.
 

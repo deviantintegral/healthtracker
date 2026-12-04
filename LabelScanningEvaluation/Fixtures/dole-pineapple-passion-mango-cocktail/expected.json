@@ -1,0 +1,22 @@
+{
+  "status": "draft",
+  "note": "DRAFT: transcribed from panel.jpg and front.jpg by Claude (AI), not yet checked against the physical label. Verify every value, then set status to \"verified\".",
+  "name": "Pineapple Passion Mango Cocktail",
+  "brand": "Dole",
+  "netQuantity": "340 mL",
+  "basis": "serving",
+  "servingName": "can",
+  "servingGrams": null,
+  "servingMilliliters": 340,
+  "nutrients": {
+    "energy": 150,
+    "totalFat": 0,
+    "totalCarbohydrate": 35,
+    "totalSugars": 33,
+    "protein": 0.3,
+    "sodium": 10,
+    "potassium": 75,
+    "iron": 0.1,
+    "vitaminC": 82
+  }
+}

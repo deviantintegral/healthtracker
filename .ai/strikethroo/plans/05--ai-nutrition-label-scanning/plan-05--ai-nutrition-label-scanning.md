@@ -271,10 +271,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 04: Foundation Models parsing pipeline with availability, context budget and tier selection (depends on: 02, 03)
 
-### Phase 4: App service and evaluation
+### ✅ Phase 4: App service and evaluation
 **Parallel Tasks:**
-- Task 05: App scan service, stubbed scanner and the PCC build flag (depends on: 04)
-- Task 10: Device-run evaluation harness, expected values and fixture template (depends on: 04)
+- ✔️ Task 05: App scan service, stubbed scanner and the PCC build flag (depends on: 04)
+- ✔️ Task 10: Device-run evaluation harness, expected values and fixture template (depends on: 04)
 
 ### Phase 5: Review
 **Parallel Tasks:**

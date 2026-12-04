@@ -2,7 +2,7 @@
 id: 5
 group: "app"
 dependencies: [4]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swift
@@ -18,12 +18,12 @@ Wire the LabelScanning package into the app: a service that runs a scan and maps
 swift, xcode-build-config.
 
 ## Acceptance Criteria
-- [ ] `project.yml` adds the `LabelScanning` package to the app target.
-- [ ] `LabelScanService` (app, `@MainActor`) runs `LabelScanner` for a front and/or panel image and returns a `ScanReview` (the `FoodDraft`, its flags, the photos and an optional unavailable or failure reason).
-- [ ] `FoodDraft(labelDraft:)` maps name, brand, basis, serving sizes and nutrients.
-- [ ] With launch argument `-stub-label-scanner YES`, the service returns a canned draft with at least one flagged field, without OCR or a model.
-- [ ] `Config/HealthTracker.xcconfig` gains `HEALTHTRACKER_PCC = NO`. Entitlements are chosen from both flags; the PCC entitlement exists only in the PCC entitlements files. `HEALTHTRACKER_PCC` is added to `SWIFT_ACTIVE_COMPILATION_CONDITIONS` when on. `PrivateCloudComputeLanguageModel` appears only inside `#if HEALTHTRACKER_PCC`.
-- [ ] `Config/Local.xcconfig.example` documents the flag. CI builds the default configuration (no PCC entitlement).
+- [x] `project.yml` adds the `LabelScanning` package to the app target.
+- [x] `LabelScanService` (app, `@MainActor`) runs `LabelScanner` for a front and/or panel image and returns a `ScanReview` (the `FoodDraft`, its flags, the photos and an optional unavailable or failure reason).
+- [x] `FoodDraft(labelDraft:)` maps name, brand, basis, serving sizes and nutrients.
+- [x] With launch argument `-stub-label-scanner YES`, the service returns a canned draft with at least one flagged field, without OCR or a model.
+- [x] `Config/HealthTracker.xcconfig` gains `HEALTHTRACKER_PCC = NO`. Entitlements are chosen from both flags; the PCC entitlement exists only in the PCC entitlements files. `HEALTHTRACKER_PCC` is added to `SWIFT_ACTIVE_COMPILATION_CONDITIONS` when on. `PrivateCloudComputeLanguageModel` appears only inside `#if HEALTHTRACKER_PCC`.
+- [x] `Config/Local.xcconfig.example` documents the flag. CI builds the default configuration (no PCC entitlement).
 
 Use your internal Todo tool to track these and keep on track.
 
