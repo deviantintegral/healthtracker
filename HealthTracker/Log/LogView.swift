@@ -7,23 +7,54 @@ import SwiftUI
 struct LogView: View {
     @Binding var newItem: NewItem?
 
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.undoManager) private var undoManager
+
     @State private var day = LoggedDay.today
     @State private var sheet: LogSheet?
+    /// Selected entry rows (macOS). Meal headers aren't selectable.
+    @State private var selection = Set<PersistentIdentifier>()
+    @State private var confirmation: LogAgainConfirmation?
 
     var body: some View {
-        DayMealsList(day: day) { sheet = $0 }
+        DayMealsList(day: day, selection: $selection, actions: actions)
             .safeAreaInset(edge: .top, spacing: 0) {
                 DayNavigationBar(day: $day)
                     .background(.bar)
             }
+            .overlay(alignment: .bottom) {
+                if let confirmation {
+                    LogAgainBanner(confirmation: confirmation) {
+                        day = .today
+                        self.confirmation = nil
+                    }
+                    .padding()
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.default, value: confirmation)
+            .task(id: confirmation) {
+                guard confirmation != nil else { return }
+                try? await Task.sleep(for: .seconds(6))
+                if !Task.isCancelled { confirmation = nil }
+            }
             .navigationTitle(AppSection.log.title)
             .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Paste Meal", systemImage: "doc.on.clipboard", action: paste)
+                        .disabled(copiedMeal == nil)
+                        .help("Paste the copied meal onto this day")
+                        .accessibilityIdentifier("log-paste-meal")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button("New Meal", systemImage: "plus") { sheet = .newMeal }
                         .accessibilityIdentifier("add-meal")
                 }
             }
             .focusedSceneValue(\.logDay, $day)
+            .focusedSceneValue(\.logSelectionActions, selectionActions)
+            .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
+            .onChange(of: day) { selection.removeAll() }
             // The only sheet on this screen: meal sections ask for theirs
             // through `present`, because nested sheet modifiers don't
             // reliably present on macOS.
@@ -37,6 +68,119 @@ struct LogView: View {
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
     }
+
+    // MARK: Actions
+
+    private var actions: LogActions {
+        LogActions(
+            present: { sheet = $0 },
+            logAgain: logAgain,
+            logMealAgain: logMealAgain,
+            copy: { MealClipboard.shared.mealID = $0.persistentModelID },
+            delete: delete,
+            mealPasteboard: mealPasteboard
+        )
+    }
+
+    /// The copied meal, if it still exists.
+    private var copiedMeal: Meal? {
+        MealClipboard.shared.mealID.flatMap { Meal.withID($0, in: modelContext) }
+    }
+
+    private func logAgain(_ entries: [FoodEntry]) {
+        guard !entries.isEmpty else { return }
+        let targets = modelContext.edit(undoManager: undoManager) {
+            (try? FoodEntry.logAgain(entries, in: modelContext)) ?? []
+        }
+        undoManager?.setActionName(String(localized: "Log Again"))
+        confirm(targets)
+    }
+
+    private func logMealAgain(_ meal: Meal) {
+        let target = modelContext.edit(undoManager: undoManager) {
+            try? meal.logAgain(in: modelContext)
+        }
+        undoManager?.setActionName(String(localized: "Log Again"))
+        confirm(target.map { [$0] } ?? [])
+    }
+
+    /// From another day, says where Log Again put things. On today the
+    /// change is visible directly.
+    private func confirm(_ targets: [Meal]) {
+        guard day != .today, !targets.isEmpty else { return }
+        let confirmation = LogAgainConfirmation(mealTypes: targets.map(\.mealType))
+        self.confirmation = confirmation
+        AccessibilityNotification.Announcement(confirmation.message).post()
+    }
+
+    private func paste() {
+        guard let meal = copiedMeal else { return }
+        modelContext.edit(undoManager: undoManager) {
+            _ = meal.paste(onto: day, in: modelContext)
+        }
+        undoManager?.setActionName(String(localized: "Paste Meal"))
+    }
+
+    private func delete(_ entries: [FoodEntry]) {
+        // Through HealthRecords, so each entry's Health samples are deleted
+        // too.
+        modelContext.edit(undoManager: undoManager) {
+            for entry in entries {
+                HealthRecords.delete(entry, in: modelContext)
+            }
+        }
+        selection.subtract(entries.map(\.persistentModelID))
+    }
+
+    // MARK: Selection (macOS)
+
+    private var selectedEntries: [FoodEntry] {
+        selection
+            .compactMap { modelContext.model(for: $0) as? FoodEntry }
+            .filter { $0.modelContext != nil && $0.meal != nil }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    private var selectedFoods: [Food] {
+        var seen = Set<PersistentIdentifier>()
+        return selectedEntries.compactMap(\.food).filter { seen.insert($0.persistentModelID).inserted }
+    }
+
+    /// The meal containing the selection, if it is all in one meal.
+    private var selectedMeal: Meal? {
+        let meals = selectedEntries.compactMap(\.meal)
+        guard let first = meals.first, meals.allSatisfy({ $0 === first }) else { return nil }
+        return first
+    }
+
+    private var selectionActions: LogSelectionActions? {
+        let entries = selectedEntries
+        guard !entries.isEmpty else { return nil }
+        var logMealAgain: (() -> Void)?
+        if let meal = selectedMeal, meal.canLogAgain() {
+            logMealAgain = { self.logMealAgain(meal) }
+        }
+        return LogSelectionActions(logAgain: { logAgain(entries) }, logMealAgain: logMealAgain)
+    }
+
+    /// ⌘C and ⌘V for meals, published only while the Log list has focus.
+    private var mealPasteboard: MealPasteboardActions {
+        var copy: (() -> Void)?
+        if let meal = selectedMeal {
+            copy = { MealClipboard.shared.mealID = meal.persistentModelID }
+        }
+        return MealPasteboardActions(copy: copy, paste: copiedMeal == nil ? nil : { paste() })
+    }
+}
+
+/// What the Log's rows and headers can do, handed down from `LogView`.
+private struct LogActions {
+    let present: (LogSheet) -> Void
+    let logAgain: ([FoodEntry]) -> Void
+    let logMealAgain: (Meal) -> Void
+    let copy: (Meal) -> Void
+    let delete: ([FoodEntry]) -> Void
+    let mealPasteboard: MealPasteboardActions
 }
 
 /// A form the Log screen can show.
@@ -65,12 +209,15 @@ private enum LogSheet: Identifiable {
 
 private struct DayMealsList: View {
     let day: LoggedDay
-    let present: (LogSheet) -> Void
+    @Binding var selection: Set<PersistentIdentifier>
+    let actions: LogActions
     @Query private var candidates: [Meal]
+    @Environment(\.modelContext) private var modelContext
 
-    init(day: LoggedDay, present: @escaping (LogSheet) -> Void) {
+    init(day: LoggedDay, selection: Binding<Set<PersistentIdentifier>>, actions: LogActions) {
         self.day = day
-        self.present = present
+        _selection = selection
+        self.actions = actions
         _candidates = Query(Meal.candidates(for: day))
     }
 
@@ -83,26 +230,63 @@ private struct DayMealsList: View {
     }
 
     var body: some View {
-        List {
+        list
+            .overlay {
+                if meals.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Meals", systemImage: AppSection.log.systemImage)
+                    } description: {
+                        Text("Add a meal to start logging this day.")
+                    }
+                }
+            }
+            // View-scoped, not scene-scoped: Edit > Copy Meal and Paste Meal
+            // (⌘C, ⌘V) apply only while this list has focus, so text fields
+            // keep the system's copy and paste.
+            .focusedValue(\.mealPasteboard, actions.mealPasteboard)
+    }
+
+    #if os(macOS)
+    private var list: some View {
+        List(selection: $selection) {
             ForEach(meals) { meal in
-                MealSection(meal: meal, present: present)
+                MealSection(meal: meal, actions: actions)
             }
         }
-        .overlay {
-            if meals.isEmpty {
-                ContentUnavailableView {
-                    Label("No Meals", systemImage: AppSection.log.systemImage)
-                } description: {
-                    Text("Add a meal to start logging this day.")
-                }
+        .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
+            let chosen = entries(for: ids)
+            if !chosen.isEmpty {
+                Button("Edit Amount…") { actions.present(.editEntry(chosen[0])) }
+                    .disabled(chosen.count != 1)
+                Button("Log Again Today") { actions.logAgain(chosen) }
+                Divider()
+                Button("Delete", role: .destructive) { actions.delete(chosen) }
+            }
+        } primaryAction: { ids in
+            if let entry = entries(for: ids).first { actions.present(.editEntry(entry)) }
+        }
+        .onDeleteCommand { actions.delete(entries(for: selection)) }
+    }
+
+    private func entries(for ids: Set<PersistentIdentifier>) -> [FoodEntry] {
+        ids.compactMap { modelContext.model(for: $0) as? FoodEntry }
+            .filter { $0.modelContext != nil }
+            .sorted { $0.createdAt < $1.createdAt }
+    }
+    #else
+    private var list: some View {
+        List {
+            ForEach(meals) { meal in
+                MealSection(meal: meal, actions: actions)
             }
         }
     }
+    #endif
 }
 
 private struct MealSection: View {
     let meal: Meal
-    let present: (LogSheet) -> Void
+    let actions: LogActions
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
@@ -113,23 +297,13 @@ private struct MealSection: View {
     var body: some View {
         Section {
             ForEach(meal.sortedEntries) { entry in
-                Button {
-                    present(.editEntry(entry))
-                } label: {
-                    EntryRow(entry: entry, energyUnit: energyUnit)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("entry-row-\(entry.name)")
-                .contextMenu {
-                    Button("Edit Amount…") { present(.editEntry(entry)) }
-                    Button("Delete", role: .destructive) { delete(entry) }
-                }
+                entryRow(entry)
             }
             .onDelete { offsets in
                 let entries = meal.sortedEntries
-                for index in offsets { delete(entries[index]) }
+                actions.delete(offsets.map { entries[$0] })
             }
-            Button("Add Food", systemImage: "plus") { present(.addEntry(meal)) }
+            Button("Add Food", systemImage: "plus") { actions.present(.addEntry(meal)) }
                 .accessibilityIdentifier("add-entry")
         } header: {
             HStack {
@@ -137,11 +311,19 @@ private struct MealSection: View {
                 Spacer()
                 Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
                 Menu("Meal Actions", systemImage: "ellipsis.circle") {
-                    Button("Edit Meal…") { present(.editMeal(meal)) }
+                    Button("Edit Meal…") { actions.present(.editMeal(meal)) }
+                    if meal.canLogAgain() {
+                        Button("Log Meal Again Today", systemImage: "arrow.uturn.forward") { actions.logMealAgain(meal) }
+                            .accessibilityIdentifier("meal-log-again")
+                    }
+                    Button("Copy Meal", systemImage: "doc.on.doc") { actions.copy(meal) }
+                        .accessibilityIdentifier("meal-copy")
+                    Divider()
                     Button("Delete Meal…", role: .destructive) { confirmingDelete = true }
                 }
                 .labelStyle(.iconOnly)
                 .fixedSize()
+                .accessibilityIdentifier("meal-actions-\(meal.mealType.name)")
             }
         }
         .confirmationDialog("Delete this meal and its foods?", isPresented: $confirmingDelete) {
@@ -153,8 +335,29 @@ private struct MealSection: View {
         }
     }
 
-    private func delete(_ entry: FoodEntry) {
-        modelContext.edit(undoManager: undoManager) { HealthRecords.delete(entry, in: modelContext) }
+    @ViewBuilder
+    private func entryRow(_ entry: FoodEntry) -> some View {
+        #if os(macOS)
+        // Selectable; the list's context menu and double-click act on the
+        // selection.
+        EntryRow(entry: entry, energyUnit: energyUnit)
+            .accessibilityIdentifier("entry-row-\(entry.name)")
+            .tag(entry.persistentModelID)
+        #else
+        Button {
+            actions.present(.editEntry(entry))
+        } label: {
+            EntryRow(entry: entry, energyUnit: energyUnit)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("entry-row-\(entry.name)")
+        .contextMenu {
+            Button("Edit Amount…") { actions.present(.editEntry(entry)) }
+            Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }
+                .accessibilityIdentifier("entry-log-again")
+            Button("Delete", role: .destructive) { actions.delete([entry]) }
+        }
+        #endif
     }
 }
 
@@ -166,7 +369,7 @@ private struct EntryRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)
-                Text(amountDescription)
+                Text(entry.amount.displayText)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -177,12 +380,38 @@ private struct EntryRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
+}
 
-    private var amountDescription: String {
-        switch entry.amount {
-        case .servings(let count, let name): "\(count.formatted()) × \(name)"
-        case .grams(let grams): "\(grams.formatted()) g"
-        case .milliliters(let ml): "\(ml.formatted()) ml"
+/// Where Log Again put something, shown when the Log is on another day.
+struct LogAgainConfirmation: Hashable {
+    let id = UUID()
+    let mealTypes: [MealType]
+
+    /// "Added to today's Breakfast", or "… Breakfast and Snack".
+    var message: String {
+        var seen = Set<MealType>()
+        let names = mealTypes.filter { seen.insert($0).inserted }.map(\.name)
+        return String(localized: "Added to today's \(names.formatted(.list(type: .and)))")
+    }
+}
+
+/// A short confirmation at the bottom of the Log with a Show Today button.
+private struct LogAgainBanner: View {
+    let confirmation: LogAgainConfirmation
+    let showToday: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Label(confirmation.message, systemImage: "checkmark.circle.fill")
+                .accessibilityIdentifier("log-again-confirmation")
+            Button("Show Today", action: showToday)
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("log-again-show-today")
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.regularMaterial, in: .capsule)
+        .shadow(radius: 4, y: 2)
+        .accessibilityElement(children: .contain)
     }
 }

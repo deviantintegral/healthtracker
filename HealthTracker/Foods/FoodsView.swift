@@ -108,7 +108,7 @@ struct FoodsView: View {
                 CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles)
             }
         }
-        .focusedSceneValue(\.favoriteTarget, selectedFoods.isEmpty ? nil : FavoriteTarget(foods: selectedFoods))
+        .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
         .onNewItem(.food, request: $newItem) { sheet = .new }
         // Stub mode (UI tests) skips the open panel, which tests can't drive.
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: !LabelScanService.isStubbed)) }

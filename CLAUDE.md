@@ -11,6 +11,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   `SchemaV2` replaced `SchemaV1` (a probe model) outright before any real data existed. That was a one-time exception: from now on, keep old versions and add migration stages.
 - Nutrition maths (scaling, daily totals, remaining calories, unit conversion) lives in HealthCore. Daily totals are computed, never stored.
 - Add a nutrient by adding a case to `Nutrient` in HealthCore. Nutrient values are stored as JSON keyed by its raw value, so no schema change is needed.
+- Re-logging and pasting create entries only through `FoodEntry.relog` and the HealthStore helpers built on it (`FoodEntry.logAgain`, `Meal.logAgain`, `Meal.paste`), so the snapshot rule (current label, else the old snapshot) stays in one place. Rules for recents, prefilled amounts and target meals live in HealthCore's `QuickLogging`.
 - Write per-day records only through their helpers: `DailyActivityStore.upsert` (updates the day's record and deletes sync duplicates) and `CalorieGoal.set` (updates that day's goal instead of adding one). Reads pick one record consistently when sync creates duplicates.
 - Label scanning code lives in `Packages/LabelScanning` (Apple-only: Vision, Foundation Models; never UI frameworks). Its rules (normalisation, checks) live in HealthCore and are tested on Linux.
 - Never auto-save AI output. A scan only pre-fills the food form; the user reviews and saves.

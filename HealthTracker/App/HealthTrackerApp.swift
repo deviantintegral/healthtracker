@@ -20,6 +20,7 @@ struct HealthTrackerApp: App {
             PreferenceKey.resetForUITesting()
         }
         let container = AppStore.makeContainer()
+        UITestSeed.seedIfRequested(container)
         self.container = container
         #if os(iOS)
         healthSync = HealthSyncCoordinator.make(container: container)
@@ -32,6 +33,7 @@ struct HealthTrackerApp: App {
     var body: some Scene {
         WindowGroup(id: Self.mainWindowID) {
             RootView()
+                .preferredColorScheme(UITestSeed.colorScheme)
                 #if os(iOS)
                 .environment(healthSync)
                 #endif
@@ -42,6 +44,12 @@ struct HealthTrackerApp: App {
             NewItemCommands()
             SectionCommands()
             DayCommands()
+            FoodCommands()
+            #if os(macOS)
+            // On iPad, Copy Meal and Paste Meal are in the meal menu and the
+            // Log toolbar; ⌘C and ⌘V stay with text editing.
+            MealPasteboardCommands()
+            #endif
             #if os(macOS)
             // File > Import from iPhone or iPad (Continuity Camera). The
             // Foods list and the scan sheet accept the photo.

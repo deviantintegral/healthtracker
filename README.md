@@ -10,6 +10,15 @@ A multiplatform SwiftUI health tracking app for iOS and macOS (deployment target
 
 The sections are placeholders until the feature plans fill them in.
 
+### Quick logging
+
+Repeat meals take a tap or two:
+
+- **Recent and favourite foods.** While its search is empty, Add Food shows Favourites (foods you starred) and Recent (the last 10 distinct foods logged, from the latest 200 entries) above All Foods. Choosing a food fills in the amount you logged last time, if it still fits the food's label. Star foods in Foods (context menu, a leading swipe on iOS, or the Food form), and filter Foods to favourites.
+- **Log Again.** Log Again Today on an entry, or Log Meal Again Today on a past meal's menu, adds it to today's meal of the same type, creating that meal if needed. On today's entries it adds another copy to the same meal. From another day the Log stays put and confirms where it went, with a Show Today button. Re-logged entries use the food's current label, or the old entry's snapshot if the food was deleted or the amount no longer fits.
+- **Copy and paste a meal.** Copy Meal in a meal's menu, then Paste Meal in the Log toolbar puts a copy on the day shown, at the same time of day. The copy is held in the app (shared by its windows), not on the system pasteboard.
+- **On the Mac**, select entries in the Log: Edit > Copy Meal (⌘C) and Paste Meal (⌘V) work while the Log list has focus, so ⌘C and ⌘V still copy text elsewhere. The Food menu has Log Again Today (⌘D), Log Meal Again Today (⇧⌘D) and Add to / Remove from Favourites (⇧⌘L) for the Log or Foods selection. Each can be undone.
+
 ## Where things run
 
 | Where | What runs | Status |
@@ -59,7 +68,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV4`, migrated from `SchemaV2` and `SchemaV3` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV5`, migrated from `SchemaV2`, `SchemaV3` and `SchemaV4` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -86,12 +95,13 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 4. On device A, the meal and entry appear in Log, and Today's remaining calories match device B.
 5. On device A, delete the meal. On device B it disappears; the food stays in Foods.
 6. On a Mac, log an entry, then choose Edit > Undo. The entry goes away.
+7. On device A, star a food in Foods. On device B it shows the star and appears under Favourites in Add Food.
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV4`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV5`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
-- `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label. Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
+- `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label, and whether it is a favourite. Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
 - `Meal`: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack, defaulted from the hour) and the time zone it was logged in. Deleting a meal deletes its entries.
 - `FoodEntry`: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. Deleting a food leaves its entries in place.
 - `WeightEntry`: body weight in kilograms. Its origin is the app or Apple Health (with the Health source name and sample UUID).
@@ -214,6 +224,7 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
 - `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` in another, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` smoke test) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
+  After the iPhone run, the screenshot UI tests (`QuickLoggingTests`) run again on an iPad simulator (the first iPad on the newest iOS runtime), and their media goes into `ui-media` too. UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, and `-seed-quick-logging YES` for realistic sample foods and meals.
   The macOS tests run first because they need no simulator boot, which takes about 3.5 minutes cold. On pull requests it is skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and a skipped job still satisfies the required check.
 
 Other workflows:

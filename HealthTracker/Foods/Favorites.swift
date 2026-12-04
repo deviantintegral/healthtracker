@@ -58,6 +58,21 @@ struct FavoriteButton: View {
 /// focused window: the Foods selection, or the foods of the Log selection.
 struct FavoriteTarget {
     let foods: [Food]
+    /// Toggles `foods` with the window's model context and undo manager.
+    let toggle: () -> Void
+}
+
+extension View {
+    /// Publishes `foods` (when not empty) for the Food menu's favourite
+    /// command.
+    func focusedFavoriteTarget(_ foods: [Food], context: ModelContext, undoManager: UndoManager?) -> some View {
+        focusedSceneValue(
+            \.favoriteTarget,
+            foods.isEmpty ? nil : FavoriteTarget(foods: foods) {
+                Favorites.toggle(foods, in: context, undoManager: undoManager)
+            }
+        )
+    }
 }
 
 extension FocusedValues {

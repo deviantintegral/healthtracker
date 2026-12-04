@@ -1,0 +1,82 @@
+import Observation
+import SwiftData
+import SwiftUI
+
+/// The copied meal, shared by every window. It holds only the meal's
+/// identifier, in memory: it never touches the system pasteboard, so iOS
+/// never asks to allow pasting and meals can't be pasted into other apps.
+@MainActor
+@Observable
+final class MealClipboard {
+    static let shared = MealClipboard()
+
+    var mealID: PersistentIdentifier?
+
+    private init() {}
+}
+
+/// What the Food menu's Log Again items do with the focused window's Log
+/// selection. `logMealAgain` is `nil` when the selection spans meals or its
+/// meal is on today.
+struct LogSelectionActions {
+    let logAgain: () -> Void
+    let logMealAgain: (() -> Void)?
+}
+
+/// Copy and Paste of meals while the Log list has focus. `nil` actions are
+/// disabled.
+struct MealPasteboardActions {
+    let copy: (() -> Void)?
+    let paste: (() -> Void)?
+}
+
+extension FocusedValues {
+    /// The focused window's Log selection, if it has one.
+    @Entry var logSelectionActions: LogSelectionActions?
+    /// Set only while the Log list itself has focus.
+    @Entry var mealPasteboard: MealPasteboardActions?
+}
+
+/// Edit > Copy Meal (⌘C) and Paste Meal (⌘V), enabled only while the Log
+/// list has focus. Anywhere else the system's Copy and Paste handle ⌘C and
+/// ⌘V, so text fields copy and paste text as usual.
+struct MealPasteboardCommands: Commands {
+    @FocusedValue(\.mealPasteboard) private var pasteboard
+
+    var body: some Commands {
+        CommandGroup(after: .pasteboard) {
+            Divider()
+            Button("Copy Meal") { pasteboard?.copy?() }
+                .keyboardShortcut("c", modifiers: .command)
+                .disabled(pasteboard?.copy == nil)
+            Button("Paste Meal") { pasteboard?.paste?() }
+                .keyboardShortcut("v", modifiers: .command)
+                .disabled(pasteboard?.paste == nil)
+        }
+    }
+}
+
+/// The Food menu: repeat logged food and favourite foods in the focused
+/// window. ⌘D follows the Mac's Duplicate convention; ⇧⌘L matches Mail's
+/// Flag.
+struct FoodCommands: Commands {
+    @FocusedValue(\.logSelectionActions) private var log
+    @FocusedValue(\.favoriteTarget) private var favorites
+
+    var body: some Commands {
+        CommandMenu("Food") {
+            Button("Log Again Today") { log?.logAgain() }
+                .keyboardShortcut("d", modifiers: .command)
+                .disabled(log == nil)
+            Button("Log Meal Again Today") { log?.logMealAgain?() }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+                .disabled(log?.logMealAgain == nil)
+            Divider()
+            Button(favorites.map { Favorites.title(for: $0.foods) } ?? String(localized: "Add to Favourites")) {
+                favorites?.toggle()
+            }
+            .keyboardShortcut("l", modifiers: [.command, .shift])
+            .disabled(favorites == nil)
+        }
+    }
+}
