@@ -91,6 +91,64 @@ struct TrendLoaderTests {
         #expect(weight.change! < 0)
     }
 
+    @Test func syncDuplicatedHealthWeightsCountOnce() throws {
+        let sample = UUID()
+        for _ in 0..<2 {
+            // Two devices imported the same Health sample before either
+            // merge ran.
+            let weight = WeightEntry(timestamp: date("2026-12-02T12:00:00Z"), kilograms: 80)
+            weight.origin = .health
+            weight.healthSampleUUID = sample
+            context.insert(weight)
+        }
+        context.insert(WeightEntry(timestamp: date("2026-12-02T23:00:00Z"), kilograms: 81))
+        try context.save()
+
+        #expect(try report().weight.readings.map(\.kilograms).sorted() == [80, 81])
+        // The loader never writes: both duplicates are still there.
+        #expect(try context.fetchCount(FetchDescriptor<WeightEntry>()) == 3)
+    }
+
+    @Test func changeTokenFollowsEveryInputAndIgnoresOrder() throws {
+        try logMeal(at: date("2026-12-02T17:00:00Z"), in: toronto)
+        let weight = WeightEntry(timestamp: date("2026-12-02T12:00:00Z"), kilograms: 80)
+        context.insert(weight)
+        try context.save()
+
+        func token(reversed: Bool = false) throws -> Int {
+            func fetch<T: PersistentModel>(_ type: T.Type) throws -> [T] {
+                let all = try context.fetch(FetchDescriptor<T>())
+                return reversed ? all.reversed() : all
+            }
+            return TrendLoader.changeToken(
+                meals: try fetch(Meal.self),
+                entries: try fetch(FoodEntry.self),
+                activities: try fetch(DailyActivity.self),
+                weights: try fetch(WeightEntry.self),
+                goals: try fetch(CalorieGoal.self)
+            )
+        }
+
+        var previous = try token()
+        #expect(try token(reversed: true) == previous)
+        #expect(try token() == previous)
+
+        func expectChange(_ change: () throws -> Void, _ comment: Comment) throws {
+            try change()
+            try context.save()
+            let next = try token()
+            #expect(next != previous, comment)
+            previous = next
+        }
+        let entry = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)
+        try expectChange({ try entry.setAmount(.servings(2, servingName: "1 bar")) }, "entry amount")
+        try expectChange({ try weight.update(kilograms: 79) }, "weight")
+        try expectChange({ _ = try CalorieGoal.set(kilocalories: 1900, from: today, timeZone: toronto, in: context) }, "goal")
+        try expectChange({ try DailyActivityStore.upsert(day: today, timeZone: toronto, activeKilocalories: 300, in: context) }, "activity")
+        let meal = try #require(entry.meal)
+        try expectChange({ meal.setTimestamp(date("2026-12-02T18:00:00Z")) }, "meal time")
+    }
+
     @Test func aYearOfMealsLoadsQuickly() throws {
         let first = today.adding(days: -370)
         for offset in 0...370 {

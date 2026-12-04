@@ -35,8 +35,11 @@ private struct TrendsContent: View {
     @Binding var newItem: NewItem?
     let today: LoggedDay
 
-    // Not read directly: they make the view refresh when the range's
-    // records, any weight or any goal change.
+    /// The cached report. Rebuilt when `changeToken` changes.
+    @State private var loaded: Loaded = .loading
+
+    // Not drawn directly: they make the view rebuild the report when the
+    // range's records, any weight or any goal change.
     @Query private var meals: [Meal]
     @Query private var entries: [FoodEntry]
     @Query private var activities: [DailyActivity]
@@ -66,7 +69,11 @@ private struct TrendsContent: View {
                 .labelsHidden()
                 .accessibilityIdentifier("trends-range")
 
-                if let report {
+                switch loaded {
+                case .loading:
+                    ProgressView()
+                        .frame(maxWidth: .infinity, minHeight: 200)
+                case .loaded(let report):
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 16, alignment: .top)], spacing: 16) {
                         WeightCard(report: report, unit: weightUnit, newItem: $newItem)
                         if report.hasLoggedDays {
@@ -76,7 +83,7 @@ private struct TrendsContent: View {
                             NoMealsCard(range: report.range, newItem: $newItem)
                         }
                     }
-                } else {
+                case .failed:
                     ContentUnavailableView(
                         "Couldn’t Load Trends",
                         systemImage: "exclamationmark.triangle",
@@ -86,16 +93,40 @@ private struct TrendsContent: View {
             }
             .padding()
         }
+        // Rebuild the report only when what it reads changes, not on every
+        // body pass. A burst of changes (a Health import or an iCloud
+        // catch-up saving in batches) cancels the pending rebuild, so it
+        // runs once the burst settles.
+        .task(id: changeToken) {
+            if case .loaded = loaded {
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled else { return }
+            }
+            loaded = load()
+        }
     }
 
-    private var report: TrendReport? {
-        _ = (meals.count, entries.count, activities.count, weights.count, goals.count)
-        return try? TrendLoader.report(
-            range: range,
-            today: today,
-            firstWeekday: Calendar.current.firstWeekday,
-            in: modelContext
-        )
+    private enum Loaded {
+        case loading
+        case loaded(TrendReport)
+        case failed
+    }
+
+    private var changeToken: Int {
+        TrendLoader.changeToken(meals: meals, entries: entries, activities: activities, weights: weights, goals: goals)
+    }
+
+    private func load() -> Loaded {
+        do {
+            return .loaded(try TrendLoader.report(
+                range: range,
+                today: today,
+                firstWeekday: Calendar.current.firstWeekday,
+                in: modelContext
+            ))
+        } catch {
+            return .failed
+        }
     }
 }
 

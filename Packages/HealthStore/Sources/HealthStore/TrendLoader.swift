@@ -39,9 +39,96 @@ public enum TrendLoader {
         )
         // All weights, not just the range's: the trend is seeded from
         // earlier history. A weight history is small.
-        let weighIns = try context.fetch(FetchDescriptor<WeightEntry>()).map {
+        let weighIns = deduplicated(try context.fetch(FetchDescriptor<WeightEntry>())).map {
             WeighIn(date: $0.timestamp, kilograms: $0.kilograms)
         }
         return TrendReport.make(range: range, today: today, firstWeekday: firstWeekday, days: inputs, weighIns: weighIns, timeZone: timeZone)
+    }
+
+    /// Health weights that two devices imported at once share a sample UUID
+    /// until `WeightEntry.upsertFromHealth` merges them. Count each sample
+    /// once, keeping the entry that merge would keep (lowest `syncID`).
+    static func deduplicated(_ weights: [WeightEntry]) -> [WeightEntry] {
+        var kept: [UUID: WeightEntry] = [:]
+        var result: [WeightEntry] = []
+        for weight in weights {
+            guard let sample = weight.healthSampleUUID else {
+                result.append(weight)
+                continue
+            }
+            if let current = kept[sample], current.syncID.uuidString <= weight.syncID.uuidString { continue }
+            kept[sample] = weight
+        }
+        return result + kept.values
+    }
+
+    /// A cheap value that changes whenever anything `report` reads changes,
+    /// so a view can cache the report and rebuild it only then. Pass the
+    /// records a view observes: the range's meals, entries and activity,
+    /// and every weight and goal. The order of each array doesn't matter.
+    /// Valid within one process only (`Hasher` is seeded per launch).
+    public static func changeToken(
+        meals: [Meal],
+        entries: [FoodEntry],
+        activities: [DailyActivity],
+        weights: [WeightEntry],
+        goals: [CalorieGoal]
+    ) -> Int {
+        var token = 0
+        // Wrapping sums of per-record hashes, so the order is irrelevant.
+        func add(_ build: (inout Hasher) -> Void) {
+            var hasher = Hasher()
+            build(&hasher)
+            token = token &+ hasher.finalize()
+        }
+        func addEntry(_ entry: FoodEntry) {
+            add {
+                $0.combine(entry.persistentModelID)
+                $0.combine(entry.meal?.persistentModelID)
+                $0.combine(entry.healthSyncVersion)
+                $0.combine(entry.amountData)
+                $0.combine(entry.basisData)
+                $0.combine(entry.servingSizesData)
+                $0.combine(entry.labelNutrientsData)
+            }
+        }
+        for meal in meals {
+            add {
+                $0.combine(meal.persistentModelID)
+                $0.combine(meal.timestamp)
+                $0.combine(meal.timeZoneIdentifier)
+            }
+            // A meal's entries, whenever they were created.
+            meal.entries?.forEach(addEntry)
+        }
+        // The observed entries too. One already added through its meal is
+        // added twice, which is harmless: a sum doesn't cancel.
+        entries.forEach(addEntry)
+        for activity in activities {
+            add {
+                $0.combine(activity.persistentModelID)
+                $0.combine(activity.day)
+                $0.combine(activity.timeZoneIdentifier)
+                $0.combine(activity.activeKilocalories)
+                $0.combine(activity.updatedAt)
+            }
+        }
+        for weight in weights {
+            add {
+                $0.combine(weight.persistentModelID)
+                $0.combine(weight.timestamp)
+                $0.combine(weight.kilograms)
+                $0.combine(weight.healthSampleUUID)
+            }
+        }
+        for goal in goals {
+            add {
+                $0.combine(goal.persistentModelID)
+                $0.combine(goal.effectiveFrom)
+                $0.combine(goal.kilocalories)
+                $0.combine(goal.createdAt)
+            }
+        }
+        return token
     }
 }
