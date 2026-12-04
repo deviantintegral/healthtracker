@@ -21,7 +21,6 @@ struct RootView: View {
         content
             .focusedSceneValue(\.selectedSection, $selection)
             .focusedSceneValue(\.newItem, $newItem)
-            .adoptsUndoManagerForModelContext()
             .onChange(of: newItem) { _, item in
                 if let item { selection = item.section }
             }
