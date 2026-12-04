@@ -35,6 +35,10 @@ struct FoodsView: View {
         }
         #if os(macOS)
         .onDeleteCommand { delete(selection.compactMap(food(for:))) }
+        // Photos dropped, pasted or imported from an iPhone start a scan.
+        .importsImages { images in
+            if !images.isEmpty { sheet = .scan(ScanStart(images: images)) }
+        }
         #endif
         .searchable(text: $searchText, prompt: "Search Foods")
         .overlay {
@@ -54,6 +58,10 @@ struct FoodsView: View {
                 Button("New Food", systemImage: "plus") { sheet = .new }
                     .accessibilityIdentifier("add-food")
             }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Scan Label", systemImage: "text.viewfinder") { sheet = .scan(ScanStart()) }
+                    .accessibilityIdentifier("scan-label")
+            }
         }
         // One sheet per screen: separate sheet modifiers on one view, or on a
         // view and its ancestor, don't reliably present on macOS.
@@ -65,9 +73,12 @@ struct FoodsView: View {
                 FoodForm(title: String(localized: "Edit Food"), draft: FoodDraft(food: food)) { draft in
                     modelContext.edit(undoManager: undoManager) { draft.apply(to: food) }
                 }
+            case .scan(let start):
+                CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles)
             }
         }
         .onNewItem(.food, request: $newItem) { sheet = .new }
+        .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: true)) }
     }
 
     private func food(for id: PersistentIdentifier?) -> Food? {
@@ -87,13 +98,22 @@ struct FoodsView: View {
 private enum FoodSheet: Identifiable {
     case new
     case edit(Food)
+    case scan(ScanStart)
 
-    var id: PersistentIdentifier? {
+    var id: AnyHashable {
         switch self {
-        case .new: nil
-        case .edit(let food): food.persistentModelID
+        case .new: AnyHashable("new")
+        case .edit(let food): AnyHashable(food.persistentModelID)
+        case .scan(let start): AnyHashable(start.id)
         }
     }
+}
+
+/// How a scan starts: empty, with photos, or with the file picker open.
+struct ScanStart: Identifiable {
+    let id = UUID()
+    var images: [CGImage] = []
+    var choosesFiles = false
 }
 
 /// The New Food form, used by the Foods toolbar and File > New Food.

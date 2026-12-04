@@ -2,7 +2,7 @@
 id: 7
 group: "app"
 dependencies: [6]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftui
@@ -18,12 +18,12 @@ Give iOS/iPadOS a guided sheet that captures the product front, then the nutriti
 swiftui, uikit-representables.
 
 ## Acceptance Criteria
-- [ ] `CaptureSheet` with two steps (Front, Nutrition Panel). Each step offers Take Photo (system camera through a `UIImagePickerController` representable, shown only when a camera is available), Choose from Library (`PhotosPicker`), Retake and Skip. Skipping both is not allowed.
-- [ ] After the panel step it shows `ScanReviewSheet` with the captured images.
-- [ ] Entry points: a "Scan Label" toolbar button in Foods (`scan-label`) and one in `EntryForm`'s food picker (`entry-scan-label`); a Food saved from the picker's scan is then offered for the entry.
-- [ ] `Info.plist` has an `NSCameraUsageDescription` (via `INFOPLIST_KEY_NSCameraUsageDescription` in `project.yml`).
-- [ ] With `-stub-label-scanner YES`, the sheet offers a "Use Sample Photos" button (`capture-use-sample`) so the simulator UI test can reach the review without a camera.
-- [ ] CI builds and tests pass on the iOS Simulator.
+- [x] `CaptureSheet` with two steps (Front, Nutrition Panel). Each step offers Take Photo (system camera through a `UIImagePickerController` representable, shown only when a camera is available), Choose from Library (`PhotosPicker`), Retake and Skip. Skipping both is not allowed.
+- [x] After the panel step it shows `ScanReviewSheet` with the captured images.
+- [x] Entry points: a "Scan Label" toolbar button in Foods (`scan-label`) and one in `EntryForm`'s food picker (`entry-scan-label`); a Food saved from the picker's scan is then offered for the entry.
+- [x] `Info.plist` has an `NSCameraUsageDescription` (via `INFOPLIST_KEY_NSCameraUsageDescription` in `project.yml`).
+- [x] With `-stub-label-scanner YES`, the sheet offers a "Use Sample Photos" button (`capture-use-sample`) so the simulator UI test can reach the review without a camera.
+- [x] CI builds and tests pass on the iOS Simulator.
 
 Use your internal Todo tool to track these and keep on track.
 

@@ -280,10 +280,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 06: Review form with flagged fields, photos and the unavailable fallback (depends on: 05)
 
-### Phase 6: Capture
+### ✅ Phase 6: Capture
 **Parallel Tasks:**
-- Task 07: iOS guided two-shot capture and scan entry points (depends on: 06)
-- Task 08: Mac scan inputs: open panel, drop, paste and Continuity Camera (depends on: 01, 06)
+- ✔️ Task 07: iOS guided two-shot capture and scan entry points (depends on: 06)
+- ✔️ Task 08: Mac scan inputs: open panel, drop, paste and Continuity Camera (depends on: 01, 06)
 
 ### Phase 7: Verification and documentation
 **Parallel Tasks:**

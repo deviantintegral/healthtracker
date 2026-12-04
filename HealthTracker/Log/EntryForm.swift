@@ -15,6 +15,7 @@ struct EntryForm: View {
 
     @State private var searchText = ""
     @State private var chosenFood: Food?
+    @State private var scanning = false
 
     var body: some View {
         NavigationStack {
@@ -47,6 +48,14 @@ struct EntryForm: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Scan Label", systemImage: "text.viewfinder") { scanning = true }
+                        .accessibilityIdentifier("entry-scan-label")
+                }
+            }
+            // A food saved from a scan goes straight to choosing its amount.
+            .sheet(isPresented: $scanning) {
+                CaptureSheet { food in chosenFood = food }
             }
         }
         #if os(macOS)

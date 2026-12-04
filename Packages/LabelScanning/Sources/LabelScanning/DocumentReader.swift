@@ -26,6 +26,10 @@ public struct RecognizedPage: Equatable, Sendable {
 public struct DocumentReader: Sendable {
     public init() {}
 
+    public func read(_ photo: LabelPhoto) async throws -> RecognizedPage {
+        try await read(photo.image)
+    }
+
     /// Uses document recognition (text plus table structure) and falls back
     /// to plain text recognition when that fails. Document recognition
     /// throws on some machines, such as CI's virtual Macs.

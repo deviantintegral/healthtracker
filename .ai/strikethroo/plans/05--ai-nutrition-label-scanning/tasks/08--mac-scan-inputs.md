@@ -2,7 +2,7 @@
 id: 8
 group: "app"
 dependencies: [1, 6]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftui
@@ -19,12 +19,12 @@ On macOS, start a scan from File > New Food from Photos… (open panel), dropped
 swiftui, appkit-representables.
 
 ## Acceptance Criteria
-- [ ] File > New Food from Photos… (⇧⌘O) opens an image-only open panel (`fileImporter`, one or two images).
-- [ ] Foods accepts dropped images (`dropDestination(for: Data.self)` or file URLs) and pasted images (`onPasteCommand`/`pasteDestination`).
-- [ ] File > Import from iPhone > Take Photo uses Continuity Camera through an AppKit representable implementing `NSServicesMenuRequestor` (`ImportFromDevicesCommands` where available).
-- [ ] With two images, an assignment step guesses the panel with `NutritionPanelDetector` on OCR text and offers Swap; with one image, the user chooses front or panel.
-- [ ] Every input ends in `ScanReviewSheet`. Menu commands have keyboard shortcuts where standard, work in the focused window, and saved Foods undo like any insert.
-- [ ] CI builds and tests pass on macOS.
+- [x] File > New Food from Photos… (⇧⌘O) opens an image-only open panel (`fileImporter`, one or two images).
+- [x] Foods accepts dropped images (`dropDestination(for: Data.self)` or file URLs) and pasted images (`onPasteCommand`/`pasteDestination`).
+- [x] File > Import from iPhone > Take Photo uses Continuity Camera through an AppKit representable implementing `NSServicesMenuRequestor` (`ImportFromDevicesCommands` where available).
+- [x] With two images, an assignment step guesses the panel with `NutritionPanelDetector` on OCR text and offers Swap; with one image, the user chooses front or panel.
+- [x] Every input ends in `ScanReviewSheet`. Menu commands have keyboard shortcuts where standard, work in the focused window, and saved Foods undo like any insert.
+- [x] CI builds and tests pass on macOS.
 
 Use your internal Todo tool to track these and keep on track.
 
