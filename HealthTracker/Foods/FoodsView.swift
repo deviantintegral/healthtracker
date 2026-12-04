@@ -15,12 +15,15 @@ struct FoodsView: View {
     @State private var searchText = ""
     @State private var selection = Set<PersistentIdentifier>()
     @State private var sheet: FoodSheet?
+    @SceneStorage("foodsFavoritesOnly") private var favoritesOnly = false
     #if os(iOS)
     /// Edit mode gives the list multiple selection on iPhone and iPad.
     @State private var editMode = EditMode.inactive
     #endif
 
-    private var filteredFoods: [Food] { foods.filter { $0.matches(searchText) } }
+    private var filteredFoods: [Food] {
+        foods.filter { (!favoritesOnly || $0.isFavorite) && $0.matches(searchText) }
+    }
 
     private var selectedFoods: [Food] { foods.filter { selection.contains($0.persistentModelID) } }
 
@@ -28,6 +31,12 @@ struct FoodsView: View {
         List(selection: $selection) {
             ForEach(filteredFoods) { food in
                 FoodRow(food: food, energyUnit: energyUnit)
+                    .swipeActions(edge: .leading) {
+                        Button(Favorites.title(for: [food]), systemImage: Favorites.systemImage(for: [food])) {
+                            Favorites.toggle([food], in: modelContext, undoManager: undoManager)
+                        }
+                        .tint(.yellow)
+                    }
             }
             .onDelete { offsets in
                 delete(offsets.map { filteredFoods[$0] })
@@ -36,8 +45,14 @@ struct FoodsView: View {
         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
             Button("Edit…") { sheet = food(for: ids.first).map(FoodSheet.edit) }
                 .disabled(ids.count != 1)
-            if ids.count >= 2 {
-                Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(ids.compactMap(food(for:))) }
+            let chosen = ids.compactMap(food(for:))
+            if !chosen.isEmpty {
+                Button(Favorites.title(for: chosen), systemImage: Favorites.systemImage(for: chosen)) {
+                    Favorites.toggle(chosen, in: modelContext, undoManager: undoManager)
+                }
+            }
+            if chosen.count >= 2 {
+                Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(chosen) }
                     .accessibilityIdentifier("merge-foods")
             }
             Button("Delete", role: .destructive) { delete(ids.compactMap(food(for:))) }
@@ -59,12 +74,27 @@ struct FoodsView: View {
                 } description: {
                     Text("Add a food from its nutrition label.")
                 }
-            } else if filteredFoods.isEmpty {
+            } else if filteredFoods.isEmpty && !searchText.trimmed.isEmpty {
                 ContentUnavailableView.search(text: searchText)
+            } else if filteredFoods.isEmpty {
+                ContentUnavailableView {
+                    Label("No Favourites", systemImage: "star")
+                } description: {
+                    Text("Star a food to keep it here and at the top of Add Food.")
+                }
+                .accessibilityIdentifier("foods-no-favorites")
             }
         }
         .navigationTitle(AppSection.foods.title)
         .toolbar {
+            ToolbarItem {
+                Toggle(isOn: $favoritesOnly) {
+                    Label("Favourites", systemImage: favoritesOnly ? "star.fill" : "star")
+                }
+                .toggleStyle(.button)
+                .help(favoritesOnly ? "Show All Foods" : "Show Only Favourites")
+                .accessibilityIdentifier("foods-favorites-filter")
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("New Food", systemImage: "plus") { sheet = .new }
                     .accessibilityIdentifier("add-food")
@@ -129,12 +159,15 @@ struct FoodsView: View {
             }
         }
         .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
+        .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
         .onNewItem(.food, request: $newItem) { sheet = .new }
         // Stub mode (UI tests) skips the open panel, which tests can't drive.
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: !LabelScanService.isStubbed)) }
         // The toolbar buttons (New Food, Scan Label, Merge) set `sheet`; see `observes(_:)`.
         .observes(sheet == nil)
     }
+
+    private var selectedFoods: [Food] { selection.compactMap(food(for:)) }
 
     private func food(for id: PersistentIdentifier?) -> Food? {
         foods.first { $0.persistentModelID == id }
@@ -148,6 +181,9 @@ struct FoodsView: View {
     /// Selects the food a scan or merge ended with, leaving edit mode.
     private func select(_ food: Food) {
         searchText = ""
+        if !food.isFavorite {
+            favoritesOnly = false
+        }
         selection = [food.persistentModelID]
         #if os(iOS)
         editMode = .inactive
@@ -222,6 +258,13 @@ private struct FoodRow: View {
                 FoodThumbnail(data: thumbnail, name: food.name)
             }
             details
+            if food.isFavorite {
+                Spacer()
+                Image(systemName: "star.fill")
+                    .foregroundStyle(.yellow)
+                    .accessibilityLabel("Favourite")
+                    .accessibilityIdentifier("food-favorite-\(food.name)")
+            }
         }
     }
 

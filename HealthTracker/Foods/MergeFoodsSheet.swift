@@ -5,8 +5,8 @@ import SwiftUI
 
 /// Chooses which of several duplicate foods to keep and explains the merge:
 /// log entries move to the kept food with their logged nutrition unchanged,
-/// its blank photo, brand and notes are filled from the others, and the
-/// others are removed.
+/// its blank photo, brand and notes are filled from the others, it stays a
+/// favourite if any of them was one, and the others are removed.
 struct MergeFoodsSheet: View {
     /// Applies the merge. The presenting view does it, in one edit on its
     /// window's undo manager, so the whole merge is one undo step there.
@@ -116,6 +116,9 @@ struct MergeFoodsSheet: View {
             case .notes: String(localized: "\(name) gets the notes from \(donor.name).")
             }
             sentences.append(sentence)
+        }
+        if merge.makesFavorite {
+            sentences.append(String(localized: "\(name) becomes a favourite."))
         }
         return sentences.joined(separator: " ")
     }

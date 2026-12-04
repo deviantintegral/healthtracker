@@ -44,7 +44,13 @@ struct HealthTrackerApp: App {
             NewItemCommands()
             SectionCommands()
             DayCommands()
+            FoodCommands()
             MergeFoodsCommands()
+            #if os(macOS)
+            // On iPad, Copy Meal and Paste Meal are in the meal menu and the
+            // Log toolbar; ⌘C and ⌘V stay with text editing.
+            MealPasteboardCommands()
+            #endif
             #if os(macOS)
             // File > Import from iPhone or iPad (Continuity Camera). The
             // Foods list and the scan sheet accept the photo.

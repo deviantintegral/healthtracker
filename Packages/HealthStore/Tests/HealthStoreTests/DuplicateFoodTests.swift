@@ -163,6 +163,27 @@ struct DuplicateFoodTests {
         #expect(try stored(Food.self).count == 1)
     }
 
+    @Test func aMergedFavouriteKeepsTheKeptFoodAFavourite() throws {
+        let kept = yogurt("Plain Greek Yogurt", energy: 100)
+        let favourite = yogurt("Greek yogurt, plain 0%", energy: 90)
+        favourite.isFavorite = true
+        edit { for food in [kept, favourite] { context.insert(food) } }
+
+        let merge = FoodMerge(keeping: kept, merging: [favourite])
+        #expect(merge.makesFavorite)
+        edit { Food.merge(merge, in: context) }
+        #expect(try #require(try stored(Food.self).first).isFavorite)
+
+        undoManager.undo()
+        let restored = try stored(Food.self)
+        #expect(restored.count == 2)
+        #expect(restored.first { $0.name == "Plain Greek Yogurt" }?.isFavorite == false)
+        #expect(restored.first { $0.name == "Greek yogurt, plain 0%" }?.isFavorite == true)
+
+        // Keeping the favourite needs no change.
+        #expect(!FoodMerge(keeping: favourite, merging: [kept]).makesFavorite)
+    }
+
     @Test func undoingAMergeRestoresTheFoodsAndTheirLinks() throws {
         let kept = yogurt("Plain Greek Yogurt", energy: 100)
         let other = yogurt("Greek yogurt, plain 0%", energy: 90, brand: "Oikos")

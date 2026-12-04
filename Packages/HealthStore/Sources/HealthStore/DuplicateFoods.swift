@@ -25,6 +25,9 @@ public struct FoodMerge {
     /// Blank fields on `kept` and the food each is filled from.
     public let filled: [(field: Field, from: Food)]
 
+    /// Whether `kept` becomes a favourite because a merged food is one.
+    public var makesFavorite: Bool { !kept.isFavorite && merged.contains(where: \.isFavorite) }
+
     /// Log entries that will point to `kept`.
     public var repointedEntryCount: Int { merged.reduce(0) { $0 + $1.loggedEntryCount } }
 
@@ -54,7 +57,7 @@ public struct FoodMerge {
     }
 }
 
-extension SchemaV4.Food {
+extension SchemaV5.Food {
     /// The food as the duplicate matcher sees it.
     public var matchDescription: FoodMatchDescription {
         FoodMatchDescription(name: name, brand: brand, labelBasis: labelBasis, servingSizes: servingSizes, nutrients: nutrients)
@@ -106,7 +109,12 @@ extension SchemaV4.Food {
             case .notes: kept.notes = donor.notes
             }
         }
-        if !merge.filled.isEmpty {
+        // A favourite stays a favourite, whichever food is kept.
+        let makesFavorite = merge.makesFavorite
+        if makesFavorite {
+            kept.isFavorite = true
+        }
+        if !merge.filled.isEmpty || makesFavorite {
             kept.modifiedAt = .now
         }
         for food in merge.merged {

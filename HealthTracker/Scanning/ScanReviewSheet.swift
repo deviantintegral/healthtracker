@@ -82,6 +82,11 @@ struct ScanReviewSheet: View {
                         nutrients: draft.nutrients,
                         thumbnailData: photo
                     )
+                    // Starring the scan stars the food; an unstarred scan
+                    // doesn't unstar it.
+                    if draft.isFavorite {
+                        food.isFavorite = true
+                    }
                 }
                 onChoose?(food)
             }

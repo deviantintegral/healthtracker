@@ -65,6 +65,8 @@ struct FoodForm: View {
                     TextField("Brand", text: $draft.brand)
                     FlagNotes(flags: flags(for: .brand), field: .brand)
                     TextField("Notes", text: $draft.notes, axis: .vertical)
+                    Toggle("Favourite", isOn: $draft.isFavorite)
+                        .accessibilityIdentifier("food-form-favorite")
                 }
 
                 Section {
