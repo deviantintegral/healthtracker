@@ -25,7 +25,21 @@ final class ToolbarProbeTests: XCTestCase {
             Case(from: "log", to: "weight", button: "add-weight", event: "weight"),
         ]
         var lines: [String] = []
-        for delay in [0.0, 1.0, 3.0, 8.0] {
+
+        // First + click of the session, with no earlier section switch.
+        press("section-weight", in: app)
+        Thread.sleep(forTimeInterval: 5)
+        do {
+            let before = events().count
+            app.toolbars.buttons["add-weight"].firstMatch.click()
+            Thread.sleep(forTimeInterval: 15)
+            let line = "PROBE34 first-click weight sheet=\(app.sheets.firstMatch.exists) events=\(events().dropFirst(before).joined(separator: "+"))"
+            print(line)
+            lines.append(line)
+            app.typeKey(.escape, modifierFlags: [])
+            Thread.sleep(forTimeInterval: 2)
+        }
+        for delay in [0.0, 3.0] {
             for hover in [false, true] where delay == 3.0 || !hover {
                 for c in cases {
                     press("section-\(c.from)", in: app)
@@ -68,6 +82,22 @@ final class ToolbarProbeTests: XCTestCase {
                     }
                 }
             }
+        }
+        // Control: the same forms through the File menu.
+        for (section, item, event) in [("weight", "New Weight Entry", "weight"), ("log", "New Meal", "meal"), ("foods", "New Food", "food")] {
+            press("section-today", in: app)
+            Thread.sleep(forTimeInterval: 2)
+            press("section-\(section)", in: app)
+            Thread.sleep(forTimeInterval: 2)
+            let before = events().count
+            app.menuBars.menuBarItems["File"].click()
+            app.menuBars.menuItems[item].click()
+            Thread.sleep(forTimeInterval: 15)
+            let line = "PROBE34 menu \(event) sheet=\(app.sheets.firstMatch.exists) events=\(events().dropFirst(before).joined(separator: "+"))"
+            print(line)
+            lines.append(line)
+            app.typeKey(.escape, modifierFlags: [])
+            Thread.sleep(forTimeInterval: 2)
         }
         let attachment = XCTAttachment(string: lines.joined(separator: "\n"))
         attachment.name = "probe34 results"

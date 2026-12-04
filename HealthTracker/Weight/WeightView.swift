@@ -65,6 +65,7 @@ struct WeightView: View {
             }
         }
         .onNewItem(.weight, request: $newItem) { sheet = .new }
+        .onChange(of: sheet == nil) { _, isNil in ToolbarProbe.shared.note("weight-state-\(isNil ? "nil" : "set")") }
     }
 
     /// The app-origin weights among `ids`; Health weights are read-only.

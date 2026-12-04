@@ -68,6 +68,7 @@ struct FoodsView: View {
             }
         }
         .onNewItem(.food, request: $newItem) { sheet = .new }
+        .onChange(of: sheet == nil) { _, isNil in ToolbarProbe.shared.note("food-state-\(isNil ? "nil" : "set")") }
     }
 
     private func food(for id: PersistentIdentifier?) -> Food? {

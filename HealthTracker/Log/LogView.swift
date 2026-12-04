@@ -41,6 +41,7 @@ struct LogView: View {
                 }
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
+            .onChange(of: sheet == nil) { _, isNil in ToolbarProbe.shared.note("meal-state-\(isNil ? "nil" : "set")") }
     }
 }
 
