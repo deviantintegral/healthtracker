@@ -121,15 +121,18 @@ jobs:
       - name: Pick iOS Simulator
         id: sim
         run: |
-          udid=$(xcrun simctl list devices available --json | jq -r '
-            .devices
-            | to_entries
-            | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
-            | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
-            | reverse
-            | map(.value[] | select(.name | startswith("iPhone")))
-            | first
-            | .udid // empty')
+          newest() {
+            xcrun simctl list devices available --json | jq -r --arg prefix "$1" '
+              .devices
+              | to_entries
+              | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
+              | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
+              | reverse
+              | map(.value[] | select(.name | startswith($prefix)))
+              | first
+              | .udid // empty'
+          }
+          udid=$(newest iPhone)
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
           if [ -n "$udid" ]; then
             echo "destination=platform=iOS Simulator,id=$udid" >> "$GITHUB_OUTPUT"
@@ -218,7 +221,8 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO
 
       # Screenshots on an iPad, for the PR's demo evidence. Only the UI tests
-      # that take screenshots of iPad-relevant screens run here, so the
+      # that take screenshots of iPad-relevant screens (quick logging, and
+      # the backup flow's export, restore and result) run here, so the
       # extra simulator boot stays short. The device is the first available
       # iPad on the newest iOS runtime, picked like the iPhone above. The
       # macOS job only runs when app code changes, so this step does too. The
@@ -249,6 +253,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$udid" \
             -resultBundlePath build/results/ipad.xcresult \
             -only-testing:HealthTrackerUITests/QuickLoggingTests \
+            -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData \
             -only-testing:HealthTrackerUITests/DuplicateFoodTests \
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \

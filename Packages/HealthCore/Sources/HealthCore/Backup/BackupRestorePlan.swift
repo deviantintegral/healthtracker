@@ -1,0 +1,103 @@
+import Foundation
+
+/// What a restore writes from a backup, and what it leaves out.
+///
+/// Decoding is lenient, so a damaged field reads as missing. A record whose
+/// required fields are missing is skipped rather than restored with
+/// defaults: a default weight of 0 kg, a meal dated now, or an entry with no
+/// nutrients would be wrong, and would be written to Apple Health.
+///
+/// Weights imported from Apple Health (`origin` other than `app`) are never
+/// restored. They are Health's data: the restore leaves those on the device
+/// alone, and Health sync keeps them current on every device. Restoring them
+/// from a file could bring back a sample since deleted in Health, which the
+/// app could then never remove. A weight with no readable `origin` is
+/// treated the same way, so it can't be written to Health as a duplicate.
+public struct BackupRestorePlan: Equatable, Sendable {
+    /// The records to restore.
+    public var records: HealthBackup
+    /// Weights from Apple Health in the file, left to Health sync.
+    public var healthWeights: Int
+    /// Records skipped because a required field is missing or unreadable,
+    /// including the entries of a skipped meal.
+    public var unreadable: Int
+
+    public init(_ backup: HealthBackup) {
+        var records = backup
+        records.foods = backup.foods.filter(\.isRestorable)
+        records.meals = backup.meals.compactMap(\.restorable)
+        let appWeights = backup.weights.filter { $0.origin == WeightOrigin.app }
+        records.weights = appWeights.filter(\.isRestorable)
+        records.calorieGoals = backup.calorieGoals.filter(\.isRestorable)
+        records.dailyActivity = backup.dailyActivity.filter(\.isRestorable)
+        self.records = records
+        healthWeights = backup.weights.count - appWeights.count
+        unreadable = backup.summary.recordCount - records.summary.recordCount - healthWeights
+    }
+
+    private enum WeightOrigin {
+        static let app = "app"
+    }
+}
+
+extension HealthBackup {
+    /// The records a restore writes; see `BackupRestorePlan`.
+    public var restorePlan: BackupRestorePlan { BackupRestorePlan(self) }
+}
+
+extension HealthBackup.Summary {
+    /// Every record, food entries included.
+    var recordCount: Int {
+        foods + meals + foodEntries + weights + calorieGoals + activityDays
+    }
+}
+
+private extension Double {
+    var isPlausibleAmount: Bool { isFinite && self >= 0 }
+}
+
+private extension HealthBackup.Food {
+    var isRestorable: Bool {
+        name != nil && labelBasis != nil && nutrients != nil
+    }
+}
+
+private extension HealthBackup.Meal {
+    /// The meal with its restorable entries, or `nil` if the meal itself
+    /// can't be placed in time.
+    var restorable: HealthBackup.Meal? {
+        guard timestamp != nil else { return nil }
+        var meal = self
+        meal.entries = entries?.filter(\.isRestorable)
+        return meal
+    }
+}
+
+private extension HealthBackup.FoodEntry {
+    var isRestorable: Bool {
+        guard let amount, labelBasis != nil, labelNutrients != nil else { return false }
+        switch amount {
+        case .servings(let count, _): return count.isFinite && count > 0
+        case .grams(let value), .milliliters(let value): return value.isFinite && value > 0
+        }
+    }
+}
+
+private extension HealthBackup.Weight {
+    var isRestorable: Bool {
+        guard timestamp != nil, let kilograms else { return false }
+        return kilograms.isFinite && kilograms > 0
+    }
+}
+
+private extension HealthBackup.CalorieGoal {
+    var isRestorable: Bool {
+        effectiveFrom != nil && kilocalories?.isPlausibleAmount == true
+    }
+}
+
+private extension HealthBackup.DailyActivity {
+    var isRestorable: Bool {
+        day != nil && activeKilocalories?.isPlausibleAmount == true
+    }
+}

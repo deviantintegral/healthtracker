@@ -16,11 +16,15 @@ struct RootView: View {
     /// Set by File menu commands. The section that owns the item shows its
     /// form and clears the request.
     @State private var newItem: NewItem?
+    /// Set by File menu backup commands; `backupFlow` runs them here.
+    @State private var dataAction: DataAction?
 
     var body: some View {
         content
             .focusedSceneValue(\.selectedSection, $selection)
             .focusedSceneValue(\.newItem, $newItem)
+            .focusedSceneValue(\.dataAction, $dataAction)
+            .backupFlow(request: $dataAction)
             .onChange(of: newItem) { _, item in
                 if let item { selection = item.section }
             }
@@ -83,6 +87,7 @@ struct RootView: View {
                                         .accessibilityIdentifier("open-settings")
                                         .sheet(isPresented: $settingsShown) {
                                             SettingsView()
+                                                .preferredColorScheme(UITestSeed.colorScheme)
                                         }
                                     }
                                 }
