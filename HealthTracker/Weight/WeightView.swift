@@ -65,6 +65,8 @@ struct WeightView: View {
             }
         }
         .onNewItem(.weight, request: $newItem) { sheet = .new }
+        // The toolbar button sets `sheet`; see `observes(_:)`.
+        .observes(sheet == nil)
     }
 
     /// The app-origin weights among `ids`; Health weights are read-only.
