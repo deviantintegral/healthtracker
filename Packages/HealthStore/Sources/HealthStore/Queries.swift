@@ -12,6 +12,11 @@ enum DayWindow {
         let utc = TimeZone(identifier: "UTC")!
         return (day.start(in: utc).addingTimeInterval(-slack), day.adding(days: 1).start(in: utc).addingTimeInterval(slack))
     }
+
+    /// Bounds covering every day from `first` through `last`.
+    static func bounds(from first: LoggedDay, through last: LoggedDay) -> (start: Date, end: Date) {
+        (bounds(for: first).start, bounds(for: last).end)
+    }
 }
 
 extension SchemaV5.Meal {

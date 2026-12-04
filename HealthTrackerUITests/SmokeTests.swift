@@ -9,6 +9,7 @@ final class SmokeTests: XCTestCase {
         ("log", "Log", "add-meal"),
         ("foods", "Foods", "add-food"),
         ("weight", "Weight", "add-weight"),
+        ("trends", "Trends", "trends-range"),
     ]
 
     override func setUp() {

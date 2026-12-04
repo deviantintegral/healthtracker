@@ -21,6 +21,7 @@ struct HealthTrackerApp: App {
         }
         let container = AppStore.makeContainer()
         UITestSeed.seedIfRequested(container)
+        UITestSeed.seedTrendsIfRequested(container)
         self.container = container
         AppStore.prepareForUITesting(container)
         #if os(iOS)
@@ -45,6 +46,7 @@ struct HealthTrackerApp: App {
             NewItemCommands()
             DataCommands()
             SectionCommands()
+            TrendRangeCommands()
             DayCommands()
             FoodCommands()
             #if os(macOS)

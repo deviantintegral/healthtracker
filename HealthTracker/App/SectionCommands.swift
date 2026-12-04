@@ -6,7 +6,7 @@ extension FocusedValues {
     @Entry var selectedSection: Binding<AppSection>?
 }
 
-/// View menu items that switch sections in the focused window (⌘1–⌘4).
+/// View menu items that switch sections in the focused window (⌘1–⌘5).
 struct SectionCommands: Commands {
     @FocusedValue(\.selectedSection) private var selection
 
