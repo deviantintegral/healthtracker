@@ -2,7 +2,7 @@
 id: 2
 group: "store"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - swiftdata
@@ -18,10 +18,10 @@ Add the next schema version after plan 5's SchemaV4 with one additive field, `Fo
 SwiftData versioned schemas and migration; Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `SchemaV5.swift` copies SchemaV4's models and adds `isFavorite` to `Food`; the type aliases and every `extension SchemaV4.X` point at V5; `HealthStoreContainer` uses V5.
-- [ ] `HealthStoreMigrationPlan` lists V2–V5 with a `.lightweight` V4 → V5 stage; no earlier version is removed.
-- [ ] A migration test opens a V4 store (main plus device-local configuration) with the current container and finds its foods intact and not favourite, then saves a favourite and reads it back after reopening.
-- [ ] `grep -rnE '@Attribute\(\.unique|deleteRule: \.deny' Packages/HealthStore` finds nothing.
+- [x] `SchemaV5.swift` copies SchemaV4's models and adds `isFavorite` to `Food`; the type aliases and every `extension SchemaV4.X` point at V5; `HealthStoreContainer` uses V5.
+- [x] `HealthStoreMigrationPlan` lists V2–V5 with a `.lightweight` V4 → V5 stage; no earlier version is removed.
+- [x] A migration test opens a V4 store (main plus device-local configuration) with the current container and finds its foods intact and not favourite, then saves a favourite and reads it back after reopening.
+- [x] `grep -rnE '@Attribute\(\.unique|deleteRule: \.deny' Packages/HealthStore` finds nothing.
 
 Use your internal Todo tool to track these and keep on track.
 

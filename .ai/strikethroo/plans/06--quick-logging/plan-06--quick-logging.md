@@ -278,10 +278,10 @@ graph TD
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: Rules and schema
+### ✅ Phase 1: Rules and schema
 **Parallel Tasks:**
-- Task 01: Repeat-logging rules in HealthCore
-- Task 02: SchemaV5 with Food.isFavorite
+- ✔️ Task 01: Repeat-logging rules in HealthCore
+- ✔️ Task 02: SchemaV5 with Food.isFavorite
 
 ### Phase 2: Store helpers and Foods favourites
 **Parallel Tasks:**

@@ -4,7 +4,7 @@ import SwiftData
 
 /// HealthTracker's data model before Food thumbnails. Frozen: it is kept
 /// only so `HealthStoreMigrationPlan` can migrate V2 and V3 stores to
-/// `SchemaV4`.
+/// later versions.
 ///
 /// SchemaV3 adds Apple Health sync to SchemaV2, additively: a stable sync
 /// identity and Health sync version on `WeightEntry` and `FoodEntry`, the
