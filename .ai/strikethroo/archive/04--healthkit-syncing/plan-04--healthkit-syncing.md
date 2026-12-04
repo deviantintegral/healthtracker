@@ -276,3 +276,73 @@ After each phase: commit; push after phases 4, 6 and 7 and confirm CI (Apple cod
 ### Execution Summary
 - Total Phases: 7
 - Total Tasks: 11
+
+## Execution Summary
+
+**Status**: ✅ Completed. Real HealthKit behaviour is unverified until the README on-device checklist is run.
+**Completed Date**: 2026-12-04
+
+### Results
+All 11 tasks are complete on branch `feature/04--healthkit-syncing` (PR #23). Deliverables:
+- **HealthCore** (Linux-tested, 26 tests):
+  - shared sync types (`HealthSyncIdentifier`, snapshots, tombstones, deleted-sample metadata);
+  - `WeightReconciler` (two-way weight);
+  - `FoodReconciler` (one-way food correlations);
+  - `ActivityReconciler` (daily Active Energy, DST-tested);
+  - one version rule, `HealthSyncVersion.toWrite`.
+- **HealthStore `SchemaV3`** with a V2→V3 migration stage:
+  - sync identity and version on `WeightEntry` and `FoodEntry`;
+  - weight origin and Health source;
+  - `PendingHealthDeletion` tombstones;
+  - device-local `HealthSyncState` (anchors, connected flag, last sync, written versions) in its own `SyncState` configuration that never mirrors.
+  - Helpers: `HealthRecords.delete`, `WeightEntry.update` and `upsertFromHealth`, `FoodEntry.setAmount` and `refreshSnapshot`, `Meal.setTimestamp`.
+- **New `HealthSync` package** (iOS only in the app):
+  - the `HealthGateway` protocol, `FakeHealthGateway` and `HealthKitGateway` (the only HealthKit import);
+  - `HealthSyncEngine`, a `ModelActor` that processes tombstones, writes, imports weights by anchor, and re-reads Active Energy for 30 days.
+- **App:**
+  - the iOS `HealthSyncCoordinator` (connect, foreground, after-save and background-delivery triggers, a fake under `-ui-testing -fake-health`);
+  - Settings > Apple Health (iOS status and Sync Now; a macOS explanation tab);
+  - Today's "Connect Apple Health" prompt;
+  - read-only Health-sourced weights;
+  - every weight, meal and entry edit or delete routed through the helpers.
+- **Build:** the iOS-only HealthKit entitlement (with background delivery), the Health usage strings, HealthSync linked with `destinationFilters: [iOS]`, and CI running the HealthSync package tests in the existing macOS step.
+- **Tests:** `HealthUITests` connects through the fake on iOS, checks the status and the read-only Smart Scale weight, and screenshots the macOS tab. CI run 47251597230 passed on all jobs.
+- **Docs:** README "Health integration" (with a 15-step on-device checklist, not yet run) and CLAUDE.md Apple Health conventions.
+
+### Noteworthy Events
+- **How it was run:** tasks were dispatched to sub-agents phase by phase, with CI as the compiler for all Apple-only code. HealthStore and HealthSync compiled on the first CI run, and the only failures were tests.
+- **Deviations from the plan:**
+  - **Background delivery has no build flag.** Apple's capability table lists HealthKit for free accounts, so the iOS build always declares it. This is unverified on a device.
+  - **HealthSync is linked with `destinationFilters: [iOS]`.** XcodeGen's `platformFilter` is for Mac Catalyst, so the plan's choice didn't fit.
+  - **No macOS Health-weight check.** The macOS UI test only screenshots the Apple Health explanation tab: HealthSync and its fake are iOS-only, so nothing creates a Health weight on the Mac.
+  - **Food samples use a struct.** They are a `FoodNutrientSample` struct rather than tuples, so the type can be `Equatable`.
+  - **Written versions are device-local.** `lastWrittenHealthVersion` was removed from the synced models in favour of a device-local map in `HealthSyncState`. SwiftData undo reverted the synced field along with the user's edit, so an undone change that had reached Health was never rewritten. Each iPhone or iPad now writes a record once at the same version, and Health is expected to ignore the duplicate (unverified).
+- **CI issues found and fixed:**
+  - **Undo-grouping crash:** a test that saved and fetched outside its manual undo group crashed with "endUndoGrouping called with no matching begin".
+  - **Midnight flake:** one run crossed midnight UTC, so the logging test logged on December 3 and checked Today on December 4. It passed on rerun.
+  - **Remembered Settings tab:** macOS remembers the last Settings tab, so the logging test now selects General first.
+  - **GitHub incident:** an Actions incident caused API 502s and job pages without step logs. Logs were read with `gh run view --log-failed`.
+- **Known issue, a plan 3 bug exposed here: SwiftData doesn't save an undone change.**
+  - After `undo()`, the context reports no changes, on a plain context and on the container's main context, so the store keeps the undone value.
+  - In the app, Edit > Undo changes the screen but the undone value returns after relaunch, and never reaches other devices or Health.
+  - Three tests document it with `withKnownIssue(isIntermittent: true)`: `ModelTests.anUndoneEditIsSavedToTheStore` and the two engine undo scenarios. Fixing it needs the app to record undo itself, as a separate PR.
+- **Code review gate result** (verbatim, with the reviewer's long stdout elided): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ... codex/cursor/gemini/copilot/opencode: Harness executable ... was not found on PATH.", "codeReview":"Failed; No reviewer performed a certified review. ..."}`. The headless reviewer was again blocked from writing its readiness file.
+- **Independent review:** a sub-agent review, not certified by the gate, found 9 issues.
+  - **Acted on:**
+    1. App weights deleted in Health stayed in the app. Deletions now carry their sync identifier and version.
+    2. Undo after a sync left Health stale. Fixed by the device-local written versions above, and still blocked by the undo issue above.
+    3. One failing food deletion aborted every pass. Correlations are now deleted before their per-type samples, and a failed tombstone is kept for retry.
+    4. Late Active Energy was never imported. Each pass now re-reads 30 days.
+    5. The engine ran on the main thread. It is now created off the main actor (review finding 7).
+  - **Deferred, as follow-ups:**
+    - Finding 5, the assumption that equal-version saves are ignored, is now a README checklist step.
+    - Finding 6: stale samples remain when a nutrient's write access is revoked.
+    - Finding 8: migrated rows get different sync IDs on each device. This matters only once CloudKit is on.
+    - Finding 9: imported weights aren't removed after an anchor reset.
+
+### Necessary follow-ups
+- Run the README on-device checklist on an iPhone. It covers the permission prompt, backfill, two-way weight, food write, edit and delete, background delivery, partial permission and rapid edits. Real HealthKit behaviour is unverified until then.
+- Fix undo persistence (plan 3 bug): the app should record undo for its edits itself, so undone changes are saved and synced. Then remove the three known-issue wrappers.
+- Log keeps showing the previous day after midnight, while Today rolls over.
+- Review findings 6, 8 and 9 above. Finding 8 needs a fix before CloudKit is turned on.
+- HealthKit and background delivery on a free account are unconfirmed on a real device.
