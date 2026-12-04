@@ -33,10 +33,8 @@ final class LoggingFlowTests: XCTestCase {
         press("meal-save", in: app)
         // `launchApp` sets the app's clock to around noon, so a new meal
         // defaults to lunch.
-        // On macOS a closed sheet's changes can take 30 s to reach
-        // accessibility, as in `element(_:in:)`.
-        let lunch = NSPredicate(format: "label BEGINSWITH %@", "Lunch ·")
-        XCTAssertTrue(app.staticTexts.matching(lunch).firstMatch.waitForExistence(timeout: 30), "The new meal isn't lunch, so the app's time zone wasn't set")
+        let header = displayedText("meal-header", in: app)
+        XCTAssertTrue(header.hasPrefix("Lunch ·"), "The new meal isn't lunch, so the app's time zone wasn't set: \(header)")
         press("add-entry", in: app)
         press("entry-food-Test Oats", in: app)
         _ = element("entry-amount", in: app)

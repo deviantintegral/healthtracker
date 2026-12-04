@@ -141,6 +141,7 @@ private struct MealSection: View {
         } header: {
             HStack {
                 Text("\(meal.mealType.name) · \(meal.timestamp.formatted(date: .omitted, time: .shortened))")
+                    .accessibilityIdentifier("meal-header")
                 Spacer()
                 Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
                 Menu("Meal Actions", systemImage: "ellipsis.circle") {
