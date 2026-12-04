@@ -113,7 +113,7 @@ final class EmptyMealsTests: XCTestCase {
         #else
         let edit = app.buttons["Edit Meal…"].firstMatch
         #endif
-        XCTAssertTrue(edit.waitForExistence(timeout: 10), "Edit Meal… missing")
+        XCTAssertTrue(edit.waitToExist(timeout: 10), "Edit Meal… missing")
         press(edit)
         _ = element("meal-save", in: app)
         attachScreenshot(named: "Dark Edit Meal for an empty Breakfast", app: app)
@@ -131,7 +131,7 @@ final class EmptyMealsTests: XCTestCase {
     @MainActor
     private func waitUntilGone(_ identifier: String, in app: XCUIApplication, timeout: TimeInterval = 10) {
         let element = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        XCTAssertTrue(element.waitForNonExistence(timeout: timeout), "\(identifier) still shown")
+        XCTAssertTrue(element.waitToDisappear(timeout: timeout), "\(identifier) still shown")
     }
 
     /// File > New Meal on macOS (the toolbar button sometimes doesn't
@@ -141,7 +141,7 @@ final class EmptyMealsTests: XCTestCase {
         #if os(macOS)
         app.menuBars.menuBarItems["File"].click()
         let item = app.menuBars.menuItems["New Meal"]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "File > New Meal missing")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "File > New Meal missing")
         item.click()
         #else
         press("add-meal", in: app)

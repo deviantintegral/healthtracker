@@ -76,11 +76,11 @@ final class LoggingFlowTests: XCTestCase {
         for (menuItem, field) in [("New Food", "food-name"), ("New Meal", "meal-save"), ("New Weight Entry", "weight-value")] {
             app.menuBars.menuBarItems["File"].click()
             let item = app.menuBars.menuItems[menuItem]
-            XCTAssertTrue(item.waitForExistence(timeout: 10), "File > \(menuItem) missing")
+            XCTAssertTrue(item.waitToExist(timeout: 10), "File > \(menuItem) missing")
             item.click()
             _ = element(field, in: app)
             app.typeKey(.escape, modifierFlags: [])
-            XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "\(menuItem) form didn't close")
+            XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "\(menuItem) form didn't close")
         }
     }
     #endif
@@ -92,7 +92,7 @@ final class LoggingFlowTests: XCTestCase {
         // macOS remembers the last Settings tab across launches, and
         // HealthUITests leaves it on Apple Health.
         let general = app.toolbars.buttons["General"].firstMatch
-        if general.waitForExistence(timeout: 30) { general.click() }
+        if general.waitToExist(timeout: 30) { general.click() }
         #else
         select(section: "today", title: "Today", in: app)
         press("open-settings", in: app)
@@ -118,7 +118,7 @@ final class LoggingFlowTests: XCTestCase {
         #else
         let item = app.buttons[option].firstMatch
         #endif
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "\(option) option missing")
+        XCTAssertTrue(item.waitToExist(timeout: 10), "\(option) option missing")
         press(item)
     }
 }
