@@ -84,6 +84,19 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
 
+      # The image's tvOS and watchOS runtimes (tvOS 27.0 is installed twice)
+      # fail to unmount about every 10 minutes. Each attempt makes
+      # xcodebuild recompute its runtime tables on its main thread, which
+      # delayed the first UI test's app launch by 30-109 s and failed it
+      # ("Failed to launch ... Timed out while launching application via
+      # Xcode"). Only iOS runtimes are needed, so delete the rest first.
+      - name: Remove unused simulator runtimes
+        run: |
+          for id in $(xcrun simctl runtime list -j | jq -r 'to_entries[] | select(.value.platformIdentifier | test("iphonesimulator") | not) | .key'); do
+            xcrun simctl runtime delete "$id" || echo "::warning::Could not delete simulator runtime $id"
+          done
+          xcrun simctl runtime list
+
       # The simulator is picked at run time: the first available iPhone on the
       # newest installed iOS runtime. The image README lists "iPhone 17",
       # "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max" and "iPhone Air"
