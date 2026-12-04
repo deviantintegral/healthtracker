@@ -45,15 +45,17 @@ struct QuickLoggingTests {
         try context.fetchCount(FetchDescriptor<M>())
     }
 
-    /// Runs `body` as one undo group, as one `modelContext.edit` call does.
+    /// Runs `body` as one undo group, as one `modelContext.edit` call does,
+    /// then saves (the app autosaves). Tests have no run loop to close
+    /// event groups, so the group is opened and closed by hand.
     private func undoably(_ body: () throws -> Void) throws -> UndoManager {
         let undoManager = UndoManager()
         undoManager.groupsByEvent = false
         context.undoManager = undoManager
         undoManager.beginUndoGrouping()
         try body()
-        context.processPendingChanges()
         undoManager.endUndoGrouping()
+        try context.save()
         return undoManager
     }
 
@@ -206,30 +208,30 @@ struct QuickLoggingTests {
         #expect(Meal.withID(id, in: ModelContext(context.container)) == nil)
     }
 
-    @Test func eachActionUndoesInOneStep() throws {
+    enum UndoableAction: CaseIterable {
+        case logMealAgain, logEntriesAgain, paste
+    }
+
+    /// One undo removes everything an action added, including a meal made
+    /// for it.
+    @Test(arguments: UndoableAction.allCases)
+    func anActionUndoesInOneStep(_ action: UndoableAction) throws {
         let oats = food("Rolled oats", kcal: 150)
         let breakfast = try meal(.breakfast, on: yesterday, hour: 8, [(oats, .servings(1, servingName: "1 serving")), (oats, .servings(2, servingName: "1 serving"))])
         try context.save()
         let (meals, entries) = (try count(Meal.self), try count(FoodEntry.self))
 
-        let logMealAgain = try undoably { _ = try breakfast.logAgain(now: now, timeZone: toronto, in: context) }
+        let undoManager = try undoably {
+            switch action {
+            case .logMealAgain: _ = try breakfast.logAgain(now: now, timeZone: toronto, in: context)
+            case .logEntriesAgain: _ = try FoodEntry.logAgain(breakfast.sortedEntries, now: now, timeZone: toronto, in: context)
+            case .paste: _ = breakfast.paste(onto: today, timeZone: toronto, now: now, in: context)
+            }
+        }
         #expect(try count(Meal.self) == meals + 1)
-        logMealAgain.undo()
-        context.processPendingChanges()
-        #expect(try count(Meal.self) == meals)
-        #expect(try count(FoodEntry.self) == entries)
-
-        let logEntryAgain = try undoably { _ = try FoodEntry.logAgain(breakfast.sortedEntries, now: now, timeZone: toronto, in: context) }
         #expect(try count(FoodEntry.self) == entries + 2)
-        logEntryAgain.undo()
-        context.processPendingChanges()
-        #expect(try count(Meal.self) == meals)
-        #expect(try count(FoodEntry.self) == entries)
 
-        let paste = try undoably { _ = breakfast.paste(onto: today, timeZone: toronto, now: now, in: context) }
-        #expect(try count(Meal.self) == meals + 1)
-        paste.undo()
-        context.processPendingChanges()
+        undoManager.undo()
         #expect(try count(Meal.self) == meals)
         #expect(try count(FoodEntry.self) == entries)
     }
