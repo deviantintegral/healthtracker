@@ -14,8 +14,10 @@ extension XCTestCase {
 
     /// Launches with an in-memory store and a fixed locale, so numbers
     /// format the same everywhere ("1,850 kcal"). `arguments` are added
-    /// after those, also as `-key value` pairs.
-    func launchApp(arguments: [String] = []) -> XCUIApplication {
+    /// after those, also as `-key value` pairs. `environment` is added to
+    /// the app's environment: use it for free text, which launch arguments
+    /// can't carry safely (the simulator splits them like a shell).
+    func launchApp(arguments: [String] = [], environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
         // Arguments are `-key value` pairs: a key without a value takes the
         // next key as its value, and the leftover is opened as a file on
@@ -37,6 +39,7 @@ extension XCTestCase {
         app.launchEnvironment["OS_ACTIVITY_MODE"] = "disable"
         app.launchEnvironment["OS_ACTIVITY_DT_MODE"] = "NO"
         app.launchEnvironment["TZ"] = Self.middayTimeZone
+        app.launchEnvironment.merge(environment) { _, new in new }
         app.launch()
         return app
     }

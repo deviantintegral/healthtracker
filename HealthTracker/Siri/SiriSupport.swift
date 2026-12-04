@@ -20,9 +20,12 @@ struct HealthTrackerIntentsPackage: AppIntentsPackage {
 final class SiriRequests {
     static let shared = SiriRequests()
 
-    /// Launch argument UI tests use to simulate Siri's "add it" answer
-    /// after a food wasn't found: `-siri-new-food "Banana bread"`.
-    static let newFoodArgument = "-siri-new-food"
+    /// Environment variable UI tests set to simulate Siri's "add it"
+    /// answer after a food wasn't found. An environment value, not a
+    /// launch argument, because the simulator splits launch arguments like
+    /// a shell, so a name with an apostrophe ("Grandma's …") would
+    /// swallow the arguments after it.
+    static let newFoodEnvironmentKey = "SIRI_NEW_FOOD"
 
     /// A name to open New Food with, until a window claims it.
     private(set) var pendingNewFoodName: String?
@@ -37,14 +40,16 @@ final class SiriRequests {
         return pendingNewFoodName
     }
 
-    /// Under `-ui-testing`, `-siri-new-food <name>` requests New Food as
+    /// Under `-ui-testing`, `SIRI_NEW_FOOD=<name>` requests New Food as
     /// Siri would.
-    func requestFromLaunchArguments(_ arguments: [String] = ProcessInfo.processInfo.arguments) {
+    func requestFromUITestEnvironment(
+        arguments: [String] = ProcessInfo.processInfo.arguments,
+        environment: [String: String] = ProcessInfo.processInfo.environment
+    ) {
         guard arguments.contains(AppStore.uiTestingArgument),
-              let index = arguments.firstIndex(of: Self.newFoodArgument),
-              arguments.indices.contains(index + 1)
+              let name = environment[Self.newFoodEnvironmentKey], !name.isEmpty
         else { return }
-        requestNewFood(named: arguments[index + 1])
+        requestNewFood(named: name)
     }
 }
 
@@ -61,7 +66,7 @@ enum SiriSetup {
         ))
         let indexer = SpotlightIndexer(container: container, units: { spokenUnits })
         indexer.start()
-        SiriRequests.shared.requestFromLaunchArguments()
+        SiriRequests.shared.requestFromUITestEnvironment()
         return indexer
     }
 

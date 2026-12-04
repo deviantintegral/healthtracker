@@ -281,7 +281,7 @@ The App Shortcuts phrases name the app ("Log food in HealthTracker", "Calories l
 
 **macOS.** The same actions are built for the Mac and appear in Shortcuts and Spotlight there. Whether the new conversational Siri reaches them on macOS 27 hasn't been checked. There are no menu commands for Siri: it's a system entry point, every action it reaches already has a menu command, and the New Food form it opens is the File > New Food form.
 
-Live Siri can't run in CI. The HealthIntents package tests cover the actions against an in-memory store, and a UI test launches with `-siri-new-food <name>` to check the prefilled New Food form. Live Siri, the Spotlight results and a Siri-logged weight reaching Apple Health need checking on a device.
+Live Siri can't run in CI. The HealthIntents package tests cover the actions against an in-memory store, and a UI test launches with `SIRI_NEW_FOOD=<name>` in the app's environment to check the prefilled New Food form. Live Siri, the Spotlight results and a Siri-logged weight reaching Apple Health need checking on a device.
 
 ## CI
 
