@@ -17,6 +17,10 @@ final class ReminderRouter {
 
     /// The tapped reminder no window has handled yet.
     private(set) var pending: Reminder?
+    /// Settings sheets on screen, in any window. A tap waits until they
+    /// have closed (each closes itself when a tap arrives), because a
+    /// section can't present its form over one.
+    var openSettingsSheets = 0
 
     init(pending: Reminder? = nil) {
         self.pending = pending
