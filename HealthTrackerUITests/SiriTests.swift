@@ -25,11 +25,14 @@ final class SiriTests: XCTestCase {
 
         // Saving adds the food, with the name as spoken. Energy is below
         // the fold of the iPad's form sheet; the sheet is centred, so a
-        // swipe from the middle of the screen scrolls it.
+        // swipe from the middle of the screen scrolls it. (On macOS the
+        // app has no hit point to swipe, and `press` reveals the field.)
+        #if !os(macOS)
         let energy = app.descendants(matching: .any).matching(identifier: "food-energy").firstMatch
         for _ in 0..<6 where !(energy.exists && energy.isHittable) {
             app.swipeUp()
         }
+        #endif
         type("150", into: "food-energy", in: app)
         press("food-save", in: app)
         _ = element("food-row-\(shortName)", in: app)
