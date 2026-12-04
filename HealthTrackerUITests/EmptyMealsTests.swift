@@ -90,12 +90,16 @@ final class EmptyMealsTests: XCTestCase {
         XCTAssertFalse(exists("empty-meal-Lunch", in: app), "The unsaved Lunch survived a change of day")
     }
 
-    /// The new screens in dark mode, for the PR's evidence.
+    /// The new screens in dark mode, with a larger text size on iOS, for
+    /// the PR's evidence.
     @MainActor
     func testDarkModeScreenshots() {
-        let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "dark"])
+        let app = launchApp(arguments: [
+            "-seed-empty-meals", "YES", "-ui-appearance", "dark",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL",
+        ])
         select(section: "log", title: "Log", in: app)
-        _ = element("empty-meal-Dinner", in: app)
+        _ = element("entry-row-Greek Yogurt", in: app)
         attachScreenshot(named: "Dark today with saved and empty meals", app: app)
 
         previousDay(app)
@@ -103,7 +107,7 @@ final class EmptyMealsTests: XCTestCase {
         attachScreenshot(named: "Dark yesterday with typical times", app: app)
 
         // Edit Meal… is the empty meal's only action.
-        press("empty-meal-actions-Dinner", in: app)
+        press("empty-meal-actions-Breakfast", in: app)
         #if os(macOS)
         let edit = app.menuItems["Edit Meal…"].firstMatch
         #else
@@ -112,9 +116,9 @@ final class EmptyMealsTests: XCTestCase {
         XCTAssertTrue(edit.waitForExistence(timeout: 10), "Edit Meal… missing")
         press(edit)
         _ = element("meal-save", in: app)
-        attachScreenshot(named: "Dark Edit Meal for an empty Dinner", app: app)
+        attachScreenshot(named: "Dark Edit Meal for an empty Breakfast", app: app)
         press("meal-save", in: app)
-        _ = element("empty-meal-Dinner", in: app)
+        _ = element("empty-meal-Breakfast", in: app)
     }
 
     // MARK: Helpers
