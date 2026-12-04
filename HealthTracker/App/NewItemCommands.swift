@@ -6,6 +6,7 @@ enum NewItem: String, Identifiable {
     case food
     /// A food scanned from photos (File > New Food from Photos…).
     case foodFromPhotos
+    case recipe
     case weight
 
     var id: Self { self }
@@ -14,7 +15,7 @@ enum NewItem: String, Identifiable {
     var section: AppSection {
         switch self {
         case .meal: .log
-        case .food, .foodFromPhotos: .foods
+        case .food, .foodFromPhotos, .recipe: .foods
         case .weight: .weight
         }
     }
@@ -39,7 +40,7 @@ extension FocusedValues {
 }
 
 /// File menu: New Meal takes ⌘N as the primary action (as New Message does
-/// in Mail), so New Window moves to ⌥⌘N.
+/// in Mail), so New Window moves to ⌥⌘N. New Recipe takes ⇧⌘N.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @Environment(\.openWindow) private var openWindow
@@ -53,6 +54,9 @@ struct NewItemCommands: Commands {
                 .disabled(newItem == nil)
             Button("New Food from Photos…") { newItem?.wrappedValue = .foodFromPhotos }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
+                .disabled(newItem == nil)
+            Button("New Recipe") { newItem?.wrappedValue = .recipe }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(newItem == nil)
             Button("New Weight Entry") { newItem?.wrappedValue = .weight }
                 .disabled(newItem == nil)

@@ -1,0 +1,417 @@
+import HealthCore
+import HealthStore
+import SwiftData
+import SwiftUI
+
+/// Creates or edits a recipe: its name, servings, optional cooked weight and
+/// ingredients, with a live summary of nutrition per serving. Nothing is
+/// written until Save, which goes through `RecipeStore` as one undoable
+/// change, recalculating every recipe that contains this one.
+struct RecipeEditor: View {
+    /// `nil` for a new recipe.
+    let recipe: Food?
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.undoManager) private var undoManager
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+
+    @State private var name: String
+    @State private var servings: Double?
+    @State private var cookedWeightGrams: Double?
+    @State private var ingredients: [RecipeIngredientDraft]
+    @State private var path: [RecipeRoute] = []
+    @State private var containsLoop = false
+    @State private var saveError: RecipeSaveError?
+
+    init(recipe: Food?) {
+        self.recipe = recipe
+        _name = State(initialValue: recipe?.name ?? "")
+        _servings = State(initialValue: recipe?.recipeServings)
+        _cookedWeightGrams = State(initialValue: recipe?.recipeCookedWeightGrams)
+        _ingredients = State(initialValue: recipe?.sortedIngredients.map(RecipeIngredientDraft.init) ?? [])
+    }
+
+    private var calculation: RecipeCalculation {
+        RecipeStore.calculate(ingredients, servings: servings, cookedWeightGrams: cookedWeightGrams)
+    }
+
+    private var canSave: Bool {
+        !name.trimmed.isEmpty && calculation.isValid
+    }
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            Form {
+                detailsSection
+                ingredientsSection
+                nutritionSection
+            }
+            .formStyle(.grouped)
+            .navigationTitle(recipe == nil ? String(localized: "New Recipe") : String(localized: "Edit Recipe"))
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save)
+                        .disabled(!canSave)
+                        .accessibilityIdentifier("recipe-save")
+                }
+            }
+            .navigationDestination(for: RecipeRoute.self) { route in
+                destination(route)
+            }
+            .alert(isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } }), error: saveError.map { RecipeSaveAlert(error: $0) }) {
+                Button("OK") { saveError = nil }
+            }
+        }
+        .task {
+            if let recipe {
+                containsLoop = RecipeStore.containsLoop(recipe, in: modelContext)
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 460, idealWidth: 520, minHeight: 560, idealHeight: 680)
+        #endif
+    }
+
+    // MARK: Sections
+
+    private var detailsSection: some View {
+        Section {
+            TextField("Name", text: $name)
+                .accessibilityIdentifier("recipe-name")
+            LabeledContent("Servings") {
+                NumberField(title: "Servings", value: $servings)
+                    .accessibilityIdentifier("recipe-servings")
+            }
+            LabeledContent("Cooked Weight") {
+                HStack {
+                    NumberField(title: "Cooked Weight", value: $cookedWeightGrams)
+                        .accessibilityIdentifier("recipe-cooked-weight")
+                    Text(verbatim: "g").foregroundStyle(.secondary)
+                }
+            }
+        } footer: {
+            Text("How many servings the recipe makes. Weigh the finished dish to log portions in grams as well.")
+        }
+    }
+
+    @ViewBuilder
+    private var ingredientsSection: some View {
+        Section {
+            if containsLoop {
+                Label {
+                    Text("This recipe contains itself through another recipe, so it can't be recalculated. Remove the recipe that contains it.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                }
+                .accessibilityIdentifier("recipe-loop")
+            }
+            if ingredients.isEmpty {
+                ContentUnavailableView {
+                    Label("No Ingredients", systemImage: "carrot")
+                } description: {
+                    Text("Add ingredients to see nutrition per serving.")
+                        .accessibilityIdentifier("recipe-empty")
+                } actions: {
+                    Button("Add Ingredient") { path.append(.addIngredient) }
+                        .accessibilityIdentifier("recipe-add-ingredient")
+                }
+            } else {
+                ForEach(Array(ingredients.enumerated()), id: \.element.id) { index, draft in
+                    ingredientRow(draft, index: index)
+                }
+                .onDelete { ingredients.remove(atOffsets: $0) }
+                .onMove { ingredients.move(fromOffsets: $0, toOffset: $1) }
+                Button("Add Ingredient", systemImage: "plus") { path.append(.addIngredient) }
+                    .accessibilityIdentifier("recipe-add-ingredient")
+            }
+        } header: {
+            Text("Ingredients")
+        }
+    }
+
+    private func ingredientRow(_ draft: RecipeIngredientDraft, index: Int) -> some View {
+        Button {
+            path.append(.editAmount(draft.id))
+        } label: {
+            IngredientRow(
+                draft: draft,
+                unscalable: calculation.problems.contains(.unscalableIngredient(index: index)),
+                energyUnit: energyUnit
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("recipe-ingredient-\(draft.label.name)")
+        .accessibilityHint("Edits the amount")
+        .contextMenu {
+            Button("Edit Amount…", systemImage: "scalemass") { path.append(.editAmount(draft.id)) }
+            Button("Move Up", systemImage: "arrow.up") { move(draft.id, by: -1) }
+                .disabled(index == 0)
+            Button("Move Down", systemImage: "arrow.down") { move(draft.id, by: 1) }
+                .disabled(index == ingredients.count - 1)
+            Divider()
+            Button("Remove", systemImage: "trash", role: .destructive) { remove(draft.id) }
+        }
+        #if os(macOS)
+        // Delete or Backspace removes the focused ingredient.
+        .focusable()
+        .onDeleteCommand { remove(draft.id) }
+        #endif
+    }
+
+    @ViewBuilder
+    private var nutritionSection: some View {
+        let calculation = calculation
+        Section {
+            if ingredients.isEmpty {
+                Text("Nutrition per serving appears here as you add ingredients.")
+                    .foregroundStyle(.secondary)
+            } else if calculation.problems.contains(.invalidServings) {
+                Text("Enter how many servings this recipe makes.")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("recipe-needs-servings")
+            } else {
+                let perServing = calculation.perServing
+                LabeledContent("Energy") {
+                    Text(prefix(.energy, calculation) + (perServing[.energy].map { energyUnit.format(kilocalories: $0) } ?? String(localized: "Unknown")))
+                        .accessibilityIdentifier("recipe-energy-per-serving")
+                }
+                ForEach(perServing.knownNutrients.filter { $0 != .energy }) { nutrient in
+                    LabeledContent {
+                        Text(prefix(nutrient, calculation) + nutrient.format(perServing[nutrient] ?? 0))
+                    } label: {
+                        Text(nutrient.name)
+                            .padding(.leading, CGFloat(nutrient.labelIndent) * 12)
+                    }
+                }
+            }
+        } header: {
+            Text("Nutrition per Serving")
+        } footer: {
+            if !calculation.incomplete.isEmpty, !ingredients.isEmpty {
+                Text("≥ means some ingredients don't list that nutrient, so the recipe has at least this much.")
+            }
+        }
+    }
+
+    private func prefix(_ nutrient: Nutrient, _ calculation: RecipeCalculation) -> String {
+        calculation.incomplete.contains(nutrient) ? "≥ " : ""
+    }
+
+    // MARK: Navigation
+
+    @ViewBuilder
+    private func destination(_ route: RecipeRoute) -> some View {
+        switch route {
+        case .addIngredient:
+            IngredientPicker(recipe: recipe) { food in
+                path.append(.newAmount(food))
+            }
+        case .newAmount(let food):
+            AmountForm(
+                title: food.name,
+                basis: food.labelBasis,
+                servings: food.servingSizes,
+                labelNutrients: food.nutrients
+            ) { amount in
+                ingredients.append(RecipeIngredientDraft(food: food, amount: amount))
+                path.removeAll()
+            }
+        case .editAmount(let id):
+            if let draft = ingredients.first(where: { $0.id == id }) {
+                let label = draft.label
+                AmountForm(
+                    title: label.name,
+                    basis: label.basis,
+                    servings: label.servingSizes,
+                    labelNutrients: label.nutrients,
+                    initial: draft.amount
+                ) { amount in
+                    if let index = ingredients.firstIndex(where: { $0.id == id }) {
+                        ingredients[index].amount = amount
+                    }
+                    path.removeAll()
+                }
+            }
+        }
+    }
+
+    // MARK: Actions
+
+    private func move(_ id: UUID, by offset: Int) {
+        guard let index = ingredients.firstIndex(where: { $0.id == id }) else { return }
+        let target = index + offset
+        guard ingredients.indices.contains(target) else { return }
+        ingredients.swapAt(index, target)
+    }
+
+    private func remove(_ id: UUID) {
+        ingredients.removeAll { $0.id == id }
+    }
+
+    private func save() {
+        do {
+            _ = try modelContext.edit(undoManager: undoManager) {
+                try RecipeStore.save(
+                    recipe,
+                    name: name,
+                    servings: servings,
+                    cookedWeightGrams: cookedWeightGrams,
+                    ingredients: ingredients,
+                    in: modelContext
+                )
+            }
+            undoManager?.setActionName(recipe == nil ? String(localized: "New Recipe") : String(localized: "Edit Recipe"))
+            dismiss()
+        } catch let error as RecipeSaveError {
+            saveError = error
+        } catch {
+            saveError = .invalid([])
+        }
+    }
+}
+
+/// Where the recipe editor's navigation goes.
+enum RecipeRoute: Hashable {
+    case addIngredient
+    case newAmount(Food)
+    case editAmount(UUID)
+}
+
+/// Why Save didn't work, for the editor's alert. Save is disabled while the
+/// recipe is invalid, so this mostly covers a loop made in another window.
+private struct RecipeSaveAlert: LocalizedError {
+    let error: RecipeSaveError
+
+    var errorDescription: String? { String(localized: "Couldn't Save the Recipe") }
+
+    var recoverySuggestion: String? {
+        switch error {
+        case .loop:
+            String(localized: "An ingredient contains this recipe. Remove it and try again.")
+        case .emptyName:
+            String(localized: "Give the recipe a name.")
+        case .invalid:
+            String(localized: "Check the servings, cooked weight and ingredient amounts.")
+        }
+    }
+}
+
+/// An ingredient in the editor: its name (marked if its food was deleted),
+/// the amount and that amount's energy, or why the amount doesn't work.
+private struct IngredientRow: View {
+    let draft: RecipeIngredientDraft
+    let unscalable: Bool
+    let energyUnit: EnergyUnit
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .foregroundStyle(draft.isDeleted ? .secondary : .primary)
+                if unscalable {
+                    Label {
+                        Text("This amount can't be converted for this food. Choose another amount.")
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    }
+                    .font(.subheadline)
+                } else {
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var title: String {
+        draft.isDeleted ? String(localized: "\(draft.label.name) (deleted)") : draft.label.name
+    }
+
+    /// "2 × 1 cup · 460 kcal".
+    private var detail: String {
+        let label = draft.label
+        var parts = [draft.amount.displayText]
+        if let factor = try? ServingScaler.factor(for: draft.amount, basis: label.basis, servings: label.servingSizes),
+           let energy = label.nutrients[.energy] {
+            parts.append(energyUnit.format(kilocalories: energy * factor))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Chooses a food to add to a recipe: any food or recipe except this recipe
+/// and the recipes that contain it.
+struct IngredientPicker: View {
+    let recipe: Food?
+    let onChoose: (Food) -> Void
+
+    @Environment(\.modelContext) private var modelContext
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+    // Not read directly: it refreshes the list when foods change.
+    @Query(Food.byName) private var foods: [Food]
+    @State private var searchText = ""
+    @State private var addingFood = false
+
+    var body: some View {
+        let candidates = loadCandidates()
+        let shown = (candidates ?? []).filter { $0.matches(searchText) }
+        List(shown) { food in
+            Button {
+                onChoose(food)
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(food.name)
+                        Text(FoodSummary.text(for: food, energyUnit: energyUnit))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("ingredient-food-\(food.name)")
+        }
+        .overlay {
+            if candidates == nil {
+                ContentUnavailableView {
+                    Label("Can't Add Ingredients", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text("This recipe contains itself through another recipe. Remove that recipe from its ingredients first.")
+                }
+            } else if foods.isEmpty {
+                ContentUnavailableView {
+                    Label("No Foods", systemImage: AppSection.foods.systemImage)
+                } description: {
+                    Text("Recipes are made from your foods. Add one from its nutrition label first.")
+                } actions: {
+                    Button("New Food") { addingFood = true }
+                        .accessibilityIdentifier("ingredient-new-food")
+                }
+            } else if shown.isEmpty && !searchText.trimmed.isEmpty {
+                ContentUnavailableView.search(text: searchText)
+            }
+        }
+        .searchable(text: $searchText, prompt: "Search Foods")
+        .navigationTitle("Add Ingredient")
+        .sheet(isPresented: $addingFood) {
+            NewFoodSheet()
+        }
+    }
+
+    /// `nil` when the recipe already contains itself.
+    private func loadCandidates() -> [Food]? {
+        _ = foods.count
+        return try? RecipeStore.candidates(for: recipe, in: modelContext)
+    }
+}

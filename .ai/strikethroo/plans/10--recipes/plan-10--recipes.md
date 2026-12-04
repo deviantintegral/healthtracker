@@ -265,10 +265,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 003: RecipeStore save, recalculate and delete (depends on: 001, 002)
 
-### Phase 4: UI and docs
+### ✅ Phase 4: UI and docs
 **Parallel Tasks:**
-- Task 004: Recipe editor, Foods integration and File > New Recipe (depends on: 003)
-- Task 006: Document recipes (depends on: 003)
+- ✔️ Task 004: Recipe editor, Foods integration and File > New Recipe (depends on: 003)
+- ✔️ Task 006: Document recipes (depends on: 003)
 
 ### Phase 5: UI tests
 **Parallel Tasks:**

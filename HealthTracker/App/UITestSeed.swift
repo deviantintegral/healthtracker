@@ -27,10 +27,18 @@ enum UITestSeed {
         }
     }
 
+    /// `-seed-recipes YES`: foods to cook with, a lentil soup logged for
+    /// yesterday's dinner, and a spice mix whose cumin was deleted.
+    static let recipesArgument = "-seed-recipes"
+
     @MainActor
     static func seedIfRequested(_ container: ModelContainer) {
         let arguments = ProcessInfo.processInfo.arguments
-        guard isUITesting, arguments.contains(quickLoggingArgument) else { return }
+        guard isUITesting else { return }
+        if arguments.contains(recipesArgument) {
+            seedRecipes(container.mainContext)
+        }
+        guard arguments.contains(quickLoggingArgument) else { return }
         let context = container.mainContext
 
         func food(_ name: String, serving: String, grams: Double? = nil, milliliters: Double? = nil, _ nutrients: [Nutrient: Double]) -> Food {
@@ -73,6 +81,54 @@ enum UITestSeed {
             (peanutButter, .servings(1, servingName: "2 tbsp (32 g)")),
             (coffee, .servings(1, servingName: "1 mug (300 ml)")),
         ])
+        try? context.save()
+    }
+
+    /// Recipes are saved through `RecipeStore`, as the app saves them.
+    @MainActor
+    private static func seedRecipes(_ context: ModelContext) {
+        func food(_ name: String, serving: String, grams: Double, _ nutrients: [Nutrient: Double]) -> Food {
+            let food = Food(
+                name: name,
+                labelBasis: .serving(ServingSize(name: serving, grams: grams)),
+                nutrients: NutrientValues(nutrients)
+            )
+            context.insert(food)
+            return food
+        }
+        func ingredient(_ food: Food, _ count: Double = 1) -> RecipeIngredientDraft {
+            guard case .serving(let serving) = food.labelBasis else { return RecipeIngredientDraft(food: food, amount: .grams(100 * count)) }
+            return RecipeIngredientDraft(food: food, amount: .servings(count, servingName: serving.name))
+        }
+
+        let lentils = food("Lentils, cooked", serving: "1 cup (200 g)", grams: 200, [.energy: 230, .protein: 18, .totalCarbohydrate: 40, .dietaryFiber: 15.6, .totalFat: 0.8])
+        // The tomatoes' label doesn't state fat, so recipes with them show
+        // fat as incomplete.
+        let tomatoes = food("Crushed tomatoes", serving: "½ cup (125 g)", grams: 125, [.energy: 50, .protein: 2, .totalCarbohydrate: 10, .dietaryFiber: 2])
+        _ = food("Spaghetti, cooked", serving: "1 cup (140 g)", grams: 140, [.energy: 220, .protein: 8, .totalCarbohydrate: 43, .dietaryFiber: 2.5, .totalFat: 1.3])
+        let oil = food("Olive oil", serving: "1 tbsp (14 g)", grams: 14, [.energy: 120, .totalFat: 14])
+        let chili = food("Chili powder", serving: "1 tsp (2.7 g)", grams: 2.7, [.energy: 8, .totalCarbohydrate: 1.4, .dietaryFiber: 0.9, .totalFat: 0.4])
+        let cumin = food("Ground cumin", serving: "1 tsp (2 g)", grams: 2, [.energy: 8, .totalCarbohydrate: 0.9, .totalFat: 0.5])
+
+        let soup = try? RecipeStore.save(
+            nil, name: "Tomato lentil soup", servings: 3, cookedWeightGrams: 900,
+            ingredients: [ingredient(lentils), ingredient(tomatoes, 2), ingredient(oil)], in: context
+        )
+        _ = try? RecipeStore.save(
+            nil, name: "Taco seasoning", servings: 6, cookedWeightGrams: nil,
+            ingredients: [ingredient(chili, 2), ingredient(cumin)], in: context
+        )
+        // The seasoning keeps the cumin as a deleted ingredient.
+        RecipeStore.delete([cumin], in: context)
+
+        if let soup, let entry = try? FoodEntry.make(food: soup, amount: .servings(1, servingName: RecipeCalculator.servingName)) {
+            let yesterday = LoggedDay.today.adding(days: -1).start(in: .current)
+            let dinner = Meal(timestamp: yesterday.addingTimeInterval(18.5 * 3600), timeZone: .current, mealType: .dinner)
+            context.insert(dinner)
+            context.insert(entry)
+            entry.meal = dinner
+            entry.createdAt = dinner.timestamp
+        }
         try? context.save()
     }
 }

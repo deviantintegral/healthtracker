@@ -4,7 +4,7 @@ import LabelScanning
 import SwiftData
 import SwiftUI
 
-/// The food library: search, add, edit and delete foods.
+/// The food library: search, add, edit and delete foods and recipes.
 struct FoodsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
@@ -37,7 +37,7 @@ struct FoodsView: View {
             }
         }
         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
-            Button("Edit…") { sheet = food(for: ids.first).map(FoodSheet.edit) }
+            Button("Edit…") { sheet = food(for: ids.first).map(FoodSheet.edit(_:)) }
                 .disabled(ids.count != 1)
             let chosen = ids.compactMap(food(for:))
             if !chosen.isEmpty {
@@ -47,7 +47,7 @@ struct FoodsView: View {
             }
             Button("Delete", role: .destructive) { delete(ids.compactMap(food(for:))) }
         } primaryAction: { ids in
-            sheet = food(for: ids.first).map(FoodSheet.edit)
+            sheet = food(for: ids.first).map(FoodSheet.edit(_:))
         }
         #if os(macOS)
         .onDeleteCommand { delete(selection.compactMap(food(for:))) }
@@ -62,7 +62,7 @@ struct FoodsView: View {
                 ContentUnavailableView {
                     Label("No Foods", systemImage: AppSection.foods.systemImage)
                 } description: {
-                    Text("Add a food from its nutrition label.")
+                    Text("Add a food from its nutrition label, then build recipes from your foods.")
                 }
             } else if filteredFoods.isEmpty && !searchText.trimmed.isEmpty {
                 ContentUnavailableView.search(text: searchText)
@@ -93,6 +93,11 @@ struct FoodsView: View {
                 Button("Scan Label", systemImage: "text.viewfinder") { sheet = .scan(ScanStart()) }
                     .accessibilityIdentifier("scan-label")
             }
+            ToolbarItem(placement: .primaryAction) {
+                Button("New Recipe", systemImage: "frying.pan") { sheet = .newRecipe }
+                    .help("New Recipe")
+                    .accessibilityIdentifier("add-recipe")
+            }
         }
         // One sheet per screen: separate sheet modifiers on one view, or on a
         // view and its ancestor, don't reliably present on macOS.
@@ -100,19 +105,30 @@ struct FoodsView: View {
             switch sheet {
             case .new:
                 NewFoodSheet()
-            case .edit(let food):
+            case .editFood(let food):
                 FoodForm(title: String(localized: "Edit Food"), draft: FoodDraft(food: food)) { draft in
-                    modelContext.edit(undoManager: undoManager) { draft.apply(to: food) }
+                    // Recipes containing the food are recalculated in the
+                    // same undoable change.
+                    modelContext.edit(undoManager: undoManager) {
+                        draft.apply(to: food)
+                        RecipeStore.foodDidChange(food, in: modelContext)
+                    }
                 }
+            case .newRecipe:
+                RecipeEditor(recipe: nil)
+            case .editRecipe(let recipe):
+                RecipeEditor(recipe: recipe)
             case .scan(let start):
                 CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles)
             }
         }
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
         .onNewItem(.food, request: $newItem) { sheet = .new }
+        .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         // Stub mode (UI tests) skips the open panel, which tests can't drive.
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: !LabelScanService.isStubbed)) }
-        // The toolbar buttons (New Food, Scan Label) set `sheet`; see `observes(_:)`.
+        // The toolbar buttons (New Food, Scan Label, New Recipe) set `sheet`;
+        // see `observes(_:)`.
         .observes(sheet == nil)
     }
 
@@ -122,11 +138,11 @@ struct FoodsView: View {
         foods.first { $0.persistentModelID == id }
     }
 
+    /// Recipes that contained a deleted food keep it as a deleted
+    /// ingredient, and logged entries keep their snapshots.
     private func delete(_ foods: [Food]) {
         modelContext.edit(undoManager: undoManager) {
-            for food in foods {
-                modelContext.delete(food)
-            }
+            RecipeStore.delete(foods, in: modelContext)
         }
         selection.removeAll()
     }
@@ -134,14 +150,23 @@ struct FoodsView: View {
 
 private enum FoodSheet: Identifiable {
     case new
-    case edit(Food)
+    case editFood(Food)
     case scan(ScanStart)
+    case newRecipe
+    case editRecipe(Food)
+
+    /// The editor for `food`: the recipe editor for a recipe, otherwise the
+    /// food form.
+    static func edit(_ food: Food) -> FoodSheet {
+        food.isRecipe ? .editRecipe(food) : .editFood(food)
+    }
 
     var id: AnyHashable {
         switch self {
         case .new: AnyHashable("new")
-        case .edit(let food): AnyHashable(food.persistentModelID)
+        case .editFood(let food), .editRecipe(let food): AnyHashable(food.persistentModelID)
         case .scan(let start): AnyHashable(start.id)
+        case .newRecipe: AnyHashable("newRecipe")
         }
     }
 }
@@ -193,11 +218,16 @@ private struct FoodRow: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(food.name)
             HStack(spacing: 4) {
+                if food.isRecipe {
+                    // The summary says "Recipe", so the icon isn't read out.
+                    Image(systemName: "fork.knife")
+                        .accessibilityHidden(true)
+                }
                 if let brand = food.brand {
                     Text(brand)
                     Text(verbatim: "·")
                 }
-                Text(summary)
+                Text(FoodSummary.text(for: food, energyUnit: energyUnit))
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -205,13 +235,21 @@ private struct FoodRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("food-row-\(food.name)")
     }
+}
 
-    private var summary: String {
+/// A food's one-line summary in lists: "150 kcal per 1 cup", or for a
+/// recipe "Recipe · 4 servings · 350 kcal per serving".
+enum FoodSummary {
+    static func text(for food: Food, energyUnit: EnergyUnit) -> String {
         let energy = food.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? String(localized: "Energy unknown")
+        if let servings = food.recipeServings {
+            let count = servings == 1 ? String(localized: "1 serving") : String(localized: "\(servings.formatted()) servings")
+            return String(localized: "Recipe · \(count) · \(energy) per serving")
+        }
         return switch food.labelBasis {
-        case .serving(let serving): "\(energy) per \(serving.name)"
-        case .per100Grams: "\(energy) per 100 g"
-        case .per100Milliliters: "\(energy) per 100 ml"
+        case .serving(let serving): String(localized: "\(energy) per \(serving.name)")
+        case .per100Grams: String(localized: "\(energy) per 100 g")
+        case .per100Milliliters: String(localized: "\(energy) per 100 ml")
         }
     }
 }

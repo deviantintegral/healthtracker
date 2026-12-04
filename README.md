@@ -19,6 +19,16 @@ Repeat meals take a tap or two:
 - **Copy and paste a meal.** Copy Meal in a meal's menu, then Paste Meal in the Log toolbar puts a copy on the day shown, at the same time of day. The copy is held in the app (shared by its windows), not on the system pasteboard.
 - **On the Mac**, select entries in the Log: Edit > Copy Meal (⌘C) and Paste Meal (⌘V) work while a window shows the Log with no sheet open; elsewhere ⌘C and ⌘V copy and paste text as usual. The Food menu has Log Again Today (⌘D), Log Meal Again Today (⇧⌘D) and Add to / Remove from Favourites (⇧⌘L) for the Log or Foods selection. Each can be undone.
 
+### Recipes
+
+Build a dish from foods you already have and log a portion of it like any other food:
+
+- **Build.** File > New Recipe (⇧⌘N) or the Foods toolbar's New Recipe opens the recipe editor: a name, how many servings it makes, an optional cooked weight, and ingredients (each a food and an amount, added from a searchable picker). A live summary shows nutrition per serving. Recipes show in Foods with a fork-and-knife marker ("Recipe · 4 servings · 350 kcal per serving") and always open in the recipe editor; their nutrition is derived, so it is read-only.
+- **Nest.** A recipe can be an ingredient of another (a sauce in a pasta dish). The picker leaves out the recipe itself and any recipe that contains it, so a recipe can never contain itself.
+- **Recalculate.** Saving a recipe, or editing any food in it, recalculates every recipe that contains it, nested ones included, in one undoable change. Logged portions don't change: each entry is a snapshot.
+- **Log.** A recipe logs in servings, and in grams too when it has a cooked weight. An ingredient that doesn't list a nutrient others do makes that nutrient incomplete ("≥") in the recipe and on Today after a portion is logged.
+- **Delete.** Deleting a food keeps it in the recipes that used it as "Name (deleted)", with unchanged nutrition. Deleting a recipe keeps its logged portions.
+
 ## Where things run
 
 | Where | What runs | Status |
@@ -96,12 +106,14 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 5. On device A, delete the meal. On device B it disappears; the food stays in Foods.
 6. On a Mac, log an entry, then choose Edit > Undo. The entry goes away.
 7. On device A, star a food in Foods. On device B it shows the star and appears under Favourites in Add Food.
+8. On device A, build a recipe from two foods, and a second recipe that contains the first. On device B both arrive intact: the same ingredients, amounts and nutrition per serving, and the outer recipe still lists the inner one. Edit an ingredient food on device A; on device B both recipes show the recalculated values.
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV5`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV6`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
 - `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label, and whether it is a favourite. Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
+- Recipes: a recipe is a `Food` with a servings count, an optional cooked weight and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. Write recipes, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
 - `Meal`: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack, defaulted from the hour) and the time zone it was logged in. Deleting a meal deletes its entries.
 - `FoodEntry`: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. Deleting a food leaves its entries in place.
 - `WeightEntry`: body weight in kilograms. Its origin is the app or Apple Health (with the Health source name and sample UUID).
@@ -224,7 +236,7 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
 - `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` in another, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` smoke test) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
-  After the iPhone run, the screenshot UI tests (`QuickLoggingTests`) run again on an iPad simulator (the first iPad on the newest iOS runtime), and their media goes into `ui-media` too. UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, and `-seed-quick-logging YES` for realistic sample foods and meals.
+  After the iPhone run, the screenshot UI tests (`QuickLoggingTests` and `RecipeTests`) run again on an iPad simulator (the first iPad on the newest iOS runtime), and their media goes into `ui-media` too. UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, and `-seed-quick-logging YES` or `-seed-recipes YES` for realistic sample foods, meals and recipes.
   The macOS tests run first because they need no simulator boot, which takes about 3.5 minutes cold. On pull requests it is skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and a skipped job still satisfies the required check.
 
 Other workflows:

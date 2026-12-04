@@ -2,7 +2,7 @@
 id: 6
 group: "docs"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - technical-writing
@@ -17,10 +17,10 @@ Document recipes in README.md (data model, two-device sync checklist) and CLAUDE
 Technical writing.
 
 ## Acceptance Criteria
-- [ ] README "Data model" explains recipes: a Food with ingredients, derived per-serving nutrition, nested recipes and loop detection, snapshots keep history, deleted ingredients.
-- [ ] README two-device checklist has a recipe step.
-- [ ] CLAUDE.md has the `RecipeStore` and HealthCore conventions.
-- [ ] `grep -n RecipeStore CLAUDE.md README.md` shows both.
+- [x] README "Data model" explains recipes: a Food with ingredients, derived per-serving nutrition, nested recipes and loop detection, snapshots keep history, deleted ingredients.
+- [x] README two-device checklist has a recipe step.
+- [x] CLAUDE.md has the `RecipeStore` and HealthCore conventions.
+- [x] `grep -n RecipeStore CLAUDE.md README.md` shows both.
 
 Use your internal Todo tool to track these and keep on track.
 
