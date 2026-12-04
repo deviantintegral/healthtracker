@@ -64,7 +64,10 @@ final class ReferenceFoodsTests: XCTestCase {
         // 2. Food Data Sources credits each source.
         openFoodDataSources(app)
         _ = element("food-data-source-cnf", in: app)
+        #if os(macOS)
+        // On iOS the later sources are below the fold.
         _ = element("food-data-source-fdc", in: app)
+        #endif
         attachFoodDataSourcesScreenshot(named: "Reference 08 Food Data Sources", app: app)
         closeFoodDataSources(app)
 
@@ -154,9 +157,17 @@ final class ReferenceFoodsTests: XCTestCase {
         press("reference-row-cnf:7218", in: app)
         app.typeKey("k", modifierFlags: [.command, .option])
         _ = element("food-row-\(fuji)", in: app)
-        app.menuBars.menuBarItems["Edit"].click()
+        // The search field keeps the keyboard focus after a row is clicked,
+        // and Undo there undoes typing. Tab moves focus to the list, whose
+        // Undo is the window's.
         let undo = app.menuBars.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "Undo")).firstMatch
-        XCTAssertTrue(undo.waitForExistence(timeout: 10), "Edit > Undo missing")
+        for _ in 0..<4 {
+            app.menuBars.menuBarItems["Edit"].click()
+            XCTAssertTrue(undo.waitForExistence(timeout: 10), "Edit > Undo missing")
+            if undo.title == "Undo Add to My Foods" { break }
+            app.typeKey(.escape, modifierFlags: [])
+            app.typeKey(.tab, modifierFlags: [])
+        }
         attachScreen(named: "Reference 10 Undo Add to My Foods")
         XCTAssertEqual(undo.title, "Undo Add to My Foods")
         undo.click()
@@ -186,13 +197,24 @@ final class ReferenceFoodsTests: XCTestCase {
         }
         #endif
         XCTAssertTrue(field.waitForExistence(timeout: 10), "no search field")
+        #if os(iOS)
+        // Still focused from the last search, the cursor is at the end; a
+        // tap could move it.
+        if (field.value(forKey: "hasKeyboardFocus") as? Bool) != true {
+            field.tap()
+        }
+        #else
         press(field)
+        #endif
         #if os(macOS)
         app.typeKey("a", modifierFlags: .command)
         app.typeKey(.delete, modifierFlags: [])
         #else
-        let clear = field.buttons["Clear text"].firstMatch
-        if clear.exists { clear.tap() }
+        // Delete what's there rather than tapping Clear: an emptied search
+        // collapses back into the iPad's Search button.
+        if let current = field.value as? String, !current.isEmpty, current != (field.placeholderValue ?? "") {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        }
         #endif
         field.typeText(text)
     }
