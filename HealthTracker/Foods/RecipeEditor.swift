@@ -296,6 +296,8 @@ private struct RecipeSaveAlert: LocalizedError {
             String(localized: "Give the recipe a name.")
         case .invalid:
             String(localized: "Check the servings, cooked weight and ingredient amounts.")
+        case .recipeDeleted:
+            String(localized: "This recipe was deleted, perhaps in another window.")
         }
     }
 }

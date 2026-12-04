@@ -88,12 +88,19 @@ public struct RecipeIngredientDraft: Identifiable {
         self.amount = row.amount
     }
 
+    /// The ingredient's food, unless it was deleted since, perhaps in
+    /// another window while this recipe was being edited.
+    public var liveFood: Food? {
+        guard let food, food.modelContext != nil, !food.isDeleted else { return nil }
+        return food
+    }
+
     /// Whether the ingredient's food was deleted.
-    public var isDeleted: Bool { food == nil }
+    public var isDeleted: Bool { liveFood == nil }
 
     /// The label the recipe uses: the food's current one, or the snapshot.
     public var label: IngredientSnapshot {
-        food.map(IngredientSnapshot.init(food:)) ?? snapshot
+        liveFood.map(IngredientSnapshot.init(food:)) ?? snapshot
     }
 
     public var values: RecipeIngredientValues { label.values(amount: amount) }
@@ -106,6 +113,9 @@ public enum RecipeSaveError: Error, Equatable {
     case invalid([RecipeProblem])
     /// An ingredient contains the recipe, directly or through nesting.
     case loop
+    /// The recipe was deleted (perhaps in another window) while it was
+    /// being edited.
+    case recipeDeleted
 }
 
 /// The only way to write recipes, and the path every food save and delete
@@ -155,7 +165,8 @@ public enum RecipeStore {
         let calculation = calculate(ingredients, servings: servings, cookedWeightGrams: cookedWeightGrams)
         guard calculation.isValid, let servings else { throw .invalid(calculation.problems) }
         if let recipe {
-            let ingredientIDs = ingredients.compactMap { $0.food?.persistentModelID }
+            guard recipe.modelContext != nil, !recipe.isDeleted else { throw .recipeDeleted }
+            let ingredientIDs = ingredients.compactMap { $0.liveFood?.persistentModelID }
             let graph = (try? graph(in: context)) ?? RecipeGraph(recipes: [])
             guard !graph.replacingIngredients(of: recipe.persistentModelID, with: ingredientIDs).containsLoop(through: recipe.persistentModelID) else {
                 throw .loop
@@ -186,8 +197,8 @@ public enum RecipeStore {
             update(row, \.position, to: position)
             update(row, \.amount, to: draft.amount)
             update(row, \.snapshot, to: draft.label)
-            if row.food?.persistentModelID != draft.food?.persistentModelID {
-                row.food = draft.food
+            if row.food?.persistentModelID != draft.liveFood?.persistentModelID {
+                row.food = draft.liveFood
             }
         }
         for leftover in rows.dropFirst(ingredients.count) {
@@ -197,13 +208,14 @@ public enum RecipeStore {
         apply(calculation, to: target)
         // The graph is given the new ingredients explicitly: rows deleted
         // above stay in the relationship until the context saves.
-        recalculateRecipes(containing: target, in: context, ingredients: ingredients.compactMap(\.food))
+        recalculateRecipes(containing: target, in: context, ingredients: ingredients.compactMap(\.liveFood))
         return target
     }
 
     /// Recalculates every recipe that contains `food`, directly or through
     /// nesting, after the food was edited. Call it in the same edit as the
-    /// change. Recipes in a stored loop are left as they are.
+    /// change. Recipes in a stored loop are left as they are (the editor
+    /// shows the problem); every other containing recipe is recalculated.
     public static func foodDidChange(_ food: Food, in context: ModelContext) {
         recalculateRecipes(containing: food, in: context)
     }
@@ -248,7 +260,11 @@ public enum RecipeStore {
             if let ingredients {
                 graph = graph.replacingIngredients(of: food.persistentModelID, with: ingredients.map(\.persistentModelID))
             }
-            for id in try graph.updateOrder(after: food.persistentModelID) {
+            let update = graph.updateOrder(after: food.persistentModelID)
+            if !update.inLoop.isEmpty {
+                logger.error("\(update.inLoop.count, privacy: .public) recipes contain themselves and weren't recalculated")
+            }
+            for id in update.order {
                 if let recipe = byID[id] {
                     recalculate(recipe)
                 }

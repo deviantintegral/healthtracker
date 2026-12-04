@@ -67,7 +67,9 @@ extension Food: UndoableModel {
         for entry in resolver.models(values.entryIDs, as: FoodEntry.self) where entry.food == nil {
             entry.food = self
         }
-        for ingredient in resolver.models(values.usedInIDs, as: RecipeIngredient.self) where ingredient.food == nil {
+        // A row reused for another deleted ingredient since then has that
+        // ingredient's snapshot; leave it alone.
+        for ingredient in resolver.models(values.usedInIDs, as: RecipeIngredient.self) where ingredient.food == nil && ingredient.name == values.name {
             ingredient.food = self
         }
     }

@@ -6,6 +6,14 @@ public enum RecipeGraphError: Error, Equatable, Sendable {
     case loop
 }
 
+/// The recipes to recalculate after a food changes.
+public struct RecipeUpdateOrder<ID: Hashable & Sendable>: Equatable, Sendable {
+    /// Inner recipes before the recipes that contain them.
+    public let order: [ID]
+    /// Affected recipes that contain themselves, so can't be recalculated.
+    public let inLoop: [ID]
+}
+
 /// Which foods each recipe contains, by identifier. Answers the loop check,
 /// which foods can be added to a recipe, and the order to recalculate
 /// recipes in after a food changes.
@@ -75,31 +83,31 @@ public struct RecipeGraph<ID: Hashable & Sendable>: Sendable {
     /// ordered so each comes after the recipes it contains. Recalculating in
     /// this order uses each nested recipe's new values.
     ///
-    /// - Throws: `RecipeGraphError.loop` if any of those recipes contains
-    ///   itself, because no such order exists.
-    public func updateOrder(after food: ID) throws(RecipeGraphError) -> [ID] {
+    /// Recipes that contain themselves (a stored loop) have no such order:
+    /// they are left out of `order` and listed in `inLoop`, and are left as
+    /// they are until the user removes an ingredient. Every other affected
+    /// recipe is still in `order`.
+    public func updateOrder(after food: ID) -> RecipeUpdateOrder<ID> {
         let affected = ancestors(of: food)
-        var state: [ID: Bool] = [:] // false: in progress, true: done
+        let inLoop = Set(affected.filter(containsLoop(through:)))
+        let updatable = affected.subtracting(inLoop)
+        // Every cycle runs through recipes in `inLoop`, so this walk over
+        // the rest can't meet one.
+        var done = Set<ID>()
         var order: [ID] = []
 
-        func visit(_ recipe: ID) throws(RecipeGraphError) {
-            switch state[recipe] {
-            case true?: return
-            case false?: throw .loop
-            case nil: break
+        func visit(_ recipe: ID) {
+            guard done.insert(recipe).inserted else { return }
+            for ingredient in ingredients[recipe] ?? [] where updatable.contains(ingredient) {
+                visit(ingredient)
             }
-            state[recipe] = false
-            for ingredient in ingredients[recipe] ?? [] where affected.contains(ingredient) {
-                try visit(ingredient)
-            }
-            state[recipe] = true
             order.append(recipe)
         }
 
-        for recipe in recipes where affected.contains(recipe) {
-            try visit(recipe)
+        for recipe in recipes where updatable.contains(recipe) {
+            visit(recipe)
         }
-        return order
+        return RecipeUpdateOrder(order: order, inLoop: recipes.filter(inLoop.contains))
     }
 
     /// Recipes that contain `food`, directly or through nesting.

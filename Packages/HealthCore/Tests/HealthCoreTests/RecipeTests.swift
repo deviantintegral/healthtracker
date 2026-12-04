@@ -137,14 +137,14 @@ struct RecipeGraphTests {
         #expect(try graph.candidates(for: nil, among: foods) == foods)
     }
 
-    @Test func theUpdateOrderRecalculatesInnerRecipesFirst() throws {
+    @Test func theUpdateOrderRecalculatesInnerRecipesFirst() {
         // A chain: paprika → spice → sauce → pizza.
-        #expect(try graph.updateOrder(after: "paprika") == ["spice", "sauce", "pizza"])
-        #expect(try graph.updateOrder(after: "pizza").isEmpty)
-        #expect(try graph.updateOrder(after: "olive oil").isEmpty)
+        #expect(graph.updateOrder(after: "paprika") == RecipeUpdateOrder(order: ["spice", "sauce", "pizza"], inLoop: []))
+        #expect(graph.updateOrder(after: "pizza").order.isEmpty)
+        #expect(graph.updateOrder(after: "olive oil").order.isEmpty)
     }
 
-    @Test func aDiamondRecalculatesEachRecipeOnceAfterBothItsParts() throws {
+    @Test func aDiamondRecalculatesEachRecipeOnceAfterBothItsParts() {
         // Oil is in dressing and marinade, which are both in the salad bowl;
         // dressing also contains the marinade.
         let diamond = RecipeGraph(recipes: [
@@ -152,7 +152,7 @@ struct RecipeGraphTests {
             ("dressing", ["oil", "marinade"]),
             ("marinade", ["oil"]),
         ])
-        let order = try diamond.updateOrder(after: "oil")
+        let order = diamond.updateOrder(after: "oil").order
         #expect(order.sorted() == ["bowl", "dressing", "marinade"])
         let position = Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1, $0) })
         #expect(position["marinade"]! < position["dressing"]!)
@@ -161,12 +161,19 @@ struct RecipeGraphTests {
 
     @Test func aStoredLoopIsReportedInsteadOfRecursingForever() throws {
         // Two devices each added one recipe to the other before syncing.
+        // Broth also uses the bones but isn't in the loop; soup contains
+        // the loop.
         let looped = RecipeGraph(recipes: [
             ("stew", ["stock"]),
             ("stock", ["bones", "stew"]),
             ("soup", ["stock"]),
+            ("broth", ["bones"]),
         ])
-        #expect(throws: RecipeGraphError.self) { try looped.updateOrder(after: "bones") }
+        // Only the recipes in the loop are left out; the others still
+        // recalculate.
+        let update = looped.updateOrder(after: "bones")
+        #expect(update.inLoop == ["stew", "stock"])
+        #expect(update.order == ["soup", "broth"])
         #expect(throws: RecipeGraphError.self) { try looped.canAdd("bones", to: "stew") }
         // A loop elsewhere doesn't stop editing an unrelated recipe.
         #expect(try looped.canAdd("soup", to: "bread"))

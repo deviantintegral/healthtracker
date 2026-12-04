@@ -251,7 +251,7 @@ struct RecipeStoreTests {
         let sauce = try stored("Lentil sauce")
         #expect(sauce.sortedIngredients.map { $0.food?.name } == ["Lentils, cooked", "Tomato sauce"])
         #expect(try stored("Lentil pasta").sortedIngredients.last?.food?.name == "Lentil sauce")
-        #expect(try check.fetch(FetchDescriptor<FoodEntry>()).first?.food?.name == "Lentil sauce")
+        #expect(try ModelContext(container).fetch(FetchDescriptor<FoodEntry>()).first?.food?.name == "Lentil sauce")
     }
 
     @Test func aRecipeCantContainItself() throws {
@@ -283,6 +283,30 @@ struct RecipeStoreTests {
         #expect(try context.fetchCount(FetchDescriptor<Food>()) == 5)
     }
 
+    @Test func anIngredientDeletedWhileTheRecipeIsBeingEditedSavesAsDeleted() throws {
+        let recipes = try makeNestedRecipes()
+        // The editor's drafts, then the tomato sauce is deleted (by another
+        // window, or by undoing its creation) before Save.
+        let drafts = recipes.lentilSauce.sortedIngredients.map(RecipeIngredientDraft.init)
+        context.delete(recipes.sauce)
+
+        #expect(drafts.map(\.isDeleted) == [false, true])
+        #expect(drafts.last?.label.name == "Tomato sauce")
+        try edit {
+            try RecipeStore.save(recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: 650, ingredients: drafts, in: context)
+        }
+        let rows = try stored("Lentil sauce").sortedIngredients
+        #expect(rows.map { $0.food == nil } == [false, true])
+        #expect(rows.last?.snapshot.nutrients[.energy] == 50)
+        #expect(approximately(try energy("Lentil sauce"), 280))
+
+        // Saving a recipe deleted elsewhere is refused.
+        edit { RecipeStore.delete([recipes.pasta], in: context) }
+        #expect(throws: RecipeSaveError.recipeDeleted) {
+            try RecipeStore.save(recipes.pasta, name: "Lentil pasta", servings: 1, cookedWeightGrams: nil, ingredients: [one(recipes.spaghetti)], in: context)
+        }
+    }
+
     @Test func aStoredLoopStopsRecalculationInsteadOfHanging() throws {
         let recipes = try makeNestedRecipes()
         // Simulate two devices each adding one recipe to the other.
@@ -294,12 +318,19 @@ struct RecipeStoreTests {
 
         #expect(RecipeStore.containsLoop(recipes.lentilSauce, in: context))
         #expect(throws: RecipeGraphError.loop) { try RecipeStore.candidates(for: recipes.lentilSauce, in: context) }
-        // Editing an ingredient leaves the looped recipes as they were.
+        // A third recipe uses the lentils outside the loop.
+        try edit {
+            try RecipeStore.save(nil, name: "Lentil salad", servings: 1, cookedWeightGrams: nil, ingredients: [one(recipes.lentils)], in: context)
+        }
+        // Editing an ingredient leaves the looped recipes as they were, but
+        // still recalculates the salad.
         edit {
             recipes.lentils.nutrients = NutrientValues([.energy: 330])
             RecipeStore.foodDidChange(recipes.lentils, in: context)
         }
         #expect(approximately(try energy("Lentil pasta"), 500))
+        #expect(approximately(try energy("Lentil sauce"), 280))
+        #expect(approximately(try energy("Lentil salad"), 330))
         // Removing the offending ingredient fixes it.
         try edit {
             try RecipeStore.save(
