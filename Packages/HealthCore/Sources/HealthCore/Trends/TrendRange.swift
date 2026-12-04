@@ -37,20 +37,20 @@ public enum TrendRange: String, CaseIterable, Codable, Sendable, Identifiable {
         guard isWeekly else {
             return (0..<bucketCount).reversed().map { back in
                 let day = today.adding(days: -back)
-                return TrendBucket(start: day, end: day)
+                return TrendBucket(start: day, end: day, isWeek: false)
             }
         }
         let currentWeek = today.startOfWeek(firstWeekday: firstWeekday)
         return (0..<bucketCount).reversed().map { back in
             let start = currentWeek.adding(days: -7 * back)
-            return TrendBucket(start: start, end: back == 0 ? today : start.adding(days: 6))
+            return TrendBucket(start: start, end: back == 0 ? today : start.adding(days: 6), isWeek: true)
         }
     }
 
     /// Every day the range covers, oldest first.
     public func days(endingOn today: LoggedDay, firstWeekday: Int) -> [LoggedDay] {
         guard let first = buckets(endingOn: today, firstWeekday: firstWeekday).first else { return [] }
-        return TrendBucket(start: first.start, end: today).days
+        return TrendBucket(start: first.start, end: today, isWeek: false).days
     }
 }
 
@@ -59,15 +59,21 @@ public struct TrendBucket: Hashable, Sendable, Identifiable {
     public let start: LoggedDay
     /// The last day, inclusive. Today for the current week.
     public let end: LoggedDay
+    /// Whether the bucket is a week of a weekly range. The current week
+    /// is still a week on its first day, when it holds only today.
+    public let isWeek: Bool
 
-    public init(start: LoggedDay, end: LoggedDay) {
+    public init(start: LoggedDay, end: LoggedDay, isWeek: Bool) {
         self.start = start
         self.end = end
+        self.isWeek = isWeek
     }
 
     public var id: LoggedDay { start }
 
-    public var isSingleDay: Bool { start == end }
+    /// Whether the bucket is one day of a daily range. Decided by the
+    /// range's granularity, never by the bucket's length.
+    public var isSingleDay: Bool { !isWeek }
 
     public var days: [LoggedDay] {
         (0...max(0, start.days(to: end))).map { start.adding(days: $0) }

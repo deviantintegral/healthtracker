@@ -19,8 +19,10 @@ public struct TrendDayInput: Equatable, Sendable {
 
     public var isLogged: Bool { nutrition != nil }
 
+    /// The day's energy; `nil` when nothing was logged or no entry listed
+    /// energy, so an unknown day is never counted as 0 kcal.
     public var eatenKilocalories: Double? {
-        nutrition.map { $0.totals[.energy] ?? 0 }
+        nutrition?.totals[.energy]
     }
 
     /// The day's budget, as on Today: goal + Active Energy (0 when missing).
@@ -74,14 +76,18 @@ public struct CaloriePoint: Equatable, Sendable, Identifiable {
     public var id: LoggedDay { bucket.id }
 }
 
+/// The two averages deliberately cover different days. Eaten averages only
+/// days with known energy, because an unlogged day is a gap, not a fast. The
+/// budget exists whether or not anything was logged, so it averages every
+/// day with a goal. `daysOnBudget` compares the two on the same days.
 public struct CalorieSummary: Equatable, Sendable {
-    /// Average eaten per logged day.
+    /// Average eaten per day with known energy.
     public let averageEatenKilocalories: Double?
     /// Average budget over days with a goal.
     public let averageBudgetKilocalories: Double?
-    /// Logged days with a goal where eaten ≤ budget.
+    /// Days with known energy and a goal where eaten ≤ budget.
     public let daysOnBudget: Int
-    /// Logged days with a goal.
+    /// Days with known energy and a goal.
     public let daysWithBudget: Int
 }
 
@@ -108,7 +114,7 @@ public struct CalorieSeries: Equatable, Sendable {
             )
         }
         let complete = buckets.flatMap(\.days).compactMap { byDay[$0] }.filter { $0.day != today }
-        let judged = complete.filter { $0.isLogged && $0.budgetKilocalories != nil }
+        let judged = complete.filter { $0.eatenKilocalories != nil && $0.budgetKilocalories != nil }
         let summary = CalorieSummary(
             averageEatenKilocalories: complete.compactMap(\.eatenKilocalories).mean,
             averageBudgetKilocalories: complete.compactMap(\.budgetKilocalories).mean,

@@ -29,7 +29,7 @@ struct TrendRangeTests {
         let week = TrendRange.week.buckets(endingOn: today, firstWeekday: 1)
         #expect(week.count == 7)
         #expect(week.first?.start == day(2026, 11, 27))
-        #expect(week.last == TrendBucket(start: today, end: today))
+        #expect(week.last == TrendBucket(start: today, end: today, isWeek: false))
         #expect(week.allSatisfy { $0.start == $0.end })
 
         let month = TrendRange.month.buckets(endingOn: today, firstWeekday: 1)
@@ -42,9 +42,9 @@ struct TrendRangeTests {
         let sixMonths = TrendRange.sixMonths.buckets(endingOn: today, firstWeekday: 1)
         #expect(sixMonths.count == 26)
         // Weeks start on Sunday: the current week is Sunday 29 Nov to today.
-        #expect(sixMonths.last == TrendBucket(start: day(2026, 11, 29), end: today))
+        #expect(sixMonths.last == TrendBucket(start: day(2026, 11, 29), end: today, isWeek: true))
         #expect(sixMonths.last?.days.count == 5)
-        #expect(sixMonths[24] == TrendBucket(start: day(2026, 11, 22), end: day(2026, 11, 28)))
+        #expect(sixMonths[24] == TrendBucket(start: day(2026, 11, 22), end: day(2026, 11, 28), isWeek: true))
         #expect(sixMonths.first?.start == day(2026, 6, 7))
         #expect(sixMonths.first?.start.weekday == 1)
 
@@ -61,12 +61,12 @@ struct TrendRangeTests {
         // Monday 28 December 2026.
         let newYear = day(2027, 1, 1)
         let buckets = TrendRange.sixMonths.buckets(endingOn: newYear, firstWeekday: 2)
-        #expect(buckets.last == TrendBucket(start: day(2026, 12, 28), end: newYear))
-        #expect(buckets[24] == TrendBucket(start: day(2026, 12, 21), end: day(2026, 12, 27)))
+        #expect(buckets.last == TrendBucket(start: day(2026, 12, 28), end: newYear, isWeek: true))
+        #expect(buckets[24] == TrendBucket(start: day(2026, 12, 21), end: day(2026, 12, 27), isWeek: true))
         #expect(buckets.allSatisfy { $0.start.weekday == 2 })
         // A Monday is the first day of its own week.
         let monday = day(2027, 1, 4)
-        #expect(TrendRange.sixMonths.buckets(endingOn: monday, firstWeekday: 2).last == TrendBucket(start: monday, end: monday))
+        #expect(TrendRange.sixMonths.buckets(endingOn: monday, firstWeekday: 2).last == TrendBucket(start: monday, end: monday, isWeek: true))
     }
 
     @Test func dayArithmetic() {

@@ -39,7 +39,7 @@ struct WeightTrendTests {
         // 80 + 0.1 × (79 − 80) after a one-day gap.
         #expect(close(result.trend.last?.kilograms, 79.9))
         #expect(close(result.change, -0.1))
-        let selected = result.selection(for: TrendBucket(start: today.adding(days: -2), end: today.adding(days: -2)))
+        let selected = result.selection(for: TrendBucket(start: today.adding(days: -2), end: today.adding(days: -2), isWeek: false))
         #expect(selected.weighIns == [79.6, 80.4])
         #expect(close(selected.trendKilograms, 80))
     }
@@ -49,7 +49,7 @@ struct WeightTrendTests {
         let result = series(.week, [weighIn(5, 80), weighIn(2, 77)])
         #expect(close(result.trend.last?.kilograms, 80 + 0.271 * (77 - 80)))
         // Days without a weigh-in keep the last trend.
-        let quiet = result.selection(for: TrendBucket(start: today, end: today))
+        let quiet = result.selection(for: TrendBucket(start: today, end: today, isWeek: false))
         #expect(quiet.weighIns.isEmpty)
         #expect(close(quiet.trendKilograms, 80 + 0.271 * (77 - 80)))
     }

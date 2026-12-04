@@ -117,7 +117,7 @@ The Trends section charts weight, calories and macros with Swift Charts. Nothing
 - **Calories**: eaten energy against the day's budget, which is the goal in effect plus that day's Active Energy (0 when there is none), as in Today's remaining calories. The goal is drawn as a dashed reference line.
 - **Macros**: protein, carbohydrate and fat in grams, and each one's average share of calories at 4, 4 and 9 kcal per gram. Shares are of the three macros' combined energy, so they add up to 100%.
 - **Weight trend**: weigh-ins are averaged per day, then smoothed with a time-weighted exponential moving average (factor 0.1 per day: after a gap of *d* days the new day's weight is 1 − 0.9^*d*). It is computed over all history, so a range starts at the true trend. Weights record no time zone, so they are assigned to days in the device's current time zone.
-- **Gaps and today**: days with nothing logged are gaps, never zeros, and are left out of averages. Today is drawn but left out of averages, macro shares and the on-budget count until it is over. The weight trend includes today's weigh-ins.
+- **Gaps and today**: days with nothing logged are gaps, never zeros, and are left out of averages. So are days whose entries list no energy: their calories are unknown, not 0. Today is drawn but left out of averages, macro shares and the on-budget count until it is over; in the weekly ranges this holds on the first day of the week too, when the current week holds only today. The weight trend includes today's weigh-ins, and counts a Health sample once even when sync briefly duplicates it.
 
 Hover (Mac) or tap (iOS) a chart to read a day's or week's values.
 
