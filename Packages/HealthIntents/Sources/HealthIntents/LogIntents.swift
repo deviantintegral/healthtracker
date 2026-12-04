@@ -15,7 +15,9 @@ public struct LogFoodIntent: AppIntent {
     public static let title: LocalizedStringResource = "Log Food"
     public static let description = IntentDescription("Logs foods from your library to a meal.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-    public static let openAppWhenRun = false
+    /// Runs in the background, and continues in the app only to open New
+    /// Food for a food the library doesn't have.
+    public static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
     /// Each item is an amount and a food, such as "two eggs".
     @Parameter(title: "Foods", description: "Each food with its amount, such as “two eggs”.")
@@ -75,12 +77,10 @@ public struct LogFoodIntent: AppIntent {
             case .notFound(let name):
                 // Log nothing. Siri says which food it couldn't find and
                 // offers to continue in the app, where New Food opens with
-                // the name filled in.
-                let environment = environment
-                let foodName = Self.foodName(name)
-                throw needsToContinueInForegroundError(IntentDialog.spoken(SiriAnswers.foodNotFound(name))) {
-                    environment.openNewFood(foodName)
-                }
+                // only the name filled in. Declining ends the intent.
+                try await continueInForeground(IntentDialog.spoken(SiriAnswers.foodNotFound(name)), alwaysConfirm: true)
+                environment.openNewFood(Self.foodName(name))
+                return .result(dialog: IntentDialog.spoken(SiriAnswers.openedNewFood(Self.foodName(name))))
             }
         }
         let day = day.map { LoggedDay(date: $0, timeZone: actions.timeZone) }
@@ -114,7 +114,7 @@ public struct LogWeightIntent: AppIntent {
     public static let title: LocalizedStringResource = "Log Weight"
     public static let description = IntentDescription("Records your body weight.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-    public static let openAppWhenRun = false
+    public static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Weight")
     public var weight: Measurement<UnitMass>

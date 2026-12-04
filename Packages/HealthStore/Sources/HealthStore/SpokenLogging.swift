@@ -82,7 +82,12 @@ extension SchemaV5.FoodEntry {
         now: Date = .now,
         in context: ModelContext
     ) throws(ScalingError) -> (meal: Meal, entries: [FoodEntry]) {
-        // Snapshot every item first, so a failure leaves the store untouched.
+        // Check every amount before making any entry: `make` links the
+        // entry to its food, which inserts it into the food's context, so a
+        // failure after the first entry would leave it behind.
+        for item in items {
+            _ = try ServingScaler.factor(for: item.amount, basis: item.food.labelBasis, servings: item.food.servingSizes)
+        }
         var entries: [FoodEntry] = []
         for item in items {
             entries.append(try FoodEntry.make(food: item.food, amount: item.amount))

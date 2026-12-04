@@ -117,6 +117,7 @@ struct SiriAnswersTests {
             == "Logged Apple for lunch today.")
         #expect(SiriAnswers.loggedWeight(82.4, units: imperialKJ) == "Logged 181.7 lb.")
         #expect(SiriAnswers.movedEntry("Banana", mealType: .snack) == "Moved Banana to a snack.")
+        #expect(SiriAnswers.openedNewFood("banana bread") == "Add banana bread in New Food, then log it.")
         #expect(SiriAnswers.changedAndMovedEntry("Banana", amount: .grams(150), mealType: .lunch, units: metric)
             == "Changed Banana to 150 g and moved it to lunch.")
         #expect(SiriAnswers.confirmDeleteEntry("Banana", mealType: .breakfast, dayPhrase: "today") == "Delete Banana from breakfast today?")

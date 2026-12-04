@@ -13,7 +13,7 @@ public struct AskCaloriesLeftIntent: AppIntent {
     public static let title: LocalizedStringResource = "Calories Left"
     public static let description = IntentDescription("Tells you how many calories are left of your goal.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-    public static let openAppWhenRun = false
+    public static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Day")
     public var day: Date?
@@ -35,7 +35,7 @@ public struct AskNutrientTotalIntent: AppIntent {
     public static let title: LocalizedStringResource = "Nutrient Total"
     public static let description = IntentDescription("Tells you a day's total of a nutrient.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-    public static let openAppWhenRun = false
+    public static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Nutrient")
     public var nutrient: NutrientAppEnum
@@ -66,7 +66,7 @@ public struct AskDayLogIntent: AppIntent {
     public static let title: LocalizedStringResource = "What I Ate"
     public static let description = IntentDescription("Tells you what you logged on a day, or for one meal.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-    public static let openAppWhenRun = false
+    public static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Day")
     public var day: Date?
@@ -99,7 +99,7 @@ public struct AskTrendIntent: AppIntent {
     public static let title: LocalizedStringResource = "Trend"
     public static let description = IntentDescription("Tells you your weight trend or average calories over a range, or your latest weight.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-    public static let openAppWhenRun = false
+    public static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Trend", default: .weight)
     public var kind: TrendKindAppEnum

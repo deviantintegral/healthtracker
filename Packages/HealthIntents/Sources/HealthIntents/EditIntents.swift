@@ -10,7 +10,7 @@ public struct ChangeFoodEntryIntent: AppIntent {
     public static let title: LocalizedStringResource = "Change Logged Food"
     public static let description = IntentDescription("Changes the amount, meal or time of a logged food.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-    public static let openAppWhenRun = false
+    public static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Logged Food")
     public var entry: FoodEntryEntity
@@ -57,7 +57,7 @@ public struct DeleteFoodEntryIntent: AppIntent {
     public static let title: LocalizedStringResource = "Delete Logged Food"
     public static let description = IntentDescription("Deletes a logged food, after asking.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-    public static let openAppWhenRun = false
+    public static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Logged Food")
     public var entry: FoodEntryEntity
@@ -78,8 +78,8 @@ public struct DeleteFoodEntryIntent: AppIntent {
         }
         // Deletes always confirm.
         try await requestConfirmation(
-            result: .result(dialog: IntentDialog.spoken(actions.deleteQuestion(for: model))),
-            confirmationActionName: .custom(acceptLabel: "Delete", acceptAlternatives: [], denyLabel: "Cancel", denyAlternatives: [], destructive: true)
+            actionName: .custom(acceptLabel: "Delete", acceptAlternatives: [], denyLabel: "Cancel", denyAlternatives: [], destructive: true),
+            dialog: IntentDialog.spoken(actions.deleteQuestion(for: model))
         )
         return .result(dialog: IntentDialog.spoken(actions.delete(model)))
     }
@@ -91,7 +91,7 @@ public struct ChangeWeightIntent: AppIntent {
     public static let title: LocalizedStringResource = "Change Weight"
     public static let description = IntentDescription("Changes a weight you recorded in HealthTracker.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-    public static let openAppWhenRun = false
+    public static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Weight Entry")
     public var entry: WeightEntryEntity
@@ -135,7 +135,7 @@ public struct DeleteWeightIntent: AppIntent {
     public static let title: LocalizedStringResource = "Delete Weight"
     public static let description = IntentDescription("Deletes a weight you recorded in HealthTracker, after asking.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
-    public static let openAppWhenRun = false
+    public static let supportedModes: IntentModes = .background
 
     @Parameter(title: "Weight Entry")
     public var entry: WeightEntryEntity
@@ -157,8 +157,8 @@ public struct DeleteWeightIntent: AppIntent {
         do {
             let question = try actions.deleteQuestion(for: model)
             try await requestConfirmation(
-                result: .result(dialog: IntentDialog.spoken(question)),
-                confirmationActionName: .custom(acceptLabel: "Delete", acceptAlternatives: [], denyLabel: "Cancel", denyAlternatives: [], destructive: true)
+                actionName: .custom(acceptLabel: "Delete", acceptAlternatives: [], denyLabel: "Cancel", denyAlternatives: [], destructive: true),
+                dialog: IntentDialog.spoken(question)
             )
             return .result(dialog: IntentDialog.spoken(try actions.delete(model)))
         } catch let error as SiriActionError {

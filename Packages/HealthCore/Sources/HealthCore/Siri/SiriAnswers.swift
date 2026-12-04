@@ -219,6 +219,11 @@ public enum SiriAnswers {
         mealType == .snack ? "a snack" : mealType.name.lowercased()
     }
 
+    /// Said when the app opens New Food for a food Siri couldn't find.
+    public static func openedNewFood(_ name: String) -> String {
+        "Add \(name) in New Food, then log it."
+    }
+
     /// "Changed your weight to 82.4 kg."
     public static func changedWeight(_ kilograms: Double, units: Units) -> String {
         "Changed your weight to \(weight(kilograms, units: units))."
