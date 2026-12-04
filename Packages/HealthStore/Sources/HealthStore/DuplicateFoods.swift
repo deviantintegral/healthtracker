@@ -31,8 +31,19 @@ public struct FoodMerge {
     /// Log entries that will point to `kept`.
     public var repointedEntryCount: Int { merged.reduce(0) { $0 + $1.loggedEntryCount } }
 
+    /// Recipe ingredients that will use `kept` instead of a merged food.
+    public var repointedIngredientCount: Int {
+        merged.reduce(0) { $0 + ($1.usedIn ?? []).filter { !$0.isDeleted }.count }
+    }
+
+    /// Whether the merge would make a recipe contain itself: `kept` is a
+    /// recipe that contains a merged food, directly or through another
+    /// recipe. `Food.merge` refuses such a merge.
+    public let createsLoop: Bool
+
     /// Plans merging `foods` into `kept`. `kept` may be in `foods`; it is
     /// never merged into itself.
+    @MainActor
     public init(keeping kept: Food, merging foods: [Food]) {
         self.kept = kept
         let keptID = kept.persistentModelID
@@ -54,6 +65,7 @@ public struct FoodMerge {
             filled.append((.notes, donor))
         }
         self.filled = filled
+        createsLoop = kept.modelContext.map { RecipeStore.mergeCreatesLoop(keeping: kept, merging: merged, in: $0) } ?? false
     }
 }
 
@@ -68,9 +80,11 @@ extension Food {
 
     /// Existing foods that are probably the same product as `draft`, best
     /// first, at most `DuplicateMatcher.maxCandidates`. The food list is
-    /// small enough to score in memory.
+    /// small enough to score in memory. Recipes are never candidates: a
+    /// label isn't a home recipe, and Update Existing would overwrite the
+    /// nutrition calculated from its ingredients.
     public static func duplicateCandidates(for draft: FoodMatchDescription, in context: ModelContext) throws -> [DuplicateFood] {
-        let foods = try context.fetch(byName)
+        let foods = try context.fetch(byName).filter { !$0.isRecipe }
         let byID = Dictionary(foods.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
         let candidates = DuplicateMatcher.candidates(for: draft, among: foods.map { (id: $0.persistentModelID, food: $0.matchDescription) })
         return candidates.compactMap { candidate in
@@ -81,7 +95,9 @@ extension Food {
     /// Update Existing: replaces the label (basis, serving sizes and
     /// nutrients) with a reviewed scan's, and the thumbnail with the scan's
     /// front photo when it has one. The name, brand and notes stay, and log
-    /// entries keep their snapshots, so history doesn't change.
+    /// entries keep their snapshots, so history doesn't change. Recipes
+    /// containing the food are recalculated, as after any food edit.
+    @MainActor
     public func replaceLabel(basis: LabelBasis, servingSizes: [ServingSize], nutrients: NutrientValues, thumbnailData: Data?) {
         labelBasis = basis
         self.servingSizes = servingSizes
@@ -90,17 +106,25 @@ extension Food {
             self.thumbnailData = thumbnailData
         }
         modifiedAt = .now
+        if let modelContext {
+            RecipeStore.foodDidChange(self, in: modelContext)
+        }
     }
 
     /// Merges foods into the kept one: every log entry of a merged food
     /// points to the kept food (its logged snapshot is unchanged), the kept
     /// food's blank thumbnail, brand and notes are filled from the merged
     /// foods (most-logged first), and the merged foods are deleted. The kept
-    /// food's other values are unchanged.
+    /// food's other values are unchanged. Recipe ingredients that used a
+    /// merged food use the kept one, and their recipes are recalculated.
+    /// A merge that would make a recipe contain itself (`createsLoop`)
+    /// changes nothing.
     ///
     /// Wrap the call in one `ModelContext.edit(undoManager:_:)` so the merge
     /// is a single undo step.
+    @MainActor
     public static func merge(_ merge: FoodMerge, in context: ModelContext) {
+        guard !merge.createsLoop else { return }
         let kept = merge.kept
         for (field, donor) in merge.filled {
             switch field {
@@ -117,6 +141,7 @@ extension Food {
         if !merge.filled.isEmpty || makesFavorite {
             kept.modifiedAt = .now
         }
+        RecipeStore.repointIngredients(from: merge.merged, to: kept)
         for food in merge.merged {
             // Copy first: setting the link removes the entry from `entries`.
             for entry in Array(food.entries ?? []) {
@@ -124,6 +149,7 @@ extension Food {
             }
             context.delete(food)
         }
+        RecipeStore.foodDidChange(kept, in: context)
     }
 }
 
