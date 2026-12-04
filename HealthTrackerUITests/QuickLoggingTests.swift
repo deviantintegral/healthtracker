@@ -52,6 +52,7 @@ final class QuickLoggingTests: XCTestCase {
         press("log-again-show-today", in: app)
         _ = element("entry-row-Rolled oats", in: app)
         _ = element("entry-row-Banana", in: app)
+        XCTAssertTrue(waitForCount(0, of: "log-again-confirmation", in: app), "Show Today left the confirmation up")
         attachScreenshot(named: "05 Today after Log Again", app: app)
 
         // Log Again on one of today's entries adds a second copy to its meal.
@@ -100,6 +101,12 @@ final class QuickLoggingTests: XCTestCase {
         logMealAgain("Lunch", app: app)
         _ = element("log-again-confirmation", in: app)
         attachScreenshot(named: "Dark Log Again confirmation", app: app)
+        // The confirmation has no timer: Dismiss closes it and the Log
+        // stays on yesterday.
+        press("log-again-dismiss", in: app)
+        XCTAssertTrue(waitForCount(0, of: "log-again-confirmation", in: app), "Dismiss left the confirmation up")
+        _ = element("entry-row-Rolled oats", in: app)
+        logMealAgain("Breakfast", app: app)
         press("log-again-show-today", in: app)
         press("add-entry", in: app)
         _ = element("entry-recent-\(bread)", in: app)

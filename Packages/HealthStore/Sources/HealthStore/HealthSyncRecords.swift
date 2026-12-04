@@ -50,7 +50,7 @@ public enum HealthRecords {
     }
 }
 
-extension SchemaV5.WeightEntry {
+extension SchemaV6.WeightEntry {
     /// The identifier stamped on this entry's Health sample.
     public var healthSyncIdentifier: String {
         HealthSyncIdentifier.make(kind: .weight, id: syncID)
@@ -159,7 +159,7 @@ extension SchemaV5.WeightEntry {
     }
 }
 
-extension SchemaV5.FoodEntry {
+extension SchemaV6.FoodEntry {
     /// The identifier stamped on this entry's Health food correlation.
     public var healthSyncIdentifier: String {
         HealthSyncIdentifier.make(kind: .food, id: syncID)
@@ -192,12 +192,13 @@ extension SchemaV5.FoodEntry {
         basisData = StoredJSON.encode(food.labelBasis)
         servingSizesData = StoredJSON.encode(food.servingSizes)
         labelNutrientsData = StoredJSON.encode(food.nutrients)
+        incompleteNutrientsData = IncompleteNutrients.encode(food.incompleteNutrients)
         self.food = food
         healthSyncVersion += 1
     }
 }
 
-extension SchemaV5.Meal {
+extension SchemaV6.Meal {
     /// Moves the meal to a new time (and optionally time zone), bumping the
     /// Health sync version of every entry, since Health stores the meal time
     /// on each entry's samples.
@@ -212,7 +213,7 @@ extension SchemaV5.Meal {
     }
 }
 
-extension SchemaV5.PendingHealthDeletion {
+extension SchemaV6.PendingHealthDeletion {
     /// The tombstone as the reconciliation rules see it.
     public var tombstone: HealthTombstone {
         let syncKind: HealthSyncKind

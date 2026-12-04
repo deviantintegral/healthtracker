@@ -139,9 +139,11 @@ struct EntryForm: View {
         }
     }
 
-    /// "Brand · 2 × 1 slice · 180 kcal", leaving out what's unknown.
+    /// "Brand · 2 × 1 slice · 180 kcal" ("Recipe · …" for a recipe),
+    /// leaving out what's unknown.
     private func detail(_ food: Food, lastAmount: EntryAmount?) -> String? {
         var parts: [String] = []
+        if food.isRecipe { parts.append(String(localized: "Recipe")) }
         if let brand = food.brand { parts.append(brand) }
         if let lastAmount {
             parts.append(lastAmount.displayText)

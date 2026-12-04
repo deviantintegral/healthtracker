@@ -33,7 +33,10 @@ struct TodayView: View {
         List {
             Section("Calories") {
                 LabeledContent("Goal", value: summary?.goalKilocalories.map(format) ?? String(localized: "No goal set"))
-                LabeledContent("Food", value: format(summary?.eatenKilocalories ?? 0))
+                LabeledContent("Food") {
+                    Text(format(summary?.eatenKilocalories ?? 0))
+                        .accessibilityIdentifier("today-food")
+                }
                 LabeledContent("Active Energy", value: summary?.activeKilocalories.map(format) ?? String(localized: "No activity data"))
                 #if os(iOS)
                 if summary?.activeKilocalories == nil {
@@ -142,7 +145,7 @@ private struct NutrientTotalRow: View {
         if nutrient == .energy {
             return energyUnit.format(kilocalories: amount)
         }
-        return "\(amount.formatted(.number.precision(.fractionLength(0...1)))) \(nutrient.unit.symbol)"
+        return nutrient.format(amount)
     }
 }
 
