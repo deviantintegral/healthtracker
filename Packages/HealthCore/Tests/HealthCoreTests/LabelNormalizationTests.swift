@@ -50,6 +50,7 @@ struct LabelBasisParserTests {
         #expect(LabelBasisParser.parse("Amount per serving 1/2 cup (125 mL)") == .serving(ServingSize(name: "1/2 cup", milliliters: 125)))
         #expect(LabelBasisParser.parse("Serving Size 1 cup (250 mL)") == .serving(ServingSize(name: "1 cup", milliliters: 250)))
         #expect(LabelBasisParser.parse("Per 1/5 package (50 g)") == .serving(ServingSize(name: "1/5 package", grams: 50)))
+        #expect(LabelBasisParser.parse("Per can (340 mL)") == .serving(ServingSize(name: "can", milliliters: 340)))
     }
 
     @Test func bilingualTakesTheFirstLanguage() {

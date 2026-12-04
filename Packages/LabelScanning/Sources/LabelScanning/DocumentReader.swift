@@ -26,7 +26,28 @@ public struct RecognizedPage: Equatable, Sendable {
 public struct DocumentReader: Sendable {
     public init() {}
 
+    /// Uses document recognition (text plus table structure) and falls back
+    /// to plain text recognition when that fails. Document recognition
+    /// throws on some machines, such as CI's virtual Macs.
     public func read(_ image: CGImage) async throws -> RecognizedPage {
+        do {
+            return try await readDocument(image)
+        } catch {
+            return try await readText(image)
+        }
+    }
+
+    private func readText(_ image: CGImage) async throws -> RecognizedPage {
+        var request = RecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.automaticallyDetectsLanguage = true
+        request.recognitionLanguages = [Locale.Language(identifier: "en"), Locale.Language(identifier: "fr")]
+        let observations = try await request.perform(on: image, orientation: nil)
+        let lines = observations.sorted { $0.boundingBox.height > $1.boundingBox.height }.map(\.transcript)
+        return RecognizedPage(transcript: observations.map(\.transcript).joined(separator: "\n"), prominentLines: lines)
+    }
+
+    private func readDocument(_ image: CGImage) async throws -> RecognizedPage {
         var request = RecognizeDocumentsRequest()
         // Canadian labels are bilingual English and French.
         request.textRecognitionOptions.automaticallyDetectLanguage = true
