@@ -166,6 +166,53 @@ extension XCTestCase {
         }
         return app.tabBars.buttons[title].firstMatch
     }
+
+    /// Which way `scroll(to:in:)` moves through the content.
+    enum ScrollDirection {
+        /// Towards content below the fold (a swipe up).
+        case down
+        /// Back towards the top (a swipe down).
+        case up
+    }
+
+    /// Scrolls `container` until `target` is on screen and hittable, and
+    /// returns once it has stopped moving, so a tap that follows lands on
+    /// it. Rows below the fold aren't in the accessibility tree until shown.
+    ///
+    /// Don't use `swipeUp()` for this. A swipe flings the scroll view: it
+    /// can carry the target past the screen between checks, and a tap while
+    /// the view is still decelerating only stops the scroll, so the field
+    /// is never focused ("Neither element nor any descendant has keyboard
+    /// focus"). The waits got fast enough to tap mid-fling in #71. Each drag
+    /// here is short and slow and holds before lifting, so nothing flings.
+    ///
+    /// `container` is what to drag: the app for a full-screen list, or a
+    /// form sheet's form on iPad, where a drag outside it would scroll the
+    /// view behind.
+    @discardableResult
+    func scroll(to target: XCUIElement, in container: XCUIElement, direction: ScrollDirection = .down, maxDrags: Int = 12) -> XCUIElement {
+        let (from, to): (CGFloat, CGFloat) = direction == .down ? (0.7, 0.4) : (0.3, 0.6)
+        for _ in 0..<maxDrags where !(target.exists && target.isHittable) {
+            let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+            let end = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        waitUntilSettled(target)
+        return target
+    }
+
+    /// Waits until `element`'s frame is the same in two consecutive
+    /// snapshots (each read takes a fresh accessibility snapshot, so no
+    /// sleep is needed), up to ten reads.
+    func waitUntilSettled(_ element: XCUIElement) {
+        guard element.exists else { return }
+        var previous = element.frame
+        for _ in 0..<10 {
+            let current = element.frame
+            if current == previous { return }
+            previous = current
+        }
+    }
     #endif
 
     func attachScreenshot(named name: String, app: XCUIApplication) {
