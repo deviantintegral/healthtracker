@@ -229,3 +229,74 @@ Produces plan 3's Food value types and reuses its Food form, and adds one additi
 ### Change Log
 
 - 2026-12-03: Refined. Fixtures are committed (cropped) to the public repo, with a CI test that blocks GPS EXIF metadata, and the PR shows scan UI screenshots and a stubbed-flow video.
+
+## Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 01: Label normalisation] --> 002[Task 02: Label checks]
+    002 --> 004[Task 04: Model pipeline]
+    003[Task 03: LabelScanning package and OCR] --> 004
+    004 --> 005[Task 05: App scan service and PCC flag]
+    004 --> 010[Task 10: Evaluation harness]
+    005 --> 006[Task 06: Review form]
+    006 --> 007[Task 07: iOS capture]
+    006 --> 008[Task 08: Mac scan inputs]
+    001 --> 008
+    007 --> 009[Task 09: Scan UI test]
+    008 --> 009
+    007 --> 011[Task 11: Documentation]
+    008 --> 011
+    010 --> 011
+    006 --> 012[Task 12: Food thumbnail schema]
+    009 --> 012
+    011 --> 012
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### Phase 1: Deterministic rules and OCR package
+**Parallel Tasks:**
+- Task 01: Normalise scanned label values in HealthCore
+- Task 03: LabelScanning package with Vision document OCR and the fixture metadata test
+
+### Phase 2: Checks
+**Parallel Tasks:**
+- Task 02: Consistency and plausibility checks that flag suspect fields (depends on: 01)
+
+### Phase 3: Model pipeline
+**Parallel Tasks:**
+- Task 04: Foundation Models parsing pipeline with availability, context budget and tier selection (depends on: 02, 03)
+
+### Phase 4: App service and evaluation
+**Parallel Tasks:**
+- Task 05: App scan service, stubbed scanner and the PCC build flag (depends on: 04)
+- Task 10: Device-run evaluation harness, expected values and fixture template (depends on: 04)
+
+### Phase 5: Review
+**Parallel Tasks:**
+- Task 06: Review form with flagged fields, photos and the unavailable fallback (depends on: 05)
+
+### Phase 6: Capture
+**Parallel Tasks:**
+- Task 07: iOS guided two-shot capture and scan entry points (depends on: 06)
+- Task 08: Mac scan inputs: open panel, drop, paste and Continuity Camera (depends on: 01, 06)
+
+### Phase 7: Verification and documentation
+**Parallel Tasks:**
+- Task 09: UI test for the stubbed scan flow on iOS and macOS (depends on: 07, 08)
+- Task 11: Document label scanning in README and CLAUDE.md (depends on: 07, 08, 10)
+
+### Phase 8: Food thumbnail (blocked until plan 4 merges)
+**Parallel Tasks:**
+- Task 12: Food thumbnail: new schema version, stored front image, Foods list thumbnails (depends on: 06, 09, 11). Blocked until plan 4 (#23) merges; then rebase on main and add SchemaV4 after SchemaV3.
+
+### Post-phase Actions
+After each phase: commit. Push after phases 3, 6 and 7 at least and confirm CI, because Apple-only code compiles only on CI.
+
+### Execution Summary
+- Total Phases: 8
+- Total Tasks: 12
