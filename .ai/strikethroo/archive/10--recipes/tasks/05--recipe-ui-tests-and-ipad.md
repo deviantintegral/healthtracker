@@ -2,7 +2,7 @@
 id: 5
 group: "ui"
 dependencies: [4]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - xcuitest
@@ -18,10 +18,10 @@ Drive the build-and-log flow in a UI test on iOS and macOS, take light and dark 
 XCUITest; GitHub Actions.
 
 ## Acceptance Criteria
-- [ ] `-seed-recipes` seeds realistic foods and a recipe with a deleted ingredient.
-- [ ] The test builds a recipe from two Foods, builds a second recipe containing the first, logs a serving of the outer recipe and checks Today's food energy, then edits an ingredient and checks the recipe's per-serving energy changes while Today doesn't.
-- [ ] Screenshots: Foods list with recipes, recipe editor (filled, empty state, "(deleted)" ingredient), Log, in light and dark; on macOS File > New Recipe (⇧⌘N) and undo are exercised.
-- [ ] The iPad step runs `RecipeTests`; `actionlint .github/workflows/ci.yml` reports nothing.
+- [x] `-seed-recipes` seeds realistic foods and a recipe with a deleted ingredient.
+- [x] The test builds a recipe from two Foods, builds a second recipe containing the first, logs a serving of the outer recipe and checks Today's food energy, then edits an ingredient and checks the recipe's per-serving energy changes while Today doesn't.
+- [x] Screenshots: Foods list with recipes, recipe editor (filled, empty state, "(deleted)" ingredient), Log, in light and dark; on macOS File > New Recipe (⇧⌘N) and undo are exercised.
+- [x] The iPad step runs `RecipeTests`; `actionlint .github/workflows/ci.yml` reports nothing.
 
 Use your internal Todo tool to track these and keep on track.
 
