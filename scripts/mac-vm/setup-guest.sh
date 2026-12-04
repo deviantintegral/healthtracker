@@ -91,15 +91,24 @@ case "$installed" in
       "$xcode_major".*) ;;
       *) die "$src is Xcode '${version:-unknown}', not Xcode $xcode_major" ;;
     esac
-    echo "Copying Xcode $version to /Applications/Xcode.app"
     sudo rm -rf /Applications/Xcode.app
-    # Uncompressed, about 10 GB: a copy made with `ditto -c -k` or scp loses
-    # the .xip's APFS compression, and ditto's --hfsCompression doesn't
-    # restore it on macOS 27 (it silently did nothing on a plain copy and
-    # failed on every file extracting from a zip).
-    sudo ditto "$src" /Applications/Xcode.app
+    if [ -n "$tmp" ]; then
+      # Moved, not copied: the .xip expands with APFS compression (about
+      # 4 GB instead of 10), and a copy would drop it.
+      echo "Moving Xcode $version to /Applications/Xcode.app"
+      sudo mv "$src" /Applications/Xcode.app
+      rm -rf "$tmp"
+    else
+      # A copied Xcode.app (ditto -c -k, tar, scp) has lost the .xip's
+      # compression, so it takes about 10 GB. Nothing restores it safely
+      # on macOS 27: ditto --hfsCompression does nothing on a copy, and
+      # compressing with afsctool makes the kernel refuse to load Xcode's
+      # signed binaries (killed at launch, "load code signature error 2"),
+      # though codesign --verify still passes.
+      echo "Copying Xcode $version to /Applications/Xcode.app"
+      sudo ditto "$src" /Applications/Xcode.app
+    fi
     sudo xattr -dr com.apple.quarantine /Applications/Xcode.app 2>/dev/null || true
-    [ -z "$tmp" ] || rm -rf "$tmp"
     installed="$version"
     ;;
 esac
@@ -168,7 +177,8 @@ if [ -n "$tunnel_target" ]; then
   # launchd restarts ssh whenever it exits; ExitOnForwardFailure makes it
   # exit (and retry) while the port is still held, for example by the
   # tunnel you started by hand.
-  sudo tee "$plist" >/dev/null <<PLIST
+  new_plist=$(mktemp /tmp/tunnel-plist.XXXXXX)
+  cat > "$new_plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -196,10 +206,18 @@ if [ -n "$tunnel_target" ]; then
 </dict>
 </plist>
 PLIST
-  sudo plutil -lint "$plist"
-  sudo launchctl bootout "system/$tunnel_label" 2>/dev/null || true
-  sudo launchctl bootstrap system "$plist"
-  echo "Tunnel daemon loaded; its log is /tmp/healthtracker-tunnel.log"
+  plutil -lint "$new_plist"
+  # Reload only when something changed: when this script runs over the
+  # tunnel, reloading the daemon cuts the connection running it.
+  if sudo cmp -s "$new_plist" "$plist" && sudo launchctl print "system/$tunnel_label" >/dev/null 2>&1; then
+    echo "Tunnel daemon is already loaded with these settings"
+  else
+    sudo install -m 644 -o root -g wheel "$new_plist" "$plist"
+    sudo launchctl bootout "system/$tunnel_label" 2>/dev/null || true
+    sudo launchctl bootstrap system "$plist"
+    echo "Tunnel daemon loaded; its log is /tmp/healthtracker-tunnel.log"
+  fi
+  rm -f "$new_plist"
 fi
 
 step "Preparing the job directory"
