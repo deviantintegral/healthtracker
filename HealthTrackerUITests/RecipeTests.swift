@@ -240,15 +240,15 @@ final class RecipeTests: XCTestCase {
 
     /// The element, after scrolling the sheet's form on iOS until it can
     /// be tapped. A form loads its rows lazily, and an iPad sheet is short,
-    /// so the nutrition rows aren't there until scrolled to. macOS scrolls
-    /// in `press` (`reveal`).
+    /// so lower rows aren't there until scrolled to. `save` is the sheet's
+    /// Save button. macOS scrolls in `press` (`reveal`).
     @MainActor
-    private func scrolled(to identifier: String, in app: XCUIApplication) -> XCUIElement {
+    private func scrolled(to identifier: String, in app: XCUIApplication, save saveIdentifier: String = "recipe-save") -> XCUIElement {
         #if os(iOS)
         let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         // Drag up from inside the form, below the sheet's Save button,
         // which stays in the navigation bar.
-        let save = element("recipe-save", in: app)
+        let save = element(saveIdentifier, in: app)
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let lower = origin.withOffset(CGVector(dx: save.frame.minX - 150, dy: save.frame.maxY + 360))
         let upper = origin.withOffset(CGVector(dx: save.frame.minX - 150, dy: save.frame.maxY + 80))
@@ -283,19 +283,22 @@ final class RecipeTests: XCTestCase {
         #endif
     }
 
-    /// Replaces a text field's contents.
+    /// Replaces a number field's contents in the food form.
     @MainActor
     private func replaceText(with text: String, in identifier: String, app: XCUIApplication) {
-        let field = element(identifier, in: app)
+        let field = scrolled(to: identifier, in: app, save: "food-save")
         press(field)
         #if os(macOS)
         app.typeKey("a", modifierFlags: .command)
         field.typeText(text)
         #else
-        // Put the cursor after the trailing-aligned text, then delete it.
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
-        let current = (field.value as? String) ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2) + text)
+        // A tap doesn't reliably put the cursor at the end, so select the
+        // number with a double tap and type over it, until it reads right.
+        for _ in 0..<3 where (field.value as? String) != text {
+            field.doubleTap()
+            field.typeText(text)
+        }
+        XCTAssertEqual(field.value as? String, text, "couldn't replace \(identifier)")
         #endif
     }
 

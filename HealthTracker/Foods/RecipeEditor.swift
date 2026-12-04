@@ -66,18 +66,15 @@ struct RecipeEditor: View {
                 Button("OK") { saveError = nil }
             }
         }
-        // An amount form's Save (a toolbar button) pops back by clearing
-        // `path`, which the editor only passes on as a binding; on macOS
-        // that write doesn't re-render the stack unless the body reads it.
-        // See `observes(_:)`.
-        .observes(path)
         .task {
             if let recipe {
                 containsLoop = RecipeStore.containsLoop(recipe, in: modelContext)
             }
         }
         #if os(macOS)
-        .frame(minWidth: 460, idealWidth: 520, minHeight: 560, idealHeight: 680)
+        // Short enough that the sheet's button bar stays above the Dock on
+        // a small screen; the form scrolls.
+        .frame(minWidth: 460, idealWidth: 520, minHeight: 420, idealHeight: 560)
         #endif
     }
 
