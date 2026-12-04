@@ -28,11 +28,29 @@ struct PossibleDuplicateSection: View {
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @State private var pendingUpdate: Food?
+    /// Every food in the store. Another window may merge or delete a match
+    /// while the review is open: this query re-renders the section then, and
+    /// `liveDuplicates` drops the match before its deleted model is read.
+    @Query private var foods: [Food]
+
+    private var liveDuplicates: [DuplicateFood] {
+        let ids = Set(foods.map(\.persistentModelID))
+        return duplicates.filter { !$0.food.isDeleted && ids.contains($0.food.persistentModelID) }
+    }
 
     var body: some View {
+        let live = liveDuplicates
+        if !live.isEmpty {
+            section(live)
+        }
+    }
+
+    private func section(_ duplicates: [DuplicateFood]) -> some View {
         Section {
             ForEach(duplicates, id: \.food.persistentModelID) { duplicate in
-                DuplicateRow(duplicate: duplicate, energyUnit: energyUnit) {
+                // Updating copies the draft onto the food, so it needs a
+                // label the form itself would save.
+                DuplicateRow(duplicate: duplicate, energyUnit: energyUnit, canUpdate: draft.isValid) {
                     actions.useExisting(duplicate.food)
                     finish()
                 } update: {
@@ -73,6 +91,7 @@ struct PossibleDuplicateSection: View {
 private struct DuplicateRow: View {
     let duplicate: DuplicateFood
     let energyUnit: EnergyUnit
+    let canUpdate: Bool
     let use: () -> Void
     let update: () -> Void
 
@@ -109,6 +128,7 @@ private struct DuplicateRow: View {
                 Button("Update Existing", systemImage: "arrow.triangle.2.circlepath", action: update)
                     .accessibilityLabel(Text("Update Existing: \(food.name)"))
                     .accessibilityIdentifier("duplicate-update-\(food.name)")
+                    .disabled(!canUpdate)
             }
             // Separate tap targets: a form row otherwise runs every button.
             .buttonStyle(.borderless)

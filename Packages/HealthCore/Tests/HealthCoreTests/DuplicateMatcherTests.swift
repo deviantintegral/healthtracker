@@ -168,6 +168,15 @@ struct DuplicateMatcherTests {
         ))]).isEmpty)
     }
 
+    @Test func aBrandWordInsideAnotherProductsNameIsKept() {
+        // "Orange" is part of the brand Simply Orange, but here it's the fruit.
+        let juice = NutrientValues([.energy: 45, .totalCarbohydrate: 10, .totalSugars: 9, .protein: 0.5, .sodium: 0])
+        let orange = FoodMatchDescription(name: "Orange Juice", brand: "Simply Orange", labelBasis: .per100Milliliters, nutrients: juice)
+        let apple = FoodMatchDescription(name: "Apple Juice", labelBasis: .per100Milliliters, nutrients: juice)
+        #expect(candidates(orange, [("apple", apple)]).isEmpty)
+        #expect(candidates(yogurt("Greek Yogurt", brand: "The Greek Gods"), [("vanilla", yogurt("Vanilla Yogurt"))]).isEmpty)
+    }
+
     @Test func similarNutritionAloneNeverMatches() {
         // Same macros, unrelated names: the name floor stops it.
         let oats = FoodMatchDescription(name: "Rolled Oats", brand: "General Mills", labelBasis: cheerios.labelBasis, nutrients: cheerios.nutrients)

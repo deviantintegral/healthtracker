@@ -140,9 +140,9 @@ public enum DuplicateMatcher {
 
         let brand = compareBrands(draftBrand, foodBrand, draftName: draftName, foodName: foodName)
         // A brand written into the name ("General Mills Cheerios") shouldn't
-        // count against a name without it ("Cheerios").
-        let brandWords = draftBrand.union(foodBrand)
-        if !brandWords.isEmpty {
+        // count against a name without it ("Cheerios"). Only a whole brand is
+        // removed: "Orange Juice" by Simply Orange keeps its "orange".
+        for brandWords in [draftBrand, foodBrand] where !brandWords.isEmpty {
             draftName = strip(brandWords, from: draftName)
             foodName = strip(brandWords, from: foodName)
         }
@@ -168,8 +168,10 @@ public enum DuplicateMatcher {
         return DuplicateCandidate(id: id, score: score, reasons: reasons)
     }
 
-    /// Removes brand words from a name, unless that would leave nothing.
+    /// Removes a brand from a name that contains all of its words, unless
+    /// that would leave nothing.
     private static func strip(_ words: Set<String>, from name: Set<String>) -> Set<String> {
+        guard words.isSubset(of: name) else { return name }
         let stripped = name.subtracting(words)
         return stripped.isEmpty ? name : stripped
     }
