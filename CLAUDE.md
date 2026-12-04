@@ -21,6 +21,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Never modify Canadian Nutrient File values (Health Canada's terms); they may only be re-expressed per serving. Never merge values across sources.
 - Label scanning code lives in `Packages/LabelScanning` (Apple-only: Vision, Foundation Models; never UI frameworks). Its rules (normalisation, checks) live in HealthCore and are tested on Linux.
 - Never auto-save AI output. A scan only pre-fills the food form; the user reviews and saves.
+- Duplicate Food matching lives in HealthCore (`DuplicateMatcher`). Merge Foods only through HealthStore's `Food.merge` (it repoints entries and recipe ingredients, recalculates recipes, and refuses a merge that would make a recipe contain itself; never edit entry snapshots), and update a Food from a scan only through `Food.replaceLabel` (it recalculates recipes too). Recipes are never duplicate candidates. The scan review never merges or overwrites without the user's choice.
 - No barcode or UPC features.
 - No network calls in the scanning pipeline unless a build-flagged model tier is chosen (`HEALTHTRACKER_PCC`). Add model tiers only through Foundation Models' `LanguageModel` protocol, passed to `LabelScanner` as a `ScanModel`.
 - Apple Health (README "Health integration"):

@@ -1,21 +1,28 @@
 import HealthCore
+import HealthStore
 import SwiftUI
 
 /// Add or edit a food. Edits a draft; `onSave` receives it on Save.
 ///
 /// After a label scan, the form also shows the fields the checks flagged,
-/// the scan's photos for comparison, and why the scan didn't fill the form
-/// in, if it didn't.
+/// the scan's photos for comparison, why the scan didn't fill the form in,
+/// if it didn't, and existing foods that are probably the same product.
 struct FoodForm: View {
     let title: String
     let flags: [LabelFlag]
     let photos: ScanPhotos?
     let notice: ScanNotice?
+    /// Only the scan review checks for duplicates; New Food and Edit Food
+    /// pass `nil`.
+    let duplicateActions: DuplicateActions?
     let onSave: (FoodDraft) -> Void
 
     @State private var draft: FoodDraft
     @State private var photosShown = false
+    @State private var duplicates: [DuplicateFood] = []
+    @State private var searchedForDuplicates = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
     init(
@@ -24,12 +31,14 @@ struct FoodForm: View {
         flags: [LabelFlag] = [],
         photos: ScanPhotos? = nil,
         notice: ScanNotice? = nil,
+        duplicateActions: DuplicateActions? = nil,
         onSave: @escaping (FoodDraft) -> Void
     ) {
         self.title = title
         self.flags = flags
         self.photos = photos
         self.notice = notice
+        self.duplicateActions = duplicateActions
         self.onSave = onSave
         _draft = State(initialValue: draft)
         // Show the photos straight away when the form has to be filled in
@@ -40,6 +49,11 @@ struct FoodForm: View {
     var body: some View {
         NavigationStack {
             Form {
+                // Absent, not empty, when nothing matches.
+                if let duplicateActions, !duplicates.isEmpty {
+                    PossibleDuplicateSection(duplicates: duplicates, draft: draft, actions: duplicateActions) { dismiss() }
+                }
+
                 if let notice {
                     ScanNoticeSection(notice: notice)
                 }
@@ -117,10 +131,27 @@ struct FoodForm: View {
             }
             // The Photos toolbar button sets `photosShown`; see `observes(_:)`.
             .observes(photosShown)
+            // Correcting a misread name, brand or value can surface or hide
+            // a match, so search again as the draft changes.
+            .task(id: duplicateActions == nil ? nil : draft) {
+                await findDuplicates()
+            }
         }
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: photos == nil ? 500 : 820, minHeight: 560, idealHeight: 680)
         #endif
+    }
+
+    private func findDuplicates() async {
+        guard duplicateActions != nil else { return }
+        // Search straight away for the scanned draft, then wait for typing
+        // to pause. A newer draft cancels this task.
+        if searchedForDuplicates {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+        }
+        searchedForDuplicates = true
+        duplicates = (try? Food.duplicateCandidates(for: draft.matchDescription, in: modelContext)) ?? []
     }
 
     private func flags(for field: LabelField) -> [LabelFlag] {

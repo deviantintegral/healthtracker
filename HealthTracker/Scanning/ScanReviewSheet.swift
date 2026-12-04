@@ -5,14 +5,18 @@ import SwiftUI
 
 /// Reads the label in `photos`, then shows the food form pre-filled for
 /// review. Nothing is saved until the user taps Save, which keeps a
-/// thumbnail of the front photo on the new food.
+/// thumbnail of the front photo on the new food. If the library already
+/// has the product, the form offers it instead (Use Existing), or updates
+/// it from the scan (Update Existing).
 struct ScanReviewSheet: View {
     let photos: ScanPhotos
-    /// Called with the new food after it's inserted.
-    var onSave: ((Food) -> Void)?
+    /// The presenting window's undo manager (see `CaptureSheet`).
+    let undoManager: UndoManager?
+    /// Called with the food the review ends with: the new one, or an
+    /// existing one the user chose or updated instead.
+    var onChoose: ((Food) -> Void)?
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
     @State private var review: ScanReview?
 
@@ -24,16 +28,15 @@ struct ScanReviewSheet: View {
                     draft: review.draft,
                     flags: review.flags,
                     photos: review.photos,
-                    notice: review.notice
+                    notice: review.notice,
+                    duplicateActions: duplicateActions(for: review)
                 ) { draft in
                     let food = draft.makeFood()
-                    // Only a small JPEG of the front is kept; the panel photo
-                    // is dropped with the sheet.
-                    food.thumbnailData = review.photos.front.flatMap { LabelImage.thumbnailJPEG(from: $0) }
+                    food.thumbnailData = thumbnail(of: review)
                     modelContext.edit(undoManager: undoManager) {
                         modelContext.insert(food)
                     }
-                    onSave?(food)
+                    onChoose?(food)
                 }
             } else {
                 NavigationStack {
@@ -55,5 +58,38 @@ struct ScanReviewSheet: View {
             guard review == nil else { return }
             review = await LabelScanService.review(of: photos)
         }
+    }
+
+    /// Only a small JPEG of the front is kept; the panel photo is dropped
+    /// with the sheet.
+    private func thumbnail(of review: ScanReview) -> Data? {
+        review.photos.front.flatMap { LabelImage.thumbnailJPEG(from: $0) }
+    }
+
+    private func duplicateActions(for review: ScanReview) -> DuplicateActions {
+        DuplicateActions(
+            replacesPhoto: review.photos.front != nil,
+            useExisting: { food in
+                // The scan's photos and draft are dropped with the sheet.
+                onChoose?(food)
+            },
+            updateExisting: { food, draft in
+                let photo = thumbnail(of: review)
+                modelContext.edit(undoManager: undoManager) {
+                    food.replaceLabel(
+                        basis: draft.labelBasis,
+                        servingSizes: draft.namedServingSizes,
+                        nutrients: draft.nutrients,
+                        thumbnailData: photo
+                    )
+                    // Starring the scan stars the food; an unstarred scan
+                    // doesn't unstar it.
+                    if draft.isFavorite {
+                        food.isFavorite = true
+                    }
+                }
+                onChoose?(food)
+            }
+        )
     }
 }

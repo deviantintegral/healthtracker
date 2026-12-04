@@ -445,7 +445,7 @@ struct IngredientPicker: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(food.name)
-                    Text(FoodSummary.text(for: food, energyUnit: energyUnit))
+                    Text(food.energySummary(in: energyUnit))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

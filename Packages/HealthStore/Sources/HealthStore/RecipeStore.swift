@@ -268,6 +268,36 @@ public enum RecipeStore {
         }
     }
 
+    // MARK: Merging foods
+
+    /// Whether merging `merged` into `kept` would make a recipe contain
+    /// itself. Ingredients that use a merged food would use `kept`, and the
+    /// merged foods (with their own ingredients) go, so only a loop through
+    /// `kept` can appear.
+    static func mergeCreatesLoop(keeping kept: Food, merging merged: [Food], in context: ModelContext) -> Bool {
+        guard let recipes = try? recipes(in: context) else { return false }
+        let keptID = kept.persistentModelID
+        let mergedIDs = Set(merged.map(\.persistentModelID))
+        let graph = RecipeGraph(recipes: recipes.filter { !mergedIDs.contains($0.persistentModelID) }.map { recipe in
+            (recipe: recipe.persistentModelID, ingredients: recipe.sortedIngredients.compactMap { row in
+                row.food.map { mergedIDs.contains($0.persistentModelID) ? keptID : $0.persistentModelID }
+            })
+        })
+        return graph.containsLoop(through: keptID)
+    }
+
+    /// Points the recipe ingredients that use a merged food at `kept`. Part
+    /// of `Food.merge`, which then recalculates the recipes containing
+    /// `kept`.
+    static func repointIngredients(from merged: [Food], to kept: Food) {
+        for food in merged {
+            // Copy first: setting the link removes the row from `usedIn`.
+            for row in Array(food.usedIn ?? []) where !row.isDeleted {
+                row.food = kept
+            }
+        }
+    }
+
     // MARK: Recalculation
 
     /// The stored recipes' ingredient links.

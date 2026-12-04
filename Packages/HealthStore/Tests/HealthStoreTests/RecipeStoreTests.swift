@@ -103,6 +103,74 @@ struct RecipeStoreTests {
         return (lentils, sauce, spaghetti, lentilSauce, pasta)
     }
 
+    /// A second lentils food, as a scan or typing might add, at 300 kcal.
+    private func duplicateLentils() -> Food {
+        Food(
+            name: "Lentils",
+            labelBasis: .serving(ServingSize(name: "1 cup", grams: 200)),
+            nutrients: NutrientValues([.energy: 300, .protein: 18])
+        )
+    }
+
+    @Test func mergingFoodsRepointsRecipeIngredientsAndRecalculatesUndoably() throws {
+        let recipes = try makeNestedRecipes()
+        let duplicate = duplicateLentils()
+        try edit {
+            context.insert(duplicate)
+            try RecipeStore.save(nil, name: "Lentil salad", servings: 1, cookedWeightGrams: nil, ingredients: [one(duplicate)], in: context)
+        }
+        #expect(approximately(try energy("Lentil salad"), 300))
+
+        let plan = FoodMerge(keeping: recipes.lentils, merging: [recipes.lentils, duplicate])
+        #expect(!plan.createsLoop)
+        #expect(plan.repointedIngredientCount == 1)
+        edit { Food.merge(plan, in: context) }
+        // The salad uses the kept lentils now, and is recalculated.
+        let salad = try stored("Lentil salad")
+        #expect(salad.sortedIngredients.map { $0.food?.name } == ["Lentils, cooked"])
+        #expect(approximately(salad.nutrients[.energy], 230))
+        #expect(try stored("Lentils, cooked").usedIn?.count == 2)
+
+        // One undo brings back the duplicate, the link and the nutrition.
+        undoManager.undo()
+        let restored = try stored("Lentil salad")
+        #expect(restored.sortedIngredients.map { $0.food?.name } == ["Lentils"])
+        #expect(approximately(restored.nutrients[.energy], 300))
+    }
+
+    @Test func aMergeThatWouldMakeARecipeContainItselfChangesNothing() throws {
+        let recipes = try makeNestedRecipes()
+        // The sauce contains the lentils; the pasta contains the sauce.
+        #expect(FoodMerge(keeping: recipes.lentilSauce, merging: [recipes.lentils]).createsLoop)
+        #expect(FoodMerge(keeping: recipes.pasta, merging: [recipes.lentils]).createsLoop)
+        // Keeping the sauce for the spaghetti only nests it in the pasta twice.
+        #expect(!FoodMerge(keeping: recipes.lentilSauce, merging: [recipes.spaghetti]).createsLoop)
+
+        let looping = FoodMerge(keeping: recipes.pasta, merging: [recipes.lentils])
+        edit { Food.merge(looping, in: context) }
+        #expect(try stored("Lentils, cooked").usedIn?.count == 1)
+        #expect(try stored("Lentil sauce").sortedIngredients.map { $0.food?.name } == ["Lentils, cooked", "Tomato sauce"])
+        #expect(approximately(try energy("Lentil pasta"), 500))
+    }
+
+    @Test func updateExistingRecalculatesRecipesAndRecipesAreNeverDuplicates() throws {
+        let recipes = try makeNestedRecipes()
+        edit {
+            recipes.lentils.replaceLabel(
+                basis: recipes.lentils.labelBasis,
+                servingSizes: recipes.lentils.servingSizes,
+                nutrients: NutrientValues([.energy: 330, .protein: 18, .totalFat: 0.8]),
+                thumbnailData: nil
+            )
+        }
+        #expect(approximately(try energy("Lentil sauce"), 380))
+        #expect(approximately(try energy("Lentil pasta"), 600))
+
+        // A draft that matches a recipe exactly still doesn't offer it.
+        let candidates = try Food.duplicateCandidates(for: recipes.lentilSauce.matchDescription, in: context)
+        #expect(!candidates.contains { $0.food.isRecipe })
+    }
+
     @Test func aRecipeIsAPerServingFoodThatLogsLikeAnyOther() throws {
         let recipes = try makeNestedRecipes()
         // Lentil sauce: (460 + 100) kcal ÷ 2 servings, 325 g each.

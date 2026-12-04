@@ -26,6 +26,7 @@ jobs:
       pull-requests: read
     outputs:
       app: ${{ steps.filter.outputs.app }}
+      simulators: ${{ steps.simulators.outputs.simulators }}
     steps:
       - name: Check changed files
         id: filter
@@ -49,6 +50,22 @@ jobs:
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The iPad run only takes screenshots for the PR description, so
+      # pushes to main test on the iPhone alone. `platform` names the
+      # result bundle and the folder in the ui-media artifact.
+      - name: Pick simulators
+        id: simulators
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          iphone='{"device":"iPhone","platform":"ios"}'
+          ipad='{"device":"iPad","platform":"ipad"}'
+          if [ "$EVENT" = "pull_request" ]; then
+            echo "simulators=[$iphone,$ipad]" >> "$GITHUB_OUTPUT"
+          else
+            echo "simulators=[$iphone]" >> "$GITHUB_OUTPUT"
+          fi
+
   linux:
     name: HealthCore (Linux)
     runs-on: ubuntu-latest
@@ -65,122 +82,27 @@ jobs:
         working-directory: Packages/HealthCore
         run: swift test
 
+
+  # The Apple jobs run in parallel on separate runners: the macOS tests, the
+  # iPhone tests and the iPad screenshots each take 10-20 minutes, and one
+  # runner doing them in turn took about 48. The runner image is described
+  # in .github/actions/setup-xcode.
   macos:
-    name: HealthTracker (iOS Simulator + macOS)
-    # Runner label `xcode-27` is the GA Xcode 27 arm64 image (macOS 27).
-    #   Image table:  https://github.com/actions/runner-images/blob/main/README.md
-    #   Image README: https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
-    #   GA notice:    https://github.com/actions/runner-images/issues/15397
-    # The image README (image version 20261123.0387.2) lists Xcode 27.0, 27.1
-    # (default) and 27.2. We pin Xcode 27.2 at /Applications/Xcode_27.2.app.
+    name: macOS
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Select Xcode 27
-        run: |
-          sudo xcode-select -s /Applications/Xcode_27.2.app
-          xcodebuild -version
-
-      # The image's tvOS and watchOS runtimes (tvOS 27.0 is installed twice)
-      # fail to unmount about every 10 minutes. Each attempt makes
-      # xcodebuild recompute its runtime tables on its main thread, which
-      # delayed the first UI test's app launch by 30-109 s and failed it
-      # ("Failed to launch ... Timed out while launching application via
-      # Xcode"). Only iOS runtimes are needed, so delete the rest first.
-      - name: Remove unused simulator runtimes
-        run: |
-          # For diagnosis: the JSON's non-iOS entries.
-          xcrun simctl runtime list -j | jq 'with_entries(select(.value.platformIdentifier | test("iphonesimulator") | not))'
-          # The text listing groups disk images under "-- <platform> --"
-          # headings and names each by the ID `runtime delete` takes.
-          # The list changes while images mount and unmount, so list again
-          # after each pass. "unknown" covers images that failed to mount.
-          for pass in 1 2 3; do
-            ids=$(xcrun simctl runtime list | awk '/^-- .* --$/ { platform = $2 } platform != "" && platform != "iOS" && match($0, /[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+/) { print substr($0, RSTART, RLENGTH) }')
-            [ -z "$ids" ] && break
-            echo "Pass $pass: deleting $ids"
-            for id in $ids; do
-              xcrun simctl runtime delete "$id" || true
-            done
-            sleep 5
-          done
-          xcrun simctl runtime list
-          if xcrun simctl runtime list | grep -E '^-- .* --$' | grep -qv '^-- iOS --$'; then
-            echo "::warning::Non-iOS simulator runtimes remain"
-          fi
-
-      # The simulator is picked at run time: the first available iPhone on the
-      # newest installed iOS runtime. The image README lists "iPhone 17",
-      # "iPhone 17e", "iPhone 18 Pro", "iPhone 18 Pro Max" and "iPhone Air"
-      # on iOS 27.2, so "iPhone 17" is the fallback if the lookup finds nothing.
-      # Only runtime keys with a purely numeric version (for example iOS-27-2) are
-      # considered; keys with other suffixes would break the numeric version sort.
-      - name: Pick iOS Simulator
-        id: sim
-        run: |
-          newest() {
-            xcrun simctl list devices available --json | jq -r --arg prefix "$1" '
-              .devices
-              | to_entries
-              | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
-              | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
-              | reverse
-              | map(.value[] | select(.name | startswith($prefix)))
-              | first
-              | .udid // empty'
-          }
-          udid=$(newest iPhone)
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-          if [ -n "$udid" ]; then
-            echo "destination=platform=iOS Simulator,id=$udid" >> "$GITHUB_OUTPUT"
-          else
-            echo "destination=platform=iOS Simulator,name=iPhone 17,OS=latest" >> "$GITHUB_OUTPUT"
-          fi
-          xcrun simctl list devices available | grep -F "${udid:-iPhone 17}" || true
-
-      # The first available iPad on the newest iOS runtime, for the iPad
-      # screenshot step. "iPad (A16)" is the fallback if the lookup finds
-      # nothing.
-      - name: Pick iPad Simulator
-        id: ipad
-        run: |
-          udid=$(xcrun simctl list devices available --json | jq -r '
-            .devices
-            | to_entries
-            | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
-            | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
-            | reverse
-            | map(.value[] | select(.name | startswith("iPad")))
-            | first
-            | .udid // empty')
-          echo "udid=$udid" >> "$GITHUB_OUTPUT"
-          if [ -n "$udid" ]; then
-            echo "destination=platform=iOS Simulator,id=$udid" >> "$GITHUB_OUTPUT"
-          else
-            echo "destination=platform=iOS Simulator,name=iPad (A16),OS=latest" >> "$GITHUB_OUTPUT"
-          fi
-          xcrun simctl list devices available | grep -F "${udid:-iPad (A16)}" || true
-
-      # Skip Homebrew's auto-update, which costs more than the install itself.
-      - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
+      - uses: ./.github/actions/setup-xcode
 
       # HealthStore (SwiftData) and HealthSync (HealthKit) are Apple-only, so
-      # they are tested here rather than on Linux. One step keeps the job
-      # short; HealthSync's tests still run when HealthStore's fail, so one
-      # run reports both. Each package has its own .build, so HealthSync
-      # recompiles HealthStore (small) rather than sharing a scratch path
-      # across two root packages. HealthSync's tests use the fake gateway:
-      # real HealthKit can't run here.
+      # they are tested here rather than on Linux. HealthSync's tests still
+      # run when HealthStore's fail, so one run reports both. Each package
+      # has its own .build, so HealthSync recompiles HealthStore (small)
+      # rather than sharing a scratch path across two root packages.
+      # HealthSync's tests use the fake gateway: real HealthKit can't run here.
       - name: Test HealthStore and HealthSync
         run: |
           status=0
@@ -193,14 +115,9 @@ jobs:
       - name: Test LabelScanning
         run: swift test --package-path Packages/LabelScanning
 
-      # macOS runs first: it needs no simulator boot (about 3.5 minutes cold),
-      # so build and test failures show up sooner. Booting the simulator in
-      # the background during earlier steps was tried and made the whole job
-      # about twice as slow, because the boot starves the runner.
       # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
       # test bundles. No Apple account or secrets are needed.
       - name: Test (macOS)
-        id: test-macos
         run: |
           xcodebuild test \
             -project HealthTracker.xcodeproj \
@@ -213,117 +130,218 @@ jobs:
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
 
-      # Runs even when the macOS tests fail, so one run reports both
-      # platforms instead of needing another macOS run to see iOS results.
-      # Unsigned, so the HealthKit entitlement isn't applied and HealthKit
-      # authorization can't run in the simulator here.
-      # Boot the simulator and wait for it here, in the foreground, rather
-      # than letting xcodebuild boot it. A cold boot takes about 4 minutes
-      # on the 3-vCPU runner; inside xcodebuild it overlapped XCTest's
-      # stall window, and the test runner was killed while still loading
-      # accessibility ("The test runner crashed while preparing to run
-      # tests: ... XCTWaiter(StallHandling) handleStalledWait").
-      # Failed tests are retried once. On these runners the simulator's
-      # testmanagerd is sometimes not scheduled for minutes: its
-      # background-priority threads sit runnable while the VM is about half
-      # busy and not short of memory. The app launches, but the test runner
-      # never hears its pid and fails with "Application ... does not have a
-      # process ID" (run 47320020825; the evidence is in the PR that added
-      # this). We found nothing on our side to remove, so a retry absorbs
-      # it, and every test that needed one is reported as a warning so
-      # flakes stay visible.
-      - name: Test (iOS Simulator)
-        if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
-        env:
-          DESTINATION: ${{ steps.sim.outputs.destination }}
-          UDID: ${{ steps.sim.outputs.udid }}
-        run: |
-          if [ -n "$UDID" ]; then
-            xcrun simctl shutdown all || true
-            xcrun simctl boot "$UDID"
-            time xcrun simctl bootstatus "$UDID" -b
-          fi
-          set -o pipefail
-          mkdir -p build
-          status=0
-          xcodebuild test \
-            -project HealthTracker.xcodeproj \
-            -scheme HealthTracker \
-            -destination "$DESTINATION" \
-            -resultBundlePath build/results/ios.xcresult \
-            -retry-tests-on-failure -test-iterations 2 \
-            CODE_SIGNING_ALLOWED=NO \
-            -enableCodeCoverage NO \
-            COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build/ios-test.log || status=$?
-          { grep -E "^Test Case '.*' failed" build/ios-test.log || true; } |
-            sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
-            while read -r test; do
-              echo "::warning::iOS test failed at least once (retried): $test"
-            done
-          exit "$status"
-
-      # Screenshots on an iPad, for the PR's demo evidence: only the UI
-      # tests that take screenshots of iPad-relevant screens (quick logging,
-      # the backup flow's export, restore and result, and Trends in light
-      # and dark mode), so the extra run stays short. Part of this job, so
-      # it runs only when app code changes, and it reuses the iOS build.
-      # The iPad comes from "Pick iPad Simulator". It is booted before
-      # xcodebuild for the same reason as the iPhone, and the iPhone is shut
-      # down first so the 3-vCPU runner boots only one simulator at a time.
-      - name: Screenshots (iPad Simulator)
-        if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
-        env:
-          DESTINATION: ${{ steps.ipad.outputs.destination }}
-          UDID: ${{ steps.ipad.outputs.udid }}
-        run: |
-          if [ -n "$UDID" ]; then
-            xcrun simctl shutdown all || true
-            xcrun simctl boot "$UDID"
-            time xcrun simctl bootstatus "$UDID" -b
-          fi
-          xcodebuild test \
-            -project HealthTracker.xcodeproj \
-            -scheme HealthTracker \
-            -destination "$DESTINATION" \
-            -only-testing:HealthTrackerUITests/QuickLoggingTests \
-            -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData \
-            -only-testing:HealthTrackerUITests/TrendsTests \
-            -only-testing:HealthTrackerUITests/RecipeTests \
-            -only-testing:HealthTrackerUITests/ReferenceFoodsTests \
-            -resultBundlePath build/results/ipad.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
-            -enableCodeCoverage NO \
-            COMPILER_INDEX_STORE_ENABLE=NO
-
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: xcresults
+          name: xcresults-macos
           path: build/results
           if-no-files-found: ignore
 
-      # Screenshots and recordings from the UI tests, as PNG/MP4 files that
-      # can be embedded in PR descriptions (see the Strikethroo POST_EXECUTION
-      # hook). manifest.json maps the file names to attachment names.
       - name: Export UI test media
         if: always()
-        run: |
-          for platform in macos ios ipad; do
-            bundle="build/results/$platform.xcresult"
-            if [ -d "$bundle" ]; then
-              mkdir -p "build/ui-media/$platform"
-              xcrun xcresulttool export attachments \
-                --path "$bundle" \
-                --output-path "build/ui-media/$platform" || true
-            fi
-          done
-          find build/ui-media -type f 2>/dev/null || true
+        run: .github/scripts/export-ui-media.sh macos
 
       - name: Upload UI test media
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-media
+          name: ui-media-macos
           path: build/ui-media
           if-no-files-found: ignore
+
+  # Unsigned, so the HealthKit entitlement isn't applied and HealthKit
+  # authorization can't run in the simulator here. The iPad run takes only
+  # the screenshots of iPad-relevant screens (quick logging, and the backup
+  # flow's export, restore and result) for the PR's demo evidence.
+  simulator:
+    name: iOS Simulator (${{ matrix.device }})
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: xcode-27
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.simulators) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: ./.github/actions/setup-xcode
+
+      # The simulator is picked at run time: the first available device of
+      # the matrix's kind on the newest installed iOS runtime. The image
+      # README lists "iPhone 17", "iPhone 17e", "iPhone 18 Pro", "iPhone 18
+      # Pro Max" and "iPhone Air" on iOS 27.2, so "iPhone 17" is the iPhone
+      # fallback if the lookup finds nothing, and "iPad (A16)" the iPad one.
+      # Only runtime keys with a purely numeric version (for
+      # example iOS-27-2) are considered; keys with other suffixes would
+      # break the numeric version sort.
+      - name: Pick simulator
+        id: sim
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r --arg prefix "$DEVICE" '
+            .devices
+            | to_entries
+            | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
+            | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
+            | reverse
+            | map(.value[] | select(.name | startswith($prefix)))
+            | first
+            | .udid // empty')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          if [ -n "$udid" ]; then
+            echo "destination=platform=iOS Simulator,id=$udid" >> "$GITHUB_OUTPUT"
+          elif [ "$DEVICE" = "iPhone" ]; then
+            fallback="iPhone 17"
+          else
+            fallback="iPad (A16)"
+          fi
+          if [ -z "$udid" ]; then
+            echo "destination=platform=iOS Simulator,name=$fallback,OS=latest" >> "$GITHUB_OUTPUT"
+          fi
+          xcrun simctl list devices available | grep -F "${udid:-$fallback}" || true
+
+      # Build before booting the simulator: the build doesn't need a booted
+      # device, and a booting simulator starves the 3-vCPU runner.
+      - name: Build for testing
+        if: steps.sim.outputs.destination != ''
+        env:
+          DESTINATION: ${{ steps.sim.outputs.destination }}
+        run: |
+          xcodebuild build-for-testing \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -destination "$DESTINATION" \
+            CODE_SIGNING_ALLOWED=NO \
+            -enableCodeCoverage NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      # Boot the simulator and wait for it here, in the foreground, rather
+      # than letting xcodebuild boot it. A cold boot takes 1-4 minutes on
+      # the 3-vCPU runner; inside xcodebuild it overlapped XCTest's stall
+      # window, and the test runner was killed while still loading
+      # accessibility ("The test runner crashed while preparing to run
+      # tests: ... XCTWaiter(StallHandling) handleStalledWait").
+      - name: Boot simulator
+        if: steps.sim.outputs.udid != ''
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          xcrun simctl boot "$UDID"
+          time xcrun simctl bootstatus "$UDID" -b
+
+      # Failed tests are retried once. On these runners the simulator's
+      # testmanagerd is sometimes not scheduled for minutes: its
+      # background-priority threads sit runnable while the VM is about half
+      # busy and not short of memory. The app launches, but the test runner
+      # never hears its pid and fails with "Application ... does not have a
+      # process ID" (runs 47320020825 and 47333023766; the evidence is in
+      # PR #55). We found nothing on our side to remove, so a retry absorbs
+      # it, and every test that needed one is reported as a warning so
+      # flakes stay visible.
+      - name: Test
+        if: steps.sim.outputs.destination != ''
+        env:
+          DESTINATION: ${{ steps.sim.outputs.destination }}
+          DEVICE: ${{ matrix.device }}
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          only=()
+          if [ "$DEVICE" = "iPad" ]; then
+            only=(
+              -only-testing:HealthTrackerUITests/QuickLoggingTests
+              -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData
+              -only-testing:HealthTrackerUITests/TrendsTests
+              -only-testing:HealthTrackerUITests/DuplicateFoodTests
+              -only-testing:HealthTrackerUITests/RecipeTests
+              -only-testing:HealthTrackerUITests/ReferenceFoodsTests
+            )
+          fi
+          set -o pipefail
+          mkdir -p build
+          status=0
+          xcodebuild test-without-building \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -destination "$DESTINATION" \
+            -resultBundlePath "build/results/$PLATFORM.xcresult" \
+            "${only[@]}" \
+            -retry-tests-on-failure -test-iterations 2 \
+            CODE_SIGNING_ALLOWED=NO \
+            -enableCodeCoverage NO \
+            COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "build/$PLATFORM-test.log" || status=$?
+          { grep -E "^Test Case '.*' failed" "build/$PLATFORM-test.log" || true; } |
+            sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
+            while read -r test; do
+              echo "::warning::$DEVICE test failed at least once (retried): $test"
+            done
+          exit "$status"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xcresults-${{ matrix.platform }}
+          path: build/results
+          if-no-files-found: ignore
+
+      - name: Export UI test media
+        if: always()
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: .github/scripts/export-ui-media.sh "$PLATFORM"
+
+      - name: Upload UI test media
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-media-${{ matrix.platform }}
+          path: build/ui-media
+          if-no-files-found: ignore
+
+  # The required status check. It keeps the name the `main` ruleset
+  # requires and passes only when every Apple job passed or was skipped
+  # (docs-only PRs). It also merges the per-job artifacts into the single
+  # `xcresults` and `ui-media` artifacts (folders macos/, ios/, ipad/), so
+  # `gh run download <run-id> -n ui-media` still gets everything.
+  apple:
+    name: HealthTracker (iOS Simulator + macOS)
+    needs: [changes, macos, simulator]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge test results
+        if: needs.changes.outputs.app == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xcresults
+          pattern: xcresults-*
+          include-hidden-files: true
+          delete-merged: true
+
+      - name: Merge UI test media
+        if: needs.changes.outputs.app == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-media
+          pattern: ui-media-*
+          delete-merged: true
+
+      - name: Check Apple jobs
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          MACOS: ${{ needs.macos.result }}
+          SIMULATOR: ${{ needs.simulator.result }}
+        run: |
+          echo "changes: $CHANGES, macos: $MACOS, simulator: $SIMULATOR"
+          [ "$CHANGES" = "success" ] || exit 1
+          for result in "$MACOS" "$SIMULATOR"; do
+            case "$result" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done

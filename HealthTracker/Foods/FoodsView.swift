@@ -4,7 +4,8 @@ import LabelScanning
 import SwiftData
 import SwiftUI
 
-/// The food library: search, add, edit and delete foods and recipes.
+/// The food library: search, add, edit, merge and delete foods and
+/// recipes.
 struct FoodsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
@@ -17,15 +18,25 @@ struct FoodsView: View {
     @State private var sheet: FoodSheet?
     @State private var referenceResults = ReferenceResults()
     @SceneStorage("foodsFavoritesOnly") private var favoritesOnly = false
+    #if os(iOS)
+    /// Edit mode gives the list multiple selection on iPhone and iPad.
+    @State private var editMode = EditMode.inactive
+    #endif
 
     private var filteredFoods: [Food] {
         foods.filter { (!favoritesOnly || $0.isFavorite) && $0.matches(searchText) }
     }
 
+    private var selectedFoods: [Food] { foods.filter { selection.contains(.food($0.persistentModelID)) } }
+
     /// Reference foods matching the search. The favourites filter hides
     /// them: a reference food becomes a favourite only as a copy.
     private var referenceFoods: [ReferenceFood] {
-        favoritesOnly || searchText.trimmed.isEmpty ? [] : referenceResults.foods
+        favoritesOnly || !isSearching ? [] : referenceResults.foods
+    }
+
+    private var selectedReferences: [ReferenceFood] {
+        referenceFoods.filter { selection.contains(.reference($0.id)) }
     }
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
@@ -76,6 +87,10 @@ struct FoodsView: View {
                 Button("Add to Favourites", systemImage: "star") {
                     ReferenceFoodActions.favorite(references, in: modelContext, undoManager: undoManager)
                 }
+            }
+            if chosen.count >= 2 {
+                Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(chosen) }
+                    .accessibilityIdentifier("merge-foods")
             }
             if !chosen.isEmpty {
                 Button("Delete", role: .destructive) { delete(chosen) }
@@ -147,7 +162,26 @@ struct FoodsView: View {
                     .help("New Recipe")
                     .accessibilityIdentifier("add-recipe")
             }
+            #if os(iOS)
+            ToolbarItem(placement: .topBarLeading) {
+                EditButton()
+                    .accessibilityIdentifier("foods-edit")
+            }
+            ToolbarItem(placement: .bottomBar) {
+                if editMode.isEditing {
+                    Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(selectedFoods) }
+                        .labelStyle(.titleAndIcon)
+                        .disabled(selectedFoods.count < 2)
+                        .accessibilityIdentifier("merge-foods-bar")
+                }
+            }
+            #endif
         }
+        #if os(iOS)
+        .environment(\.editMode, $editMode)
+        // The bottom bar replaces the tab bar while editing, as in Photos.
+        .toolbar(editMode.isEditing ? .hidden : .automatic, for: .tabBar)
+        #endif
         // One sheet per screen: separate sheet modifiers on one view, or on a
         // view and its ancestor, don't reliably present on macOS.
         .sheet(item: $sheet) { sheet in
@@ -168,7 +202,19 @@ struct FoodsView: View {
             case .editRecipe(let recipe):
                 RecipeEditor(recipe: recipe)
             case .scan(let start):
-                CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles)
+                CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles, undoManager: undoManager) { food in
+                    // Close the sheet here too: on macOS, the review's own
+                    // dismiss can leave it open once the selection changes.
+                    self.sheet = nil
+                    select(food)
+                }
+            case .merge(let foods):
+                MergeFoodsSheet(foods: foods) { plan in
+                    modelContext.edit(undoManager: undoManager) {
+                        Food.merge(plan, in: modelContext)
+                    }
+                    select(plan.kept)
+                }
             case .reference(let reference):
                 ReferenceFoodDetail(food: reference) {
                     // Opens the new copy in its editor.
@@ -178,6 +224,19 @@ struct FoodsView: View {
                 }
             }
         }
+        // A merge or deletion, in this window or another, removes foods:
+        // drop them from the selection, and close a sheet that shows one.
+        .onChange(of: foods.map(\.persistentModelID)) { _, ids in
+            let live = Set(ids)
+            selection = selection.filter { item in
+                guard case .food(let id) = item else { return true }
+                return live.contains(id)
+            }
+            if let sheet, !sheet.foods.allSatisfy({ !$0.isDeleted && live.contains($0.persistentModelID) }) {
+                self.sheet = nil
+            }
+        }
+        .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
         .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
             _ = addToMyFoods(selectedReferences)
@@ -186,15 +245,9 @@ struct FoodsView: View {
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         // Stub mode (UI tests) skips the open panel, which tests can't drive.
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: !LabelScanService.isStubbed)) }
-        // The toolbar buttons (New Food, Scan Label, New Recipe) set `sheet`;
-        // see `observes(_:)`.
+        // The toolbar buttons (New Food, Scan Label, New Recipe, Merge) set
+        // `sheet`; see `observes(_:)`.
         .observes(sheet == nil)
-    }
-
-    private var selectedFoods: [Food] { selection.compactMap(food(for:)) }
-
-    private var selectedReferences: [ReferenceFood] {
-        referenceFoods.filter { selection.contains(.reference($0.id)) }
     }
 
     private func food(for item: FoodListItem) -> Food? {
@@ -209,11 +262,27 @@ struct FoodsView: View {
 
     /// Copies `references` as one undoable change and selects the copies,
     /// which take the reference rows' place in the list.
-    @discardableResult
     private func addToMyFoods(_ references: [ReferenceFood]) -> [Food] {
         let copies = ReferenceFoodActions.addToMyFoods(references, in: modelContext, undoManager: undoManager)
         selection = Set(copies.map { FoodListItem.food($0.persistentModelID) })
         return copies
+    }
+
+    private func merge(_ foods: [Food]) {
+        guard foods.count >= 2 else { return }
+        sheet = .merge(foods)
+    }
+
+    /// Selects the food a scan or merge ended with, leaving edit mode.
+    private func select(_ food: Food) {
+        searchText = ""
+        if !food.isFavorite {
+            favoritesOnly = false
+        }
+        selection = [.food(food.persistentModelID)]
+        #if os(iOS)
+        editMode = .inactive
+        #endif
     }
 
     /// Recipes that contained a deleted food keep it as a deleted
@@ -232,6 +301,7 @@ private enum FoodSheet: Identifiable {
     case scan(ScanStart)
     case newRecipe
     case editRecipe(Food)
+    case merge([Food])
     case reference(ReferenceFood)
 
     /// The editor for `food`: the recipe editor for a recipe, otherwise the
@@ -246,7 +316,17 @@ private enum FoodSheet: Identifiable {
         case .editFood(let food), .editRecipe(let food): AnyHashable(food.persistentModelID)
         case .scan(let start): AnyHashable(start.id)
         case .newRecipe: AnyHashable("newRecipe")
+        case .merge(let foods): AnyHashable(foods.map(\.persistentModelID))
         case .reference(let food): AnyHashable("reference-\(food.id)")
+        }
+    }
+
+    /// The existing foods the sheet shows.
+    var foods: [Food] {
+        switch self {
+        case .new, .scan, .newRecipe, .reference: []
+        case .editFood(let food), .editRecipe(let food): [food]
+        case .merge(let foods): foods
         }
     }
 }
@@ -314,7 +394,7 @@ private struct FoodRow: View {
                     Text(brand)
                     Text(verbatim: "·")
                 }
-                Text(FoodSummary.text(for: food, energyUnit: energyUnit))
+                Text(food.energySummary(in: energyUnit))
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -324,27 +404,40 @@ private struct FoodRow: View {
     }
 }
 
-/// A food's one-line summary in lists: "150 kcal per 1 cup", or for a
-/// recipe "Recipe · 4 servings · 350 kcal per serving".
-enum FoodSummary {
-    static func text(for food: Food, energyUnit: EnergyUnit) -> String {
-        let energy = food.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? String(localized: "Energy unknown")
-        if let servings = food.recipeServings {
+extension Food {
+    /// Energy per the label's basis in the user's unit, for example
+    /// "110 kcal per ⅔ cup (29 g)", or for a recipe "Recipe · 4 servings ·
+    /// 350 kcal per serving".
+    func energySummary(in energyUnit: EnergyUnit) -> String {
+        let energy = nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? String(localized: "Energy unknown")
+        if let servings = recipeServings {
             let count = servings == 1 ? String(localized: "1 serving") : String(localized: "\(servings.formatted()) servings")
             return String(localized: "Recipe · \(count) · \(energy) per serving")
         }
-        return switch food.labelBasis {
+        return switch labelBasis {
         case .serving(let serving): String(localized: "\(energy) per \(serving.name)")
         case .per100Grams: String(localized: "\(energy) per 100 g")
         case .per100Milliliters: String(localized: "\(energy) per 100 ml")
         }
     }
+
+    /// How often the food was logged: "Logged 3 times".
+    var loggedDescription: String {
+        switch loggedEntryCount {
+        case 0: String(localized: "Never logged")
+        case 1: String(localized: "Logged once")
+        case let count: String(localized: "Logged \(count) times")
+        }
+    }
 }
 
 /// The product photo kept from a label scan, decoded off the row's body.
-private struct FoodThumbnail: View {
+struct FoodThumbnail: View {
     let data: Data
     let name: String
+    /// Prefixes the accessibility identifier, so another list (the scan
+    /// review's duplicates) doesn't reuse the Foods list's identifiers.
+    var identifierPrefix = "food-thumbnail"
     @State private var image: CGImage?
 
     var body: some View {
@@ -361,7 +454,7 @@ private struct FoodThumbnail: View {
         .clipShape(.rect(cornerRadius: 6))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Product photo")
-        .accessibilityIdentifier("food-thumbnail-\(name)")
+        .accessibilityIdentifier("\(identifierPrefix)-\(name)")
         .task(id: data) {
             image = LabelImage.load(data: data, maxPixelSize: 120)
         }
