@@ -200,6 +200,15 @@ jobs:
       # stall window, and the test runner was killed while still loading
       # accessibility ("The test runner crashed while preparing to run
       # tests: ... XCTWaiter(StallHandling) handleStalledWait").
+      # Failed tests are retried once. On these runners the simulator's
+      # testmanagerd is sometimes not scheduled for minutes: its
+      # background-priority threads sit runnable while the VM is about half
+      # busy and not short of memory. The app launches, but the test runner
+      # never hears its pid and fails with "Application ... does not have a
+      # process ID" (run 47320020825; the evidence is in the PR that added
+      # this). We found nothing on our side to remove, so a retry absorbs
+      # it, and every test that needed one is reported as a warning so
+      # flakes stay visible.
       - name: Test (iOS Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
         env:
@@ -211,14 +220,24 @@ jobs:
             xcrun simctl boot "$UDID"
             time xcrun simctl bootstatus "$UDID" -b
           fi
+          set -o pipefail
+          mkdir -p build
+          status=0
           xcodebuild test \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
             -destination "$DESTINATION" \
             -resultBundlePath build/results/ios.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
-            COMPILER_INDEX_STORE_ENABLE=NO
+            COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build/ios-test.log || status=$?
+          { grep -E "^Test Case '.*' failed" build/ios-test.log || true; } |
+            sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
+            while read -r test; do
+              echo "::warning::iOS test failed at least once (retried): $test"
+            done
+          exit "$status"
 
       # Screenshots on an iPad, for the PR's demo evidence. Only the UI tests
       # that take screenshots of iPad-relevant screens (quick logging, and
