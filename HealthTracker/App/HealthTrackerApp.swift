@@ -12,6 +12,8 @@ struct HealthTrackerApp: App {
     /// Health sync, shared by every window. iPhone and iPad only: the Mac
     /// has no Health store and doesn't link HealthSync.
     private let healthSync: HealthSyncCoordinator
+    /// Logging reminders, shared by every window. iPhone and iPad only.
+    private let reminders: ReminderScheduler
     @Environment(\.scenePhase) private var scenePhase
     #endif
 
@@ -29,6 +31,9 @@ struct HealthTrackerApp: App {
         // HealthKit wants observer queries set up early at launch to deliver
         // background updates. This never asks for permission.
         healthSync.start()
+        reminders = ReminderScheduler.make(container: container)
+        // Plans reminders already on. This never asks for permission.
+        reminders.start()
         #endif
     }
 
@@ -38,6 +43,7 @@ struct HealthTrackerApp: App {
                 .preferredColorScheme(UITestSeed.colorScheme)
                 #if os(iOS)
                 .environment(healthSync)
+                .environment(reminders)
                 #endif
         }
         .modelContainer(container)
@@ -69,6 +75,7 @@ struct HealthTrackerApp: App {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 healthSync.sceneDidBecomeActive()
+                reminders.sceneDidBecomeActive()
             }
         }
         #endif

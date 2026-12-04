@@ -252,9 +252,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: Logged state query in HealthStore (depends on: 001)
 
-### Phase 3: Scheduler
+### ✅ Phase 3: Scheduler
 **Parallel Tasks:**
-- Task 003: iOS reminder scheduler, permission state and re-plan triggers (depends on: 001, 002)
+- ✔️ Task 003: iOS reminder scheduler, permission state and re-plan triggers (depends on: 001, 002)
 
 ### Phase 4: UI
 **Parallel Tasks:**
