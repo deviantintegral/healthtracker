@@ -20,7 +20,7 @@ final class ScanFlowTests: XCTestCase {
         _ = element("scan-label", in: app)
         attachScreenshot(named: "Foods with Scan Label", app: app)
 
-        openScan(app)
+        press("scan-label", in: app)
         _ = element("capture-use-sample", in: app)
         attachScreenshot(named: "Scan Label sheet", app: app)
         press("capture-use-sample", in: app)
@@ -39,20 +39,17 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "Foods after scan", app: app)
     }
 
-    /// Opens Scan Label: the Foods toolbar button on iOS, File > New Food
-    /// from Photos… on macOS. On the macOS runner toolbar buttons sometimes
-    /// don't present their sheet after a sidebar switch (issue #34), so the
-    /// Mac flow uses the menu command, which in stub mode skips the open
-    /// panel, until that is fixed.
+    #if os(macOS)
+    /// File > New Food from Photos… opens the same sheet. The flow above
+    /// uses the toolbar button.
     @MainActor
-    private func openScan(_ app: XCUIApplication) {
-        #if os(macOS)
+    func testFileMenuOpensScanLabel() {
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
         app.menuBars.menuBarItems["File"].click()
         let item = app.menuBars.menuItems["New Food from Photos…"]
         XCTAssertTrue(item.waitForExistence(timeout: 10), "File > New Food from Photos… missing")
         item.click()
-        #else
-        press("scan-label", in: app)
-        #endif
+        _ = element("capture-use-sample", in: app)
     }
+    #endif
 }

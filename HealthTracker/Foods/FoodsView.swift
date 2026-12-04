@@ -81,6 +81,10 @@ struct FoodsView: View {
         .onNewItem(.food, request: $newItem) { sheet = .new }
         // Stub mode (UI tests) skips the open panel, which tests can't drive.
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: !LabelScanService.isStubbed)) }
+        // Toolbar actions set this state; reading it here makes the view
+        // re-render so macOS presents it (issue #34). Replace with
+        // `.observes(...)` once #41 is on main.
+        .onChange(of: sheet == nil) {}
     }
 
     private func food(for id: PersistentIdentifier?) -> Food? {

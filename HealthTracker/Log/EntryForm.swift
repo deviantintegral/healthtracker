@@ -57,6 +57,10 @@ struct EntryForm: View {
             .sheet(isPresented: $scanning) {
                 CaptureSheet { food in chosenFood = food }
             }
+            // Toolbar actions set this state; reading it here makes the view
+            // re-render so macOS presents it (issue #34). Replace with
+            // `.observes(...)` once #41 is on main.
+            .onChange(of: scanning) {}
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
