@@ -25,12 +25,26 @@ extension XCTestCase {
         // Start with a fresh window rather than restoring the last run's.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         #endif
+        // Turn off unified logging in the app under test. XCTest logs
+        // several lines for every accessibility attribute a query reads,
+        // and Xcode mirrors them to the app's stderr: 440,000 to 890,000
+        // lines per CI run. On the 3-CPU runner, xcodebuild drains that
+        // pipe at utility priority, so the app's main thread blocks in
+        // `writev` mid-query. Queries then time out ("Failed to get
+        // matching snapshots", "XCTPerformOnMainRunLoop work timed out
+        // after 60.0s"); spindumps showed 95-98% of main-thread samples
+        // there.
+        app.launchEnvironment["OS_ACTIVITY_MODE"] = "disable"
+        app.launchEnvironment["OS_ACTIVITY_DT_MODE"] = "NO"
         app.launch()
         return app
     }
 
     func element(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        let element = app.descendants(matching: .any)[identifier].firstMatch
+        // `matching(identifier:)` compares identifiers only. A subscript
+        // also compares label, value and placeholder, which costs four
+        // attribute reads per element walked.
+        let element = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         #if os(macOS)
         // On the CI runner a new sheet is on screen within a second, but its
         // contents can take 15 seconds or more to reach accessibility, so
@@ -68,7 +82,7 @@ extension XCTestCase {
         let scrollView = sheet.scrollViews.firstMatch
         // Buttons in the sheet's bottom bar aren't in the scroll view.
         guard scrollView.exists,
-              scrollView.descendants(matching: .any)[element.identifier].firstMatch.exists
+              scrollView.descendants(matching: .any).matching(identifier: element.identifier).firstMatch.exists
         else { return }
         func inside() -> Bool {
             let visible = scrollView.frame
