@@ -14,8 +14,9 @@ struct CaptureSheet: View {
     var initialImages: [CGImage] = []
     /// Opens the file picker straight away (File > New Food from Photos…).
     var choosesFiles = false
-    /// Called with the new food after it's saved.
-    var onSave: ((Food) -> Void)?
+    /// Called with the food the scan ends with: the new one, or an existing
+    /// one the review chose or updated instead.
+    var onChoose: ((Food) -> Void)?
 
     @State private var photos = ScanPhotos()
     @State private var reviewing = false
@@ -31,7 +32,7 @@ struct CaptureSheet: View {
 
     var body: some View {
         if reviewing {
-            ScanReviewSheet(photos: photos, onSave: onSave)
+            ScanReviewSheet(photos: photos, onChoose: onChoose)
         } else {
             NavigationStack {
                 Form {

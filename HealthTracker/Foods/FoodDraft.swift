@@ -69,12 +69,26 @@ struct FoodDraft: Equatable {
         return food
     }
 
+    /// Other serving sizes that have a name; blank rows are dropped on save.
+    var namedServingSizes: [ServingSize] { servingSizes.filter { !$0.name.trimmed.isEmpty } }
+
+    /// The draft as the duplicate matcher sees it.
+    var matchDescription: FoodMatchDescription {
+        FoodMatchDescription(
+            name: name.trimmed,
+            brand: brand.trimmed.isEmpty ? nil : brand.trimmed,
+            labelBasis: labelBasis,
+            servingSizes: namedServingSizes,
+            nutrients: nutrients
+        )
+    }
+
     func apply(to food: Food) {
         food.name = name.trimmed
         food.brand = brand.trimmed.isEmpty ? nil : brand.trimmed
         food.notes = notes.trimmed.isEmpty ? nil : notes.trimmed
         food.labelBasis = labelBasis
-        food.servingSizes = servingSizes.filter { !$0.name.trimmed.isEmpty }
+        food.servingSizes = namedServingSizes
         food.nutrients = nutrients
         food.modifiedAt = .now
     }

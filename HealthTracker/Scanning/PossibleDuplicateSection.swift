@@ -1,0 +1,142 @@
+import HealthCore
+import HealthStore
+import SwiftData
+import SwiftUI
+
+/// What the scan review can do with a likely duplicate instead of saving a
+/// new food. Nothing changes unless the user picks one.
+struct DuplicateActions {
+    /// Whether Update Existing also replaces the food's photo (the scan has
+    /// a front photo).
+    var replacesPhoto: Bool
+    /// Use Existing: discard the scan and use this food.
+    var useExisting: (Food) -> Void
+    /// Update Existing: replace this food's label (and photo) with the
+    /// reviewed draft, keeping its name, brand and notes.
+    var updateExisting: (Food, FoodDraft) -> Void
+}
+
+/// Up to three existing foods that are probably the product being scanned,
+/// at the top of the scan review.
+struct PossibleDuplicateSection: View {
+    let duplicates: [DuplicateFood]
+    let draft: FoodDraft
+    let actions: DuplicateActions
+
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+    @State private var pendingUpdate: Food?
+
+    var body: some View {
+        Section {
+            ForEach(duplicates, id: \.food.persistentModelID) { duplicate in
+                DuplicateRow(duplicate: duplicate, energyUnit: energyUnit) {
+                    actions.useExisting(duplicate.food)
+                    dismiss()
+                } update: {
+                    pendingUpdate = duplicate.food
+                }
+            }
+        } header: {
+            Text("Possible Duplicate")
+                .accessibilityIdentifier("duplicate-section")
+        } footer: {
+            Text("This scan looks like a food you already have. Use that food, update it from this scan, or save the scan as a new food.")
+        }
+        .alert(
+            pendingUpdate.map { String(localized: "Update “\($0.name)”?") } ?? "",
+            isPresented: Binding(get: { pendingUpdate != nil }, set: { if !$0 { pendingUpdate = nil } }),
+            presenting: pendingUpdate
+        ) { food in
+            Button("Update") {
+                actions.updateExisting(food, draft)
+                pendingUpdate = nil
+                dismiss()
+            }
+            .accessibilityIdentifier("duplicate-update-confirm")
+            Button("Cancel", role: .cancel) { pendingUpdate = nil }
+        } message: { food in
+            Text(updateSummary(for: food))
+        }
+    }
+
+    private func updateSummary(for food: Food) -> String {
+        actions.replacesPhoto
+            ? String(localized: "Replaces the nutrition and photo of \(food.name). Its name stays the same, and past log entries don't change.")
+            : String(localized: "Replaces the nutrition of \(food.name). Its name and photo stay the same, and past log entries don't change.")
+    }
+}
+
+/// One likely duplicate: what it is, why it matched, and what to do.
+private struct DuplicateRow: View {
+    let duplicate: DuplicateFood
+    let energyUnit: EnergyUnit
+    let use: () -> Void
+    let update: () -> Void
+
+    private var food: Food { duplicate.food }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 10) {
+                if let thumbnail = food.thumbnailData {
+                    FoodThumbnail(data: thumbnail, name: food.name, identifierPrefix: "duplicate-thumbnail")
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(food.name)
+                    if let brand = food.brand {
+                        Text(brand)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(verbatim: "\(food.energySummary(in: energyUnit)) · \(food.loggedDescription)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                    Text(duplicate.reasons.explanation)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("duplicate-row-\(food.name)")
+
+            HStack(spacing: 16) {
+                Button("Use Existing", systemImage: "checkmark.circle", action: use)
+                    .accessibilityLabel(Text("Use Existing: \(food.name)"))
+                    .accessibilityIdentifier("duplicate-use-\(food.name)")
+                Button("Update Existing", systemImage: "arrow.triangle.2.circlepath", action: update)
+                    .accessibilityLabel(Text("Update Existing: \(food.name)"))
+                    .accessibilityIdentifier("duplicate-update-\(food.name)")
+            }
+            // Separate tap targets: a form row otherwise runs every button.
+            .buttonStyle(.borderless)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+extension DuplicateReasons {
+    /// Why a food matched, for people: "Same name and brand; nutrition
+    /// within 5%".
+    var explanation: String {
+        let identity = switch (name, brand) {
+        case (.same, .same): String(localized: "Same name and brand")
+        case (.same, _): String(localized: "Same name")
+        case (.similar, .same): String(localized: "Similar name, same brand")
+        case (.similar, _): String(localized: "Similar name")
+        }
+        let nutrition = switch nutrition {
+        case .close(let difference) where difference < 0.005:
+            String(localized: "same nutrition")
+        case .close(let difference):
+            String(localized: "nutrition within \(difference.formatted(.percent.precision(.fractionLength(0)).rounded(rule: .up)))")
+        case .mostlyClose:
+            String(localized: "most nutrition values match")
+        case .different:
+            String(localized: "different nutrition")
+        case .unknown:
+            String(localized: "nutrition can't be compared")
+        }
+        return "\(identity); \(nutrition)"
+    }
+}

@@ -1,0 +1,180 @@
+import HealthCore
+import HealthStore
+import SwiftData
+import SwiftUI
+
+/// Merges duplicate foods into one the user picks. Log entries move to the
+/// kept food with their logged nutrition unchanged, its blank photo, brand
+/// and notes are filled from the others, and the others are removed, all as
+/// one undo step.
+struct MergeFoodsSheet: View {
+    /// Called with the kept food after the merge.
+    let onMerged: (Food) -> Void
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.undoManager) private var undoManager
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+
+    /// By name, so the list reads the same however the foods were selected.
+    private let foods: [Food]
+    @State private var keptID: PersistentIdentifier?
+
+    init(foods: [Food], onMerged: @escaping (Food) -> Void) {
+        self.foods = foods.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        self.onMerged = onMerged
+        // The most-logged food is the likeliest one to keep.
+        let mostLogged = foods.enumerated().max {
+            $0.element.loggedEntryCount != $1.element.loggedEntryCount
+                ? $0.element.loggedEntryCount < $1.element.loggedEntryCount
+                : $0.offset > $1.offset
+        }
+        _keptID = State(initialValue: mostLogged?.element.persistentModelID)
+    }
+
+    private var kept: Food? { foods.first { $0.persistentModelID == keptID } }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    ForEach(foods) { food in
+                        KeepRow(food: food, energyUnit: energyUnit, isKept: food.persistentModelID == keptID) {
+                            keptID = food.persistentModelID
+                        }
+                    }
+                } header: {
+                    Text("Food to Keep")
+                } footer: {
+                    Text("The other foods are merged into the one you keep.")
+                }
+
+                if let kept {
+                    Section("What Happens") {
+                        Text(summary(of: FoodMerge(keeping: kept, merging: foods)))
+                            .accessibilityIdentifier("merge-summary")
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .navigationTitle("Merge Foods")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Merge") { merge() }
+                        .disabled(kept == nil)
+                        .accessibilityIdentifier("merge-confirm")
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 460, idealWidth: 520, minHeight: 380, idealHeight: 460)
+        #endif
+    }
+
+    private func merge() {
+        guard let kept else { return }
+        let plan = FoodMerge(keeping: kept, merging: foods)
+        modelContext.edit(undoManager: undoManager) {
+            Food.merge(plan, in: modelContext)
+        }
+        onMerged(kept)
+        dismiss()
+    }
+
+    /// The merge in plain words: "3 log entries will point to Cheerios.
+    /// Their logged nutrition doesn't change. 1 food will be removed.
+    /// Cheerios gets the photo from Cheerios Original."
+    private func summary(of merge: FoodMerge) -> String {
+        let name = merge.kept.name
+        var sentences: [String] = []
+        switch merge.repointedEntryCount {
+        case 0:
+            sentences.append(String(localized: "No log entries need to move."))
+        case 1:
+            sentences.append(String(localized: "1 log entry will point to \(name). Its logged nutrition doesn't change."))
+        case let count:
+            sentences.append(String(localized: "\(count) log entries will point to \(name). Their logged nutrition doesn't change."))
+        }
+        let removed = merge.merged.count
+        sentences.append(removed == 1
+            ? String(localized: "1 food will be removed.")
+            : String(localized: "\(removed) foods will be removed."))
+        for (field, donor) in merge.filled {
+            let sentence = switch field {
+            case .thumbnail: String(localized: "\(name) gets the photo from \(donor.name).")
+            case .brand: String(localized: "\(name) gets the brand \(donor.brand ?? "") from \(donor.name).")
+            case .notes: String(localized: "\(name) gets the notes from \(donor.name).")
+            }
+            sentences.append(sentence)
+        }
+        return sentences.joined(separator: " ")
+    }
+}
+
+/// A food that could be kept, chosen like a radio button.
+private struct KeepRow: View {
+    let food: Food
+    let energyUnit: EnergyUnit
+    let isKept: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            HStack(spacing: 10) {
+                Image(systemName: isKept ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(isKept ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .imageScale(.large)
+                    .accessibilityHidden(true)
+                if let thumbnail = food.thumbnailData {
+                    FoodThumbnail(data: thumbnail, name: food.name, identifierPrefix: "merge-thumbnail")
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(food.name)
+                        .foregroundStyle(.primary)
+                    if let brand = food.brand {
+                        Text(brand)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(verbatim: "\(food.energySummary(in: energyUnit)) · \(food.loggedDescription)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isKept ? .isSelected : [])
+        .accessibilityHint(isKept ? "" : String(localized: "Keeps this food and merges the others into it."))
+        .accessibilityIdentifier("merge-keep-\(food.name)")
+    }
+}
+
+extension FocusedValues {
+    /// Set by a window's Foods list when 2 or more foods are selected.
+    @Entry var mergeFoods: MergeFoodsAction?
+}
+
+/// Opens the Merge Foods sheet for the focused window's selection.
+struct MergeFoodsAction {
+    let perform: () -> Void
+}
+
+/// Edit > Merge Foods… (⇧⌘M) for the focused window's selected foods.
+struct MergeFoodsCommands: Commands {
+    @FocusedValue(\.mergeFoods) private var mergeFoods
+
+    var body: some Commands {
+        CommandGroup(after: .pasteboard) {
+            Divider()
+            Button("Merge Foods…") { mergeFoods?.perform() }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
+                .disabled(mergeFoods == nil)
+        }
+    }
+}

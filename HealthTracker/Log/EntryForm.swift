@@ -53,7 +53,8 @@ struct EntryForm: View {
                         .accessibilityIdentifier("entry-scan-label")
                 }
             }
-            // A food saved from a scan goes straight to choosing its amount.
+            // The scan's food (new, or an existing one used or updated
+            // instead) goes straight to choosing its amount.
             .sheet(isPresented: $scanning) {
                 CaptureSheet { food in chosenFood = food }
             }
