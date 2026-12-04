@@ -210,9 +210,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: EmptyMeals rules in HealthCore, with Linux tests
 
-### Phase 2: Log UI
+### ✅ Phase 2: Log UI
 **Parallel Tasks:**
-- Task 002: Empty meals in the Log, saved with their first food (depends on: 001)
+- ✔️ Task 002: Empty meals in the Log, saved with their first food (depends on: 001)
 
 ### Phase 3: UI Tests
 **Parallel Tasks:**

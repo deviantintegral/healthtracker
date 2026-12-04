@@ -4,8 +4,27 @@ import SwiftData
 import SwiftUI
 
 /// Adds a food to a meal: pick a food, then an amount.
+///
+/// The meal is either saved, or an empty one from the Log. An empty meal
+/// is inserted together with its first food, in one undoable edit.
 struct EntryForm: View {
-    let meal: Meal
+    enum Target {
+        case meal(Meal)
+        case empty(EmptyMeal)
+    }
+
+    let target: Target
+    /// Called after the food is logged.
+    var onLogged: () -> Void = {}
+
+    init(meal: Meal) {
+        target = .meal(meal)
+    }
+
+    init(emptyMeal: EmptyMeal, onLogged: @escaping () -> Void) {
+        target = .empty(emptyMeal)
+        self.onLogged = onLogged
+    }
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
@@ -136,11 +155,22 @@ struct EntryForm: View {
     }
 
     private func add(_ food: Food, amount: EntryAmount) {
-        modelContext.edit(undoManager: undoManager) {
-            guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return }
+        let logged = modelContext.edit(undoManager: undoManager) { () -> Bool in
+            guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return false }
+            let meal: Meal
+            switch target {
+            case .meal(let saved):
+                meal = saved
+            case .empty(let empty):
+                // Today the meal takes the minute its first food is added.
+                meal = Meal(timestamp: empty.time(), timeZone: .current, mealType: empty.mealType, note: empty.note)
+                modelContext.insert(meal)
+            }
             modelContext.insert(entry)
             entry.meal = meal
+            return true
         }
+        if logged { onLogged() }
         dismiss()
     }
 }

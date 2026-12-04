@@ -18,9 +18,18 @@ struct LogView: View {
     /// Selected entry rows (macOS). Meal headers aren't selectable.
     @State private var selection = Set<PersistentIdentifier>()
     @State private var confirmation: LogAgainConfirmation?
+    /// Unsaved meals added with + or changed with Edit Meal…, for `day`.
+    /// UI state only: a meal is stored with its first food, and these are
+    /// dropped when the day changes or the window closes.
+    @State private var addedMeals: [EmptyMeal] = []
 
     var body: some View {
-        DayMealsList(day: day, selection: $selection, actions: actions)
+        DayMealsList(
+            day: day,
+            addedMeals: addedMeals.filter { $0.day == day },
+            selection: $selection,
+            actions: actions
+        )
             .safeAreaInset(edge: .top, spacing: 0) {
                 DayNavigationBar(day: $day)
                     .background(.bar)
@@ -65,16 +74,25 @@ struct LogView: View {
             // fields stay with the system's Copy and Paste.
             .focusedSceneValue(\.mealPasteboard, sheet == nil ? mealPasteboard : nil)
             .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
-            .onChange(of: day) { selection.removeAll() }
+            .onChange(of: day) {
+                selection.removeAll()
+                addedMeals.removeAll()
+            }
             // The only sheet on this screen: meal sections ask for theirs
             // through `present`, because nested sheet modifiers don't
             // reliably present on macOS.
             .sheet(item: $sheet) { sheet in
                 switch sheet {
-                case .newMeal: MealForm(day: day)
+                case .newMeal:
+                    MealForm(day: day) { [day] draft in addedMeals.append(.added(draft, on: day)) }
                 case .addEntry(let meal): EntryForm(meal: meal)
                 case .editMeal(let meal): MealForm(meal: meal)
                 case .editEntry(let entry): EntryAmountEditor(entry: entry)
+                case .addToEmptyMeal(let meal):
+                    // Once saved, the meal fills its type's slot itself.
+                    EntryForm(emptyMeal: meal) { addedMeals.removeAll { $0.id == meal.id } }
+                case .editEmptyMeal(let meal):
+                    MealForm(emptyMeal: meal) { draft in update(meal, with: draft) }
                 }
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
@@ -138,6 +156,17 @@ struct LogView: View {
             _ = meal.paste(onto: day, in: modelContext)
         }
         undoManager?.setActionName(String(localized: "Paste Meal"))
+    }
+
+    /// Edit Meal… on an empty meal. The day's empty meal for a type becomes
+    /// an added one with the form's time, which then stays fixed.
+    private func update(_ meal: EmptyMeal, with draft: MealDraft) {
+        let updated = EmptyMeal.added(draft, on: meal.day, replacing: meal.id)
+        if let index = addedMeals.firstIndex(where: { $0.id == meal.id }) {
+            addedMeals[index] = updated
+        } else {
+            addedMeals.append(updated)
+        }
     }
 
     private func delete(_ entries: [FoodEntry]) {
@@ -207,12 +236,16 @@ private enum LogSheet: Identifiable {
     case addEntry(Meal)
     case editMeal(Meal)
     case editEntry(FoodEntry)
+    case addToEmptyMeal(EmptyMeal)
+    case editEmptyMeal(EmptyMeal)
 
     enum ID: Hashable {
         case newMeal
         case addEntry(PersistentIdentifier)
         case editMeal(PersistentIdentifier)
         case editEntry(PersistentIdentifier)
+        case addToEmptyMeal(EmptyMeal.ID)
+        case editEmptyMeal(EmptyMeal.ID)
     }
 
     var id: ID {
@@ -221,50 +254,93 @@ private enum LogSheet: Identifiable {
         case .addEntry(let meal): .addEntry(meal.persistentModelID)
         case .editMeal(let meal): .editMeal(meal.persistentModelID)
         case .editEntry(let entry): .editEntry(entry.persistentModelID)
+        case .addToEmptyMeal(let meal): .addToEmptyMeal(meal.id)
+        case .editEmptyMeal(let meal): .editEmptyMeal(meal.id)
+        }
+    }
+}
+
+/// A meal in the Log: saved, or empty and not stored yet.
+private enum LogMeal: Identifiable {
+    case saved(Meal)
+    case empty(EmptyMeal)
+
+    enum ID: Hashable {
+        case saved(PersistentIdentifier)
+        case empty(EmptyMeal.ID)
+    }
+
+    var id: ID {
+        switch self {
+        case .saved(let meal): .saved(meal.persistentModelID)
+        case .empty(let meal): .empty(meal.id)
+        }
+    }
+
+    var mealType: MealType {
+        switch self {
+        case .saved(let meal): meal.mealType
+        case .empty(let meal): meal.mealType
+        }
+    }
+
+    var time: Date {
+        switch self {
+        case .saved(let meal): meal.timestamp
+        case .empty(let meal): meal.time()
         }
     }
 }
 
 private struct DayMealsList: View {
     let day: LoggedDay
+    /// Unsaved meals added with + for this day.
+    let addedMeals: [EmptyMeal]
     @Binding var selection: Set<PersistentIdentifier>
     let actions: LogActions
     @Query private var candidates: [Meal]
     @Environment(\.modelContext) private var modelContext
 
-    init(day: LoggedDay, selection: Binding<Set<PersistentIdentifier>>, actions: LogActions) {
+    init(day: LoggedDay, addedMeals: [EmptyMeal], selection: Binding<Set<PersistentIdentifier>>, actions: LogActions) {
         self.day = day
+        self.addedMeals = addedMeals
         _selection = selection
         self.actions = actions
         _candidates = Query(Meal.candidates(for: day))
     }
 
-    /// Grouped by meal type, then in time order.
-    private var meals: [Meal] {
+    /// Saved meals, added meals, and an empty meal for each type the day
+    /// has neither of; grouped by meal type, then in time order.
+    ///
+    /// Only the empty meals for missing types follow the clock, and none
+    /// shares a type with another meal, so the order doesn't change as the
+    /// minutes pass.
+    private var meals: [LogMeal] {
+        let saved = candidates.filter { $0.loggedDay == day }
+        let slots = EmptyMeals.missingTypes(saved: saved.map(\.mealType), unsaved: addedMeals.map(\.mealType))
+            .map { EmptyMeal.slot($0, on: day) }
+        let all = saved.map(LogMeal.saved) + (addedMeals + slots).map(LogMeal.empty)
         let order = Dictionary(uniqueKeysWithValues: MealType.allCases.enumerated().map { ($1, $0) })
-        return candidates
-            .filter { $0.loggedDay == day }
-            .sorted { (order[$0.mealType]!, $0.timestamp) < (order[$1.mealType]!, $1.timestamp) }
+        return all.sorted { (order[$0.mealType]!, $0.time) < (order[$1.mealType]!, $1.time) }
+    }
+
+    @ViewBuilder
+    private func section(_ meal: LogMeal) -> some View {
+        switch meal {
+        case .saved(let meal): MealSection(meal: meal, actions: actions)
+        case .empty(let meal): EmptyMealSection(meal: meal, actions: actions)
+        }
     }
 
     var body: some View {
         list
-            .overlay {
-                if meals.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Meals", systemImage: AppSection.log.systemImage)
-                    } description: {
-                        Text("Add a meal to start logging this day.")
-                    }
-                }
-            }
     }
 
     #if os(macOS)
     private var list: some View {
         List(selection: $selection) {
             ForEach(meals) { meal in
-                MealSection(meal: meal, actions: actions)
+                section(meal)
             }
         }
         .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
@@ -291,7 +367,7 @@ private struct DayMealsList: View {
     private var list: some View {
         List {
             ForEach(meals) { meal in
-                MealSection(meal: meal, actions: actions)
+                section(meal)
             }
         }
     }
@@ -373,6 +449,51 @@ private struct MealSection: View {
             Button("Delete", role: .destructive) { actions.delete([entry]) }
         }
         #endif
+    }
+}
+
+/// An empty meal: Add Food saves it with its first food. It has no
+/// entries to select, copy, log again or delete, so its menu has only Edit
+/// Meal….
+private struct EmptyMealSection: View {
+    let meal: EmptyMeal
+    let actions: LogActions
+
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+
+    var body: some View {
+        Section {
+            Button("Add Food", systemImage: "plus") { actions.present(.addToEmptyMeal(meal)) }
+                .accessibilityIdentifier("empty-meal-add-\(meal.mealType.name)")
+        } header: {
+            HStack {
+                if meal.followsClock {
+                    // Today's empty meals show the current minute.
+                    TimelineView(.everyMinute) { context in
+                        title(at: context.date)
+                    }
+                } else {
+                    title(at: .now)
+                }
+                Spacer()
+                Text(energyUnit.format(kilocalories: 0))
+                    // The title already says nothing is logged.
+                    .accessibilityHidden(true)
+                Menu("Meal Actions", systemImage: "ellipsis.circle") {
+                    Button("Edit Meal…") { actions.present(.editEmptyMeal(meal)) }
+                }
+                .labelStyle(.iconOnly)
+                .fixedSize()
+                .accessibilityIdentifier("empty-meal-actions-\(meal.mealType.name)")
+            }
+        }
+    }
+
+    private func title(at now: Date) -> some View {
+        let time = meal.time(now: now).formatted(date: .omitted, time: .shortened)
+        return Text("\(meal.mealType.name) · \(time)")
+            .accessibilityLabel("\(meal.mealType.name), nothing logged, \(time)")
+            .accessibilityIdentifier("empty-meal-\(meal.mealType.name)")
     }
 }
 
