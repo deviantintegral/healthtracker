@@ -20,8 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Decides whether the macOS job is needed. Pull requests that only touch
-  # docs, plans and repository config skip it; pushes to main always run it.
+  # Decides whether the test jobs are needed. Pull requests that only touch
+  # docs, plans and repository config skip them; pushes to main always run them.
   # A job skipped by `if:` reports success, so required checks still pass.
   changes:
     name: Detect app changes
@@ -50,7 +50,7 @@ jobs:
           if printf '%s\n' "$files" | grep -Evq "$skip"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Only docs, plans or repository config changed; skipping the macOS job."
+            echo "Only docs, plans or repository config changed; skipping the test jobs."
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -72,6 +72,8 @@ jobs:
 
   linux:
     name: HealthCore (Linux)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     # Official Swift image; 6.4 matches the Swift 6.4.3 toolchain used locally.
     # Tags: https://hub.docker.com/_/swift
