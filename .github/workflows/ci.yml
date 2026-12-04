@@ -64,8 +64,11 @@ jobs:
         run: |
           iphone='{"device":"iPhone","platform":"ios"}'
           ipad='{"device":"iPad","platform":"ipad"}'
+          # EXPERIMENT: two iPhone variants, no iPad.
+          native='{"device":"iPhone","platform":"ios","mode":"native"}'
+          shards='{"device":"iPhone","platform":"ios-shards","mode":"shards"}'
           if [ "$EVENT" = "pull_request" ]; then
-            echo "simulators=[$iphone,$ipad]" >> "$GITHUB_OUTPUT"
+            echo "simulators=[$native,$shards]" >> "$GITHUB_OUTPUT"
           else
             echo "simulators=[$iphone]" >> "$GITHUB_OUTPUT"
           fi
@@ -96,7 +99,8 @@ jobs:
   macos:
     name: macOS
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    # EXPERIMENT: off while measuring the simulator jobs.
+    if: false
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -161,7 +165,7 @@ jobs:
   # the screenshots of iPad-relevant screens (quick logging, and the backup
   # flow's export, restore and result) for the PR's demo evidence.
   simulator:
-    name: iOS Simulator (${{ matrix.device }})
+    name: iOS Simulator (${{ matrix.device }}${{ matrix.mode && format(', {0}', matrix.mode) || '' }})
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: xcode-27
@@ -186,6 +190,7 @@ jobs:
         id: sim
         env:
           DEVICE: ${{ matrix.device }}
+          MODE: ${{ matrix.mode }}
         run: |
           udid=$(xcrun simctl list devices available --json | jq -r --arg prefix "$DEVICE" '
             .devices
@@ -208,6 +213,11 @@ jobs:
             echo "destination=platform=iOS Simulator,name=$fallback,OS=latest" >> "$GITHUB_OUTPUT"
           fi
           xcrun simctl list devices available | grep -F "${udid:-$fallback}" || true
+          # EXPERIMENT: a second simulator for the second shard.
+          if [ "$MODE" = "shards" ] && [ -n "$udid" ]; then
+            udid2=$(xcrun simctl clone "$udid" "Shard 2")
+            echo "udid2=$udid2" >> "$GITHUB_OUTPUT"
+          fi
 
       # Build before booting the simulator: the build doesn't need a booted
       # device, and a booting simulator starves the 3-vCPU runner.
@@ -230,13 +240,17 @@ jobs:
       # window, and the test runner was killed while still loading
       # accessibility ("The test runner crashed while preparing to run
       # tests: ... XCTWaiter(StallHandling) handleStalledWait").
+      # EXPERIMENT: native parallel testing boots its own clones.
       - name: Boot simulator
-        if: steps.sim.outputs.udid != ''
+        if: steps.sim.outputs.udid != '' && matrix.mode != 'native'
         env:
           UDID: ${{ steps.sim.outputs.udid }}
+          UDID2: ${{ steps.sim.outputs.udid2 }}
         run: |
           xcrun simctl boot "$UDID"
+          [ -z "$UDID2" ] || xcrun simctl boot "$UDID2"
           time xcrun simctl bootstatus "$UDID" -b
+          [ -z "$UDID2" ] || time xcrun simctl bootstatus "$UDID2" -b
 
       # Failed tests are retried once. On these runners the simulator's
       # testmanagerd is sometimes not scheduled for minutes: its
@@ -253,6 +267,8 @@ jobs:
           DESTINATION: ${{ steps.sim.outputs.destination }}
           DEVICE: ${{ matrix.device }}
           PLATFORM: ${{ matrix.platform }}
+          MODE: ${{ matrix.mode }}
+          UDID2: ${{ steps.sim.outputs.udid2 }}
         run: |
           only=()
           if [ "$DEVICE" = "iPad" ]; then
@@ -267,16 +283,49 @@ jobs:
           set -o pipefail
           mkdir -p build
           status=0
+          # EXPERIMENT: two concurrent xcodebuild shards on two simulators.
+          if [ "$MODE" = "shards" ]; then
+            shard1=(RecipeTests TrendsTests BackupUITests ScanFlowTests SmokeTests)
+            args1=(); args2=()
+            for c in "${shard1[@]}"; do
+              args1+=("-only-testing:HealthTrackerUITests/$c")
+              args2+=("-skip-testing:HealthTrackerUITests/$c")
+            done
+            run_shard() {
+              local n=$1 dest=$2; shift 2
+              xcodebuild test-without-building \
+                -project HealthTracker.xcodeproj \
+                -scheme HealthTracker \
+                -destination "$dest" \
+                -resultBundlePath "build/results/$PLATFORM-$n.xcresult" \
+                "$@" \
+                -retry-tests-on-failure -test-iterations 2 \
+                CODE_SIGNING_ALLOWED=NO \
+                -enableCodeCoverage NO \
+                COMPILER_INDEX_STORE_ENABLE=NO > "build/$PLATFORM-$n.log" 2>&1
+            }
+            run_shard 1 "$DESTINATION" "${args1[@]}" & pid1=$!
+            run_shard 2 "platform=iOS Simulator,id=$UDID2" "${args2[@]}" & pid2=$!
+            wait "$pid1" || status=1
+            wait "$pid2" || status=1
+            cat "build/$PLATFORM-1.log" "build/$PLATFORM-2.log" > "build/$PLATFORM-test.log"
+            grep -hE "Test Case|Executed|\*\* TEST|Testing started" "build/$PLATFORM-1.log" "build/$PLATFORM-2.log" || true
+            xcrun xcresulttool merge "build/results/$PLATFORM-1.xcresult" "build/results/$PLATFORM-2.xcresult" \
+              --output-path "build/results/$PLATFORM.xcresult" && rm -rf "build/results/$PLATFORM-"[12].xcresult
+          else
+          parallel=()
+          [ "$MODE" = "native" ] && parallel=(-parallel-testing-enabled YES -parallel-testing-worker-count 2)
           xcodebuild test-without-building \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
             -destination "$DESTINATION" \
             -resultBundlePath "build/results/$PLATFORM.xcresult" \
-            "${only[@]}" \
+            "${only[@]}" "${parallel[@]}" \
             -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "build/$PLATFORM-test.log" || status=$?
+          fi
           { grep -E "^Test Case '.*' failed" "build/$PLATFORM-test.log" || true; } |
             sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
             while read -r test; do
