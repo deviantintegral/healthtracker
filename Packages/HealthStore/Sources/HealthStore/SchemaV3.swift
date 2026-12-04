@@ -2,7 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before Food thumbnails. Frozen: it is kept
+/// only so `HealthStoreMigrationPlan` can migrate V2 and V3 stores to
+/// `SchemaV4`.
 ///
 /// SchemaV3 adds Apple Health sync to SchemaV2, additively: a stable sync
 /// identity and Health sync version on `WeightEntry` and `FoodEntry`, the
@@ -403,12 +405,3 @@ public enum SchemaV3: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV3.Food
-public typealias Meal = SchemaV3.Meal
-public typealias FoodEntry = SchemaV3.FoodEntry
-public typealias WeightEntry = SchemaV3.WeightEntry
-public typealias CalorieGoal = SchemaV3.CalorieGoal
-public typealias DailyActivity = SchemaV3.DailyActivity
-public typealias PendingHealthDeletion = SchemaV3.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV3.HealthSyncState

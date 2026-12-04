@@ -1,0 +1,26 @@
+{
+  "status": "draft",
+  "note": "DRAFT: transcribed from panel.jpg and front.jpg by Claude (AI), not yet checked against the physical label. Verify every value, then set status to \"verified\".",
+  "name": "Creamy Broccoli & Cheese",
+  "brand": "Just Soup",
+  "netQuantity": "480 mL",
+  "basis": "serving",
+  "servingName": "1 cup",
+  "servingGrams": null,
+  "servingMilliliters": 250,
+  "nutrients": {
+    "energy": 50,
+    "totalFat": 2.5,
+    "saturatedFat": 1.5,
+    "transFat": 0,
+    "totalCarbohydrate": 6,
+    "dietaryFiber": 1,
+    "totalSugars": 1,
+    "protein": 2,
+    "cholesterol": 0,
+    "sodium": 250,
+    "potassium": 125,
+    "calcium": 50,
+    "iron": 0
+  }
+}

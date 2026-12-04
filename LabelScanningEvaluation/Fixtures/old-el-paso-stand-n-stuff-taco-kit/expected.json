@@ -1,0 +1,26 @@
+{
+  "status": "draft",
+  "note": "DRAFT: transcribed from panel.jpg and front.jpg by Claude (AI), not yet checked against the physical label. Verify every value, then set status to \"verified\".",
+  "name": "Stand 'n Stuff Taco Dinner Kit",
+  "brand": "Old El Paso",
+  "netQuantity": null,
+  "basis": "serving",
+  "servingName": "1/5 package",
+  "servingGrams": 50,
+  "servingMilliliters": null,
+  "nutrients": {
+    "energy": 150,
+    "totalFat": 6,
+    "saturatedFat": 2.5,
+    "transFat": 0,
+    "totalCarbohydrate": 22,
+    "dietaryFiber": 3,
+    "totalSugars": 1,
+    "protein": 2,
+    "cholesterol": 0,
+    "sodium": 620,
+    "potassium": 175,
+    "calcium": 30,
+    "iron": 0.75
+  }
+}

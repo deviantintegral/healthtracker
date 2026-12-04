@@ -1,0 +1,28 @@
+{
+  "status": "draft",
+  "note": "DRAFT: transcribed from panel.jpg and front.jpg by Claude (AI), not yet checked against the physical label. Verify every value, then set status to \"verified\".",
+  "name": "Creamy Toasted Soy Spread",
+  "brand": "WowButter",
+  "netQuantity": "1 kg",
+  "basis": "serving",
+  "servingName": "1 tbsp",
+  "servingGrams": 16,
+  "servingMilliliters": null,
+  "nutrients": {
+    "energy": 100,
+    "totalFat": 8,
+    "saturatedFat": 1.5,
+    "transFat": 0,
+    "polyunsaturatedFat": 4,
+    "monounsaturatedFat": 2,
+    "totalCarbohydrate": 4,
+    "dietaryFiber": 1,
+    "totalSugars": 2,
+    "protein": 4,
+    "cholesterol": 0,
+    "sodium": 50,
+    "potassium": 175,
+    "calcium": 20,
+    "iron": 0.75
+  }
+}

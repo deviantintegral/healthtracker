@@ -1,0 +1,23 @@
+{
+  "status": "draft",
+  "note": "Copy to <product>/expected.json. Values as printed on the label, in canonical units: energy in kcal; fats, carbohydrate, fibre, sugars and protein in g; cholesterol, sodium, potassium, vitamin C, calcium and iron in mg; vitamins A and D in µg. Leave out nutrients the label doesn't state. basis is serving, per100Grams or per100Milliliters. Set status to \"verified\" once checked against the package.",
+  "name": "Product name",
+  "brand": "Brand",
+  "netQuantity": "500 g",
+  "basis": "serving",
+  "servingName": "2/3 cup",
+  "servingGrams": 55,
+  "servingMilliliters": null,
+  "nutrients": {
+    "energy": 0,
+    "totalFat": 0,
+    "saturatedFat": 0,
+    "transFat": 0,
+    "totalCarbohydrate": 0,
+    "dietaryFiber": 0,
+    "totalSugars": 0,
+    "protein": 0,
+    "cholesterol": 0,
+    "sodium": 0
+  }
+}

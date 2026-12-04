@@ -22,4 +22,19 @@ This repository is public, so every photo is processed before it is committed:
    exiftool -r -if '$gps:all' -p '$Directory/$FileName' LabelScanningEvaluation/Fixtures
    ```
 
-Expected values for each product are added with the evaluation itself (plan 5).
+6. **Write the expected values.** Copy `expected.template.json` to `<product>/expected.json` and enter the label's values as printed, in canonical units (energy in kcal; fats, carbohydrate, fibre, sugars and protein in g; cholesterol, sodium, potassium, vitamin C, calcium and iron in mg; vitamins A and D in µg). Leave out nutrients the label doesn't state. Set `status` to `verified` once you've checked the values against the package.
+7. **Review before committing.** Look at each photo once more: git history keeps anything that is pushed. The LabelScanning tests fail if any fixture has GPS metadata or a malformed `expected.json`.
+
+## Expected values
+
+Each product folder has an `expected.json`. The first four products' values were transcribed from the photos by Claude (AI) and are marked `"status": "draft"` until checked against the physical labels.
+
+## Running the evaluation
+
+The evaluation scans every product with the real on-device model and reports per-field accuracy, flag precision and recall, latency and the prompting strategy used. It needs Apple Intelligence, so it doesn't run on CI. On an Apple silicon Mac with Apple Intelligence turned on:
+
+```sh
+LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation
+```
+
+The report is written to `LabelScanningEvaluation/latest-report.md` (not committed). Running it on an iPhone needs an app-hosted test target, which doesn't exist yet. Until someone runs it, scanning accuracy is **not measured**.

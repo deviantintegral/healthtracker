@@ -58,6 +58,73 @@ struct MigrationTests {
         #expect(Set(ids).count == 4)
     }
 
+    @Test func v3StoreMigratesToV4AndKeepsAFoodThumbnail() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV4MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let syncID: UUID
+
+        // A store written by the V3 app, laid out as HealthStoreContainer
+        // lays it out: the main store plus the device-local sync state.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV3.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV3.mainStoreModels, version: SchemaV3.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV3.deviceLocalModels, version: SchemaV3.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            let food = SchemaV3.Food(
+                name: "Oats",
+                brand: "Acme",
+                labelBasis: .serving(ServingSize(name: "1 cup", grams: 40)),
+                nutrients: NutrientValues([.energy: 150, .protein: 5])
+            )
+            context.insert(food)
+            let entry = try SchemaV3.FoodEntry.make(food: food, amount: .servings(2, servingName: "1 cup"))
+            context.insert(entry)
+            syncID = entry.syncID
+            let state = try SchemaV3.HealthSyncState.current(in: context)
+            state.isConnected = true
+            try context.save()
+        }
+
+        // Opening it with the current container migrates it in place.
+        let thumbnail = Data((0..<300_000).map { UInt8($0 % 251) })
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            let food = try #require(try context.fetch(FetchDescriptor<Food>()).first)
+            #expect(food.name == "Oats")
+            #expect(food.brand == "Acme")
+            #expect(food.nutrients == NutrientValues([.energy: 150, .protein: 5]))
+            #expect(food.thumbnailData == nil)
+            let entry = try #require(food.entries?.first)
+            #expect(entry.syncID == syncID)
+            #expect(entry.nutrients == NutrientValues([.energy: 300, .protein: 10]))
+            #expect(try HealthSyncState.current(in: context).isConnected)
+
+            food.thumbnailData = thumbnail
+            try context.save()
+        }
+
+        // The thumbnail survives reopening the store.
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        let food = try #require(try reopened.fetch(FetchDescriptor<Food>()).first)
+        #expect(food.thumbnailData == thumbnail)
+    }
+
     @Test func newRowsGetTheirOwnSyncIDs() throws {
         let context = ModelContext(try HealthStoreContainer.make(.inMemory))
         let first = WeightEntry(kilograms: 80)
