@@ -8,6 +8,9 @@ struct LogView: View {
     @Binding var newItem: NewItem?
 
     @State private var day = LoggedDay.today
+    /// Today as of the last day change, to tell whether `day` was showing
+    /// today when the date moved on.
+    @State private var lastToday = LoggedDay.today
     @State private var sheet: LogSheet?
 
     var body: some View {
@@ -43,6 +46,13 @@ struct LogView: View {
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
             // The toolbar button sets `sheet`; see `observes(_:)`.
             .observes(sheet == nil)
+            // Follow the date past midnight if the Log was showing today;
+            // stay on any other day the user picked.
+            .onDayChange {
+                let today = LoggedDay.today
+                if day == lastToday { day = today }
+                lastToday = today
+            }
     }
 }
 
