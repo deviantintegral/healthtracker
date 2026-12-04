@@ -31,6 +31,8 @@ struct CaptureSheet: View {
     private enum Step { case front, panel }
     @State private var step = Step.front
     @State private var cameraShown = false
+    /// The camera's photo, held until the camera has finished closing.
+    @State private var capturedPhoto: CGImage?
     #endif
 
     var body: some View {
@@ -85,6 +87,18 @@ struct CaptureSheet: View {
                     fileImporterShown = true
                 }
             }
+            #if os(iOS)
+            // One presenter, outside the form (issue #56). Inside, on the
+            // photo section, every row of it got its own camera cover bound
+            // to `cameraShown`, and taking a photo removed the rows that
+            // presented it while it was closing. The camera closed itself,
+            // and closing it could dismiss this sheet and the one under it.
+            // The photo is added only once the camera has gone, so the form
+            // doesn't change under a presentation.
+            .fullScreenCover(isPresented: $cameraShown, onDismiss: addCapturedPhoto) {
+                camera
+            }
+            #endif
             #if os(macOS)
             .frame(minWidth: 460, minHeight: 520)
             #endif
@@ -113,8 +127,9 @@ struct CaptureSheet: View {
                     .frame(maxHeight: 320)
                     .frame(maxWidth: .infinity)
                 Button("Retake", systemImage: "arrow.counterclockwise", role: .destructive) { setCurrent(nil) }
+                    .accessibilityIdentifier("capture-retake")
             } else {
-                if UIImagePickerController.isSourceTypeAvailable(.camera) {
+                if UIImagePickerController.isSourceTypeAvailable(.camera) || LabelScanService.isStubbed {
                     Button("Take Photo", systemImage: "camera") { cameraShown = true }
                         .accessibilityIdentifier("capture-camera")
                 }
@@ -124,13 +139,32 @@ struct CaptureSheet: View {
                 .accessibilityIdentifier("capture-library")
             }
         }
-        .fullScreenCover(isPresented: $cameraShown) {
-            CameraPicker { image in
-                cameraShown = false
-                if let image { setCurrent(image) }
-            }
-            .ignoresSafeArea()
+    }
+
+    /// The system camera, or in stub mode (UI tests; the Simulator has no
+    /// camera) a stand-in that returns a sample photo for the current step.
+    @ViewBuilder
+    private var camera: some View {
+        if LabelScanService.isStubbed {
+            let sample = LabelScanService.samplePhotos()
+            StubCamera(photo: step == .front ? sample.front : sample.panel, onFinish: finishCapture)
+        } else {
+            CameraPicker(onFinish: finishCapture)
+                .ignoresSafeArea()
         }
+    }
+
+    /// Closes the camera, keeping its photo for `addCapturedPhoto`.
+    private func finishCapture(_ image: CGImage?) {
+        capturedPhoto = image
+        cameraShown = false
+    }
+
+    /// Runs once the camera has finished closing.
+    private func addCapturedPhoto() {
+        guard let capturedPhoto else { return }
+        self.capturedPhoto = nil
+        setCurrent(capturedPhoto)
     }
 
     private var confirmButton: some View {
