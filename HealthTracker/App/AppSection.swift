@@ -7,6 +7,7 @@ enum AppSection: String, CaseIterable, Identifiable {
     case log
     case foods
     case weight
+    case trends
 
     var id: Self { self }
 
@@ -16,6 +17,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .log: String(localized: "Log")
         case .foods: String(localized: "Foods")
         case .weight: String(localized: "Weight")
+        case .trends: String(localized: "Trends")
         }
     }
 
@@ -25,6 +27,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .log: "list.bullet.rectangle"
         case .foods: "fork.knife"
         case .weight: "scalemass"
+        case .trends: "chart.xyaxis.line"
         }
     }
 

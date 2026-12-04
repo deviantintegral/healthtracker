@@ -45,6 +45,12 @@ enum BodyWeightUnit: String, CaseIterable, Identifiable {
         Measurement(value: value(fromKilograms: kilograms), unit: unit)
             .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(1))))
     }
+
+    /// Formats a change in weight with its sign, for example "−1.8 kg".
+    func format(changeInKilograms kilograms: Double) -> String {
+        Measurement(value: value(fromKilograms: kilograms), unit: unit)
+            .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false))))
+    }
 }
 
 extension EnergyUnit: @retroactive Identifiable {

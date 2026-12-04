@@ -141,6 +141,29 @@ jobs:
           fi
           xcrun simctl list devices available | grep -F "${udid:-iPhone 17}" || true
 
+      # The first available iPad on the newest iOS runtime, for the iPad
+      # screenshot step. "iPad (A16)" is the fallback if the lookup finds
+      # nothing.
+      - name: Pick iPad Simulator
+        id: ipad
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r '
+            .devices
+            | to_entries
+            | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
+            | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
+            | reverse
+            | map(.value[] | select(.name | startswith("iPad")))
+            | first
+            | .udid // empty')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          if [ -n "$udid" ]; then
+            echo "destination=platform=iOS Simulator,id=$udid" >> "$GITHUB_OUTPUT"
+          else
+            echo "destination=platform=iOS Simulator,name=iPad (A16),OS=latest" >> "$GITHUB_OUTPUT"
+          fi
+          xcrun simctl list devices available | grep -F "${udid:-iPad (A16)}" || true
+
       # Skip Homebrew's auto-update, which costs more than the install itself.
       - name: Install XcodeGen
         env:
@@ -200,6 +223,15 @@ jobs:
       # stall window, and the test runner was killed while still loading
       # accessibility ("The test runner crashed while preparing to run
       # tests: ... XCTWaiter(StallHandling) handleStalledWait").
+      # Failed tests are retried once. On these runners the simulator's
+      # testmanagerd is sometimes not scheduled for minutes: its
+      # background-priority threads sit runnable while the VM is about half
+      # busy and not short of memory. The app launches, but the test runner
+      # never hears its pid and fails with "Application ... does not have a
+      # process ID" (run 47320020825; the evidence is in the PR that added
+      # this). We found nothing on our side to remove, so a retry absorbs
+      # it, and every test that needed one is reported as a warning so
+      # flakes stay visible.
       - name: Test (iOS Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
         env:
@@ -211,50 +243,53 @@ jobs:
             xcrun simctl boot "$UDID"
             time xcrun simctl bootstatus "$UDID" -b
           fi
+          set -o pipefail
+          mkdir -p build
+          status=0
           xcodebuild test \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
             -destination "$DESTINATION" \
             -resultBundlePath build/results/ios.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
-            COMPILER_INDEX_STORE_ENABLE=NO
+            COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build/ios-test.log || status=$?
+          { grep -E "^Test Case '.*' failed" build/ios-test.log || true; } |
+            sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
+            while read -r test; do
+              echo "::warning::iOS test failed at least once (retried): $test"
+            done
+          exit "$status"
 
-      # Screenshots on an iPad, for the PR's demo evidence. Only the UI tests
-      # that take screenshots of iPad-relevant screens (quick logging, and
-      # the backup flow's export, restore and result) run here, so the
-      # extra simulator boot stays short. The device is the first available
-      # iPad on the newest iOS runtime, picked like the iPhone above. The
-      # macOS job only runs when app code changes, so this step does too. The
-      # iPad is booted before xcodebuild for the same reason as the iPhone.
+      # Screenshots on an iPad, for the PR's demo evidence: only the UI
+      # tests that take screenshots of iPad-relevant screens (quick logging,
+      # the backup flow's export, restore and result, and Trends in light
+      # and dark mode), so the extra run stays short. Part of this job, so
+      # it runs only when app code changes, and it reuses the iOS build.
+      # The iPad comes from "Pick iPad Simulator". It is booted before
+      # xcodebuild for the same reason as the iPhone, and the iPhone is shut
+      # down first so the 3-vCPU runner boots only one simulator at a time.
       - name: Screenshots (iPad Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
+        env:
+          DESTINATION: ${{ steps.ipad.outputs.destination }}
+          UDID: ${{ steps.ipad.outputs.udid }}
         run: |
-          udid=$(xcrun simctl list devices available --json | jq -r '
-            .devices
-            | to_entries
-            | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
-            | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
-            | reverse
-            | map(.value[] | select(.name | startswith("iPad")))
-            | first
-            | .udid // empty')
-          if [ -z "$udid" ]; then
-            echo "::warning::No iPad simulator available; skipping iPad screenshots."
-            exit 0
+          if [ -n "$UDID" ]; then
+            xcrun simctl shutdown all || true
+            xcrun simctl boot "$UDID"
+            time xcrun simctl bootstatus "$UDID" -b
           fi
-          xcrun simctl list devices available | grep -F "$udid"
-          xcrun simctl shutdown all || true
-          xcrun simctl boot "$udid"
-          time xcrun simctl bootstatus "$udid" -b
           xcodebuild test \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
-            -destination "platform=iOS Simulator,id=$udid" \
-            -resultBundlePath build/results/ipad.xcresult \
+            -destination "$DESTINATION" \
             -only-testing:HealthTrackerUITests/QuickLoggingTests \
             -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData \
+            -only-testing:HealthTrackerUITests/TrendsTests \
             -only-testing:HealthTrackerUITests/RecipeTests \
+            -resultBundlePath build/results/ipad.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
