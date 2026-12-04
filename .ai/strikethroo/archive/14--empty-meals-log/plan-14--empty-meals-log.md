@@ -214,12 +214,39 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: Empty meals in the Log, saved with their first food (depends on: 001)
 
-### Phase 3: UI Tests
+### ✅ Phase 3: UI Tests
 **Parallel Tasks:**
-- Task 003: UI tests for empty meals and the updated logging flows (depends on: 002)
+- ✔️ Task 003: UI tests for empty meals and the updated logging flows (depends on: 002)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 3
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+- HealthCore `EmptyMeals` holds the rules: missing types, typical times, an empty meal's time (fixed, current minute, or typical), and which saved meal a type's first food goes into. They are covered by 8 Linux tests, and `swift test` passes all 139.
+- The Log shows saved meals, an empty meal per missing type, and unsaved meals from + or Edit Meal…. A `Meal` is inserted only with its first food (`EntryForm`, `EntryDestination.emptyMeal`), as one undo step. Unsaved meals are dropped on a change of day.
+- UI tests: `EmptyMealsTests` is new (with the `-seed-empty-meals` seed). `LoggingFlowTests`, `QuickLoggingTests`, `RecipeTests` and `ScanFlowTests` now use the new flow. `EmptyMealsTests` also runs on iPad in CI.
+- PR #64. CI run 47423532174 passed every job. Screenshots are embedded in the PR, and all 25 attachments return HTTP 200.
+
+### Noteworthy Events
+- Code review gate JSON line (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command before it ran: it asks for approval before a shell command creates or changes files in this workspace, and that approval wasn't given.\n\nThis is the command I tried to run:\n\n```bash\nprintf 'strikethroo-readiness:d4e34c6d-9a52-4d35-9e5f-537238e02aca\\n' > strikethroo-readiness.txt\n```\n\nIf you approve it when asked, or add a permission rule that allows it, I'll run it again and check that the file contains exactly those bytes, ending in a single newline. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command before it ran: it asks for approval before a shell command creates or changes files in this workspace, and that approval wasn't given. This is the command I tried to run: ```bash printf 'strikethroo-readiness:d4e34c6d-9a52-4d35-9e5f-537238e02aca\\n' > strikethroo-readiness.txt ``` If you approve it when asked, or add a permission rule that allows it, I'll run it again and check that the file contains exactly those bytes, ending in a single newline. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- Independent review (a general-purpose subagent on `git diff origin/main...HEAD`) found no correctness bugs and no CLAUDE.md violations.
+  - It flagged an uncommitted test edit in the worktree. Acted on: it was the plan's own change, and it was committed.
+  - It noted that saving the Meal form for an unsaved meal can't be undone. Ignored as intended: nothing is stored, so there is nothing to undo. This is documented in the PR.
+- The Mac VM found a real bug: on macOS a sheet's own undo manager isn't its window's, so ⌘Z after Add Food did nothing. `EntryForm` and `MealForm` now take `LogView`'s undo manager.
+- To work with plan 12 (PR #67): `EntryForm`'s target is named `EntryDestination`, the name #67 uses, with `.meal` and `.emptyMeal`.
+  - A type's empty meal now puts its food into a meal of that type saved since it was shown, the latest one. This is #67's rule, and it replaces the plan's original "two meals" mitigation.
+  - Whichever of the two PRs merges second should drop #67's `.newMeal`.
+- Plan 10 (recipes) merged during execution. `RecipeTests` and the camera test in `ScanFlowTests` were moved to the empty Lunch.
+- Tasks were executed inline by the orchestrator rather than by sub-agents. Routing was disabled, and the resolver returned `native-default`.
+
+### Necessary follow-ups
+- `EntryAmountEditor` (Edit Amount) still records undo on its sheet's undo manager, so ⌘Z after editing an amount on macOS may do nothing. It should take `LogView`'s, like `EntryForm`.
+- Merge plan 12's `EntryDestination.newMeal` into `.emptyMeal(.slot(type, on: .today))`, in whichever of #64 or #67 merges second.
