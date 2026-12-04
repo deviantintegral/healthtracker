@@ -135,4 +135,25 @@ struct SpokenFoodMatcherTests {
         // With a separate amount, no split is attempted.
         #expect(SpokenFoodMatcher.match(food: "a medium apple", amount: "one", candidates: foods) == .none)
     }
+
+    @Test func changedAmountKeepsTheUnitForABareNumber() {
+        let basis = LabelBasis.serving(slice)
+        let toast = [ServingSize(name: "1 cup", grams: 120)]
+        #expect(SpokenFoodMatcher.changedAmount("two", current: .servings(1, servingName: "1 cup"), basis: basis, servingSizes: toast) == .servings(2, servingName: "1 cup"))
+        #expect(SpokenFoodMatcher.changedAmount("200", current: .grams(150), basis: basis, servingSizes: toast) == .grams(200))
+        // A unit is resolved like a new amount.
+        #expect(SpokenFoodMatcher.changedAmount("three slices", current: .grams(150), basis: basis, servingSizes: toast) == .servings(3, servingName: "1 slice (30 g)"))
+        // Millilitres don't fit a label with only weights.
+        #expect(SpokenFoodMatcher.changedAmount("2", current: .milliliters(250), basis: basis, servingSizes: toast) == nil)
+        #expect(SpokenFoodMatcher.changedAmount("", current: .grams(150), basis: basis, servingSizes: toast) == nil)
+    }
+
+    @Test func amountPhraseIsTheWordsBeforeTheChosenFood() {
+        let toast = food("toast", "Toast", brand: "Dempster's", servings: [slice])
+        #expect(SpokenFoodMatcher.amountPhrase(in: "two slices of toast", for: toast) == "two slice")
+        #expect(SpokenFoodMatcher.amountPhrase(in: "a slice of Dempster's toast", for: toast) == "a slice")
+        #expect(SpokenFoodMatcher.amountPhrase(in: "toast", for: toast) == nil)
+        // The phrase resolves against the chosen food's servings.
+        #expect(SpokenFoodMatcher.amount("two slice", basis: .per100Grams, servingSizes: [slice], lastAmount: nil) == .servings(2, servingName: "1 slice (30 g)"))
+    }
 }

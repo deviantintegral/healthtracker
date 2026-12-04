@@ -101,4 +101,25 @@ struct SiriAnswersTests {
         #expect(SiriAnswers.averageCalories(nothing, range: .week, units: metric)
             == "You haven't logged enough over the past week to show an average.")
     }
+
+    @Test func changesMadeByVoice() {
+        #expect(SiriAnswers.amount(.servings(1, servingName: "1 medium (118 g)"), units: metric) == "1 medium (118 g)")
+        #expect(SiriAnswers.amount(.servings(2.5, servingName: "1 slice"), units: metric) == "2.5 × 1 slice")
+        #expect(SiriAnswers.amount(.grams(150), units: metric) == "150 g")
+        #expect(SiriAnswers.logged(["Banana", "Toast"], mealType: .breakfast, dayPhrase: "today", remaining: .kilocalories(1250), units: metric)
+            == "Logged Banana and Toast for breakfast today. You have 1,250 kcal left.")
+        #expect(SiriAnswers.logged(["Apple"], mealType: .snack, dayPhrase: "today", remaining: .kilocalories(-20), units: metric)
+            == "Logged Apple as a snack today. You're 20 kcal over your goal.")
+        // Another day, or no goal: no calories left.
+        #expect(SiriAnswers.logged(["Apple"], mealType: .lunch, dayPhrase: "yesterday", remaining: .kilocalories(500), units: metric)
+            == "Logged Apple for lunch yesterday.")
+        #expect(SiriAnswers.logged(["Apple"], mealType: .lunch, dayPhrase: "today", remaining: .noGoal, units: metric)
+            == "Logged Apple for lunch today.")
+        #expect(SiriAnswers.loggedWeight(82.4, units: imperialKJ) == "Logged 181.7 lb.")
+        #expect(SiriAnswers.confirmDeleteEntry("Banana", mealType: .breakfast, dayPhrase: "today") == "Delete Banana from breakfast today?")
+        #expect(SiriAnswers.foodNotFound("banana bread") == "I couldn't find banana bread in your foods, so I didn't log anything. Do you want to add it?")
+        #expect(SiriAnswers.askAmount("Toast", servings: [ServingSize(name: "1 slice (35 g)", grams: 35)], canUseGrams: true, canUseMilliliters: false)
+            == "How much Toast? For example 1 slice (35 g) or 100 g.")
+        #expect(SiriAnswers.healthWeightIsReadOnly(sourceName: "Smart Scale") == "That weight is from Smart Scale. Change or delete it in the Health app.")
+    }
 }

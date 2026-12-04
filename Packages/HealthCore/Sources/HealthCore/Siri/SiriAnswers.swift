@@ -166,6 +166,96 @@ public enum SiriAnswers {
         return head + ", and stayed within your budget on \(summary.daysOnBudget) of \(summary.daysWithBudget) \(days)."
     }
 
+    // MARK: Changes made by voice
+
+    /// An amount as Siri reads it: "1 medium (118 g)", "2 × 1 slice (35 g)",
+    /// "150 g" or "250 ml".
+    public static func amount(_ amount: EntryAmount, units: Units) -> String {
+        switch amount {
+        case .servings(let count, let name):
+            count == 1 ? name : "\(number(count, fractionLength: 0...2, units: units)) × \(name)"
+        case .grams(let grams):
+            "\(number(grams, fractionLength: 0...1, units: units)) g"
+        case .milliliters(let ml):
+            "\(number(ml, fractionLength: 0...1, units: units)) ml"
+        }
+    }
+
+    /// What a spoken log added, and what's left of today's goal when the
+    /// log was for today and there is one: "Logged Banana and Toast for
+    /// breakfast today. You have 1,250 kcal left."
+    public static func logged(_ items: [String], mealType: MealType, dayPhrase: String, remaining: RemainingCalories, units: Units) -> String {
+        let meal = mealType == .snack ? "as a snack" : "for \(mealType.name.lowercased())"
+        let head = "Logged \(list(items)) \(meal) \(dayPhrase)."
+        guard isToday(dayPhrase), case .kilocalories(let left) = remaining else { return head }
+        let rest = roundedDisplayEnergy(left, units: units) < 0
+            ? "You're \(energy(abs(left), units: units)) over your goal."
+            : "You have \(energy(left, units: units)) left."
+        return "\(head) \(rest)"
+    }
+
+    /// "Logged 82.4 kg."
+    public static func loggedWeight(_ kilograms: Double, units: Units) -> String {
+        "Logged \(weight(kilograms, units: units))."
+    }
+
+    /// "Changed Banana to 2 × 1 medium (118 g)."
+    public static func changedEntry(_ name: String, amount: EntryAmount, units: Units) -> String {
+        "Changed \(name) to \(self.amount(amount, units: units))."
+    }
+
+    /// "Moved Banana to lunch." for a change of meal or time only.
+    public static func movedEntry(_ name: String, mealType: MealType) -> String {
+        "Moved \(name) to \(mealType == .snack ? "a snack" : mealType.name.lowercased())."
+    }
+
+    /// "Changed your weight to 82.4 kg."
+    public static func changedWeight(_ kilograms: Double, units: Units) -> String {
+        "Changed your weight to \(weight(kilograms, units: units))."
+    }
+
+    /// The question before a deletion: "Delete Banana from breakfast
+    /// today?"
+    public static func confirmDeleteEntry(_ name: String, mealType: MealType, dayPhrase: String) -> String {
+        "Delete \(name) from \(mealType == .snack ? "your snack" : mealType.name.lowercased()) \(dayPhrase)?"
+    }
+
+    /// "Delete your weight of 82.4 kg from today?"
+    public static func confirmDeleteWeight(_ kilograms: Double, dayPhrase: String, units: Units) -> String {
+        "Delete your weight of \(weight(kilograms, units: units)) from \(dayPhrase)?"
+    }
+
+    /// "Deleted Banana."
+    public static func deleted(_ name: String) -> String {
+        "Deleted \(name)."
+    }
+
+    /// A spoken food that matched none of the user's foods. Nothing is
+    /// estimated: Siri offers to open New Food with the name filled in.
+    public static func foodNotFound(_ name: String) -> String {
+        "I couldn't find \(name) in your foods, so I didn't log anything. Do you want to add it?"
+    }
+
+    /// The question when the food is known but the amount isn't: "How much
+    /// Banana? For example 1 medium (118 g) or 100 g."
+    public static func askAmount(_ name: String, servings: [ServingSize], canUseGrams: Bool, canUseMilliliters: Bool) -> String {
+        var examples = servings.prefix(2).map(\.name)
+        if canUseGrams { examples.append("100 g") } else if canUseMilliliters { examples.append("250 ml") }
+        guard !examples.isEmpty else { return "How much \(name)?" }
+        let joined = examples.count == 1 ? examples[0] : examples.dropLast().joined(separator: ", ") + " or " + examples.last!
+        return "How much \(name)? For example \(joined)."
+    }
+
+    /// A spoken amount the food's label can't take.
+    public static func amountDoesntFit(_ name: String) -> String {
+        "That amount doesn't fit \(name)'s label, so I didn't change anything."
+    }
+
+    /// Weights imported from Apple Health are read-only in the app.
+    public static func healthWeightIsReadOnly(sourceName: String?) -> String {
+        "That weight is from \(sourceName ?? "Apple Health"). Change or delete it in the Health app."
+    }
+
     // MARK: Helpers
 
     private static let poundsPerKilogram = 1 / 0.45359237

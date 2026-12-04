@@ -114,6 +114,36 @@ public enum SpokenFoodMatcher {
         return candidate
     }
 
+    /// The amount words in a spoken item once the user has picked which
+    /// food it meant: the words before the first word of the food's name or
+    /// brand, without a trailing "of" ("two slices of toast" → "two slice").
+    /// `nil` when the item starts with the food.
+    public static func amountPhrase<ID>(in item: String, for candidate: SpokenFoodCandidate<ID>) -> String? {
+        let foodWords = Set(nameWords(candidate) + brandWords(candidate))
+        var words = Array(SpokenText.words(item).prefix { !foodWords.contains($0) })
+        if words.last == "of" { words.removeLast() }
+        return words.isEmpty ? nil : words.joined(separator: " ")
+    }
+
+    /// A spoken change to a logged amount ("make it two", "150 grams").
+    /// A bare number keeps the current unit: "two" after "1 × 1 slice" is
+    /// two slices, and "200" after "150 g" is 200 g. Anything else is
+    /// resolved like a new amount. `nil` when it fits nothing.
+    public static func changedAmount(_ spoken: String, current: EntryAmount, basis: LabelBasis, servingSizes: [ServingSize]) -> EntryAmount? {
+        let words = SpokenText.words(spoken)
+        let (parsed, rest) = SpokenText.leadingQuantity(words)
+        guard let quantity = parsed, rest.isEmpty else {
+            return words.isEmpty ? nil : amount(spoken, basis: basis, servingSizes: servingSizes, lastAmount: nil)
+        }
+        guard quantity > 0 else { return nil }
+        let candidate: EntryAmount = switch current {
+        case .servings(_, let name): .servings(quantity, servingName: name)
+        case .grams: .grams(quantity)
+        case .milliliters: .milliliters(quantity)
+        }
+        return ServingScaler.canScale(candidate, basis: basis, servings: servingSizes) ? candidate : nil
+    }
+
     // MARK: - Matching
 
     private enum Tier {
