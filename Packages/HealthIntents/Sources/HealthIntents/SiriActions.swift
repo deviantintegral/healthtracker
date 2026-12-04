@@ -11,12 +11,15 @@ public enum SiriActionError: Error, Equatable {
     case amountDoesntFit(name: String)
     /// The entry or weight was deleted since Siri found it.
     case notFound
+    /// No food was named.
+    case nothingToLog
 
     public var message: String {
         switch self {
         case .healthWeightIsReadOnly(let sourceName): SiriAnswers.healthWeightIsReadOnly(sourceName: sourceName)
         case .amountDoesntFit(let name): SiriAnswers.amountDoesntFit(name)
         case .notFound: "I couldn't find that anymore. It may have been deleted."
+        case .nothingToLog: "Tell me which foods to log, such as “two eggs and a slice of toast”."
         }
     }
 }
@@ -116,6 +119,8 @@ public struct SiriActions {
     /// and what's left of today's goal.
     @discardableResult
     public func log(_ items: [SpokenLogItem], meal: MealType?, day: LoggedDay?) throws -> (entries: [FoodEntry], answer: String) {
+        // Never add an empty meal.
+        guard !items.isEmpty else { throw SiriActionError.nothingToLog }
         let target = try Meal.spokenTarget(meal: meal, day: day, now: now, timeZone: timeZone, in: context)
         let logged = try context.edit(undoManager: nil) {
             try FoodEntry.log(items, into: target, timeZone: timeZone, now: now, in: context)
@@ -144,8 +149,14 @@ public struct SiriActions {
     // MARK: Changing and deleting
 
     /// Changes an entry's amount (against its logged snapshot) and, when
-    /// given, moves its meal to another type or time. A field that wasn't
-    /// mentioned is `nil` and left alone.
+    /// given, its meal type or time. A field that wasn't mentioned is `nil`
+    /// and left alone.
+    ///
+    /// Only the time of day is taken from `time`, kept on the meal's own
+    /// day: "change yesterday's banana to 8am" stays yesterday. Entries
+    /// have no time of their own, so a time alone moves the entry's whole
+    /// meal. A new meal type moves just this entry, into that day's meal of
+    /// the type (keeping that meal's time) or a new one at `time`.
     public func change(_ entry: FoodEntry, amount spoken: String?, meal mealType: MealType?, time: Date?) throws -> String {
         var newAmount: EntryAmount?
         if let spoken, !spoken.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -159,17 +170,24 @@ public struct SiriActions {
                 try entry.setAmount(newAmount)
             }
             if let meal = entry.meal {
+                let mealTime = time.map {
+                    PasteRule.timestamp(of: $0, sourceTimeZone: timeZone, onto: meal.loggedDay, timeZone: meal.timeZone)
+                }
                 if let mealType, mealType != meal.mealType {
-                    try move(entry, from: meal, to: mealType, time: time)
-                } else if let time {
-                    meal.setTimestamp(time)
+                    try move(entry, from: meal, to: mealType, time: mealTime)
+                } else if let mealTime {
+                    meal.setTimestamp(mealTime)
                 }
             }
         }
-        if newAmount == nil, let mealType {
+        switch (newAmount, mealType) {
+        case (nil, let mealType?):
             return SiriAnswers.movedEntry(entry.name, mealType: mealType)
+        case (_?, let mealType?):
+            return SiriAnswers.changedAndMovedEntry(entry.name, amount: entry.amount, mealType: mealType, units: units)
+        default:
+            return SiriAnswers.changedEntry(entry.name, amount: entry.amount, units: units)
         }
-        return SiriAnswers.changedEntry(entry.name, amount: entry.amount, units: units)
     }
 
     /// Moves one entry to another meal type on the same day: into that

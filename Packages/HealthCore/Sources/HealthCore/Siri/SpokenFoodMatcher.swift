@@ -219,7 +219,11 @@ public enum SpokenFoodMatcher {
             if amountWords.last == "of" { amountWords.removeLast() }
             guard !amountWords.isEmpty else { continue }
             let spoken = amountWords.joined(separator: " ")
-            let saysQuantity = SpokenText.leadingQuantity(amountWords).quantity != nil
+            let leading = SpokenText.leadingQuantity(amountWords)
+            // "two eggs and toast" isn't an amount of toast: a second food
+            // left in the amount would be dropped without a word.
+            guard !leading.rest.contains("and") else { continue }
+            let saysQuantity = leading.quantity != nil
             let namesServing = amount(spoken, basis: candidate.basis, servingSizes: candidate.servingSizes, lastAmount: nil) != nil
             guard saysQuantity || namesServing else { continue }
             splits.append((Scored(candidate: candidate, index: index, tier: Tier.exact), spoken, longest))
@@ -378,7 +382,7 @@ enum SpokenText {
             } else if rest.starts(with: ["and", "a", "half"]) {
                 rest.removeFirst(3)
                 quantity = value + 0.5
-            } else if value == value.rounded(), let next = rest.first, let fraction = Double(next), fraction > 0, fraction < 1 {
+            } else if value == value.rounded(), let next = rest.first, let fraction = number(next), fraction > 0, fraction < 1 {
                 rest.removeFirst()
                 quantity = value + fraction
             }

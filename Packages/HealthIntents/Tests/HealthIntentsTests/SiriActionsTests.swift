@@ -157,6 +157,31 @@ struct SiriActionsTests {
         }
     }
 
+    @Test func aSpokenTimeKeepsTheMealsDayAndAmountAndMealChangeTogether() throws {
+        let banana = food("Banana", serving: "1 medium (118 g)", grams: 118, kcal: 105)
+        try context.save()
+        let yesterday = LoggedDay(year: 2026, month: 3, day: 9)
+        let entry = try #require(try actions.log([SpokenLogItem(food: banana, amount: .servings(1, servingName: "1 medium (118 g)"))], meal: .breakfast, day: yesterday).entries.first)
+
+        // Siri resolves "8am" to a date today (or tomorrow); only the time
+        // of day is kept, on the meal's own day.
+        let eightToday = try Date("2026-03-10T12:00:00Z", strategy: .iso8601)
+        _ = try actions.change(entry, amount: nil, meal: nil, time: eightToday)
+        #expect(entry.meal?.loggedDay == yesterday)
+        #expect(entry.meal?.timestamp == (try Date("2026-03-09T12:00:00Z", strategy: .iso8601)))
+
+        #expect(try actions.change(entry, amount: "two", meal: .lunch, time: nil) == "Changed Banana to 2 × 1 medium (118 g) and moved it to lunch.")
+        #expect(entry.meal?.mealType == .lunch)
+        #expect(entry.meal?.loggedDay == yesterday)
+    }
+
+    @Test func nothingToLogAddsNoMeal() throws {
+        #expect(throws: SiriActionError.nothingToLog) {
+            try actions.log([], meal: .lunch, day: nil)
+        }
+        #expect(try ModelContext(context.container).fetch(FetchDescriptor<Meal>()).isEmpty)
+    }
+
     @Test func deletingAnEntryLeavesATombstone() throws {
         let banana = food("Banana", kcal: 105)
         try context.save()

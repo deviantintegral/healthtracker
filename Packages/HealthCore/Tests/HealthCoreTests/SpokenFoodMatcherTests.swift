@@ -86,6 +86,7 @@ struct SpokenFoodMatcherTests {
         #expect(a("2 kg") == .grams(2000))
         #expect(a("1.5") == .servings(1.5, servingName: medium.name))
         #expect(a("one and a half") == .servings(1.5, servingName: medium.name))
+        #expect(a("1 1/2") == .servings(1.5, servingName: medium.name))
         #expect(a("half a medium") == .servings(0.5, servingName: medium.name))
         // Grams on a per-100 g label are fine; millilitres aren't.
         #expect(a("250 ml") == nil)
@@ -130,6 +131,9 @@ struct SpokenFoodMatcherTests {
         #expect(SpokenFoodMatcher.match(food: "200 g of apples", amount: nil, candidates: foods) == .single("apple", .grams(200)))
         // A split amount that fits nothing still pins the food.
         #expect(SpokenFoodMatcher.match(food: "a large apple", amount: nil, candidates: foods) == .needsAmount("apple", [medium]))
+        // A second food isn't taken for an amount of the last one, so the
+        // eggs aren't dropped without a word.
+        #expect(SpokenFoodMatcher.match(food: "two eggs and toast", amount: nil, candidates: foods) == .none)
         // Words that aren't an amount aren't split off.
         #expect(SpokenFoodMatcher.match(food: "apple pie", amount: nil, candidates: foods) == .none)
         // With a separate amount, no split is attempted.

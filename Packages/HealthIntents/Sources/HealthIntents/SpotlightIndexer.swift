@@ -38,10 +38,15 @@ public struct SpotlightEntityIndex: EntityIndex {
 }
 
 /// Keeps Foods and logged foods in the Spotlight semantic index. It
-/// watches every save in the app's container, so every write path (forms,
-/// Siri, Log Again, Merge Foods, backup restore, iCloud imports saved by the
-/// app) updates the index, and reindexes everything when `indexVersion`
+/// watches every save through the app's `ModelContext`s, so every write
+/// path in the app (forms, Siri, Log Again, Merge Foods, backup restore)
+/// updates the index, and reindexes everything when `indexVersion`
 /// changes. Weights, goals and totals aren't indexed.
+///
+/// Changes iCloud brings in from other devices may not post `didSave`, so
+/// they can be missing until they're next edited here or the index is
+/// rebuilt. A stale result does no harm: an entity whose record is gone
+/// resolves to nothing.
 @MainActor
 public final class SpotlightIndexer {
     /// Bump to rebuild every device's index at the next launch, for example

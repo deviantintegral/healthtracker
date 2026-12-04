@@ -49,6 +49,8 @@ public struct LogFoodIntent: AppIntent {
     @MainActor
     public func perform() async throws -> some IntentResult & ProvidesDialog {
         let actions = environment.actions()
+        let items = items.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        guard !items.isEmpty else { throw SiriIntentError(SiriActionError.nothingToLog.message) }
         var resolved: [SpokenLogItem] = []
         for item in items {
             switch try actions.resolve(item) {

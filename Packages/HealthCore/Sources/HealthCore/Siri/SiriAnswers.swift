@@ -204,9 +204,19 @@ public enum SiriAnswers {
         "Changed \(name) to \(self.amount(amount, units: units))."
     }
 
+    /// "Changed Banana to 2 × 1 medium (118 g) and moved it to lunch." for
+    /// a change of amount and meal together.
+    public static func changedAndMovedEntry(_ name: String, amount: EntryAmount, mealType: MealType, units: Units) -> String {
+        "Changed \(name) to \(self.amount(amount, units: units)) and moved it to \(mealPhrase(mealType))."
+    }
+
     /// "Moved Banana to lunch." for a change of meal or time only.
     public static func movedEntry(_ name: String, mealType: MealType) -> String {
-        "Moved \(name) to \(mealType == .snack ? "a snack" : mealType.name.lowercased())."
+        "Moved \(name) to \(mealPhrase(mealType))."
+    }
+
+    private static func mealPhrase(_ mealType: MealType) -> String {
+        mealType == .snack ? "a snack" : mealType.name.lowercased()
     }
 
     /// "Changed your weight to 82.4 kg."
