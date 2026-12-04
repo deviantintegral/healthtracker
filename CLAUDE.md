@@ -33,7 +33,13 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   - Every schema change also extends the backup: add the field to `HealthBackup` as an optional, map it in the exporter and restorer, and list it in `BackupTests.theBackupCoversEveryStoredProperty`, which fails until you do.
   - Adding an optional field doesn't bump `HealthBackup.currentFormatVersion`. Bump it only when existing data must be read differently, and keep decoding every earlier version (the committed fixtures must keep passing).
   - A restore replaces only the app's own records. It never deletes or restores Health-origin weights or existing days of Active Energy (a Mac restore reaches the iPhone through iCloud, past its anchors), never resets query anchors, and skips records missing a required field (`BackupRestorePlan`).
-  - Restore from Backup… and Restore Previous Data… have no keyboard shortcut on purpose: they're rare and replace all data. This is the one recorded exception to the shortcut rule below.
+  - Restore from Backup… and Restore Previous Data… have no keyboard shortcut on purpose: they're rare and replace all data. This is a recorded exception to the shortcut rule below.
+- Siri and Shortcuts (README "Siri and Shortcuts"):
+  - App Intents code lives in `Packages/HealthIntents` (Apple-only: AppIntents and CoreSpotlight; never UI frameworks or HealthKit). Its rules live in HealthCore (`SpokenFoodMatcher`, `SpokenLogTarget`, `SiriAnswers`) and are tested on Linux.
+  - Keep intents thin: decisions and writes go in `SiriActions`, which the package tests drive against an in-memory store.
+  - Intents run in the app process and write only through HealthStore's helpers (`FoodEntry.log` and `move`, `WeightEntry.log` and `update`, `FoodEntry.setAmount`, `HealthRecords.delete`), inside `edit(undoManager: nil)`. Never `context.insert` or `context.delete` in HealthIntents.
+  - Intents never estimate or create Foods: an unmatched food logs nothing and offers New Food with the name. Deletes always confirm. Every intent sets `authenticationPolicy = .requiresAuthentication`.
+  - Siri and Shortcuts are system entry points, so they have no menu commands. This is a recorded exception to the menu-command rule below: every action they reach already has one.
 - UI is SwiftUI plus Apple frameworks. Use AppKit or UIKit only through representables when SwiftUI lacks a capability. No cross-platform UI toolkits.
 - A view whose toolbar button presents a sheet must read the presentation state in its body (`.observes(sheet == nil)`). On macOS, a toolbar action's write to state the view only passes on as a binding doesn't re-render the view, so the sheet never appears (issue #34).
 - The Mac app should be "Mac-assed": every macOS feature gets menu-bar commands with keyboard shortcuts, works with undo, and works with multiple windows.
@@ -74,6 +80,9 @@ swift test --package-path Packages/LabelScanning
 LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation
 # Mac: HealthSync tests (HealthKit engine against the fake gateway)
 swift test --package-path Packages/HealthSync
+
+# Mac: HealthIntents tests (Siri actions and Spotlight indexing, in-memory store)
+swift test --package-path Packages/HealthIntents
 
 # Mac: generate the project
 xcodegen generate
