@@ -1,4 +1,3 @@
-import Combine
 import HealthCore
 import SwiftUI
 
@@ -17,9 +16,7 @@ struct SectionView: View {
         case .today:
             TodayView(day: today)
                 .id(today)
-                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
-                    today = .today
-                }
+                .onDayChange { today = .today }
         case .log:
             LogView(newItem: $newItem)
         case .foods:

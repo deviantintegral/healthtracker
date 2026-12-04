@@ -36,8 +36,20 @@ extension XCTestCase {
         // there.
         app.launchEnvironment["OS_ACTIVITY_MODE"] = "disable"
         app.launchEnvironment["OS_ACTIVITY_DT_MODE"] = "NO"
+        app.launchEnvironment["TZ"] = Self.middayTimeZone
         app.launch()
         return app
+    }
+
+    /// A whole-hour time zone where it's now between 12:00 and 13:00, so a
+    /// test never crosses midnight. Otherwise a test that logs food and
+    /// then reads today's totals fails when the day changes in between.
+    /// `Etc/GMT` names invert the sign: `Etc/GMT-5` is UTC+5.
+    static var middayTimeZone: String {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let offset = 12 - utc.component(.hour, from: .now)
+        return offset == 0 ? "UTC" : "Etc/GMT\(offset > 0 ? "-" : "+")\(abs(offset))"
     }
 
     func element(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
