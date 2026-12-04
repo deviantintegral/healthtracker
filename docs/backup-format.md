@@ -34,18 +34,23 @@ Every record field is optional when read, so one odd value never makes the whole
 
 | Record | Required |
 | --- | --- |
-| Food | `name`, `labelBasis`, `nutrients` |
+| Food | `name`, `labelBasis`, `nutrients` (a skipped food skips its ingredients) |
+| Recipe ingredient | `amount` (above zero), `labelBasis`, `nutrients` |
 | Meal | `timestamp` (a skipped meal skips its entries) |
 | Food entry | `amount` (above zero), `labelBasis`, `labelNutrients` |
 | Weight | `origin` of `app`, `timestamp`, `kilograms` (above zero) |
 | Calorie goal | `effectiveFrom`, `kilocalories` |
 | Daily activity | `day`, `activeKilocalories` |
 
-**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (a small JPEG of the product front from a label scan, base64; absent in files from before label scanning), `isFavorite` (`true` when starred; absent in files from before favourites, which restore as not favourite).
+**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (a small JPEG of the product front from a label scan, base64; absent in files from before label scanning), `isFavorite` (`true` when starred; absent in files from before favourites, which restore as not favourite), and for recipes `recipeServings`, `recipeCookedWeightGrams`, `incompleteNutrients` and `ingredients` (all absent in files from before recipes, which restore as plain foods).
+
+A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one serving named `serving` (with the cooked weight divided by the servings as its grams, when `recipeCookedWeightGrams` is known), and its `nutrients` are per serving, calculated from the ingredients. A restore keeps those values as they are; the app recalculates a recipe only when it or one of its ingredients is edited. `incompleteNutrients` lists `Nutrient` raw values whose amounts are partial sums because some ingredients don't state them (absent when none are); a restore ignores names it doesn't know.
+
+**Recipe ingredient** (inside a recipe's `ingredients`, in the recipe's order): `foodID` (the ingredient food's `id`, which may be another recipe; absent when that food was deleted), `amount`, then the snapshot of that food's label the recipe was last calculated from: `name`, `brand`, `labelBasis`, `servingSizes`, `nutrients` and `incompleteNutrients`. Last, `createdAt`. An ingredient whose food is gone keeps its snapshot, so the recipe keeps its nutrition.
 
 **Meal**: `timestamp`, `timeZone`, `mealType` (`breakfast`, `lunch`, `dinner` or `snack`), `note`, `entries`.
 
-**Food entry** (inside a meal): `syncID` (UUID, also the Apple Health sync identifier), `healthSyncVersion`, `foodID` (the food's `id`; absent when the food was deleted after logging), `name` and `brand` as logged, `amount`, `labelBasis`, `servingSizes` and `labelNutrients` (the label snapshot taken when logged), `createdAt`. Nutrients eaten = `labelNutrients` scaled from `labelBasis` to `amount`.
+**Food entry** (inside a meal): `syncID` (UUID, also the Apple Health sync identifier), `healthSyncVersion`, `foodID` (the food's `id`; absent when the food was deleted after logging), `name` and `brand` as logged, `amount`, `labelBasis`, `servingSizes` and `labelNutrients` (the label snapshot taken when logged), `createdAt`, `incompleteNutrients` (as on a food, when logged from a recipe with incomplete sums). Nutrients eaten = `labelNutrients` scaled from `labelBasis` to `amount`.
 
 **Weight**: `syncID`, `healthSyncVersion`, `timestamp`, `kilograms`, `note`, `origin` (`app` or `health`), and for Health-origin weights `healthSourceName` and `healthSampleUUID`. Health-origin weights are exported for people reading the file, but a restore never brings them back: they are Health's data, and Health sync keeps them current.
 

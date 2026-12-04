@@ -24,7 +24,7 @@ public struct BackupRestorePlan: Equatable, Sendable {
 
     public init(_ backup: HealthBackup) {
         var records = backup
-        records.foods = backup.foods.filter(\.isRestorable)
+        records.foods = backup.foods.compactMap(\.restorable)
         records.meals = backup.meals.compactMap(\.restorable)
         let appWeights = backup.weights.filter { $0.origin == WeightOrigin.app }
         records.weights = appWeights.filter(\.isRestorable)
@@ -48,7 +48,7 @@ extension HealthBackup {
 extension HealthBackup.Summary {
     /// Every record, food entries included.
     var recordCount: Int {
-        foods + meals + foodEntries + weights + calorieGoals + activityDays
+        foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients
     }
 }
 
@@ -57,8 +57,30 @@ private extension Double {
 }
 
 private extension HealthBackup.Food {
+    /// The food with its restorable ingredients, or `nil` if its label is
+    /// unreadable. A recipe keeps its stored nutrition either way. A skipped
+    /// food's ingredients count as skipped too.
+    var restorable: HealthBackup.Food? {
+        guard name != nil, labelBasis != nil, nutrients != nil else { return nil }
+        var food = self
+        food.ingredients = ingredients?.filter(\.isRestorable)
+        return food
+    }
+}
+
+private extension HealthBackup.RecipeIngredient {
     var isRestorable: Bool {
-        name != nil && labelBasis != nil && nutrients != nil
+        guard let amount, labelBasis != nil, nutrients != nil else { return false }
+        return amount.isAboveZero
+    }
+}
+
+private extension EntryAmount {
+    var isAboveZero: Bool {
+        switch self {
+        case .servings(let count, _): return count.isFinite && count > 0
+        case .grams(let value), .milliliters(let value): return value.isFinite && value > 0
+        }
     }
 }
 

@@ -19,6 +19,16 @@ Repeat meals take a tap or two:
 - **Copy and paste a meal.** Copy Meal in a meal's menu, then Paste Meal in the Log toolbar puts a copy on the day shown, at the same time of day. The copy is held in the app (shared by its windows), not on the system pasteboard.
 - **On the Mac**, select entries in the Log: Edit > Copy Meal (⌘C) and Paste Meal (⌘V) work while a window shows the Log with no sheet open; elsewhere ⌘C and ⌘V copy and paste text as usual. The Food menu has Log Again Today (⌘D), Log Meal Again Today (⇧⌘D) and Add to / Remove from Favourites (⇧⌘L) for the Log or Foods selection. Each can be undone.
 
+### Recipes
+
+Build a dish from foods you already have and log a portion of it like any other food:
+
+- **Build.** File > New Recipe (⇧⌘N) or the Foods toolbar's New Recipe opens the recipe editor: a name, how many servings it makes, an optional cooked weight, and ingredients (each a food and an amount, added from a searchable picker). A live summary shows nutrition per serving. Recipes show in Foods with a fork-and-knife marker ("Recipe · 4 servings · 350 kcal per serving") and always open in the recipe editor; their nutrition is derived, so it is read-only.
+- **Nest.** A recipe can be an ingredient of another (a sauce in a pasta dish). The picker leaves out the recipe itself and any recipe that contains it, so a recipe can never contain itself.
+- **Recalculate.** Saving a recipe, or editing any food in it, recalculates every recipe that contains it, nested ones included, in one undoable change. Logged portions don't change: each entry is a snapshot.
+- **Log.** A recipe logs in servings, and in grams too when it has a cooked weight. An ingredient that doesn't list a nutrient others do makes that nutrient incomplete ("≥") in the recipe and on Today after a portion is logged.
+- **Delete.** Deleting a food keeps it in the recipes that used it as "Name (deleted)", with unchanged nutrition. Deleting a recipe keeps its logged portions.
+
 ## Where things run
 
 | Where | What runs | Status |
@@ -69,7 +79,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV5`, migrated from `SchemaV2`, `SchemaV3` and `SchemaV4` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV6`, migrated from `SchemaV2` through `SchemaV5` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -99,12 +109,14 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 7. On device A, restore a backup (Settings > Data > Restore). Device B ends up with the same foods, meals and weights as device A.
 8. With Apple Health connected on the iPhone, restore an older backup on the Mac. On the iPhone, weights from Health and past days of Active Energy are unchanged.
 9. On device A, star a food in Foods. On device B it shows the star and appears under Favourites in Add Food.
+10. On device A, build a recipe from two foods, and a second recipe that contains the first. On device B both arrive intact: the same ingredients, amounts and nutrition per serving, and the outer recipe still lists the inner one. Edit an ingredient food on device A; on device B both recipes show the recalculated values.
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV5`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV6`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
 - `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label, and whether it is a favourite. Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
+- Recipes: a recipe is a `Food` with a servings count, an optional cooked weight and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. Write recipes, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
 - `Meal`: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack, defaulted from the hour) and the time zone it was logged in. Deleting a meal deletes its entries.
 - `FoodEntry`: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. Deleting a food leaves its entries in place.
 - `WeightEntry`: body weight in kilograms. Its origin is the app or Apple Health (with the Health source name and sample UUID).
@@ -239,10 +251,10 @@ If Apple Intelligence is off, unsupported or still downloading, the form opens b
 **Duplicate Foods.** If the scan looks like a food you already have (the same product scanned twice, or one you typed in), the review shows up to three of them under Possible Duplicate. Matching ignores case, accents and word order, doesn't mind a missing brand, and compares nutrition per 100 g or 100 ml. For each match you can:
 
 - **Use Existing**: drop the scan and use that food. From the Log's Add Food picker, you go straight to the amount.
-- **Update Existing**: replace that food's nutrition, serving sizes and photo with the scan's, after confirming. Its name, brand and notes stay, and past log entries don't change: each keeps the nutrition it was logged with.
+- **Update Existing**: replace that food's nutrition, serving sizes and photo with the scan's, after confirming. Its name, brand and notes stay, and past log entries don't change: each keeps the nutrition it was logged with. Recipes that use the food are recalculated. Recipes themselves are never offered as duplicates.
 - **Save as New**: the form's Save, as before.
 
-To combine duplicates you already have, select two or more foods and choose Merge Foods… (context menu everywhere, Edit mode's bottom bar on iPhone and iPad, Edit > Merge Foods… ⇧⌘M on the Mac). Pick the food to keep: every log entry of the others points to it (their logged nutrition doesn't change), its blank photo, brand and notes are filled from the others, it becomes a favourite if any of them was one, and the others are removed. Undo reverses the whole merge in one step. With iCloud sync, an entry another device logs to a merged-away food before it syncs keeps its logged nutrition but loses its link to a food; merge again if that matters.
+To combine duplicates you already have, select two or more foods and choose Merge Foods… (context menu everywhere, Edit mode's bottom bar on iPhone and iPad, Edit > Merge Foods… ⇧⌘M on the Mac). Pick the food to keep: every log entry of the others points to it (their logged nutrition doesn't change), its blank photo, brand and notes are filled from the others, it becomes a favourite if any of them was one, recipes that used the others use it instead (and are recalculated), and the others are removed. A merge that would make a recipe contain itself, such as keeping a recipe and merging one of its ingredients into it, is refused. Undo reverses the whole merge in one step. With iCloud sync, an entry another device logs to a merged-away food before it syncs keeps its logged nutrition but loses its link to a food; merge again if that matters.
 
 **Private Cloud Compute.** Set `HEALTHTRACKER_PCC = YES` in `Config/Local.xcconfig` to also offer Apple's larger server model, which is tried before the on-device one. It needs Apple's managed PCC entitlement (and so a paid developer account), and sends the photos to Apple's servers. The flag adds the `HEALTHTRACKER_PCC` compilation condition and switches to an entitlements file with `com.apple.developer.private-cloud-compute`. That key name comes from Apple's developer forums, not Apple's documentation, and is unverified. Without the flag, the app contains no PCC code.
 
@@ -261,10 +273,10 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
 - The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
   - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` in another, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
-  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests` and `DuplicateFoodTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
+  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests` and `RecipeTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
-  UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, and `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy.
+  UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-recipes YES` for sample recipes, and `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy.
 - On pull requests, the `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. Pushes to `main` always run them.
 
 Other workflows:

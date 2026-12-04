@@ -174,10 +174,11 @@ struct ModelUndoTests {
     /// Every user-edited model is undoable, and its `UndoValues` cover every
     /// stored property. When this fails after a schema change, add the new
     /// property to the model's extension in UndoableModels.swift.
-    @Test(arguments: ["Food", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion"])
+    @Test(arguments: ["Food", "RecipeIngredient", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion"])
     func undoCoversEveryStoredProperty(entityName: String) throws {
         let covered: [String: Set<String>] = [
             "Food": Food.undoPropertyNames,
+            "RecipeIngredient": RecipeIngredient.undoPropertyNames,
             "Meal": Meal.undoPropertyNames,
             "FoodEntry": FoodEntry.undoPropertyNames,
             "WeightEntry": WeightEntry.undoPropertyNames,
@@ -191,7 +192,7 @@ struct ModelUndoTests {
 
     @Test func onlySyncEngineModelsAreNotUndoable() {
         let notUndoable = HealthStoreContainer.schema.entities.map(\.name).filter {
-            !["Food", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion"].contains($0)
+            !["Food", "RecipeIngredient", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion"].contains($0)
         }
         #expect(Set(notUndoable) == ["DailyActivity", "HealthSyncState"])
     }
