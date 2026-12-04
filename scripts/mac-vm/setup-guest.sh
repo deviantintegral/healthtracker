@@ -128,6 +128,8 @@ for image in $(xcrun simctl runtime list -j | jq -r '
   echo "Deleting device-specific runtime $image"
   xcrun simctl runtime delete "$image"
 done
+# Devices left on a deleted runtime.
+xcrun simctl delete unavailable
 xcrun simctl list runtimes available
 
 step "Allowing tests to run over SSH"

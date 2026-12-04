@@ -68,25 +68,42 @@ macos() {
     "$@"
 }
 
-# Prints the UDID of the first available simulator whose name starts with
-# $1, on the newest iOS runtime (the same rule as CI's "Pick simulator").
+# Prints the UDID of the first available simulator on the newest iOS
+# runtime whose name starts with $1 (CI's "Pick simulator" rule), or, with
+# --exact, is $1.
+# shellcheck disable=SC2016 # $prefix is jq's variable, not the shell's
 pick_simulator() {
+  local match='startswith($prefix)'
+  if [ "$1" = --exact ]; then
+    match='. == $prefix'
+    shift
+  fi
   xcrun simctl list devices available --json | jq -r --arg prefix "$1" '
     .devices
     | to_entries
     | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
     | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
     | reverse
-    | map(.value[] | select(.name | startswith($prefix)))
+    | map(.value[] | select(.name | '"$match"'))
     | first
     | .udid // empty'
 }
 
+# $1 is the device CI uses, by exact name; $2 the kind to fall back to.
+# CI's first-match rule alone isn't enough here: the guest lists iPad mini
+# first, whose narrower toolbar hides buttons the iPad tests press, while
+# CI's runner gets iPad Pro 13-inch.
 simulator() {
-  local device="$1" platform="$2" udid
-  shift 2
-  udid=$(pick_simulator "$device")
+  local preferred="$1" device="$2" platform="$3" udid
+  shift 3
+  udid=$(pick_simulator --exact "$preferred")
+  [ -n "$udid" ] || udid=$(pick_simulator "$device")
   [ -n "$udid" ] || { echo "No available $device simulator" >&2; return 1; }
+  echo "Simulator: $(xcrun simctl list devices | grep -F "$udid" | sed -E 's/^ +//')"
+  # Only one simulator at a time: each booted one holds 1-2 GB of the
+  # guest's memory.
+  xcrun simctl list devices booted | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | grep -vF "$udid" |
+    while read -r other; do xcrun simctl shutdown "$other"; done
   generate || return 1
   # Booted before testing, as in CI, so the boot doesn't overlap XCTest's
   # stall window. It stays booted between jobs to save the next boot.
@@ -110,12 +127,12 @@ status=0
 case "$preset" in
   packages) packages || status=$? ;;
   macos) macos "$@" || status=$? ;;
-  ios) simulator iPhone ios "$@" || status=$? ;;
-  ipad) simulator iPad ipad "$@" || status=$? ;;
+  ios) simulator "iPhone 17" iPhone ios "$@" || status=$? ;;
+  ipad) simulator "iPad Pro 13-inch (M5)" iPad ipad "$@" || status=$? ;;
   all)
     packages || status=1
     macos || status=1
-    simulator iPhone ios || status=1
+    simulator "iPhone 17" iPhone ios || status=1
     ;;
   sh)
     [ $# -gt 0 ] || { echo "sh needs a command" >&2; exit 2; }
