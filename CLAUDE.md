@@ -10,6 +10,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Every schema change adds a new `VersionedSchema` and lists it in `HealthStoreMigrationPlan`.
   `SchemaV2` replaced `SchemaV1` (a probe model) outright before any real data existed. That was a one-time exception: from now on, keep old versions and add migration stages.
 - Nutrition maths (scaling, daily totals, remaining calories, unit conversion) lives in HealthCore. Daily totals are computed, never stored.
+- Chart and trend aggregation (ranges, weekly buckets, averages, the weight trend's smoothing) lives in HealthCore's `TrendReport`. Trends views only draw it.
 - Add a nutrient by adding a case to `Nutrient` in HealthCore. Nutrient values are stored as JSON keyed by its raw value, so no schema change is needed.
 - Write per-day records only through their helpers: `DailyActivityStore.upsert` (updates the day's record and deletes sync duplicates) and `CalorieGoal.set` (updates that day's goal instead of adding one). Reads pick one record consistently when sync creates duplicates.
 - Apple Health (README "Health integration"):

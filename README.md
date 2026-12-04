@@ -5,7 +5,7 @@ A multiplatform SwiftUI health tracking app for iOS and macOS (deployment target
 - `Packages/HealthCore`: Foundation-only logic, built and tested on Linux.
 - `Packages/HealthStore`: Apple-only persistence. It owns the SwiftData schema, migration plan and `ModelContainer`, and imports no UI frameworks.
 - `Packages/HealthSync`: Apple-only Apple Health sync (HealthKit). It is linked into the iOS app only. See [Health integration](#health-integration).
-- The app (`HealthTracker/`): a native SwiftUI shell. iOS has a tab bar (a sidebar on iPad) with Today, Log, Foods and Weight. macOS has a sidebar window with View menu commands (⌘1–⌘4), a Settings window (⌘,), undo and redo for data changes, and multiple windows that restore their state.
+- The app (`HealthTracker/`): a native SwiftUI shell. iOS has a tab bar (a sidebar on iPad) with Today, Log, Foods, Weight and Trends. macOS has a sidebar window with View menu commands (⌘1–⌘5 for the sections, ⌥⌘1–⌥⌘4 for the Trends range), a Settings window (⌘,), undo and redo for data changes, and multiple windows that restore their state.
 
 The sections are placeholders until the feature plans fill them in.
 
@@ -108,6 +108,18 @@ Remaining calories = goal − eaten + active energy. With no goal, Today asks yo
 
 Display units are per-device preferences in `UserDefaults` (`PreferenceKey`), not synced: body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
 
+### Trends
+
+The Trends section charts weight, calories and macros with Swift Charts. Nothing is stored for it: `TrendLoader` (HealthStore) reads the records and `TrendReport` (HealthCore, tested on Linux) computes every number.
+
+- **Ranges**: Week (7 days) and Month (the last 30 days) are drawn per day. 6 Months (26 weeks) and Year (52 weeks) are drawn as weekly averages, with weeks starting on the locale's first weekday; the last week is the current, partial one. Every range ends today. Each window keeps its own range.
+- **Calories**: eaten energy against the day's budget, which is the goal in effect plus that day's Active Energy (0 when there is none), as in Today's remaining calories. The goal is drawn as a dashed reference line.
+- **Macros**: protein, carbohydrate and fat in grams, and each one's average share of calories at 4, 4 and 9 kcal per gram. Shares are of the three macros' combined energy, so they add up to 100%.
+- **Weight trend**: weigh-ins are averaged per day, then smoothed with a time-weighted exponential moving average (factor 0.1 per day: after a gap of *d* days the new day's weight is 1 − 0.9^*d*). It is computed over all history, so a range starts at the true trend. Weights record no time zone, so they are assigned to days in the device's current time zone.
+- **Gaps and today**: days with nothing logged are gaps, never zeros, and are left out of averages. Today is drawn but left out of averages, macro shares and the on-budget count until it is over. The weight trend includes today's weigh-ins.
+
+Hover (Mac) or tap (iOS) a chart to read a day's or week's values.
+
 ## Health integration
 
 On iPhone and iPad, HealthTracker syncs with Apple Health:
@@ -183,7 +195,7 @@ Real HealthKit behaviour is **unverified**: this checklist has not been run yet.
 Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
-- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` smoke test) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
+- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). It then runs the screenshot tests (`TrendsTests`, light and dark mode) on an iPad simulator. The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
   The macOS tests run first because they need no simulator boot, which takes about 3.5 minutes cold. On pull requests it is skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and a skipped job still satisfies the required check.
 
 Other workflows:
@@ -199,7 +211,7 @@ Lint workflow changes with `actionlint` (the `xcode-27` label is declared in `.g
 project.yml                XcodeGen spec (source of truth for the Xcode project)
 HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/, Health/ (iOS sync coordinator)
 HealthTrackerTests/        App unit tests
-HealthTrackerUITests/      UI smoke test (screenshots for PRs)
+HealthTrackerUITests/      UI tests (screenshots for PRs)
 Config/                    xcconfig with the iCloud sync switch; Local.xcconfig.example
 Packages/HealthCore/       Foundation-only Swift package (logic and its tests)
 Packages/HealthStore/      Apple-only SwiftData package (schema, migrations, container)
