@@ -20,6 +20,7 @@ struct HealthTrackerApp: App {
             PreferenceKey.resetForUITesting()
         }
         let container = AppStore.makeContainer()
+        UITestLaunchOptions.seedIfRequested(container)
         self.container = container
         #if os(iOS)
         healthSync = HealthSyncCoordinator.make(container: container)
@@ -32,6 +33,7 @@ struct HealthTrackerApp: App {
     var body: some Scene {
         WindowGroup(id: Self.mainWindowID) {
             RootView()
+                .preferredColorScheme(UITestLaunchOptions.colorScheme())
                 #if os(iOS)
                 .environment(healthSync)
                 #endif
