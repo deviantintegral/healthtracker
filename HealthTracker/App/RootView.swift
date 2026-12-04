@@ -18,13 +18,7 @@ struct RootView: View {
     @State private var newItem: NewItem?
 
     var body: some View {
-        let _ = ProbeRerender.shared.count
         content
-            #if os(macOS)
-            .overlay(alignment: .bottomTrailing) {
-                ToolbarProbeLabel()
-            }
-            #endif
             .focusedSceneValue(\.selectedSection, $selection)
             .focusedSceneValue(\.newItem, $newItem)
             .adoptsUndoManagerForModelContext()

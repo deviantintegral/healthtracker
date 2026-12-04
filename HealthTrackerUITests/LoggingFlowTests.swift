@@ -72,26 +72,10 @@ final class LoggingFlowTests: XCTestCase {
     @MainActor
     private func openNew(_ toolbarButton: String, menuItem: String, in app: XCUIApplication) {
         #if os(macOS)
-        // Probe for #34: click the toolbar button and record what happened.
-        let probe = app.staticTexts["toolbar-probe"].firstMatch
-        func events() -> [String] { ((probe.value as? String) ?? "").split(separator: ",").map(String.init) }
-        let before = events().count
-        app.toolbars.buttons[toolbarButton].firstMatch.click()
-        var presented = false
-        let deadline = Date().addingTimeInterval(20)
-        while Date() < deadline {
-            if events().dropFirst(before).contains(where: { $0.hasSuffix("-form") }) {
-                presented = true
-                break
-            }
-            Thread.sleep(forTimeInterval: 0.5)
-        }
-        print("PROBE34 flow \(toolbarButton) presented=\(presented) events=\(events().dropFirst(before).joined(separator: "+"))")
-        if !presented {
-            attachScreenshot(named: "probe flow \(toolbarButton)", app: app)
-            app.menuBars.menuBarItems["File"].click()
-            app.menuBars.menuItems[menuItem].click()
-        }
+        app.menuBars.menuBarItems["File"].click()
+        let item = app.menuBars.menuItems[menuItem]
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "File > \(menuItem) missing")
+        item.click()
         #else
         press(toolbarButton, in: app)
         #endif

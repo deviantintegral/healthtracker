@@ -24,7 +24,7 @@ struct LogView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("New Meal", systemImage: "plus") { ToolbarProbe.shared.note("meal-action"); sheet = .newMeal }
+                    Button("New Meal", systemImage: "plus") { sheet = .newMeal }
                         .accessibilityIdentifier("add-meal")
                 }
             }
@@ -34,14 +34,14 @@ struct LogView: View {
             // reliably present on macOS.
             .sheet(item: $sheet) { sheet in
                 switch sheet {
-                case .newMeal: MealForm(day: day).onAppear { ToolbarProbe.shared.note("meal-form") }
+                case .newMeal: MealForm(day: day)
                 case .addEntry(let meal): EntryForm(meal: meal)
                 case .editMeal(let meal): MealForm(meal: meal)
                 case .editEntry(let entry): EntryAmountEditor(entry: entry)
                 }
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
-            .onChange(of: sheet == nil) { _, isNil in ToolbarProbe.shared.note("meal-state-\(isNil ? "nil" : "set")") }
+            .onChange(of: UserDefaults.standard.bool(forKey: "probe-read-sheet") ? (sheet == nil) : true) { }
     }
 }
 

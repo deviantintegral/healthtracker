@@ -54,18 +54,18 @@ struct WeightView: View {
         .navigationTitle(AppSection.weight.title)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("New Weight Entry", systemImage: "plus") { ToolbarProbe.shared.note("weight-action"); sheet = .new }
+                Button("New Weight Entry", systemImage: "plus") { sheet = .new }
                     .accessibilityIdentifier("add-weight")
             }
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .new: WeightForm().onAppear { ToolbarProbe.shared.note("weight-form") }
+            case .new: WeightForm()
             case .edit(let weight): WeightForm(weight: weight)
             }
         }
         .onNewItem(.weight, request: $newItem) { sheet = .new }
-        .onChange(of: sheet == nil) { _, isNil in ToolbarProbe.shared.note("weight-state-\(isNil ? "nil" : "set")") }
+        .onChange(of: UserDefaults.standard.bool(forKey: "probe-read-sheet") ? (sheet == nil) : true) { }
     }
 
     /// The app-origin weights among `ids`; Health weights are read-only.

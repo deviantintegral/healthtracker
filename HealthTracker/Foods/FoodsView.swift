@@ -51,7 +51,7 @@ struct FoodsView: View {
         .navigationTitle(AppSection.foods.title)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("New Food", systemImage: "plus") { ToolbarProbe.shared.note("food-action"); sheet = .new }
+                Button("New Food", systemImage: "plus") { sheet = .new }
                     .accessibilityIdentifier("add-food")
             }
         }
@@ -60,7 +60,7 @@ struct FoodsView: View {
         .sheet(item: $sheet) { sheet in
             switch sheet {
             case .new:
-                NewFoodSheet().onAppear { ToolbarProbe.shared.note("food-form") }
+                NewFoodSheet()
             case .edit(let food):
                 FoodForm(title: String(localized: "Edit Food"), draft: FoodDraft(food: food)) { draft in
                     modelContext.edit(undoManager: undoManager) { draft.apply(to: food) }
@@ -68,7 +68,7 @@ struct FoodsView: View {
             }
         }
         .onNewItem(.food, request: $newItem) { sheet = .new }
-        .onChange(of: sheet == nil) { _, isNil in ToolbarProbe.shared.note("food-state-\(isNil ? "nil" : "set")") }
+        .onChange(of: UserDefaults.standard.bool(forKey: "probe-read-sheet") ? (sheet == nil) : true) { }
     }
 
     private func food(for id: PersistentIdentifier?) -> Food? {
