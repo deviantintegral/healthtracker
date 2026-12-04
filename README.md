@@ -36,8 +36,9 @@ On iPhone and iPad, Settings > Reminders turns on a daily notification for Break
 | Linux VM | `swift test` for HealthCore | Verified locally |
 | GitHub Actions | HealthCore tests on Linux; HealthStore, HealthSync and LabelScanning tests, the app's unit tests and a UI smoke test on macOS and an iOS Simulator | Runs on every push and PR at https://github.com/deviantintegral/healthtracker/actions |
 | Mac | Generate the project, open it in Xcode, run the app | Not yet tried |
+| Mac VMs (UTM), optional | The Apple-only package tests and the app's tests on macOS and the iOS Simulator, driven from the Linux VM before pushing (`scripts/mac-vm/run.sh`, see [docs/mac-vm.md](docs/mac-vm.md)) | `utm-mac-1` set up; all suites pass there |
 
-Nothing that imports SwiftUI or other Apple frameworks can be built on Linux. App and UI code can only be checked by CI or on a Mac.
+Nothing that imports SwiftUI or other Apple frameworks can be built on Linux. App and UI code can only be checked by CI, on a Mac, or on a Mac VM.
 
 ## Linux setup
 
@@ -273,7 +274,8 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
   - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests` and `ReminderTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
-  UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy, `-seed-reminders YES` for Breakfast and Weight reminders on, `-reminder-permission granted|denied|revoked` to answer the notification permission from a stub instead of the system alert, and `-open-reminder breakfast|lunch|dinner|weight` to deliver a reminder tap at launch. On pull requests the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and the required check still passes.
+  UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy, `-seed-reminders YES` for Breakfast and Weight reminders on, `-reminder-permission granted|denied|revoked` to answer the notification permission from a stub instead of the system alert, and `-open-reminder breakfast|lunch|dinner|weight` to deliver a reminder tap at launch.
+- On pull requests, the `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. Pushes to `main` always run them.
 
 Other workflows:
 
@@ -289,7 +291,8 @@ project.yml                XcodeGen spec (source of truth for the Xcode project)
 HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/, Backup/, Health/ (iOS sync coordinator)
 HealthTrackerTests/        App unit tests
 HealthTrackerUITests/      UI tests (screenshots for PRs)
-docs/                      Reference docs (backup format)
+docs/                      Reference docs (backup format, Mac VMs)
+scripts/mac-vm/            Set up and run jobs on the optional UTM Mac VMs
 Config/                    xcconfig with the iCloud sync and PCC switches; Local.xcconfig.example
 Packages/HealthCore/       Foundation-only Swift package (logic and its tests)
 Packages/HealthStore/      Apple-only SwiftData package (schema, migrations, container)

@@ -11,13 +11,17 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels that PR's older run. Each push to
+# main gets its own group, so every merge is tested: with one group for
+# main, the next merge cancelled the run (a main run takes about an hour
+# with queueing), and four merges in a row had no finished run on main.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
-  # Decides whether the macOS job is needed. Pull requests that only touch
-  # docs, plans and repository config skip it; pushes to main always run it.
+  # Decides whether the test jobs are needed. Pull requests that only touch
+  # docs, plans and repository config skip them; pushes to main always run them.
   # A job skipped by `if:` reports success, so required checks still pass.
   changes:
     name: Detect app changes
@@ -40,13 +44,13 @@ jobs:
             exit 0
           fi
           # Paths that can't affect the app build or tests.
-          skip='^(\.ai/|\.claude/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
+          skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
           printf '%s\n' "$files"
           if printf '%s\n' "$files" | grep -Evq "$skip"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Only docs, plans or repository config changed; skipping the macOS job."
+            echo "Only docs, plans or repository config changed; skipping the test jobs."
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -68,6 +72,8 @@ jobs:
 
   linux:
     name: HealthCore (Linux)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     # Official Swift image; 6.4 matches the Swift 6.4.3 toolchain used locally.
     # Tags: https://hub.docker.com/_/swift
