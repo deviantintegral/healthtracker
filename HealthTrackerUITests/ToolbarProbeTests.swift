@@ -12,8 +12,16 @@ final class ToolbarProbeTests: XCTestCase {
         let event: String
     }
 
+    func testToolbarButtonsWhenTheActionReRendersTheRoot() {
+        run(arguments: ["-probe-rerender", "YES"], tag: "rerender", delays: [3.0], hovers: [false], extras: false)
+    }
+
     func testToolbarButtonsAfterSidebarSwitch() {
-        let app = launchApp()
+        run(arguments: [], tag: "plain", delays: [0.0], hovers: [false], extras: false)
+    }
+
+    private func run(arguments: [String], tag: String, delays: [Double], hovers: [Bool], extras: Bool) {
+        let app = launchApp(arguments: arguments)
         let probe = app.staticTexts["toolbar-probe"].firstMatch
         XCTAssertTrue(probe.waitForExistence(timeout: 30))
         func events() -> [String] { ((probe.value as? String) ?? "").split(separator: ",").map(String.init) }
@@ -27,6 +35,7 @@ final class ToolbarProbeTests: XCTestCase {
         var lines: [String] = []
 
         // First + click of the session, with no earlier section switch.
+        if extras {
         press("section-weight", in: app)
         Thread.sleep(forTimeInterval: 5)
         do {
@@ -39,8 +48,9 @@ final class ToolbarProbeTests: XCTestCase {
             app.typeKey(.escape, modifierFlags: [])
             Thread.sleep(forTimeInterval: 2)
         }
-        for delay in [0.0, 3.0] {
-            for hover in [false, true] where delay == 3.0 || !hover {
+        }
+        for delay in delays {
+            for hover in hovers {
                 for c in cases {
                     press("section-\(c.from)", in: app)
                     Thread.sleep(forTimeInterval: 2)
@@ -69,7 +79,7 @@ final class ToolbarProbeTests: XCTestCase {
                         Thread.sleep(forTimeInterval: 0.5)
                     }
                     let sheet = app.sheets.firstMatch.exists
-                    let line = "PROBE34 delay=\(delay) hover=\(hover) \(c.from)->\(c.to) \(c.button) frame=\(frame) hittable=\(hittable) outcome=\(outcome) sheet=\(sheet) events=\(events().dropFirst(before).joined(separator: "+"))"
+                    let line = "PROBE34 \(tag) delay=\(delay) hover=\(hover) \(c.from)->\(c.to) \(c.button) frame=\(frame) hittable=\(hittable) outcome=\(outcome) sheet=\(sheet) events=\(events().dropFirst(before).joined(separator: "+"))"
                     print(line)
                     lines.append(line)
                     if sheet || outcome == "form" {
@@ -84,7 +94,7 @@ final class ToolbarProbeTests: XCTestCase {
             }
         }
         // Control: the same forms through the File menu.
-        for (section, item, event) in [("weight", "New Weight Entry", "weight"), ("log", "New Meal", "meal"), ("foods", "New Food", "food")] {
+        for (section, item, event) in [("weight", "New Weight Entry", "weight"), ("log", "New Meal", "meal"), ("foods", "New Food", "food")] where extras {
             press("section-today", in: app)
             Thread.sleep(forTimeInterval: 2)
             press("section-\(section)", in: app)
