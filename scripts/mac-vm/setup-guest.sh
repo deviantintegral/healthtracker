@@ -93,7 +93,10 @@ case "$installed" in
     esac
     echo "Copying Xcode $version to /Applications/Xcode.app"
     sudo rm -rf /Applications/Xcode.app
-    sudo ditto "$src" /Applications/Xcode.app
+    # --hfsCompression applies APFS transparent compression, as the .xip
+    # installer does. Copies made with `ditto -c -k` or scp arrive
+    # uncompressed and would otherwise take about three times the space.
+    sudo ditto --hfsCompression "$src" /Applications/Xcode.app
     sudo xattr -dr com.apple.quarantine /Applications/Xcode.app 2>/dev/null || true
     [ -z "$tmp" ] || rm -rf "$tmp"
     installed="$version"
