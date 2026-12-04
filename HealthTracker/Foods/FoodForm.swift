@@ -119,12 +119,7 @@ struct FoodForm: View {
                     .accessibilityIdentifier("food-save")
                 }
             }
-            .inspector(isPresented: $photosShown) {
-                if let photos {
-                    ScanPhotosView(photos: photos)
-                        .inspectorColumnWidth(min: 240, ideal: 320)
-                }
-            }
+            .scanPhotos(photos, isPresented: $photosShown)
             // The Photos toolbar button sets `photosShown`; see `observes(_:)`.
             .observes(photosShown)
             // Correcting a misread name, brand or value can surface or hide
@@ -134,7 +129,9 @@ struct FoodForm: View {
             }
         }
         #if os(macOS)
-        .frame(minWidth: 460, idealWidth: photos == nil ? 500 : 820, minHeight: 560, idealHeight: 680)
+        // The sheet adds its title bar to this height. The minimum leaves
+        // room for it in the default 960×640 window; the form scrolls.
+        .frame(minWidth: 460, idealWidth: photos == nil ? 500 : 820, minHeight: 480, idealHeight: 680)
         #endif
     }
 
@@ -214,6 +211,35 @@ struct FoodForm: View {
             Text(nutrient.name)
                 .padding(.leading, CGFloat(nutrient.labelIndent) * 12)
         }
+    }
+}
+
+private extension View {
+    /// Shows the scan's photos beside the form while `isPresented`.
+    ///
+    /// iOS uses an inspector. On macOS, an inspector inside a sheet's
+    /// navigation stack drops the title bar's safe area from the form, so
+    /// the form opens with its first row under the title bar. A plain
+    /// column keeps the form's safe area.
+    @ViewBuilder
+    func scanPhotos(_ photos: ScanPhotos?, isPresented: Binding<Bool>) -> some View {
+        #if os(macOS)
+        HStack(spacing: 0) {
+            self
+            if let photos, isPresented.wrappedValue {
+                Divider()
+                ScanPhotosView(photos: photos)
+                    .frame(width: 320)
+            }
+        }
+        #else
+        inspector(isPresented: isPresented) {
+            if let photos {
+                ScanPhotosView(photos: photos)
+                    .inspectorColumnWidth(min: 240, ideal: 320)
+            }
+        }
+        #endif
     }
 }
 
