@@ -161,17 +161,7 @@ final class RecipeTests: XCTestCase {
             item.click()
         }
         #else
-        let button = app.buttons.matching(identifier: "add-recipe").firstMatch
-        if button.waitForExistence(timeout: 5) {
-            press(button)
-        } else {
-            // When the toolbar is too narrow (iPad, with Trends and Edit in
-            // the bar), iOS moves New Recipe into its More menu.
-            press(app.buttons.matching(identifier: "TopOverflowBarButtonItem").firstMatch)
-            let item = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "add-recipe", "New Recipe")).firstMatch
-            XCTAssertTrue(item.waitForExistence(timeout: 10), "New Recipe missing from the More menu")
-            press(item)
-        }
+        pressToolbarButton("add-recipe", label: "New Recipe", in: app)
         #endif
         _ = element("recipe-name", in: app)
     }
