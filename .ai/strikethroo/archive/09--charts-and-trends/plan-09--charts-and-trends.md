@@ -264,13 +264,41 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 5: View menu range commands for Trends (depends on: 4)
 
-### Phase 6: Evidence and documentation
+### ✅ Phase 6: Evidence and documentation
 **Parallel Tasks:**
-- Task 6: Trends UI tests, seed data and iPad screenshot step (depends on: 4, 5)
-- Task 7: Document Trends in README and CLAUDE.md (depends on: 4, 5)
+- ✔️ Task 6: Trends UI tests, seed data and iPad screenshot step (depends on: 4, 5)
+- ✔️ Task 7: Document Trends in README and CLAUDE.md (depends on: 4, 5)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 6
 - Total Tasks: 7
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+A Trends section (fifth tab, sidebar row, View > Trends ⌘5) shows the weight trend over weigh-ins, eaten calories against budget and goal, and macro grams with average shares, for Week, Month, 6 Months and Year. View > Week…Year (⌥⌘1–⌥⌘4) switch the focused window's range and are disabled outside Trends. Each window keeps its range in `@SceneStorage`.
+
+All numbers come from HealthCore (`TrendRange`, `CalorieSeries`, `MacroSeries`, `WeightSeries`, `TrendReport`), tested on Linux (45 tests pass). `TrendLoader` in HealthStore reads a range's records without writing, tested on macOS CI. No schema version and no dependency were added.
+
+`TrendsTests` seeds seven months of realistic data and screenshots Month and Year in light and dark mode on iPhone, iPad and Mac, plus the empty states. CI gained an iPad simulator step (inside the macOS job, so it only runs when app code changes) that runs `TrendsTests`.
+
+### Noteworthy Events
+- Review gate JSON line, verbatim (Code Review: Failed, no certified review):
+
+  ```json
+  {"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM stdout: I didn't create `strikethroo-readiness.txt`. The shell command was blocked because Claude Code asks for approval before a shell command writes a file in this workspace, and the write wasn't approved.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:0525acb4-6562-4571-8b34-678751039e4f\\n' > strikethroo-readiness.txt\n```\n\nIt writes exactly that content with one trailing newline. If you approve it, I'll run it again and check the file's bytes. You can also add a Bash permission rule for this workspace so I don't need to ask each time. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM stdout: I didn't create `strikethroo-readiness.txt`. The shell command was blocked because Claude Code asks for approval before a shell command writes a file in this workspace, and the write wasn't approved. This is the command I tried: ```bash printf 'strikethroo-readiness:0525acb4-6562-4571-8b34-678751039e4f\\n' > strikethroo-readiness.txt ``` It writes exactly that content with one trailing newline. If you approve it, I'll run it again and check the file's bytes. You can also add a Bash permission rule for this workspace so I don't need to ask each time. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+  ```
+
+  No findings were produced, so none were acted on. The review is uncertified, not clean.
+- iOS selection is tap-to-select (tap again to clear), not drag: a drag gesture over a chart would compete with the scroll view. Hover selects on the Mac.
+- The first UI-test runs on CI surfaced three problems, each root-caused and fixed: the empty state's container identifier masked its button's identifier; annotating every macro point made the accessibility tree slow enough that predicate polls took about 9 seconds on iOS and the iPad test runner died mid-snapshot (fixed by annotating only incomplete points and waiting with one element query); and a cold iPad simulator exceeded XCUITest's launch timeout (fixed by booting it first).
+- Screenshot review found the sample data unrealistic ("on budget 201 of 201 days") and the "≥" markers missing; the seed now has occasional pizza nights and desserts, and the marker is drawn as the point's symbol.
+- main was merged in three times (plan 4's squash merge, #31 and #38) without conflicts.
+
+### Necessary follow-ups
+- VoiceOver and Audio Graphs reading, large Dynamic Type, hover with a real mouse on a Mac, and two Mac windows keeping separate ranges have not been checked on a device.
