@@ -1,0 +1,202 @@
+import Foundation
+import Testing
+import HealthCore
+
+/// Duplicate matching with realistic label data: a scanned label against
+/// foods already in the library.
+struct DuplicateMatcherTests {
+    // MARK: Sample foods
+
+    /// General Mills Cheerios, as a Canadian label states it.
+    private let cheerios = FoodMatchDescription(
+        name: "Cheerios",
+        brand: "General Mills",
+        labelBasis: .serving(ServingSize(name: "⅔ cup (29 g)", grams: 29)),
+        nutrients: NutrientValues([.energy: 110, .totalFat: 2, .totalCarbohydrate: 22, .totalSugars: 1, .protein: 3, .sodium: 160])
+    )
+
+    /// The same cereal from a per-100 g label.
+    private let cheeriosPer100Grams = FoodMatchDescription(
+        name: "Cheerios",
+        brand: "General Mills",
+        labelBasis: .per100Grams,
+        nutrients: NutrientValues([.energy: 379, .totalFat: 6.9, .totalCarbohydrate: 75.9, .totalSugars: 3.4, .protein: 10.3, .sodium: 552])
+    )
+
+    private let honeyNutCheerios = FoodMatchDescription(
+        name: "Honey Nut Cheerios",
+        brand: "General Mills",
+        labelBasis: .serving(ServingSize(name: "¾ cup (29 g)", grams: 29)),
+        nutrients: NutrientValues([.energy: 110, .totalFat: 1.5, .totalCarbohydrate: 23, .totalSugars: 9, .protein: 2, .sodium: 150])
+    )
+
+    private func yogurt(_ name: String, brand: String? = nil) -> FoodMatchDescription {
+        FoodMatchDescription(
+            name: name,
+            brand: brand,
+            labelBasis: .serving(ServingSize(name: "¾ cup (175 g)", grams: 175)),
+            nutrients: NutrientValues([.energy: 100, .totalFat: 0, .totalCarbohydrate: 6, .totalSugars: 6, .protein: 18, .sodium: 65])
+        )
+    }
+
+    private func candidates(_ draft: FoodMatchDescription, _ foods: [(String, FoodMatchDescription)]) -> [DuplicateCandidate<String>] {
+        DuplicateMatcher.candidates(for: draft, among: foods.map { (id: $0.0, food: $0.1) })
+    }
+
+    // MARK: Names
+
+    @Test func namesIgnoreCaseAccentsPunctuationAndWordOrder() {
+        #expect(FoodNameTokens.tokens("Greek Yogurt, Plain") == FoodNameTokens.tokens("plain greek yogurt"))
+        #expect(FoodNameTokens.tokens("Crème Fraîche") == FoodNameTokens.tokens("creme fraiche"))
+        #expect(FoodNameTokens.tokens("Peanut butter & jam") == FoodNameTokens.tokens("Jam and Peanut Butter"))
+
+        let typed = yogurt("plain greek yogurt")
+        let found = candidates(yogurt("Greek Yogurt, Plain"), [("typed", typed)])
+        #expect(found.map(\.id) == ["typed"])
+        #expect(found.first?.reasons.name == .same)
+    }
+
+    @Test func bilingualCanadianNameMatchesItsEnglishHalf() {
+        let scanned = yogurt("Plain Greek Yogurt / Yogourt grec nature", brand: "Oikos")
+        let typed = yogurt("Plain Greek Yogurt")
+        let found = candidates(scanned, [("typed", typed)])
+        #expect(found.map(\.id) == ["typed"])
+        #expect(found.first?.reasons.name == .similar)
+        #expect(found.first?.reasons.brand == .notCompared)
+    }
+
+    @Test func aNearlyIdenticalWordStillMatches() {
+        // "Yogourt" (Canadian French spelling) against "Yogurt".
+        let found = candidates(yogurt("Plain Greek Yogourt"), [("typed", yogurt("Plain Greek Yogurt"))])
+        #expect(found.map(\.id) == ["typed"])
+    }
+
+    // MARK: Brands
+
+    @Test func aMissingBrandIsNeutral() {
+        var typed = cheerios
+        typed.brand = nil
+        let found = candidates(cheerios, [("typed", typed)])
+        #expect(found.first?.reasons.brand == .notCompared)
+        #expect(found.first?.reasons.name == .same)
+    }
+
+    @Test func aBrandInTheOtherNameCountsAsTheSameBrand() {
+        let typed = FoodMatchDescription(
+            name: "General Mills Cheerios",
+            labelBasis: cheerios.labelBasis,
+            nutrients: cheerios.nutrients
+        )
+        let found = candidates(cheerios, [("typed", typed)])
+        #expect(found.map(\.id) == ["typed"])
+        #expect(found.first?.reasons.brand == .same)
+        #expect(found.first?.reasons.name == .same)
+    }
+
+    @Test func differentBrandsOfTheSameFoodDontMatch() {
+        let found = candidates(yogurt("Plain Greek Yogurt", brand: "Oikos"), [("liberte", yogurt("Plain Greek Yogurt", brand: "Liberté"))])
+        #expect(found.isEmpty)
+    }
+
+    @Test func aBrandWrittenDifferentlyIsTheSameBrand() {
+        let found = candidates(yogurt("Plain Greek Yogurt", brand: "Liberte"), [("liberte", yogurt("Plain Greek Yogurt", brand: "Liberté Canada"))])
+        #expect(found.first?.reasons.brand == .same)
+    }
+
+    // MARK: Nutrition
+
+    @Test func perServingAndPer100GramLabelsAreCompared() throws {
+        let found = candidates(cheerios, [("per100", cheeriosPer100Grams)])
+        let match = try #require(found.first)
+        guard case .close(let difference) = match.reasons.nutrition else {
+            Issue.record("Expected close nutrition, got \(match.reasons.nutrition)")
+            return
+        }
+        #expect(difference < 0.05)
+    }
+
+    @Test func aPerServingLabelWithoutWeightReliesOnTheName() {
+        let bar = FoodMatchDescription(
+            name: "Chewy Granola Bar, Chocolate Chip",
+            brand: "Quaker",
+            labelBasis: .serving(ServingSize(name: "1 bar")),
+            nutrients: NutrientValues([.energy: 100, .totalFat: 3.5, .totalCarbohydrate: 17, .protein: 1])
+        )
+        let per100 = FoodMatchDescription(
+            name: "Quaker chocolate chip chewy granola bar",
+            labelBasis: .per100Grams,
+            nutrients: NutrientValues([.energy: 420, .totalFat: 14, .totalCarbohydrate: 71, .protein: 5])
+        )
+        let found = candidates(bar, [("per100", per100)])
+        #expect(found.first?.reasons.nutrition == .unknown)
+        #expect(found.first?.reasons.brand == .same)
+    }
+
+    @Test func gramsAndMillilitresAreNotCompared() {
+        var milk = FoodMatchDescription(name: "Milk 2%", brand: "Natrel", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50, .totalFat: 2]))
+        let found = candidates(milk, [("grams", FoodMatchDescription(name: "Milk 2%", brand: "Natrel", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 200, .totalFat: 9])))])
+        #expect(found.first?.reasons.nutrition == .unknown)
+        milk.labelBasis = .per100Grams
+        #expect(candidates(milk, [("same", milk)]).first?.reasons.nutrition == .close(maxDifference: 0))
+    }
+
+    @Test func oneMisreadValueIsMostlyClose() {
+        // The scan read 5 g of fat where the can says 0 g.
+        let scanned = FoodMatchDescription(
+            name: "Pineapple Passion Mango Cocktail",
+            brand: "Dole",
+            labelBasis: .serving(ServingSize(name: "1 can (340 mL)", milliliters: 340)),
+            nutrients: NutrientValues([.energy: 150, .totalFat: 5, .totalCarbohydrate: 35, .totalSugars: 33, .protein: 0.3, .sodium: 10])
+        )
+        let typed = FoodMatchDescription(
+            name: "Dole Pineapple Passion Mango Cocktail",
+            labelBasis: .per100Milliliters,
+            nutrients: NutrientValues([.energy: 44, .totalFat: 0, .totalCarbohydrate: 10, .totalSugars: 9.7, .protein: 0.1, .sodium: 3])
+        )
+        let found = candidates(scanned, [("typed", typed)])
+        #expect(found.first?.reasons == DuplicateReasons(name: .same, brand: .same, nutrition: .mostlyClose))
+    }
+
+    // MARK: Near misses
+
+    @Test func aFlavourVariantDoesntMatch() {
+        #expect(candidates(cheerios, [("honey-nut", honeyNutCheerios)]).isEmpty)
+        #expect(candidates(yogurt("Plain Greek Yogurt"), [("vanilla", FoodMatchDescription(
+            name: "Vanilla Greek Yogurt",
+            labelBasis: .serving(ServingSize(name: "¾ cup (175 g)", grams: 175)),
+            nutrients: NutrientValues([.energy: 150, .totalFat: 0, .totalCarbohydrate: 19, .totalSugars: 17, .protein: 15, .sodium: 60])
+        ))]).isEmpty)
+    }
+
+    @Test func similarNutritionAloneNeverMatches() {
+        // Same macros, unrelated names: the name floor stops it.
+        let oats = FoodMatchDescription(name: "Rolled Oats", brand: "General Mills", labelBasis: cheerios.labelBasis, nutrients: cheerios.nutrients)
+        #expect(candidates(cheerios, [("oats", oats)]).isEmpty)
+    }
+
+    // MARK: Ranking
+
+    @Test func atMostThreeBestFirstAndTiesKeepTheirOrder() {
+        var noBrand = cheerios
+        noBrand.brand = nil
+        let foods: [(String, FoodMatchDescription)] = [
+            ("honey-nut", honeyNutCheerios),
+            ("no-brand-1", noBrand),
+            ("exact", cheerios),
+            ("no-brand-2", noBrand),
+            ("per100", cheeriosPer100Grams),
+            ("no-brand-3", noBrand),
+        ]
+        let found = candidates(cheerios, foods)
+        #expect(found.count == DuplicateMatcher.maxCandidates)
+        // The exact and per-100 g labels score equally; input order decides.
+        #expect(found.map(\.id) == ["exact", "per100", "no-brand-1"])
+        #expect(found.allSatisfy { $0.score >= DuplicateMatcher.threshold })
+        #expect(found == candidates(cheerios, foods))
+    }
+
+    @Test func noFoodsNoCandidates() {
+        #expect(candidates(cheerios, []).isEmpty)
+        #expect(candidates(FoodMatchDescription(name: "", labelBasis: .per100Grams, nutrients: NutrientValues()), [("c", cheerios)]).isEmpty)
+    }
+}

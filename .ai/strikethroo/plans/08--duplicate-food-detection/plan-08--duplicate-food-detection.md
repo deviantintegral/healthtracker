@@ -203,3 +203,46 @@ The plan hooks into plan 05's scan review and its stubbed UI test, reads plan 05
 ### Change Log
 
 - 2026-12-03: Refined. Update Existing keeps the name, brand and notes. Merge fills the kept Food's empty fields from the merged Foods. Screenshots are taken in light and dark mode, plus the shared iPad screenshot CI step if no earlier plan has added it. Other windows' sheets close for merged-away Foods.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 01: Duplicate matching rules in HealthCore] --> 002[Task 02: HealthStore helpers]
+    002 --> 003[Task 03: Possible Duplicate section]
+    002 --> 004[Task 04: Merge Foods UI]
+    003 --> 005[Task 05: UI tests and iPad CI]
+    004 --> 005
+    003 --> 006[Task 06: Documentation]
+    004 --> 006
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Matching rules
+**Parallel Tasks:**
+- ✔️ Task 01: Duplicate matching rules in HealthCore
+
+### Phase 2: Persistence
+**Parallel Tasks:**
+- Task 02: HealthStore helpers: candidates, Update Existing and Merge (depends on: 01)
+
+### Phase 3: App UI
+**Parallel Tasks:**
+- Task 03: Possible Duplicate section in the scan review (depends on: 02)
+- Task 04: Merge Foods: selection, sheet and menu command (depends on: 02)
+
+### Phase 4: Verification and documentation
+**Parallel Tasks:**
+- Task 05: UI tests, light and dark screenshots, and the iPad screenshot step (depends on: 03, 04)
+- Task 06: Document duplicate Foods in README and CLAUDE.md (depends on: 03, 04)
+
+### Post-phase Actions
+After each phase: commit. Apple-only code (HealthStore, the app) compiles only on CI, so push after phase 4 (or earlier if a phase is risky) and confirm CI.
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 6
