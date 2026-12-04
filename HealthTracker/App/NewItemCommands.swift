@@ -4,6 +4,8 @@ import SwiftUI
 enum NewItem: String, Identifiable {
     case meal
     case food
+    /// A food scanned from photos (File > New Food from Photos…).
+    case foodFromPhotos
     case weight
 
     var id: Self { self }
@@ -12,7 +14,7 @@ enum NewItem: String, Identifiable {
     var section: AppSection {
         switch self {
         case .meal: .log
-        case .food: .foods
+        case .food, .foodFromPhotos: .foods
         case .weight: .weight
         }
     }
@@ -48,6 +50,9 @@ struct NewItemCommands: Commands {
                 .keyboardShortcut("n", modifiers: .command)
                 .disabled(newItem == nil)
             Button("New Food") { newItem?.wrappedValue = .food }
+                .disabled(newItem == nil)
+            Button("New Food from Photos…") { newItem?.wrappedValue = .foodFromPhotos }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(newItem == nil)
             Button("New Weight Entry") { newItem?.wrappedValue = .weight }
                 .disabled(newItem == nil)

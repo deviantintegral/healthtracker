@@ -17,3 +17,6 @@ Config/Local.xcconfig
 
 # CI test results and exported UI media
 /build
+
+# Label scanning evaluation output (run on a device or Mac)
+/LabelScanningEvaluation/latest-report.md
