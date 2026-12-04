@@ -51,7 +51,7 @@ final class HealthUITests: XCTestCase {
         row.swipeLeft()
         XCTAssertFalse(app.buttons["Delete"].waitForExistence(timeout: 2), "Health weight offers Delete")
         row.tap()
-        XCTAssertFalse(app.descendants(matching: .any)["weight-save"].waitForExistence(timeout: 2), "Health weight opened an editor")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "weight-save").firstMatch.waitForExistence(timeout: 2), "Health weight opened an editor")
         #endif
     }
 
@@ -60,7 +60,7 @@ final class HealthUITests: XCTestCase {
     /// rows below the fold aren't in the accessibility tree until shown.
     @MainActor
     private func scrollTo(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        let target = app.descendants(matching: .any)[identifier].firstMatch
+        let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         for _ in 0..<8 where !(target.exists && target.isHittable) {
             app.swipeUp()
         }
