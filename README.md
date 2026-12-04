@@ -155,7 +155,7 @@ On iPhone and iPad, HealthTracker syncs with Apple Health:
 - **Weight** syncs both ways. Weights logged in the app are written to Health. Weights from other sources (a smart scale, another app, manual entries in Health) are imported. Deleting an app weight in the app deletes its Health sample, and deleting it in Health deletes it from the app.
 - **Food** is written one way. Each `FoodEntry` becomes a Health food correlation of dietary samples (energy plus every nutrient with a HealthKit type), with the food name and meal time. Editing an entry rewrites it, and deleting the entry or its meal deletes it. Food is never read back from Health.
 
-Weights imported from another Health source are read-only in the app: no edit and no delete. HealthKit only lets an app delete samples it saved. The Weight screen shows their source and "Delete in the Health app", and the entry leaves the app once Health reports the deletion.
+Weights imported from another Health source are read-only in the app: no edit and no delete. HealthKit only lets an app delete samples it saved. The Weight screen shows their source ("From …"), and the entry leaves the app once Health reports the deletion.
 
 Every sample the app writes carries a HealthKit sync identifier (from the record's `syncID`) and a version that goes up on each edit. Health uses them to replace edited samples and to collapse writes of the same record from several devices or retries.
 
@@ -204,7 +204,7 @@ Real HealthKit behaviour is **unverified**: this checklist has not been run yet.
 1. **Connect**: open Settings > Apple Health and tap Connect Apple Health. The permission sheet appears (and not before). Allow everything.
 2. **Backfill**: after the first sync, Today shows today's Active Energy in remaining calories, and the Weight screen lists your Health weight history, each with its source.
 3. **Weight, app to Health**: add a weight in the app. It appears in the Health app's Weight data, with HealthTracker as the source.
-4. **Weight, Health to app**: add a weight in the Health app. Bring HealthTracker to the foreground; it appears on the Weight screen, read-only, with its source and "Delete in the Health app".
+4. **Weight, Health to app**: add a weight in the Health app. Bring HealthTracker to the foreground; it appears on the Weight screen, read-only, with its source.
 5. **App weight edit**: edit the app weight from step 3. Health shows the new value, with no duplicate sample.
 6. **Rapid edits**: edit the same app weight twice in quick succession, then bring HealthTracker to the foreground to sync again. Health shows exactly one sample for it, with the latest value, and the weight is still in the app. HealthKit is expected to keep one sample per sync identifier, replacing it only on a higher sync version; `FakeHealthGateway` assumes a save at an equal or lower version is silently ignored rather than an error. Both are **unverified** on a device.
 7. **App weight delete, in the app**: delete that weight in the app. It disappears from Health.
@@ -264,7 +264,8 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
   - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests` and `DuplicateFoodTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
-  UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, and `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy. On pull requests the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change; the `changes` job decides, and the required check still passes.
+  UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, and `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy.
+- On pull requests, the `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. Pushes to `main` always run them.
 
 Other workflows:
 
