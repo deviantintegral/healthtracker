@@ -8,15 +8,19 @@ import SwiftData
 /// A pass runs four sections, in order:
 ///
 /// 1. **Deletions**: pending Health deletions (tombstones) delete the app's
-///    samples by sync identifier, then the tombstones are removed.
-/// 2. **Writes**: new and edited app weights and food entries are written
-///    with their sync identifier and version, and the version is recorded.
+///    samples by sync identifier, then the tombstones are removed. A
+///    deletion that fails keeps its tombstone for the next pass and is
+///    reported in `SyncResult.failedHealthDeletions`; the pass goes on.
+/// 2. **Writes**: new and edited app weights and food entries (and ones an
+///    undo moved off the written version) are written with their sync
+///    identifier and version, and the version is recorded.
 /// 3. **Weights**: weights added or deleted in Health since the stored
 ///    anchor (all of them on the first pass) are imported or removed. The
 ///    app's own samples, just written in section 2, come back here and are
-///    recognised and skipped.
-/// 4. **Active Energy**: daily totals since the day before the last sync
-///    (all history on the first pass) are stored per day.
+///    recognised and skipped; an app weight whose own sample the user
+///    deleted in Health is deleted.
+/// 4. **Active Energy**: daily totals for the last 30 days (all history on
+///    the first pass) are stored per day.
 ///
 /// Each section saves the store once when it finishes; a section that fails
 /// is rolled back and ends the pass. Every Health write is idempotent by
@@ -35,6 +39,10 @@ public actor HealthSyncEngine: ModelActor {
     /// the year HealthKit shipped). Earlier days can't hold Health data.
     static let historyStart = Date(timeIntervalSince1970: 1_388_534_400)
 
+    /// How many days of Active Energy every pass reads again, for data that
+    /// reaches Health late.
+    static let activeEnergyLookbackDays = 30
+
     private let gateway: any HealthGateway
     private let timeZone: @Sendable () -> TimeZone
     private let now: @Sendable () -> Date
@@ -43,7 +51,10 @@ public actor HealthSyncEngine: ModelActor {
 
     /// - Parameters:
     ///   - modelContainer: the app's container (`HealthStoreContainer.make`).
-    ///     The engine works in its own context on its own executor.
+    ///     The engine works in its own context on its own executor. Create
+    ///     the engine off the main actor: SwiftData ties a context created
+    ///     on the main thread to the main queue, so the engine's work would
+    ///     run there.
     ///   - gateway: `HealthKitGateway` on a device, `FakeHealthGateway` in tests.
     ///   - timeZone: the device's time zone at import time, which keys each
     ///     Active Energy day.
@@ -152,9 +163,15 @@ public actor HealthSyncEngine: ModelActor {
 
         progress?(SyncProgress(phase: .deletions, completed: 0, total: deletions.count))
         for (index, tombstone) in deletions.enumerated() {
-            try await gateway.deleteObjects(syncIdentifier: tombstone.syncIdentifier, kind: tombstone.kind)
-            try PendingHealthDeletion.remove(tombstone, in: modelContext)
-            result.healthDeletions += 1
+            do {
+                try await gateway.deleteObjects(syncIdentifier: tombstone.syncIdentifier, kind: tombstone.kind)
+                try PendingHealthDeletion.remove(tombstone, in: modelContext)
+                result.healthDeletions += 1
+            } catch {
+                // Keep the tombstone for the next pass and carry on, so one
+                // deletion HealthKit refuses can't block every pass.
+                result.failedHealthDeletions.append(error)
+            }
             progress?(SyncProgress(phase: .deletions, completed: index + 1, total: deletions.count))
         }
         try modelContext.save()
@@ -177,8 +194,14 @@ public actor HealthSyncEngine: ModelActor {
         progress?(SyncProgress(phase: .writes, completed: 0, total: writes.count))
         for (index, snapshot) in writes.enumerated() {
             guard let sync = snapshot.syncMetadata else { continue }
+            let entry = byID[snapshot.id]
+            // After an undo restored an older version, the reconciler writes
+            // above the version Health holds; the entry takes that version.
+            if let entry, entry.healthSyncVersion != snapshot.version {
+                entry.healthSyncVersion = snapshot.version
+            }
             try await gateway.saveWeight(kilograms: snapshot.kilograms, date: snapshot.date, sync: sync)
-            if let entry = byID[snapshot.id] {
+            if let entry {
                 entry.lastWrittenHealthVersion = snapshot.version
             }
             result.weightsWritten += 1
@@ -202,7 +225,7 @@ public actor HealthSyncEngine: ModelActor {
         // that are already written before taking them. The reconciler still
         // makes the decision.
         let entries = try modelContext.fetch(FetchDescriptor<FoodEntry>())
-            .filter { $0.healthSyncVersion > ($0.lastWrittenHealthVersion ?? Int.min) }
+            .filter { HealthSyncVersion.toWrite(version: $0.healthSyncVersion, lastWritten: $0.lastWrittenHealthVersion) != nil }
         let byIdentifier = Dictionary(entries.map { ($0.healthSyncIdentifier, $0) }, uniquingKeysWith: { first, _ in first })
         var writes: [FoodCorrelationDescription] = []
         for case .write(let description) in FoodReconciler.reconcileOutgoing(entries: entries.map(\.syncSnapshot), tombstones: []) {
@@ -213,6 +236,11 @@ public actor HealthSyncEngine: ModelActor {
         for (index, description) in writes.enumerated() {
             let allowed = description.samples.filter { access.dietary.contains($0.healthKitIdentifier) }
             if allowed.isEmpty && !description.samples.isEmpty { continue }
+            let entry = byIdentifier[description.syncIdentifier]
+            // As for weights: an undone edit is written above Health's version.
+            if let entry, entry.healthSyncVersion != description.version {
+                entry.healthSyncVersion = description.version
+            }
             try await gateway.saveFood(FoodCorrelationDescription(
                 syncIdentifier: description.syncIdentifier,
                 version: description.version,
@@ -220,7 +248,7 @@ public actor HealthSyncEngine: ModelActor {
                 foodName: description.foodName,
                 samples: allowed
             ))
-            if let entry = byIdentifier[description.syncIdentifier] {
+            if let entry {
                 entry.lastWrittenHealthVersion = description.version
             }
             result.foodsWritten += 1
@@ -250,7 +278,7 @@ public actor HealthSyncEngine: ModelActor {
         let entries = try modelContext.fetch(FetchDescriptor<WeightEntry>())
         let actions = WeightReconciler.reconcileIncoming(
             added: changes.added,
-            deletedSampleUUIDs: changes.deletedSampleUUIDs,
+            deleted: changes.deleted,
             appEntries: entries.map(\.syncSnapshot)
         )
 
@@ -268,6 +296,9 @@ public actor HealthSyncEngine: ModelActor {
                 result.weightsImported += 1
             case .deleteImported(let sampleUUID):
                 try WeightEntry.deleteImported(sampleUUID: sampleUUID, in: modelContext)
+                result.weightsRemoved += 1
+            case .deleteAppEntry(let id):
+                try WeightEntry.deleteAfterHealthDeletion(syncID: id, in: modelContext)
                 result.weightsRemoved += 1
             case .mergeDuplicates(let keep, _):
                 // The upsert helper merges every entry for the sample into
@@ -291,8 +322,12 @@ public actor HealthSyncEngine: ModelActor {
         try modelContext.save()
     }
 
-    /// Section 4: store daily Active Energy, from the day before the last
-    /// sync (late Apple Watch data can still change it) or all history.
+    /// Section 4: store daily Active Energy for the last
+    /// `activeEnergyLookbackDays` days, or from the day before the last sync
+    /// if that is earlier, or all history on the first pass. Samples can
+    /// reach Health days late (an Apple Watch that syncs late, a workout app
+    /// that uploads later), so recent days are read again on every pass;
+    /// days whose total hasn't changed aren't rewritten.
     private func importActiveEnergy(
         to result: inout SyncResult,
         progress: (@Sendable (SyncProgress) -> Void)?
@@ -300,7 +335,9 @@ public actor HealthSyncEngine: ModelActor {
         let zone = timeZone()
         let since: Date
         if let lastSync = try HealthSyncState.current(in: modelContext).lastSyncDate {
-            since = LoggedDay(date: lastSync, timeZone: zone).adding(days: -1).start(in: zone)
+            let lookback = LoggedDay(date: result.startedAt, timeZone: zone).adding(days: -Self.activeEnergyLookbackDays).start(in: zone)
+            let sinceLastSync = LoggedDay(date: lastSync, timeZone: zone).adding(days: -1).start(in: zone)
+            since = min(lookback, sinceLastSync)
         } else {
             since = Self.historyStart
         }

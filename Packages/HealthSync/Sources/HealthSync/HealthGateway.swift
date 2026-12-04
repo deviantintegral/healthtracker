@@ -58,15 +58,25 @@ public struct HealthChanges: Sendable, Equatable {
     /// Samples added since the anchor. For food, `value` is the
     /// correlation's energy in kilocalories (0 if it has none).
     public var added: [HealthSampleSnapshot]
-    /// UUIDs of samples deleted since the anchor.
-    public var deletedSampleUUIDs: [UUID]
+    /// Samples deleted since the anchor, with the sync identifier and
+    /// version they carried (if their writer set them). HealthKit reports a
+    /// sample replaced by a higher sync version as deleted, too.
+    public var deleted: [HealthDeletedSample]
     /// The opaque anchor to pass next time; persist it in `HealthSyncState`.
     public var anchor: Data
 
-    public init(added: [HealthSampleSnapshot], deletedSampleUUIDs: [UUID], anchor: Data) {
+    /// UUIDs of samples deleted since the anchor.
+    public var deletedSampleUUIDs: [UUID] { deleted.map(\.sampleUUID) }
+
+    public init(added: [HealthSampleSnapshot], deleted: [HealthDeletedSample], anchor: Data) {
         self.added = added
-        self.deletedSampleUUIDs = deletedSampleUUIDs
+        self.deleted = deleted
         self.anchor = anchor
+    }
+
+    /// Changes whose deletions carry no sync metadata.
+    public init(added: [HealthSampleSnapshot], deletedSampleUUIDs: [UUID], anchor: Data) {
+        self.init(added: added, deleted: deletedSampleUUIDs.map { HealthDeletedSample(sampleUUID: $0) }, anchor: anchor)
     }
 }
 
@@ -167,7 +177,8 @@ public protocol HealthGateway: Sendable {
     func saveFood(_ food: FoodCorrelationDescription) async throws
 
     /// Deletes the app's samples with this sync identifier (for food, the
-    /// correlation and its nutrient samples). Deleting nothing is not an error.
+    /// correlation and its nutrient samples of the types the app may still
+    /// write). Deleting nothing is not an error.
     func deleteObjects(syncIdentifier: String, kind: HealthSyncKind) async throws
 
     /// Asks HealthKit to wake the app for new body mass (immediately) and

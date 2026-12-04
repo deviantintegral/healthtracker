@@ -7,7 +7,8 @@ import HealthCore
 /// - a save replaces the sample with the same sync identifier only when its
 ///   version is higher; otherwise the save is silently discarded;
 /// - anchors are incremental: a replaced or deleted sample is reported as a
-///   deletion to anyone holding an anchor taken after it was added;
+///   deletion, with the sync metadata it carried, to anyone holding an
+///   anchor taken after it was added;
 /// - writes need write authorization, and a food correlation fails as a whole
 ///   if any of its sample types isn't authorized;
 /// - unreadable types look empty except for the app's own samples.
@@ -45,6 +46,8 @@ public actor FakeHealthGateway: HealthGateway {
 
     private struct Deletion {
         var uuid: UUID
+        var syncIdentifier: String?
+        var syncVersion: Int?
         var addedAt: Int
         var deletedAt: Int
     }
@@ -61,6 +64,7 @@ public actor FakeHealthGateway: HealthGateway {
     private var activeEnergy: [DailyEnergy] = []
 
     private var writeBudget: Int?
+    private var failingDeletions: Set<String> = []
     /// Successful writes (saves and deletions) so far.
     public private(set) var writeCount = 0
     public private(set) var backgroundDeliveryEnabled = false
@@ -101,6 +105,13 @@ public actor FakeHealthGateway: HealthGateway {
     /// writes; `nil` lifts the limit.
     public func failAfter(writes: Int?) {
         writeBudget = writes
+    }
+
+    /// Makes `deleteObjects` throw `SimulatedFailure` for these sync
+    /// identifiers (as HealthKit does when a sample's type can't be deleted);
+    /// an empty set lifts it.
+    public func failDeletions(of syncIdentifiers: Set<String>) {
+        failingDeletions = syncIdentifiers
     }
 
     /// Adds a weight written by another source, such as a smart scale.
@@ -167,8 +178,8 @@ public actor FakeHealthGateway: HealthGateway {
         // A sample added and deleted since the anchor was never seen: skip it.
         let deleted = deletions[type, default: []]
             .filter { $0.deletedAt > since && $0.addedAt <= since }
-            .map(\.uuid)
-        return HealthChanges(added: added, deletedSampleUUIDs: deleted, anchor: Self.encodeAnchor(sequence))
+            .map { HealthDeletedSample(sampleUUID: $0.uuid, syncIdentifier: $0.syncIdentifier, syncVersion: $0.syncVersion) }
+        return HealthChanges(added: added, deleted: deleted, anchor: Self.encodeAnchor(sequence))
     }
 
     public func dailyActiveEnergy(since start: Date, timeZone: TimeZone) throws -> [DailyEnergy] {
@@ -204,6 +215,7 @@ public actor FakeHealthGateway: HealthGateway {
 
     public func deleteObjects(syncIdentifier: String, kind: HealthSyncKind) throws {
         try requireAvailable()
+        guard !failingDeletions.contains(syncIdentifier) else { throw SimulatedFailure() }
         try spendWrite()
         let type: HealthAnchoredType = switch kind {
         case .weight: .bodyMass
@@ -280,7 +292,13 @@ public actor FakeHealthGateway: HealthGateway {
         stored[type, default: []].removeAll { matches($0.sample) }
         for entry in removed {
             sequence += 1
-            deletions[type, default: []].append(Deletion(uuid: entry.sample.uuid, addedAt: entry.addedAt, deletedAt: sequence))
+            deletions[type, default: []].append(Deletion(
+                uuid: entry.sample.uuid,
+                syncIdentifier: entry.sample.syncIdentifier,
+                syncVersion: entry.sample.syncVersion,
+                addedAt: entry.addedAt,
+                deletedAt: sequence
+            ))
         }
     }
 

@@ -10,9 +10,14 @@ public struct SyncResult: Sendable {
     public var weightsWritten = 0
     /// Food entries written or rewritten to Health.
     public var foodsWritten = 0
+    /// Pending deletions that failed. Each keeps its tombstone and is tried
+    /// again on the next pass; the rest of the pass still runs, so the pass
+    /// can succeed with failures here.
+    public var failedHealthDeletions: [any Error] = []
     /// Weights imported or updated from other Health sources.
     public var weightsImported = 0
-    /// Imported weights removed because they were deleted in Health.
+    /// Weights removed because they were deleted in Health: imported ones,
+    /// and app weights whose own sample the user deleted there.
     public var weightsRemoved = 0
     /// Days whose Active Energy total was added or changed.
     public var activityDaysUpdated = 0

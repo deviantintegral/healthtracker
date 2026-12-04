@@ -97,6 +97,47 @@ struct WeightIncomingReconciliationTests {
         let actions = WeightReconciler.reconcileIncoming(added: c.added, deletedSampleUUIDs: c.deleted, appEntries: c.appEntries)
         #expect(actions == c.expected)
     }
+
+    private static func ownDeletion(of entry: Int, sample: Int = 99, version: Int?) -> HealthDeletedSample {
+        HealthDeletedSample(
+            sampleUUID: uuid(sample),
+            syncIdentifier: HealthSyncIdentifier.make(kind: .weight, id: uuid(entry)),
+            syncVersion: version
+        )
+    }
+
+    @Test func deletingTheAppsOwnSampleAtItsWrittenVersionDeletesTheEntry() {
+        let entries = [appWeight(50, version: 2, lastWritten: 2)]
+        #expect(WeightReconciler.reconcileIncoming(
+            added: [], deleted: [Self.ownDeletion(of: 50, version: 2)], appEntries: entries
+        ) == [.deleteAppEntry(id: uuid(50))])
+        // A higher version (written by another device) also counts, once.
+        #expect(WeightReconciler.reconcileIncoming(
+            added: [], deleted: [Self.ownDeletion(of: 50, sample: 98, version: 3), Self.ownDeletion(of: 50, version: 2)],
+            appEntries: entries
+        ) == [.deleteAppEntry(id: uuid(50))])
+    }
+
+    @Test func olderVersionsAndUnwrittenOrUnknownEntriesIgnoreOwnDeletions() {
+        // HealthKit replacing version 1 after the entry was rewritten at 2.
+        #expect(WeightReconciler.reconcileIncoming(
+            added: [], deleted: [Self.ownDeletion(of: 50, version: 1)],
+            appEntries: [appWeight(50, version: 2, lastWritten: 2)]
+        ).isEmpty)
+        // Never written on this device: the next pass writes it.
+        #expect(WeightReconciler.reconcileIncoming(
+            added: [], deleted: [Self.ownDeletion(of: 50, version: 1)],
+            appEntries: [appWeight(50, version: 1, lastWritten: nil)]
+        ).isEmpty)
+        // No version to compare, an unknown entry, or another kind's identifier.
+        let food = HealthDeletedSample(
+            sampleUUID: uuid(97), syncIdentifier: HealthSyncIdentifier.make(kind: .food, id: uuid(50)), syncVersion: 5
+        )
+        #expect(WeightReconciler.reconcileIncoming(
+            added: [], deleted: [Self.ownDeletion(of: 50, version: nil), Self.ownDeletion(of: 51, version: 9), food],
+            appEntries: [appWeight(50, version: 1, lastWritten: 1)]
+        ).isEmpty)
+    }
 }
 
 struct WeightOutgoingReconciliationTests {
@@ -114,6 +155,15 @@ struct WeightOutgoingReconciliationTests {
             appEntries: [appWeight(1), appWeight(2, version: 3, lastWritten: 2), appWeight(3, version: 2, lastWritten: 2)],
             tombstones: [],
             expected: [.writeToHealth(appWeight(1)), .writeToHealth(appWeight(2, version: 3, lastWritten: 2))]
+        ),
+        Case(
+            name: "a version behind the written one (an undone edit) rewrites above the written version",
+            appEntries: [appWeight(1, version: 1, lastWritten: 2), appWeight(2, version: 2, lastWritten: 5)],
+            tombstones: [],
+            expected: [
+                .writeToHealth(appWeight(1, version: 3, lastWritten: 2)),
+                .writeToHealth(appWeight(2, version: 6, lastWritten: 5)),
+            ]
         ),
         Case(
             name: "weight tombstones delete by sync identifier; food tombstones are left for the food rules",

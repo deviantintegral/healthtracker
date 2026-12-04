@@ -165,15 +165,16 @@ Real HealthKit behaviour is **unverified**: this checklist has not been run yet.
 3. **Weight, app to Health**: add a weight in the app. It appears in the Health app's Weight data, with HealthTracker as the source.
 4. **Weight, Health to app**: add a weight in the Health app. Bring HealthTracker to the foreground; it appears on the Weight screen, read-only, with its source and "Delete in the Health app".
 5. **App weight edit**: edit the app weight from step 3. Health shows the new value, with no duplicate sample.
-6. **App weight delete, in the app**: delete that weight in the app. It disappears from Health.
-7. **App weight delete, in Health**: add another weight in the app, sync, then delete it in the Health app. It disappears from the app.
-8. **Health-sourced weight delete**: delete the weight from step 4 (or a smart-scale weight) in the Health app. It disappears from the app. Confirm the app offers no edit or delete for such weights.
-9. **Food write**: log a food with energy and some other nutrients. Health > Nutrition shows the energy and nutrients at the meal time.
-10. **Food edit**: change the entry's amount, and move its meal to another time. Health shows the new values and time, with no duplicates.
-11. **Food delete**: delete the entry, then a whole meal. Their nutrition data disappears from Health.
-12. **Background updates**: with HealthTracker in the background, step on a smart scale or add a weight in Health, then wait. Open HealthTracker: the weight is already there. Check that Active Energy for today updates within a few hours without opening the app.
-13. **Partial permission**: in the Health app, turn off HealthTracker's write access for weight. Settings > Apple Health shows weight as "Writing turned off in Health", and logging a weight still works in the app.
-14. **Across devices** (needs `HEALTHTRACKER_CLOUDKIT`): with the app on an iPad or Mac on the same iCloud account, Health weights and Active Energy from the iPhone appear there, and food logged there reaches Health once the iPhone syncs.
+6. **Rapid edits**: edit the same app weight twice in quick succession, then bring HealthTracker to the foreground to sync again. Health shows exactly one sample for it, with the latest value, and the weight is still in the app. HealthKit is expected to keep one sample per sync identifier, replacing it only on a higher sync version; `FakeHealthGateway` assumes a save at an equal or lower version is silently ignored rather than an error. Both are **unverified** on a device.
+7. **App weight delete, in the app**: delete that weight in the app. It disappears from Health.
+8. **App weight delete, in Health**: add another weight in the app, sync, then delete it in the Health app. It disappears from the app.
+9. **Health-sourced weight delete**: delete the weight from step 4 (or a smart-scale weight) in the Health app. It disappears from the app. Confirm the app offers no edit or delete for such weights.
+10. **Food write**: log a food with energy and some other nutrients. Health > Nutrition shows the energy and nutrients at the meal time.
+11. **Food edit**: change the entry's amount, and move its meal to another time. Health shows the new values and time, with no duplicates.
+12. **Food delete**: delete the entry, then a whole meal. Their nutrition data disappears from Health.
+13. **Background updates**: with HealthTracker in the background, step on a smart scale or add a weight in Health, then wait. Open HealthTracker: the weight is already there. Check that Active Energy for today updates within a few hours without opening the app.
+14. **Partial permission**: in the Health app, turn off HealthTracker's write access for weight. Settings > Apple Health shows weight as "Writing turned off in Health", and logging a weight still works in the app.
+15. **Across devices** (needs `HEALTHTRACKER_CLOUDKIT`): with the app on an iPad or Mac on the same iCloud account, Health weights and Active Energy from the iPhone appear there, and food logged there reaches Health once the iPhone syncs.
 
 ## CI
 

@@ -37,6 +37,12 @@ struct FakeHealthGatewayTests {
         // The replacement shows up as a deletion of the old sample and an addition.
         let next = try await health.changes(for: .bodyMass, since: first.anchor)
         #expect(next.deletedSampleUUIDs == [original.sampleUUID])
+        // Like HealthKit's deleted objects, it keeps its sync metadata.
+        #expect(next.deleted == [HealthDeletedSample(
+            sampleUUID: original.sampleUUID,
+            syncIdentifier: HealthSyncIdentifier.make(kind: .weight, id: id),
+            syncVersion: 1
+        )])
         #expect(next.added.map(\.value) == [79])
         #expect(next.added.first?.isOwnSample == true)
     }

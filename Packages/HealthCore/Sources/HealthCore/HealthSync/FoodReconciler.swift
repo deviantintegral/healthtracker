@@ -83,16 +83,24 @@ public enum FoodReconciler {
     /// App → Health. Writes come first (in `entries` order), then deletions
     /// (in `tombstones` order).
     ///
-    /// - An entry is written when never written or edited since.
+    /// - An entry is written when never written, or when its version differs
+    ///   from the last written one, at the version `HealthSyncVersion.toWrite`
+    ///   picks (above the written one after an undo restored an older
+    ///   version). The caller stores the written version on the entry.
     /// - Food tombstones (including entries removed with their meal) delete
     ///   by sync identifier; other kinds are ignored.
     public static func reconcileOutgoing(
         entries: [AppFoodEntrySnapshot],
         tombstones: [HealthTombstone]
     ) -> [FoodAction] {
-        let writes: [FoodAction] = entries
-            .filter { $0.version > ($0.lastWrittenVersion ?? Int.min) }
-            .map { .write(FoodCorrelationDescription(entry: $0)) }
+        let writes: [FoodAction] = entries.compactMap { entry in
+            guard let version = HealthSyncVersion.toWrite(version: entry.version, lastWritten: entry.lastWrittenVersion) else {
+                return nil
+            }
+            var toWrite = entry
+            toWrite.version = version
+            return .write(FoodCorrelationDescription(entry: toWrite))
+        }
         let deletions: [FoodAction] = tombstones
             .filter { $0.kind == .food }
             .map { .deleteFromHealth(syncIdentifier: $0.syncIdentifier) }

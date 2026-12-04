@@ -42,6 +42,26 @@ public struct HealthSyncMetadata: Equatable, Hashable, Sendable {
     }
 }
 
+/// The rule for which version to write to Health. Health keeps the sample
+/// with the highest version for each sync identifier and ignores a save at
+/// an equal or lower version.
+public enum HealthSyncVersion {
+    /// The version to write for a record at `version` whose sample was last
+    /// written at `lastWritten`, or `nil` if Health already has it.
+    ///
+    /// - Never written: write `version`.
+    /// - Edited since (`version > lastWritten`): write `version`.
+    /// - Behind what was written (`version < lastWritten`, after an undo
+    ///   restored an older version): write `lastWritten + 1`, so Health
+    ///   replaces the newer sample it holds. The caller stores that version
+    ///   on the record.
+    public static func toWrite(version: Int, lastWritten: Int?) -> Int? {
+        guard let lastWritten else { return version }
+        if version == lastWritten { return nil }
+        return version > lastWritten ? version : lastWritten + 1
+    }
+}
+
 /// A Health sample as the reconciliation rules see it.
 public struct HealthSampleSnapshot: Equatable, Hashable, Sendable {
     public let sampleUUID: UUID
@@ -66,6 +86,20 @@ public struct HealthSampleSnapshot: Equatable, Hashable, Sendable {
     /// app's namespace). Own samples are never imported as new entries.
     public var isOwnSample: Bool {
         syncIdentifier.flatMap(HealthSyncIdentifier.parse) != nil
+    }
+}
+
+/// A sample Health reports as deleted, with the sync metadata it carried
+/// (HealthKit's deleted objects keep their metadata).
+public struct HealthDeletedSample: Equatable, Hashable, Sendable {
+    public let sampleUUID: UUID
+    public let syncIdentifier: String?
+    public let syncVersion: Int?
+
+    public init(sampleUUID: UUID, syncIdentifier: String? = nil, syncVersion: Int? = nil) {
+        self.sampleUUID = sampleUUID
+        self.syncIdentifier = syncIdentifier
+        self.syncVersion = syncVersion
     }
 }
 

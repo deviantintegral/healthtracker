@@ -78,7 +78,8 @@ final class HealthSyncCoordinator {
 
     @ObservationIgnored private let container: ModelContainer
     @ObservationIgnored private let gateway: any HealthGateway
-    @ObservationIgnored private let engine: HealthSyncEngine
+    /// Created off the main actor on first use; see `engine()`.
+    @ObservationIgnored private var engineTask: Task<HealthSyncEngine, Never>?
     @ObservationIgnored private let saveDebounce: Duration
     /// Seeds the UI-test fake; awaited before anything uses the gateway.
     @ObservationIgnored private let preparation: Task<Void, Never>?
@@ -133,7 +134,6 @@ final class HealthSyncCoordinator {
     ) {
         self.container = container
         self.gateway = gateway
-        self.engine = HealthSyncEngine(modelContainer: container, gateway: gateway)
         self.isAvailable = isAvailable
         self.preparation = preparation
         self.saveDebounce = saveDebounce
@@ -308,11 +308,15 @@ final class HealthSyncCoordinator {
             report = { update in _ = continuation.yield(update) }
         }
 
-        let result = await engine.run(progress: report)
+        let result = await engine().run(progress: report)
         continuation.finish()
         await reporter?.value
         firstSyncProgress = nil
 
+        for error in result.failedHealthDeletions {
+            // Kept for the next pass; the rest of the pass still ran.
+            Self.logger.error("A Health deletion failed: \(error.localizedDescription, privacy: .public)")
+        }
         if let error = result.error {
             lastError = error
             Self.logger.error("Health sync failed: \(error.localizedDescription, privacy: .public)")
@@ -320,6 +324,24 @@ final class HealthSyncCoordinator {
             lastSyncDate = result.startedAt
             lastError = nil
         }
+    }
+
+    /// The sync engine, created on first use in a detached task. The
+    /// engine's model context is created in its initialiser, and SwiftData
+    /// ties a context created on the main thread to the main queue, so
+    /// creating it here on the main actor would run every pass's store work
+    /// on the main thread.
+    private func engine() async -> HealthSyncEngine {
+        if let engineTask {
+            return await engineTask.value
+        }
+        let container = container
+        let gateway = gateway
+        let task = Task.detached {
+            HealthSyncEngine(modelContainer: container, gateway: gateway)
+        }
+        engineTask = task
+        return await task.value
     }
 
     // MARK: Status

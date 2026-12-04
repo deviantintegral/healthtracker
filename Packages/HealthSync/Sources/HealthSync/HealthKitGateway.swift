@@ -55,7 +55,7 @@ public final class HealthKitGateway: HealthGateway, @unchecked Sendable {
                 added: result.addedSamples.map { sample in
                     Self.snapshot(of: sample, value: sample.quantity.doubleValue(for: .gramUnit(with: .kilo)))
                 },
-                deletedSampleUUIDs: result.deletedObjects.map(\.uuid),
+                deleted: result.deletedObjects.map { Self.deletedSnapshot(of: $0) },
                 anchor: Self.archive(result.newAnchor)
             )
         case .food:
@@ -72,7 +72,7 @@ public final class HealthKitGateway: HealthGateway, @unchecked Sendable {
                         .reduce(0) { $0 + $1.quantity.doubleValue(for: .kilocalorie()) }
                     return Self.snapshot(of: correlation, value: energy)
                 },
-                deletedSampleUUIDs: result.deletedObjects.map(\.uuid),
+                deleted: result.deletedObjects.map { Self.deletedSnapshot(of: $0) },
                 anchor: Self.archive(result.newAnchor)
             )
         }
@@ -155,8 +155,9 @@ public final class HealthKitGateway: HealthGateway, @unchecked Sendable {
                 predicate: Self.predicate(syncIdentifier: syncIdentifier)
             )
         case .food:
-            // Deleting a correlation doesn't delete its samples, so delete
-            // the correlations together with their contents.
+            // Delete the correlation on its own: one delete call that also
+            // held a nutrient sample of a type the user stopped sharing
+            // would fail as a whole, on every pass.
             let query = HKSampleQueryDescriptor(
                 predicates: [.correlation(
                     type: HKCorrelationType(.food),
@@ -164,16 +165,15 @@ public final class HealthKitGateway: HealthGateway, @unchecked Sendable {
                 )],
                 sortDescriptors: []
             )
-            let correlations = try await query.result(for: store)
-            let objects: [HKObject] = correlations.flatMap { correlation -> [HKObject] in
-                [correlation] + correlation.objects.map { $0 as HKObject }
+            let correlations = try await query.result(for: store).map { $0 as HKObject }
+            if !correlations.isEmpty {
+                try await store.delete(correlations)
             }
-            if !objects.isEmpty {
-                try await store.delete(objects)
-            }
-            // Sweep up nutrient samples left behind by an earlier,
-            // interrupted deletion. Types the user stopped sharing can't be
-            // deleted and are skipped.
+            // Deleting a correlation doesn't delete its samples, so delete
+            // them by their own sync identifiers, one type at a time. This
+            // also sweeps up samples left by an earlier, interrupted
+            // deletion. Types the user stopped sharing can't be deleted and
+            // are skipped; their samples stay in Health.
             for type in HealthDataType.dietaryTypes where authorizationStatus(for: type) == .authorized {
                 _ = try await store.deleteObjects(
                     of: try Self.quantityType(type),
@@ -272,6 +272,15 @@ public final class HealthKitGateway: HealthGateway, @unchecked Sendable {
             date: sample.startDate,
             value: value,
             sourceName: sample.sourceRevision.source.name
+        )
+    }
+
+    /// A deleted object with the sync metadata it was saved with.
+    private static func deletedSnapshot(of object: HKDeletedObject) -> HealthDeletedSample {
+        HealthDeletedSample(
+            sampleUUID: object.uuid,
+            syncIdentifier: object.metadata?[HKMetadataKeySyncIdentifier] as? String,
+            syncVersion: (object.metadata?[HKMetadataKeySyncVersion] as? NSNumber)?.intValue
         )
     }
 

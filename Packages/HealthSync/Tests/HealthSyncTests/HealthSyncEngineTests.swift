@@ -219,6 +219,126 @@ struct HealthSyncEngineTests {
         #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
     }
 
+    @Test func anAppWeightDeletedInHealthIsDeletedInTheApp() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let ids = try logWeights([80, 79])
+        let engine = makeEngine(health)
+        #expect(await engine.run().weightsWritten == 2)
+
+        // The user deletes the first weight's sample in the Health app.
+        let identifier = HealthSyncIdentifier.make(kind: .weight, id: ids[0])
+        let written = await health.weights
+        let sample = try #require(written.first(where: { $0.syncIdentifier == identifier }))
+        await health.deleteSample(sample.uuid)
+
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsRemoved == 1)
+        #expect(result.weightsWritten == 0)
+        #expect(try weights().map(\.syncID) == [ids[1]])
+        // The sample is already gone: no tombstone, nothing else deleted.
+        #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
+        #expect(await health.weights.count == 1)
+    }
+
+    @Test func anUndoneEditIsRewrittenAboveTheVersionHealthHolds() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let id = try #require(try logWeights([80]).first)
+        let engine = makeEngine(health)
+        #expect(await engine.run().weightsWritten == 1)
+
+        let context = fresh()
+        let entry = try #require(try context.fetch(FetchDescriptor<WeightEntry>()).first)
+        try entry.update(kilograms: 81)
+        try context.save()
+        #expect(await engine.run().weightsWritten == 1)
+
+        // What an undo of that edit leaves: the old value and version, with
+        // the engine's last written version untouched.
+        let undoContext = fresh()
+        let undone = try #require(try undoContext.fetch(FetchDescriptor<WeightEntry>()).first)
+        undone.kilograms = 80
+        undone.healthSyncVersion = 1
+        try undoContext.save()
+
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsWritten == 1)
+        // The replaced version-2 sample comes back as a deletion below the
+        // written version, which must not delete the entry.
+        #expect(result.weightsRemoved == 0)
+        let samples = await health.weights
+        #expect(samples.count == 1)
+        #expect(samples.first?.syncIdentifier == HealthSyncIdentifier.make(kind: .weight, id: id))
+        #expect(samples.first?.syncVersion == 3)
+        #expect(samples.first?.value == 80)
+        let stored = try #require(try weights().first)
+        #expect(stored.healthSyncVersion == 3)
+        #expect(stored.lastWrittenHealthVersion == 3)
+    }
+
+    @Test func aFailingDeletionKeepsItsTombstoneAndTheRestOfThePassRuns() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let weightIDs = try logWeights([80])
+        let foodID = try logFood()
+        let engine = makeEngine(health)
+        #expect(await engine.run().succeeded)
+
+        // Delete the app weight and the food entry; Health refuses the food deletion.
+        let context = fresh()
+        try HealthRecords.delete(try #require(try context.fetch(FetchDescriptor<WeightEntry>()).first), in: context)
+        HealthRecords.delete(try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first), in: context)
+        try context.save()
+        let foodIdentifier = HealthSyncIdentifier.make(kind: .food, id: foodID)
+        await health.failDeletions(of: [foodIdentifier])
+        let scale = await health.addExternalWeight(kilograms: 81, date: day, sourceName: "Smart Scale")
+
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.healthDeletions == 1)
+        #expect(result.failedHealthDeletions.count == 1)
+        #expect(result.failedHealthDeletions.first is FakeHealthGateway.SimulatedFailure)
+        // Later sections still ran: the new Health weight is imported.
+        #expect(result.weightsImported == 1)
+        #expect(try weights().compactMap(\.healthSampleUUID) == [scale])
+        let deletedIdentifier = HealthSyncIdentifier.make(kind: .weight, id: weightIDs[0])
+        let samples = await health.weights
+        #expect(!samples.contains(where: { $0.syncIdentifier == deletedIdentifier }))
+        // The food tombstone stays for the next pass, which applies it.
+        let pending = try PendingHealthDeletion.tombstones(in: fresh())
+        #expect(pending == [HealthTombstone(syncIdentifier: foodIdentifier, kind: .food)])
+
+        await health.failDeletions(of: [])
+        let retried = await engine.run()
+        #expect(retried.healthDeletions == 1)
+        #expect(retried.failedHealthDeletions.isEmpty)
+        #expect(await health.foods.isEmpty)
+        #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
+    }
+
+    @Test func lateActiveEnergyWithinThirtyDaysIsImported() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        await health.setActiveEnergy([DailyEnergy(date: startOfDay(0), kilocalories: 100)])
+        let engine = makeEngine(health)
+        #expect(await engine.run().activityDaysUpdated == 1)
+
+        // A watch syncs late: days 10 and 30 back gain data, and so does a
+        // day beyond the 30-day window, which stays unread.
+        await health.setActiveEnergy([
+            DailyEnergy(date: startOfDay(-31), kilocalories: 500),
+            DailyEnergy(date: startOfDay(-30), kilocalories: 400),
+            DailyEnergy(date: startOfDay(-10), kilocalories: 300),
+            DailyEnergy(date: startOfDay(0), kilocalories: 100),
+        ])
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.activityDaysUpdated == 2)
+        let activity = try fresh().fetch(FetchDescriptor<DailyActivity>(sortBy: [SortDescriptor(\.day)]))
+        let expectedDays = [-30, -10, 0].map { LoggedDay(date: day, timeZone: toronto).adding(days: $0) }
+        #expect(activity.map(\.loggedDay) == expectedDays)
+        #expect(activity.map(\.activeKilocalories) == [400, 300, 100])
+    }
+
     @Test func aPassInterruptedAfterHealthWritesIsSafeToRerun() async throws {
         let health = FakeHealthGateway(authorized: true)
         try logWeights([80, 79.5, 79])

@@ -51,6 +51,25 @@ struct FoodReconciliationTests {
         #expect(never.syncIdentifier == HealthSyncIdentifier.make(kind: .food, id: uuid(3)))
     }
 
+    @Test func anEntryBehindItsWrittenVersionRewritesAboveIt() {
+        // An undo restored version 1 after version 3 was written.
+        let actions = FoodReconciler.reconcileOutgoing(entries: [food(1, version: 1, lastWritten: 3)], tombstones: [])
+        guard case .write(let correlation) = actions.first, actions.count == 1 else {
+            Issue.record("expected one write, got \(actions)")
+            return
+        }
+        #expect(correlation.version == 4)
+        #expect(correlation.syncIdentifier == HealthSyncIdentifier.make(kind: .food, id: uuid(1)))
+    }
+
+    @Test func theVersionToWriteRule() {
+        #expect(HealthSyncVersion.toWrite(version: 1, lastWritten: nil) == 1)
+        #expect(HealthSyncVersion.toWrite(version: 4, lastWritten: nil) == 4)
+        #expect(HealthSyncVersion.toWrite(version: 3, lastWritten: 2) == 3)
+        #expect(HealthSyncVersion.toWrite(version: 2, lastWritten: 2) == nil)
+        #expect(HealthSyncVersion.toWrite(version: 1, lastWritten: 2) == 3)
+    }
+
     @Test func neverWrittenEntryWritesAndTombstonesDeleteFoodOnly() {
         let removedWithMeal = HealthTombstone(syncIdentifier: HealthSyncIdentifier.make(kind: .food, id: uuid(8)), kind: .food)
         let weight = HealthTombstone(syncIdentifier: HealthSyncIdentifier.make(kind: .weight, id: uuid(9)), kind: .weight)
