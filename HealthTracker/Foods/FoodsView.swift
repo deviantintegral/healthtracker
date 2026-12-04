@@ -167,8 +167,6 @@ struct FoodsView: View {
         .observes(sheet == nil)
     }
 
-    private var selectedFoods: [Food] { selection.compactMap(food(for:)) }
-
     private func food(for id: PersistentIdentifier?) -> Food? {
         foods.first { $0.persistentModelID == id }
     }
