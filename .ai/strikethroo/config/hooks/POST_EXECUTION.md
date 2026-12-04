@@ -10,6 +10,19 @@ Before marking the blueprint as complete, verify:
 - [ ] Verify that the AGENTS.md documentation or related documents are still correct after this plan execution
 - [ ] Execute the **Self Validation** steps defined in the plan document. These are concrete verification procedures (e.g., Playwright browser checks, database CLI queries, screenshots) that confirm the implementation works in the real system. If any step fails, treat it as a validation gate failure
 
+## Demo Readiness
+
+Every UI change must be demo ready: something you could show to someone else without apologising for it. Passing tests is not enough. Check each new or changed screen, menu, sheet and flow against this list, using the screenshots and videos from the next section, and fix what fails before the plan is complete:
+
+- **Finished, not scaffolded**: no placeholder text, lorem ipsum, "TODO", debug buttons, raw identifiers, raw enum names or developer-facing error strings.
+- **Every state designed**: empty, loading, error and permission-denied states have real copy and a clear next step. Long names, large numbers and many items don't truncate or overlap badly.
+- **Native on every platform it ships on**: correct on iPhone, iPad and Mac, in light and dark mode, and with a larger Dynamic Type size on iOS. On the Mac, the feature's menu commands, keyboard shortcuts and undo work, as CLAUDE.md requires.
+- **Formatted for people**: numbers, dates and units are formatted for the locale and respect the user's unit settings.
+- **Accessible**: controls have VoiceOver labels, and nothing relies on colour alone.
+- **Realistic evidence**: the screenshots and videos use realistic sample data (real-looking foods, amounts and dates), not "Test 1" or zeroes.
+
+If an item can't be checked (for example iPad or a real Mac isn't available to CI), say so in the pull request description as an unverified item. Never claim it was checked. A screen that fails an item it could have been checked against is a validation gate failure.
+
 ## Pull Request UI Evidence
 
 If the plan changed anything visible in the UI, the plan is not complete until its pull request description shows that work:
