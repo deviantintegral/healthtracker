@@ -39,6 +39,11 @@ struct LogView: View {
                 if !Task.isCancelled { confirmation = nil }
             }
             .navigationTitle(AppSection.log.title)
+            #if os(iOS)
+            // A large title scrolls under the day-navigation inset and is
+            // hidden by it, so Log uses the inline title.
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Paste Meal", systemImage: "doc.on.clipboard", action: paste)
@@ -54,9 +59,7 @@ struct LogView: View {
             .focusedSceneValue(\.logDay, $day)
             .focusedSceneValue(\.logSelectionActions, selectionActions)
             // Withheld while a sheet is open, so ⌘C and ⌘V in its text
-            // fields stay with the system's Copy and Paste. Reading `sheet`
-            // here also re-renders the view when the toolbar presents one
-            // (issue #34).
+            // fields stay with the system's Copy and Paste.
             .focusedSceneValue(\.mealPasteboard, sheet == nil ? mealPasteboard : nil)
             .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
             .onChange(of: day) { selection.removeAll() }
@@ -72,6 +75,8 @@ struct LogView: View {
                 }
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
+            // The toolbar button sets `sheet`; see `observes(_:)`.
+            .observes(sheet == nil)
     }
 
     // MARK: Actions

@@ -12,6 +12,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Nutrition maths (scaling, daily totals, remaining calories, unit conversion) lives in HealthCore. Daily totals are computed, never stored.
 - Add a nutrient by adding a case to `Nutrient` in HealthCore. Nutrient values are stored as JSON keyed by its raw value, so no schema change is needed.
 - Re-logging and pasting create entries only through `FoodEntry.relog` and the HealthStore helpers built on it (`FoodEntry.logAgain`, `Meal.logAgain`, `Meal.paste`), so the snapshot rule (current label, else the old snapshot) stays in one place. Rules for recents, prefilled amounts and target meals live in HealthCore's `QuickLogging`.
+- Undo is recorded by the app, not SwiftData: make user edits through `ModelContext.edit(undoManager:_:)` (HealthStore's `ModelUndo.swift`), which saves and registers the undo. Never set `ModelContext.undoManager`: SwiftData's own undo isn't saved. A new stored property on a user-edited model goes into its extension in `UndoableModels.swift`; `ModelUndoTests.undoCoversEveryStoredProperty` fails until it does.
 - Write per-day records only through their helpers: `DailyActivityStore.upsert` (updates the day's record and deletes sync duplicates) and `CalorieGoal.set` (updates that day's goal instead of adding one). Reads pick one record consistently when sync creates duplicates.
 - Label scanning code lives in `Packages/LabelScanning` (Apple-only: Vision, Foundation Models; never UI frameworks). Its rules (normalisation, checks) live in HealthCore and are tested on Linux.
 - Never auto-save AI output. A scan only pre-fills the food form; the user reviews and saves.
@@ -26,6 +27,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   - Import Health weights with `WeightEntry.upsertFromHealth`, keyed by sample UUID. Never insert them directly.
   - Query anchors live in the device-local `HealthSyncState` configuration and are never synced.
 - UI is SwiftUI plus Apple frameworks. Use AppKit or UIKit only through representables when SwiftUI lacks a capability. No cross-platform UI toolkits.
+- A view whose toolbar button presents a sheet must read the presentation state in its body (`.observes(sheet == nil)`). On macOS, a toolbar action's write to state the view only passes on as a binding doesn't re-render the view, so the sheet never appears (issue #34).
 - The Mac app should be "Mac-assed": every macOS feature gets menu-bar commands with keyboard shortcuts, works with undo, and works with multiple windows.
 - Never put iCloud/CloudKit entitlements in the default build. They are selected by `HEALTHTRACKER_CLOUDKIT` in `Config/HealthTracker.xcconfig`, set from the uncommitted `Config/Local.xcconfig`.
 - The Xcode project is generated. Edit `project.yml` and run `xcodegen generate`. Never commit `*.xcodeproj` or `*.xcworkspace`.

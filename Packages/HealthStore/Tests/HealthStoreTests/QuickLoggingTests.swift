@@ -41,22 +41,21 @@ struct QuickLoggingTests {
         try Meal.on(day, in: context)
     }
 
-    private func count<M: PersistentModel>(_ type: M.Type) throws -> Int {
-        try context.fetchCount(FetchDescriptor<M>())
-    }
-
-    /// Runs `body` as one undo group, as one `modelContext.edit` call does,
-    /// then saves (the app autosaves). Tests have no run loop to close
-    /// event groups, so the group is opened and closed by hand.
+    /// Runs `body` through `ModelContext.edit`, as the app does, in one undo
+    /// group. Tests have no run loop to close event groups, so the group is
+    /// opened and closed by hand.
     private func undoably(_ body: () throws -> Void) throws -> UndoManager {
         let undoManager = UndoManager()
         undoManager.groupsByEvent = false
-        context.undoManager = undoManager
         undoManager.beginUndoGrouping()
-        try body()
-        undoManager.endUndoGrouping()
-        try context.save()
+        defer { undoManager.endUndoGrouping() }
+        try context.edit(undoManager: undoManager, body)
         return undoManager
+    }
+
+    /// Counts in the store, read through a new context.
+    private func stored<M: PersistentModel>(_ type: M.Type) throws -> Int {
+        try ModelContext(context.container).fetchCount(FetchDescriptor<M>())
     }
 
     @Test func recentsAndFavourites() throws {
@@ -213,18 +212,13 @@ struct QuickLoggingTests {
     }
 
     /// One undo removes everything an action added, including a meal made
-    /// for it.
-    ///
-    /// Disabled: SwiftData's own undo of these inserts aborts the test
-    /// process on the CI runner (signal 6), so it can't even be recorded as
-    /// a known issue. PR #38 replaces SwiftData's undo with undo the app
-    /// records; once it lands, run this through `ModelContext.edit`.
-    @Test(.disabled("SwiftData's undo crashes here; re-enable on app-recorded undo (PR #38)"), arguments: UndoableAction.allCases)
+    /// for it, from the store; redo brings it back.
+    @Test(arguments: UndoableAction.allCases)
     func anActionUndoesInOneStep(_ action: UndoableAction) throws {
         let oats = food("Rolled oats", kcal: 150)
         let breakfast = try meal(.breakfast, on: yesterday, hour: 8, [(oats, .servings(1, servingName: "1 serving")), (oats, .servings(2, servingName: "1 serving"))])
         try context.save()
-        let (meals, entries) = (try count(Meal.self), try count(FoodEntry.self))
+        let (meals, entries) = (try stored(Meal.self), try stored(FoodEntry.self))
 
         let undoManager = try undoably {
             switch action {
@@ -233,11 +227,24 @@ struct QuickLoggingTests {
             case .paste: _ = breakfast.paste(onto: today, timeZone: toronto, now: now, in: context)
             }
         }
-        #expect(try count(Meal.self) == meals + 1)
-        #expect(try count(FoodEntry.self) == entries + 2)
+        #expect(try stored(Meal.self) == meals + 1)
+        #expect(try stored(FoodEntry.self) == entries + 2)
 
         undoManager.undo()
-        #expect(try count(Meal.self) == meals)
-        #expect(try count(FoodEntry.self) == entries)
+        #expect(try stored(Meal.self) == meals)
+        #expect(try stored(FoodEntry.self) == entries)
+
+        undoManager.redo()
+        #expect(try stored(Meal.self) == meals + 1)
+        #expect(try stored(FoodEntry.self) == entries + 2)
+    }
+
+    @Test func favouritingUndoes() throws {
+        let yogurt = food("Greek yogurt", kcal: 146)
+        try context.save()
+        let undoManager = try undoably { yogurt.isFavorite = true }
+        #expect(try ModelContext(context.container).fetch(Food.favorites).map(\.name) == ["Greek yogurt"])
+        undoManager.undo()
+        #expect(try ModelContext(context.container).fetch(Food.favorites).isEmpty)
     }
 }

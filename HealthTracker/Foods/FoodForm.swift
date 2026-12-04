@@ -111,6 +111,8 @@ struct FoodForm: View {
                         .inspectorColumnWidth(min: 240, ideal: 320)
                 }
             }
+            // The Photos toolbar button sets `photosShown`; see `observes(_:)`.
+            .observes(photosShown)
         }
         #if os(macOS)
         .frame(minWidth: 460, idealWidth: photos == nil ? 500 : 820, minHeight: 560, idealHeight: 680)

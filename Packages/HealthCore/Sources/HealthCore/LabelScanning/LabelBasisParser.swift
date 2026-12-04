@@ -3,12 +3,20 @@
 public enum LabelBasisParser {
     public static func parse(_ text: String) -> LabelBasis? {
         // Bilingual labels repeat the phrase per language, on separate lines
-        // or split by " / ". The first language that parses wins.
+        // or split by " / ". The first language that parses wins, but a
+        // serving without an amount takes the amount from a later part, as
+        // in "Per 1/2 cup / par 1/2 tasse (125 mL)".
         let parts = text.split(whereSeparator: \.isNewline).flatMap { $0.split(separator: " / ") }
-        for part in parts {
-            if let basis = parsePart(String(part)) { return basis }
+        let parsed = parts.compactMap { parsePart(String($0)) }
+        guard case .serving(var serving)? = parsed.first, serving.grams == nil, serving.milliliters == nil else {
+            return parsed.first
         }
-        return nil
+        for case .serving(let other) in parsed.dropFirst() where other.grams != nil || other.milliliters != nil {
+            serving.grams = other.grams
+            serving.milliliters = other.milliliters
+            break
+        }
+        return .serving(serving)
     }
 
     /// A serving size phrase without a leading "per", for example

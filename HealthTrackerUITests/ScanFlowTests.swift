@@ -18,12 +18,9 @@ final class ScanFlowTests: XCTestCase {
 
         select(section: "foods", title: "Foods", in: app)
         _ = element("scan-label", in: app)
-        #if os(macOS)
-        XCTAssertTrue(app.menuBars.menuItems["New Food from Photos…"].exists, "File > New Food from Photos… missing")
-        #endif
         attachScreenshot(named: "Foods with Scan Label", app: app)
 
-        openScan(app)
+        press("scan-label", in: app)
         _ = element("capture-use-sample", in: app)
         attachScreenshot(named: "Scan Label sheet", app: app)
         press("capture-use-sample", in: app)
@@ -42,23 +39,17 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "Foods after scan", app: app)
     }
 
-    /// Opens Scan Label from the Foods toolbar.
+    #if os(macOS)
+    /// File > New Food from Photos… opens the same sheet. The flow above
+    /// uses the toolbar button.
     @MainActor
-    private func openScan(_ app: XCUIApplication) {
-        press("scan-label", in: app)
-        #if os(macOS)
-        // On the macOS runner, toolbar buttons sometimes don't present their
-        // sheet (see LoggingFlowTests' New Meal). Record that without
-        // failing and fall back to File > New Food from Photos… (⇧⌘O),
-        // which in stub mode skips the open panel.
-        if !app.buttons["capture-use-sample"].waitForExistence(timeout: 15) {
-            continueAfterFailure = true
-            XCTExpectFailure("Foods' Scan Label toolbar button didn't present its sheet", strict: false) {
-                XCTFail("capture-use-sample not shown after clicking Scan Label in the toolbar")
-            }
-            continueAfterFailure = false
-            app.typeKey("o", modifierFlags: [.command, .shift])
-        }
-        #endif
+    func testFileMenuOpensScanLabel() {
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
+        app.menuBars.menuBarItems["File"].click()
+        let item = app.menuBars.menuItems["New Food from Photos…"]
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "File > New Food from Photos… missing")
+        item.click()
+        _ = element("capture-use-sample", in: app)
     }
+    #endif
 }

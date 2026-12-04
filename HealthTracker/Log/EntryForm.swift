@@ -86,6 +86,8 @@ struct EntryForm: View {
             .sheet(isPresented: $scanning) {
                 CaptureSheet { food in chosenFood = food }
             }
+            // The Scan Label toolbar button sets `scanning`; see `observes(_:)`.
+            .observes(scanning)
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)

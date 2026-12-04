@@ -1,0 +1,267 @@
+import Foundation
+import HealthCore
+import SwiftData
+
+// What undo restores for each model the user edits. These extend the current
+// schema's models through their typealiases, so they follow a model into the
+// next schema version. `ModelUndoTests.undoCoversEveryStoredProperty` fails when a model gains a stored
+// property that isn't listed here: add it to `UndoValues`, `undoValues`,
+// `applyUndoValues` and `undoPropertyNames`.
+//
+// Not undoable, because only the Health sync engine writes them:
+// `DailyActivity` and `HealthSyncState`.
+
+extension Food: UndoableModel {
+    public struct UndoValues {
+        var name: String
+        var brand: String?
+        var notes: String?
+        var labelBasisData: Data?
+        var servingSizesData: Data?
+        var nutrientsData: Data?
+        var createdAt: Date
+        var modifiedAt: Date
+        /// The scanned front's JPEG thumbnail, so undoing a delete restores it.
+        var thumbnailData: Data?
+        var isFavorite: Bool
+        /// Deleting a food nullifies its entries' link to it; re-creating
+        /// it links them again.
+        var entryIDs: [PersistentIdentifier]
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(
+            name: name, brand: brand, notes: notes,
+            labelBasisData: labelBasisData, servingSizesData: servingSizesData, nutrientsData: nutrientsData,
+            createdAt: createdAt, modifiedAt: modifiedAt,
+            thumbnailData: thumbnailData,
+            isFavorite: isFavorite,
+            entryIDs: (entries ?? []).map(\.persistentModelID)
+        )
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        name = values.name
+        brand = values.brand
+        notes = values.notes
+        labelBasisData = values.labelBasisData
+        servingSizesData = values.servingSizesData
+        nutrientsData = values.nutrientsData
+        createdAt = values.createdAt
+        modifiedAt = values.modifiedAt
+        thumbnailData = values.thumbnailData
+        isFavorite = values.isFavorite
+        for entry in resolver.models(values.entryIDs, as: FoodEntry.self) where entry.food == nil {
+            entry.food = self
+        }
+    }
+
+    public static func makeForUndo() -> Food { Food(name: "") }
+
+    public static var undoPropertyNames: Set<String> {
+        ["name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries"]
+    }
+}
+
+extension Meal: UndoableModel {
+    public struct UndoValues {
+        var timestamp: Date
+        var timeZoneIdentifier: String
+        var mealTypeRaw: String
+        var note: String?
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(timestamp: timestamp, timeZoneIdentifier: timeZoneIdentifier, mealTypeRaw: mealTypeRaw, note: note)
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        timestamp = values.timestamp
+        timeZoneIdentifier = values.timeZoneIdentifier
+        mealTypeRaw = values.mealTypeRaw
+        note = values.note
+    }
+
+    public static func makeForUndo() -> Meal { Meal() }
+
+    /// `entries` is restored from each entry's side (`FoodEntry.meal`).
+    public static var undoPropertyNames: Set<String> {
+        ["timestamp", "timeZoneIdentifier", "mealTypeRaw", "note", "entries"]
+    }
+
+    /// The meal's entries are deleted with it (cascade).
+    public var undoCascade: [any UndoableModel] { entries ?? [] }
+
+    public func deleteForUndo(in context: ModelContext) {
+        for entry in entries ?? [] {
+            PendingHealthDeletion.insertIfMissing(syncIdentifier: entry.healthSyncIdentifier, kind: .food, in: context)
+        }
+        context.delete(self)
+    }
+}
+
+extension FoodEntry: UndoableModel {
+    public struct UndoValues {
+        var amountData: Data?
+        var name: String
+        var brand: String?
+        var basisData: Data?
+        var servingSizesData: Data?
+        var labelNutrientsData: Data?
+        var createdAt: Date
+        var syncID: UUID
+        var healthSyncVersion: Int
+        var foodID: PersistentIdentifier?
+        var mealID: PersistentIdentifier?
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(
+            amountData: amountData, name: name, brand: brand,
+            basisData: basisData, servingSizesData: servingSizesData, labelNutrientsData: labelNutrientsData,
+            createdAt: createdAt, syncID: syncID, healthSyncVersion: healthSyncVersion,
+            foodID: food?.persistentModelID, mealID: meal?.persistentModelID
+        )
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        amountData = values.amountData
+        name = values.name
+        brand = values.brand
+        basisData = values.basisData
+        servingSizesData = values.servingSizesData
+        labelNutrientsData = values.labelNutrientsData
+        createdAt = values.createdAt
+        syncID = values.syncID
+        healthSyncVersion = values.healthSyncVersion
+        food = resolver.model(values.foodID, as: Food.self)
+        meal = resolver.model(values.mealID, as: Meal.self)
+    }
+
+    public static func makeForUndo() -> FoodEntry {
+        FoodEntry(name: "", brand: nil, basis: .per100Grams, servingSizes: [], labelNutrients: NutrientValues(), amount: .grams(0))
+    }
+
+    public static var undoPropertyNames: Set<String> {
+        [
+            "amountData", "name", "brand", "basisData", "servingSizesData", "labelNutrientsData",
+            "createdAt", "syncID", "healthSyncVersion", "food", "meal",
+        ]
+    }
+
+    public func deleteForUndo(in context: ModelContext) {
+        PendingHealthDeletion.insertIfMissing(syncIdentifier: healthSyncIdentifier, kind: .food, in: context)
+        context.delete(self)
+    }
+}
+
+extension WeightEntry: UndoableModel {
+    public struct UndoValues {
+        var timestamp: Date
+        var kilograms: Double
+        var note: String?
+        var syncID: UUID
+        var healthSyncVersion: Int
+        var originRaw: String
+        var healthSourceName: String?
+        var healthSampleUUID: UUID?
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(
+            timestamp: timestamp, kilograms: kilograms, note: note, syncID: syncID,
+            healthSyncVersion: healthSyncVersion, originRaw: originRaw,
+            healthSourceName: healthSourceName, healthSampleUUID: healthSampleUUID
+        )
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        timestamp = values.timestamp
+        kilograms = values.kilograms
+        note = values.note
+        syncID = values.syncID
+        healthSyncVersion = values.healthSyncVersion
+        originRaw = values.originRaw
+        healthSourceName = values.healthSourceName
+        healthSampleUUID = values.healthSampleUUID
+    }
+
+    public static func makeForUndo() -> WeightEntry { WeightEntry(kilograms: 0) }
+
+    public static var undoPropertyNames: Set<String> {
+        ["timestamp", "kilograms", "note", "syncID", "healthSyncVersion", "originRaw", "healthSourceName", "healthSampleUUID"]
+    }
+
+    /// Undoing an app weight's insertion deletes it from Health too.
+    public func deleteForUndo(in context: ModelContext) {
+        if origin == .app {
+            PendingHealthDeletion.insertIfMissing(syncIdentifier: healthSyncIdentifier, kind: .weight, in: context)
+        }
+        context.delete(self)
+    }
+}
+
+extension CalorieGoal: UndoableModel {
+    public struct UndoValues {
+        var effectiveFrom: Date
+        var timeZoneIdentifier: String
+        var kilocalories: Double
+        var createdAt: Date
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(effectiveFrom: effectiveFrom, timeZoneIdentifier: timeZoneIdentifier, kilocalories: kilocalories, createdAt: createdAt)
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        effectiveFrom = values.effectiveFrom
+        timeZoneIdentifier = values.timeZoneIdentifier
+        kilocalories = values.kilocalories
+        createdAt = values.createdAt
+    }
+
+    public static func makeForUndo() -> CalorieGoal {
+        CalorieGoal(effectiveFrom: LoggedDay(year: 2000, month: 1, day: 1), kilocalories: 0)
+    }
+
+    public static var undoPropertyNames: Set<String> {
+        ["effectiveFrom", "timeZoneIdentifier", "kilocalories", "createdAt"]
+    }
+}
+
+extension PendingHealthDeletion: UndoableModel {
+    public struct UndoValues {
+        var syncIdentifier: String
+        var kindRaw: String
+        var createdAt: Date
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(syncIdentifier: syncIdentifier, kindRaw: kindRaw, createdAt: createdAt)
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        syncIdentifier = values.syncIdentifier
+        kindRaw = values.kindRaw
+        createdAt = values.createdAt
+    }
+
+    public static func makeForUndo() -> PendingHealthDeletion {
+        PendingHealthDeletion(syncIdentifier: "", kind: .weight)
+    }
+
+    public static var undoPropertyNames: Set<String> {
+        ["syncIdentifier", "kindRaw", "createdAt"]
+    }
+
+    /// Records a tombstone unless one for the same record is already
+    /// pending. Redoing a deletion re-creates the tombstone its undo
+    /// removed, so it mustn't add a second.
+    static func insertIfMissing(syncIdentifier: String, kind: Kind, in context: ModelContext) {
+        let descriptor = FetchDescriptor<PendingHealthDeletion>(predicate: #Predicate { $0.syncIdentifier == syncIdentifier })
+        let existing = (try? context.fetchCount(descriptor)) ?? 0
+        if existing == 0 {
+            context.insert(PendingHealthDeletion(syncIdentifier: syncIdentifier, kind: kind))
+        }
+    }
+}

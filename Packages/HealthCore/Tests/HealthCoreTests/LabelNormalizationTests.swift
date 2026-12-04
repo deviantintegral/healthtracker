@@ -4,7 +4,7 @@ import Testing
 
 struct LabelNumberTests {
     @Test(arguments: [
-        ("2,5", 2.5), ("2.5", 2.5), ("1 234", 1234), ("1,234", 1234), ("0,75", 0.75),
+        ("2,5", 2.5), ("2.5", 2.5), ("1 234", 1234), ("1,234", 1234), ("0,75", 0.75), ("0,125", 0.125), ("0,015", 0.015),
         ("<1", 1), ("< 0.5", 0.5), ("0", 0), ("2/3", 2.0 / 3), ("1 1/2", 1.5), ("½", 0.5), ("1½", 1.5),
     ] as [(String, Double)])
     func parses(text: String, expected: Double) throws {
@@ -40,6 +40,9 @@ struct NutrientNameMatcherTests {
         #expect(NutrientNameMatcher.match("Sel") == .salt)
         #expect(NutrientNameMatcher.match("Omega-3 / oméga-3") == .ignored)
         #expect(NutrientNameMatcher.match("Caffeine") == .unknown)
+        // Older US labels list "Calories from Fat" before "Total Fat".
+        #expect(NutrientNameMatcher.match("Calories from Fat") == .ignored)
+        #expect(NutrientNameMatcher.match("Calories") == .nutrient(.energy))
     }
 }
 
@@ -55,6 +58,8 @@ struct LabelBasisParserTests {
 
     @Test func bilingualTakesTheFirstLanguage() {
         #expect(LabelBasisParser.parse("per 1 cup (250 mL) / pour 1 tasse (250 mL)") == .serving(ServingSize(name: "1 cup", milliliters: 250)))
+        // The amount can be printed once, after the second language.
+        #expect(LabelBasisParser.parse("Per 1/2 cup / par 1/2 tasse (125 mL)") == .serving(ServingSize(name: "1/2 cup", milliliters: 125)))
     }
 
     @Test func perHundred() {

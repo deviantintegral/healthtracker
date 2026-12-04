@@ -29,7 +29,7 @@ final class LoggingFlowTests: XCTestCase {
 
         // Log one serving in a meal now.
         select(section: "log", title: "Log", in: app)
-        openNewMeal(app)
+        press("add-meal", in: app)
         press("meal-save", in: app)
         press("add-entry", in: app)
         press("entry-food-Test Oats", in: app)
@@ -65,27 +65,23 @@ final class LoggingFlowTests: XCTestCase {
         attachScreenshot(named: "Weight lb", app: app)
     }
 
-    /// Opens New Meal from Log's toolbar.
+    #if os(macOS)
+    /// Each section's File > New command opens its form. The flow above
+    /// uses the toolbar + buttons.
     @MainActor
-    private func openNewMeal(_ app: XCUIApplication) {
-        press("add-meal", in: app)
-        #if os(macOS)
-        // On the macOS runner this toolbar button has not presented its sheet
-        // (unexplained; Foods' identical button works). Record that without
-        // failing, and fall back to File > New Meal so the rest of the flow
-        // still runs.
-        if !app.buttons["meal-save"].waitForExistence(timeout: 15) {
-            // Even an expected failure stops the test when
-            // continueAfterFailure is false.
-            continueAfterFailure = true
-            XCTExpectFailure("Log's New Meal toolbar button didn't present its sheet", strict: false) {
-                XCTFail("meal-save not shown after clicking New Meal in the toolbar")
-            }
-            continueAfterFailure = false
-            app.typeKey("n", modifierFlags: .command)
+    func testFileMenuOpensNewItemForms() {
+        let app = launchApp()
+        for (menuItem, field) in [("New Food", "food-name"), ("New Meal", "meal-save"), ("New Weight Entry", "weight-value")] {
+            app.menuBars.menuBarItems["File"].click()
+            let item = app.menuBars.menuItems[menuItem]
+            XCTAssertTrue(item.waitForExistence(timeout: 10), "File > \(menuItem) missing")
+            item.click()
+            _ = element(field, in: app)
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "\(menuItem) form didn't close")
         }
-        #endif
     }
+    #endif
 
     @MainActor
     private func openSettings(_ app: XCUIApplication) {

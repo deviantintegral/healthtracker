@@ -13,6 +13,9 @@ public enum NutrientNameMatcher {
     /// Checked in order, so specific names come before general ones
     /// ("saturated" before "fat", "added sugars" before "sugars").
     private static let phrases: [(Match, [String])] = [
+        // "Calories from Fat" on older US labels is energy, not fat, and
+        // not a value the app stores.
+        (.ignored, ["calories from", "energy from", "calories provenant"]),
         (.nutrient(.addedSugars), ["added sugars", "added sugar", "sucres ajoutes"]),
         (.nutrient(.polyunsaturatedFat), ["polyunsaturated", "polyunsaturates", "polyinsatures"]),
         (.nutrient(.monounsaturatedFat), ["monounsaturated", "monounsaturates", "monoinsatures"]),
