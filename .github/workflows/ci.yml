@@ -40,7 +40,7 @@ jobs:
             exit 0
           fi
           # Paths that can't affect the app build or tests.
-          skip='^(\.ai/|\.claude/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
+          skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
           printf '%s\n' "$files"
           if printf '%s\n' "$files" | grep -Evq "$skip"; then

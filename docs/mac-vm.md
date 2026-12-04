@@ -1,0 +1,155 @@
+# Mac VMs for the local loop
+
+The Linux VM can't build Apple code, so without help every app change is
+pushed untested and checked by CI, which takes 10–20 minutes per run. Up to
+two macOS VMs in UTM on a Mac let the Linux VM build and test a change
+before pushing. They speed up the edit, test and fix loop. They don't
+replace CI, which still runs on every PR and is still the required check.
+
+The VMs are optional and may be off. When none is reachable,
+`scripts/mac-vm/run.sh` exits with status 75 and work falls back to pushing
+for CI.
+
+## How it fits together
+
+```
+Mac (UTM)                          Linux VM (Proxmox)
+utm-mac-1 ── ssh -R 2222 ────────► localhost:2222 ─┐
+utm-mac-2 ── ssh -R 2223 ────────► localhost:2223 ─┴─ scripts/mac-vm/run.sh
+```
+
+Each guest opens a reverse SSH tunnel to the Linux VM, so the Linux VM
+reaches the guest's SSH on `localhost:2222` (`utm-mac-1`) or `2223`
+(`utm-mac-2`). The guest connects out, so no firewall rules or bridged
+networking are needed. The guest's key may only open that one listening
+port on the Linux VM: it gets no shell there.
+
+`run.sh` picks a free guest, syncs the checkout to
+`~/healthtracker-jobs/<worktree name>` on it with rsync (uncommitted changes
+included; gitignored files such as `.build` and the generated project are
+neither sent nor deleted, so build caches persist), and runs a preset under
+a lock so each guest runs one job at a time. If every guest is busy it waits
+(30 minutes by default) for the first one.
+
+## Sizing
+
+Apple's macOS licence allows at most two macOS VMs per Mac. On an M2 Max
+(12 cores, 64 GB), two guests with 6 cores and 16 GB each leave the host
+32 GB. Give each about 120 GB of disk: Xcode and an iOS runtime take about
+50 GB, and DerivedData and simulators grow.
+
+Apple Intelligence (Foundation Models) doesn't run in a macOS VM, so the
+label scanning evaluation still needs a real Mac. The stubbed LabelScanning
+tests run fine.
+
+## One-time setup
+
+Steps 1–6 are done by hand for each guest. After that, the Linux VM
+provisions the guest itself. Take a UTM snapshot after step 6 if you want
+to be able to return to a clean guest.
+
+1. **Create the VM in UTM.** Virtualize, macOS, from a macOS 27 restore
+   image. The guest can't run a newer macOS than the Mac. Use the sizing
+   above. In the VM's settings, add a shared directory holding Xcode (see
+   step 7). Finish Setup Assistant. Skip the Apple ID, and leave FileVault
+   off: automatic login needs it off.
+2. **Turn on Remote Login** in System Settings → General → Sharing.
+3. **Turn on automatic login** for that user in System Settings → Users &
+   Groups. UI tests need a logged-in GUI session after every reboot.
+4. **Give the user passwordless sudo**:
+
+   ```sh
+   echo "$(whoami) ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/healthtracker
+   ```
+
+5. **Link the keys.** On the Linux VM (Claude can run these):
+
+   ```sh
+   scripts/mac-vm/connect.sh key        # prints the Linux VM's public key
+   scripts/mac-vm/connect.sh address    # prints the Linux VM's address
+   scripts/mac-vm/connect.sh host utm-mac-1 2222 <guest user>
+   ```
+
+   On the guest, add that public key to `~/.ssh/authorized_keys`, then
+   create the tunnel key and print it:
+
+   ```sh
+   ssh-keygen -t ed25519 -N '' -f ~/.ssh/healthtracker_tunnel
+   cat ~/.ssh/healthtracker_tunnel.pub
+   ```
+
+   On the Linux VM, authorize it for that guest's port only:
+
+   ```sh
+   scripts/mac-vm/connect.sh authorize 2222 '<the guest public key>'
+   ```
+
+6. **Start the tunnel by hand** on the guest, once:
+
+   ```sh
+   ssh -N -i ~/.ssh/healthtracker_tunnel -R 2222:localhost:22 <linux user>@<linux VM address>
+   ```
+
+   Check from the Linux VM with `ssh utm-mac-1 sw_vers`.
+
+7. **Provision.** Copy Xcode 27 (`Xcode.app` from your Mac, or the `.xip`)
+   into the shared directory, then on the Linux VM:
+
+   ```sh
+   scripts/mac-vm/provision.sh utm-mac-1 --xcode "/Volumes/My Shared Files/Xcode.app"
+   ```
+
+   This runs `scripts/mac-vm/setup-guest.sh` on the guest. It installs
+   Xcode, accepts the licence, runs Xcode's first launch, downloads the iOS
+   Simulator runtime, allows UI tests to run over SSH (Developer Tools
+   security and automation mode), installs Homebrew, XcodeGen and rsync,
+   stops the guest from sleeping, and installs a LaunchDaemon that keeps the
+   tunnel up across reboots and network drops. Once it finishes, stop the
+   tunnel you started in step 6 (Ctrl-C). The daemon takes over within 30
+   seconds.
+
+   It's safe to run again, for example to update Xcode.
+
+For the second guest, repeat with `utm-mac-2` and port `2223`.
+
+After a Sandbar reset of the Linux VM, `~/.ssh` is gone. Re-run step 5's
+Linux side (`key`, `host`, `authorize`) and add the new public key to each
+guest. The guests' tunnel daemons reconnect on their own.
+
+## Running jobs
+
+From the checkout on the Linux VM:
+
+```sh
+scripts/mac-vm/run.sh packages      # swift test: HealthStore, HealthSync, LabelScanning
+scripts/mac-vm/run.sh macos         # xcodebuild test on macOS
+scripts/mac-vm/run.sh ios           # xcodebuild test on an iPhone simulator
+scripts/mac-vm/run.sh ipad          # ... on an iPad simulator
+scripts/mac-vm/run.sh all           # packages, macos and ios
+scripts/mac-vm/run.sh ios -only-testing:HealthTrackerUITests/TrendsTests
+scripts/mac-vm/run.sh sh xcodebuild -version
+```
+
+The flags match CI (`.github/workflows/ci.yml`). Result bundles stay on the
+guest in `~/healthtracker-jobs/<worktree>/build/results/`.
+
+| Exit status | Meaning |
+| --- | --- |
+| 0 | The job passed. |
+| 75 | No guest was reachable or provisioned, a guest stayed busy, or the connection dropped. Nothing is known about the change: push it and let CI test it. |
+| Anything else | The job ran and failed. |
+
+`HEALTHTRACKER_MAC_HOSTS` overrides the guests tried (default
+`utm-mac-1 utm-mac-2`). `HEALTHTRACKER_MAC_WAIT` sets how long to wait for a
+busy guest, in seconds (default 1800).
+
+## Troubleshooting
+
+- **Guest unreachable:** on the guest, check
+  `sudo launchctl print system/ca.furrypaws.healthtracker.tunnel` and
+  `/tmp/healthtracker-tunnel.log`.
+- **UI tests hang or fail to launch the app:** check that the guest is
+  logged in to its desktop (automatic login) and awake.
+- **A stuck job holds the lock:** if the Linux side was killed mid-job, the
+  guest's job may still be running. `ssh utm-mac-1 pkill xcodebuild` frees
+  it.
