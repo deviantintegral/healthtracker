@@ -248,9 +248,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Reminder rules in HealthCore
 
-### Phase 2: Store query
+### ✅ Phase 2: Store query
 **Parallel Tasks:**
-- Task 002: Logged state query in HealthStore (depends on: 001)
+- ✔️ Task 002: Logged state query in HealthStore (depends on: 001)
 
 ### Phase 3: Scheduler
 **Parallel Tasks:**
