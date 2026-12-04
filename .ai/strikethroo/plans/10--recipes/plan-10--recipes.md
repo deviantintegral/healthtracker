@@ -235,3 +235,47 @@ Apple frameworks only. No new dependencies. Existing CI, which already exports U
 ### Change Log
 
 - 2026-12-03: Refined (one round). Stored incomplete nutrients on recipe Foods and FoodEntries so day totals keep the flag. Defined a deleted ingredient's "(deleted)" behaviour. Added the shared iPad screenshot CI step (light and dark mode, app changes only). Checked ⇧⌘N against plans 6–8. Recipes always open in the recipe editor. Named the Food write paths that go through `RecipeStore`.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Recipe maths and graph in HealthCore] --> 002[Task 002: SchemaV6 and undo]
+    001 --> 003[Task 003: RecipeStore]
+    002 --> 003
+    003 --> 004[Task 004: Recipe UI]
+    003 --> 006[Task 006: Document recipes]
+    004 --> 005[Task 005: UI tests and iPad CI]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Recipe rules
+**Parallel Tasks:**
+- ✔️ Task 001: Recipe maths and graph rules in HealthCore
+
+### Phase 2: Schema
+**Parallel Tasks:**
+- Task 002: SchemaV6, RecipeIngredient and undo (depends on: 001)
+
+### Phase 3: Store
+**Parallel Tasks:**
+- Task 003: RecipeStore save, recalculate and delete (depends on: 001, 002)
+
+### Phase 4: UI and docs
+**Parallel Tasks:**
+- Task 004: Recipe editor, Foods integration and File > New Recipe (depends on: 003)
+- Task 006: Document recipes (depends on: 003)
+
+### Phase 5: UI tests
+**Parallel Tasks:**
+- Task 005: Recipe UI test, screenshots and iPad CI registration (depends on: 004)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 6
