@@ -14,6 +14,9 @@ struct CaptureSheet: View {
     var initialImages: [CGImage] = []
     /// Opens the file picker straight away (File > New Food from Photos…).
     var choosesFiles = false
+    /// The presenting window's undo manager, which records the review's
+    /// edits. A sheet's own may not be its window's on macOS.
+    var undoManager: UndoManager?
     /// Called with the food the scan ends with: the new one, or an existing
     /// one the review chose or updated instead.
     var onChoose: ((Food) -> Void)?
@@ -32,7 +35,7 @@ struct CaptureSheet: View {
 
     var body: some View {
         if reviewing {
-            ScanReviewSheet(photos: photos, onChoose: onChoose)
+            ScanReviewSheet(photos: photos, undoManager: undoManager, onChoose: onChoose)
         } else {
             NavigationStack {
                 Form {

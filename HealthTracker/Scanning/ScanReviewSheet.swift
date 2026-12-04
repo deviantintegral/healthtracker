@@ -10,12 +10,13 @@ import SwiftUI
 /// it from the scan (Update Existing).
 struct ScanReviewSheet: View {
     let photos: ScanPhotos
+    /// The presenting window's undo manager (see `CaptureSheet`).
+    let undoManager: UndoManager?
     /// Called with the food the review ends with: the new one, or an
     /// existing one the user chose or updated instead.
     var onChoose: ((Food) -> Void)?
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
     @State private var review: ScanReview?
 

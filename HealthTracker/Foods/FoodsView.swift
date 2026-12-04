@@ -104,12 +104,15 @@ struct FoodsView: View {
                     modelContext.edit(undoManager: undoManager) { draft.apply(to: food) }
                 }
             case .scan(let start):
-                CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles) { food in
+                CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles, undoManager: undoManager) { food in
                     select(food)
                 }
             case .merge(let foods):
-                MergeFoodsSheet(foods: foods) { kept in
-                    select(kept)
+                MergeFoodsSheet(foods: foods) { plan in
+                    modelContext.edit(undoManager: undoManager) {
+                        Food.merge(plan, in: modelContext)
+                    }
+                    select(plan.kept)
                 }
             }
         }

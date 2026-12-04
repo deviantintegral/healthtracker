@@ -3,16 +3,15 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
-/// Merges duplicate foods into one the user picks. Log entries move to the
-/// kept food with their logged nutrition unchanged, its blank photo, brand
-/// and notes are filled from the others, and the others are removed, all as
-/// one undo step.
+/// Chooses which of several duplicate foods to keep and explains the merge:
+/// log entries move to the kept food with their logged nutrition unchanged,
+/// its blank photo, brand and notes are filled from the others, and the
+/// others are removed.
 struct MergeFoodsSheet: View {
-    /// Called with the kept food after the merge.
-    let onMerged: (Food) -> Void
+    /// Applies the merge. The presenting view does it, in one edit on its
+    /// window's undo manager, so the whole merge is one undo step there.
+    let onMerge: (FoodMerge) -> Void
 
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
@@ -20,9 +19,9 @@ struct MergeFoodsSheet: View {
     private let foods: [Food]
     @State private var keptID: PersistentIdentifier?
 
-    init(foods: [Food], onMerged: @escaping (Food) -> Void) {
+    init(foods: [Food], onMerge: @escaping (FoodMerge) -> Void) {
         self.foods = foods.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        self.onMerged = onMerged
+        self.onMerge = onMerge
         // The most-logged food is the likeliest one to keep.
         let mostLogged = foods.enumerated().max {
             $0.element.loggedEntryCount != $1.element.loggedEntryCount
@@ -88,10 +87,7 @@ struct MergeFoodsSheet: View {
         guard let kept else { return }
         let plan = FoodMerge(keeping: kept, merging: liveFoods)
         merged = true
-        modelContext.edit(undoManager: undoManager) {
-            Food.merge(plan, in: modelContext)
-        }
-        onMerged(kept)
+        onMerge(plan)
         dismiss()
     }
 

@@ -56,7 +56,7 @@ struct EntryForm: View {
             // The scan's food (new, or an existing one used or updated
             // instead) goes straight to choosing its amount.
             .sheet(isPresented: $scanning) {
-                CaptureSheet { food in chosenFood = food }
+                CaptureSheet(undoManager: undoManager) { food in chosenFood = food }
             }
             // The Scan Label toolbar button sets `scanning`; see `observes(_:)`.
             .observes(scanning)
