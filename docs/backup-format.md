@@ -1,0 +1,64 @@
+# HealthTracker backup format
+
+A HealthTracker backup is one UTF-8 JSON file holding every synced record. It is meant to be readable and usable without the app. The types live in `Packages/HealthCore/Sources/HealthCore/Backup/` (`HealthBackup`, `HealthBackupCodec`), and a version-1 sample is committed at `Packages/HealthCore/Tests/HealthCoreTests/Fixtures/backup-v1.json`.
+
+## Top level
+
+| Key | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `format` | string | yes | Always `"healthtracker-backup"`. Files without it are rejected. |
+| `formatVersion` | integer | yes | The format version. Currently `1`. |
+| `exportedAt` | date | no | When the backup was made. |
+| `appVersion` | string | no | The exporting app's version, for people reading the file. |
+| `foods` | array | yes | Foods (see below). |
+| `meals` | array | yes | Meals, each holding its food entries. |
+| `weights` | array | yes | Weights. |
+| `calorieGoals` | array | yes | Calorie goals. |
+| `dailyActivity` | array | yes | Daily Active Energy. |
+
+Keys are written in sorted order and pretty-printed, so two backups diff cleanly.
+
+## Conventions
+
+- **Dates** are ISO 8601 in UTC with milliseconds, such as `"2026-11-02T12:30:00.000Z"`. Whole seconds (`"2026-11-02T12:30:00Z"`) are also accepted.
+- **Time zones** are IANA identifiers (`"America/Toronto"`). A meal's time zone decides which day it is on; a goal's and an activity record's decide which day they start.
+- **Units** are canonical, whatever the device displays: weight in kilograms, energy in kcal, and other nutrients in g, mg or µg (see `Nutrient.unit`).
+- **Nutrients** are objects keyed by `Nutrient` raw value (`energy`, `totalFat`, `sodium`, `vitaminA`, …), as the store holds them. A missing key means unknown, not zero.
+- **Label basis** is one of `{"serving": {"_0": <serving size>}}`, `{"per100Grams": {}}` or `{"per100Milliliters": {}}`.
+- **Serving sizes** are `{"name": "1 cup", "grams": 80, "milliliters": 250}`, with `grams` and `milliliters` optional.
+- **Amounts** are one of `{"servings": {"_0": 1.5, "servingName": "1/2 cup"}}`, `{"grams": {"_0": 125}}` or `{"milliliters": {"_0": 250}}`.
+
+## Records
+
+Every record field is optional when read. A missing or unreadable value falls back to the app's default (for example an empty name, or the meal type the time of day suggests).
+
+**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`.
+
+**Meal**: `timestamp`, `timeZone`, `mealType` (`breakfast`, `lunch`, `dinner` or `snack`), `note`, `entries`.
+
+**Food entry** (inside a meal): `syncID` (UUID, also the Apple Health sync identifier), `healthSyncVersion`, `foodID` (the food's `id`; absent when the food was deleted after logging), `name` and `brand` as logged, `amount`, `labelBasis`, `servingSizes` and `labelNutrients` (the label snapshot taken when logged), `createdAt`. Nutrients eaten = `labelNutrients` scaled from `labelBasis` to `amount`.
+
+**Weight**: `syncID`, `healthSyncVersion`, `timestamp`, `kilograms`, `note`, `origin` (`app` or `health`), and for Health-origin weights `healthSourceName` and `healthSampleUUID`.
+
+**Calorie goal**: `effectiveFrom` (start of the first day, in `timeZone`), `timeZone`, `kilocalories`, `createdAt`. The goal for a day is the latest one starting on or before it.
+
+**Daily activity**: `day` (start of the day, in `timeZone`), `timeZone`, `activeKilocalories`, `updatedAt`.
+
+Not included: display unit preferences (per device), Health sync state such as query anchors and written versions (per device), and pending Health deletions (sync bookkeeping).
+
+## Versions
+
+- Adding an optional field does **not** change `formatVersion`. Readers ignore keys they don't know, so older apps read newer files, and fields an older file lacks take defaults.
+- `formatVersion` goes up only when existing data has to be read differently. The app keeps reading every earlier version.
+- A file with a higher `formatVersion` than the app knows still restores, after a warning that unknown data will be left out.
+- Every schema change in `Packages/HealthStore` must add its fields here and in `HealthBackup`; `BackupTests.theBackupCoversEveryStoredProperty` fails until it does.
+
+## CSV export
+
+Export as CSV writes two files into the chosen folder. Both are RFC 4180 CSV in UTF-8 (no byte-order mark), with CRLF line ends, `.` as the decimal separator, at most two decimals, and fields containing commas, quotes or line breaks quoted. Dates are `yyyy-MM-dd` and times `HH:mm`.
+
+**`HealthTracker Food Log <date>.csv`**: one row per food entry, by meal time. Columns: `Date`, `Time`, `Time Zone` (the meal's), `Meal`, `Food`, `Brand`, `Amount`, `Unit` (`g`, `ml` or the serving name), then one column per nutrient in label order, named with its unit (`Energy (kcal)`, `Fat (g)`, …, `Sodium (mg)`, …, `Vitamin A (µg)`, …), scaled to the amount eaten. An unknown nutrient is an empty cell. Meals without entries have no rows.
+
+**`HealthTracker Weights <date>.csv`**: `Date`, `Time`, `Time Zone`, `Weight (kg)`, `Note`, `Source` (`HealthTracker` or the Health source's name). Weights store no time zone, so dates and times use the exporting device's, named in the `Time Zone` column.
+
+CSV is export-only. Goals and Active Energy are in the JSON backup only.

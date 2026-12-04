@@ -85,6 +85,7 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 4. On device A, the meal and entry appear in Log, and Today's remaining calories match device B.
 5. On device A, delete the meal. On device B it disappears; the food stays in Foods.
 6. On a Mac, log an entry, then choose Edit > Undo. The entry goes away.
+7. On device A, restore a backup (Settings > Data > Restore). Device B ends up with the same foods, meals and weights as device A.
 
 ## Data model
 
@@ -107,6 +108,19 @@ Daily totals are never stored. `DaySummary.load(day:in:)` computes them from the
 Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings.
 
 Display units are per-device preferences in `UserDefaults` (`PreferenceKey`), not synced: body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
+
+## Backup and export
+
+All data lives on one device until iCloud sync is on, so HealthTracker can save it to files you keep. Nothing goes to a server.
+
+- **Export Backup…** (File menu, ⇧⌘E on the Mac; Settings > Data on iPhone and iPad) saves everything to one JSON file, `HealthTracker Backup <date>.json`, wherever the system save panel reaches: Files, iCloud Drive or a Mac folder. It holds every food, meal, food entry, weight, calorie goal and day of Active Energy, including Health sync identifiers. Display units and Health sync state are device settings and stay out. The format is open and documented in [docs/backup-format.md](docs/backup-format.md).
+- **Export as CSV…** (⌥⇧⌘E; Settings > Data) asks for a folder and saves two spreadsheet files into it: the food log (one row per entry, nutrients in kcal, g, mg and µg) and weights (kg). An existing file is never replaced; a number is added instead. CSV is export-only.
+- **Restore from Backup…** (File menu, deliberately without a shortcut; Settings > Data) opens a backup, shows what it holds, and after confirmation **replaces all data** with it. It reads backups from older and newer app versions; a newer one restores with a warning, leaving out what this version doesn't know.
+- **Before every restore**, the current data is saved as a safety copy in the app's own storage, replacing the previous one. If that fails, nothing is restored. **Restore Previous Data** in Settings > Data restores that copy, so a restore can be reversed (it takes a safety copy of its own first). Edit > Undo can't reverse a restore.
+- **Apple Health**: restored weights and food entries keep their sync identifiers, so Health replaces their samples instead of gaining copies. Records the restore removed are deleted from Health at the next sync, and the next sync re-reads Health from the start.
+- **iCloud**: with iCloud sync on, a restore replaces the data on every device signed in to the account. The confirmation says so.
+
+UI tests skip the system panels: `-ui-testing -ui-test-backups YES` makes export and restore use a temporary folder, and `-seed-sample-data YES` starts with three weeks of sample data. The real save and open panels are checked by hand.
 
 ## Health integration
 
@@ -183,7 +197,7 @@ Real HealthKit behaviour is **unverified**: this checklist has not been run yet.
 Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
-- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` smoke test) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
+- `macos`: runs on the GitHub-hosted `xcode-27` runner image and selects Xcode 27.2. It installs XcodeGen, generates the project, runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`) and on an iOS Simulator (`CODE_SIGNING_ALLOWED=NO`). A last step runs the UI tests that screenshot new screens (`BackupUITests`) on an iPad simulator, for iPad screenshots in PRs. The `.xcresult` bundles are uploaded as the `xcresults` artifact. The UI tests' screenshots and recordings are exported with `xcrun xcresulttool export attachments` and uploaded as the `ui-media` artifact, for embedding in PR descriptions.
   The macOS tests run first because they need no simulator boot, which takes about 3.5 minutes cold. On pull requests it is skipped when only docs, plans (`.ai/`), `.claude/` or release and Renovate config change; the `changes` job decides, and a skipped job still satisfies the required check.
 
 Other workflows:
@@ -197,9 +211,10 @@ Lint workflow changes with `actionlint` (the `xcode-27` label is declared in `.g
 
 ```
 project.yml                XcodeGen spec (source of truth for the Xcode project)
-HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/, Health/ (iOS sync coordinator)
+HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/, Backup/, Health/ (iOS sync coordinator)
 HealthTrackerTests/        App unit tests
-HealthTrackerUITests/      UI smoke test (screenshots for PRs)
+HealthTrackerUITests/      UI tests (screenshots for PRs)
+docs/                      Reference docs (backup format)
 Config/                    xcconfig with the iCloud sync switch; Local.xcconfig.example
 Packages/HealthCore/       Foundation-only Swift package (logic and its tests)
 Packages/HealthStore/      Apple-only SwiftData package (schema, migrations, container)
