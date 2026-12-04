@@ -66,8 +66,8 @@ private struct BackupFlow: ViewModifier {
             // Read the presentation state in the body: on macOS, state that
             // is only passed on as a binding may not re-render the view, so
             // the panel or sheet never appears (issue #34).
-            .onChange(of: exporterShown) {}
-            .onChange(of: pendingRestore?.id) {}
+            .observes(exporterShown)
+            .observes(pendingRestore?.id)
             // A restore replaces every record, so earlier undo steps would
             // act on data that no longer exists. Every window clears its own.
             .onReceive(NotificationCenter.default.publisher(for: .healthTrackerDataRestored)) { _ in
