@@ -1,4 +1,7 @@
 import XCTest
+#if os(iOS)
+import UIKit
+#endif
 
 /// Shared helpers for the UI tests. Elements are found by accessibility
 /// identifier where the app sets one.
@@ -61,9 +64,11 @@ extension XCTestCase {
         // On the CI runner a new sheet is on screen within a second, but its
         // contents can take 15 seconds or more to reach accessibility, so
         // allow longer than on iOS.
-        _ = element.waitForExistence(timeout: 30)
+        let timeout: TimeInterval = 40
+        #else
+        let timeout: TimeInterval = 10
         #endif
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(identifier) not found", file: file, line: line)
+        XCTAssertTrue(element.waitToExist(timeout: timeout), "\(identifier) not found", file: file, line: line)
         return element
     }
 
@@ -141,15 +146,24 @@ extension XCTestCase {
         #if os(macOS)
         press("section-\(id)", in: app)
         #else
-        var tab = app.tabBars.buttons[title].firstMatch
-        // On iPad the tabs sit in the navigation area, not in a tab bar.
-        if !tab.waitForExistence(timeout: 10) {
-            tab = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
-        }
-        XCTAssertTrue(tab.waitForExistence(timeout: 10), "\(title) tab missing")
+        let tab = tabButton(title, in: app)
+        XCTAssertTrue(tab.waitToExist(timeout: 10), "\(title) tab missing")
         tab.tap()
         #endif
     }
+
+    #if os(iOS)
+    /// A tab's button. iPhone has a tab bar; on iPad the tabs sit in the
+    /// navigation area, not in a `tabBars` element. Choosing by device,
+    /// rather than trying the tab bar first, saves waiting out a timeout on
+    /// every tab switch on iPad.
+    func tabButton(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        }
+        return app.tabBars.buttons[title].firstMatch
+    }
+    #endif
 
     func attachScreenshot(named name: String, app: XCUIApplication) {
         #if os(macOS)
@@ -161,5 +175,21 @@ extension XCTestCase {
         attachment.name = "\(name) (\(Self.platformName))"
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+}
+
+extension XCUIElement {
+    /// `waitForExistence(timeout:)`, but returns at once if the element is
+    /// already there. `waitForExistence` polls about once a second, so it
+    /// cost about 1.1 s even for an element already on screen: over half of
+    /// each UI test's time went to those waits.
+    func waitToExist(timeout: TimeInterval) -> Bool {
+        exists || waitForExistence(timeout: timeout)
+    }
+
+    /// `waitForNonExistence(timeout:)`, but returns at once if the element
+    /// is already gone.
+    func waitToDisappear(timeout: TimeInterval) -> Bool {
+        !exists || waitForNonExistence(timeout: timeout)
     }
 }
