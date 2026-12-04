@@ -30,6 +30,9 @@ final class ScanFlowTests: XCTestCase {
         let name = element("food-name", in: app)
         XCTAssertEqual(name.value as? String, "Pineapple Passion Mango Cocktail")
         _ = element("flag-brand", in: app)
+        #if os(macOS)
+        assertOpensAtTop(showing: name, in: app)
+        #endif
         attachScreenshot(named: "Scanned food with a flagged field", app: app)
 
         press("food-save", in: app)
@@ -91,6 +94,35 @@ final class ScanFlowTests: XCTestCase {
     #endif
 
     #if os(macOS)
+    /// The pre-filled form must open at the top, with the name row inside
+    /// the form and below the sheet's title bar, not scrolled or laid out
+    /// under it. Checked before anything scrolls the form.
+    @MainActor
+    private func assertOpensAtTop(showing name: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let sheet = app.sheets.firstMatch
+        let form = sheet.scrollViews.firstMatch
+        XCTAssertTrue(form.exists, "No form in the sheet", file: file, line: line)
+        let visible = form.frame.minY <= name.frame.minY && name.frame.maxY <= form.frame.maxY
+        if !visible || !name.isHittable {
+            print(sheet.debugDescription)
+        }
+        XCTAssertTrue(name.isHittable, "The name field isn't hittable", file: file, line: line)
+        XCTAssertTrue(
+            visible,
+            "The name field (\(name.frame)) isn't inside the form (\(form.frame)) in the sheet (\(sheet.frame))",
+            file: file,
+            line: line
+        )
+        // The title bar shows the title; the name row must start below it.
+        let title = sheet.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@", "New Food", "New Food")).firstMatch
+        if title.exists {
+            XCTAssertGreaterThanOrEqual(name.frame.minY, title.frame.maxY, "The name field is under the title", file: file, line: line)
+        }
+        // The whole sheet, Save included, fits in the window.
+        let window = app.windows.firstMatch
+        XCTAssertLessThanOrEqual(sheet.frame.maxY, window.frame.maxY, "The sheet runs past the window (\(sheet.frame), \(window.frame))", file: file, line: line)
+    }
+
     /// File > New Food from Photos… opens the same sheet. The flow above
     /// uses the toolbar button.
     @MainActor
