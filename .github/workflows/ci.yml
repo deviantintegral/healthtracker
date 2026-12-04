@@ -96,12 +96,19 @@ jobs:
           xcrun simctl runtime list -j | jq 'with_entries(select(.value.platformIdentifier | test("iphonesimulator") | not))'
           # The text listing groups disk images under "-- <platform> --"
           # headings and names each by the ID `runtime delete` takes.
-          ids=$(xcrun simctl runtime list | awk '/^-- .* --$/ { platform = $2 } platform != "" && platform != "iOS" && match($0, /[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+/) { print substr($0, RSTART, RLENGTH) }')
-          for id in $ids; do
-            xcrun simctl runtime delete "$id" || echo "::warning::Could not delete simulator runtime $id"
+          # The list changes while images mount and unmount, so list again
+          # after each pass. "unknown" covers images that failed to mount.
+          for pass in 1 2 3; do
+            ids=$(xcrun simctl runtime list | awk '/^-- .* --$/ { platform = $2 } platform != "" && platform != "iOS" && match($0, /[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+/) { print substr($0, RSTART, RLENGTH) }')
+            [ -z "$ids" ] && break
+            echo "Pass $pass: deleting $ids"
+            for id in $ids; do
+              xcrun simctl runtime delete "$id" || true
+            done
+            sleep 5
           done
           xcrun simctl runtime list
-          if xcrun simctl runtime list | grep -qE '^-- (tvOS|watchOS|visionOS|xrOS) --'; then
+          if xcrun simctl runtime list | grep -E '^-- .* --$' | grep -qv '^-- iOS --$'; then
             echo "::warning::Non-iOS simulator runtimes remain"
           fi
 
