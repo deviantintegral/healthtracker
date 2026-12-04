@@ -25,7 +25,6 @@ struct RootView: View {
             .focusedSceneValue(\.newItem, $newItem)
             .focusedSceneValue(\.dataAction, $dataAction)
             .backupFlow(request: $dataAction)
-            .adoptsUndoManagerForModelContext()
             .onChange(of: newItem) { _, item in
                 if let item { selection = item.section }
             }

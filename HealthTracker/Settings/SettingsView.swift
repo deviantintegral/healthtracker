@@ -32,7 +32,6 @@ struct SettingsView: View {
             }
         }
         .frame(width: 480, height: 520)
-        .adoptsUndoManagerForModelContext()
         #else
         NavigationStack {
             Form {

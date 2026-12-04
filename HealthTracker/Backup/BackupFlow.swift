@@ -42,6 +42,7 @@ struct BackupMessage: Identifiable {
 private struct BackupFlow: ViewModifier {
     @Binding var request: DataAction?
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.undoManager) private var undoManager
 
     @State private var exportFile: BackupFile?
     @State private var exportFileName = ""
@@ -67,6 +68,11 @@ private struct BackupFlow: ViewModifier {
             // the panel or sheet never appears (issue #34).
             .onChange(of: exporterShown) {}
             .onChange(of: pendingRestore?.id) {}
+            // A restore replaces every record, so earlier undo steps would
+            // act on data that no longer exists. Every window clears its own.
+            .onReceive(NotificationCenter.default.publisher(for: .healthTrackerDataRestored)) { _ in
+                undoManager?.removeAllActions()
+            }
             .fileExporter(
                 isPresented: $exporterShown,
                 document: exportFile,
@@ -216,7 +222,6 @@ private struct BackupFlow: ViewModifier {
     private func restore(_ backup: HealthBackup) async throws -> HealthBackup.Summary {
         try? modelContext.save()
         let summary = try await service().restore(backup)
-        modelContext.undoManager?.removeAllActions()
         NotificationCenter.default.post(name: .healthTrackerDataRestored, object: nil)
         return summary
     }
