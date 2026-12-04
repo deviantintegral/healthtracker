@@ -41,11 +41,12 @@ public enum LabelNumber {
 
     private static func decimal(_ text: String) -> Double? {
         var text = text
-        if text.wholeMatch(of: /\d{1,3}( \d{3})+/) != nil {
+        if text.wholeMatch(of: /[1-9]\d{0,2}( \d{3})+/) != nil {
             text = text.replacingOccurrences(of: " ", with: "")
-        } else if text.wholeMatch(of: /\d{1,3}(,\d{3})+/) != nil {
-            // Exactly three digits after each comma: thousands, as in
-            // "1,234 mg". Otherwise a comma is a decimal comma.
+        } else if text.wholeMatch(of: /[1-9]\d{0,2}(,\d{3})+/) != nil {
+            // Exactly three digits after each comma, and a leading group
+            // that isn't 0: thousands, as in "1,234 mg". Otherwise a comma
+            // is a decimal comma, as in "0,125 g".
             text = text.replacingOccurrences(of: ",", with: "")
         } else {
             text = text.replacingOccurrences(of: ",", with: ".")
