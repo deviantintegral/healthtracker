@@ -247,3 +247,47 @@ The package sits beside `LabelScanning` and `HealthSync`. It depends on HealthCo
 ### Change Log
 
 - 2026-12-04: Refinement. One request can now log several foods in one save. Every intent requires an unlocked device, including questions. Added the `.needsAmount` match result for amounts that fit no serving. Recorded the Mac menu-command exception. Noted that Siri writes don't join the undo stack. Extended the UI evidence to iPad, with realistic and long-name sample data.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: SpokenFoodMatcher] --> 003[Task 3: HealthIntents entities and index]
+    001 --> 004[Task 4: Intents and shortcuts]
+    002[Task 2: SpokenLogTarget and SiriAnswers] --> 004
+    003 --> 004
+    004 --> 005[Task 5: App integration and UI test]
+    005 --> 006[Task 6: Documentation]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: HealthCore rules
+**Parallel Tasks:**
+- Task 1: SpokenFoodMatcher
+- Task 2: SpokenLogTarget and SiriAnswers
+
+### Phase 2: HealthIntents package
+**Parallel Tasks:**
+- Task 3: Entities, queries, write helpers and Spotlight indexing (depends on: 1)
+
+### Phase 3: Intents
+**Parallel Tasks:**
+- Task 4: Siri intents, App Shortcuts and package tests (depends on: 1, 2, 3)
+
+### Phase 4: App
+**Parallel Tasks:**
+- Task 5: App integration, CI and the prefilled New Food UI test (depends on: 4)
+
+### Phase 5: Documentation
+**Parallel Tasks:**
+- Task 6: README and CLAUDE.md (depends on: 5)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 6
