@@ -163,21 +163,23 @@ struct CaptureSheet: View {
             Text("Add a photo of the product's front and one of its Nutrition Facts panel. Drop or paste photos here, choose them from a folder, or take them with your iPhone using File > Import from iPhone.")
                 .foregroundStyle(.secondary)
             HStack {
-                Button("Choose Photos…") { fileImporterShown = true }
+                Button("Choose Files…") { fileImporterShown = true }
                     .accessibilityIdentifier("capture-choose")
                 PhotosPicker(selection: $pickerItem, matching: .images) {
                     Text("Choose from Photos…")
                 }
-                Spacer()
-                Button("Swap Front and Panel", systemImage: "arrow.up.arrow.down") {
-                    photos = ScanPhotos(front: photos.panel, panel: photos.front)
-                }
-                .disabled(photos.isEmpty)
-                .accessibilityIdentifier("capture-swap")
             }
         }
         slot("Front", image: photos.front) { photos.front = nil }
         slot("Nutrition Panel", image: photos.panel) { photos.panel = nil }
+        Section {
+            // A row of its own, so the label never truncates in the sheet.
+            Button("Swap Front and Panel", systemImage: "arrow.up.arrow.down") {
+                photos = ScanPhotos(front: photos.panel, panel: photos.front)
+            }
+            .disabled(photos.isEmpty)
+            .accessibilityIdentifier("capture-swap")
+        }
     }
 
     private func slot(_ title: LocalizedStringKey, image: CGImage?, remove: @escaping () -> Void) -> some View {

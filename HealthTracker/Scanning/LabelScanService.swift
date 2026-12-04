@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreText
 import Foundation
 import HealthCore
 import LabelScanning
@@ -84,19 +85,88 @@ enum LabelScanService {
     }
     #endif
 
-    /// Plain coloured images that stand in for photos in stub mode.
+    /// Drawn stand-ins for photos in stub mode: a can front with the
+    /// product's name and a plain Nutrition Facts panel, so screenshots and
+    /// the saved thumbnail look like a real scan.
     static func samplePhotos() -> ScanPhotos {
-        ScanPhotos(front: solidImage(red: 0.95, green: 0.75, blue: 0.3), panel: solidImage(red: 0.95, green: 0.95, blue: 0.95))
+        ScanPhotos(front: sampleFront(), panel: samplePanel())
     }
 
-    private static func solidImage(red: CGFloat, green: CGFloat, blue: CGFloat) -> CGImage? {
+    private static func sampleFront() -> CGImage? {
+        drawSample(width: 360, height: 480) { context in
+            let colors = [
+                CGColor(red: 0.98, green: 0.80, blue: 0.20, alpha: 1),
+                CGColor(red: 0.95, green: 0.45, blue: 0.20, alpha: 1),
+            ] as CFArray
+            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 1]) {
+                context.drawLinearGradient(gradient, start: CGPoint(x: 0, y: 480), end: CGPoint(x: 0, y: 0), options: [])
+            }
+            context.setFillColor(CGColor(red: 0.85, green: 0.10, blue: 0.15, alpha: 1))
+            context.fillEllipse(in: CGRect(x: 60, y: 300, width: 240, height: 110))
+            let dark = CGColor(red: 0.15, green: 0.15, blue: 0.15, alpha: 1)
+            drawText("Dole", size: 64, bold: true, color: CGColor(red: 1, green: 1, blue: 1, alpha: 1), centeredAt: 335, width: 360, in: context)
+            drawText("Pineapple Passion", size: 30, bold: true, color: dark, centeredAt: 220, width: 360, in: context)
+            drawText("Mango Cocktail", size: 30, bold: true, color: dark, centeredAt: 180, width: 360, in: context)
+            drawText("340 mL", size: 22, bold: false, color: dark, centeredAt: 40, width: 360, in: context)
+        }
+    }
+
+    private static func samplePanel() -> CGImage? {
+        drawSample(width: 360, height: 480) { context in
+            let black = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
+            context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+            context.fill(CGRect(x: 0, y: 0, width: 360, height: 480))
+            context.setStrokeColor(black)
+            context.setLineWidth(3)
+            context.stroke(CGRect(x: 20, y: 20, width: 320, height: 440))
+            let rows: [(String, CGFloat, Bool)] = [
+                ("Nutrition Facts", 28, true), ("Per can (340 mL)", 18, false), ("Calories 150", 24, true),
+                ("Fat 0 g", 18, false), ("Carbohydrate 35 g", 18, false), ("Sugars 33 g", 18, false),
+                ("Protein 0.3 g", 18, false), ("Sodium 10 mg", 18, false), ("Potassium 75 mg", 18, false),
+            ]
+            var baseline: CGFloat = 420
+            for (text, size, bold) in rows {
+                drawText(text, size: size, bold: bold, color: black, leftAt: 36, baseline: baseline, in: context)
+                baseline -= size + 18
+            }
+        }
+    }
+
+    private static func drawSample(width: Int, height: Int, _ draw: (CGContext) -> Void) -> CGImage? {
         guard let context = CGContext(
-            data: nil, width: 300, height: 400, bitsPerComponent: 8, bytesPerRow: 0,
+            data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else { return nil }
-        context.setFillColor(red: red, green: green, blue: blue, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: 300, height: 400))
+        draw(context)
         return context.makeImage()
+    }
+
+    private static func textLine(_ text: String, size: CGFloat, bold: Bool, color: CGColor) -> CTLine {
+        let font = CTFontCreateUIFontForLanguage(bold ? .emphasizedSystem : .system, size, nil)
+            ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
+        let attributes = [
+            NSAttributedString.Key(kCTFontAttributeName as String): font,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
+        ] as [NSAttributedString.Key: Any]
+        return CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
+    }
+
+    private static func drawText(
+        _ text: String, size: CGFloat, bold: Bool, color: CGColor,
+        centeredAt baseline: CGFloat, width: CGFloat, in context: CGContext
+    ) {
+        let line = textLine(text, size: size, bold: bold, color: color)
+        let lineWidth = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+        context.textPosition = CGPoint(x: (width - lineWidth) / 2, y: baseline)
+        CTLineDraw(line, context)
+    }
+
+    private static func drawText(
+        _ text: String, size: CGFloat, bold: Bool, color: CGColor,
+        leftAt x: CGFloat, baseline: CGFloat, in context: CGContext
+    ) {
+        context.textPosition = CGPoint(x: x, y: baseline)
+        CTLineDraw(textLine(text, size: size, bold: bold, color: color), context)
     }
 }
 
