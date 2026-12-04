@@ -243,22 +243,70 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 01: Backup document format and tolerant codec
 
-### Phase 2: CSV and store mapping
+### ✅ Phase 2: CSV and store mapping
 **Parallel Tasks:**
-- Task 02: CSV builders for the food log and weights (depends on: 01)
-- Task 03: HealthStore exporter, restorer and safety backup (depends on: 01)
+- ✔️ Task 02: CSV builders for the food log and weights (depends on: 01)
+- ✔️ Task 03: HealthStore exporter, restorer and safety backup (depends on: 01)
 
-### Phase 3: App
+### ✅ Phase 3: App
 **Parallel Tasks:**
-- Task 04: Export, CSV and restore UI on iOS, iPadOS and macOS (depends on: 02, 03)
+- ✔️ Task 04: Export, CSV and restore UI on iOS, iPadOS and macOS (depends on: 02, 03)
 
-### Phase 4: Verification and docs
+### ✅ Phase 4: Verification and docs
 **Parallel Tasks:**
-- Task 05: Backup UI test with screenshots, and the iPad screenshot CI step (depends on: 04)
-- Task 06: Document the backup format, the commands and the rules (depends on: 03, 04)
+- ✔️ Task 05: Backup UI test with screenshots, and the iPad screenshot CI step (depends on: 04)
+- ✔️ Task 06: Document the backup format, the commands and the rules (depends on: 03, 04)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed. The system save and open panels, the Mac menu shortcuts and restore with iCloud on are unverified until checked by hand.
+**Completed Date**: 2026-12-04
+
+### Results
+All 6 tasks are complete on branch `feature/07--data-export-and-backup` (PR #37). CI run 47279651408 passed every job, including the new iPad step.
+- **HealthCore** (Linux-tested, 35 tests in total):
+  - `HealthBackup`: the versioned `healthtracker-backup` document (format version 1). Only the marker, the version and the record arrays are required; every record field decodes leniently, and unknown keys are ignored.
+  - `HealthBackupCodec`: sorted, pretty-printed JSON with ISO 8601 UTC dates in milliseconds. It reports the file's version and whether a newer app wrote it, and rejects non-JSON and non-backup files with typed errors.
+  - `BackupCSV`: the food log and weights CSV files.
+  - Tests: a committed version-1 fixture, the round trip, missing, unknown and unreadable fields, newer versions, wrong files, and CSV quoting, numbers and columns.
+- **HealthStore** (no schema change):
+  - `BackupExporter`, and `BackupRestorer`, which replaces everything in one save with rollback, keeps sync IDs and versions, tombstones removed app records and resets Health anchors.
+  - `BackupService`, a model actor that takes a safety backup before every restore and refuses to restore without one.
+  - `SafetyBackupStore`.
+  - Tests: export, restore and export again give identical data and day summaries; rollback; the safety backup and Restore Previous Data; the schema completeness test.
+- **App:**
+  - File menu: Export Backup… ⇧⌘E, Export as CSV… ⌥⇧⌘E, Restore from Backup… (no shortcut).
+  - Settings > Data (an iOS section and a macOS tab) with Restore Previous Data.
+  - A restore summary sheet with a replace warning, a newer-version warning and the CloudKit variant, then progress and a result.
+  - Plain-language errors and the empty state.
+  - The macOS sandbox is read-write for user-selected files.
+  - UI-testing arguments: `-seed-sample-data`, `-ui-test-backups` and `-ui-test-appearance`.
+- **Tests and CI:** `BackupUITests` covers the whole flow, including ⇧⌘E on the Mac. Screenshots are taken in light and dark mode on iOS and macOS, and in light mode on iPad from a new CI step (`BackupUITests/testExportRestoreAndRestorePreviousData` on the newest iPad simulator, booted first).
+- **Docs:** `docs/backup-format.md`, README "Backup and export", and CLAUDE.md backup rules (including the shortcut exception).
+
+### Noteworthy Events
+- **Code review gate result** (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM stdout: I didn't create `strikethroo-readiness.txt`. Claude Code needs your approval before a shell command can write a file in this workspace, and this command didn't get it.\n\nThis is the command I tried to run:\n\n```bash\nprintf 'strikethroo-readiness:dbb99b59-20ae-4304-a7e6-6db0a7563a74\\n' > strikethroo-readiness.txt\n```\n\nTo get the file, approve the command when I run it again, or add a permission rule so commands like this are allowed. You said not to use a file editing tool, so I haven't tried that instead. Tell me which way you want to go and I'll create the file and check that its bytes are exact. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM stdout: I didn't create `strikethroo-readiness.txt`. Claude Code needs your approval before a shell command can write a file in this workspace, and this command didn't get it. This is the command I tried to run: ```bash printf 'strikethroo-readiness:dbb99b59-20ae-4304-a7e6-6db0a7563a74\\n' > strikethroo-readiness.txt ``` To get the file, approve the command when I run it again, or add a permission rule so commands like this are allowed. You said not to use a file editing tool, so I haven't tried that instead. Tell me which way you want to go and I'll create the file and check that its bytes are exact. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`. As in plan 4, the headless reviewer couldn't write its readiness file, so no certified review ran and no findings were recorded or acted on.
+- **Deviations from the plan:**
+  - **No video of the restore flow.** XCUITest keeps its automatic screen recordings only for some runs, and getting them for passing tests needs a test plan. The screenshots cover each step instead.
+  - **Dark mode uses a launch argument.** Neither `XCUIDevice.appearance` on iOS nor `-AppleInterfaceStyle Dark` on the Mac reached the app's screenshots. `-ui-test-appearance dark` sets the preferred colour scheme instead.
+  - **Health written versions are kept on restore**, not reset. With them kept, `HealthSyncVersion.toWrite` rewrites a record restored at an older version above what Health holds. Only the query anchors are reset.
+  - **Food entries with no meal aren't exported.** They can't be seen in the app, and the format nests entries in meals.
+  - **Dates are stored to the millisecond.** Sub-millisecond precision is lost in a round trip.
+- **CI issues found and fixed:**
+  - The safety-backup test first compared values at full precision with ones read back from JSON.
+  - The Mac doesn't expose the restore sheet's section header to UI tests, so the summary now says what a safety copy holds, in a row.
+  - A `restore-replace-warning` snapshot timeout on iOS was the XCTest log flood that PR #42 fixed on main.
+  - The cold iPad simulator timed out "waiting for AX loaded notification" twice, so CI now boots it first.
+  - Main gained the #34 `observes(_:)` helper, which the backup flow now uses. Main also gained app-recorded undo (#38): each window now clears its own undo manager after a restore, and no undo manager is attached to the model context.
+
+### Necessary follow-ups
+- **Plans 5, 6, 10 and 11 must extend the backup when they add model fields**, for example plan 5's Food thumbnail, as base64. Each needs an optional `HealthBackup` field, the exporter and restorer mapping, and an entry in `BackupTests.theBackupCoversEveryStoredProperty`, which fails until that is done. Adding fields doesn't bump `formatVersion`.
+- Check the real save and open panels, the folder picker, ⇧⌘E and ⌥⇧⌘E, and Restore from Backup on a Mac, iPhone and iPad.
+- Check a restore with iCloud sync on (README two-device checklist, step 7).
+- Check a restore followed by a Health sync on a device (sync identifiers de-duplicate; tombstones remove deleted records).
