@@ -2,7 +2,7 @@
 id: 10
 group: "verification"
 dependencies: [9]
-status: "pending"
+status: "completed"
 created: 2026-12-03
 skills:
   - xcuitest

@@ -265,10 +265,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 09: Settings > Apple Health, Today's connect prompt, read-only Health weights and sync-aware edits (depends on: 04, 08)
 
-### Phase 7: Verification and documentation
+### Phase 7: Verification and documentation ✅
 **Parallel Tasks:**
-- Task 10: UI test for the Health pane and a read-only Health weight (depends on: 09)
-- Task 11: Document Health integration, the device checklist and conventions (depends on: 07, 09)
+- ✔️ Task 10: UI test for the Health pane and a read-only Health weight (depends on: 09)
+- ✔️ Task 11: Document Health integration, the device checklist and conventions (depends on: 07, 09)
 
 ### Post-phase Actions
 After each phase: commit; push after phases 4, 6 and 7 and confirm CI (Apple code compiles only on CI).
