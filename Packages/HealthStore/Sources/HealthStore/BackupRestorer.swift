@@ -98,6 +98,7 @@ public enum BackupRestorer {
             food.createdAt = record.createdAt ?? now
             food.modifiedAt = record.modifiedAt ?? food.createdAt
             food.thumbnailData = record.thumbnail
+            food.isFavorite = record.isFavorite ?? false
             context.insert(food)
             if let id = record.id, foodsByID[id] == nil {
                 foodsByID[id] = food

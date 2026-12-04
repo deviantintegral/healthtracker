@@ -118,8 +118,6 @@ jobs:
       # on iOS 27.2, so "iPhone 17" is the fallback if the lookup finds nothing.
       # Only runtime keys with a purely numeric version (for example iOS-27-2) are
       # considered; keys with other suffixes would break the numeric version sort.
-      # The iPad used for the screenshot step is picked the same way; the
-      # image README lists several iPads, so a missing one is an error.
       - name: Pick iOS Simulator
         id: sim
         run: |
@@ -142,10 +140,6 @@ jobs:
             echo "destination=platform=iOS Simulator,name=iPhone 17,OS=latest" >> "$GITHUB_OUTPUT"
           fi
           xcrun simctl list devices available | grep -F "${udid:-iPhone 17}" || true
-          ipad=$(newest iPad)
-          echo "ipad=platform=iOS Simulator,id=$ipad" >> "$GITHUB_OUTPUT"
-          echo "ipad_udid=$ipad" >> "$GITHUB_OUTPUT"
-          xcrun simctl list devices available | grep -F "${ipad:-no iPad simulator}" || true
 
       # Skip Homebrew's auto-update, which costs more than the install itself.
       - name: Install XcodeGen
@@ -226,31 +220,39 @@ jobs:
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
 
-      # iPad screenshots for PR evidence: only the UI tests that take
-      # screenshots of new screens, on the newest iPad. Like the iOS step,
-      # it runs even when an earlier test step failed, and boots its
-      # simulator first for the same reason (left to xcodebuild, the cold
-      # iPad's test runner also timed out "waiting for AX loaded
-      # notification"). The iPhone is shut down so the two don't share the
-      # runner's CPUs.
+      # Screenshots on an iPad, for the PR's demo evidence. Only the UI tests
+      # that take screenshots of iPad-relevant screens (quick logging, and
+      # the backup flow's export, restore and result) run here, so the
+      # extra simulator boot stays short. The device is the first available
+      # iPad on the newest iOS runtime, picked like the iPhone above. The
+      # macOS job only runs when app code changes, so this step does too. The
+      # iPad is booted before xcodebuild for the same reason as the iPhone.
       - name: Screenshots (iPad Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
-        env:
-          DESTINATION: ${{ steps.sim.outputs.ipad }}
-          UDID: ${{ steps.sim.outputs.ipad_udid }}
         run: |
-          if [ -z "$UDID" ]; then
-            echo "::error::No iPad simulator is available on this runner image."
-            exit 1
+          udid=$(xcrun simctl list devices available --json | jq -r '
+            .devices
+            | to_entries
+            | map(select(.key | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$")))
+            | sort_by(.key | capture("iOS-(?<v>[0-9]+(-[0-9]+)*)$").v | split("-") | map(tonumber))
+            | reverse
+            | map(.value[] | select(.name | startswith("iPad")))
+            | first
+            | .udid // empty')
+          if [ -z "$udid" ]; then
+            echo "::warning::No iPad simulator available; skipping iPad screenshots."
+            exit 0
           fi
+          xcrun simctl list devices available | grep -F "$udid"
           xcrun simctl shutdown all || true
-          xcrun simctl boot "$UDID"
-          time xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl boot "$udid"
+          time xcrun simctl bootstatus "$udid" -b
           xcodebuild test \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
-            -destination "$DESTINATION" \
+            -destination "platform=iOS Simulator,id=$udid" \
             -resultBundlePath build/results/ipad.xcresult \
+            -only-testing:HealthTrackerUITests/QuickLoggingTests \
             -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData \
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \

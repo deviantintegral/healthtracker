@@ -41,7 +41,7 @@ Every record field is optional when read, so one odd value never makes the whole
 | Calorie goal | `effectiveFrom`, `kilocalories` |
 | Daily activity | `day`, `activeKilocalories` |
 
-**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (a small JPEG of the product front from a label scan, base64; absent in files from before label scanning).
+**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (a small JPEG of the product front from a label scan, base64; absent in files from before label scanning), `isFavorite` (`true` when starred; absent in files from before favourites, which restore as not favourite).
 
 **Meal**: `timestamp`, `timeZone`, `mealType` (`breakfast`, `lunch`, `dinner` or `snack`), `note`, `entries`.
 

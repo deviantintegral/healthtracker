@@ -1,0 +1,191 @@
+import Foundation
+import HealthCore
+import SwiftData
+
+// Quick logging: recent and favourite foods, re-logging an entry, Log Again
+// and pasting a meal. The rules live in HealthCore; these map the models to
+// them. Re-logged and pasted entries are made only by `FoodEntry.relog`, so
+// the snapshot rule stays in one place.
+
+/// A recently logged food and the amount logged last time.
+public struct RecentFoodRecord: Identifiable {
+    public let food: Food
+    public let lastAmount: EntryAmount
+
+    public var id: PersistentIdentifier { food.persistentModelID }
+}
+
+extension SchemaV5.FoodEntry {
+    /// How many of the latest entries the recents ranking looks at. Enough
+    /// for normal use without scanning years of history.
+    public static let recentHistoryLimit = 200
+
+    /// The latest entries by creation time, for `Food.recents(from:)`.
+    public static var recentHistory: FetchDescriptor<FoodEntry> {
+        var descriptor = FetchDescriptor<FoodEntry>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        descriptor.fetchLimit = recentHistoryLimit
+        return descriptor
+    }
+
+    /// The entry as the recents ranking sees it.
+    var loggedFoodUse: LoggedFoodUse<PersistentIdentifier> {
+        LoggedFoodUse(foodID: food?.persistentModelID, key: syncID.uuidString, loggedAt: createdAt, amount: amount)
+    }
+
+    /// A new, unattached entry repeating `source`'s amount. It snapshots the
+    /// food's current label when the food still exists and the amount
+    /// scales against it, and otherwise copies `source`'s snapshot (keeping
+    /// the food link if the food exists). Identity and Health sync fields
+    /// are new, never copied. The caller inserts it and sets its meal.
+    public static func relog(_ source: FoodEntry, createdAt: Date = .now) -> FoodEntry {
+        let food = source.food
+        let currentLabel = food.map { FoodLabelScale(basis: $0.labelBasis, servingSizes: $0.servingSizes) }
+        let entry: FoodEntry
+        if let food, RelogRule.source(amount: source.amount, currentLabel: currentLabel) == .currentLabel,
+           let fresh = try? FoodEntry.make(food: food, amount: source.amount) {
+            entry = fresh
+        } else {
+            entry = FoodEntry(
+                name: source.name,
+                brand: source.brand,
+                basis: source.snapshotBasis,
+                servingSizes: source.snapshotServingSizes,
+                labelNutrients: source.labelNutrients,
+                amount: source.amount
+            )
+            entry.food = food
+        }
+        entry.createdAt = createdAt
+        return entry
+    }
+
+    /// Logs `entries` again on today: each goes to today's meal of its
+    /// meal's type (its own meal if already on today), creating a meal only
+    /// when there is none. Returns the meals that received entries, in the
+    /// order first used.
+    @discardableResult
+    public static func logAgain(_ entries: [FoodEntry], now: Date = .now, timeZone: TimeZone = .current, in context: ModelContext) throws -> [Meal] {
+        let today = LoggedDay(date: now, timeZone: timeZone)
+        var todaysMeals = try Meal.on(today, in: context)
+        var targets: [Meal] = []
+        for (index, source) in entries.enumerated() {
+            guard let sourceMeal = source.meal else { continue }
+            let target: Meal
+            switch LogAgainRule.target(forEntryIn: sourceMeal.slot, today: today, todaysMeals: todaysMeals.map(\.slot)) {
+            case .existing(let id):
+                guard let meal = todaysMeals.first(where: { $0.persistentModelID == id }) ?? (sourceMeal.persistentModelID == id ? sourceMeal : nil) else { continue }
+                target = meal
+            case .newMeal(let type):
+                target = Meal(timestamp: now, timeZone: timeZone, mealType: type)
+                context.insert(target)
+                todaysMeals.append(target)
+            }
+            let entry = relog(source, createdAt: now.addingTimeInterval(Double(index) / 1000))
+            context.insert(entry)
+            entry.meal = target
+            if !targets.contains(where: { $0 === target }) {
+                targets.append(target)
+            }
+        }
+        return targets
+    }
+}
+
+extension SchemaV5.Food {
+    /// Favourite foods by name.
+    public static var favorites: FetchDescriptor<Food> {
+        FetchDescriptor<Food>(
+            predicate: #Predicate { $0.isFavorite },
+            sortBy: [SortDescriptor(\.name, comparator: .localizedStandard)]
+        )
+    }
+
+    /// Distinct foods from `entries` (fetched with
+    /// `FoodEntry.recentHistory`), most recently logged first, with the
+    /// amount logged last time.
+    public static func recents(from entries: [FoodEntry], limit: Int = RecentFoods.defaultLimit) -> [RecentFoodRecord] {
+        let foods = Dictionary(entries.compactMap(\.food).map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+        return RecentFoods.rank(entries.map(\.loggedFoodUse), limit: limit).compactMap { recent in
+            foods[recent.foodID].map { RecentFoodRecord(food: $0, lastAmount: recent.lastAmount) }
+        }
+    }
+
+    /// Recent foods, read from the latest entries.
+    public static func recents(in context: ModelContext, limit: Int = RecentFoods.defaultLimit) throws -> [RecentFoodRecord] {
+        recents(from: try context.fetch(FoodEntry.recentHistory), limit: limit)
+    }
+
+    /// The amount of this food's most recently logged entry, if any.
+    public var lastLoggedAmount: EntryAmount? {
+        RecentFoods.lastAmount(in: (entries ?? []).map(\.loggedFoodUse))
+    }
+
+    /// The amount to start the amount screen with: the last amount if it
+    /// still scales against this food's label, otherwise `nil`.
+    public var suggestedAmount: EntryAmount? {
+        AmountPrefill.initialAmount(lastAmount: lastLoggedAmount, basis: labelBasis, servingSizes: servingSizes)
+    }
+}
+
+extension SchemaV5.Meal {
+    /// The meal as the Log Again rules see it.
+    var slot: MealSlot<PersistentIdentifier> {
+        MealSlot(id: persistentModelID, mealType: mealType, timestamp: timestamp, day: loggedDay)
+    }
+
+    /// Whether the whole meal can be logged again (it isn't on today).
+    public func canLogAgain(now: Date = .now, timeZone: TimeZone = .current) -> Bool {
+        LogAgainRule.canLogMealAgain(slot, today: LoggedDay(date: now, timeZone: timeZone))
+    }
+
+    /// Logs every entry of this meal again on today, in today's meal of the
+    /// same type, creating it if needed. Returns that meal, or `nil` (doing
+    /// nothing) if this meal is on today.
+    @discardableResult
+    public func logAgain(now: Date = .now, timeZone: TimeZone = .current, in context: ModelContext) throws -> Meal? {
+        guard canLogAgain(now: now, timeZone: timeZone) else { return nil }
+        let today = LoggedDay(date: now, timeZone: timeZone)
+        let todaysMeals = try Meal.on(today, in: context)
+        let target: Meal
+        switch LogAgainRule.target(forMeal: slot, today: today, todaysMeals: todaysMeals.map(\.slot)) {
+        case .existing(let id):
+            guard let meal = todaysMeals.first(where: { $0.persistentModelID == id }) else { return nil }
+            target = meal
+        case .newMeal(let type):
+            target = Meal(timestamp: now, timeZone: timeZone, mealType: type)
+            context.insert(target)
+        case nil:
+            return nil
+        }
+        relogEntries(into: target, now: now, in: context)
+        return target
+    }
+
+    /// Pastes a copy of this meal onto `day`: a new meal at this meal's time
+    /// of day, in `timeZone`, with its type and note, and every entry
+    /// re-logged. Returns the new meal.
+    @discardableResult
+    public func paste(onto day: LoggedDay, timeZone: TimeZone = .current, now: Date = .now, in context: ModelContext) -> Meal {
+        let timestamp = PasteRule.timestamp(of: self.timestamp, sourceTimeZone: self.timeZone, onto: day, timeZone: timeZone)
+        let meal = Meal(timestamp: timestamp, timeZone: timeZone, mealType: mealType, note: note)
+        context.insert(meal)
+        relogEntries(into: meal, now: now, in: context)
+        return meal
+    }
+
+    /// The meal with `id` in `context`, or `nil` if it was deleted. Resolves
+    /// an identifier copied in another window.
+    public static func withID(_ id: PersistentIdentifier, in context: ModelContext) -> Meal? {
+        let descriptor = FetchDescriptor<Meal>(predicate: #Predicate { $0.persistentModelID == id })
+        return try? context.fetch(descriptor).first
+    }
+
+    /// Re-logs this meal's entries into `target`, keeping their order.
+    private func relogEntries(into target: Meal, now: Date, in context: ModelContext) {
+        for (index, source) in sortedEntries.enumerated() {
+            let entry = FoodEntry.relog(source, createdAt: now.addingTimeInterval(Double(index) / 1000))
+            context.insert(entry)
+            entry.meal = target
+        }
+    }
+}

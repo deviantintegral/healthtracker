@@ -59,7 +59,7 @@ final class BackupUITests: XCTestCase {
     /// The Data section and the restore summary in dark mode.
     @MainActor
     func testDataScreensInDarkMode() {
-        let app = launchApp(arguments: Self.arguments + ["-ui-test-appearance", "dark"])
+        let app = launchApp(arguments: Self.arguments + ["-ui-appearance", "dark"])
 
         openDataSettings(app)
         press("data-export-backup", in: app)

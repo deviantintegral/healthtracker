@@ -49,7 +49,8 @@ public enum BackupExporter {
                     nutrients: food.nutrients,
                     createdAt: food.createdAt,
                     modifiedAt: food.modifiedAt,
-                    thumbnail: food.thumbnailData
+                    thumbnail: food.thumbnailData,
+                    isFavorite: food.isFavorite
                 )
             },
             meals: meals.map { meal in

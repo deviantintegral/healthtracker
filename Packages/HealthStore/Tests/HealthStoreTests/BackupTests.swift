@@ -35,6 +35,7 @@ struct BackupTests {
         let milk = Food(name: "Milk, 2%", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50, .calcium: 120]))
         let gone = Food(name: "Seasonal Muffin", labelBasis: .serving(ServingSize(name: "1 muffin")), nutrients: NutrientValues([.energy: 380]))
         oats.thumbnailData = Data((0..<2_000).map { UInt8($0 % 251) })
+        oats.isFavorite = true
         for food in [oats, milk, gone] { context.insert(food) }
 
         let breakfast = Meal(timestamp: date("2026-11-02T12:30:00Z"), timeZone: toronto, mealType: .breakfast, note: "Before the run")
@@ -93,6 +94,7 @@ struct BackupTests {
         #expect(entries.map(\.foodID) == ["food-1", "food-2", nil])
         #expect(entries.first?.healthSyncVersion == 2)
         #expect(backup.foods.first?.thumbnail?.count == 2_000)
+        #expect(backup.foods.map(\.isFavorite) == [true, false])
 
         // Through the file format, as a real restore is, into a new store.
         let decoded = try HealthBackupCodec.decode(try HealthBackupCodec.encode(backup)).backup
@@ -350,7 +352,7 @@ struct BackupTests {
     /// docs/backup-format.md), then add it here.
     @Test func theBackupCoversEveryStoredProperty() {
         let mapped: [String: Set<String>] = [
-            "Food": ["name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "entries"],
+            "Food": ["name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries"],
             "Meal": ["timestamp", "timeZoneIdentifier", "mealTypeRaw", "note", "entries"],
             "FoodEntry": [
                 "amountData", "name", "brand", "basisData", "servingSizesData", "labelNutrientsData", "createdAt",

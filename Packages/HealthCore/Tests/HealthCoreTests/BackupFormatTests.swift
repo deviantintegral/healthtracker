@@ -29,7 +29,7 @@ struct BackupFormatTests {
                 ),
                 HealthBackup.Food(
                     id: "food-2", name: "Milk, 2%", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50]),
-                    thumbnail: Data([0xFF, 0xD8, 0xFF, 0xD9])
+                    thumbnail: Data([0xFF, 0xD8, 0xFF, 0xD9]), isFavorite: true
                 ),
             ],
             meals: [
@@ -91,8 +91,8 @@ struct BackupFormatTests {
         #expect(backup.calorieGoals.first?.kilocalories == 2100)
         #expect(backup.dailyActivity.first?.activeKilocalories == 412.5)
         #expect(backup.summary.foodEntries == 1)
-        // Written before label scanning, so no food has a thumbnail.
-        #expect(backup.foods.allSatisfy { $0.thumbnail == nil })
+        // Written before label scanning and favourites.
+        #expect(backup.foods.allSatisfy { $0.thumbnail == nil && $0.isFavorite == nil })
     }
 
     @Test func missingAndUnreadableFieldsFallBackWithoutFailingTheFile() throws {
