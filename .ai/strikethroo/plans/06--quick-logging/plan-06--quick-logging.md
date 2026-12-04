@@ -23,6 +23,7 @@ Context: plan 3 left favourites and recents out of scope. Today every entry mean
 | How are favourites stored? | Settled from the repo: one optional, defaulted field on `Food` in the next schema version, so favourites sync with the rest of the data. Recents need no schema change; they are derived from each `FoodEntry`'s food link and `createdAt`. |
 | Backwards compatibility? | None needed. The schema change is additive, and existing foods read as "not a favourite". |
 | How is UI work shown and judged? | From the Strikethroo hooks: screenshots and a video in the PR, and the Demo Readiness checklist in `POST_EXECUTION.md` for every new or changed screen. |
+| How are dark mode and iPad shown in the evidence? | User (asked across plans 06–10): CI screenshots in light and dark mode, plus a shared CI step that takes screenshots on an iPad simulator, only when app code changes. |
 | Does Copy Meal use the system pasteboard? | User (refinement): no. It uses an in-app clipboard shared by every window. On the Mac, ⌘C/⌘V route to it only while the Log list has focus, so text copy and paste elsewhere (for example the search field) still use the system pasteboard. This avoids iOS's "Allow Paste" prompt. |
 | What does Log Again do for something already on today? | User (refinement): Log Again on one of today's entries adds another copy to the same meal (a second coffee). Log Again is hidden for whole meals already on today; Copy and Paste covers that case. |
 | What feedback follows Log Again from a past day? | User (refinement): the Log stays on the shown day and shows a short confirmation naming the target ("Added to today's Breakfast") with a **Show Today** button. |
@@ -159,7 +160,7 @@ A new `QuickLoggingTests` UI test (alongside `LoggingFlowTests`) seeds realistic
 4. Favourites and unfavourites a food in Foods, and screenshots the Favourites filter with and without favourites (the empty state).
 5. On macOS, drives the same copy, paste, Log Again (⌘D), Log Meal Again (⇧⌘D) and Favourite actions through the menu bar and their shortcuts. It checks that Undo reverts each one, and that ⌘C/⌘V in the Foods search field still copy and paste text.
 
-Screenshots are taken on the iOS Simulator and macOS in light and dark mode. A video records the Log Again and Copy/Paste flow on iOS.
+Screenshots are taken on the iOS Simulator (iPhone and iPad) and macOS in light and dark mode. For iPad, add the shared iPad screenshot CI step if no earlier plan has added it yet: it runs the screenshot UI tests on an iPad simulator, only when app code changes, and is linted with `actionlint`. A video records the Log Again and Copy/Paste flow on iOS.
 
 ## Risk Considerations and Mitigation Strategies
 
@@ -185,8 +186,8 @@ Screenshots are taken on the iOS Simulator and macOS in light and dark mode. A v
     - **Mitigation**: Out of scope (see Notes). The user explicitly declined meal-less logging.
 - **Apple code unverifiable on Linux**: HealthStore and app code compile only on CI or a Mac.
     - **Mitigation**: Keep the rules in HealthCore. Push in small steps and use CI as the compiler, as plans 2 and 3 did.
-- **iPad not covered by CI**: CI runs the iPhone Simulator and macOS only.
-    - **Mitigation**: Lay out with standard SwiftUI containers. List iPad (and a real Mac, if not available) as unverified in the PR, per the Demo Readiness checklist.
+- **iPad CI step adds run time**: CI runs only the iPhone Simulator and macOS today, so iPad evidence needs another simulator boot.
+    - **Mitigation**: Use the shared iPad screenshot CI step (added by whichever plan runs first), which runs only when app code changes and only the screenshot tests.
 </details>
 
 ## Success Criteria
@@ -199,7 +200,7 @@ Screenshots are taken on the iOS Simulator and macOS in light and dark mode. A v
 4. In Add Food, a user with history sees Favourites and Recent above All Foods. Choosing a recent food opens the amount screen prefilled with its last amount, and one Save logs it.
 5. Log Again Today on an entry, or Log Meal Again Today on a past meal, adds it to today's meal of the same type, creating that meal if needed. Log Again on one of today's entries adds a copy to the same meal, and Log Meal Again Today is not offered for today's meals. From a past day, the Log stays put and shows a confirmation with Show Today. Copy Meal and Paste create a copy on the day the Log shows. Each action can be undone in one step.
 6. On macOS, Edit > Copy (⌘C), Edit > Paste (⌘V), Food > Log Again Today (⌘D), Food > Log Meal Again Today (⇧⌘D) and Food > Add to/Remove from Favourites (⇧⌘L) work on the focused window's selection, and are disabled when they don't apply. Text copy and paste in fields still work. With two windows on different days, paste goes to the focused window's day.
-7. **Demo ready**: every new or changed screen and menu (Add Food picker, amount prefill, Log menus and toolbar, the Log Again confirmation with Show Today, Foods star, filter and empty state, the Food form toggle, and the Food menu) meets the Demo Readiness checklist in `POST_EXECUTION.md`. That means real empty states (no favourites; no recents for a new user, with the section omitted rather than empty), no placeholder or debug UI, VoiceOver labels on star buttons, units following the user's settings, and correct layout on iPhone, iPad and Mac in light and dark mode. Anything CI can't check (iPad, a real Mac) is listed as unverified in the PR.
+7. **Demo ready**: every new or changed screen and menu (Add Food picker, amount prefill, Log menus and toolbar, the Log Again confirmation with Show Today, Foods star, filter and empty state, the Food form toggle, and the Food menu) meets the Demo Readiness checklist in `POST_EXECUTION.md`. That means real empty states (no favourites; no recents for a new user, with the section omitted rather than empty), no placeholder or debug UI, VoiceOver labels on star buttons, units following the user's settings, and correct layout on iPhone, iPad and Mac in light and dark mode. Anything CI can't check (a real Mac, multiple iPad windows) is listed as unverified in the PR.
 8. `QuickLoggingTests` passes on the iOS Simulator and macOS. Its screenshots (light and dark, realistic sample data) and the iOS video of Log Again and Copy/Paste are embedded in the plan's PR.
 9. No new third-party dependencies, no entitlements and no network use are added.
 
@@ -211,7 +212,7 @@ Screenshots are taken on the iOS Simulator and macOS in light and dark mode. A v
 4. If `project.yml` changed, parse it as YAML and confirm `xcodegen generate` succeeds in CI. If a workflow changed, run `actionlint` on it and confirm there are no findings.
 5. Push the branch, then use `gh run watch` and `gh run view --log-failed` until every CI job passes. Download the `.xcresult` artifacts (`gh run download`) and inspect the `QuickLoggingTests` attachments: the picker sections, the prefilled amount, the Log Again confirmation, today's Breakfast after Log Again, the pasted meal, the Favourites filter and its empty state, and the macOS menu bar showing the Food menu, in light and dark mode.
 6. Review each screenshot against the Demo Readiness checklist: no placeholder or debug text, no raw identifiers, realistic data, sensible truncation, and units in the chosen setting. Fix failures before finishing.
-7. Upload the screenshots and video to the PR description with `gh pr edit --attach`, per the POST_EXECUTION hook. List iPad and any Mac-only checks CI couldn't make (real-Mac shortcuts, two-window paste on hardware) as unverified.
+7. Upload the screenshots and video to the PR description with `gh pr edit --attach`, per the POST_EXECUTION hook. Include the iPad screenshots from the shared iPad CI step. List any Mac-only checks CI couldn't make (real-Mac shortcuts, two-window paste on hardware) as unverified.
 
 ## Documentation
 
@@ -242,6 +243,7 @@ Apple frameworks only (SwiftUI, SwiftData, Foundation). No new dependencies. Exi
 
 ### Change Log
 
+- 2026-12-04: iPad screenshots now come from the shared iPad CI step (user decision across plans 06–10) instead of being listed as unverified.
 - 2026-12-03: Refined. User decisions:
   - Copy Meal uses an in-app clipboard. ⌘C/⌘V route to it only while the Log list has focus.
   - Log Meal Again is hidden on today's meals, but today's entries can still be logged again.
