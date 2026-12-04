@@ -30,6 +30,7 @@ Context passed with the work order: plan 3 left data export out of scope. iCloud
 | Which units go in the CSVs? (refinement) | User: Fixed metric units (kcal, g, mg, µg, kg), named in the column headers, whatever the device's display settings. |
 | What time zone do weight rows use in CSV? (refinement) | Auto-resolved: `WeightEntry` stores no time zone, so the exporting device's time zone is used and recorded in a column. |
 | How is UI work shown in review? | Per the POST_PLAN hook: screenshots of every new screen on iOS and macOS, a video of the restore flow, embedded in the PR, and every screen meets the Demo Readiness checklist. |
+| How are dark mode and iPad shown in the evidence? | User (asked across plans 06–10): CI screenshots in light and dark mode, plus a shared CI step that takes screenshots on an iPad simulator, only when app code changes. |
 
 ## Executive Summary
 
@@ -135,7 +136,7 @@ graph LR
 
 - HealthCore (Linux): round trip of a full document; decoding a file with missing optional fields, with unknown fields, with a newer `formatVersion` (warning) and with no marker (rejection); version-1 fixture files committed to the repo and decoded in tests so later changes can't break them; CSV quoting, decimal formatting, empty unknown nutrients and column order.
 - HealthStore (macOS CI): export, wipe and restore yields identical records, links and per-day results (`DaySummary` matches before and after); a failed restore leaves data untouched; the safety backup is written before replacement; Restore Previous Data brings back the pre-restore data; the schema completeness test.
-- UI test (iOS Simulator and macOS): seeds sample data, exports a backup and both CSVs, restores, then uses Restore Previous Data, screenshotting the Data section, the summary sheet and the result, and recording a video of the restore flow. Runs in light and dark mode.
+- UI test (iOS Simulator and macOS): seeds sample data, exports a backup and both CSVs, restores, then uses Restore Previous Data, screenshotting the Data section, the summary sheet and the result, and recording a video of the restore flow. Runs in light and dark mode. iPad screenshots come from the shared iPad screenshot CI step: add it if no earlier plan has added it yet (it runs the screenshot UI tests on an iPad simulator, only when app code changes, and is linted with `actionlint`).
 
 ## Risk Considerations and Mitigation Strategies
 
@@ -173,7 +174,7 @@ graph LR
 2. HealthStore tests pass on macOS CI: export, wipe and restore give identical data and day summaries; a failed restore leaves data untouched; a safety backup is written before replacement and Restore Previous Data brings the old data back; the schema completeness test covers every stored attribute.
 3. On macOS, the File menu has Export Backup… (⇧⌘E), Export as CSV… (⌥⇧⌘E) and Restore from Backup… (no shortcut, by decision), acting on the focused window, and Settings has a Data tab. On iOS and iPadOS, Settings has a Data section. Both have the three actions plus Restore Previous Data.
 4. The UI test exports a backup and both CSVs (into one folder), restores the backup and then restores the previous data, on the iOS Simulator and macOS. It takes screenshots of the Data section, the restore summary (including the replace warning) and the result, in light and dark mode, plus a video of the restore flow, all embedded in the PR.
-5. Every new screen meets the POST_EXECUTION Demo Readiness checklist: real copy for the empty state and each error, no placeholder or debug UI, realistic sample data in screenshots, and correct layout on iPhone, iPad and Mac in light and dark mode. Items CI can't check (iPad, real file pickers, a real Mac) are listed as unverified in the PR.
+5. Every new screen meets the POST_EXECUTION Demo Readiness checklist: real copy for the empty state and each error, no placeholder or debug UI, realistic sample data in screenshots, and correct layout on iPhone, iPad and Mac in light and dark mode. Items CI can't check (real file pickers, a real Mac) are listed as unverified in the PR.
 6. `docs/backup-format.md` documents the format, and README and CLAUDE.md are updated.
 7. No server, account, entitlement other than macOS read-write user-selected files, or third-party dependency is added.
 
@@ -184,7 +185,7 @@ graph LR
 3. Write a small sample backup with the HealthCore codec in a Linux test, pipe it through `python3 -m json.tool`, and confirm it is valid JSON with the format marker and version. Open a generated CSV with Python's `csv` module and confirm the header and row counts.
 4. Confirm `Config/HealthTracker.xcconfig` has `ENABLE_USER_SELECTED_FILES = readwrite` and that no new entitlements file or `Package.swift` dependency was added (`git diff origin/main -- '*.entitlements' '**/Package.swift'`).
 5. Push the branch, watch CI with `gh run watch`, and inspect `gh run view --log-failed` on any failure. Download the `ui-media` artifact, check each screenshot against the Demo Readiness checklist, and upload the media to the PR description with `gh pr edit --attach`, per the POST_EXECUTION hook.
-6. State in the PR that the system save and open panels, iPad layout and the Mac menu shortcuts are unverified until checked on a device, and that restore with CloudKit on is unverified until sync is enabled.
+6. State in the PR that the system save and open panels and the Mac menu shortcuts are unverified until checked on a device, and that restore with CloudKit on is unverified until sync is enabled.
 
 ## Documentation
 
@@ -217,4 +218,5 @@ Apple frameworks and Foundation only. No new third-party dependencies. Existing 
 
 ### Change Log
 
+- 2026-12-04: iPad screenshots now come from the shared iPad CI step (user decision across plans 06–10) instead of being listed as unverified.
 - 2026-12-03: Refined. Added Restore Previous Data (restores the latest safety backup) as the way back from a restore. Recorded no shortcut for Restore as a deliberate exception. Export as CSV now saves both files into one folder the user picks. CSV values are fixed metric units named in the headers. Weight rows in CSV use the exporting device's time zone, and empty meals produce no rows.
