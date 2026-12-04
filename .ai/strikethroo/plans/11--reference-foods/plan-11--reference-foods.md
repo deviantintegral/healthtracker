@@ -303,3 +303,45 @@ USDA FoodData Central Foundation Foods (October 2026) and SR Legacy (April 2018)
 ### Change Log
 
 - 2026-12-03: Refined. User decisions: no backwards compatibility work beyond the additive `Food.referenceID`; CoFID carbohydrate stored as published with the note "UK figures exclude fibre."; Food > Add to My Foods uses ⌥⌘K (⇧⌘A rejected) and Help > Food Data Sources has no shortcut, as a recorded exception; both USDA datasets ship, tagged "USDA Foundation" and "USDA SR Legacy". Also recorded: up to 50 reference results per search (auto-resolved), and "Tr" becomes 0 (assumption).
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    01[Task 01: Reference catalogue core] --> 02[Task 02: Source mappers and generator]
+    01 --> 03[Task 03: SchemaV7 and ReferenceFoodStore]
+    01 --> 04[Task 04: Reference foods UI]
+    03 --> 04
+    04 --> 05[Task 05: UI tests and iPad screenshots]
+    02 --> 06[Task 06: Documentation]
+    03 --> 06
+```
+
+### ✅ Phase 1: Catalogue core
+**Parallel Tasks:**
+- ✔️ Task 01: Reference food model, catalogue loading, search and region ranking
+
+### Phase 2: Data and store
+**Parallel Tasks:**
+- Task 02: Source mappers, subset rules, generator and the committed catalogue (depends on: 01)
+- Task 03: SchemaV7 with Food.referenceID, ReferenceFoodStore, undo, backup and recipes (depends on: 01)
+
+### Phase 3: UI and documentation
+**Parallel Tasks:**
+- Task 04: Reference foods UI (depends on: 01, 03)
+- Task 06: Document reference foods, data licences and the rules (depends on: 02, 03)
+
+### Phase 4: UI tests
+**Parallel Tasks:**
+- Task 05: ReferenceFoodsTests UI tests and iPad screenshots (depends on: 04)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 6

@@ -8,7 +8,7 @@ let package = Package(
         .library(name: "HealthCore", targets: ["HealthCore"]),
     ],
     targets: [
-        .target(name: "HealthCore"),
+        .target(name: "HealthCore", resources: [.copy("Resources/ReferenceFoods.json")]),
         .testTarget(name: "HealthCoreTests", dependencies: ["HealthCore"], resources: [.copy("Fixtures")]),
     ]
 )
