@@ -240,12 +240,14 @@ jobs:
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
 
-      # iPad layout evidence: only the screenshot tests, in light and dark
-      # mode, on an iPad. Part of this job, so it runs only when app code
-      # changes. It reuses the iOS build, so the cost is mostly the boot.
-      # Booted first, as for the iOS step: a cold boot inside xcodebuild
-      # overlaps XCTest's stall window. The iPhone is shut down first, so
-      # the 3-vCPU runner boots only one simulator at a time.
+      # Screenshots on an iPad, for the PR's demo evidence: only the UI
+      # tests that take screenshots of iPad-relevant screens (quick logging,
+      # and Trends in light and dark mode), so the extra run stays short.
+      # Part of this job, so it runs only when app code changes, and it
+      # reuses the iOS build. The iPad comes from "Pick iPad Simulator". It
+      # is booted before xcodebuild for the same reason as the iPhone, and
+      # the iPhone is shut down first so the 3-vCPU runner boots only one
+      # simulator at a time.
       - name: Screenshots (iPad Simulator)
         if: ${{ !cancelled() && steps.test-macos.outcome != 'skipped' }}
         env:
@@ -261,6 +263,7 @@ jobs:
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
             -destination "$DESTINATION" \
+            -only-testing:HealthTrackerUITests/QuickLoggingTests \
             -only-testing:HealthTrackerUITests/TrendsTests \
             -resultBundlePath build/results/ipad.xcresult \
             CODE_SIGNING_ALLOWED=NO \

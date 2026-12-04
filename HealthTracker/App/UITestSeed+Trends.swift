@@ -4,31 +4,16 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
-/// Launch options UI tests use for screenshots. Each is honoured only
-/// together with `AppStore.uiTestingArgument`, which also gives an
-/// in-memory store, so none of this can touch real data or show in normal
-/// use.
-enum UITestLaunchOptions {
+/// The Trends screenshots' sample data. Like the rest of `UITestSeed`, it
+/// is honoured only together with `AppStore.uiTestingArgument`, which also
+/// gives an in-memory store, so it can't touch real data.
+extension UITestSeed {
     /// `-seed-trends YES`: fills the store with about seven months of
     /// realistic weigh-ins, meals, goals and Active Energy.
     static let seedTrendsArgument = "-seed-trends"
-    /// `-ui-appearance light|dark`: forces the colour scheme.
-    static let appearanceArgument = "-ui-appearance"
-
-    static func colorScheme(arguments: [String] = ProcessInfo.processInfo.arguments) -> ColorScheme? {
-        guard arguments.contains(AppStore.uiTestingArgument),
-              let index = arguments.firstIndex(of: appearanceArgument),
-              index + 1 < arguments.count
-        else { return nil }
-        switch arguments[index + 1] {
-        case "dark": return .dark
-        case "light": return .light
-        default: return nil
-        }
-    }
 
     @MainActor
-    static func seedIfRequested(_ container: ModelContainer, arguments: [String] = ProcessInfo.processInfo.arguments) {
+    static func seedTrendsIfRequested(_ container: ModelContainer, arguments: [String] = ProcessInfo.processInfo.arguments) {
         guard arguments.contains(AppStore.uiTestingArgument), arguments.contains(seedTrendsArgument) else { return }
         do {
             try TrendsSampleData.seed(into: container.mainContext)

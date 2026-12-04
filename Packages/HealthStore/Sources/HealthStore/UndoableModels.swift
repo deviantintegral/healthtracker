@@ -23,6 +23,7 @@ extension Food: UndoableModel {
         var modifiedAt: Date
         /// The scanned front's JPEG thumbnail, so undoing a delete restores it.
         var thumbnailData: Data?
+        var isFavorite: Bool
         /// Deleting a food nullifies its entries' link to it; re-creating
         /// it links them again.
         var entryIDs: [PersistentIdentifier]
@@ -34,6 +35,7 @@ extension Food: UndoableModel {
             labelBasisData: labelBasisData, servingSizesData: servingSizesData, nutrientsData: nutrientsData,
             createdAt: createdAt, modifiedAt: modifiedAt,
             thumbnailData: thumbnailData,
+            isFavorite: isFavorite,
             entryIDs: (entries ?? []).map(\.persistentModelID)
         )
     }
@@ -48,6 +50,7 @@ extension Food: UndoableModel {
         createdAt = values.createdAt
         modifiedAt = values.modifiedAt
         thumbnailData = values.thumbnailData
+        isFavorite = values.isFavorite
         for entry in resolver.models(values.entryIDs, as: FoodEntry.self) where entry.food == nil {
             entry.food = self
         }
@@ -56,7 +59,7 @@ extension Food: UndoableModel {
     public static func makeForUndo() -> Food { Food(name: "") }
 
     public static var undoPropertyNames: Set<String> {
-        ["name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "entries"]
+        ["name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries"]
     }
 }
 

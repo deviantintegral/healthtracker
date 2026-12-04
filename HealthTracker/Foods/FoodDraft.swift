@@ -32,6 +32,7 @@ struct FoodDraft: Equatable {
     var servingSizes: [ServingSize] = []
     /// Label values in canonical units (energy in kcal).
     var nutrients = NutrientValues()
+    var isFavorite = false
 
     init() {}
 
@@ -46,6 +47,7 @@ struct FoodDraft: Equatable {
     init(food: Food) {
         self.init(name: food.name, brand: food.brand, labelBasis: food.labelBasis, servingSizes: food.servingSizes, nutrients: food.nutrients)
         notes = food.notes ?? ""
+        isFavorite = food.isFavorite
     }
 
     var labelBasis: LabelBasis {
@@ -76,6 +78,7 @@ struct FoodDraft: Equatable {
         food.labelBasis = labelBasis
         food.servingSizes = servingSizes.filter { !$0.name.trimmed.isEmpty }
         food.nutrients = nutrients
+        food.isFavorite = isFavorite
         food.modifiedAt = .now
     }
 
