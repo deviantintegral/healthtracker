@@ -62,6 +62,11 @@ private struct BackupFlow: ViewModifier {
                 request = nil
                 Task { await perform(action) }
             }
+            // Read the presentation state in the body: on macOS, state that
+            // is only passed on as a binding may not re-render the view, so
+            // the panel or sheet never appears (issue #34).
+            .onChange(of: exporterShown) {}
+            .onChange(of: pendingRestore?.id) {}
             .fileExporter(
                 isPresented: $exporterShown,
                 document: exportFile,
