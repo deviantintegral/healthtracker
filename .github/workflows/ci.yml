@@ -11,8 +11,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels that PR's older run. Each push to
+# main gets its own group, so every merge is tested: with one group for
+# main, the next merge cancelled the run (a main run takes about an hour
+# with queueing), and four merges in a row had no finished run on main.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: true
 
 jobs:
