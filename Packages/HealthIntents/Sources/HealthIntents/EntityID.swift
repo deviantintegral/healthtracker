@@ -7,8 +7,13 @@ import SwiftData
 /// Spotlight indexer needs to remove it.
 public enum EntityID {
     public static func string(for id: PersistentIdentifier) -> String {
+        // Sorted keys, because the same identifier doesn't always encode its
+        // fields in the same order (one from a save notification differs
+        // from the model's own), and Spotlight matches IDs as strings.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
         // Encoding a PersistentIdentifier can't fail: it's plain Codable data.
-        let data = (try? JSONEncoder().encode(id)) ?? Data()
+        let data = (try? encoder.encode(id)) ?? Data()
         return data.base64EncodedString()
     }
 

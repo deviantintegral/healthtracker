@@ -72,6 +72,8 @@ struct SpotlightIndexerTests {
         let id = EntityID.string(for: food.persistentModelID)
         let decoded = try #require(EntityID.identifier(from: id))
         #expect(Food.withID(decoded, in: ModelContext(container))?.name == "Banana")
+        // The string is the same however the identifier was obtained.
+        #expect(EntityID.string(for: decoded) == id)
         #expect(EntityID.identifier(from: "not an identifier") == nil)
     }
 
