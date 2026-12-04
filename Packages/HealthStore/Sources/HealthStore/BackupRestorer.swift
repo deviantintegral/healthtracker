@@ -1,0 +1,184 @@
+import Foundation
+import HealthCore
+import SwiftData
+
+/// Replaces the app's own records with a backup's, in one save.
+///
+/// The backup must already be decoded and validated (`HealthBackupCodec`),
+/// so a bad file never touches the store. Use `BackupService`, which writes
+/// a safety backup of the current data first. Only `HealthBackup.restorePlan`
+/// is restored: records with missing required fields, and weights from
+/// Apple Health, are left out.
+///
+/// Apple Health's data stays put, so a restore is safe on any device, even
+/// one that doesn't sync with Health (a Mac) whose changes reach the iPhone
+/// through iCloud:
+/// - Weights imported from Health stay as they are and aren't restored from
+///   the file. Health sync adds, updates and removes them as before. The
+///   query anchors are kept, so deletions Health reports later still apply.
+/// - Days of Active Energy already on the device stay. The backup only adds
+///   days the device doesn't have. This device's last sync date is cleared,
+///   so its next Health sync re-reads Active Energy from the start.
+///
+/// The app's own records are replaced:
+/// - Restored weights and food entries keep their sync identifiers and
+///   versions, so Health replaces its samples instead of gaining copies.
+///   This device's written versions (in `HealthSyncState`) are kept, so a
+///   record restored at an older version than Health holds is rewritten
+///   above it (`HealthSyncVersion.toWrite`).
+/// - App-written records the restore removes get a `PendingHealthDeletion`
+///   tombstone, as any deletion does, so their samples leave Health too.
+public enum BackupRestorer {
+    /// Replaces the app's records with `backup`'s and saves. Returns what
+    /// was restored. If anything throws, the context is rolled back and the
+    /// store is unchanged.
+    @discardableResult
+    public static func replaceAll(with backup: HealthBackup, in context: ModelContext) throws -> HealthBackup.Summary {
+        try replaceAll(with: backup, in: context, beforeSave: {})
+    }
+
+    /// `beforeSave` runs after every change is made and before the save;
+    /// tests throw from it to check the rollback.
+    static func replaceAll(with backup: HealthBackup, in context: ModelContext, beforeSave: () throws -> Void) throws -> HealthBackup.Summary {
+        let records = backup.restorePlan.records
+        do {
+            try removeAppRecords(keeping: records, in: context)
+            try insert(records, in: context)
+            try replaceGoals(with: records.calorieGoals, in: context)
+            try addMissingActivity(from: records.dailyActivity, in: context)
+            for state in try context.fetch(FetchDescriptor<HealthSyncState>()) {
+                state.lastSyncDate = nil
+            }
+            try beforeSave()
+            try context.save()
+            return records.summary
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    /// Deletes the app's records that the restore replaces. Calorie goals
+    /// are replaced in place (`replaceGoals`), and Health's data stays.
+    private static func removeAppRecords(keeping backup: HealthBackup, in context: ModelContext) throws {
+        let restoredWeights = Set(backup.weights.compactMap(\.syncID))
+        let restoredEntries = Set(backup.meals.flatMap { $0.entries ?? [] }.compactMap(\.syncID))
+
+        for weight in try context.fetch(FetchDescriptor<WeightEntry>()) where weight.origin == .app {
+            if !restoredWeights.contains(weight.syncID) {
+                context.insert(PendingHealthDeletion(syncIdentifier: weight.healthSyncIdentifier, kind: .weight))
+            }
+            context.delete(weight)
+        }
+        for entry in try context.fetch(FetchDescriptor<FoodEntry>()) {
+            if !restoredEntries.contains(entry.syncID) {
+                context.insert(PendingHealthDeletion(syncIdentifier: entry.healthSyncIdentifier, kind: .food))
+            }
+            context.delete(entry)
+        }
+        for record in try context.fetch(FetchDescriptor<Meal>()) { context.delete(record) }
+        for record in try context.fetch(FetchDescriptor<Food>()) { context.delete(record) }
+    }
+
+    /// Inserts the backup's foods, meals with their entries, and app
+    /// weights. The plan has already dropped records missing a required
+    /// field, so the fallbacks here only cover optional ones.
+    private static func insert(_ backup: HealthBackup, in context: ModelContext) throws {
+        let now = Date.now
+        var foodsByID: [String: Food] = [:]
+        for record in backup.foods {
+            let food = Food(
+                name: record.name ?? "",
+                brand: record.brand,
+                notes: record.notes,
+                labelBasis: record.labelBasis ?? .per100Grams,
+                servingSizes: record.servingSizes ?? [],
+                nutrients: record.nutrients ?? NutrientValues()
+            )
+            food.createdAt = record.createdAt ?? now
+            food.modifiedAt = record.modifiedAt ?? food.createdAt
+            food.thumbnailData = record.thumbnail
+            food.isFavorite = record.isFavorite ?? false
+            context.insert(food)
+            if let id = record.id, foodsByID[id] == nil {
+                foodsByID[id] = food
+            }
+        }
+
+        for record in backup.meals {
+            guard let timestamp = record.timestamp else { continue }
+            let meal = Meal(
+                timestamp: timestamp,
+                timeZone: zone(record.timeZone),
+                mealType: record.mealType.flatMap(MealType.init(rawValue:)),
+                note: record.note
+            )
+            context.insert(meal)
+            for entryRecord in record.entries ?? [] {
+                guard let amount = entryRecord.amount, let basis = entryRecord.labelBasis, let labelNutrients = entryRecord.labelNutrients else { continue }
+                let entry = FoodEntry(
+                    name: entryRecord.name ?? "",
+                    brand: entryRecord.brand,
+                    basis: basis,
+                    servingSizes: entryRecord.servingSizes ?? [],
+                    labelNutrients: labelNutrients,
+                    amount: amount
+                )
+                entry.syncID = entryRecord.syncID ?? UUID()
+                entry.healthSyncVersion = entryRecord.healthSyncVersion ?? 1
+                entry.createdAt = entryRecord.createdAt ?? meal.timestamp
+                context.insert(entry)
+                entry.meal = meal
+                entry.food = entryRecord.foodID.flatMap { foodsByID[$0] }
+            }
+        }
+
+        for record in backup.weights {
+            guard let timestamp = record.timestamp, let kilograms = record.kilograms else { continue }
+            let weight = WeightEntry(timestamp: timestamp, kilograms: kilograms, note: record.note)
+            weight.syncID = record.syncID ?? UUID()
+            weight.healthSyncVersion = record.healthSyncVersion ?? 1
+            weight.origin = .app
+            context.insert(weight)
+        }
+    }
+
+    /// Sets each of the backup's goals through `CalorieGoal.set`, which
+    /// updates a goal already on that day, then deletes every other goal.
+    /// Nothing is deleted before the helper looks for that day's goal, so
+    /// it never updates a record that's about to be deleted.
+    private static func replaceGoals(with goals: [HealthBackup.CalorieGoal], in context: ModelContext) throws {
+        var kept = Set<ObjectIdentifier>()
+        // Oldest first, so the latest goal for a day wins.
+        for record in goals.sorted(by: { ($0.createdAt ?? .distantPast) < ($1.createdAt ?? .distantPast) }) {
+            guard let effectiveFrom = record.effectiveFrom, let kilocalories = record.kilocalories else { continue }
+            let timeZone = zone(record.timeZone)
+            let day = LoggedDay(date: effectiveFrom, timeZone: timeZone)
+            let goal = try CalorieGoal.set(kilocalories: kilocalories, from: day, timeZone: timeZone, in: context)
+            if let createdAt = record.createdAt { goal.createdAt = createdAt }
+            kept.insert(ObjectIdentifier(goal))
+        }
+        for goal in try context.fetch(FetchDescriptor<CalorieGoal>()) where !kept.contains(ObjectIdentifier(goal)) {
+            context.delete(goal)
+        }
+    }
+
+    /// Adds the backup's Active Energy for days the device has none of.
+    /// Days already here came from Health and stay; Health is the source of
+    /// truth, and the next sync re-reads every day.
+    private static func addMissingActivity(from days: [HealthBackup.DailyActivity], in context: ModelContext) throws {
+        // Newest first, so the latest record for a day wins.
+        for record in days.sorted(by: { ($0.updatedAt ?? .distantPast) > ($1.updatedAt ?? .distantPast) }) {
+            guard let date = record.day, let kilocalories = record.activeKilocalories else { continue }
+            let timeZone = zone(record.timeZone)
+            let day = LoggedDay(date: date, timeZone: timeZone)
+            guard try DailyActivityStore.activity(for: day, in: context) == nil else { continue }
+            let activity = try DailyActivityStore.upsert(day: day, timeZone: timeZone, activeKilocalories: kilocalories, in: context)
+            if let updatedAt = record.updatedAt { activity.updatedAt = updatedAt }
+        }
+    }
+
+    private static func zone(_ identifier: String?) -> TimeZone {
+        identifier.flatMap(TimeZone.init(identifier:)) ?? .current
+    }
+}

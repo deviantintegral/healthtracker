@@ -1,0 +1,93 @@
+import Foundation
+import Testing
+@testable import HealthCore
+
+struct BackupRestorePlanTests {
+    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+
+    private func decode(_ text: String) throws -> HealthBackup {
+        try HealthBackupCodec.decode(Data(text.utf8)).backup
+    }
+
+    @Test func recordsWithUnreadableRequiredFieldsAreSkippedNotDefaulted() throws {
+        // Each kind has one good record and bad ones: a string weight, a
+        // missing date, an entry with no amount, an unknown label basis.
+        let backup = try decode("""
+        {"format": "healthtracker-backup", "formatVersion": 1,
+         "foods": [
+           {"name": "Oats", "labelBasis": {"per100Grams": {}}, "nutrients": {"energy": 380}},
+           {"name": "Mystery", "labelBasis": {"perServingOfSomethingNew": {}}, "nutrients": {"energy": 1}}
+         ],
+         "meals": [
+           {"timestamp": "2026-11-02T12:30:00Z", "entries": [
+             {"name": "Oats", "amount": {"grams": {"_0": 40}}, "labelBasis": {"per100Grams": {}}, "labelNutrients": {"energy": 380}},
+             {"name": "Oats", "amount": 3, "labelBasis": {"per100Grams": {}}, "labelNutrients": {"energy": 380}},
+             {"name": "Oats", "amount": {"grams": {"_0": 40}}, "labelBasis": {"per100Grams": {}}}
+           ]},
+           {"timestamp": "lunchtime", "entries": [
+             {"name": "Oats", "amount": {"grams": {"_0": 40}}, "labelBasis": {"per100Grams": {}}, "labelNutrients": {"energy": 380}}
+           ]}
+         ],
+         "weights": [
+           {"timestamp": "2026-11-02T11:45:00Z", "kilograms": 72.4, "origin": "app"},
+           {"timestamp": "2026-11-02T11:45:00Z", "kilograms": "heavy", "origin": "app"},
+           {"kilograms": 72.4, "origin": "app"},
+           {"timestamp": "2026-11-02T11:45:00Z", "kilograms": 0, "origin": "app"}
+         ],
+         "calorieGoals": [
+           {"effectiveFrom": "2026-11-01T04:00:00Z", "kilocalories": 2100},
+           {"effectiveFrom": "someday", "kilocalories": 1800},
+           {"effectiveFrom": "2026-11-05T04:00:00Z", "kilocalories": "lots"}
+         ],
+         "dailyActivity": [
+           {"day": "2026-11-02T05:00:00Z", "activeKilocalories": 412.5},
+           {"activeKilocalories": 100}
+         ]}
+        """)
+        let plan = backup.restorePlan
+        #expect(plan.records.foods.map(\.name) == ["Oats"])
+        #expect(plan.records.meals.count == 1)
+        #expect(plan.records.meals.first?.entries?.count == 1)
+        #expect(plan.records.weights.map(\.kilograms) == [72.4])
+        #expect(plan.records.calorieGoals.map(\.kilocalories) == [2100])
+        #expect(plan.records.dailyActivity.map(\.activeKilocalories) == [412.5])
+        // 1 food, 1 meal with its entry, 2 entries, 3 weights, 2 goals, 1 day.
+        #expect(plan.unreadable == 11)
+        #expect(plan.healthWeights == 0)
+        #expect(plan.records.summary == HealthBackup.Summary(
+            exportedAt: nil, appVersion: nil, foods: 1, meals: 1, foodEntries: 1, weights: 1, calorieGoals: 1, activityDays: 1
+        ))
+    }
+
+    @Test func onlyAppWeightsAreRestored() {
+        // Health's own weights are left to Health sync, and a weight whose
+        // origin can't be read mustn't be written to Health as the app's.
+        let backup = HealthBackup(weights: [
+            HealthBackup.Weight(syncID: UUID(), timestamp: now, kilograms: 72, origin: "app"),
+            HealthBackup.Weight(syncID: UUID(), timestamp: now, kilograms: 71, origin: "health", healthSampleUUID: UUID()),
+            HealthBackup.Weight(syncID: UUID(), timestamp: now, kilograms: 70, origin: "watch"),
+            HealthBackup.Weight(syncID: UUID(), timestamp: now, kilograms: 69),
+        ])
+        let plan = backup.restorePlan
+        #expect(plan.records.weights.map(\.kilograms) == [72])
+        #expect(plan.healthWeights == 3)
+        #expect(plan.unreadable == 0)
+    }
+
+    @Test func aCompleteBackupIsRestoredWhole() {
+        let entry = HealthBackup.FoodEntry(
+            syncID: UUID(), amount: .servings(1.5, servingName: "1/2 cup"), labelBasis: .per100Grams, labelNutrients: NutrientValues([.energy: 150])
+        )
+        let backup = HealthBackup(
+            exportedAt: now,
+            foods: [HealthBackup.Food(name: "Oats", labelBasis: .per100Grams, nutrients: NutrientValues())],
+            meals: [HealthBackup.Meal(timestamp: now, entries: [entry]), HealthBackup.Meal(timestamp: now)],
+            weights: [HealthBackup.Weight(timestamp: now, kilograms: 72, origin: "app")],
+            calorieGoals: [HealthBackup.CalorieGoal(effectiveFrom: now, kilocalories: 0)],
+            dailyActivity: [HealthBackup.DailyActivity(day: now, activeKilocalories: 0)]
+        )
+        let plan = backup.restorePlan
+        #expect(plan.records == backup)
+        #expect(plan.unreadable == 0)
+    }
+}

@@ -22,6 +22,7 @@ struct HealthTrackerApp: App {
         let container = AppStore.makeContainer()
         UITestSeed.seedIfRequested(container)
         self.container = container
+        AppStore.prepareForUITesting(container)
         #if os(iOS)
         healthSync = HealthSyncCoordinator.make(container: container)
         // HealthKit wants observer queries set up early at launch to deliver
@@ -42,6 +43,7 @@ struct HealthTrackerApp: App {
         .commands {
             SidebarCommands()
             NewItemCommands()
+            DataCommands()
             SectionCommands()
             DayCommands()
             FoodCommands()
@@ -71,6 +73,7 @@ struct HealthTrackerApp: App {
         #if os(macOS)
         Settings {
             SettingsView()
+                .preferredColorScheme(UITestSeed.colorScheme)
         }
         .modelContainer(container)
         #endif
