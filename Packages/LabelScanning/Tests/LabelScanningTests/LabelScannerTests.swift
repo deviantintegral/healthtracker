@@ -1,0 +1,164 @@
+import CoreGraphics
+import Foundation
+import HealthCore
+import LabelScanning
+import Testing
+
+/// The pipeline with stubbed OCR and model, so it runs on CI, which has no
+/// Apple Intelligence.
+struct LabelScannerTests {
+    struct StubPages: PageReading {
+        func read(_ image: CGImage) async throws -> RecognizedPage {
+            RecognizedPage(transcript: "Nutrition Facts", tableRows: [["Calories 150"]])
+        }
+    }
+
+    struct StubReader: LabelReader {
+        var label: ScannedLabel
+        var strategy = ReadingStrategy.guidedWithImages
+
+        func read(_ input: LabelReaderInput) async throws -> LabelReading {
+            // The model gets the OCR text alongside the photos.
+            #expect(input.panelText.transcript == "Nutrition Facts")
+            return LabelReading(scanned: label, strategy: strategy)
+        }
+    }
+
+    struct FailingReader: LabelReader {
+        struct QuotaReached: Error {}
+        func read(_ input: LabelReaderInput) async throws -> LabelReading { throw QuotaReached() }
+    }
+
+    static let photo: LabelPhoto = {
+        let context = CGContext(
+            data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        return LabelPhoto(context.makeImage()!)
+    }()
+
+    /// Energy disagrees with the macronutrients (4×35 + 9×5 = 185 kcal).
+    static let cannedLabel = ScannedLabel(
+        name: "Pineapple Passion Mango Cocktail",
+        brand: "Dole",
+        basis: "Per can (340 mL)",
+        nutrients: [
+            .init(name: "Calories", amount: "150", unit: ""),
+            .init(name: "Fat / Lipides", amount: "5", unit: "g"),
+            .init(name: "Carbohydrate / Glucides", amount: "35", unit: "g"),
+            .init(name: "Protein / Protéines", amount: "0", unit: "g"),
+        ]
+    )
+
+    @Test func scanProducesAFlaggedDraft() async throws {
+        let scanner = LabelScanner(
+            models: [ScanModel(tier: .onDevice, availability: .available, reader: StubReader(label: Self.cannedLabel))],
+            pageReader: StubPages()
+        )
+        guard case .draft(let draft, let tier, let strategy) = await scanner.scan(front: Self.photo, panel: Self.photo) else {
+            Issue.record("Expected a draft")
+            return
+        }
+        #expect(tier == .onDevice)
+        #expect(strategy == .guidedWithImages)
+        #expect(draft.label.name == "Pineapple Passion Mango Cocktail")
+        #expect(draft.label.basis == .serving(ServingSize(name: "can", milliliters: 340)))
+        #expect(draft.label.nutrients[.totalCarbohydrate] == 35)
+        #expect(!draft.flags(for: .nutrient(.energy)).isEmpty)
+    }
+
+    @Test func unavailableModelFallsBackWithAReason() async {
+        let scanner = LabelScanner(
+            models: [ScanModel(tier: .onDevice, availability: .unavailable(.appleIntelligenceNotEnabled), reader: StubReader(label: Self.cannedLabel))],
+            pageReader: StubPages()
+        )
+        guard case .unavailable(let reason) = await scanner.scan(front: nil, panel: Self.photo) else {
+            Issue.record("Expected unavailable")
+            return
+        }
+        #expect(reason == .appleIntelligenceNotEnabled)
+        #expect(reason.canOpenSettings)
+    }
+
+    @Test func privateCloudComputeFailureFallsBackToOnDevice() async {
+        let scanner = LabelScanner(
+            models: [
+                ScanModel(tier: .privateCloudCompute, availability: .available, reader: FailingReader()),
+                ScanModel(tier: .onDevice, availability: .available, reader: StubReader(label: Self.cannedLabel, strategy: .transcribeThenGenerate)),
+            ],
+            pageReader: StubPages()
+        )
+        guard case .draft(_, let tier, let strategy) = await scanner.scan(front: Self.photo, panel: Self.photo) else {
+            Issue.record("Expected a draft")
+            return
+        }
+        #expect(tier == .onDevice)
+        #expect(strategy == .transcribeThenGenerate)
+    }
+
+    @Test func failuresAndMissingPhotosAreReported() async {
+        let failing = LabelScanner(models: [ScanModel(tier: .onDevice, availability: .available, reader: FailingReader())], pageReader: StubPages())
+        guard case .failed = await failing.scan(front: Self.photo, panel: nil) else {
+            Issue.record("Expected failed")
+            return
+        }
+        guard case .failed = await failing.scan(front: nil, panel: nil) else {
+            Issue.record("Expected failed without photos")
+            return
+        }
+    }
+}
+
+struct ModelTierSelectorTests {
+    @Test func prefersPrivateCloudComputeOnlyWhenSuppliedAndAvailable() throws {
+        #expect(try ModelTierSelector.tiers(privateCloudCompute: nil, onDevice: .available).get() == [.onDevice])
+        #expect(try ModelTierSelector.tiers(privateCloudCompute: .available, onDevice: .available).get() == [.privateCloudCompute, .onDevice])
+        #expect(try ModelTierSelector.tiers(privateCloudCompute: .unavailable(.other), onDevice: .available).get() == [.onDevice])
+        #expect(try ModelTierSelector.tiers(privateCloudCompute: .available, onDevice: .unavailable(.modelNotReady)).get() == [.privateCloudCompute])
+    }
+
+    @Test func reportsTheOnDeviceReasonWhenNothingRuns() {
+        #expect(ModelTierSelector.tiers(privateCloudCompute: nil, onDevice: .unavailable(.deviceNotEligible)) == .failure(.deviceNotEligible))
+        #expect(ModelTierSelector.tiers(privateCloudCompute: .unavailable(.other), onDevice: .unavailable(.modelNotReady)) == .failure(.modelNotReady))
+    }
+}
+
+struct PromptBudgetTests {
+    @Test func candidatesDropTheFrontBeforeThePanel() {
+        let plans = PromptBudget.candidates(hasFront: true, hasPanel: true, panelHasTable: false)
+        #expect(plans.map(\.includeFront) == [true, true, true, false, false, false, false])
+        #expect(plans.map(\.maxImageSide) == [nil, 1024, 768, nil, 1024, 768, nil])
+        #expect(plans.last == .textOnly)
+        // With a table from OCR, photos start downscaled.
+        #expect(PromptBudget.candidates(hasFront: false, hasPanel: true, panelHasTable: true).map(\.maxImageSide) == [1024, 768, nil])
+        #expect(PromptBudget.candidates(hasFront: true, hasPanel: false, panelHasTable: false).allSatisfy { !$0.includePanel })
+    }
+
+    @Test func choosesTheFirstPlanThatFits() async {
+        let plans = PromptBudget.candidates(hasFront: true, hasPanel: true, panelHasTable: false)
+        // Each photo costs more the larger it is; text costs 500.
+        func cost(_ plan: PromptPlan) -> Int {
+            let perImage = switch plan.maxImageSide {
+            case nil: 4_000
+            case 1024?: 2_500
+            default: 1_500
+            }
+            return 500 + perImage * ((plan.includeFront ? 1 : 0) + (plan.includePanel ? 1 : 0))
+        }
+        // 8,192 − 2,000 reserved = 6,192: both photos at 1024 (5,500) fit.
+        let chosen = await PromptBudget.choose(from: plans, contextSize: 8_192) { cost($0) }
+        #expect(chosen == PromptPlan(includeFront: true, includePanel: true, maxImageSide: 1024))
+        // 4,096 − 2,000 = 2,096: only the panel at 768 (2,000) fits.
+        let small = await PromptBudget.choose(from: plans, contextSize: 4_096) { cost($0) }
+        #expect(small == PromptPlan(includeFront: false, includePanel: true, maxImageSide: 768))
+        let tiny = await PromptBudget.choose(from: plans, contextSize: 2_000) { cost($0) }
+        #expect(tiny == .textOnly)
+    }
+
+    @Test func countingFailureUsesTheSmallestPlanWithAPhoto() async {
+        struct CannotCount: Error {}
+        let plans = PromptBudget.candidates(hasFront: true, hasPanel: true, panelHasTable: false)
+        let chosen = await PromptBudget.choose(from: plans, contextSize: 8_192) { _ in throw CannotCount() }
+        #expect(chosen == PromptPlan(includeFront: false, includePanel: true, maxImageSide: 768))
+    }
+}

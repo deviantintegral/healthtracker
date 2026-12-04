@@ -32,7 +32,7 @@ Keys are written in sorted order and pretty-printed, so two backups diff cleanly
 
 Every record field is optional when read. A missing or unreadable value falls back to the app's default (for example an empty name, or the meal type the time of day suggests).
 
-**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`.
+**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (a small JPEG of the product front from a label scan, base64; absent in files from before label scanning).
 
 **Meal**: `timestamp`, `timeZone`, `mealType` (`breakfast`, `lunch`, `dinner` or `snack`), `note`, `entries`.
 

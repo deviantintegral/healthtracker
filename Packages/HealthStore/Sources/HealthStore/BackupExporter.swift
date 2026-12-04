@@ -48,7 +48,8 @@ public enum BackupExporter {
                     servingSizes: food.servingSizes,
                     nutrients: food.nutrients,
                     createdAt: food.createdAt,
-                    modifiedAt: food.modifiedAt
+                    modifiedAt: food.modifiedAt,
+                    thumbnail: food.thumbnailData
                 )
             },
             meals: meals.map { meal in
@@ -105,7 +106,7 @@ public enum BackupExporter {
     }
 }
 
-private extension SchemaV3.Meal {
+private extension Meal {
     /// Breaks ties between meals logged at the same instant.
     var firstEntryKey: String { sortedEntries.first?.syncID.uuidString ?? "" }
 }

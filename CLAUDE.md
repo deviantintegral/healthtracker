@@ -13,6 +13,10 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Add a nutrient by adding a case to `Nutrient` in HealthCore. Nutrient values are stored as JSON keyed by its raw value, so no schema change is needed.
 - Undo is recorded by the app, not SwiftData: make user edits through `ModelContext.edit(undoManager:_:)` (HealthStore's `ModelUndo.swift`), which saves and registers the undo. Never set `ModelContext.undoManager`: SwiftData's own undo isn't saved. A new stored property on a user-edited model goes into its extension in `UndoableModels.swift`; `ModelUndoTests.undoCoversEveryStoredProperty` fails until it does.
 - Write per-day records only through their helpers: `DailyActivityStore.upsert` (updates the day's record and deletes sync duplicates) and `CalorieGoal.set` (updates that day's goal instead of adding one). Reads pick one record consistently when sync creates duplicates.
+- Label scanning code lives in `Packages/LabelScanning` (Apple-only: Vision, Foundation Models; never UI frameworks). Its rules (normalisation, checks) live in HealthCore and are tested on Linux.
+- Never auto-save AI output. A scan only pre-fills the food form; the user reviews and saves.
+- No barcode or UPC features.
+- No network calls in the scanning pipeline unless a build-flagged model tier is chosen (`HEALTHTRACKER_PCC`). Add model tiers only through Foundation Models' `LanguageModel` protocol, passed to `LabelScanner` as a `ScanModel`.
 - Apple Health (README "Health integration"):
   - HealthKit code lives only in `Packages/HealthSync` (in its sources, only `HealthKitGateway` imports HealthKit). HealthSync is linked on iOS only, so app code imports it only under `#if os(iOS)`.
   - Sync decisions (what to write, import or delete) belong in HealthCore's reconcilers (`WeightReconciler`, `FoodReconciler`, `ActivityReconciler`), not in the engine or UI.
@@ -59,6 +63,11 @@ cd Packages/HealthCore && swift test
 # Mac: HealthStore tests (SwiftData, Apple-only)
 swift test --package-path Packages/HealthStore
 
+# Mac: LabelScanning tests (stubbed model; CI runs these too)
+swift test --package-path Packages/LabelScanning
+
+# Apple Intelligence Mac: label scanning accuracy on the fixtures
+LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation
 # Mac: HealthSync tests (HealthKit engine against the fake gateway)
 swift test --package-path Packages/HealthSync
 

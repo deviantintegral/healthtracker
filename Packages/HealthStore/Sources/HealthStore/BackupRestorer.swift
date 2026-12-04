@@ -84,6 +84,7 @@ public enum BackupRestorer {
             )
             food.createdAt = record.createdAt ?? now
             food.modifiedAt = record.modifiedAt ?? food.createdAt
+            food.thumbnailData = record.thumbnail
             context.insert(food)
             if let id = record.id, foodsByID[id] == nil {
                 foodsByID[id] = food
@@ -147,7 +148,7 @@ public enum BackupRestorer {
     }
 }
 
-extension SchemaV3.HealthSyncState {
+extension HealthSyncState {
     /// Forgets every HealthKit query anchor, so the next sync reads Health
     /// from the start.
     func resetAnchors() {

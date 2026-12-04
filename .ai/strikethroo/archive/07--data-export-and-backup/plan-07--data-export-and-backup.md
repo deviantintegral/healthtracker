@@ -306,7 +306,8 @@ All 6 tasks are complete on branch `feature/07--data-export-and-backup` (PR #37)
   - Main gained the #34 `observes(_:)` helper, which the backup flow now uses. Main also gained app-recorded undo (#38): each window now clears its own undo manager after a restore, and no undo manager is attached to the model context.
 
 ### Necessary follow-ups
-- **Plans 5, 6, 10 and 11 must extend the backup when they add model fields**, for example plan 5's Food thumbnail, as base64. Each needs an optional `HealthBackup` field, the exporter and restorer mapping, and an entry in `BackupTests.theBackupCoversEveryStoredProperty`, which fails until that is done. Adding fields doesn't bump `formatVersion`.
+- Plan 5 merged first, so this branch already backs up its Food thumbnail (`thumbnail`, base64 JPEG).
+- **Plans 6, 10 and 11 must extend the backup when they add model fields.** Each needs an optional `HealthBackup` field, the exporter and restorer mapping, and an entry in `BackupTests.theBackupCoversEveryStoredProperty`, which fails until that is done. Adding fields doesn't bump `formatVersion`.
 - Check the real save and open panels, the folder picker, ⇧⌘E and ⌥⇧⌘E, and Restore from Backup on a Mac, iPhone and iPad.
 - Check a restore with iCloud sync on (README two-device checklist, step 7).
 - Check a restore followed by a Health sync on a device (sync identifiers de-duplicate; tombstones remove deleted records).

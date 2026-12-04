@@ -64,11 +64,14 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var nutrients: NutrientValues?
         public var createdAt: Date?
         public var modifiedAt: Date?
+        /// A small JPEG of the product front, from a label scan. Base64 in
+        /// the JSON. Files from before label scanning have none.
+        public var thumbnail: Data?
 
         public init(
             id: String? = nil, name: String? = nil, brand: String? = nil, notes: String? = nil,
             labelBasis: LabelBasis? = nil, servingSizes: [ServingSize]? = nil, nutrients: NutrientValues? = nil,
-            createdAt: Date? = nil, modifiedAt: Date? = nil
+            createdAt: Date? = nil, modifiedAt: Date? = nil, thumbnail: Data? = nil
         ) {
             self.id = id
             self.name = name
@@ -79,6 +82,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.nutrients = nutrients
             self.createdAt = createdAt
             self.modifiedAt = modifiedAt
+            self.thumbnail = thumbnail
         }
 
         public init(from decoder: any Decoder) throws {
@@ -92,6 +96,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             nutrients = c.lenient(NutrientValues.self, .nutrients)
             createdAt = c.lenient(Date.self, .createdAt)
             modifiedAt = c.lenient(Date.self, .modifiedAt)
+            thumbnail = c.lenient(Data.self, .thumbnail)
         }
     }
 

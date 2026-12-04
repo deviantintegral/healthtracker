@@ -1,11 +1,13 @@
 // Build settings for the HealthTracker app target.
 //
-// iCloud sync (CloudKit) is off by default because it needs a paid Apple
-// Developer Program account. To turn it on, copy Local.xcconfig.example to
-// Local.xcconfig (not committed) and set HEALTHTRACKER_CLOUDKIT to YES and
+// iCloud sync (CloudKit) and Private Cloud Compute label scanning (PCC) are
+// off by default because they need a paid Apple Developer Program account.
+// To turn one on, copy Local.xcconfig.example to Local.xcconfig (not
+// committed) and set HEALTHTRACKER_CLOUDKIT or HEALTHTRACKER_PCC to YES and
 // DEVELOPMENT_TEAM to your team ID.
 
 HEALTHTRACKER_CLOUDKIT = NO
+HEALTHTRACKER_PCC = NO
 
 #include? "Local.xcconfig"
 
@@ -16,13 +18,16 @@ ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES
 // Read-write, so backups and CSV files can be saved where the user picks.
 ENABLE_USER_SELECTED_FILES = readwrite
 
-// The flag and the platform pick the entitlements file:
+// The flags and the platform pick the entitlements file, named
+// HEALTHTRACKER_ENTITLEMENTS_<CLOUDKIT>_<PCC>:
 //
-//   HEALTHTRACKER_CLOUDKIT  iOS                                   macOS
-//   NO (default)            HealthTracker-HealthKit-iOS           (none)
-//   YES                     HealthTracker-CloudKit-iOS            HealthTracker-CloudKit-macOS
+//   CLOUDKIT  PCC  iOS                              macOS
+//   NO        NO   HealthTracker-HealthKit-iOS      (none)
+//   YES       NO   HealthTracker-CloudKit-iOS       HealthTracker-CloudKit-macOS
+//   NO        YES  HealthTracker-HealthKit-PCC-iOS  HealthTracker-PCC-macOS
+//   YES       YES  HealthTracker-CloudKit-PCC-iOS   HealthTracker-CloudKit-PCC-macOS
 //
-// Both iOS files declare HealthKit (com.apple.developer.healthkit, an empty
+// Every iOS file declares HealthKit (com.apple.developer.healthkit, an empty
 // com.apple.developer.healthkit.access and background delivery). Apple's
 // "Supported capabilities (iOS)" table lists HealthKit for free Apple
 // Developer accounts (personal teams), and background delivery is part of
@@ -30,16 +35,21 @@ ENABLE_USER_SELECTED_FILES = readwrite
 // entitlement and doesn't link HealthSync (see project.yml).
 // The push key differs by platform, so iOS and macOS have separate iCloud
 // files.
-HEALTHTRACKER_ENTITLEMENTS_NO = HealthTracker/HealthTracker-HealthKit-iOS.entitlements
-HEALTHTRACKER_ENTITLEMENTS_NO[sdk=macosx*] =
-HEALTHTRACKER_ENTITLEMENTS_YES_IOS = HealthTracker/HealthTracker-CloudKit-iOS.entitlements
-HEALTHTRACKER_ENTITLEMENTS_YES_MACOS = HealthTracker/HealthTracker-CloudKit-macOS.entitlements
-HEALTHTRACKER_ENTITLEMENTS_YES = $(HEALTHTRACKER_ENTITLEMENTS_YES_IOS)
-HEALTHTRACKER_ENTITLEMENTS_YES[sdk=macosx*] = $(HEALTHTRACKER_ENTITLEMENTS_YES_MACOS)
-CODE_SIGN_ENTITLEMENTS = $(HEALTHTRACKER_ENTITLEMENTS_$(HEALTHTRACKER_CLOUDKIT))
+HEALTHTRACKER_ENTITLEMENTS_NO_NO = HealthTracker/HealthTracker-HealthKit-iOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_NO_NO[sdk=macosx*] =
+HEALTHTRACKER_ENTITLEMENTS_YES_NO = HealthTracker/HealthTracker-CloudKit-iOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_YES_NO[sdk=macosx*] = HealthTracker/HealthTracker-CloudKit-macOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_NO_YES = HealthTracker/HealthTracker-HealthKit-PCC-iOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_NO_YES[sdk=macosx*] = HealthTracker/HealthTracker-PCC-macOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_YES_YES = HealthTracker/HealthTracker-CloudKit-PCC-iOS.entitlements
+HEALTHTRACKER_ENTITLEMENTS_YES_YES[sdk=macosx*] = HealthTracker/HealthTracker-CloudKit-PCC-macOS.entitlements
+CODE_SIGN_ENTITLEMENTS = $(HEALTHTRACKER_ENTITLEMENTS_$(HEALTHTRACKER_CLOUDKIT)_$(HEALTHTRACKER_PCC))
 
-// The flag also adds a Swift compilation condition the app uses to pick the
-// CloudKit store.
+// The flags also add Swift compilation conditions: HEALTHTRACKER_CLOUDKIT
+// picks the CloudKit store, HEALTHTRACKER_PCC offers the PCC model to the
+// label scanner.
 HEALTHTRACKER_CONDITION_NO =
 HEALTHTRACKER_CONDITION_YES = HEALTHTRACKER_CLOUDKIT
-SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(HEALTHTRACKER_CONDITION_$(HEALTHTRACKER_CLOUDKIT))
+HEALTHTRACKER_PCC_CONDITION_NO =
+HEALTHTRACKER_PCC_CONDITION_YES = HEALTHTRACKER_PCC
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(HEALTHTRACKER_CONDITION_$(HEALTHTRACKER_CLOUDKIT)) $(HEALTHTRACKER_PCC_CONDITION_$(HEALTHTRACKER_PCC))

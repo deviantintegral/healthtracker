@@ -27,7 +27,10 @@ struct BackupFormatTests {
                     labelBasis: .serving(half), servingSizes: [ServingSize(name: "1 cup", grams: 80)], nutrients: label,
                     createdAt: date("2026-10-30T12:00:00Z"), modifiedAt: date("2026-10-31T12:00:00Z")
                 ),
-                HealthBackup.Food(id: "food-2", name: "Milk, 2%", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50])),
+                HealthBackup.Food(
+                    id: "food-2", name: "Milk, 2%", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50]),
+                    thumbnail: Data([0xFF, 0xD8, 0xFF, 0xD9])
+                ),
             ],
             meals: [
                 HealthBackup.Meal(
@@ -64,6 +67,8 @@ struct BackupFormatTests {
         #expect(text.contains("\"exportedAt\" : \"2026-12-03T18:30:00.250Z\""))
         // Nutrients stay keyed by their raw value; keys are sorted.
         #expect(text.contains("\"energy\" : 150"))
+        // A thumbnail is base64.
+        #expect(text.contains("\"thumbnail\" : \"/9j/2Q==\""))
         #expect(text.range(of: "\"appVersion\"")!.lowerBound < text.range(of: "\"weights\"")!.lowerBound)
         #expect(backup.summary == HealthBackup.Summary(
             exportedAt: backup.exportedAt, appVersion: "0.1.0", foods: 2, meals: 1, foodEntries: 2, weights: 2, calorieGoals: 1, activityDays: 1
@@ -87,6 +92,8 @@ struct BackupFormatTests {
         #expect(backup.calorieGoals.first?.kilocalories == 2100)
         #expect(backup.dailyActivity.first?.activeKilocalories == 412.5)
         #expect(backup.summary.foodEntries == 1)
+        // Written before label scanning, so no food has a thumbnail.
+        #expect(backup.foods.allSatisfy { $0.thumbnail == nil })
     }
 
     @Test func missingAndUnreadableFieldsFallBackWithoutFailingTheFile() throws {
@@ -111,7 +118,7 @@ struct BackupFormatTests {
     @Test func unknownFieldsAndNewerVersionsAreReadWithAWarning() throws {
         let decoded = try HealthBackupCodec.decode(json("""
         {"format": "healthtracker-backup", "formatVersion": 7, "newTopLevel": {"a": 1},
-         "foods": [{"id": "f", "name": "Pear", "thumbnail": "iVBORw0KGgo=", "rating": 5}],
+         "foods": [{"id": "f", "name": "Pear", "barcode": "0123456789012", "rating": 5}],
          "meals": [], "weights": [{"kilograms": 70, "bodyFat": 0.2}], "calorieGoals": [], "dailyActivity": [], "recipes": []}
         """))
         #expect(decoded.formatVersion == 7)
