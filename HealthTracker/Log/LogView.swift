@@ -85,12 +85,12 @@ struct LogView: View {
                 switch sheet {
                 case .newMeal:
                     MealForm(day: day) { [day] draft in addedMeals.append(.added(draft, on: day)) }
-                case .addEntry(let meal): EntryForm(meal: meal)
-                case .editMeal(let meal): MealForm(meal: meal)
+                case .addEntry(let meal): EntryForm(meal: meal, undoManager: undoManager)
+                case .editMeal(let meal): MealForm(meal: meal, undoManager: undoManager)
                 case .editEntry(let entry): EntryAmountEditor(entry: entry)
                 case .addToEmptyMeal(let meal):
                     // Once saved, the meal fills its type's slot itself.
-                    EntryForm(emptyMeal: meal) { addedMeals.removeAll { $0.id == meal.id } }
+                    EntryForm(emptyMeal: meal, undoManager: undoManager) { addedMeals.removeAll { $0.id == meal.id } }
                 case .editEmptyMeal(let meal):
                     MealForm(emptyMeal: meal) { draft in update(meal, with: draft) }
                 }

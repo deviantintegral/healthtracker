@@ -16,20 +16,24 @@ enum EntryDestination {
 /// Adds a food to a meal: pick a food, then an amount.
 struct EntryForm: View {
     let destination: EntryDestination
+    /// The presenting window's undo manager, which records the add. A
+    /// sheet's own may not be its window's on macOS.
+    private let undoManager: UndoManager?
     /// Called after the food is logged.
-    var onLogged: () -> Void = {}
+    private var onLogged: () -> Void = {}
 
-    init(meal: Meal) {
+    init(meal: Meal, undoManager: UndoManager?) {
         destination = .meal(meal)
+        self.undoManager = undoManager
     }
 
-    init(emptyMeal: EmptyMeal, onLogged: @escaping () -> Void = {}) {
+    init(emptyMeal: EmptyMeal, undoManager: UndoManager?, onLogged: @escaping () -> Void = {}) {
         destination = .emptyMeal(emptyMeal)
+        self.undoManager = undoManager
         self.onLogged = onLogged
     }
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query(Food.byName) private var foods: [Food]

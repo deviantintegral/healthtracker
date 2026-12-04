@@ -15,9 +15,11 @@ struct MealForm: View {
     }
 
     private let mode: Mode
+    /// The presenting window's undo manager, for edits to a saved meal. A
+    /// sheet's own may not be its window's on macOS.
+    private var undoManager: UndoManager?
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
 
     @State private var timestamp: Date
@@ -44,8 +46,9 @@ struct MealForm: View {
         _typeChosen = State(initialValue: true)
     }
 
-    init(meal: Meal) {
+    init(meal: Meal, undoManager: UndoManager?) {
         mode = .saved(meal)
+        self.undoManager = undoManager
         _timestamp = State(initialValue: meal.timestamp)
         _mealType = State(initialValue: meal.mealType)
         _note = State(initialValue: meal.note ?? "")
