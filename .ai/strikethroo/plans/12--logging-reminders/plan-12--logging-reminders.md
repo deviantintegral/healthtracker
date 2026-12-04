@@ -261,9 +261,9 @@ graph TD
 - ✔️ Task 004: Reminder tap routing and Add Food for a new meal (depends on: 001, 003)
 - ✔️ Task 005: Settings > Reminders section (depends on: 003)
 
-### Phase 5: Verification and docs
+### ✅ Phase 5: Verification and docs
 **Parallel Tasks:**
-- Task 006: Reminder UI tests, CI iPad step and documentation (depends on: 004, 005)
+- ✔️ Task 006: Reminder UI tests, CI iPad step and documentation (depends on: 004, 005)
 
 ### Post-phase Actions
 

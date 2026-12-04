@@ -20,6 +20,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Duplicate Food matching lives in HealthCore (`DuplicateMatcher`). Merge Foods only through HealthStore's `Food.merge` (it repoints entries; never edit their snapshots), and update a Food from a scan only through `Food.replaceLabel`. The scan review never merges or overwrites without the user's choice.
 - No barcode or UPC features.
 - No network calls in the scanning pipeline unless a build-flagged model tier is chosen (`HEALTHTRACKER_PCC`). Add model tiers only through Foundation Models' `LanguageModel` protocol, passed to `LabelScanner` as a `ScanModel`.
+- Reminder rules (what to schedule and when, skip rules, notification text) live in HealthCore's `ReminderPlanner`. `UserNotifications` code is iOS-only in the app (`HealthTracker/Reminders`), and reminder settings are device-local in `UserDefaults` (never synced or backed up).
 - Apple Health (README "Health integration"):
   - HealthKit code lives only in `Packages/HealthSync` (in its sources, only `HealthKitGateway` imports HealthKit). HealthSync is linked on iOS only, so app code imports it only under `#if os(iOS)`.
   - Sync decisions (what to write, import or delete) belong in HealthCore's reconcilers (`WeightReconciler`, `FoodReconciler`, `ActivityReconciler`), not in the engine or UI.
