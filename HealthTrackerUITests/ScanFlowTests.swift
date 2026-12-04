@@ -102,11 +102,8 @@ final class ScanFlowTests: XCTestCase {
         let sheet = app.sheets.firstMatch
         let form = sheet.scrollViews.firstMatch
         XCTAssertTrue(form.exists, "No form in the sheet", file: file, line: line)
-        let visible = form.frame.minY <= name.frame.minY && name.frame.maxY <= form.frame.maxY
-        if !visible || !name.isHittable {
-            print(sheet.debugDescription)
-        }
         XCTAssertTrue(name.isHittable, "The name field isn't hittable", file: file, line: line)
+        let visible = form.frame.minY <= name.frame.minY && name.frame.maxY <= form.frame.maxY
         XCTAssertTrue(
             visible,
             "The name field (\(name.frame)) isn't inside the form (\(form.frame)) in the sheet (\(sheet.frame))",
