@@ -1,4 +1,7 @@
 import XCTest
+#if os(iOS)
+import UIKit
+#endif
 
 /// Shared helpers for the UI tests. Elements are found by accessibility
 /// identifier where the app sets one.
@@ -126,15 +129,24 @@ extension XCTestCase {
         #if os(macOS)
         press("section-\(id)", in: app)
         #else
-        var tab = app.tabBars.buttons[title].firstMatch
-        // On iPad the tabs sit in the navigation area, not in a tab bar.
-        if !tab.waitToExist(timeout: 10) {
-            tab = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
-        }
+        let tab = tabButton(title, in: app)
         XCTAssertTrue(tab.waitToExist(timeout: 10), "\(title) tab missing")
         tab.tap()
         #endif
     }
+
+    #if os(iOS)
+    /// A tab's button. iPhone has a tab bar; on iPad the tabs sit in the
+    /// navigation area, not in a `tabBars` element. Choosing by device,
+    /// rather than trying the tab bar first, saves waiting out a timeout on
+    /// every tab switch on iPad.
+    func tabButton(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        }
+        return app.tabBars.buttons[title].firstMatch
+    }
+    #endif
 
     func attachScreenshot(named name: String, app: XCUIApplication) {
         #if os(macOS)
