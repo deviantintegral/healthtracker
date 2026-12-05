@@ -196,6 +196,25 @@ The review lands as one PR after plans 21 to 23 and 29 to 31. From then on, `doc
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 21 (inspector pane: shared inspector and Log), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+  - plan 22 (Today summary and logging), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+  - plan 23 (Add Food dialog), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+  - plan 29 (Today inspector), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+  - plan 30 (Trends inspector), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+  - plan 31 (Foods and Weight inspectors), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+- **Lands before:** nothing.
+- **No required order (whichever lands second rebases):**
+  - plan 16 (settings sync): New settings text: reviewed by plan 24 if it lands first, otherwise it follows `docs/ui-text.md`.
+  - plan 25 (generated demo data): New developer option text: reviewed by plan 24 if it lands first, otherwise it follows `docs/ui-text.md`.
+  - plan 26 (Fresh Start reset): The Fresh Start sheet's text: reviewed by plan 24 if it lands first, otherwise it follows `docs/ui-text.md`.
+- **Plan 12 (logging reminders, PR #67, in progress):** no required order; its reminder text is reviewed if it lands first.
+
 - **Plans 21, 29, 30 and 31 (inspector pane, split from one plan; #85, #87, #92)**: add inspector panes on Mac and iPad with new labels and empty states. Review after they land.
 - **Plan 22 (today-summary-logging, #88, #84)**: changes Today's top section ("Calories Remaining", "Active Energy") and adds logging from Today. Its wording is the reason for the Calories/Energy glossary row. Review after it lands.
 - **Plan 23 (add-food-dialog, #86)**: moves Scan Label and adds Add Food empty-state actions and text. Review after it lands.
@@ -209,3 +228,4 @@ The review lands as one PR after plans 21 to 23 and 29 to 31. From then on, `doc
 - 2026-12-04: Refined autonomously. Added Siri, permission strings and HealthCore display text to the scope; stated that raw values, identifiers, backup headers and Siri invocation phrases stay; added the risk of UI tests matching on labels; made "words only, file issues for the rest" explicit; added the re-run check that the inventory is complete.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

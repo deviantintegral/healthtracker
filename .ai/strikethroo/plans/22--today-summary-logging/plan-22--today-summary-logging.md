@@ -171,6 +171,21 @@ Changes are confined to `TodayView.swift` and a small HealthCore addition with t
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:**
+  - plan 24 (UI text review), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+  - plan 29 (Today inspector), recommended. Both change `TodayView`, and plan 29 tags plan 22's new rows for selection.
+- **No required order (whichever lands second rebases):**
+  - plan 23 (Add Food dialog): Both use `EntryForm`; Today's Add Food inherits plan 23's layout.
+  - plan 30 (Trends inspector): Both change `TodayView`; plan 30 extracts a shared day-summary view from it.
+  - plan 27 (watchOS app): The watch glance shows the same numbers as Today.
+- **Plan 12 (logging reminders, PR #67, in progress):** no required order; it also opens Add Food for a meal.
+
 - **Plan 29 (today-inspector, #87, built on plan 21)** makes Today's rows selectable on Mac and iPad and explains each number in an inspector. Land this plan first if possible. Plan 29 then tags the new summary figures (Calories Remaining, Active Energy) and the Meals rows for selection.
 - **PR #67 (plan 12, reminders)** opens Add Food for today's meal from a notification, through the Log. Logging from Today uses the same `EntryForm` and meal rule, so the two agree. No conflict in `TodayView`.
 - **Plan 23 (add-food-dialog, #86)** may redesign the Add Food form. Today only presents it, so it picks up that redesign without changes.
@@ -183,3 +198,4 @@ Changes are confined to `TodayView.swift` and a small HealthCore addition with t
 - 2026-12-04: Refined autonomously (st-refine-plan): Meals rows show "≥" like Today's nutrients, the per-type sum reuses `DailyNutrition`, the candidate meals are filtered to the day, and the plan says which sheets fold into one on each platform.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

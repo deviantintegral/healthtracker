@@ -167,6 +167,18 @@ Tests cover each case, including equal values (no write, so no echo loop) and un
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:** nothing.
+- **No required order (whichever lands second rebases):**
+  - plan 27 (watchOS app): The watch snapshot carries the unit settings that plan 16 syncs.
+  - plan 24 (UI text review): New settings text: reviewed by plan 24 if it lands first, otherwise it follows `docs/ui-text.md`.
+- **Plan 12 (logging reminders, PR #67, in progress):** no required order; its reminder `UserDefaults` keys must not join the synced settings.
+
 ### Overlap With Other Plans
 
 - **Plan 12 (logging reminders, PR #67)**: its reminder settings are device-local by the user's decision. This plan doesn't sync them, and the mirror is limited to the two unit keys.
@@ -185,3 +197,4 @@ Tests cover each case, including equal values (no write, so no echo loop) and un
 - 2026-12-04: Created and refined without the user (autonomous batch). The approval gate was skipped. Open questions are marked "Open — needs user" in Plan Clarifications, and the plan follows each recommended default.
 - 2026-12-04: Refined (autonomous). Settled how the mirror notices local changes and recorded why no screenshots are needed.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

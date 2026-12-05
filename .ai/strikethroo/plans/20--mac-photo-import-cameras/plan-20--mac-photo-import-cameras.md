@@ -184,6 +184,17 @@ Existing app target and packages. AVFoundation (system framework). The Mac VMs f
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:**
+  - plan 19 (recipe import), recommended. Recipe photo import reuses plan 20's per-slot import and Mac camera.
+- **No required order (whichever lands second rebases):**
+  - plan 21 (inspector pane: shared inspector and Log): How sheets and editors appear on the Mac.
+
 - **Overlaps and ordering with other plans in this batch**
   - **Plan 19 (recipe-extraction, #89)** imports recipes from photos and should reuse this plan's per-slot import and Mac camera. Recommended order: this plan first.
   - **Plan 21 (inspector-pane, #85/#87/#92)** may change how sheets appear on the Mac. If it moves the scan flow into an inspector, the per-slot layout carries over unchanged.
@@ -197,3 +208,4 @@ Existing app target and packages. AVFoundation (system framework). The Mac VMs f
 - 2026-12-04: Created (st-create-plan) autonomously.
 - 2026-12-04: Refinement (st-refine-plan, autonomous clarification). Settled what File > New Food from Photos… opens with single-file panels, how the camera's empty and denied states are screenshotted on CI (a stub-only launch argument), and that unreadable Photos items get the same slot message as files. The user was unavailable and had authorized subagent operation, so the approval gate was skipped and open decisions are marked "Open — needs user" with recommended defaults.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

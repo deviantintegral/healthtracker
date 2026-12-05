@@ -175,6 +175,18 @@ Photo storage reuses the scan thumbnail path end to end (storage, sync, backup, 
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:** nothing.
+- **No required order (whichever lands second rebases):**
+  - plan 15 (health sync fixes) and plan 19 (recipe import): Each adds a SwiftData schema version: the first to land takes V8 and the others take the next free number.
+  - plan 17 (stale recipe ingredients): Both change `FoodRow`.
+  - plan 17 (stale recipe ingredients) and plan 19 (recipe import) and plan 31 (Foods and Weight inspectors): The recipe editor and the Foods list; if plan 17 or 18 lands before plan 31, the Foods inspector shows what it adds, otherwise plan 31 adds it.
+
 - **Plan 17 (stale recipe ingredients, #74)** also changes `FoodRow`. No dependency; whichever lands second rebases.
 - **Plan 19 (recipe extraction from photos or websites, #89)** also touches the recipe editor and photo input. If plan 19 lands first and keeps the source photo, it could become the recipe's photo; this plan doesn't assume that.
 - **Plan 20 (Mac photo import and cameras, #80, #81)** fixes scan import on the Mac and adds Mac cameras. If it adds a shared photo-source control, the recipe editor should reuse it; otherwise this plan's Mac sources are file, drop and paste.
@@ -188,3 +200,4 @@ Photo storage reuses the scan thumbnail path end to end (storage, sync, backup, 
 - 2026-12-04: Created with st-create-plan, then refined with st-refine-plan, both in autonomous mode: the user was unavailable and the issue has no body, so the approval gate was skipped and every clarification is marked Auto-resolved, Assumption or Open — needs user. Refinement made a recipe's photo read "Recipe photo" in VoiceOver, kept plain foods' photos scan-only, recorded that plan 19 is not a dependency and that the CloudKit production deploy is the existing release step, tied the Mac Delete shortcut to the editor's existing ingredient behaviour, and clarified the overlap with plan 16.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged. Schema numbering: plans 15, 18 and 19 each add a SwiftData schema version; the first to land takes V8 and the others take the next free number, so read "SchemaV8" here as "the next schema version".
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

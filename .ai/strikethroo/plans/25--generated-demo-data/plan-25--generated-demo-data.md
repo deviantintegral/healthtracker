@@ -167,6 +167,17 @@ The developer option is a thin sequence over existing pieces: the coordinator's 
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 26 (Fresh Start reset), required. Sample data runs plan 26's Fresh Start, in keep-Health mode.
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:** nothing.
+- **No required order (whichever lands second rebases):**
+  - plan 24 (UI text review): New developer option text: reviewed by plan 24 if it lands first, otherwise it follows `docs/ui-text.md`.
+
 - **Depends on plan 26** (Fresh Start, #93): implement it first.
 - **Plan 15** (#45–#47) touches Health sync; keep the turn-off method separate from it.
 - **Plan 12** (logging reminders, open PR #67) re-plans reminders on data changes. Generated meals for today mean today's reminders are skipped while sample data is loaded, which is expected.
@@ -178,3 +189,4 @@ The developer option is a thin sequence over existing pieces: the coordinator's 
 - 2026-12-04: Created by `/st-create-plan` and refined by `/st-refine-plan` in an autonomous subagent run. The user was not available; the approval gate was skipped. Open questions are marked "Open — needs user" with the default the plan follows.
 - 2026-12-04 (refinement): Routed safety copies through `BackupFiles.safetyBackups` and gave the UI test `-ui-test-backups YES` and a starting data set to replace; confirmed from the coordinator that observer updates don't sync once turned off; made the Release-build check concrete and allowed it to be recorded as unverified when no Mac is free.
 - 2026-12-04 (user answers): Recorded the user's answers to the four open questions, each the recommended default (Debug only; replace via Fresh Start with a safety copy first; turn off Health sync first on iPhone and iPad; not in CloudKit builds). Plan 26 now leaves Apple Health untouched unless the user opts in; this plan calls Fresh Start with Health kept, so it no longer queues tombstones for real samples. Updated the summary, background, diagram, flow and reconnect risk to match.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

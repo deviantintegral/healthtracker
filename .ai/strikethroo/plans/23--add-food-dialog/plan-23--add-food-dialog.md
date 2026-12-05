@@ -175,6 +175,19 @@ The change stays inside `EntryForm`. Every place that presents Add Food (the Log
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:**
+  - plan 24 (UI text review), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+- **No required order (whichever lands second rebases):**
+  - plan 22 (Today summary and logging): Both use `EntryForm`; Today's Add Food inherits plan 23's layout.
+  - plan 31 (Foods and Weight inspectors): How foods are added and listed.
+- **Plan 12 (logging reminders, PR #67, in progress):** no required order; it also opens Add Food from a new place.
+
 - **Overlap with plan 12 (PR #67, logging reminders)**: it opens Add Food from a reminder and adds a pending-meal mode to `EntryForm`. Plan 14 already added an `EmptyMeal` destination, so the two touch different parts of the file. Whichever merges second rebases.
 - **Overlap with plan 22 (today-summary-logging, #84)**: logging from Today will probably present `EntryForm` too. No ordering dependency. It inherits this layout.
 - **Overlap with plan 24 (ui-text-review, #82)**: plan 24 reviews all UI text, including this sheet's "No Foods" description and the new actions. Run plan 24 after this one, or have it re-check `EntryForm` if this lands later.
@@ -186,3 +199,4 @@ The change stays inside `EntryForm`. Every place that presents Add Food (the Log
 - 2026-12-04: Plan created from issue #86 with autonomous clarification (user not available; approval gate skipped). Two rows are **Open — needs user**: where Scan Label goes, and whether Add Food offers New Food.
 - 2026-12-04: Refined autonomously. Added the Return-key check (macOS default buttons respond to Return), kept the existing `entry-scan-label` identifier for current tests, tied the no-results action to the existing `isCurrent(for:)` guard, noted iPad toolbar overflow, and recorded overlaps with plans 12, 21, 22 and 24.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
