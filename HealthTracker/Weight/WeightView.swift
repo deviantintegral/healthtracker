@@ -9,6 +9,8 @@ struct WeightView: View {
     @AppStorage(PreferenceKey.bodyWeightUnit) private var unit: BodyWeightUnit = .localeDefault
     @Query(WeightEntry.newestFirst) private var weights: [WeightEntry]
     @Binding var newItem: NewItem?
+    /// The window's Show/Hide Inspector choice (see `sectionInspector`).
+    @Binding var inspectorShown: Bool
 
     @State private var selection = Set<PersistentIdentifier>()
     @State private var sheet: WeightSheet?
@@ -51,6 +53,9 @@ struct WeightView: View {
             }
         }
         .navigationTitle(AppSection.weight.title)
+        // Before the sheet: wrapping `.sheet` in the inspector kept File >
+        // New Weight Entry's form from appearing on the Mac.
+        .sectionInspector(isPresented: $inspectorShown) { InspectorEmptyState() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("New Weight Entry", systemImage: "plus") { sheet = .new }

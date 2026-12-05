@@ -64,6 +64,7 @@ RecipeTests
 SiriTests
 ReferenceFoodsTests
 EmptyMealsTests
+InspectorTests
 ReminderTests
 "
 

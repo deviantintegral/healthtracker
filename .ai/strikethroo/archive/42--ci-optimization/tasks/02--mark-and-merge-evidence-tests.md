@@ -72,6 +72,8 @@ Renamed tests and the rename list.
 - ReminderTests: `testSettingsDarkAndLargeText` to `testEvidenceSettingsDarkAndLargeText`. No merge: its three launches differ in permission stub or text size.
 - ScanFlowTests: `testEachSlotTakesItsOwnPhotoDark` to `testEvidenceEachSlotTakesItsOwnPhotoDark` (no merge: light twin is gate); `testCameraUnavailableStates` split: it stays a gate test for light (2 launches), and the dark screenshots move to new `testEvidenceCameraUnavailableStatesDark` (2 launches)
 
+- InspectorTests (from #140, classified at merge): `testDarkModeScreenshots` to `testEvidenceDarkModeScreenshots`; the gate tests assert every state it shows. AddFoodTests (#147): both tests assert behaviour and stay gate tests.
+
 Gate tests, unchanged: EmptyMeals, QuickLogging and ReferenceFoods `testDarkModeScreenshots`, Trends light and empty, `ReminderTests.testSettingsStates`, `ScanFlowTests.testEachSlotTakesItsOwnPhotoLight`, `DeveloperSettingsUITests.testSampleDataScreensInDarkMode`.
 
 ## Implementation Notes

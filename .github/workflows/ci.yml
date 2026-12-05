@@ -342,7 +342,7 @@ jobs:
   # authorization can't run in the simulator here. The iPad run takes only
   # the screenshots of iPad-relevant screens (quick logging, the backup
   # flow's export, restore and result, Siri's prefilled New Food, and
-  # reminders) for the PR's demo evidence.
+  # reminders, and the inspector) for the PR's demo evidence.
   simulator:
     name: iOS Simulator (${{ matrix.device }})
     needs: changes
@@ -447,8 +447,17 @@ jobs:
       # iPhone runs the gate tests plus the evidence tests `changes`
       # selected. iPad runs the iPad list's entries for the selected
       # classes, and fails if they ran no test, so a wrong name can't pass.
+      #
+      # Passing runs take up to about 45 minutes (iPhone) and 40 (iPad), so
+      # 50 minutes ends a hung run instead of letting it hold a runner until
+      # the 6-hour job limit (run 47527074806 sat in this step for 3.5
+      # hours). It stays under the job's 60-minute limit, so the upload
+      # steps below still run after it. The macOS step's watchdog also runs here: if the test output
+      # stops for 90 seconds it writes system-wide spindumps, which include
+      # the simulator's processes, to build/hang-diagnostics.
       - name: Test
         if: steps.sim.outputs.destination != ''
+        timeout-minutes: 50
         env:
           DESTINATION: ${{ steps.sim.outputs.destination }}
           DEVICE: ${{ matrix.device }}
@@ -462,6 +471,9 @@ jobs:
           done <<< "$arguments"
           set -o pipefail
           mkdir -p build
+          : > "build/$PLATFORM-test.log"
+          .github/scripts/hang-watchdog.sh "build/$PLATFORM-test.log" build/hang-diagnostics &
+          watchdog=$!
           status=0
           xcodebuild test-without-building \
             -project HealthTracker.xcodeproj \
@@ -476,6 +488,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "build/$PLATFORM-test.log" || status=$?
+          kill "$watchdog" 2>/dev/null || true
           { grep -E "^Test Case '.*' failed" "build/$PLATFORM-test.log" || true; } |
             sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
             while read -r test; do
@@ -494,6 +507,14 @@ jobs:
         with:
           name: xcresults-${{ matrix.platform }}
           path: build/results
+          if-no-files-found: ignore
+
+      - name: Upload hang diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hang-diagnostics-${{ matrix.platform }}
+          path: build/hang-diagnostics
           if-no-files-found: ignore
 
       - name: Export UI test media

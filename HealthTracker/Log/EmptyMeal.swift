@@ -48,7 +48,7 @@ struct EmptyMeal: Identifiable, Hashable {
 }
 
 /// The Meal form's values for a meal that isn't stored yet.
-struct MealDraft {
+struct MealDraft: Equatable {
     let timestamp: Date
     let mealType: MealType
     let note: String?
