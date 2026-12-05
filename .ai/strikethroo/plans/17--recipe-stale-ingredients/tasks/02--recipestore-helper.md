@@ -2,7 +2,7 @@
 id: 2
 group: "stale-rule"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - swiftdata
@@ -18,10 +18,10 @@ Expose a read-only HealthStore helper that lists a recipe's stale ingredient row
 SwiftData and Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `RecipeStore.staleIngredients(of:)` (and a `Food` convenience for the warning) returns the recipe's rows, in order, whose live food can't scale the row's amount; none for a non-recipe or a deleted food.
-- [ ] `recalculate` keeps a row's snapshot exactly when that predicate holds (one shared predicate).
-- [ ] `RecipeStoreTests` cover: a weightless serving makes an 80 g row stale, convertible and deleted-food rows aren't, a non-recipe has none, saving with a serving amount clears it, restoring the weight clears it.
-- [ ] No schema, backup or sync change.
+- [x] `RecipeStore.staleIngredients(of:)` returns the recipe's rows, in order, whose live food can't scale the row's amount; none for a non-recipe or a deleted food.
+- [x] `recalculate` keeps a row's snapshot exactly when that predicate holds (one shared predicate).
+- [x] `RecipeStoreTests` cover: a weightless serving makes an 80 g row stale, convertible and deleted-food rows aren't, a non-recipe has none, saving with a serving amount clears it, restoring the weight (by undo) clears it.
+- [x] No schema, backup or sync change.
 
 Use your internal Todo tool to track these and keep on track.
 

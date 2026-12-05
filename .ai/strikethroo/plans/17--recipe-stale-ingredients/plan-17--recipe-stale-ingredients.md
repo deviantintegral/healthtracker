@@ -204,9 +204,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Stale ingredient rule in HealthCore
 
-### Phase 2: HealthStore helper
+### ✅ Phase 2: HealthStore helper
 **Parallel Tasks:**
-- Task 002: RecipeStore stale-ingredient helper (depends on: 001)
+- ✔️ Task 002: RecipeStore stale-ingredient helper (depends on: 001)
 
 ### Phase 3: App
 **Parallel Tasks:**
