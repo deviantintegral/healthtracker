@@ -27,7 +27,8 @@ import SwiftUI
 // 4. "Open for editing" actions (double-click, Return, Edit…) set
 //    `inspectorShown = true` and move focus to the first field. Selecting
 //    something never opens a hidden inspector. Where the inspector isn't
-//    available (`InspectorLayout.isAvailable`), those actions keep their
+//    available (the `inspectorAvailable` environment value, never the
+//    section's own size classes), those actions keep their
 //    sheets.
 //
 // View > Show/Hide Inspector (⌃⌘I) comes from SwiftUI's `InspectorCommands`
@@ -54,6 +55,22 @@ enum InspectorLayout {
     }
 }
 
+extension EnvironmentValues {
+    /// Whether the window has room for the inspector column
+    /// (`InspectorLayout.isAvailable`). `RootView` sets it from the
+    /// window's size classes. Sections read this rather than their own size
+    /// classes: inside a section, the inspector column narrows the content,
+    /// which can turn its size class compact, hide the column, widen the
+    /// content again, and loop (an iPad hang).
+    @Entry var inspectorAvailable: Bool = {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
+    }()
+}
+
 extension View {
     /// Adds the section's inspector column and its Show/Hide Inspector
     /// toolbar button. `isPresented` is the window's choice
@@ -71,12 +88,7 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
     @Binding var isPresented: Bool
     let inspector: () -> Inspector
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
-
-    private var isAvailable: Bool {
-        InspectorLayout.isAvailable(horizontal: horizontalSizeClass, vertical: verticalSizeClass)
-    }
+    @Environment(\.inspectorAvailable) private var isAvailable
 
     func body(content: Content) -> some View {
         content

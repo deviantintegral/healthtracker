@@ -16,6 +16,10 @@ struct RootView: View {
     @State private var settingsShown = false
     /// Tapped reminders, shared by every window.
     @Environment(ReminderRouter.self) private var reminderRouter
+    /// The window's size classes, which decide whether sections have room
+    /// for the inspector (`inspectorAvailable`).
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
 
     /// Set by File menu commands. The section that owns the item shows its
@@ -131,6 +135,12 @@ struct RootView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // From the window, not each tab: a tab's own size class changes
+        // with its inspector column (see `inspectorAvailable`).
+        .environment(
+            \.inspectorAvailable,
+            InspectorLayout.isAvailable(horizontal: horizontalSizeClass, vertical: verticalSizeClass)
+        )
     }
     #endif
 }

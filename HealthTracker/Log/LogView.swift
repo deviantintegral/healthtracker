@@ -16,8 +16,9 @@ struct LogView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// Whether the window has room for the inspector, which then replaces
+    /// the Edit Amount and Edit Meal sheets.
+    @Environment(\.inspectorAvailable) private var usesInspector
 
     @State private var day = LoggedDay.today
     /// Today as of the last day change, to tell whether `day` was showing
@@ -43,12 +44,6 @@ struct LogView: View {
     /// added one: the new ID's first ID. It keys the inspector, so the
     /// change doesn't rebuild it and take focus from the field being edited.
     @State private var emptyMealOrigins: [EmptyMeal.ID: EmptyMeal.ID] = [:]
-
-    /// Whether the window has room for the inspector, which then replaces
-    /// the Edit Amount and Edit Meal sheets.
-    private var usesInspector: Bool {
-        InspectorLayout.isAvailable(horizontal: horizontalSizeClass, vertical: verticalSizeClass)
-    }
 
     var body: some View {
         DayMealsList(
