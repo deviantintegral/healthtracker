@@ -64,8 +64,8 @@ touch .last-used
 #     turn (the wait is at most 30 minutes by default).
 #   - DerivedData whose project no longer exists.
 #   - Unavailable simulators, and the data of simulators no preset uses.
-# A checkout's last use is the time on its .last-used mark (or, for a
-# checkout from before the mark, the folder's).
+# A checkout's last use is the time on its .last-used mark (see last_used
+# for a checkout without one).
 free_floor_gib=25
 max_age_seconds=$((3 * 24 * 3600))
 recent_seconds=3600
@@ -76,7 +76,14 @@ free_gib() {
 }
 
 last_used() {
-  stat -f %m "$1/.last-used" 2>/dev/null || stat -f %m "$1"
+  if [ -f "$1/.last-used" ]; then
+    stat -f %m "$1/.last-used"
+    return
+  fi
+  # A checkout synced by an older run.sh has no mark: take the newest of
+  # the folder, its build output and its generated project.
+  # (stat fails for the missing ones and still prints the others.)
+  { stat -f %m "$1" "$1/build" "$1/HealthTracker.xcodeproj" 2>/dev/null || true; } | sort -n | tail -n 1
 }
 
 clean_up() {
@@ -119,6 +126,10 @@ clean_up() {
       break
     fi
     remove_checkout "$oldest" "$oldest_used"
+    if [ -d "$oldest" ]; then
+      echo "guest-run: cleanup: warning: couldn't remove $oldest; stopping" >&2
+      break
+    fi
     # Its DerivedData goes too, so the space is counted before the next.
     clean_derived_data
   done
