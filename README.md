@@ -38,9 +38,9 @@ Build a dish from foods you already have and log a portion of it like any other 
 
 ### Reference foods
 
-The app ships a read-only catalogue of 10,530 generic foods (`ReferenceFoods.json` in HealthCore, about 4.8 MB) from the Canadian Nutrient File, USDA FoodData Central and the UK's CoFID (see [Data sources and licences](#data-sources-and-licences)). It makes no network request for them.
+The app ships a read-only catalogue of 17,012 foods (`ReferenceFoods.json` in HealthCore, about 7.6 MB) from the Canadian Nutrient File, USDA FoodData Central and the UK's CoFID (see [Data sources and licences](#data-sources-and-licences)). It makes no network request for them.
 
-- **What's included.** Staples: fruit and juices, vegetables, grains, flours and pasta, dairy and eggs, fats and oils, nuts and seeds, legumes, meat, poultry and game, fish and shellfish, spices and herbs, sugars and preserves, and non-alcoholic drinks. Left out: baby foods, fast and restaurant foods, mixed dishes and recipes, snacks, breakfast cereals, baked products, soups and sauces, sausages and luncheon meats, alcoholic drinks, branded rows, and CoFID rows weighed with inedible parts. Values are kept exactly as published. CoFID's trace ("Tr") becomes 0 and "N" becomes unknown; its carbohydrate excludes fibre, so UK foods show "UK figures exclude fibre."
+- **What's included.** Every row of each source that states an energy value: staples, and also mixed dishes, fast and restaurant foods, snacks, breakfast cereals, baked goods, soups and sauces, baby foods and alcoholic drinks. Some rows name a brand: CNF's manufacturer-supplied rows and USDA's branded rows are old manufacturer data, shipped as published and tagged with their source like every row. CoFID rows "weighed with" bones, skin or stones (or "weighed as" whole fruit) give values per 100 g of the food as weighed, which their names say. Left out are the 83 rows without an energy value (33 CoFID rows, mostly spices and stock cubes, and 50 USDA Foundation Foods) and the two CoFID rows that share one food code. Values are kept exactly as published. CoFID's trace ("Tr") becomes 0 and "N" becomes unknown; its carbohydrate excludes fibre, so UK foods show "UK figures exclude fibre."
 - **Search.** Searching Foods, Add Food or Add Ingredient shows a Reference Foods section after your own foods: up to 50 matches, each tagged Canada, USDA Foundation, USDA SR Legacy or UK, best matches first and then your region's source first. When the best matches don't all fit, the places are shared between the sources, so each source's closest match is shown. Values are never merged across sources.
 - **Copy on first use.** Logging a reference food, adding it as an ingredient, starring it, or Add to My Foods (⌥⌘K on the Mac) copies it into an ordinary Food that remembers its source (`Food.referenceID`). Later uses reuse that copy, and its Food form shows a read-only Source row. Edit the copy like any other food. Merging a copy into another food keeps the kept food's own source (none, for a food you typed), so the reference food shows in search again.
 - **Credits.** Settings > About > Food Data Sources on iOS, and Settings > Food Data or Help > Food Data Sources on the Mac (whose About panel also names the sources), show each source's citation, licence, attribution and no-endorsement statement.
@@ -340,14 +340,25 @@ Live Siri can't run in CI. The HealthIntents package tests cover the actions aga
 
 Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
-- `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
+- `linux`: runs in the `swift:6.4` container and runs `swift test -Xswiftc -warnings-as-errors` in `Packages/HealthCore`.
 - The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
   - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` and `Packages/HealthIntents` in their own steps, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
   - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests`, `EmptyMealsTests`, `SiriTests` and `ReminderTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
+  - Build warnings fail the build: see [Build warnings](#build-warnings) below.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
   UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-recipes YES` for sample recipes, `-seed-empty-meals YES` for a breakfast and lunch logged today, `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy, `-seed-reminders YES` for Breakfast and Weight reminders on, `-reminder-permission granted|denied|revoked` to answer the notification permission from a stub instead of the system alert, and `-open-reminder breakfast|lunch|dinner|weight` to deliver a reminder tap at launch.
 - On pull requests, the `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. Pushes to `main` always run them.
+
+### Build warnings
+
+CI fails on any build warning, so new code must build warning-free:
+
+- The package steps (HealthCore on Linux; HealthStore, HealthSync, LabelScanning and HealthIntents on macOS) pass `-Xswiftc -warnings-as-errors`, so a warning is a compile error in the log, with its file and line.
+- The `macos` and `simulator` jobs read the warnings from their build's result bundle (`.github/scripts/check-build-warnings.sh`, using `xcrun xcresulttool get build-results`, the list Xcode's Issue navigator shows). Each warning is shown as an annotation on its file and line, on the PR's Files tab and the run's summary, and the "Check build warnings" step fails. It runs after the tests, so one run reports both.
+- Runtime log lines such as `CoreData: warning: …`, and the `::warning::` lines CI writes itself (retried tests), don't count.
+
+Locally, warnings stay warnings: Xcode and `swift build` don't fail on them. To see them as CI does, build clean (warnings only show when a file is recompiled) and check Xcode's Issue navigator, or run `swift build --build-tests -Xswiftc -warnings-as-errors` in a package, or `scripts/mac-vm/run.sh packages` (see `docs/mac-vm.md`).
 
 Other workflows:
 
@@ -400,7 +411,7 @@ swift run -c release ReferenceFoodsGenerator
 git diff --exit-code Sources/HealthCore/Resources/ReferenceFoods.json
 ```
 
-It downloads about 40 MB of pinned files (cached in `--cache DIR`, or the temporary directory, so a re-run skips the download), checks their SHA-256 hashes, applies the subset rules in `SubsetRules.swift` and the mappers, and rewrites the file in about a minute. The output is reproducible byte for byte, so `git diff --exit-code` passes unless the pins or rules changed. To move to a new release, update its URL and hash in `PinnedSources.swift`, regenerate, and review the diff.
+It downloads about 40 MB of pinned files (cached in `--cache DIR`, or the temporary directory, so a re-run skips the download), checks their SHA-256 hashes, maps every row with the mappers, and rewrites the file in about a minute. It prints each source's counts and lists the rows it skipped (no energy value, no name, or a code two foods share). The output is reproducible byte for byte, so `git diff --exit-code` passes unless the pins or mappers changed. To move to a new release, update its URL and hash in `PinnedSources.swift`, regenerate, and review the diff.
 
 ## License
 

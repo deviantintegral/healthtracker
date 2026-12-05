@@ -54,7 +54,7 @@ public enum ReferenceDataset: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// A generic food from a national food composition database, bundled with
+/// A food from a national food composition database, bundled with
 /// the app. Read-only: using one copies it into an ordinary `Food` that
 /// keeps its `id` as its reference ID.
 ///
