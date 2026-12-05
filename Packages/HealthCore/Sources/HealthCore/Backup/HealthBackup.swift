@@ -82,13 +82,18 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var incompleteNutrients: [String]?
         /// A recipe's ingredients, in order.
         public var ingredients: [RecipeIngredient]?
+        /// The bundled reference food it was copied from, such as
+        /// `cnf:1696`. Absent for other foods and in files from before
+        /// reference foods.
+        public var referenceID: String?
 
         public init(
             id: String? = nil, name: String? = nil, brand: String? = nil, notes: String? = nil,
             labelBasis: LabelBasis? = nil, servingSizes: [ServingSize]? = nil, nutrients: NutrientValues? = nil,
             createdAt: Date? = nil, modifiedAt: Date? = nil, thumbnail: Data? = nil, isFavorite: Bool? = nil,
             recipeServings: Double? = nil, recipeCookedWeightGrams: Double? = nil,
-            incompleteNutrients: [String]? = nil, ingredients: [RecipeIngredient]? = nil
+            incompleteNutrients: [String]? = nil, ingredients: [RecipeIngredient]? = nil,
+            referenceID: String? = nil
         ) {
             self.id = id
             self.name = name
@@ -105,6 +110,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.recipeCookedWeightGrams = recipeCookedWeightGrams
             self.incompleteNutrients = incompleteNutrients
             self.ingredients = ingredients
+            self.referenceID = referenceID
         }
 
         public init(from decoder: any Decoder) throws {
@@ -124,6 +130,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             recipeCookedWeightGrams = c.lenient(Double.self, .recipeCookedWeightGrams)
             incompleteNutrients = c.lenient([String].self, .incompleteNutrients)
             ingredients = c.lenient([RecipeIngredient].self, .ingredients)
+            referenceID = c.lenient(String.self, .referenceID)
         }
     }
 

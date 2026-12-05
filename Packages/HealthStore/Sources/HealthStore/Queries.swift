@@ -19,7 +19,7 @@ enum DayWindow {
     }
 }
 
-extension SchemaV6.Meal {
+extension SchemaV7.Meal {
     /// Meals that may be on `day`, oldest first. Narrow the result with
     /// `on(_:)`; a predicate can't evaluate each meal's own time zone.
     public static func candidates(for day: LoggedDay) -> FetchDescriptor<Meal> {
@@ -36,19 +36,25 @@ extension SchemaV6.Meal {
     }
 }
 
-extension SchemaV6.Food {
+extension SchemaV7.Food {
     /// All foods by name. Filter with `matches(_:)` for search; the food list
     /// is small enough to filter in memory.
     public static var byName: FetchDescriptor<Food> {
         FetchDescriptor<Food>(sortBy: [SortDescriptor(\.name, comparator: .localizedStandard)])
     }
 
-    /// Case- and diacritic-insensitive match on name or brand. An empty
-    /// search matches everything.
+    /// Case- and diacritic-insensitive match on name or brand: the text
+    /// anywhere in either, or every word of it starting a word of them in
+    /// any order, as reference food search matches ("apple raw" finds
+    /// "Apple, raw, with skin"). An empty search matches everything.
     public func matches(_ text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return true }
-        return name.localizedStandardContains(text) || (brand?.localizedStandardContains(text) ?? false)
+        if name.localizedStandardContains(text) || (brand?.localizedStandardContains(text) ?? false) { return true }
+        let queryWords = SearchText.words(in: text)
+        guard !queryWords.isEmpty else { return false }
+        let words = SearchText.words(in: name) + SearchText.words(in: brand ?? "")
+        return queryWords.allSatisfy { query in words.contains { $0.hasPrefix(query) } }
     }
 
     /// Foods matching `text`, by name.
@@ -57,7 +63,7 @@ extension SchemaV6.Food {
     }
 }
 
-extension SchemaV6.WeightEntry {
+extension SchemaV7.WeightEntry {
     public static var newestFirst: FetchDescriptor<WeightEntry> {
         FetchDescriptor<WeightEntry>(sortBy: [SortDescriptor(\.timestamp, order: .reverse)])
     }
@@ -71,7 +77,7 @@ extension SchemaV6.WeightEntry {
     }
 }
 
-extension SchemaV6.CalorieGoal {
+extension SchemaV7.CalorieGoal {
     /// Every goal, newest effective date first (the Settings history).
     public static var history: FetchDescriptor<CalorieGoal> {
         FetchDescriptor<CalorieGoal>(sortBy: [

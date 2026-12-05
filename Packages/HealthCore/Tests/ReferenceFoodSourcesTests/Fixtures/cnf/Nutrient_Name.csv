@@ -1,0 +1,9 @@
+﻿Nutrient_Code,Nutrient_Symbol,Nutrient_Unit,Nutrient_Name_EN,Nutrient_Name_FR,Tagname,Nutrient_Decimals
+203,PROT,Gram,Protein,Protéines,PROCNT,2
+204,FAT,Gram,Fat (total lipids),Lipides totaux,FAT,2
+205,CARB,Gram,"Carbohydrate, total (by difference)",Glucides totaux (par différence),CHOCDF,2
+208,KCAL,kilocalorie,Energy (kilocalories),Énergie (kilocalories),ENERC_KCAL,0
+268,KJ,kilojoule,Energy (kilojoules),Énergie (kilojoules),ENERC_KJ,0
+291,TDF,Gram,"Fibre, total dietary",Fibres alimentaires totales,FIBTG,1
+307,NA,Milligram,Sodium,Sodium,NA,0
+328,D3+D2-µg,Microgram,Vitamin D (D2 + D3),Vitamine D (D2 + D3),VITD,1

@@ -1,0 +1,81 @@
+import HealthCore
+
+/// The source files the generator downloads, pinned by SHA-256, and how
+/// each source is credited. The wording follows each source's licence and
+/// terms (see plan 11's Research Findings); the app shows it from the
+/// catalogue's header.
+public enum PinnedSources {
+    public static let fdcFoundation = ReferenceSourceInfo.File(
+        dataset: .fdcFoundation,
+        version: "October 2026",
+        url: "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_json_2026-10-29.zip",
+        sha256: "dd414cc9f1a132626bad354ef6655972c78b44aff14f16114dc899708663c579"
+    )
+
+    public static let fdcSRLegacy = ReferenceSourceInfo.File(
+        dataset: .fdcSRLegacy,
+        version: "April 2018",
+        url: "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_json_2018-04.zip",
+        sha256: "0fe8ae486a2c8eb42cb96413f058deb51863a46c8fb8eeb4b1fb45006dd338ef"
+    )
+
+    public static let cnf = ReferenceSourceInfo.File(
+        dataset: .cnf,
+        version: "2026",
+        url: "https://open.canada.ca/data/dataset/1b6139bd-ed7e-4043-bc28-ff00e10f3109/resource/019f2a90-e3a9-489d-b6e1-f74f4ba1d006/download/cnf_fcen_all-files-data_2026.zip",
+        sha256: "f5faad8977ee6bbdd9d69c8649077cacd87d8658ad200509a4047db1e29edcdd"
+    )
+
+    public static let cofid = ReferenceSourceInfo.File(
+        dataset: .cofid,
+        version: "2021",
+        url: "https://assets.publishing.service.gov.uk/media/60538b91e90e07527df82ae4/McCance_Widdowsons_Composition_of_Foods_Integrated_Dataset_2021..xlsx",
+        sha256: "436e9445ef2adb2a75f3d7edd51302de3adad25385f9795fc94ba58bd030e97d"
+    )
+
+    /// The credits, in the order the app lists them: the Canadian Nutrient
+    /// File first, then USDA, then CoFID.
+    public static let sources: [ReferenceSourceInfo] = [
+        ReferenceSourceInfo(
+            id: .cnf,
+            name: "Canadian Nutrient File",
+            publisher: "Health Canada",
+            version: "2026",
+            homepage: "https://open.canada.ca/data/en/dataset/1b6139bd-ed7e-4043-bc28-ff00e10f3109",
+            citation: "Canadian Nutrient File, Health Canada, 2026",
+            licenceName: "Open Government Licence – Canada 2.0",
+            licenceURL: "https://open.canada.ca/en/open-government-licence-canada",
+            attribution: "Contains information licensed under the Open Government Licence – Canada.",
+            endorsement: "This reproduction is not an official version of the Canadian Nutrient File, and was not made in affiliation with or with the endorsement of Health Canada.",
+            terms: "The Canadian Nutrient File is provided \"as is\" without warranty or condition of any kind. It is intended as a reference tool only and not as medical advice. Nutrient values are shown as published, per 100 g or per serving.",
+            files: [cnf]
+        ),
+        ReferenceSourceInfo(
+            id: .fdc,
+            name: "FoodData Central",
+            publisher: "U.S. Department of Agriculture, Agricultural Research Service",
+            version: "Foundation Foods October 2026; SR Legacy April 2018",
+            homepage: "https://fdc.nal.usda.gov/",
+            citation: "U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. Available from https://fdc.nal.usda.gov/.",
+            licenceName: "CC0 1.0 Universal (public domain)",
+            licenceURL: "https://creativecommons.org/publicdomain/zero/1.0/",
+            attribution: "Source: USDA FoodData Central (Foundation Foods and SR Legacy).",
+            endorsement: "Not endorsed by the U.S. Department of Agriculture.",
+            files: [fdcFoundation, fdcSRLegacy]
+        ),
+        ReferenceSourceInfo(
+            id: .cofid,
+            name: "Composition of Foods Integrated Dataset (CoFID)",
+            publisher: "Public Health England",
+            version: "2021",
+            homepage: "https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid",
+            citation: "Public Health England (2021). McCance and Widdowson's The Composition of Foods Integrated Dataset 2021.",
+            licenceName: "Open Government Licence v3.0",
+            licenceURL: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+            attribution: "Contains public sector information licensed under the Open Government Licence v3.0.",
+            endorsement: "Not endorsed by Public Health England or the UK Government, and not an official version of CoFID. Trace amounts are shown as 0.",
+            terms: "UK figures exclude fibre from carbohydrate.",
+            files: [cofid]
+        ),
+    ]
+}

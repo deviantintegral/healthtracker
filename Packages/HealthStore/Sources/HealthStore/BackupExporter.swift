@@ -71,7 +71,8 @@ public enum BackupExporter {
                                 createdAt: ingredient.createdAt
                             )
                         }
-                        : nil
+                        : nil,
+                    referenceID: food.referenceID
                 )
             },
             meals: meals.map { meal in
