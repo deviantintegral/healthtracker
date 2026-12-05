@@ -9,12 +9,7 @@ import FoundationModels
 
 /// The photos of one scan. They stay in memory only: the panel is never
 /// stored, and saving keeps just a small thumbnail of the front.
-struct ScanPhotos {
-    var front: CGImage?
-    var panel: CGImage?
-
-    var isEmpty: Bool { front == nil && panel == nil }
-}
+typealias ScanPhotos = ScanSlots<CGImage>
 
 /// Why the form wasn't filled in by the scan.
 struct ScanNotice {

@@ -1,3 +1,4 @@
+import HealthCore
 import HealthStore
 import LabelScanning
 import SwiftData

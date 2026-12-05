@@ -279,7 +279,11 @@ If Apple Intelligence is off, unsupported or still downloading, the form opens b
 
 **Requirements.** A device that supports Apple Intelligence (for example any iPhone 16 or an Apple silicon Mac), with Apple Intelligence turned on. Until the evaluation below is run, accuracy is not measured.
 
-**Where to scan from.** iOS: Scan Label in the Foods toolbar or in the Log's Add Food picker, then the camera or photo library for each shot. macOS: the same buttons, File > New Food from Photos… (⇧⌘O), dropping or pasting (⌘V) photos on the Foods list, or File > Import from iPhone or iPad (Continuity Camera). With two photos, the Mac guesses which is the panel; Swap fixes a wrong guess.
+**Where to scan from.** iOS: Scan Label in the Foods toolbar or in the Log's Add Food picker, then the camera or photo library for each shot. macOS: the same buttons, File > New Food from Photos… (⇧⌘O, which opens a file panel for the front photo straight away), dropping or pasting (⌘V) photos on the Foods list, or File > Import from iPhone or iPad (Continuity Camera).
+
+On the Mac, the Scan Label sheet has a Front slot and a Nutrition Panel slot, each with its own Choose File…, Choose from Photos… and Take Photo… buttons, so a photo always lands where you meant it to. A filled slot offers Replace and Remove. A file that isn't a readable photo shows a message in its slot. Photos dropped or pasted onto the sheet fill the empty slot; when two arrive together, the Mac guesses which is the panel, and Swap fixes a wrong guess.
+
+**Mac cameras.** Take Photo… opens a live preview from the Mac's preferred camera and a menu of every camera it can see: the built-in FaceTime camera, USB webcams, and an iPhone used as a webcam with Continuity Camera (macOS picks a nearby iPhone first when it can). The photo is saved the right way round even if the preview is mirrored, and you can retake it before using it. The first time, macOS asks for camera access. If it's turned off, the camera sheet links to System Settings > Privacy & Security > Camera. Take Photo… is hidden when no camera is connected.
 
 **Duplicate Foods.** If the scan looks like a food you already have (the same product scanned twice, or one you typed in), the review shows up to three of them under Possible Duplicate. Matching ignores case, accents and word order, doesn't mind a missing brand, and compares nutrition per 100 g or 100 ml. For each match you can:
 
