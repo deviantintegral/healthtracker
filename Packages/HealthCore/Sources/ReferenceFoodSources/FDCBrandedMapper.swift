@@ -134,8 +134,10 @@ public enum FDCBrandedMapper {
     /// matter, the check digit must be right, and in-store codes are left
     /// out.
     public static func gtin(from code: String) -> GTIN? {
-        let digits = code.filter { $0 != " " && $0 != "-" }
-        guard !digits.isEmpty, digits.count <= 14, digits.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        let cleaned = code.filter { $0 != " " && $0 != "-" }
+        guard !cleaned.isEmpty, cleaned.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+        let digits = cleaned.drop { $0 == "0" }
+        guard digits.count <= 14 else { return nil }
         guard let gtin = GTIN(String(repeating: "0", count: 14 - digits.count) + digits), !gtin.isRestrictedCirculation else { return nil }
         return gtin
     }

@@ -99,7 +99,8 @@ struct FDCBrandedMapperTests {
         #expect(FDCBrandedMapper.gtin(from: "00016000163622") == nil, "bad check digit")
         #expect(FDCBrandedMapper.gtin(from: "2012345678903") == nil, "in-store code")
         #expect(FDCBrandedMapper.gtin(from: "84279810254X") == nil)
-        #expect(FDCBrandedMapper.gtin(from: "000000000000000") == nil, "15 digits")
+        #expect(FDCBrandedMapper.gtin(from: "00000016000163621")?.digits == "00016000163621", "extra leading zeros")
+        #expect(FDCBrandedMapper.gtin(from: "100016000163621") == nil, "15 significant digits")
     }
 
     @Test("CSV streaming handles quotes, line breaks in fields and a byte-order mark")

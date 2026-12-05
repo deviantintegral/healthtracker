@@ -441,10 +441,34 @@ public final class BarcodeCatalogue: Sendable {
         region: String?,
         in catalogues: [BarcodeCatalogue] = bundled
     ) -> (product: BarcodeProduct, catalogue: BarcodeCatalogue)? {
-        guard !gtin.isRestrictedCirculation else { return nil }
-        for catalogue in searchOrder(region: region, in: catalogues) {
-            if let product = catalogue.product(for: gtin) { return (product, catalogue) }
+        products(for: gtin, region: region, in: catalogues).first
+    }
+
+    /// Every file's product with this barcode, in `searchOrder`.
+    public static func products(
+        for gtin: GTIN,
+        region: String?,
+        in catalogues: [BarcodeCatalogue] = bundled
+    ) -> [(product: BarcodeProduct, catalogue: BarcodeCatalogue)] {
+        guard !gtin.isRestrictedCirculation else { return [] }
+        return searchOrder(region: region, in: catalogues).compactMap { catalogue in
+            catalogue.product(for: gtin).map { ($0, catalogue) }
         }
-        return nil
+    }
+
+    /// The file a saved food with this barcode most likely came from: the
+    /// one whose product has the food's name (a new food takes the
+    /// product's name), else the first in `searchOrder`. When both files
+    /// have the barcode, a food saved on a device in another region came
+    /// from the other file, and this device's order alone would credit the
+    /// wrong one.
+    public static func origin(
+        of gtin: GTIN,
+        named name: String,
+        region: String?,
+        in catalogues: [BarcodeCatalogue] = bundled
+    ) -> (product: BarcodeProduct, catalogue: BarcodeCatalogue)? {
+        let matches = products(for: gtin, region: region, in: catalogues)
+        return matches.first { $0.product.name == name } ?? matches.first
     }
 }

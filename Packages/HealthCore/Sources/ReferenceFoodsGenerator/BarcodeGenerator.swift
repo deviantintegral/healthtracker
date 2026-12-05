@@ -104,9 +104,9 @@ enum BarcodeGenerator {
         print("Per 100 ml: \(products.filter { $0.labelBasis == .per100Milliliters }.count); with a serving: \(products.filter { $0.serving != nil }.count); with a package: \(products.filter { $0.package != nil }.count)")
     }
 
-    /// A member of `zip` (matched by file name in any folder), streamed
-    /// through `unzip -p`. The last chunk is followed by a check that
-    /// `unzip` succeeded.
+    /// A member of `zip` inside a folder (FDC packs its CSVs in one),
+    /// matched by file name and streamed through `unzip -p`. The last chunk
+    /// is followed by a check that `unzip` succeeded.
     static func unzipped(_ name: String, from zip: URL) throws -> CSVStream.Chunks {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/env")

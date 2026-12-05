@@ -167,6 +167,7 @@ final class BarcodeTests: XCTestCase {
         for _ in 0..<30 where !window.frame.contains(usCredit.frame) {
             scrollView.scroll(byDeltaX: 0, deltaY: -200)
         }
+        waitUntilSettled(usCredit)
         let usAttachment = XCTAttachment(screenshot: window.screenshot())
         usAttachment.name = "Barcode 16 FDC Branded Foods credit (\(Self.platformName))"
         usAttachment.lifetime = .keepAlways

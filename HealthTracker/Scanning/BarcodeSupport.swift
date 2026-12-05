@@ -96,6 +96,9 @@ enum ScanPhotoData {
 /// from when the bundled barcode data has the product.
 struct BarcodeSourceSection: View {
     let barcode: GTIN
+    /// The food's name when the form opened: when both bundled files have
+    /// the barcode, the source is the one whose product has this name.
+    let name: String
 
     @State private var source: BarcodeSourceInfo?
 
@@ -122,7 +125,7 @@ struct BarcodeSourceSection: View {
             }
         }
         .task(id: barcode) {
-            source = BarcodeFoodStore.bundledProduct(for: barcode, region: BarcodeRegion.current)?.source
+            source = BarcodeFoodStore.bundledProduct(for: barcode, named: name, region: BarcodeRegion.current)?.source
         }
     }
 }

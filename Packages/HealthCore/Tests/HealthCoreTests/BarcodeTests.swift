@@ -139,6 +139,14 @@ struct BarcodeTests {
             #expect(BarcodeCatalogue.product(for: gtin, region: "US", in: catalogues)?.product.name == "American")
             #expect(BarcodeCatalogue.product(for: gtin, region: "CA", in: catalogues)?.product.name == "Canadian")
             #expect(BarcodeCatalogue.product(for: gtin, region: "FR", in: catalogues)?.product.name == "Canadian")
+            #expect(BarcodeCatalogue.products(for: gtin, region: "US", in: catalogues).map(\.product.name) == ["American", "Canadian"])
+
+            // A food saved from the US file, viewed on a Canadian device,
+            // is still credited to the US file; a renamed one falls back
+            // to the search order.
+            #expect(BarcodeCatalogue.origin(of: gtin, named: "American", region: "CA", in: catalogues)?.catalogue.region == "US")
+            #expect(BarcodeCatalogue.origin(of: gtin, named: "Canadian", region: "US", in: catalogues)?.catalogue.region == "CA")
+            #expect(BarcodeCatalogue.origin(of: gtin, named: "My cereal", region: "CA", in: catalogues)?.catalogue.region == "CA")
             for region in ["US", "CA", "FR"] {
                 #expect(BarcodeCatalogue.product(for: GTIN("4006381333931")!, region: region, in: catalogues)?.catalogue.region == "US")
                 #expect(BarcodeCatalogue.product(for: GTIN("068100084665")!, region: region, in: catalogues)?.catalogue.region == "CA")
