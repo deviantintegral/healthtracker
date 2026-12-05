@@ -139,6 +139,10 @@ scripts/mac-vm/run.sh ios -only-testing:HealthTrackerUITests/TrendsTests
 scripts/mac-vm/run.sh sh xcodebuild -version
 ```
 
+`packages` treats compiler warnings as errors (`-Xswiftc -warnings-as-errors`),
+as CI's package steps do, so a warning fails it here before it fails CI. The
+first run with the flag rebuilds the packages from scratch.
+
 Measured on `utm-mac-1` (6 cores, 16 GB) in December 2026:
 
 | Preset | Time | Where it goes |

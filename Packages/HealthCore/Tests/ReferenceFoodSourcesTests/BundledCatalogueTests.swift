@@ -26,9 +26,17 @@ struct BundledCatalogueTests {
         #expect(catalogue.source(.cnf)?.citation == "Canadian Nutrient File, Health Canada, 2026")
     }
 
+    @Test("Every row of each source ships, less the rows the generator lists as skipped")
+    func counts() {
+        // The generator's report: every row of CNF and SR Legacy; Foundation
+        // Foods less 50 rows without an energy value; CoFID less 33 rows
+        // without one (mostly spices, "N") and the two rows sharing 13-669.
+        let counts = Dictionary(grouping: catalogue.foods, by: \.dataset).mapValues(\.count)
+        #expect(counts == [.cnf: 5993, .fdcSRLegacy: 7793, .fdcFoundation: 374, .cofid: 2852])
+    }
+
     @Test("Every food is complete, unique and from a dataset it names")
     func integrity() {
-        #expect(catalogue.foods.count > 5000)
         #expect(Set(catalogue.foods.map(\.id)).count == catalogue.foods.count)
         for food in catalogue.foods {
             #expect(!food.name.isEmpty)
@@ -39,24 +47,6 @@ struct BundledCatalogueTests {
         }
         // Every dataset ships.
         #expect(Set(catalogue.foods.map(\.dataset)) == Set(ReferenceDataset.allCases))
-    }
-
-    @Test("Only the generic subset ships")
-    func subset() {
-        for food in catalogue.foods {
-            switch food.dataset {
-            case .fdcFoundation, .fdcSRLegacy:
-                #expect(SubsetRules.fdcCategories.contains(food.group), "\(food.id) \(food.group)")
-                #expect(!SubsetRules.hasFDCBrand(food.name), "\(food.id) \(food.name)")
-            case .cnf:
-                #expect(!["Babyfoods", "Fast Foods", "Mixed Dishes", "Snacks", "Breakfast cereals", "Baked Products", "Soups, Sauces and Gravies", "Sausages and Luncheon meats"].contains(food.group), "\(food.id) \(food.group)")
-            case .cofid:
-                #expect(SubsetRules.cofidGroups.contains(food.group), "\(food.id) \(food.group)")
-                #expect(!SubsetRules.isCoFIDExcludedName(food.name), "\(food.id) \(food.name)")
-            }
-            #expect(!SubsetRules.isDenyListed(food.name), "\(food.id) \(food.name)")
-            #expect(!SubsetRules.isAlcoholic(food.name), "\(food.id) \(food.name)")
-        }
     }
 
     @Test("Expected staples are found", arguments: [
@@ -83,6 +73,17 @@ struct BundledCatalogueTests {
         Spot(id: "fdc:168894", name: "Wheat flour, white, all-purpose, enriched, bleached", values: [.energy: 364, .protein: 10.3, .totalFat: 0.98, .totalCarbohydrate: 76.3, .sodium: 2]),
         // CoFID 2021 Proximates and Inorganics rows for 14-319.
         Spot(id: "cofid:14-319", name: "Apples, eating, raw, flesh and skin", values: [.energy: 51, .protein: 0.6, .totalFat: 0.5, .totalCarbohydrate: 11.6, .sodium: 1]),
+        // Rows the old subset rules left out, from the same files: a CNF
+        // row supplied by its manufacturer (food source 26) ...
+        Spot(id: "cnf:1230", name: "Cereal, ready to eat, Alpen (muesli), Weetabix", values: [.energy: 386, .protein: 11, .totalFat: 5.5, .totalCarbohydrate: 73, .sodium: 50]),
+        // ... a branded breakfast cereal ...
+        Spot(id: "cnf:1475", name: "Cereal, ready to eat, Cheerios, General Mills", values: [.energy: 397, .protein: 12.88, .totalFat: 6.35, .totalCarbohydrate: 72.73, .sodium: 690]),
+        // ... a USDA fast food ...
+        Spot(id: "fdc:173292", name: "Fast Food, Pizza Chain, 14\" pizza, cheese topping, regular crust", values: [.energy: 266, .protein: 11.4, .totalFat: 9.69, .totalCarbohydrate: 33.3, .sodium: 598]),
+        // ... a beer ...
+        Spot(id: "fdc:168746", name: "Alcoholic beverage, beer, regular, all", values: [.energy: 43, .protein: 0.46, .totalFat: 0, .totalCarbohydrate: 3.55, .sodium: 4]),
+        // ... and a CoFID row weighed with its bones.
+        Spot(id: "cofid:18-298", name: "Chicken, whole, raw, meat and skin, weighed with bone", values: [.energy: 131, .protein: 12.4, .totalFat: 9, .totalCarbohydrate: 0, .sodium: 45]),
         // A Foundation Food with only Atwater energy (Specific: 58.2).
         Spot(id: "fdc:1750340", name: "Apples, fuji, with skin, raw", values: [.energy: 58.2, .protein: 0.148, .totalFat: 0.162, .totalCarbohydrate: 15.7, .sodium: 1.01]),
     ])
@@ -92,6 +93,47 @@ struct BundledCatalogueTests {
         for (nutrient, value) in spot.values {
             #expect(food.nutrients[nutrient] == value, "\(spot.id) \(nutrient)")
         }
+    }
+
+    struct Ranking: Sendable, CustomStringConvertible {
+        var query: String
+        /// The first results, as they were with the staples-only catalogue
+        /// (rice gained CNF's Spanish rice mixes).
+        var first: [String]
+        /// A plain food that must stay near the top, and how near.
+        var staple: String
+        var within: Int
+        var description: String { query }
+    }
+
+    @Test("Plain queries in Canada still lead with plain foods", arguments: [
+        Ranking(query: "apple", first: ["cnf:1487", "cnf:1699", "cnf:1489"], staple: "cnf:1696", within: 15),
+        // Fluid milk sorts after canned and dried milk by name, so only the
+        // UK's semi-skimmed milk makes the list; it must stay in it.
+        Ranking(query: "milk", first: ["cnf:68", "cnf:66", "cnf:67"], staple: "cofid:12-313", within: 50),
+        Ranking(query: "flour", first: ["fdc:2003586", "fdc:2261420", "fdc:2512371"], staple: "fdc:789890", within: 25),
+        Ranking(query: "chicken", first: ["cnf:598", "cnf:6651", "cnf:599"], staple: "cnf:832", within: 5),
+        Ranking(query: "rice", first: ["cnf:7696", "cnf:7448", "cnf:7442"], staple: "fdc:168877", within: 30),
+        Ranking(query: "sugar", first: ["fdc:170674", "fdc:168833", "fdc:169655"], staple: "fdc:169655", within: 3),
+    ])
+    func ranking(_ ranking: Ranking) {
+        let ids = catalogue.search(ranking.query, region: "CA").map(\.id)
+        #expect(Array(ids.prefix(ranking.first.count)) == ranking.first)
+        #expect(ids.prefix(ranking.within).contains(ranking.staple), "\(ranking.staple) isn't in the first \(ranking.within)")
+        // Mixed dishes and branded rows don't lead: the first ten all
+        // start with the food searched for ("Apple, canned", not "Pie, apple").
+        let leading = ids.prefix(10).compactMap { catalogue.food(id: $0) }
+        #expect(leading.allSatisfy { SearchText.words(in: $0.name).first?.hasPrefix(ranking.query) == true }, "\(leading.map(\.name))")
+    }
+
+    @Test("Searching pizza finds the mixed dishes that used to be left out")
+    func pizzaSearch() {
+        let results = catalogue.search("pizza", region: "CA")
+        #expect(results.count == ReferenceCatalogue.searchLimit)
+        #expect(results.first?.id == "cnf:7654")
+        // CNF's frozen pizzas, then USDA's and CoFID's pizzas.
+        #expect(Set(results.map(\.source)) == [.cnf, .fdc, .cofid])
+        #expect(results.contains { $0.id == "cofid:11-936" })
     }
 
     @Test("Searching apple in Canada shows CNF first and every dataset")

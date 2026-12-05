@@ -5,7 +5,8 @@ import XCTest
 /// (`launchApp`), so the Canadian Nutrient File ranks first. Searches Foods,
 /// opens reference details (a CNF apple, and a CoFID apple with its fibre
 /// note), adds one to My Foods and checks its Source row, logs USDA flour
-/// by the cup from Add Food, and opens Food Data Sources. On macOS it also
+/// by the cup from Add Food, opens Food Data Sources, and searches for a
+/// mixed dish (pizza). On macOS it also
 /// uses Food > Add to My Foods, ⌥⌘K, undo and Help > Food Data Sources.
 ///
 /// The IDs come from the committed `ReferenceFoods.json`; regenerating it
@@ -19,6 +20,7 @@ final class ReferenceFoodsTests: XCTestCase {
     private let cofidApple = "cofid:14-319"
     private let usdaFlour = "fdc:168894"
     private let usdaFlourName = "Wheat flour, white, all-purpose, enriched, bleached"
+    private let cnfPizza = "cnf:7654"
 
     override func setUp() {
         continueAfterFailure = false
@@ -101,6 +103,11 @@ final class ReferenceFoodsTests: XCTestCase {
         // The copy replaces the reference row.
         _ = element("food-row-\(cnfAppleName)", in: app)
         XCTAssertTrue(waitForCount(0, of: "reference-row-\(cnfApple)", in: app), "the copied reference food is still listed")
+
+        // 6. Mixed dishes ship too: "pizza" finds CNF's frozen pizzas first.
+        search("pizza", in: app)
+        _ = element("reference-row-\(cnfPizza)", in: app)
+        attachScreenshot(named: "Reference 12 Foods search for pizza", app: app)
     }
 
     /// The reference screens in dark mode, for the PR's evidence.

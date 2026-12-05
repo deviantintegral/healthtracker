@@ -541,7 +541,7 @@ struct MigrationTests {
             try context.save()
         }
 
-        let syncStateURL = try #require(HealthStoreContainer.syncStateConfiguration(for: .local(url: url)).url)
+        let syncStateURL = HealthStoreContainer.syncStateConfiguration(for: .local(url: url)).url
         #expect(syncStateURL != url)
         #expect(FileManager.default.fileExists(atPath: syncStateURL.path(percentEncoded: false)))
 

@@ -506,7 +506,7 @@ struct RecipeStoreTests {
             portions: [ServingSize(name: "1 cup", grams: 125)]
         )
         let draft = RecipeIngredientDraft(reference: flour, amount: .grams(100))
-        try edit {
+        edit {
             ReferenceFoodStore.food(for: flour, in: context).nutrients = NutrientValues([.energy: 400])
         }
         try edit {
@@ -522,7 +522,7 @@ struct RecipeStoreTests {
             nutrients: NutrientValues([.energy: 380]),
             portions: [ServingSize(name: "1 cup", grams: 81)]
         )
-        try edit {
+        edit {
             ReferenceFoodStore.food(for: oats, in: context).servingSizes = [ServingSize(name: "1 bowl", grams: 81)]
         }
         let cup = RecipeIngredientDraft(reference: oats, amount: .servings(1, servingName: "1 cup"))
