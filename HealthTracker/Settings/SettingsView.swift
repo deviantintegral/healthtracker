@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Shared settings content: a tabbed Settings window on macOS (⌘,) and a
 /// sheet presented from Today on iOS. Data has its own tab on macOS and
-/// the last section on iOS.
+/// the last section on iOS. Debug builds without iCloud add Developer after
+/// Data.
 struct SettingsView: View {
     #if os(iOS)
     @Environment(\.dismiss) private var dismiss
@@ -28,9 +29,14 @@ struct SettingsView: View {
                     .formStyle(.grouped)
             }
             Tab("Data", systemImage: "externaldrive") {
-                Form { DataSettingsSection(request: $dataAction) }
-                    .formStyle(.grouped)
-                    .backupFlow(request: $dataAction)
+                Form {
+                    DataSettingsSection(request: $dataAction)
+                    #if DEBUG && !HEALTHTRACKER_CLOUDKIT
+                    DeveloperSettingsSection()
+                    #endif
+                }
+                .formStyle(.grouped)
+                .backupFlow(request: $dataAction)
             }
             Tab("Food Data", systemImage: "leaf") {
                 FoodDataSourcesView()
@@ -45,6 +51,9 @@ struct SettingsView: View {
                 HealthSettingsSection()
                 RemindersSettingsSection()
                 DataSettingsSection(request: $dataAction)
+                #if DEBUG && !HEALTHTRACKER_CLOUDKIT
+                DeveloperSettingsSection()
+                #endif
             }
             .accessibilityIdentifier("settings-form")
             .backupFlow(request: $dataAction)
