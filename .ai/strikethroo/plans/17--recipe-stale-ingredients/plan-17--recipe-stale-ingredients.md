@@ -186,3 +186,34 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Stale ingredient rule in HealthCore] --> 002[Task 002: RecipeStore stale-ingredient helper]
+    002 --> 003[Task 003: Foods row warning, seed, UI test, README]
+```
+
+### ✅ Phase 1: HealthCore rule
+**Parallel Tasks:**
+- ✔️ Task 001: Stale ingredient rule in HealthCore
+
+### Phase 2: HealthStore helper
+**Parallel Tasks:**
+- Task 002: RecipeStore stale-ingredient helper (depends on: 001)
+
+### Phase 3: App
+**Parallel Tasks:**
+- Task 003: Foods row warning, seed data, UI test and README (depends on: 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 3
