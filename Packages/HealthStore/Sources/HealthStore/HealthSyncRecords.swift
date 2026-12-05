@@ -253,7 +253,7 @@ extension HealthSyncState {
     static let importedWeightSamplesKey = "ca.furrypaws.healthtracker.importedWeightSamples"
 
     /// The Health samples this device imported as weights (HealthCore's
-    /// `WeightReconciler.importedSamples(_:after:)`). After an invalid
+    /// `WeightReconciler.importedSamples`). After an invalid
     /// anchor, only these are pruned, never weights another device imported
     /// and synced here through iCloud. Weights imported before this was kept
     /// aren't in it, so they are never pruned.

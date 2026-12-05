@@ -254,7 +254,19 @@ struct WeightFullImportReconciliationTests {
             .deleteImported(sampleUUID: uuid(8)),
             .deleteAppEntry(id: uuid(20)),
         ]
-        #expect(WeightReconciler.importedSamples([uuid(1), uuid(3), uuid(4)], after: actions) == [uuid(1), uuid(2), uuid(4)])
-        #expect(WeightReconciler.importedSamples([uuid(5)], after: []) == [uuid(5)])
+        // Sample 4's entry was already deleted through iCloud, so only the
+        // deleted list removes it.
+        #expect(WeightReconciler.importedSamples([uuid(1), uuid(3), uuid(4)], after: actions, deleted: [uuid(3), uuid(4)])
+            == [uuid(1), uuid(2)])
+        #expect(WeightReconciler.importedSamples([uuid(5)], after: [], deleted: []) == [uuid(5)])
+    }
+
+    @Test func aFullImportRecordsExactlyTheOtherSourcesSamples() {
+        let own = sample(5, syncIdentifier: HealthSyncIdentifier.make(kind: .weight, id: uuid(20)))
+        #expect(WeightReconciler.importedSamples([uuid(1), uuid(3)], afterFullImport: [sample(1), sample(2), own])
+            == [uuid(1), uuid(2)])
+        // Nothing from other sources (weight reading may be off): kept.
+        #expect(WeightReconciler.importedSamples([uuid(1), uuid(3)], afterFullImport: [own]) == [uuid(1), uuid(3)])
+        #expect(WeightReconciler.importedSamples([uuid(1)], afterFullImport: []) == [uuid(1)])
     }
 }

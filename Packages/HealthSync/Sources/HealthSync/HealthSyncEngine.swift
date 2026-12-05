@@ -347,6 +347,8 @@ public actor HealthSyncEngine: ModelActor {
         let entries = try modelContext.fetch(FetchDescriptor<WeightEntry>())
         let changes: HealthChanges
         let actions: [WeightAction]
+        // The samples this device imported, saved with the anchor.
+        let imported: Set<UUID>
         do {
             changes = try await gateway.changes(for: .bodyMass, since: anchor)
             // An own sample deleted in Health deletes its entry only if it
@@ -355,6 +357,9 @@ public actor HealthSyncEngine: ModelActor {
                 added: changes.added,
                 deleted: changes.deleted,
                 appEntries: snapshots(of: entries, in: state)
+            )
+            imported = WeightReconciler.importedSamples(
+                state.importedWeightSamples, after: actions, deleted: changes.deleted.map(\.sampleUUID)
             )
         } catch HealthGatewayError.invalidAnchor {
             // Start over from all current samples. Upserts are keyed by
@@ -370,6 +375,7 @@ public actor HealthSyncEngine: ModelActor {
                 appEntries: snapshots(of: entries, in: state),
                 importedHere: state.importedWeightSamples
             )
+            imported = WeightReconciler.importedSamples(state.importedWeightSamples, afterFullImport: changes.added)
         }
 
         progress?(SyncProgress(phase: .weights, completed: 0, total: actions.count))
@@ -409,7 +415,7 @@ public actor HealthSyncEngine: ModelActor {
             }
             progress?(SyncProgress(phase: .weights, completed: index + 1, total: actions.count))
         }
-        state.importedWeightSamples = WeightReconciler.importedSamples(state.importedWeightSamples, after: actions)
+        state.importedWeightSamples = imported
         state.setAnchor(changes.anchor, for: key)
         try modelContext.save()
     }

@@ -150,6 +150,9 @@ public enum WeightReconciler {
     ///   device has no record of, including those imported before the record
     ///   was kept, are never pruned: a missed deletion leaves a stale weight
     ///   the user can still see, while a wrong one loses data everywhere.
+    ///   One gap remains: if Health's own iCloud sync is turned off and
+    ///   Health then drops samples it had from other devices without
+    ///   reporting deletions, they are still recorded here and can be pruned.
     /// - Nothing is pruned when `current` holds no samples from other sources
     ///   (only the app's own, or none): HealthKit hides read permission, so a
     ///   user who turned off weight reading looks exactly like one whose other
@@ -183,11 +186,13 @@ public enum WeightReconciler {
         )
     }
 
-    /// The Health samples this device has imported, after applying incoming
-    /// `actions`: each upserted sample is added (its sample was in this
-    /// device's Health store), and each deleted import is removed. Keep the
-    /// result device-local; it is `reconcileFullImport`'s `importedHere`.
-    public static func importedSamples(_ importedHere: Set<UUID>, after actions: [WeightAction]) -> Set<UUID> {
+    /// The Health samples this device has imported, after an incremental
+    /// import (`reconcileIncoming`) applied `actions` for samples `deleted`
+    /// in Health: each upserted sample is added (it was in this device's
+    /// Health store), and every deleted sample is removed, including ones
+    /// whose entry iCloud already deleted. Keep the result device-local; it
+    /// is `reconcileFullImport`'s `importedHere`.
+    public static func importedSamples(_ importedHere: Set<UUID>, after actions: [WeightAction], deleted: [UUID]) -> Set<UUID> {
         var result = importedHere
         for action in actions {
             switch action {
@@ -199,7 +204,18 @@ public enum WeightReconciler {
                 break
             }
         }
+        result.subtract(deleted)
         return result
+    }
+
+    /// The Health samples this device has imported, after a full import
+    /// (`reconcileFullImport`) of `current`: exactly the other sources'
+    /// samples now in this device's Health store, which that import
+    /// upserted. When `current` holds none (weight reading may be off, so
+    /// nothing was pruned), `importedHere` is kept unchanged.
+    public static func importedSamples(_ importedHere: Set<UUID>, afterFullImport current: [HealthSampleSnapshot]) -> Set<UUID> {
+        let others = Set(current.filter { !$0.isOwnSample }.map(\.sampleUUID))
+        return others.isEmpty ? importedHere : others
     }
 
     /// The app-origin entry a deleted own sample removes, if any.
