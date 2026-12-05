@@ -1,4 +1,5 @@
 import HealthStore
+import SwiftData
 import SwiftUI
 
 /// Add or edit a weight, entered in the display unit and stored in kg.

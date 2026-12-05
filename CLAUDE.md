@@ -63,6 +63,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Deployment targets: iOS 27.0 and macOS 27.0. Bundle ID: `ca.furrypaws.healthtracker`.
 - There is no paid Apple Developer account. CI does no real signing (no TestFlight, no secrets).
 - CI (`.github/workflows/ci.yml`) runs on every push and PR at https://github.com/deviantintegral/healthtracker. Lint workflow changes with `actionlint`.
+- CI fails on any build warning (app, tests and packages; README "Build warnings"). Write warning-free code; there's no escape hatch.
 - Plans live in `.ai/strikethroo` and are run with the `/st-*` skills. Don't ignore or delete those files.
 - License: GPL-3.0-or-later with an App Store additional permission (`LICENSE`, `LICENSE-EXCEPTION.md`). Never change `LICENSE` from the canonical GPLv3 text. Any new dependency must be GPLv3-compatible and must not conflict with App Store distribution. Flag it before adding.
   The same licence check applies to any new bundled data source; data keeps its own licence and credits (README "Data sources and licences").
