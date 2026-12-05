@@ -44,7 +44,7 @@ final class RecipeImportTests: XCTestCase {
         let name = element("recipe-name", in: app)
         XCTAssertEqual(name.value as? String, soup)
         _ = element("recipe-import-notice", in: app)
-        _ = element("recipe-unmatched-1 cup lentils, rinsed", in: app)
+        _ = scrolledTo("recipe-unmatched-1 cup lentils, rinsed", app: app)
         XCTAssertFalse(element("recipe-save", in: app).isEnabled, "Save is enabled with unmatched lines")
         attachScreenshot(named: "Recipe Import 03 Pre-filled editor", app: app)
         _ = scrolledTo("recipe-ingredient-Olive oil", app: app)
@@ -60,8 +60,8 @@ final class RecipeImportTests: XCTestCase {
         press("entry-save", in: app)
         _ = scrolledTo("recipe-ingredient-Lentils, cooked", app: app)
 
-        // Remove the lines left without a food (listed under the notice).
-        _ = scrolledTo("recipe-import-notice", app: app, direction: .up)
+        // Remove the lines left without a food (listed above this footer).
+        _ = scrolledTo("recipe-unmatched-footer", app: app, direction: .up)
         let removes = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "recipe-unmatched-remove-"))
         for _ in 0..<10 where removes.firstMatch.exists {
             press(removes.firstMatch)
@@ -107,7 +107,7 @@ final class RecipeImportTests: XCTestCase {
 
         XCTAssertEqual(element("recipe-name", in: app).value as? String, soup)
         XCTAssertTrue(displayedText("recipe-import-notice", in: app).contains("Read from 2 photos"))
-        _ = element("recipe-unmatched-2 cloves garlic, minced", in: app)
+        _ = scrolledTo("recipe-unmatched-2 cloves garlic, minced", app: app)
         attachScreenshot(named: "Recipe Import 11 Editor from photos", app: app)
         XCTAssertTrue((scrolledTo("recipe-method", app: app).value as? String ?? "").contains("Simmer for 25 minutes"))
         let source = scrolledTo("recipe-source", app: app)
