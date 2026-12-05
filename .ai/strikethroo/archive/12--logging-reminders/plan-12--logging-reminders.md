@@ -230,3 +230,83 @@ flowchart LR
 ### Change Log
 
 - 2026-12-04: Refined. Added revoked-permission and foreground-banner behaviour (user), the target-meal rule and `EntryForm`'s new-meal-on-save mode (from `LogAgainRule`), iPad multi-window handling (assumption), a revoked-state screenshot and a no-empty-meal UI test; removed the Mac "no Reminders tab" UI test as extra scope; made today's past times explicit in the success criteria; noted the overlap with plans 13 and 14.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Reminder rules in HealthCore] --> 002[Task 002: Logged state query]
+    001 --> 003[Task 003: iOS reminder scheduler]
+    002 --> 003
+    001 --> 004[Task 004: Tap routing]
+    003 --> 004
+    003 --> 005[Task 005: Settings Reminders section]
+    004 --> 006[Task 006: UI tests and docs]
+    005 --> 006
+```
+
+### ✅ Phase 1: Rules
+**Parallel Tasks:**
+- ✔️ Task 001: Reminder rules in HealthCore
+
+### ✅ Phase 2: Store query
+**Parallel Tasks:**
+- ✔️ Task 002: Logged state query in HealthStore (depends on: 001)
+
+### ✅ Phase 3: Scheduler
+**Parallel Tasks:**
+- ✔️ Task 003: iOS reminder scheduler, permission state and re-plan triggers (depends on: 001, 002)
+
+### ✅ Phase 4: UI
+**Parallel Tasks:**
+- ✔️ Task 004: Reminder tap routing and Add Food for a new meal (depends on: 001, 003)
+- ✔️ Task 005: Settings > Reminders section (depends on: 003)
+
+### ✅ Phase 5: Verification and docs
+**Parallel Tasks:**
+- ✔️ Task 006: Reminder UI tests, CI iPad step and documentation (depends on: 004, 005)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+Optional iOS logging reminders for Breakfast, Lunch, Dinner and Weight.
+- HealthCore: `ReminderPlanner` (7-day one-off plan, skip rules, DST-safe local times, text) and `LogAgainRule.target(forMealType:)`.
+- HealthStore: `ReminderLoggedState.load` and `Meal.todaysMeal(ofType:)`. No schema, migration, backup or sync change.
+- iOS app:
+  - `ReminderScheduler`: settings in `UserDefaults`, permission state, and diffed `UNUserNotificationCenter` requests. It re-plans at launch, on foreground, on saves in any context, on iCloud merges, on time changes and on settings changes.
+  - The Settings > Reminders section, with the denied and revoked states.
+  - Tap routing through `NewItem`, and an `EntryForm` new-meal-on-save mode.
+- Tests: HealthCore planner tests (130 HealthCore tests pass on Linux), a HealthStore query test, app unit tests with an in-memory notification centre, and `ReminderTests` UI tests on iPhone and iPad. README and CLAUDE.md are updated. PR #67.
+
+### Noteworthy Events
+- Code review gate result, verbatim: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}`. The readiness probe can't write its file in this environment, so the gate always skips here. As the brief requires, an independent general-purpose subagent reviewed the cumulative diff instead.
+- Independent review findings acted on:
+  - A tap while Settings was open was lost. A tap now closes any Settings sheet, wherever it was opened, and then opens its form.
+  - Settings restored from a device backup without permission showed as on. They now show off until turned on.
+  - Launch could wipe pending requests before the first permission read.
+  - Delivered reminders now cleared once logged.
+  - A possible duplicate meal from the new-meal mode.
+  - A toggle race while permission was being asked for.
+  - A possible Sendable issue from reusing the notification centre.
+  - Open Settings now goes to the notification settings.
+- Not acted on: the iPad multi-window choice (the first active window takes the tap, which may not be the window iOS brought forward). That is the plan's stated assumption, and it is listed as unverified in the PR.
+- The plan landed on main mid-execution (#69). It was merged into the branch with its conflict resolved, keeping main's text plus this blueprint.
+- The first CI run on the PR was green. One iPad UI test was retried after the known "does not have a process ID" runner flake. The screenshots cut off the end of the Reminders section, so the UI test now scrolls until the section's footer is fully visible.
+- Plan 14 (#64) landed first with its own `EntryDestination`. This plan's new-meal-on-save mode was dropped: a tap with no meal of that type today opens Add Food on plan 14's unsaved empty meal for that type, so `EntryForm` has one pending-meal mode.
+
+### Necessary follow-ups
+- On-device checks: the real permission alert, delivery on a locked device, the foreground banner, a real tap (including one while Settings is open), iCloud cancelling a phone reminder, and a device-backup restore.

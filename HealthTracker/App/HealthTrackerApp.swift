@@ -1,6 +1,9 @@
 import HealthIntents
 import SwiftData
 import SwiftUI
+#if os(iOS)
+import UserNotifications
+#endif
 
 @main
 struct HealthTrackerApp: App {
@@ -16,6 +19,13 @@ struct HealthTrackerApp: App {
     /// Health sync, shared by every window. iPhone and iPad only: the Mac
     /// has no Health store and doesn't link HealthSync.
     private let healthSync: HealthSyncCoordinator
+    /// Logging reminders, shared by every window. iPhone and iPad only.
+    private let reminders: ReminderScheduler
+    /// Tapped reminders waiting for a window to open their form.
+    private let reminderRouter: ReminderRouter
+    /// The notification center keeps only a weak reference to its
+    /// delegate, so the app holds it.
+    private let notificationDelegate: ReminderNotificationDelegate
     @Environment(\.scenePhase) private var scenePhase
     #endif
 
@@ -34,6 +44,15 @@ struct HealthTrackerApp: App {
         // HealthKit wants observer queries set up early at launch to deliver
         // background updates. This never asks for permission.
         healthSync.start()
+        reminders = ReminderScheduler.make(container: container)
+        // Plans reminders already on. This never asks for permission.
+        reminders.start()
+        // Set before launch finishes, so a tap that launches the app is
+        // delivered. UI tests can pass a tap with `-open-reminder`.
+        let reminderRouter = ReminderRouter.make()
+        self.reminderRouter = reminderRouter
+        notificationDelegate = ReminderNotificationDelegate(router: reminderRouter)
+        UNUserNotificationCenter.current().delegate = notificationDelegate
         #endif
     }
 
@@ -43,6 +62,8 @@ struct HealthTrackerApp: App {
                 .preferredColorScheme(UITestSeed.colorScheme)
                 #if os(iOS)
                 .environment(healthSync)
+                .environment(reminders)
+                .environment(reminderRouter)
                 #endif
         }
         .modelContainer(container)
@@ -76,6 +97,7 @@ struct HealthTrackerApp: App {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 healthSync.sceneDidBecomeActive()
+                reminders.sceneDidBecomeActive()
             }
         }
         #endif

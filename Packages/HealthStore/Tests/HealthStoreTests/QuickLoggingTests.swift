@@ -142,6 +142,17 @@ struct QuickLoggingTests {
         #expect(breakfast.entries?.count == 2)
     }
 
+    @Test func todaysMealOfATypeIsTheLatestOrNone() throws {
+        try meal(.lunch, on: yesterday, hour: 15, [])
+        try meal(.lunch, on: today, hour: 11, [])
+        let lateLunch = try meal(.lunch, on: today, hour: 13, [])
+        try meal(.dinner, on: today, hour: 14, [])
+        try context.save()
+
+        #expect(try Meal.todaysMeal(ofType: .lunch, now: now, timeZone: toronto, in: context) === lateLunch)
+        #expect(try Meal.todaysMeal(ofType: .breakfast, now: now, timeZone: toronto, in: context) == nil)
+    }
+
     @Test func logEntriesAgainUsesTodaysMealOrTheEntrysOwnOnToday() throws {
         let coffee = food("Coffee with milk", kcal: 40)
         let bread = food("Whole wheat bread", kcal: 90)

@@ -11,6 +11,8 @@ struct RootView: View {
     @SceneStorage("inspectorShown") private var inspectorShown = false
     #else
     @State private var settingsShown = false
+    /// Tapped reminders, shared by every window.
+    @Environment(ReminderRouter.self) private var reminderRouter
     #endif
 
     /// Set by File menu commands. The section that owns the item shows its
@@ -38,6 +40,15 @@ struct RootView: View {
             .onChange(of: newItem) { _, item in
                 if let item { selection = item.section }
             }
+            #if os(iOS)
+            // A tapped reminder opens its form in the active window: iOS
+            // brings that window forward for the tap. `take()` clears the
+            // request, so other windows don't open it too.
+            .onAppear(perform: openTappedReminder)
+            .onChange(of: scenePhase) { openTappedReminder() }
+            .onChange(of: reminderRouter.pending) { openTappedReminder() }
+            .onChange(of: reminderRouter.openSettingsSheets) { openTappedReminder() }
+            #endif
             // Siri's "add it" after a food wasn't found: the frontmost
             // window shows New Food with the name filled in.
             .onAppear(perform: claimSiriRequest)
@@ -52,6 +63,17 @@ struct RootView: View {
         selection = .foods
         newFoodName = name
     }
+
+    #if os(iOS)
+    private func openTappedReminder() {
+        // An open Settings sheet closes itself for the tap first: the
+        // section can't present its form over it.
+        guard scenePhase == .active, reminderRouter.pending != nil, reminderRouter.openSettingsSheets == 0,
+              let reminder = reminderRouter.take()
+        else { return }
+        newItem = reminder.newItem
+    }
+    #endif
 
     #if os(macOS)
     private var content: some View {
@@ -127,4 +149,7 @@ struct RootView: View {
 #Preview {
     RootView()
         .modelContainer(AppStore.makeContainer(.inMemory))
+        #if os(iOS)
+        .environment(ReminderRouter())
+        #endif
 }

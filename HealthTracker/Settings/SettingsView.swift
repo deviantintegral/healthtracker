@@ -6,6 +6,8 @@ import SwiftUI
 struct SettingsView: View {
     #if os(iOS)
     @Environment(\.dismiss) private var dismiss
+    /// Optional, so previews without one don't crash.
+    @Environment(ReminderRouter.self) private var reminderRouter: ReminderRouter?
     #endif
     /// Set by Settings > Data; `backupFlow` runs it in this window.
     @State private var dataAction: DataAction?
@@ -41,6 +43,7 @@ struct SettingsView: View {
                 GeneralSettingsSection()
                 SyncSettingsSection()
                 HealthSettingsSection()
+                RemindersSettingsSection()
                 DataSettingsSection(request: $dataAction)
             }
             .accessibilityIdentifier("settings-form")
@@ -52,9 +55,25 @@ struct SettingsView: View {
                 }
             }
         }
+        // A tapped reminder closes Settings, wherever it was opened from,
+        // so the reminder's form can open.
+        .onAppear {
+            reminderRouter?.openSettingsSheets += 1
+            closeForTappedReminder()
+        }
+        .onDisappear { reminderRouter?.openSettingsSheets -= 1 }
+        .onChange(of: reminderRouter?.pending) { closeForTappedReminder() }
         #endif
     }
 }
+
+#if os(iOS)
+extension SettingsView {
+    private func closeForTappedReminder() {
+        if reminderRouter?.pending != nil { dismiss() }
+    }
+}
+#endif
 
 /// General settings: calorie goal, units and app information.
 struct GeneralSettingsSection: View {

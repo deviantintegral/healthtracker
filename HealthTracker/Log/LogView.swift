@@ -98,6 +98,21 @@ struct LogView: View {
                 }
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
+            // A meal reminder: Add Food for today's meal of its type, or
+            // for a new one. Like `onNewItem`, it also runs on appear and
+            // replaces any open sheet.
+            .task(id: newItem) {
+                guard case .addFood(let type) = newItem else { return }
+                newItem = nil
+                day = .today
+                if let meal = try? Meal.todaysMeal(ofType: type, in: modelContext) {
+                    sheet = .addEntry(meal)
+                } else {
+                    // The day's empty meal for that type: saved with its
+                    // first food, so cancelling leaves no empty meal.
+                    sheet = .addToEmptyMeal(.slot(type, on: .today))
+                }
+            }
             // The toolbar button sets `sheet`; see `observes(_:)`.
             .observes(sheet == nil)
             // Follow the date past midnight if the Log was showing today;

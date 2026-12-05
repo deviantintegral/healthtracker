@@ -45,6 +45,16 @@ The app ships a read-only catalogue of 10,530 generic foods (`ReferenceFoods.jso
 - **Copy on first use.** Logging a reference food, adding it as an ingredient, starring it, or Add to My Foods (⌥⌘K on the Mac) copies it into an ordinary Food that remembers its source (`Food.referenceID`). Later uses reuse that copy, and its Food form shows a read-only Source row. Edit the copy like any other food. Merging a copy into another food keeps the kept food's own source (none, for a food you typed), so the reference food shows in search again.
 - **Credits.** Settings > About > Food Data Sources on iOS, and Settings > Food Data or Help > Food Data Sources on the Mac (whose About panel also names the sources), show each source's citation, licence, attribution and no-endorsement statement.
 
+### Reminders
+
+On iPhone and iPad, Settings > Reminders turns on a daily notification for Breakfast (9:00), Lunch (13:00), Dinner (19:00) and Weight (8:00). All are off until you turn them on, and each time can be changed. The app asks for notification permission when you turn on the first one.
+
+- **Skipped when already logged.** A meal reminder is skipped if that meal is already logged today, and the Weight reminder if a weight is logged, including weights from Apple Health and meals synced from your other devices once they arrive.
+- **Tapping one** opens Add Food for today's meal of that type (a cancelled Add Food leaves no empty meal), or a new weight entry.
+- **iPhone and iPad only.** The Mac has no reminders, so you aren't notified twice.
+- **Kept on the device.** The settings aren't synced or in HealthTracker's own backups, so restoring one of those doesn't bring them back. A device backup can bring the settings back but not the notification permission, so they show as off until you turn them on again.
+- **Planned 7 days ahead.** Notifications are scheduled for the next 7 days each time the app runs, so they stop if HealthTracker isn't opened for 7 days.
+
 ## Where things run
 
 | Where | What runs | Status |
@@ -318,10 +328,10 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
 - The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
   - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` and `Packages/HealthIntents` in their own steps, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
-  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests`, `EmptyMealsTests` and `SiriTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
+  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests`, `EmptyMealsTests`, `SiriTests` and `ReminderTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
-  UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-recipes YES` for sample recipes, `-seed-empty-meals YES` for a breakfast and lunch logged today, and `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy.
+  UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-recipes YES` for sample recipes, `-seed-empty-meals YES` for a breakfast and lunch logged today, `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy, `-seed-reminders YES` for Breakfast and Weight reminders on, `-reminder-permission granted|denied|revoked` to answer the notification permission from a stub instead of the system alert, and `-open-reminder breakfast|lunch|dinner|weight` to deliver a reminder tap at launch.
 - On pull requests, the `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. Pushes to `main` always run them.
 
 Other workflows:

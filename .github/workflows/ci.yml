@@ -175,9 +175,9 @@ jobs:
 
   # Unsigned, so the HealthKit entitlement isn't applied and HealthKit
   # authorization can't run in the simulator here. The iPad run takes only
-  # the screenshots of iPad-relevant screens (quick logging, and the backup
-  # flow's export, restore and result, and Siri's prefilled New Food) for
-  # the PR's demo evidence.
+  # the screenshots of iPad-relevant screens (quick logging, the backup
+  # flow's export, restore and result, Siri's prefilled New Food, and
+  # reminders) for the PR's demo evidence.
   simulator:
     name: iOS Simulator (${{ matrix.device }})
     needs: changes
@@ -283,6 +283,7 @@ jobs:
               -only-testing:HealthTrackerUITests/SiriTests
               -only-testing:HealthTrackerUITests/ReferenceFoodsTests
               -only-testing:HealthTrackerUITests/EmptyMealsTests
+              -only-testing:HealthTrackerUITests/ReminderTests
             )
           fi
           set -o pipefail
