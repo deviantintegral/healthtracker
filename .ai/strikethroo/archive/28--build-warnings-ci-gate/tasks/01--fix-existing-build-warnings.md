@@ -2,7 +2,7 @@
 id: 1
 group: "warning-fixes"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swift

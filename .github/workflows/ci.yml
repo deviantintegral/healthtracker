@@ -178,7 +178,7 @@ jobs:
       # also runs when the tests failed, so one run reports both; it skips
       # only when the test step wrote no result bundle.
       - name: Check build warnings
-        if: always() && hashFiles('build/results/macos.xcresult/Info.plist') != ''
+        if: ${{ !cancelled() && hashFiles('build/results/macos.xcresult/Info.plist') != '' }}
         run: .github/scripts/check-build-warnings.sh build/results/macos.xcresult macOS
 
       - name: Upload test results
@@ -341,7 +341,7 @@ jobs:
       # on each. It runs after the tests, also when they failed, so one run
       # reports both; it skips only when the build wrote no result bundle.
       - name: Check build warnings
-        if: always() && hashFiles('build/build.xcresult/Info.plist') != ''
+        if: ${{ !cancelled() && hashFiles('build/build.xcresult/Info.plist') != '' }}
         env:
           DEVICE: ${{ matrix.device }}
         run: .github/scripts/check-build-warnings.sh build/build.xcresult "$DEVICE"

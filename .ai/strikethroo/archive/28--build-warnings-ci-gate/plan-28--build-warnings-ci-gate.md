@@ -172,16 +172,47 @@ graph TD
     001[Task 001: Fix existing build warnings] --> 002[Task 002: Gate CI on build warnings and document it]
 ```
 
-### Phase 1: Fix the warnings
+### ✅ Phase 1: Fix the warnings
 **Parallel Tasks:**
-- Task 001: Fix the existing build warnings
+- ✔️ Task 001: Fix the existing build warnings
 
-### Phase 2: Gate CI
+### ✅ Phase 2: Gate CI
 **Parallel Tasks:**
-- Task 002: Gate CI on build warnings and document it (depends on: 001)
+- ✔️ Task 002: Gate CI on build warnings and document it (depends on: 001)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 2
 - Total Tasks: 2
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- Fixed the six compiler warnings: `import SwiftData` in `FoodForm`, `MealForm` and `WeightForm`; two needless `try`s in `RecipeStoreTests`; a redundant `#require` in `MigrationTests`. Also set `options.xcodeVersion: "27.2"` in `project.yml`, which writes `LastUpgradeCheck = 2720`.
+- Gated CI on build warnings with no new job:
+  - `swift test -Xswiftc -warnings-as-errors` in every package step. The Mac VM's `packages` preset uses the same flag.
+  - `.github/scripts/check-build-warnings.sh` reads `xcresulttool get build-results` from the macOS test bundle and from the simulator jobs' new `build/build.xcresult` bundle. It annotates each warning with its file and line, and fails on any.
+- Documented the gate in the README ("Build warnings"), CLAUDE.md and `docs/mac-vm.md`.
+- On the Mac VM, clean `build-for-testing` bundles for macOS and the iOS Simulator have `warningCount` 0, and the four Apple packages compile with warnings as errors. A deliberate warning appeared in an `xcodebuild test` bundle, and the script failed on it with a file and line annotation.
+
+### Noteworthy Events
+- Tasks were executed inline by the orchestrator rather than by sub-agents. The plan was small and had to merge first.
+- The Strikethroo review gate skipped, as expected in this environment. JSON line, verbatim:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. ..."}`
+  The full line repeats the same readiness failure: the `claude` harness didn't write its readiness file, and codex, cursor-agent, gemini, copilot and opencode aren't on PATH.
+- An independent review by a fresh general-purpose subagent found no significant bugs.
+  - Acted on: use `!cancelled()` instead of `always()` on the check steps.
+  - Ignored:
+    - Percent-decoding of paths with spaces. No such path exists on the runners.
+    - Duplicate annotations from the iPhone and iPad builds. This is expected.
+    - Absolute paths for generated sources. They still fail the step.
+- HealthStore's `BackupTests.recipesRoundTripWithIngredientsLinkedToTheRestoredFoods` failed twice on the busy Mac VM and then passed alone and in a full run. This plan doesn't touch it, and it passed in #67's CI.
+- The macOS job's result-bundle check was proved on the Mac VM, not on CI. In the CI probe run, the HealthCore probe failed the macOS package step first, as intended, so `xcodebuild test` didn't run.
+- The user answered the open questions mid-execution with the recommended defaults. Merging origin/main brought in the updated plan and CI changes #97, #117 and #120, with no conflict in the gate.
+
+### Necessary follow-ups
+- The user should confirm in Xcode 27.2's Issue navigator that a clean build shows no warnings and no "Update to recommended settings".
