@@ -101,9 +101,11 @@ jobs:
       - name: Swift version
         run: swift --version
 
+      # Warnings are errors here, so CI fails on any compiler warning in
+      # HealthCore and its tools. Local builds keep them as warnings.
       - name: Test HealthCore
         working-directory: Packages/HealthCore
-        run: swift test
+        run: swift test -Xswiftc -warnings-as-errors
 
 
   # The Apple jobs run in parallel on separate runners: the macOS tests, the
@@ -126,22 +128,24 @@ jobs:
       # has its own .build, so HealthSync recompiles HealthStore (small)
       # rather than sharing a scratch path across two root packages.
       # HealthSync's tests use the fake gateway: real HealthKit can't run here.
+      # Every package step treats warnings as errors, so CI fails on any
+      # compiler warning (scripts/mac-vm/guest-run.sh's packages preset too).
       - name: Test HealthStore and HealthSync
         run: |
           status=0
-          swift test --package-path Packages/HealthStore || status=1
-          swift test --package-path Packages/HealthSync || status=1
+          swift test --package-path Packages/HealthStore -Xswiftc -warnings-as-errors || status=1
+          swift test --package-path Packages/HealthSync -Xswiftc -warnings-as-errors || status=1
           exit "$status"
 
       # Vision OCR, the stubbed scan pipeline and the fixture GPS check. The
       # device evaluation skips itself: the runner has no Apple Intelligence.
       - name: Test LabelScanning
-        run: swift test --package-path Packages/LabelScanning
+        run: swift test --package-path Packages/LabelScanning -Xswiftc -warnings-as-errors
 
       # Siri's actions, entities and Spotlight indexing against an in-memory
       # store. Live Siri can't run here.
       - name: Test HealthIntents
-        run: swift test --package-path Packages/HealthIntents
+        run: swift test --package-path Packages/HealthIntents -Xswiftc -warnings-as-errors
 
       # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
       # test bundles. No Apple account or secrets are needed.
@@ -169,6 +173,13 @@ jobs:
             DEVELOPMENT_TEAM="" \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
+
+      # Fails the job on any build warning, with an annotation on each. It
+      # also runs when the tests failed, so one run reports both; it skips
+      # only when the test step wrote no result bundle.
+      - name: Check build warnings
+        if: ${{ !cancelled() && hashFiles('build/results/macos.xcresult/Info.plist') != '' }}
+        run: .github/scripts/check-build-warnings.sh build/results/macos.xcresult macOS
 
       - name: Upload test results
         if: always()
@@ -245,7 +256,9 @@ jobs:
           xcrun simctl list devices available | grep -F "${udid:-$fallback}" || true
 
       # Build before booting the simulator: the build doesn't need a booted
-      # device, and a booting simulator starves the 3-vCPU runner.
+      # device, and a booting simulator starves the 3-vCPU runner. The
+      # build's result bundle is kept out of build/results, so it isn't
+      # uploaded with the test results; "Check build warnings" reads it.
       - name: Build for testing
         if: steps.sim.outputs.destination != ''
         env:
@@ -255,6 +268,7 @@ jobs:
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
             -destination "$DESTINATION" \
+            -resultBundlePath build/build.xcresult \
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
@@ -323,6 +337,15 @@ jobs:
               echo "::warning::$DEVICE test failed at least once (retried): $test"
             done
           exit "$status"
+
+      # Fails the job on any warning from the build step, with an annotation
+      # on each. It runs after the tests, also when they failed, so one run
+      # reports both; it skips only when the build wrote no result bundle.
+      - name: Check build warnings
+        if: ${{ !cancelled() && hashFiles('build/build.xcresult/Info.plist') != '' }}
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: .github/scripts/check-build-warnings.sh build/build.xcresult "$DEVICE"
 
       - name: Upload test results
         if: always()

@@ -1,5 +1,6 @@
 import HealthCore
 import HealthStore
+import SwiftData
 import SwiftUI
 
 /// Add or edit a meal. A new meal's type follows its time until the user
