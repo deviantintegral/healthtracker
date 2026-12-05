@@ -4,9 +4,15 @@ import HealthStore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A backup file for `fileExporter`. Backups use the plain JSON type.
+extension UTType {
+    /// A HealthTracker backup: a zip archive with the `.htbackup` extension,
+    /// declared in Info.plist.
+    static let healthTrackerBackup = UTType(exportedAs: "ca.furrypaws.healthtracker.backup", conformingTo: .zip)
+}
+
+/// A backup file for `fileExporter`.
 struct BackupFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
+    static var readableContentTypes: [UTType] { [.healthTrackerBackup] }
 
     var data: Data
 
@@ -78,7 +84,7 @@ enum BackupFiles {
 
     /// Writes a backup straight into `folder` (UI tests only).
     static func writeBackup(_ data: Data, to folder: URL) throws -> String {
-        let url = availableURL(in: folder, name: backupFileName(), pathExtension: "json")
+        let url = availableURL(in: folder, name: backupFileName(), pathExtension: "htbackup")
         try data.write(to: url, options: .withoutOverwriting)
         return url.lastPathComponent
     }
@@ -87,7 +93,7 @@ enum BackupFiles {
     static func newestBackup(in folder: URL) -> URL? {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         return files
-            .filter { $0.pathExtension == "json" }
+            .filter { $0.pathExtension == "htbackup" }
             .max { modified($0) < modified($1) }
     }
 

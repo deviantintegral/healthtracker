@@ -365,6 +365,60 @@ struct BackupTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false)).count == 3)
     }
 
+    @Test func safetyCopiesAreArchivesAndLegacyJSONCopiesStillListRestoreAndPrune() async throws {
+        let container = try HealthStoreContainer.make(.inMemory)
+        let context = ModelContext(container)
+        try seed(context)
+        let directory = FileManager.default.temporaryDirectory.appending(path: "SafetyBackupTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let path = directory.path(percentEncoded: false)
+
+        // Version 1 safety copies as earlier builds wrote them: plain JSON,
+        // base64 photos.
+        let food = try #require(BackupExporter.backup(from: context).foods.first)
+        func legacy(_ stamp: String, kilograms: Double) throws {
+            var backup = HealthBackup(weights: [HealthBackup.Weight(timestamp: date("2026-11-04T12:00:00Z"), kilograms: kilograms, origin: "app")])
+            backup.formatVersion = 1
+            backup.foods = [food]
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .custom { date, encoder in
+                var container = encoder.singleValueContainer()
+                try container.encode(date.formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
+            }
+            try encoder.encode(backup).write(to: directory.appending(path: "Safety Backup \(stamp).json"))
+        }
+        try legacy("2001-01-01T00-00-00.000Z", kilograms: 60)
+        try legacy("2001-01-02T00-00-00.000Z", kilograms: 61)
+
+        func appWeights(_ copy: DecodedHealthBackup) -> [Double] {
+            copy.backup.weights.filter { $0.origin == "app" }.compactMap(\.kilograms)
+        }
+        let safety = SafetyBackupStore(directory: directory, limit: 5)
+        #expect(safety.copies().map(appWeights) == [[61], [60]])
+        #expect(safety.copies().map(\.formatVersion) == [1, 1])
+        #expect(safety.latest()?.backup.foods.first?.thumbnail?.count == 2_000)
+
+        // Restore Previous Data reads a legacy copy; the safety copy it
+        // takes first is an archive that sorts after the legacy ones.
+        let service = BackupService(modelContainer: container, safetyBackups: safety, appVersion: nil)
+        try await service.restorePrevious()
+        #expect(try ModelContext(container).fetch(WeightEntry.newestFirst).filter { $0.origin == .app }.map(\.kilograms) == [61])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: path).filter { $0.hasSuffix(".htbackup") }.count == 1)
+        let newest = try #require(safety.latest())
+        #expect(newest.formatVersion == HealthBackup.currentFormatVersion)
+        // Photos survive the archive.
+        #expect(newest.backup.foods.first?.thumbnail?.count == 2_000)
+        #expect(newest.backup.pendingScans?.contains { $0.panelPhoto == Data([1, 2, 3]) } == true)
+
+        // Mixed, they prune together to the newest `limit`.
+        let small = SafetyBackupStore(directory: directory, limit: 2)
+        try await BackupService(modelContainer: container, safetyBackups: small, appVersion: nil).restore(HealthBackup())
+        let kept = try FileManager.default.contentsOfDirectory(atPath: path)
+        #expect(kept.count == 2)
+        #expect(kept.allSatisfy { $0.hasSuffix(".htbackup") })
+    }
+
     @Test func restoreRefusesToRunWithoutASafetyBackup() async throws {
         let container = try HealthStoreContainer.make(.inMemory)
         try seed(ModelContext(container))

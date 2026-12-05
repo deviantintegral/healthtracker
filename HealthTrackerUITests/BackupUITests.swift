@@ -28,6 +28,8 @@ final class BackupUITests: XCTestCase {
 
         openDataSettings(app)
         press("data-export-backup", in: app)
+        XCTAssertTrue(text(containing: ".htbackup", in: app).waitToExist(timeout: 30), "The export confirmation doesn't name a .htbackup file")
+        attachScreenshot(named: "Export confirmation, .htbackup file", app: app)
         dismissMessage(titled: "Backup Exported", in: app)
 
         // Restore the backup just exported.

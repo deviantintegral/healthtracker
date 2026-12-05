@@ -2,7 +2,7 @@
 id: 4
 group: "app"
 dependencies: [2]
-status: "pending"
+status: "in-progress"
 created: 2026-12-05
 skills:
   - swiftui
@@ -19,10 +19,10 @@ Declare the `ca.furrypaws.healthtracker.backup` type and document type in `Healt
 swiftui, uniform-type-identifiers
 
 ## Acceptance Criteria
-- [ ] `Info.plist`: `UTExportedTypeDeclarations` (identifier `ca.furrypaws.healthtracker.backup`, extension `htbackup`, conforms to `public.zip-archive` and `public.data`, description "HealthTracker Backup"); `CFBundleDocumentTypes` for it (role Viewer, `LSHandlerRank` Owner, name "HealthTracker Backup"); `LSSupportsOpeningDocumentsInPlace` NO.
-- [ ] `UTType.healthTrackerBackup` (exported) in the app target; `BackupFile` uses it; `fileExporter` uses it; the restore `fileImporter` allows `[.healthTrackerBackup, .json]`.
-- [ ] `BackupFiles.writeBackup` uses `htbackup`; `newestBackup` looks for `htbackup`.
-- [ ] Not-a-backup message: "“\(name)” isn’t a HealthTracker backup. Choose a backup saved with Export Backup (a .htbackup file, or .json from an earlier version)."
+- [x] `Info.plist`: `UTExportedTypeDeclarations` (identifier `ca.furrypaws.healthtracker.backup`, extension `htbackup`, conforms to `public.zip-archive` and `public.data`, description "HealthTracker Backup"); `CFBundleDocumentTypes` for it (role Viewer, `LSHandlerRank` Owner, name "HealthTracker Backup"); `LSSupportsOpeningDocumentsInPlace` NO.
+- [x] `UTType.healthTrackerBackup` (exported) in the app target; `BackupFile` uses it; `fileExporter` uses it; the restore `fileImporter` allows `[.healthTrackerBackup, .json]`.
+- [x] `BackupFiles.writeBackup` uses `htbackup`; `newestBackup` looks for `htbackup`.
+- [x] Not-a-backup message: "“\(name)” isn’t a HealthTracker backup. Choose a backup saved with Export Backup (a .htbackup file, or .json from an earlier version)."
 - [ ] `BackupUITests` export and restore still pass, and attach a screenshot of the export confirmation naming the `.htbackup` file on iOS and macOS.
 - [ ] Warning-free build; targeted `BackupUITests` pass on the Mac VM (`scripts/mac-vm/run.sh macos -only-testing:HealthTrackerUITests/BackupUITests`, and `ios`), or in CI if no VM is free.
 

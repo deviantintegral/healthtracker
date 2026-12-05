@@ -93,7 +93,7 @@ private struct BackupFlow: ViewModifier {
             .fileExporter(
                 isPresented: $exporterShown,
                 document: exportFile,
-                contentType: .json,
+                contentType: .healthTrackerBackup,
                 defaultFilename: exportFileName
             ) { result in
                 exportFile = nil
@@ -109,7 +109,7 @@ private struct BackupFlow: ViewModifier {
             }
             .fileImporter(
                 isPresented: Binding(get: { importKind != nil }, set: { if !$0 { importKind = nil } }),
-                allowedContentTypes: importKind == .csvFolder ? [.folder] : [.json]
+                allowedContentTypes: importKind == .csvFolder ? [.folder] : [.healthTrackerBackup, .json]
             ) { result in
                 let kind = importKind
                 importKind = nil
@@ -269,7 +269,7 @@ private struct BackupFlow: ViewModifier {
         } catch {
             message = BackupMessage(
                 title: String(localized: "Not a HealthTracker Backup"),
-                message: String(localized: "“\(name)” isn’t a HealthTracker backup. Choose a .json file saved with Export Backup.")
+                message: String(localized: "“\(name)” isn’t a HealthTracker backup. Choose a backup saved with Export Backup (a .htbackup file, or .json from an earlier version).")
             )
         }
     }

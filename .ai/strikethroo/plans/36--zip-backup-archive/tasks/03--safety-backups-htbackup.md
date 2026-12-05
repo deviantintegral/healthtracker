@@ -2,7 +2,7 @@
 id: 3
 group: "healthstore"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - swift
@@ -19,10 +19,10 @@ execution_profile: "standard-implementation"
 swift, swiftdata
 
 ## Acceptance Criteria
-- [ ] New safety copies use the `htbackup` extension. `files()` includes both extensions, sorted newest first by stamp (file name without extension), and pruning keeps the newest `limit` across both.
-- [ ] The new-name loop compares stamps, not whole file names, so `.json` and `.htbackup` copies order correctly.
-- [ ] HealthStore tests: existing backup round trips go through the archive (thumbnails and pending-scan photos survive); a store holding only `.json` safety copies lists and restores them; a mix of both lists in order and prunes to five.
-- [ ] `scripts/mac-vm/run.sh packages` (or CI) passes the HealthStore tests with no warnings.
+- [x] New safety copies use the `htbackup` extension. `files()` includes both extensions, sorted newest first by stamp (file name without extension), and pruning keeps the newest `limit` across both.
+- [x] The new-name loop compares stamps, not whole file names, so `.json` and `.htbackup` copies order correctly.
+- [x] HealthStore tests: existing backup round trips go through the archive (thumbnails and pending-scan photos survive); a store holding only `.json` safety copies lists and restores them; a mix of both lists in order and prunes to five.
+- [x] `scripts/mac-vm/run.sh packages` (or CI) passes the HealthStore tests with no warnings.
 
 ## Technical Requirements
 HealthStore only; `BackupExporter` and `BackupRestorer` mapping untouched.

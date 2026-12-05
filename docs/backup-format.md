@@ -1,13 +1,27 @@
 # HealthTracker backup format
 
-A HealthTracker backup is one UTF-8 JSON file holding every synced record. It is meant to be readable and usable without the app. The types live in `Packages/HealthCore/Sources/HealthCore/Backup/` (`HealthBackup`, `HealthBackupCodec`), and a version-1 sample is committed at `Packages/HealthCore/Tests/HealthCoreTests/Fixtures/backup-v1.json`.
+A HealthTracker backup is one `.htbackup` file holding every synced record. It is a standard zip archive, so it is meant to be readable and usable without the app. The types live in `Packages/HealthCore/Sources/HealthCore/Backup/` (`HealthBackup`, `HealthBackupCodec`), and the zip container in `Packages/HealthCore/Sources/HealthCore/Archive/` (`ZipArchive`).
+
+Samples are committed in `Packages/HealthCore/Tests/HealthCoreTests/Fixtures/`: `backup-v1.json` (version 1), `backup-v2.htbackup` (version 2; re-encoding it reproduces its bytes) and `backup-v2-infozip.zip` (the same data re-zipped with Info-ZIP inside a top-level folder).
+
+## Archive
+
+Rename the file to `.zip` and any unzip tool opens it. (Double-clicking a `.htbackup` opens HealthTracker instead.) The entries are, in order:
+
+- `backup.json`, first, deflated. The JSON described below.
+- `photos/food-<n>.jpg`, stored (not compressed, as JPEG is already compressed): a food's thumbnail. `<n>` comes from the food's `id`, which reads `food-<n>`. An unsafe or duplicate `id` falls back to `food-<position>`.
+- `photos/scan-<n>-front.jpg` and `photos/scan-<n>-panel.jpg`, stored: the photos of the n-th pending scan.
+
+Photos follow `backup.json` in record order. Entry times are the backup's `exportedAt` (1980-01-01 when it has none).
+
+Readers ignore entries they don't know, and accept all entries inside one top-level folder, as zipping a folder makes. A photo field that names a missing entry counts as absent.
 
 ## Top level
 
 | Key | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `format` | string | yes | Always `"healthtracker-backup"`. Files without it are rejected. |
-| `formatVersion` | integer | yes | The format version. Currently `1`. |
+| `formatVersion` | integer | yes | The format version. Currently `2`. |
 | `exportedAt` | date | no | When the backup was made. |
 | `appVersion` | string | no | The exporting app's version, for people reading the file. |
 | `foods` | array | yes | Foods (see below). |
@@ -44,7 +58,7 @@ Every record field is optional when read, so one odd value never makes the whole
 | Daily activity | `day`, `activeKilocalories` |
 | Pending scan | `frontPhoto`, `panelPhoto` or `result`; for a correction, a `foodID` of a restored food |
 
-**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (a small JPEG, base64: the product front from a label scan, or a recipe's photo; absent in files from before label scanning), `isFavorite` (`true` when starred; absent in files from before favourites, which restore as not favourite), and for recipes `recipeServings`, `recipeCookedWeightGrams`, `incompleteNutrients` and `ingredients` (all absent in files from before recipes, which restore as plain foods), and `referenceID` (the bundled reference food it was copied from, such as `cnf:1696`; absent for other foods and in files from before reference foods), and `barcode` (the product's 14-digit GTIN, such as `00055577102145`, for a food saved from a barcode scan; absent for other foods and in files from before barcodes), and for recipes `rating` (whole stars from 1 to 5; absent when unrated and in files from before ratings, which restore as unrated; a value outside 1 to 5 restores as unrated).
+**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (the archive path of a small JPEG, such as `photos/food-1.jpg`: the product front from a label scan, or a recipe's photo; absent in files from before label scanning), `isFavorite` (`true` when starred; absent in files from before favourites, which restore as not favourite), and for recipes `recipeServings`, `recipeCookedWeightGrams`, `incompleteNutrients` and `ingredients` (all absent in files from before recipes, which restore as plain foods), and `referenceID` (the bundled reference food it was copied from, such as `cnf:1696`; absent for other foods and in files from before reference foods), and `barcode` (the product's 14-digit GTIN, such as `00055577102145`, for a food saved from a barcode scan; absent for other foods and in files from before barcodes), and for recipes `rating` (whole stars from 1 to 5; absent when unrated and in files from before ratings, which restore as unrated; a value outside 1 to 5 restores as unrated).
 
 A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one serving named `serving` (with the cooked weight divided by the servings as its grams, when `recipeCookedWeightGrams` is known), and its `nutrients` are per serving, calculated from the ingredients. A restore keeps those values as they are; the app recalculates a recipe only when it or one of its ingredients is edited. `incompleteNutrients` lists `Nutrient` raw values whose amounts are partial sums because some ingredients don't state them (absent when none are); a restore ignores names it doesn't know.
 
@@ -60,16 +74,20 @@ A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one servin
 
 **Daily activity**: `day` (start of the day, in `timeZone`), `timeZone`, `activeKilocalories`, `updatedAt`.
 
-**Pending scan**: a label scan running in the background or waiting for the user's review. `createdAt`, `modifiedAt`, `deviceID` (the installation that took the photos and runs the scan), `barcode` (the scanned GTIN, if any), `isCorrection` (`true` when it checks an existing food rather than drafting a new one), `foodID` (for a correction, the food's `id`), `frontPhoto` and `panelPhoto` (JPEGs, base64), `state` (`waiting`, `scanning`, `ready` or `failed`) and `result` (once read: `{"draft": {"_0": {"label": …, "flags": […]}}}` with the scanned label in the app's value types and the fields to check, `{"unavailable": {"message": …, "canOpenSettings": …}}` or `{"failed": {"message": …}}`). The result is AI output that the user hasn't reviewed: a restore brings the scan back for review, and never applies it. Pending scans aren't in the CSV export.
+**Pending scan**: a label scan running in the background or waiting for the user's review. `createdAt`, `modifiedAt`, `deviceID` (the installation that took the photos and runs the scan), `barcode` (the scanned GTIN, if any), `isCorrection` (`true` when it checks an existing food rather than drafting a new one), `foodID` (for a correction, the food's `id`), `frontPhoto` and `panelPhoto` (archive paths of JPEGs, such as `photos/scan-1-front.jpg`), `state` (`waiting`, `scanning`, `ready` or `failed`) and `result` (once read: `{"draft": {"_0": {"label": …, "flags": […]}}}` with the scanned label in the app's value types and the fields to check, `{"unavailable": {"message": …, "canOpenSettings": …}}` or `{"failed": {"message": …}}`). The result is AI output that the user hasn't reviewed: a restore brings the scan back for review, and never applies it. Pending scans aren't in the CSV export.
 
 Not included: display unit preferences (per device), Health sync state such as query anchors and written versions (per device), and pending Health deletions (sync bookkeeping).
 
 ## Versions
 
 - Adding an optional field does **not** change `formatVersion`. Readers ignore keys they don't know, so older apps read newer files, and fields an older file lacks take defaults.
-- `formatVersion` goes up only when existing data has to be read differently. The app keeps reading every earlier version.
+- `formatVersion` goes up only when existing data has to be read differently. Version 2 moved photos out of the JSON into archive entries. The app keeps reading every earlier version.
 - A file with a higher `formatVersion` than the app knows is refused, with a message to update the app. Reading it as an older version could restore wrong values.
 - Every schema change in `Packages/HealthStore` must add its fields here and in `HealthBackup`; `BackupTests.theBackupCoversEveryStoredProperty` fails until it does.
+
+## Version 1
+
+Version 1 is a single UTF-8 JSON file, `HealthTracker Backup <date>.json`, with photos as base64 strings in the same fields (`thumbnail`, `frontPhoto`, `panelPhoto`). Everything else is as above. The app still reads it, and restores it as before; the fixture `backup-v1.json` must keep passing.
 
 ## CSV export
 
