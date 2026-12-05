@@ -7,6 +7,9 @@
 // whose SHA-256 doesn't match, unzips it with the system `unzip`, maps it
 // with ReferenceFoodSources and writes the catalogue. Not part of the app
 // build or CI; the app never downloads anything.
+//
+// `swift run ReferenceFoodsGenerator --barcodes` regenerates the Canadian
+// barcode file instead; see BarcodeGenerator.swift.
 
 import Foundation
 #if canImport(FoundationNetworking)
@@ -14,6 +17,12 @@ import FoundationNetworking
 #endif
 import HealthCore
 import ReferenceFoodSources
+
+// `--barcodes` regenerates Barcodes-CA.jsonl instead (BarcodeGenerator.swift).
+if CommandLine.arguments.contains("--barcodes") {
+    try BarcodeGenerator.main(arguments: CommandLine.arguments)
+    exit(0)
+}
 
 struct GeneratorError: Error, CustomStringConvertible {
     let description: String
