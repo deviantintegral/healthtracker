@@ -1,12 +1,13 @@
 # HealthTracker
 
-A multiplatform SwiftUI health tracking app for iOS and macOS (deployment target 27.0 for both). It has three parts:
+A multiplatform SwiftUI health tracking app for iOS and macOS (deployment target 27.0 for both), with a small Apple Watch companion (watchOS 26.0). It has three parts:
 
 - `Packages/HealthCore`: Foundation-only logic, built and tested on Linux.
 - `Packages/HealthStore`: Apple-only persistence. It owns the SwiftData schema, migration plan and `ModelContainer`, and imports no UI frameworks.
 - `Packages/LabelScanning`: Apple-only nutrition label scanning with Vision and Foundation Models. It imports no UI frameworks and makes no network calls.
 - `Packages/HealthSync`: Apple-only Apple Health sync (HealthKit). It is linked into the iOS app only. See [Health integration](#health-integration).
 - `Packages/HealthIntents`: Apple-only Siri, Shortcuts and Spotlight support (App Intents and Core Spotlight). It imports no UI frameworks or HealthKit. See [Siri and Shortcuts](#siri-and-shortcuts).
+- The watch app (`HealthTrackerWatch/`): a SwiftUI companion embedded in the iOS app. It links HealthCore only. See [Apple Watch](#apple-watch).
 - The app (`HealthTracker/`): a native SwiftUI shell. iOS has a tab bar (a sidebar on iPad) with Today, Log, Foods, Weight and Trends. macOS has a sidebar window with View menu commands (⌘1–⌘5 for the sections, ⌥⌘1–⌥⌘4 for the Trends range), a Settings window (⌘,), undo and redo for data changes, and multiple windows that restore their state.
 
 The sections are placeholders until the feature plans fill them in.
@@ -55,6 +56,16 @@ On iPhone and iPad, Settings > Reminders turns on a daily notification for Break
 - **Kept on the device.** The settings aren't synced or in HealthTracker's own backups, so restoring one of those doesn't bring them back. A device backup can bring the settings back but not the notification permission, so they show as off until you turn them on again.
 - **Planned 7 days ahead.** Notifications are scheduled for the next 7 days each time the app runs, so they stop if HealthTracker isn't opened for 7 days.
 
+### Apple Watch
+
+A small companion app for watchOS 26 (Series 7 and later; it comes with the iPhone app). Swipe up and down between three screens:
+
+- **Today:** calories eaten, the goal, and what's left or over, in the iPhone's energy unit.
+- **Log:** the iPhone's favourite foods, then its recent ones (up to 20). One tap logs the food again, with the amount shown (the amount you logged last time), into the current meal, as Siri would. Favourites you've never logged, or whose last amount no longer fits the label, aren't listed.
+- **Weight:** turn the Digital Crown to set a weight in the iPhone's unit, in steps of 0.1, starting at your last weight, then tap Log to save it now. VoiceOver can adjust it with swipes.
+
+The watch keeps no data. The iPhone sends it a snapshot over WatchConnectivity, and every log is written by the iPhone, so Apple Health sync, Spotlight and backups treat it like any other entry. With the iPhone nearby, a tap shows a check once the iPhone has logged it; otherwise the watch says "Sent, will log when your iPhone is nearby", and the iPhone logs it, at the time you tapped, when iOS next lets the app run; the next snapshot then turns the message into a check or says why it wasn't logged. A request sent twice logs once. Logs from the watch don't join a window's undo history, like Siri's. No complications, food search, new foods or editing on the watch, and no iPad or Mac pairing.
+
 ## Where things run
 
 | Where | What runs | Status |
@@ -94,6 +105,8 @@ There is no paid Apple Developer account, so there is no TestFlight. You can sti
 1. In Xcode, select the `HealthTracker` target, then Signing & Capabilities.
 2. Sign in with a free Apple ID and set Team to your "Personal Team".
 3. Connect the iPhone and run.
+
+To put the Apple Watch app on a paired watch, select the `HealthTrackerWatch` target too and set the same Personal Team, then run the `HealthTracker` scheme on the iPhone: the watch app is embedded in it and installs from the Watch app on the iPhone (My Watch, Available Apps) if it doesn't install by itself. This hasn't been tried on a device yet.
 
 Builds signed this way expire after 7 days and must be reinstalled. You may need to change the bundle ID (`ca.furrypaws.healthtracker`) if Xcode reports it is unavailable. Regenerating the project resets signing settings.
 
@@ -353,7 +366,7 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
 - `linux`: runs in the `swift:6.4` container and runs `swift test -Xswiftc -warnings-as-errors` in `Packages/HealthCore`.
 - The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
   - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` and `Packages/HealthIntents` in their own steps, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
-  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests`, `EmptyMealsTests`, `SiriTests` and `ReminderTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
+  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). Its build also compiles the embedded Apple Watch app for the watchOS Simulator SDK, so a watch compile error or warning fails CI; no watchOS simulator runtime is needed, and no job runs the watch app. On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests`, `EmptyMealsTests`, `SiriTests` and `ReminderTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
   - Build warnings fail the build: see [Build warnings](#build-warnings) below.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
@@ -382,6 +395,7 @@ Lint workflow changes with `actionlint` (the `xcode-27` label is declared in `.g
 ```
 project.yml                XcodeGen spec (source of truth for the Xcode project)
 HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/, Backup/, Health/ (iOS sync coordinator)
+HealthTrackerWatch/        Apple Watch app sources (SwiftUI, watchOS 26); links HealthCore only
 HealthTrackerTests/        App unit tests
 HealthTrackerUITests/      UI tests (screenshots for PRs)
 docs/                      Reference docs (backup format, Mac VMs)
