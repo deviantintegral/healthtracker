@@ -107,6 +107,15 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
                     .inspectorColumnWidth(min: InspectorLayout.minWidth, ideal: InspectorLayout.idealWidth)
             }
             #if os(iOS)
+            // SwiftUI's inspector picks a column or a sheet from the size
+            // class where it's applied, and its column can narrow that view
+            // to compact: column, sheet, column, a layout loop that hung the
+            // iPad on returning to a tab. Where the window has room, it gets
+            // the window's regular width. Set without reading the size
+            // class, so this body doesn't depend on it.
+            .transformEnvironment(\.horizontalSizeClass) { sizeClass in
+                if isAvailable { sizeClass = .regular }
+            }
             .toolbar {
                 if isAvailable {
                     ToolbarItem {
