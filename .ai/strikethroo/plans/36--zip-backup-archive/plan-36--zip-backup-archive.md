@@ -269,3 +269,43 @@ HealthStore's model mapping is untouched. The format change is confined to `Heal
 - 2026-12-05 (refinement): A bare version-2 `backup.json` now restores without photos instead of being refused, which removes a special case. The committed version-2 fixture now doubles as a writer check (re-encoding reproduces its bytes), and Self Validation runs `unzip` and `zipfile` on it rather than on an unnamed helper's output. Added the zip-epoch fallback for entry timestamps when `exportedAt` is absent, and the in-memory risk.
 - 2026-12-05: Recorded the user's answers. The archive keeps one `backup.json` plus `photos/`. `.htbackup` becomes a document type that the app opens from Finder and Files. The zip code becomes a format-neutral `ZipArchive` for plan 40 to reuse. Added the "Opening Backups From Finder and Files" section: the iOS Inbox handling, the Mac routing, busy states, the `-open-backup` UI-test hook and the UI states. Also added file-opening risks, success criteria, Self Validation steps and videos, and the required ordering before plan 40. No Open rows remain.
 - 2026-12-05 (refinement after answers): The document type now covers `.htbackup` only, not `.json`. The confirmation stays the only way an opened file gets restored. The iOS Inbox copy is deleted after every outcome, with a sweep at launch. Added the case where another sheet is already open, and routing to a single window. Removed the out-of-date "opening from Finder is out of scope" note.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: ZipArchive and CRC-32] --> 002[Task 002: Version 2 archive codec]
+    002 --> 003[Task 003: Safety backups as .htbackup]
+    002 --> 004[Task 004: .htbackup file type wiring]
+    002 --> 006[Task 006: Documentation]
+    004 --> 005[Task 005: Open backups from Finder and Files]
+```
+
+### Phase 1: Zip Container
+**Parallel Tasks:**
+- Task 001: Format-neutral ZipArchive and CRC-32 in HealthCore
+
+### Phase 2: Backup Archive Codec
+**Parallel Tasks:**
+- Task 002: Version 2 backup archive in HealthBackupCodec (depends on: 001)
+
+### Phase 3: Store, App Type and Docs
+**Parallel Tasks:**
+- Task 003: Safety backups as .htbackup alongside legacy .json (depends on: 002)
+- Task 004: Declare .htbackup and use it for export and restore (depends on: 002)
+- Task 006: Document the archive format (depends on: 002)
+
+### Phase 4: Opening Files
+**Parallel Tasks:**
+- Task 005: Open .htbackup files from Finder and Files (depends on: 004)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 6
