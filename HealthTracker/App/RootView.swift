@@ -96,6 +96,21 @@ struct RootView: View {
                 SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, inspectorShown: $inspectorShown)
             }
         }
+        // One Show/Hide Inspector button per window, here rather than in
+        // each section (as on iPad): a section's own button moved about
+        // the toolbar as sections changed, and Trends' toolbar crashed in
+        // an endless constraint update.
+        .toolbar {
+            ToolbarItem {
+                Button {
+                    inspectorShown.toggle()
+                } label: {
+                    Label(inspectorShown ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.trailing")
+                }
+                .help(inspectorShown ? "Hide Inspector" : "Show Inspector")
+                .accessibilityIdentifier("toggle-inspector")
+            }
+        }
         .frame(minWidth: 700, minHeight: 450)
     }
 

@@ -9,10 +9,13 @@ import SwiftUI
 // 1. In the section's view, take `inspectorShown` from `SectionView` as a
 //    binding, and apply `sectionInspector(isPresented:content:)` to the
 //    section's content (inside its `NavigationStack`, where the section's
-//    selection is in scope). It adds the column, the Show/Hide Inspector
-//    toolbar button, and hides both where there's no room (iPhone, compact
-//    iPad). Today, Trends, Foods and Weight get theirs in `SectionView` until
-//    their plans move it into the view.
+//    selection is in scope). Apply it before the view's `.sheet`
+//    modifiers: a sheet inside the inspector didn't present when File > New
+//    asked for it on the Mac (Weight). It adds the column, plus a Show/Hide
+//    Inspector toolbar button on iPad (the Mac's is in `RootView`, once per
+//    window), and hides both where there's no room (iPhone, compact iPad).
+//    Log and Weight apply it themselves; Today, Trends and Foods get theirs
+//    in `SectionView` until their plans move it into the view.
 // 2. Build the content from the shared parts, so every inspector looks the
 //    same: `InspectorPane` for one selected item (a title, a summary line,
 //    then `Section`s of `LabeledContent`), `InspectorMultipleSelection` for
@@ -72,8 +75,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Adds the section's inspector column and its Show/Hide Inspector
-    /// toolbar button. `isPresented` is the window's choice
+    /// Adds the section's inspector column and, on iPad, its Show/Hide
+    /// Inspector toolbar button. `isPresented` is the window's choice
     /// (`RootView`'s scene storage); where the inspector isn't available,
     /// neither the column nor the button is shown, and the choice is kept.
     func sectionInspector<Content: View>(
@@ -96,6 +99,7 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
                 inspector()
                     .inspectorColumnWidth(min: InspectorLayout.minWidth, ideal: InspectorLayout.idealWidth)
             }
+            #if os(iOS)
             .toolbar {
                 if isAvailable {
                     ToolbarItem {
@@ -109,6 +113,7 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
                     }
                 }
             }
+            #endif
     }
 
     /// Shown only where available. Elsewhere (a compact iPad, which would
