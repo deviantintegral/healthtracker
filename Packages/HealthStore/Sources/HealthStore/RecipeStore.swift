@@ -179,6 +179,11 @@ public enum RecipeStore {
     /// ingredients are copied into the user's foods (or their existing
     /// copies reused) with `ReferenceFoodStore`, in the same edit, and the
     /// rows link to the copies. Changes nothing if it throws.
+    ///
+    /// `method` and `sourceURL` are the recipe's method and source link,
+    /// trimmed; blank or `nil` clears them. The editor always passes the
+    /// current values, so leaving them out clears a recipe's method and
+    /// link.
     @discardableResult
     public static func save(
         _ recipe: Food?,
@@ -186,6 +191,8 @@ public enum RecipeStore {
         servings: Double?,
         cookedWeightGrams: Double?,
         ingredients: [RecipeIngredientDraft],
+        method: String? = nil,
+        sourceURL: String? = nil,
         in context: ModelContext
     ) throws(RecipeSaveError) -> Food {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -234,6 +241,8 @@ public enum RecipeStore {
         update(target, \.name, to: name)
         update(target, \.recipeServings, to: servings)
         update(target, \.recipeCookedWeightGrams, to: cookedWeightGrams)
+        update(target, \.recipeMethod, to: method.nonBlankTrimmed)
+        update(target, \.recipeSourceURL, to: sourceURL.nonBlankTrimmed)
 
         let rows = target.sortedIngredients
         for (position, draft) in ingredients.enumerated() {
@@ -396,5 +405,14 @@ public enum RecipeStore {
         guard model[keyPath: keyPath] != value else { return false }
         model[keyPath: keyPath] = value
         return true
+    }
+}
+
+private extension Optional where Wrapped == String {
+    /// The text without surrounding whitespace, or `nil` when that leaves
+    /// nothing.
+    var nonBlankTrimmed: String? {
+        guard let trimmed = self?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+        return trimmed
     }
 }

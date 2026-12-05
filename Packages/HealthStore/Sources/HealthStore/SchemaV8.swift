@@ -2,7 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before recipe methods and source links.
+/// Frozen: it is kept only so `HealthStoreMigrationPlan` can migrate older
+/// stores to `SchemaV9`.
 ///
 /// SchemaV8 adds two optional columns to the device-local `HealthSyncState`:
 /// the dietary types this device has been allowed to write to Health, and
@@ -565,13 +567,3 @@ public enum SchemaV8: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV8.Food
-public typealias RecipeIngredient = SchemaV8.RecipeIngredient
-public typealias Meal = SchemaV8.Meal
-public typealias FoodEntry = SchemaV8.FoodEntry
-public typealias WeightEntry = SchemaV8.WeightEntry
-public typealias CalorieGoal = SchemaV8.CalorieGoal
-public typealias DailyActivity = SchemaV8.DailyActivity
-public typealias PendingHealthDeletion = SchemaV8.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV8.HealthSyncState

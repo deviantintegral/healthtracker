@@ -72,7 +72,9 @@ public enum BackupExporter {
                             )
                         }
                         : nil,
-                    referenceID: food.referenceID
+                    referenceID: food.referenceID,
+                    recipeMethod: food.recipeMethod,
+                    recipeSourceURL: food.recipeSourceURL
                 )
             },
             meals: meals.map { meal in
