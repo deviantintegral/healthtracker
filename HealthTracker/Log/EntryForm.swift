@@ -87,12 +87,27 @@ struct EntryForm: View {
                     }
                 }
             }
+            // When there's nothing to pick, scanning a label is the next
+            // step, so both empty states offer it.
             .overlay {
                 if foods.isEmpty && !isSearching {
-                    ContentUnavailableView("No Foods", systemImage: AppSection.foods.systemImage, description: Text("Add foods in the Foods section, or search for common foods such as apples or flour."))
+                    ContentUnavailableView {
+                        Label("No Foods", systemImage: AppSection.foods.systemImage)
+                    } description: {
+                        Text("Add foods in the Foods section, or search for common foods such as apples or flour.")
+                    } actions: {
+                        scanButton(identifier: "entry-empty-scan-label")
+                    }
                 } else if isSearching && !foods.contains(where: { $0.matches(searchText) })
                             && referenceFoods.isEmpty && referenceResults.isCurrent(for: searchText) {
-                    ContentUnavailableView.search(text: searchText)
+                    // `ContentUnavailableView.search(text:)` with an action.
+                    ContentUnavailableView {
+                        Label("No Results for “\(searchText.trimmed)”", systemImage: "magnifyingglass")
+                    } description: {
+                        Text("Check the spelling or try a new search, or scan the food's label.")
+                    } actions: {
+                        scanButton(identifier: "entry-no-results-scan-label")
+                    }
                 }
             }
             // Searches the reference foods off the main thread, again
@@ -124,11 +139,17 @@ struct EntryForm: View {
                     add(reference, amount: amount)
                 }
             }
+            // The list step has no default button: picking a row is its
+            // action, and the amount's Save is the commit (issue #86). In a
+            // macOS sheet `.primaryAction` is drawn as the blue default
+            // button and takes Return from the search field, so Scan Label
+            // uses `.automatic` there, an ordinary button. On iOS
+            // `.primaryAction` is already a plain trailing icon.
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: Self.scanPlacement) {
                     Button("Scan Label", systemImage: "text.viewfinder") { scanning = true }
                         .accessibilityIdentifier("entry-scan-label")
                 }
@@ -144,6 +165,23 @@ struct EntryForm: View {
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif
+    }
+
+    /// Where the toolbar's Scan Label goes: never the sheet's default
+    /// button. See the toolbar in `body`.
+    private static var scanPlacement: ToolbarItemPlacement {
+        #if os(macOS)
+        .automatic
+        #else
+        .primaryAction
+        #endif
+    }
+
+    /// Scan Label in an empty state. It sets the same `scanning` as the
+    /// toolbar button, so the scan goes on to the amount the same way.
+    private func scanButton(identifier: String) -> some View {
+        Button("Scan Label", systemImage: "text.viewfinder") { scanning = true }
+            .accessibilityIdentifier(identifier)
     }
 
     /// A food to choose, with a star to favourite it in place. Recent rows
