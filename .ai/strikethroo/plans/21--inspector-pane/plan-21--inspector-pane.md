@@ -211,3 +211,32 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: Applied the user's answers (st-refine-plan): platforms (Mac and regular-width iPad) and the shown-by-default inspector confirmed; scope widened so the Log inspector also edits meals (selectable meal headers, a `LogSelection` enum, Edit Meal… opens the inspector in regular width) and Foods (details, Edit… keeps the sheet) and Weight (edit in place, Health weights read-only) get inspectors. Added a shared save rule, the new clarifications, risks, success criteria, screenshots and overlaps with plans 17, 18, 19 and 23.
 - 2026-12-04: Split at the user's request so each part lands as one PR. This plan keeps the shared inspector shell and the Log (#85). Today (#87) moved to plan 29, Trends (#92) to plan 30, and Foods and Weight to plan 31, with their clarifications, risks, criteria, screenshots and overlaps. Added the split rows and the empty state for sections whose plans haven't landed, and quoted #85 verbatim.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+```mermaid
+graph TD
+    001[Task 001: Shared inspector shell] --> 002[Task 002: Log inspector]
+    002 --> 003[Task 003: UI tests, screenshots and docs]
+```
+
+### Phase 1: Inspector Shell
+**Parallel Tasks:**
+- Task 001: Shared inspector shell in every section
+
+### Phase 2: Log Inspector
+**Parallel Tasks:**
+- Task 002: Log inspector: edit the selected entry or meal in place (depends on: 001)
+
+### Phase 3: UI Tests
+**Parallel Tasks:**
+- Task 003: UI tests, screenshots and docs for the inspector (depends on: 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 3
