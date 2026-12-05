@@ -122,8 +122,11 @@ final class MacCameraModel {
 
     @ObservationIgnored let session = AVCaptureSession()
     @ObservationIgnored private let controller: CaptureController
-    @ObservationIgnored private let discoverySession = MacCameraModel.discovery()
+    @ObservationIgnored private lazy var discoverySession = MacCameraModel.discovery()
     @ObservationIgnored private var devicesObservation: NSKeyValueObservation?
+    /// Set when the sheet closes, so a permission prompt or device change
+    /// that finishes afterwards doesn't turn the camera back on.
+    @ObservationIgnored private var stopped = false
 
     init() {
         controller = CaptureController(session: session)
@@ -152,6 +155,7 @@ final class MacCameraModel {
             state = .unavailable(.denied)
             return
         }
+        guard !stopped else { return }
         // Cameras come and go (a USB camera unplugged, an iPhone moved
         // away), so keep the menu current.
         devicesObservation = discoverySession.observe(\.devices) { [weak self] _, _ in
@@ -162,6 +166,7 @@ final class MacCameraModel {
     }
 
     func stop() {
+        stopped = true
         devicesObservation = nil
         controller.stop()
     }
@@ -184,7 +189,10 @@ final class MacCameraModel {
     }
 
     func retake() {
+        guard state.isCaptured else { return }
         state = .previewing
+        // Cameras may have come or gone while the photo was shown.
+        devicesChanged()
         controller.resume()
     }
 
@@ -199,7 +207,10 @@ final class MacCameraModel {
     }
 
     private func devicesChanged() {
+        guard !stopped else { return }
         devices = discoverySession.devices
+        // Keep the photo being reviewed, and the camera off, until Retake.
+        guard !state.isCaptured else { return }
         guard !devices.isEmpty else {
             selectedID = nil
             controller.stop()
@@ -219,7 +230,7 @@ final class MacCameraModel {
     private func use(_ device: AVCaptureDevice) {
         selectedID = device.uniqueID
         controller.use(device)
-        if !state.isCaptured { state = .previewing }
+        state = .previewing
     }
 }
 
@@ -251,11 +262,6 @@ private final class CaptureController: NSObject, AVCapturePhotoCaptureDelegate, 
             if !session.outputs.contains(output), session.canAddOutput(output) {
                 session.addOutput(output)
             }
-            // The largest photo the camera can take: webcams are low
-            // resolution, so every pixel helps the label reading.
-            if let largest = device.activeFormat.supportedMaxPhotoDimensions.max(by: { $0.width * $0.height < $1.width * $1.height }) {
-                output.maxPhotoDimensions = largest
-            }
             // Label text must read the right way round, whatever the
             // preview does.
             if let connection = output.connection(with: .video), connection.isVideoMirroringSupported {
@@ -263,6 +269,11 @@ private final class CaptureController: NSObject, AVCapturePhotoCaptureDelegate, 
                 connection.isVideoMirrored = false
             }
             session.commitConfiguration()
+            // The largest photo the camera can take: webcams are low
+            // resolution, so every pixel helps the label reading. Read after
+            // the commit, since the preset can change the active format.
+            output.maxPhotoDimensions = device.activeFormat.supportedMaxPhotoDimensions
+                .max { $0.width * $0.height < $1.width * $1.height } ?? CMVideoDimensions()
             if !session.isRunning { session.startRunning() }
         }
     }
@@ -277,6 +288,15 @@ private final class CaptureController: NSObject, AVCapturePhotoCaptureDelegate, 
             let settings = AVCapturePhotoSettings()
             settings.maxPhotoDimensions = output.maxPhotoDimensions
             output.capturePhoto(with: settings, delegate: self)
+        }
+    }
+
+    /// Called last for every capture, so one that ends without a photo
+    /// still re-enables Take Photo.
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
+        queue.async { [self] in
+            completion?(nil)
+            completion = nil
         }
     }
 

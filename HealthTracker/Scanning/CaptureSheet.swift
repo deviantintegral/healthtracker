@@ -30,6 +30,7 @@ struct CaptureSheet: View {
     @State private var cameraShown = false
     /// The camera's photo, held until the camera has finished closing.
     @State private var capturedPhoto: CGImage?
+    @State private var fileImporterShown = false
     @Environment(\.dismiss) private var dismiss
 
     #if os(iOS)
@@ -38,10 +39,12 @@ struct CaptureSheet: View {
     #else
     /// The slot the file panel, Photos picker or camera was opened for.
     @State private var targetSlot = ScanSlot.front
-    @State private var fileImporterShown = false
     @State private var photosPickerShown = false
     /// Slots whose last file or Photos item couldn't be read.
     @State private var unreadable: Set<ScanSlot> = []
+    /// The Photos item each slot is still loading. A newer choice, Remove
+    /// or Swap drops it, so a slow load can't overwrite a later photo.
+    @State private var photosLoads: [ScanSlot: UUID] = [:]
     @State private var canTakePhoto = LabelScanService.isStubbed
     #endif
 
@@ -86,9 +89,17 @@ struct CaptureSheet: View {
                     }
                 }
             }
+            // File > New Food from Photos… on iPad with a keyboard: one file,
+            // for the current step.
+            .fileImporter(isPresented: $fileImporterShown, allowedContentTypes: [.image]) { result in
+                guard case .success(let url) = result, let image = ImageImport.image(contentsOf: url) else { return }
+                Task { await add([image]) }
+            }
             .task {
                 if !initialImages.isEmpty {
                     await add(initialImages)
+                } else if choosesFiles {
+                    fileImporterShown = true
                 }
             }
             // One presenter, outside the form (issue #56). Inside, on the
@@ -115,8 +126,12 @@ struct CaptureSheet: View {
                 guard let item else { return }
                 pickerItem = nil
                 let slot = targetSlot
+                let load = UUID()
+                photosLoads[slot] = load
                 Task {
                     let data = try? await item.loadTransferable(type: Data.self)
+                    guard photosLoads[slot] == load else { return }
+                    photosLoads[slot] = nil
                     set(data.flatMap(ImageImport.image(from:)), in: slot)
                 }
             }
@@ -256,7 +271,7 @@ struct CaptureSheet: View {
         Section {
             Text(canTakePhoto
                 ? "Add a photo of the product's front and one of its Nutrition Facts panel. Use the buttons under each one to choose a file, choose from Photos, or take a photo with a camera or your iPhone. You can also drop or paste photos here, or use File > Import from iPhone or iPad."
-                : "Add a photo of the product's front and one of its Nutrition Facts panel. Use the buttons under each one to choose a file or choose from Photos. You can also drop or paste photos here, or use File > Import from iPhone or iPad. To take photos here, connect a camera or bring your iPhone close to this Mac.")
+                : "Add a photo of the product's front and one of its Nutrition Facts panel. Use the buttons under each one to choose a file or choose from Photos. You can also drop or paste photos here, or use File > Import from iPhone or iPad. To take photos here, connect a camera or bring your iPhone close to this Mac, then open Scan Label again.")
                 .foregroundStyle(.secondary)
         }
         slot(.front, title: "Front", accessibilityName: String(localized: "front photo"))
@@ -266,6 +281,7 @@ struct CaptureSheet: View {
             Button("Swap Front and Panel", systemImage: "arrow.up.arrow.down") {
                 photos.swap()
                 unreadable = []
+                photosLoads = [:]
             }
             .disabled(photos.isEmpty)
             .accessibilityIdentifier("capture-swap")
@@ -284,6 +300,7 @@ struct CaptureSheet: View {
             remove: {
                 photos[slot] = nil
                 unreadable.remove(slot)
+                photosLoads[slot] = nil
             }
         )
     }
@@ -304,6 +321,7 @@ struct CaptureSheet: View {
         if let image {
             photos[slot] = image
             unreadable.remove(slot)
+            photosLoads[slot] = nil
         } else {
             unreadable.insert(slot)
         }
@@ -325,6 +343,7 @@ struct CaptureSheet: View {
         case .guess:
             photos = await ImageImport.assign(Array(images.prefix(2)))
             unreadable = []
+            photosLoads = [:]
         case nil:
             break
         }
