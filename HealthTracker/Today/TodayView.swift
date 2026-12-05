@@ -102,7 +102,7 @@ struct TodayView: View {
             .accessibilityIdentifier("today-set-goal")
             .sheet(isPresented: $settingsShown) {
                 SettingsView()
-                    .preferredColorScheme(UITestSeed.colorScheme)
+                    .uiTestColorScheme()
             }
         #endif
     }

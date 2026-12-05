@@ -237,6 +237,30 @@ extension XCTestCase {
     }
     #endif
 
+    /// Switches the app to `appearance` (`"dark"` or `"light"`) without
+    /// relaunching, and returns once the app is drawn in it, so a screenshot
+    /// taken next shows it. For an app launched by `launchApp`, with or
+    /// without `-ui-appearance`. Larger text can't be switched this way:
+    /// relaunch with `-UIPreferredContentSizeCategoryName`.
+    ///
+    /// The app listens for a Darwin notification under `-ui-testing`
+    /// (`UITestAppearance` in the app) and reports the scheme it is drawn in
+    /// through an invisible marker.
+    ///
+    /// On iOS a sheet that is already open follows only if its content
+    /// applies `uiTestColorScheme()` in the app (Settings does). Otherwise
+    /// it keeps the scheme it was presented with: switch before presenting
+    /// it, or present it again. On macOS open sheets follow.
+    func setAppearance(_ appearance: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        precondition(appearance == "dark" || appearance == "light", "appearance is dark or light")
+        let name = "ca.furrypaws.healthtracker.uitest.appearance.\(appearance)"
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true
+        )
+        let marker = app.descendants(matching: .any).matching(identifier: "ui-appearance-\(appearance)").firstMatch
+        XCTAssertTrue(marker.waitToExist(timeout: 10), "The app didn't switch to \(appearance)", file: file, line: line)
+    }
+
     func attachScreenshot(named name: String, app: XCUIApplication) {
         #if os(macOS)
         let screenshot = app.windows.firstMatch.screenshot()

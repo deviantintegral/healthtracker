@@ -2,7 +2,7 @@
 id: 1
 group: "evidence-tests"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - swiftui
@@ -19,12 +19,12 @@ Let a running UI test change the app's forced colour scheme without relaunching,
 SwiftUI (an observable override read by every `.preferredColorScheme(UITestSeed.colorScheme)` call site) and XCUITest (the helper in the UI test target).
 
 ## Acceptance Criteria
-- [ ] `UITestSeed` holds the forced colour scheme as observable state, seeded from `-ui-appearance` at launch. Every existing `.preferredColorScheme(UITestSeed.colorScheme)` call site (RootView, HealthTrackerApp x3, TodayView) re-renders when it changes.
-- [ ] The app observes a Darwin notification (`CFNotificationCenterGetDarwinNotifyCenter`) only when `UITestSeed.isUITesting`, for `ca.furrypaws.healthtracker.uitest.appearance.dark` and `.light`. Posting one sets the override on the main actor.
-- [ ] `UITestSupport.swift` gains `setAppearance(_ appearance: String, in app: XCUIApplication)`, which posts the notification from the test runner and waits until the app reports the change, through a marker that never shows in screenshots.
-- [ ] Larger text is not switched in place (it keeps `-UIPreferredContentSizeCategoryName`).
-- [ ] No build warnings on iOS or macOS.
-- [ ] Verified on a Mac VM on macOS and the iPhone simulator with a test using the helper: the screenshots show the switched appearance. If the notification doesn't reach the app in the iOS Simulator, iOS falls back to `XCUIDevice.shared.appearance` (reset in tearDown) with the app following the system appearance, and macOS keeps the notification.
+- [x] `UITestSeed` holds the forced colour scheme as observable state, seeded from `-ui-appearance` at launch. Every existing `.preferredColorScheme(UITestSeed.colorScheme)` call site (RootView, HealthTrackerApp x3, TodayView) re-renders when it changes.
+- [x] The app observes a Darwin notification (`CFNotificationCenterGetDarwinNotifyCenter`) only when `UITestSeed.isUITesting`, for `ca.furrypaws.healthtracker.uitest.appearance.dark` and `.light`. Posting one sets the override on the main actor.
+- [x] `UITestSupport.swift` gains `setAppearance(_ appearance: String, in app: XCUIApplication)`, which posts the notification from the test runner and waits until the app reports the change, through a marker that never shows in screenshots.
+- [x] Larger text is not switched in place (it keeps `-UIPreferredContentSizeCategoryName`).
+- [x] No build warnings on iOS or macOS.
+- [x] Verified on a Mac VM on macOS and the iPhone simulator with a test using the helper: the screenshots show the switched appearance. If the notification doesn't reach the app in the iOS Simulator, iOS falls back to `XCUIDevice.shared.appearance` (reset in tearDown) with the app following the system appearance, and macOS keeps the notification.
 
 ## Technical Requirements
 - Files: `HealthTracker/App/UITestSeed.swift`, `HealthTracker/App/RootView.swift`, `HealthTracker/App/HealthTrackerApp.swift`, `HealthTracker/Today/TodayView.swift`, `HealthTrackerUITests/UITestSupport.swift`.
