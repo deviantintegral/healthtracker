@@ -20,13 +20,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Decides whether the test jobs are needed. Pull requests that only touch
-  # docs, plans and repository config skip them; pushes to main always run them.
+  # Decides whether the test jobs are needed. Pull requests and pushes to main
+  # that only touch docs, plans and repository config skip them. A push to
+  # main is compared with the previous main commit, whose code its own run
+  # tested; when that comparison isn't available, every job runs.
   # A job skipped by `if:` reports success, so required checks still pass.
+  # Without the push check, merging 14 plan-only PRs on 2026-12-05 queued
+  # 28 macOS jobs for code that had already been tested.
   changes:
     name: Detect app changes
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: read
     outputs:
       app: ${{ steps.filter.outputs.app }}
@@ -38,14 +43,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
         run: |
-          if [ "$EVENT" != "pull_request" ]; then
+          # Paths that can't affect the app build or tests.
+          skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
+          if [ "$EVENT" = "pull_request" ]; then
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+          elif [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            # The compare API lists at most 300 files, so a longer list may
+            # be incomplete and every job runs.
+            if ! files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$SHA" --jq '.files[].filename') \
+              || [ -z "$files" ] || [ "$(printf '%s\n' "$files" | wc -l)" -ge 300 ]; then
+              echo "Couldn't list the push's changed files; running every job."
+              echo "app=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
             echo "app=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # Paths that can't affect the app build or tests.
-          skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
-          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
           printf '%s\n' "$files"
           if printf '%s\n' "$files" | grep -Evq "$skip"; then
             echo "app=true" >> "$GITHUB_OUTPUT"
