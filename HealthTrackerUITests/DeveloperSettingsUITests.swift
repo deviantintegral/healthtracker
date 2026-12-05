@@ -136,7 +136,7 @@ final class DeveloperSettingsUITests: XCTestCase {
     private func confirmButton(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let byIdentifier = app.descendants(matching: .any).matching(identifier: "developer-fill-confirm").firstMatch
         let button: XCUIElement
-        if byIdentifier.waitToExist(timeout: 15) {
+        if byIdentifier.waitToExist(timeout: 3) {
             button = byIdentifier
         } else {
             button = app.buttons.matching(NSPredicate(
@@ -156,8 +156,10 @@ final class DeveloperSettingsUITests: XCTestCase {
     /// its message.
     @MainActor
     private func dismissDoneMessage(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(text(containing: "Sample Data Added", in: app).waitToExist(timeout: 90), "The fill didn't finish", file: file, line: line)
-        XCTAssertTrue(text(containing: "Restore Previous Data", in: app).exists, "The message doesn't say how to go back", file: file, line: line)
+        let done = text(containing: "Sample Data Added", in: app).waitToExist(timeout: 90)
+        if !done { attachScreenshot(named: "Sample Data, no result", app: app) }
+        XCTAssertTrue(done, "The fill didn't finish", file: file, line: line)
+        XCTAssertTrue(text(containing: "choose the copy from before the sample data", in: app).exists, "The message doesn't say how to go back", file: file, line: line)
         let ok = app.buttons["OK"].firstMatch
         XCTAssertTrue(ok.waitToExist(timeout: 10), "No OK button on the message", file: file, line: line)
         press(ok)

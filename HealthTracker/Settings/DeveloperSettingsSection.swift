@@ -22,15 +22,9 @@ import SwiftUI
 /// The way back is Fresh Start, then Restore Previous Data with the copy
 /// from before the sample data, then Connect Apple Health.
 struct DeveloperSettingsSection: View {
-    @Environment(\.modelContext) private var modelContext
-    #if os(iOS)
-    /// Optional: previews have no coordinator.
-    @Environment(HealthSyncCoordinator.self) private var healthSync: HealthSyncCoordinator?
-    #endif
-
-    @State private var confirmationShown = false
-    @State private var isFilling = false
-    @State private var message: BackupMessage?
+    /// Set to show the confirmation; `sampleDataFlow` on the form handles it.
+    @Binding var request: Bool
+    let isFilling: Bool
 
     var body: some View {
         Section {
@@ -48,13 +42,49 @@ struct DeveloperSettingsSection: View {
                         .controlSize(.small)
                         .accessibilityIdentifier("developer-fill-progress")
                 }
-                Button("Fill…", role: .destructive) { confirmationShown = true }
+                Button("Fill…", role: .destructive) { request = true }
                     .buttonStyle(.bordered)
                     .disabled(isFilling)
                     .accessibilityLabel("Fill with Sample Data")
                     .accessibilityIdentifier("developer-fill-sample-data")
             }
-            .alert("Replace All Data with Sample Data?", isPresented: $confirmationShown) {
+        } header: {
+            Text("Developer")
+        } footer: {
+            Text("Shown in Debug builds only.")
+        }
+    }
+}
+
+extension View {
+    /// Runs Settings > Developer > Sample Data: the confirmation, the fill
+    /// and its result. Attach it to the form, not the section: on iPhone
+    /// and iPad a section's state and alerts live in a list cell, which can
+    /// be rebuilt when the sections above change height during the fill.
+    func sampleDataFlow(request: Binding<Bool>, isFilling: Binding<Bool>) -> some View {
+        modifier(SampleDataFlow(request: request, isFilling: isFilling))
+    }
+}
+
+private struct SampleDataFlow: ViewModifier {
+    @Binding var request: Bool
+    @Binding var isFilling: Bool
+    @Environment(\.modelContext) private var modelContext
+    #if os(iOS)
+    /// Optional: previews have no coordinator.
+    @Environment(HealthSyncCoordinator.self) private var healthSync: HealthSyncCoordinator?
+    #endif
+
+    @State private var message: BackupMessage?
+
+    func body(content: Content) -> some View {
+        content
+            // Read the presentation state in the body (issue #34).
+            .observes(request)
+            .observes(message?.id)
+            // Keep Settings open on iPhone and iPad until the result shows.
+            .interactiveDismissDisabled(isFilling)
+            .alert("Replace All Data with Sample Data?", isPresented: $request) {
                 Button("Fill with Sample Data", role: .destructive) {
                     Task { await fill() }
                 }
@@ -64,23 +94,21 @@ struct DeveloperSettingsSection: View {
             } message: {
                 Text(Self.confirmationText)
             }
-        } header: {
-            Text("Developer")
-        } footer: {
-            Text("Shown in Debug builds only.")
-        }
-        // Read the presentation state in the body (issue #34).
-        .observes(confirmationShown)
-        .alert(
-            message?.title ?? "",
-            isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } }),
-            presenting: message
-        ) { _ in
-            Button("OK") {}
-                .accessibilityIdentifier("developer-fill-ok")
-        } message: { message in
-            Text(message.message)
-        }
+            .background {
+                // The result's alert on a view of its own, so it never
+                // competes with the confirmation.
+                Color.clear
+                    .alert(
+                        message?.title ?? "",
+                        isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } }),
+                        presenting: message
+                    ) { _ in
+                        Button("OK") {}
+                            .accessibilityIdentifier("developer-fill-ok")
+                    } message: { message in
+                        Text(message.message)
+                    }
+            }
     }
 
     private static var wayBack: String {
@@ -109,6 +137,7 @@ struct DeveloperSettingsSection: View {
         try? modelContext.save()
 
         #if os(iOS)
+        let wasConnected = healthSync?.isConnected == true
         if let healthSync {
             do {
                 try await healthSync.disconnect()
@@ -132,10 +161,21 @@ struct DeveloperSettingsSection: View {
                 try await service.freshStart(removingHealthSamples: false)
             }.value
         } catch {
-            message = BackupMessage(
-                title: String(localized: "Nothing Changed"),
-                message: String(localized: "HealthTracker couldn’t save a safety copy of your data, so it didn’t replace it.")
-            )
+            message = error as? BackupServiceError == .safetyBackupFailed
+                ? BackupMessage(
+                    title: String(localized: "Nothing Changed"),
+                    message: String(localized: "HealthTracker couldn’t save a safety copy of your data, so it didn’t replace it.")
+                )
+                : BackupMessage(
+                    title: String(localized: "Nothing Changed"),
+                    message: String(localized: "HealthTracker couldn’t erase your data, so it didn’t replace it.")
+                )
+            #if os(iOS)
+            // The data is as it was, so sync can carry on as before.
+            if wasConnected, let healthSync {
+                await healthSync.connect()
+            }
+            #endif
             return
         }
 

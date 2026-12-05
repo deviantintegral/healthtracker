@@ -12,6 +12,11 @@ struct SettingsView: View {
     #endif
     /// Set by Settings > Data; `backupFlow` runs it in this window.
     @State private var dataAction: DataAction?
+    #if DEBUG && !HEALTHTRACKER_CLOUDKIT
+    /// Settings > Developer > Sample Data; `sampleDataFlow` runs it.
+    @State private var sampleDataRequested = false
+    @State private var isFillingSampleData = false
+    #endif
 
     var body: some View {
         #if os(macOS)
@@ -32,11 +37,14 @@ struct SettingsView: View {
                 Form {
                     DataSettingsSection(request: $dataAction)
                     #if DEBUG && !HEALTHTRACKER_CLOUDKIT
-                    DeveloperSettingsSection()
+                    DeveloperSettingsSection(request: $sampleDataRequested, isFilling: isFillingSampleData)
                     #endif
                 }
                 .formStyle(.grouped)
                 .backupFlow(request: $dataAction)
+                #if DEBUG && !HEALTHTRACKER_CLOUDKIT
+                .sampleDataFlow(request: $sampleDataRequested, isFilling: $isFillingSampleData)
+                #endif
             }
             Tab("Food Data", systemImage: "leaf") {
                 FoodDataSourcesView()
@@ -52,11 +60,14 @@ struct SettingsView: View {
                 RemindersSettingsSection()
                 DataSettingsSection(request: $dataAction)
                 #if DEBUG && !HEALTHTRACKER_CLOUDKIT
-                DeveloperSettingsSection()
+                DeveloperSettingsSection(request: $sampleDataRequested, isFilling: isFillingSampleData)
                 #endif
             }
             .accessibilityIdentifier("settings-form")
             .backupFlow(request: $dataAction)
+            #if DEBUG && !HEALTHTRACKER_CLOUDKIT
+            .sampleDataFlow(request: $sampleDataRequested, isFilling: $isFillingSampleData)
+            #endif
             .navigationTitle("Settings")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
