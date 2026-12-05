@@ -149,8 +149,13 @@ struct MacCamera: View {
 
     private func cancel() {
         switch mode {
-        case .photo(let onFinish): onFinish(nil)
-        case .barcode(let onBarcode): onBarcode(nil)
+        case .photo(let onFinish):
+            onFinish(nil)
+        case .barcode(let onBarcode):
+            // Stops reading now, not when the sheet has closed, so a barcode
+            // found meanwhile can't override Cancel.
+            camera.stop()
+            onBarcode(nil)
         }
     }
 
@@ -207,10 +212,15 @@ final class MacCameraModel {
     init(readsBarcodes: Bool = false) {
         controller = CaptureController(session: session, readsBarcodes: readsBarcodes)
         if readsBarcodes {
-            controller.readBarcodes { [weak self] gtin, frame in
-                let model = self
-                Task { @MainActor in model?.barcodeFound(gtin, frame: frame) }
-            }
+            startReading()
+        }
+    }
+
+    /// Barcode mode: reads frames until the first valid barcode.
+    private func startReading() {
+        controller.readBarcodes { [weak self] gtin, frame in
+            let model = self
+            Task { @MainActor in model?.barcodeFound(gtin, frame: frame) }
         }
     }
 
@@ -292,7 +302,13 @@ final class MacCameraModel {
     /// Barcode mode: the live reader found `gtin` in `frame`. Takes a
     /// full-resolution still for the front photo.
     private func barcodeFound(_ gtin: GTIN, frame: CGImage) {
-        guard !stopped, state.isLive, scanned == nil else { return }
+        guard !stopped, scanned == nil else { return }
+        guard state.isLive else {
+            // Found while the camera was briefly unavailable (for example
+            // switching cameras): keep reading.
+            if !state.isFound { startReading() }
+            return
+        }
         state = .found
         controller.capture { [weak self] data in
             let model = self
@@ -303,7 +319,7 @@ final class MacCameraModel {
     /// Uses the still, or the frame the barcode was found in if the still
     /// failed, so a found barcode always has a front photo.
     private func finishBarcode(_ gtin: GTIN, frame: CGImage, data: Data?) {
-        guard case .found = state, scanned == nil else { return }
+        guard !stopped, case .found = state, scanned == nil else { return }
         controller.pause()
         scanned = ScannedBarcode(gtin: gtin, photo: data.flatMap(ImageImport.image(from:)) ?? frame)
     }
@@ -353,7 +369,7 @@ private final class CaptureController: NSObject, AVCapturePhotoCaptureDelegate,
     /// Barcode mode only: frames for the live reader.
     private let videoOutput = AVCaptureVideoDataOutput()
     private let videoQueue = DispatchQueue(label: "ca.furrypaws.healthtracker.camera.video")
-    private let imageContext = CIContext()
+    private lazy var imageContext = CIContext()
     // Touched only on `videoQueue`. A nil handler means not reading:
     // before reading starts, after a barcode is found, and once stopped.
     private var onBarcode: (@Sendable (GTIN, CGImage) -> Void)?
@@ -501,6 +517,10 @@ private final class CaptureController: NSObject, AVCapturePhotoCaptureDelegate,
             if session.isRunning { session.stopRunning() }
             if let input { session.removeInput(input) }
             input = nil
+            // The output may hold its delegate (this controller), which
+            // holds the session: remove it so neither leaks. `use(_:)` adds
+            // it again.
+            if session.outputs.contains(videoOutput) { session.removeOutput(videoOutput) }
         }
     }
 }

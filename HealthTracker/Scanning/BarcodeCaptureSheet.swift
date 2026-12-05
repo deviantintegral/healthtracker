@@ -47,7 +47,6 @@ struct BarcodeCaptureSheet: View {
     @State private var barcodeUnreadable = false
     @State private var fileImporterShown = false
     @State private var pickerItem: PhotosPickerItem?
-    @State private var pickerSlot: ScanSlot?
     @State private var scannedGTIN: GTIN?
     /// The barcode file a found product came from.
     @State private var foundSource: BarcodeSourceInfo?
@@ -55,6 +54,7 @@ struct BarcodeCaptureSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     #if os(iOS)
+    @State private var pickerSlot: ScanSlot?
     @State private var cameraSlot: ScanSlot?
     /// The camera's photo, held until the camera has finished closing.
     @State private var capturedPhoto: CGImage?
@@ -527,7 +527,10 @@ struct BarcodeCaptureSheet: View {
     }
 
     /// A file or Photos item chosen at the barcode step: read for a barcode.
+    /// Dropped if the sheet has moved on meanwhile (a slow Photos load
+    /// overtaken by the camera), so it can't land in a slot.
     private func addBarcodePhoto(_ image: CGImage?) {
+        guard step == .barcode else { return }
         guard let image else {
             barcodeUnreadable = true
             return
@@ -555,11 +558,15 @@ struct BarcodeCaptureSheet: View {
 
     /// Closes the camera, keeping its photo for `useCameraResult`.
     private func finishCapture(_ image: CGImage?) {
+        guard cameraShown else { return }
         capturedPhoto = image
         cameraShown = false
     }
 
+    /// Closes the camera, keeping its barcode for `useCameraResult`. Only
+    /// the first result counts, so a late one can't override Cancel.
     private func finishBarcode(_ scan: ScannedBarcode?) {
+        guard cameraShown else { return }
         scannedBarcode = scan
         cameraShown = false
     }
