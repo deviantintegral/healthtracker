@@ -188,40 +188,6 @@ final class ReferenceFoodsTests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Replaces the search field's text with `text`.
-    @MainActor
-    private func search(_ text: String, in app: XCUIApplication) {
-        let field = app.searchFields.firstMatch
-        #if os(iOS)
-        // On iPad the field can sit behind a Search button in the toolbar.
-        if !field.waitToExist(timeout: 5) {
-            let button = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Search", "Search")).firstMatch
-            if button.exists { button.tap() }
-        }
-        #endif
-        XCTAssertTrue(field.waitToExist(timeout: 10), "no search field")
-        #if os(iOS)
-        // Still focused from the last search, the cursor is at the end; a
-        // tap could move it.
-        if (field.value(forKey: "hasKeyboardFocus") as? Bool) != true {
-            field.tap()
-        }
-        #else
-        press(field)
-        #endif
-        #if os(macOS)
-        app.typeKey("a", modifierFlags: .command)
-        app.typeKey(.delete, modifierFlags: [])
-        #else
-        // Delete what's there rather than tapping Clear: an emptied search
-        // collapses back into the iPad's Search button.
-        if let current = field.value as? String, !current.isEmpty, current != (field.placeholderValue ?? "") {
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
-        }
-        #endif
-        field.typeText(text)
-    }
-
     /// Closes the Food Data Sources window on macOS, and Settings on iOS.
     @MainActor
     private func closeFoodDataSources(_ app: XCUIApplication) {

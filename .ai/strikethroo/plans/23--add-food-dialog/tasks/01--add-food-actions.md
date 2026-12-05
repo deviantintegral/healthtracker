@@ -2,7 +2,7 @@
 id: 1
 group: "add-food-dialog"
 dependencies: []
-status: "in-progress"
+status: "completed"
 created: 2026-12-05
 skills:
   - swiftui
@@ -17,12 +17,12 @@ In `HealthTracker/Log/EntryForm.swift`, stop drawing Scan Label as the macOS she
 SwiftUI toolbars, sheets and `ContentUnavailableView` on iOS and macOS.
 
 ## Acceptance Criteria
-- [ ] On macOS, Scan Label is in a toolbar placement that isn't the sheet's default button (`.automatic`, as `MacCamera`'s Retake); on iOS it stays a trailing `.primaryAction` icon. Label, `text.viewfinder` icon and `entry-scan-label` identifier unchanged.
-- [ ] "No Foods" (no foods, no search) has a Scan Label action, identifier `entry-empty-scan-label`, keeping the existing description.
-- [ ] No results (same `referenceResults.isCurrent(for:)` condition as today) shows "No Results for “…”" with a Scan Label action, identifier `entry-no-results-scan-label`.
-- [ ] All three set the same `scanning` state, so `CaptureSheet` and `.observes(scanning)` are reused unchanged.
-- [ ] Doc comments explain why the list step has no default button.
-- [ ] Verification: the app builds without warnings on the Mac VM (`scripts/mac-vm/run.sh macos -only-testing:…`).
+- [x] On macOS, Scan Label is in a toolbar placement that isn't the sheet's default button (`.automatic`, as `MacCamera`'s Retake); on iOS it stays a trailing `.primaryAction` icon. Label, `text.viewfinder` icon and `entry-scan-label` identifier unchanged.
+- [x] "No Foods" (no foods, no search) has a Scan Label action, identifier `entry-empty-scan-label`, keeping the existing description.
+- [x] No results (same `referenceResults.isCurrent(for:)` condition as today) shows "No Results for “…”" with a Scan Label action, identifier `entry-no-results-scan-label`.
+- [x] All three set the same `scanning` state, so `CaptureSheet` and `.observes(scanning)` are reused unchanged.
+- [x] Doc comments explain why the list step has no default button.
+- [x] Verification: the app builds without warnings on the Mac VM (`scripts/mac-vm/run.sh macos -only-testing:…`).
 
 Use your internal Todo tool to track these and keep on track.
 

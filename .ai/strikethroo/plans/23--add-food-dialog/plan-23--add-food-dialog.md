@@ -211,13 +211,13 @@ graph TD
     001[Task 001: Add Food actions in EntryForm] --> 002[Task 002: Add Food UI tests]
 ```
 
-### Phase 1: Add Food actions
+### ✅ Phase 1: Add Food actions
 **Parallel Tasks:**
-- Task 001: Take Scan Label out of the primary slot and offer it in the empty states
+- ✔️ Task 001: Take Scan Label out of the primary slot and offer it in the empty states
 
-### Phase 2: Tests and evidence
+### ✅ Phase 2: Tests and evidence
 **Parallel Tasks:**
-- Task 002: UI tests and screenshots for the Add Food actions (depends on: 001)
+- ✔️ Task 002: UI tests and screenshots for the Add Food actions (depends on: 001)
 
 ### Post-phase Actions
 

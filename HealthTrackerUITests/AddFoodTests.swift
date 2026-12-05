@@ -96,31 +96,4 @@ final class AddFoodTests: XCTestCase {
         let sample = app.descendants(matching: .any).matching(identifier: "capture-use-sample").firstMatch
         XCTAssertTrue(sample.waitToDisappear(timeout: 10), "The scan sheet didn't close")
     }
-
-    /// Replaces the search field's text with `text`.
-    @MainActor
-    private func search(_ text: String, in app: XCUIApplication) {
-        let field = app.searchFields.firstMatch
-        #if os(iOS)
-        // On iPad the field can sit behind a Search button in the toolbar.
-        if !field.waitToExist(timeout: 5) {
-            let button = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Search", "Search")).firstMatch
-            if button.exists { button.tap() }
-        }
-        #endif
-        XCTAssertTrue(field.waitToExist(timeout: 10), "no search field")
-        #if os(macOS)
-        press(field)
-        app.typeKey("a", modifierFlags: .command)
-        app.typeKey(.delete, modifierFlags: [])
-        #else
-        if (field.value(forKey: "hasKeyboardFocus") as? Bool) != true {
-            field.tap()
-        }
-        if let current = field.value as? String, !current.isEmpty, current != (field.placeholderValue ?? "") {
-            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
-        }
-        #endif
-        field.typeText(text)
-    }
 }
