@@ -10,6 +10,12 @@ A multiplatform SwiftUI health tracking app for iOS and macOS (deployment target
 
 The sections are placeholders until the feature plans fill them in.
 
+### Logging meals
+
+Each day in the Log shows an empty Breakfast, Lunch, Dinner and Snack, one for each type the day hasn't logged yet, so logging a meal starts with its Add Food. An empty meal isn't stored: the meal is saved together with its first food (picked from the list or scanned), as one undo step. Today an empty meal shows the current minute, and the saved meal gets the minute its first food was added. On other days it uses the type's typical time: Breakfast 8:00, Lunch 12:00, Snack 15:00, Dinner 18:00. A saved meal with no foods (its last food deleted, or synced that way) stays, and counts as that type logged.
+
++ (File > New Meal, ⌘N on the Mac) adds an extra meal, such as a second snack or one at a set time. Its form's Save adds an unsaved meal with that time, type and note, which is also saved with its first food. Edit Meal… on an empty meal sets its time, type or note the same way. Unsaved meals belong to the window and the day shown: they're dropped when the Log moves to another day or the window closes.
+
 ### Quick logging
 
 Repeat meals take a tap or two:
@@ -121,7 +127,7 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 
 1. On device A, open Foods and add a food with a name, energy and at least two other nutrients (for example protein and sodium).
 2. Bring the app to the foreground on device B. Within a minute or so the food appears in Foods with the same nutrient values.
-3. On device B, open Log, add a meal for today and log one serving of that food.
+3. On device B, open Log and use Add Food in one of today's empty meals to log one serving of that food (the meal is saved with it).
 4. On device A, the meal and entry appear in Log, and Today's remaining calories match device B.
 5. On device A, delete the meal. On device B it disappears; the food stays in Foods.
 6. On a Mac, log an entry, then choose Edit > Undo. The entry goes away.
@@ -293,10 +299,10 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
 - The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
   - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` in another, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
-  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests` and `ReminderTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
+  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests`, `EmptyMealsTests` and `ReminderTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
-  UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-recipes YES` for sample recipes, `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy, `-seed-reminders YES` for Breakfast and Weight reminders on, `-reminder-permission granted|denied|revoked` to answer the notification permission from a stub instead of the system alert, and `-open-reminder breakfast|lunch|dinner|weight` to deliver a reminder tap at launch.
+  UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-recipes YES` for sample recipes, `-seed-empty-meals YES` for a breakfast and lunch logged today, `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy, `-seed-reminders YES` for Breakfast and Weight reminders on, `-reminder-permission granted|denied|revoked` to answer the notification permission from a stub instead of the system alert, and `-open-reminder breakfast|lunch|dinner|weight` to deliver a reminder tap at launch.
 - On pull requests, the `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. Pushes to `main` always run them.
 
 Other workflows:

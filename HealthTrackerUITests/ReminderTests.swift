@@ -100,15 +100,19 @@ final class ReminderTests: XCTestCase {
     }
 
     /// Cancelling Add Food from a Dinner reminder, with no Dinner logged
-    /// today, adds no empty meal.
+    /// today, saves no Dinner: it stays an unsaved empty meal.
     @MainActor
     func testCancellingReminderAddFoodAddsNoMeal() {
         let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-open-reminder", "dinner"])
         _ = element("entry-recent-\(bread)", in: app)
         press(app.navigationBars.buttons["Cancel"].firstMatch)
 
-        // The seed has no meals today, so the Log is empty.
-        XCTAssertTrue(app.staticTexts["No Meals"].firstMatch.waitToExist(timeout: 10), "Log isn't empty after Cancel")
+        // The seed has no meals today, so Dinner is still an unsaved
+        // empty meal, not a saved one.
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "empty-meal-Dinner").firstMatch.waitToExist(timeout: 10),
+            "Dinner isn't an empty meal after Cancel"
+        )
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "meal-actions-Dinner").firstMatch.waitForExistence(timeout: 2),
             "Cancel left an empty Dinner"

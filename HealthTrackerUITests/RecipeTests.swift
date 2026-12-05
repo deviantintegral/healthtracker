@@ -76,11 +76,10 @@ final class RecipeTests: XCTestCase {
         press("recipe-save", in: app)
         XCTAssertTrue(waitForText("420 kcal per serving", in: "food-row-\(pasta)", app: app), "the nested recipe wasn't recalculated")
 
-        // 4. Log a serving of the spaghetti: Today's food is 420 kcal.
+        // 4. Log a serving of the spaghetti into today's empty Lunch, which
+        // saves the meal with it: Today's food is 420 kcal.
         select(section: "log", title: "Log", in: app)
-        openNewMeal(app)
-        press("meal-save", in: app)
-        press("add-entry", in: app)
+        press("empty-meal-add-Lunch", in: app)
         press("entry-food-\(pasta)", in: app)
         _ = element("entry-amount", in: app)
         press("entry-save", in: app)
@@ -164,20 +163,6 @@ final class RecipeTests: XCTestCase {
         pressToolbarButton("add-recipe", label: "New Recipe", in: app)
         #endif
         _ = element("recipe-name", in: app)
-    }
-
-    /// File > New Meal on macOS (the toolbar button sometimes doesn't
-    /// present its sheet there, issue #34); the toolbar on iOS.
-    @MainActor
-    private func openNewMeal(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.menuBars.menuBarItems["File"].click()
-        let item = app.menuBars.menuItems["New Meal"]
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "File > New Meal missing")
-        item.click()
-        #else
-        press("add-meal", in: app)
-        #endif
     }
 
     /// Adds one of the food's first serving size from the editor.

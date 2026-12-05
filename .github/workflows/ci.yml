@@ -264,6 +264,7 @@ jobs:
               -only-testing:HealthTrackerUITests/DuplicateFoodTests
               -only-testing:HealthTrackerUITests/RecipeTests
               -only-testing:HealthTrackerUITests/ReferenceFoodsTests
+              -only-testing:HealthTrackerUITests/EmptyMealsTests
               -only-testing:HealthTrackerUITests/ReminderTests
             )
           fi

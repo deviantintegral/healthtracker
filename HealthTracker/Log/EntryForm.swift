@@ -7,28 +7,30 @@ import SwiftUI
 enum EntryDestination {
     /// An existing meal.
     case meal(Meal)
-    /// A new meal of this type, timestamped now. It's created only when a
-    /// food is saved, so cancelling leaves no empty meal.
-    case newMeal(MealType)
+    /// A meal that isn't stored yet (`EmptyMeal`). It's inserted together
+    /// with its first food, in one undoable edit, so cancelling leaves no
+    /// empty meal behind.
+    case emptyMeal(EmptyMeal)
 }
 
 /// Adds a food to a meal: pick a food, then an amount.
 struct EntryForm: View {
     let destination: EntryDestination
-    /// The presenting window's undo manager, which records the new entry.
-    /// A sheet's own may not be its window's on macOS, so ⌘Z there after
-    /// the sheet closes wouldn't undo it.
-    var undoManager: UndoManager?
+    /// The presenting window's undo manager, which records the add. A
+    /// sheet's own may not be its window's on macOS.
+    private let undoManager: UndoManager?
+    /// Called after the food is logged.
+    private var onLogged: () -> Void = {}
 
     init(meal: Meal, undoManager: UndoManager?) {
         destination = .meal(meal)
         self.undoManager = undoManager
     }
 
-    /// Adds to a new meal of `type`, created when the food is saved.
-    init(newMealOf type: MealType, undoManager: UndoManager?) {
-        destination = .newMeal(type)
+    init(emptyMeal: EmptyMeal, undoManager: UndoManager?, onLogged: @escaping () -> Void = {}) {
+        destination = .emptyMeal(emptyMeal)
         self.undoManager = undoManager
+        self.onLogged = onLogged
     }
 
     @Environment(\.modelContext) private var modelContext
@@ -206,45 +208,53 @@ struct EntryForm: View {
     }
 
     private func add(_ food: Food, amount: EntryAmount) {
-        modelContext.edit(undoManager: undoManager) {
-            guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return }
-            modelContext.insert(entry)
-            attach(entry)
-        }
-        dismiss()
+        log(amount: amount) { food }
     }
 
     /// Copies the reference food (or reuses its copy) and logs it, as one
     /// undoable change, so one Undo removes both.
     private func add(_ reference: ReferenceFood, amount: EntryAmount) {
-        modelContext.edit(undoManager: undoManager) {
-            let food = ReferenceFoodStore.food(for: reference, in: modelContext)
-            guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return }
+        log(amount: amount) { ReferenceFoodStore.food(for: reference, in: modelContext) }
+    }
+
+    /// Logs `amount` of `food()` into the destination meal, in one undoable
+    /// edit. An empty meal is inserted along with it, so one Undo removes
+    /// the meal, the entry and any food copied for it.
+    private func log(amount: EntryAmount, food: () -> Food) {
+        let logged = modelContext.edit(undoManager: undoManager) { () -> Bool in
+            guard let entry = try? FoodEntry.make(food: food(), amount: amount) else { return false }
+            let meal: Meal
+            switch destination {
+            case .meal(let saved):
+                meal = saved
+            case .emptyMeal(let empty):
+                if let saved = savedMeal(standingInFor: empty) {
+                    meal = saved
+                } else {
+                    // Today the meal takes the minute its first food is
+                    // added.
+                    meal = Meal(timestamp: empty.time(), timeZone: .current, mealType: empty.mealType, note: empty.note)
+                    modelContext.insert(meal)
+                }
+            }
             modelContext.insert(entry)
-            attach(entry)
+            entry.meal = meal
+            return true
         }
+        if logged { onLogged() }
         dismiss()
     }
 
-    /// Puts a new entry in the destination meal. Called inside the edit
-    /// that inserts the entry, so one undo removes a new meal and its food.
-    private func attach(_ entry: FoodEntry) {
-        switch destination {
-        case .meal(let meal):
-            entry.meal = meal
-        case .newMeal(let type):
-            // A meal of this type may have been logged since the form
-            // opened (another window, iCloud). Otherwise a new one,
-            // timestamped now in the current time zone, as Log Again
-            // makes it.
-            if let meal = try? Meal.todaysMeal(ofType: type, in: modelContext) {
-                entry.meal = meal
-            } else {
-                let meal = Meal(timestamp: .now, timeZone: .current, mealType: type)
-                modelContext.insert(meal)
-                entry.meal = meal
-            }
-        }
+    /// For the empty meal standing in for a missing type: a meal of that
+    /// type saved since it was shown (another window, iCloud), so the day
+    /// doesn't get a second one. A meal added with + is always its own.
+    private func savedMeal(standingInFor empty: EmptyMeal) -> Meal? {
+        guard case .slot = empty.id, let meals = try? Meal.on(empty.day, in: modelContext) else { return nil }
+        let id = EmptyMeals.savedMeal(
+            for: empty.mealType,
+            among: meals.map { (id: $0.persistentModelID, type: $0.mealType, time: $0.timestamp) }
+        )
+        return meals.first { $0.persistentModelID == id }
     }
 }
 
