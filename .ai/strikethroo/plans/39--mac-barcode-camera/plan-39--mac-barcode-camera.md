@@ -230,3 +230,34 @@ Reading several barcodes at once, highlighting the barcode in the preview, a man
 - 2026-12-05: Created (st-create-plan) autonomously for #165.
 - 2026-12-05: Refinement (st-refine-plan, autonomous clarification). Baseline review found: the slots' change was implied but not stated (now its own row and section); the multi-select file panel and unreadable-file handling were unspecified (resolved to match Scan Label); the stub reader finds no barcode, so CI couldn't reach the found step through the camera (stub hook added); the denied copy names only labels (generalised); the nested Add Food path wasn't tested (risk and UI test added); and real-camera checks had no home (a comment on #136). Live reading versus photo-then-read was left as the one Open row.
 - 2026-12-05: The user chose live reading from the camera preview (option B); the row is now marked **User**, and no open rows remain. Refinement (st-refine-plan) for that answer: replaced the photo-then-read barcode step with a barcode mode in `MacCamera` (video data output plus Vision, a still taken on detection with the frame as fallback) started by Scan with Camera…; shared the GTIN mapping between the still and live readers; redesigned the stub camera to simulate a detection and a scanning state; added risks for misreads, CPU use, the post-detection still and breaking Scan Label's shared camera; and widened the real-Mac checks for #136. The slots, presenters, ordering and #166 notes are unchanged.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Barcode mode for the Mac and stub cameras] --> 002[Task 002: Mac barcode sheet camera and slots, UI tests]
+    002 --> 003[Task 003: README]
+```
+
+### ✅ Phase 1: Camera barcode mode
+**Parallel Tasks:**
+- ✔️ Task 001: Barcode mode for the Mac camera and the stub camera
+
+### Phase 2: Barcode sheet
+**Parallel Tasks:**
+- Task 002: Scan with Camera… and Scan Label's photo slots in the Mac barcode sheet (depends on: 001)
+
+### Phase 3: Documentation
+**Parallel Tasks:**
+- Task 003: README: the Mac barcode camera (depends on: 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 3
