@@ -163,6 +163,9 @@ extension ScanModel {
             availability: ModelAvailability(model.availability),
             reader: FoundationModelLabelReader(model: model, contextSize: model.contextSize) { prompt in
                 try await model.tokenCount(for: prompt)
+            },
+            recipeReader: FoundationModelRecipeReader(model: model, contextSize: model.contextSize) { prompt in
+                try await model.tokenCount(for: prompt)
             }
         )
     }
