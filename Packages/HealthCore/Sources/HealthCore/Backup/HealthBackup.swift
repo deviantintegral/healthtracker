@@ -86,6 +86,9 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         /// `cnf:1696`. Absent for other foods and in files from before
         /// reference foods.
         public var referenceID: String?
+        /// A recipe's rating, whole stars from 1 to 5. Absent when unrated,
+        /// for other foods, and in files from before ratings.
+        public var rating: Int?
 
         public init(
             id: String? = nil, name: String? = nil, brand: String? = nil, notes: String? = nil,
@@ -93,7 +96,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             createdAt: Date? = nil, modifiedAt: Date? = nil, thumbnail: Data? = nil, isFavorite: Bool? = nil,
             recipeServings: Double? = nil, recipeCookedWeightGrams: Double? = nil,
             incompleteNutrients: [String]? = nil, ingredients: [RecipeIngredient]? = nil,
-            referenceID: String? = nil
+            referenceID: String? = nil, rating: Int? = nil
         ) {
             self.id = id
             self.name = name
@@ -111,6 +114,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.incompleteNutrients = incompleteNutrients
             self.ingredients = ingredients
             self.referenceID = referenceID
+            self.rating = rating
         }
 
         public init(from decoder: any Decoder) throws {
@@ -131,6 +135,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             incompleteNutrients = c.lenient([String].self, .incompleteNutrients)
             ingredients = c.lenient([RecipeIngredient].self, .ingredients)
             referenceID = c.lenient(String.self, .referenceID)
+            rating = c.lenient(Int.self, .rating)
         }
     }
 

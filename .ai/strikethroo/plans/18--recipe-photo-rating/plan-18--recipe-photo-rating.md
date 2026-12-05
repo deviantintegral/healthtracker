@@ -201,3 +201,39 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged. Schema numbering: plans 15, 18 and 19 each add a SwiftData schema version; the first to land takes V8 and the others take the next free number, so read "SchemaV8" here as "the next schema version".
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Rating rule and backup field] --> 002[Task 002: Schema, RecipeStore, undo, backup mapping]
+    002 --> 003[Task 003: Editor photo and rating, Foods row]
+    003 --> 004[Task 004: Seed, UI test, screenshots, docs]
+```
+
+### ✅ Phase 1: HealthCore rules
+**Parallel Tasks:**
+- ✔️ Task 001: Recipe rating rule and backup field in HealthCore
+
+### Phase 2: Persistence
+**Parallel Tasks:**
+- Task 002: Next schema version, RecipeStore.save photo and rating, undo and backup mapping (depends on: 001)
+
+### Phase 3: App UI
+**Parallel Tasks:**
+- Task 003: Photo and rating in the recipe editor, rating in the Foods row (depends on: 002)
+
+### Phase 4: Evidence and docs
+**Parallel Tasks:**
+- Task 004: Seed, UI test, screenshots and docs (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 4
