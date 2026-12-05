@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - swift
@@ -19,12 +19,12 @@ Add a minimal zip writer and reader (`ZipArchive`) plus CRC-32 to HealthCore in 
 swift, file-formats (PKWARE APPNOTE zip basics)
 
 ## Acceptance Criteria
-- [ ] `ZipArchive` writes ordered entries (name, bytes, stored or deflated) with a caller-supplied timestamp; output is deterministic (same input, same bytes).
-- [ ] Reading finds the end-of-central-directory record (searching back past a comment), walks the central directory, and returns entries by name, CRC-checked. Sizes and CRCs come from the central directory, so entries written with data descriptors read.
-- [ ] Stored and deflated entries, UTF-8 names, skipped extra fields and comments are supported. Encryption, other methods, Zip64, and sizes or offsets running past the data throw a damaged error. Nothing is extracted to disk.
-- [ ] CRC-32 (IEEE, table-driven) matches known vectors ("" is 0, "123456789" is 0xCBF43926).
-- [ ] Tests: round trip (including an empty entry and many entries), a flipped byte reads as damaged, a truncated file fails, CRC vectors, determinism.
-- [ ] `cd Packages/HealthCore && swift test` passes on Linux with no warnings. `unzip -t` and Python `zipfile.testzip()` accept a file the writer produced.
+- [x] `ZipArchive` writes ordered entries (name, bytes, stored or deflated) with a caller-supplied timestamp; output is deterministic (same input, same bytes).
+- [x] Reading finds the end-of-central-directory record (searching back past a comment), walks the central directory, and returns entries by name, CRC-checked. Sizes and CRCs come from the central directory, so entries written with data descriptors read.
+- [x] Stored and deflated entries, UTF-8 names, skipped extra fields and comments are supported. Encryption, other methods, Zip64, and sizes or offsets running past the data throw a damaged error. Nothing is extracted to disk.
+- [x] CRC-32 (IEEE, table-driven) matches known vectors ("" is 0, "123456789" is 0xCBF43926).
+- [x] Tests: round trip (including an empty entry and many entries), a flipped byte reads as damaged, a truncated file fails, CRC vectors, determinism.
+- [x] `cd Packages/HealthCore && swift test` passes on Linux with no warnings. `unzip -t` and Python `zipfile.testzip()` accept a file the writer produced.
 
 ## Technical Requirements
 Foundation only (Linux). No dependency. `Deflate` stays in `Barcodes/`.
