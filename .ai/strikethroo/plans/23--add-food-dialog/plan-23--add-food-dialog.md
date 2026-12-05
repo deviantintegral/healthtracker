@@ -200,3 +200,27 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: Refined autonomously. Added the Return-key check (macOS default buttons respond to Return), kept the existing `entry-scan-label` identifier for current tests, tied the no-results action to the existing `isCurrent(for:)` guard, noted iPad toolbar overflow, and recorded overlaps with plans 12, 21, 22 and 24.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+```mermaid
+graph TD
+    001[Task 001: Add Food actions in EntryForm] --> 002[Task 002: Add Food UI tests]
+```
+
+### Phase 1: Add Food actions
+**Parallel Tasks:**
+- Task 001: Take Scan Label out of the primary slot and offer it in the empty states
+
+### Phase 2: Tests and evidence
+**Parallel Tasks:**
+- Task 002: UI tests and screenshots for the Add Food actions (depends on: 001)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 2
