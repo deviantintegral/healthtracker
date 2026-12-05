@@ -271,6 +271,102 @@ final class BarcodeTests: XCTestCase {
     }
     #endif
 
+    #if os(macOS)
+    /// Scan with Camera… reads the barcode from the Mac camera's live frames
+    /// (the stub reports the sample barcode a moment after it appears). The
+    /// found product then takes its panel photo from the camera too.
+    @MainActor
+    func testMacCameraScansAProductLight() { scanProductWithTheMacCamera(appearance: "light") }
+
+    @MainActor
+    func testMacCameraScansAProductDark() { scanProductWithTheMacCamera(appearance: "dark") }
+
+    @MainActor
+    private func scanProductWithTheMacCamera(appearance: String) {
+        let app = launchApp(arguments: stub + ["-ui-appearance", appearance])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        _ = element("barcode-scan-camera", in: app)
+        _ = element("barcode-choose", in: app)
+        _ = element("barcode-choose-photos", in: app)
+        attachScreenshot(named: "Barcode Mac 01 Barcode step, \(appearance)", app: app)
+
+        press("barcode-scan-camera", in: app)
+        let found = element("barcode-found-name", in: app)
+        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains(peanutButter), "the camera didn't find the peanut butter")
+        attachScreenshot(named: "Barcode Mac 03 Found, empty panel, \(appearance)", app: app)
+
+        press("barcode-panel-take-photo", in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("barcode-panel-photo", in: app)
+        attachScreenshot(named: "Barcode Mac 04 Found with panel, \(appearance)", app: app)
+
+        press("barcode-check-label", in: app)
+        _ = element("food-row-\(peanutButter)", in: app)
+        _ = element("pending-scan-\(peanutButter)", in: app)
+    }
+
+    /// An unknown barcode keeps the scanned still as the front photo.
+    @MainActor
+    func testMacCameraScansAnUnknownBarcode() {
+        let app = launchApp(arguments: stub + [cheeriosArgument, "006200000017"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        press("barcode-scan-camera", in: app)
+        _ = element("barcode-unknown-code", in: app)
+        _ = element("barcode-front-photo", in: app)
+
+        press("barcode-panel-take-photo", in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("barcode-panel-photo", in: app)
+        attachScreenshot(named: "Barcode Mac 05 Unknown barcode with photos", app: app)
+
+        press("barcode-read-later", in: app)
+        _ = element("pending-scan-\(juice)", in: app)
+    }
+
+    /// Add Food's scan button opens the same sheet, and a found food goes
+    /// straight to the entry form.
+    @MainActor
+    func testMacCameraScansFromAddFood() {
+        let app = launchApp(arguments: stub)
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        press("entry-scan-barcode", in: app)
+        press("barcode-scan-camera", in: app)
+        _ = element("barcode-found-name", in: app)
+        press("barcode-save", in: app)
+        _ = element("entry-amount", in: app)
+    }
+
+    /// The scanning state while no barcode has been read, Cancel, and the
+    /// sheet without a camera.
+    @MainActor
+    func testMacCameraScanningStateAndNoCamera() {
+        for appearance in ["light", "dark"] {
+            let app = launchApp(arguments: stub + ["-ui-appearance", appearance, "-stub-camera-barcode", "none"])
+            select(section: "foods", title: "Foods", in: app)
+            pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+            press("barcode-scan-camera", in: app)
+            _ = element("camera-barcode-scanning", in: app)
+            attachScreenshot(named: "Barcode Mac 02 Scanning, \(appearance)", app: app)
+            press("camera-cancel", in: app)
+            waitUntilGone("camera-barcode-scanning", in: app)
+            _ = element("barcode-scan-camera", in: app)
+            app.terminate()
+        }
+
+        let app = launchApp(arguments: stub + ["-stub-camera-state", "absent"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        _ = element("barcode-choose", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "barcode-scan-camera").firstMatch.exists, "Scan with Camera… shown without a camera")
+        attachScreenshot(named: "Barcode Mac 06 Barcode step without a camera", app: app)
+    }
+    #endif
+
     // MARK: Helpers
 
     /// The stubbed scanner, in Canada unless `region` says otherwise (a

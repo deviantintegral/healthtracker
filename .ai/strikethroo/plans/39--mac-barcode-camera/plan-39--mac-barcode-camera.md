@@ -248,9 +248,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Barcode mode for the Mac camera and the stub camera
 
-### Phase 2: Barcode sheet
+### ✅ Phase 2: Barcode sheet
 **Parallel Tasks:**
-- Task 002: Scan with Camera… and Scan Label's photo slots in the Mac barcode sheet (depends on: 001)
+- ✔️ Task 002: Scan with Camera… and Scan Label's photo slots in the Mac barcode sheet (depends on: 001)
 
 ### Phase 3: Documentation
 **Parallel Tasks:**
