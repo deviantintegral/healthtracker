@@ -43,6 +43,7 @@ struct BackupFormatTests {
                         ),
                         HealthBackup.RecipeIngredient(name: "Old honey", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 300])),
                     ],
+                    rating: 4,
                     recipeMethod: "Simmer the oats.\n\nStir in the honey.", recipeSourceURL: "https://example.com/porridge"
                 ),
             ],
@@ -98,6 +99,9 @@ struct BackupFormatTests {
         // A reference food's copy keeps the reference's ID.
         #expect(text.contains("\"referenceID\" : \"cnf:61\""))
         #expect(decoded.backup.foods.map(\.referenceID) == [nil, "cnf:61", nil])
+        // A recipe's rating; unrated foods leave it out.
+        #expect(text.contains("\"rating\" : 4"))
+        #expect(decoded.backup.foods.map(\.rating) == [nil, nil, 4])
         // A recipe keeps its method and source link.
         #expect(text.contains("\"recipeSourceURL\" : \"https://example.com/porridge\""))
         #expect(decoded.backup.foods.map(\.recipeMethod) == [nil, nil, "Simmer the oats.\n\nStir in the honey."])
@@ -128,6 +132,8 @@ struct BackupFormatTests {
         #expect(backup.summary.recipeIngredients == 0)
         // And before reference foods: no food is a reference copy.
         #expect(backup.foods.allSatisfy { $0.referenceID == nil })
+        // And before ratings: every recipe restores unrated.
+        #expect(backup.foods.allSatisfy { $0.rating == nil })
         // And before recipe methods and source links.
         #expect(backup.foods.allSatisfy { $0.recipeMethod == nil && $0.recipeSourceURL == nil })
     }
@@ -154,7 +160,7 @@ struct BackupFormatTests {
     @Test func unknownFieldsAreIgnored() throws {
         let decoded = try HealthBackupCodec.decode(json("""
         {"format": "healthtracker-backup", "formatVersion": 1, "newTopLevel": {"a": 1},
-         "foods": [{"id": "f", "name": "Pear", "aisle": "Produce", "rating": 5}],
+         "foods": [{"id": "f", "name": "Pear", "aisle": "Produce", "glycemicIndex": 55}],
          "meals": [], "weights": [{"kilograms": 70, "bodyFat": 0.2}], "calorieGoals": [], "dailyActivity": [], "recipes": []}
         """))
         #expect(decoded.formatVersion == 1)

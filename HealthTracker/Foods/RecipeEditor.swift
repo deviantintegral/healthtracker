@@ -1,18 +1,25 @@
 import HealthCore
 import HealthStore
+import LabelScanning
+import PhotosUI
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
-/// Creates or edits a recipe: its name, servings, optional cooked weight and
-/// ingredients, with a live summary of nutrition per serving. Nothing is
-/// written until Save, which goes through `RecipeStore` as one undoable
+/// Creates or edits a recipe: its photo and rating, name, servings, optional
+/// cooked weight and ingredients, with a live summary of nutrition per
+/// serving. Nothing is written until Save, which goes through `RecipeStore` as one undoable
 /// change, recalculating every recipe that contains this one.
 struct RecipeEditor: View {
     /// `nil` for a new recipe.
     let recipe: Food?
+    /// The presenting window's undo manager, which records Save. A sheet's
+    /// own may not be its window's on macOS, and ⌘Z in the window must undo
+    /// the save.
+    var windowUndoManager: UndoManager?
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
+    @Environment(\.undoManager) private var sheetUndoManager
     @Environment(\.dismiss) private var dismiss
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
@@ -28,11 +35,34 @@ struct RecipeEditor: View {
     /// An import being reviewed (`RecipeImportReview`).
     @State private var review: RecipeImportReview
 
+    /// The dish's photo as it will be stored: a JPEG thumbnail.
+    @State private var photo: Data?
+    @State private var rating: Int?
+    @State private var photoMessage: String?
+    @State private var cameraShown = false
+    /// Whether Take Photo is offered: a camera is available, or stub mode.
+    #if os(iOS)
+    @State private var canTakePhoto = UIImagePickerController.isSourceTypeAvailable(.camera) || LabelScanService.isStubbed
+    #else
+    @State private var canTakePhoto = LabelScanService.isStubbed
+    #endif
+    /// The camera's photo, held until the camera has finished closing.
+    @State private var capturedPhoto: CGImage?
+    @State private var photosPickerShown = false
+    @State private var pickerItem: PhotosPickerItem?
+    /// The Photos item still loading. A newer choice or Remove drops it, so
+    /// a slow load can't overwrite a later photo.
+    @State private var photosLoad: UUID?
+    @State private var fileImporterShown = false
+
     /// - Parameter imported: a recipe imported from a link or photos, to
     ///   start a new recipe from. Nothing is saved until Save.
-    init(recipe: Food?, imported: RecipeImport? = nil) {
+    init(recipe: Food?, imported: RecipeImport? = nil, undoManager: UndoManager? = nil) {
         self.recipe = recipe
+        self.windowUndoManager = undoManager
         let start = RecipeImportReview.start(imported)
+        _photo = State(initialValue: recipe?.thumbnailData)
+        _rating = State(initialValue: RecipeRating.normalized(recipe?.rating))
         _name = State(initialValue: recipe?.name ?? imported?.name ?? "")
         _servings = State(initialValue: recipe?.recipeServings ?? imported?.servings)
         _cookedWeightGrams = State(initialValue: recipe?.recipeCookedWeightGrams)
@@ -46,8 +76,12 @@ struct RecipeEditor: View {
         RecipeStore.calculate(ingredients, servings: servings, cookedWeightGrams: cookedWeightGrams)
     }
 
+    /// Save waits for a photo still loading from Photos, so the recipe isn't
+    /// saved without it, and for every imported line to have a food or be
+    /// removed, and for a valid link (or none).
     private var canSave: Bool {
-        !name.trimmed.isEmpty && calculation.isValid && review.unmatched.isEmpty && RecipeLink.parse(sourceLink) != .invalid
+        !name.trimmed.isEmpty && calculation.isValid && photosLoad == nil
+            && review.unmatched.isEmpty && RecipeLink.parse(sourceLink) != .invalid
     }
 
     var body: some View {
@@ -56,6 +90,7 @@ struct RecipeEditor: View {
                 if let notice = review.notice {
                     RecipeImportNoticeSection(notice: notice)
                 }
+                photoSection
                 detailsSection
                 if !review.unmatched.isEmpty {
                     UnmatchedIngredientsSection(items: review.unmatched) { id in
@@ -69,6 +104,11 @@ struct RecipeEditor: View {
                 RecipeMethodSourceSections(method: $method, sourceLink: $sourceLink)
             }
             .formStyle(.grouped)
+            #if os(macOS)
+            // Photos dropped, pasted or imported from an iPhone become the
+            // recipe's photo, as in Scan Label.
+            .importsImages { images in setPhoto(images.first) }
+            #endif
             .navigationTitle(recipe == nil ? String(localized: "New Recipe") : String(localized: "Edit Recipe"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -86,11 +126,49 @@ struct RecipeEditor: View {
             .alert(isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } }), error: saveError.map { RecipeSaveAlert(error: $0) }) {
                 Button("OK") { saveError = nil }
             }
+            // One presenter of each kind, outside the form (issue #56): the
+            // photo is added only once the camera has closed.
+            #if os(iOS)
+            .fullScreenCover(isPresented: $cameraShown, onDismiss: addCapturedPhoto) {
+                camera
+            }
+            #else
+            .sheet(isPresented: $cameraShown, onDismiss: addCapturedPhoto) {
+                camera
+            }
+            #endif
+            .photosPicker(isPresented: $photosPickerShown, selection: $pickerItem, matching: .images)
+            .onChange(of: pickerItem) { _, item in
+                guard let item else { return }
+                pickerItem = nil
+                let load = UUID()
+                photosLoad = load
+                Task {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    guard photosLoad == load else { return }
+                    photosLoad = nil
+                    setPhoto(data.flatMap(ImageImport.image(from:)))
+                }
+            }
+            .fileImporter(isPresented: $fileImporterShown, allowedContentTypes: [.image]) { result in
+                guard case .success(let url) = result else { return }
+                setPhoto(ImageImport.image(contentsOf: url))
+            }
+            // Read in the body, so the section's buttons re-render the
+            // presenters when they set them (issue #34).
+            .observes(cameraShown)
+            .observes(photosPickerShown)
+            .observes(fileImporterShown)
         }
         .task {
             if let recipe {
                 containsLoop = RecipeStore.containsLoop(recipe, in: modelContext)
             }
+            #if os(macOS)
+            if !LabelScanService.isStubbed {
+                canTakePhoto = MacCamera.hasCamera
+            }
+            #endif
         }
         #if os(macOS)
         // Short enough that the sheet's button bar stays above the Dock on
@@ -100,6 +178,17 @@ struct RecipeEditor: View {
     }
 
     // MARK: Sections
+
+    private var photoSection: some View {
+        RecipePhotoSection(
+            photo: photo,
+            message: photoMessage,
+            canTakePhoto: canTakePhoto,
+            rating: $rating,
+            choose: choosePhoto,
+            remove: removePhoto
+        )
+    }
 
     private var detailsSection: some View {
         Section {
@@ -306,6 +395,64 @@ struct RecipeEditor: View {
         }
     }
 
+    // MARK: Photo
+
+    /// The system camera, or in stub mode (UI tests; the Simulator has no
+    /// camera) a stand-in that returns a drawn dish.
+    @ViewBuilder
+    private var camera: some View {
+        if LabelScanService.isStubbed {
+            StubCamera(photo: SampleDishPhoto.make(), onFinish: finishCapture)
+        } else {
+            #if os(iOS)
+            CameraPicker(onFinish: finishCapture)
+                .ignoresSafeArea()
+            #else
+            MacCamera(onFinish: finishCapture)
+            #endif
+        }
+    }
+
+    /// Closes the camera, keeping its photo for `addCapturedPhoto`.
+    private func finishCapture(_ image: CGImage?) {
+        capturedPhoto = image
+        cameraShown = false
+    }
+
+    /// Runs once the camera has finished closing.
+    private func addCapturedPhoto() {
+        guard let capturedPhoto else { return }
+        self.capturedPhoto = nil
+        setPhoto(capturedPhoto)
+    }
+
+    private func choosePhoto(_ source: RecipePhotoSource) {
+        switch source {
+        case .camera: cameraShown = true
+        case .library: photosPickerShown = true
+        case .file: fileImporterShown = true
+        }
+    }
+
+    /// Keeps a chosen image as the stored thumbnail. `nil`, from a file or
+    /// Photos item that couldn't be read, keeps the current photo and says
+    /// why.
+    private func setPhoto(_ image: CGImage?) {
+        guard let image, let jpeg = LabelImage.thumbnailJPEG(from: image) else {
+            photoMessage = String(localized: "This photo couldn't be read. Choose another one.")
+            return
+        }
+        photo = jpeg
+        photoMessage = nil
+        photosLoad = nil
+    }
+
+    private func removePhoto() {
+        photo = nil
+        photoMessage = nil
+        photosLoad = nil
+    }
+
     // MARK: Actions
 
     private func move(_ id: UUID, by offset: Int) {
@@ -326,6 +473,7 @@ struct RecipeEditor: View {
     }
 
     private func save() {
+        let undoManager = windowUndoManager ?? sheetUndoManager
         do {
             _ = try modelContext.edit(undoManager: undoManager) {
                 try RecipeStore.save(
@@ -333,6 +481,8 @@ struct RecipeEditor: View {
                     name: name,
                     servings: servings,
                     cookedWeightGrams: cookedWeightGrams,
+                    photo: photo,
+                    rating: rating,
                     ingredients: ingredients,
                     method: method,
                     sourceURL: RecipeLink.normalized(sourceLink),

@@ -327,6 +327,8 @@ struct MigrationTests {
             name: "Overnight oats",
             servings: 2,
             cookedWeightGrams: nil,
+            photo: nil,
+            rating: nil,
             ingredients: [RecipeIngredientDraft(food: oats, amount: .servings(2, servingName: "½ cup (40 g)"))],
             in: context
         )
@@ -522,14 +524,15 @@ struct MigrationTests {
         #expect(try reopened.fetch(FetchDescriptor<PendingScan>()).first?.frontPhotoData == Data([1]))
     }
 
-    @Test func v9StoreMigratesToV10WithRecipesHavingNoMethodOrLink() throws {
+    @Test func v9StoreMigratesToV10WithRecipesUnratedAndPhotosKept() throws {
         let directory = FileManager.default.temporaryDirectory
             .appending(path: "HealthStoreV10MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appending(path: "Test.store")
+        let photo = Data((0..<4_000).map { UInt8($0 % 251) })
 
-        // A store written by the V9 app, with a recipe of one ingredient.
+        // A store written by the V9 app, with a recipe that has a photo.
         do {
             let container = try ModelContainer(
                 for: Schema(versionedSchema: SchemaV9.self),
@@ -548,12 +551,63 @@ struct MigrationTests {
                 ]
             )
             let context = ModelContext(container)
-            let lentils = SchemaV9.Food(name: "Lentils", nutrients: NutrientValues([.energy: 116]))
+            let soup = SchemaV9.Food(name: "Soup", labelBasis: .serving(ServingSize(name: "serving")), nutrients: NutrientValues([.energy: 150]))
+            soup.recipeServings = 3
+            soup.thumbnailData = photo
+            context.insert(soup)
+            try context.save()
+        }
+
+        // The current container migrates it: the recipe is unrated and its
+        // photo is intact.
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            let soup = try #require(try context.fetch(Food.byName).first)
+            #expect(soup.isRecipe)
+            #expect(soup.rating == nil)
+            #expect(soup.thumbnailData == photo)
+
+            // The new field can be set and is saved.
+            soup.rating = 4
+            try context.save()
+        }
+
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        #expect(try reopened.fetch(Food.byName).map(\.rating) == [4])
+    }
+
+    @Test func v10StoreMigratesToV11WithRecipesHavingNoMethodOrLink() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV11MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+
+        // A store written by the V10 app, with a recipe of one ingredient.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV10.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV10.mainStoreModels, version: SchemaV10.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV10.deviceLocalModels, version: SchemaV10.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            let lentils = SchemaV10.Food(name: "Lentils", nutrients: NutrientValues([.energy: 116]))
             context.insert(lentils)
-            let soup = SchemaV9.Food(name: "Lentil soup", notes: "Freezes well")
+            let soup = SchemaV10.Food(name: "Lentil soup", notes: "Freezes well")
             soup.recipeServings = 4
             context.insert(soup)
-            let row = SchemaV9.RecipeIngredient(
+            let row = SchemaV10.RecipeIngredient(
                 snapshot: IngredientSnapshot(name: "Lentils", basis: .per100Grams, nutrients: NutrientValues([.energy: 116])),
                 amount: .grams(400),
                 position: 0

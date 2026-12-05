@@ -77,6 +77,7 @@ public enum BackupExporter {
                         : nil,
                     referenceID: food.referenceID,
                     barcode: food.barcode,
+                    rating: food.rating,
                     recipeMethod: food.recipeMethod,
                     recipeSourceURL: food.recipeSourceURL
                 )

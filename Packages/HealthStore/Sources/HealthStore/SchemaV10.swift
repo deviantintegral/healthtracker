@@ -2,14 +2,15 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before recipe methods and source links.
+/// Frozen: it is kept only so `HealthStoreMigrationPlan` can migrate older
+/// stores to `SchemaV11`.
 ///
-/// SchemaV10 adds two optional `Food` attributes for recipes:
-/// `recipeMethod`, the recipe's method as plain text, and
-/// `recipeSourceURL`, the link the recipe came from. It is additive:
-/// SchemaV9 stores migrate with a lightweight stage, and existing recipes
-/// get no method and no link. `Food` is a main store model, so the CloudKit
-/// schema gains two optional fields. The rest is as in SchemaV9.
+/// SchemaV10 adds `Food.rating`, a recipe's optional 1-5 star rating. It is
+/// additive: SchemaV9 stores migrate with a lightweight stage, and every
+/// recipe starts unrated. The rest is as in SchemaV9, including the
+/// device-local `HealthSyncState`, which is stored in its own configuration
+/// that never mirrors to CloudKit (see `HealthStoreContainer`).
 ///
 /// Every model follows the CloudKit mirroring rules: no unique attributes,
 /// every stored property optional or defaulted, every relationship optional
@@ -68,13 +69,10 @@ public enum SchemaV10: VersionedSchema {
         /// again finds this food. `nil` for foods without a barcode. Find
         /// foods by barcode with `BarcodeFoodStore`.
         public var barcode: String?
-        /// The recipe's method, as plain text steps; `nil` when it has none.
-        /// Set only on recipes, by `RecipeStore.save`.
-        public internal(set) var recipeMethod: String?
-        /// The link the recipe came from, stored exactly as the recipe
-        /// editor shows it; `nil` when it has none. Set only on recipes, by
-        /// `RecipeStore.save`.
-        public internal(set) var recipeSourceURL: String?
+        /// How much the user likes the recipe: whole stars from 1 to 5
+        /// (`RecipeRating`), or `nil` when unrated. Set only on recipes, by
+        /// `RecipeStore.save` and a backup restore.
+        public internal(set) var rating: Int?
 
         /// Deleting a food keeps its logged entries (they hold snapshots).
         @Relationship(deleteRule: .nullify, inverse: \FoodEntry.food)
@@ -646,14 +644,3 @@ public enum SchemaV10: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV10.Food
-public typealias RecipeIngredient = SchemaV10.RecipeIngredient
-public typealias Meal = SchemaV10.Meal
-public typealias FoodEntry = SchemaV10.FoodEntry
-public typealias WeightEntry = SchemaV10.WeightEntry
-public typealias CalorieGoal = SchemaV10.CalorieGoal
-public typealias DailyActivity = SchemaV10.DailyActivity
-public typealias PendingHealthDeletion = SchemaV10.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV10.HealthSyncState
-public typealias PendingScan = SchemaV10.PendingScan

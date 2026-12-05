@@ -498,13 +498,13 @@ struct BackupTests {
         // sodium), in two servings. The bowl nests a serving of it.
         let porridge = try RecipeStore.save(
             nil, name: "Porridge", servings: 2, cookedWeightGrams: 600,
-            ingredients: [RecipeIngredientDraft(food: oats, amount: .grams(80)), RecipeIngredientDraft(food: honey, amount: .grams(20))],
+            photo: Data([0xFF, 0xD8, 0xFF, 0xD9]), rating: 4, ingredients: [RecipeIngredientDraft(food: oats, amount: .grams(80)), RecipeIngredientDraft(food: honey, amount: .grams(20))],
             method: "Simmer the oats.\n\nStir in the honey.", sourceURL: "https://example.com/porridge",
             in: original
         )
         try RecipeStore.save(
             nil, name: "Breakfast bowl", servings: 1, cookedWeightGrams: nil,
-            ingredients: [RecipeIngredientDraft(food: porridge, amount: .servings(1, servingName: RecipeCalculator.servingName))],
+            photo: nil, rating: nil, ingredients: [RecipeIngredientDraft(food: porridge, amount: .servings(1, servingName: RecipeCalculator.servingName))],
             in: original
         )
         // A deleted ingredient keeps its snapshot and links to nothing.
@@ -525,6 +525,9 @@ struct BackupTests {
         #expect(exportedPorridge.incompleteNutrients == ["sodium"])
         #expect(exportedPorridge.recipeMethod == "Simmer the oats.\n\nStir in the honey.")
         #expect(exportedPorridge.recipeSourceURL == "https://example.com/porridge")
+        #expect(exportedPorridge.thumbnail == Data([0xFF, 0xD8, 0xFF, 0xD9]))
+        #expect(exportedPorridge.rating == 4)
+        #expect(backup.foods.first { $0.name == "Breakfast bowl" }?.rating == nil)
         #expect(exportedPorridge.ingredients?.map(\.name) == ["Oats", "Honey"])
         #expect(exportedPorridge.ingredients?.last?.foodID == nil)
         #expect(backup.foods.first { $0.name == "Oats" }?.ingredients == nil)
@@ -549,6 +552,9 @@ struct BackupTests {
         // The bowl was saved without a method or link and restores with neither.
         #expect(bowl.recipeMethod == nil && bowl.recipeSourceURL == nil)
         #expect(bowl.sortedIngredients.first?.food === restoredPorridge)
+        #expect(restoredPorridge.rating == 4)
+        #expect(restoredPorridge.thumbnailData == Data([0xFF, 0xD8, 0xFF, 0xD9]))
+        #expect(bowl.rating == nil)
         #expect(try restored.fetch(FetchDescriptor<FoodEntry>()).first?.incompleteNutrients == [.sodium])
         restoredOats.nutrients = NutrientValues([.energy: 400, .sodium: 5])
         RecipeStore.foodDidChange(restoredOats, in: restored)
@@ -577,6 +583,7 @@ struct BackupTests {
         #expect(food.recipeCookedWeightGrams == nil)
         #expect(food.incompleteNutrients.isEmpty)
         #expect(food.sortedIngredients.isEmpty)
+        #expect(food.rating == nil)
         #expect(try context.fetch(FetchDescriptor<FoodEntry>()).first?.incompleteNutrients.isEmpty == true)
         #expect(try count(RecipeIngredient.self, in: context) == 0)
     }
@@ -610,7 +617,7 @@ struct BackupTests {
             "Food": [
                 "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries",
                 "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn", "referenceID", "barcode",
-                "pendingScans",
+                "pendingScans", "rating",
                 "recipeMethod", "recipeSourceURL",
             ],
             // `position` is the ingredient's order in its recipe's array.

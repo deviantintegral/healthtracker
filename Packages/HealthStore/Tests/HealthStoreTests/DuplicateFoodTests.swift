@@ -163,6 +163,33 @@ struct DuplicateFoodTests {
         #expect(try stored(Food.self).count == 1)
     }
 
+    /// An unrated recipe kept in a merge takes another recipe's rating; a
+    /// plain food never gets one.
+    @Test func mergeFillsAnUnratedRecipesRatingFromAnotherRecipe() throws {
+        let serving = LabelBasis.serving(ServingSize(name: "serving"))
+        func recipe(_ name: String, rating: Int?) -> Food {
+            let food = Food(name: name, labelBasis: serving, nutrients: NutrientValues([.energy: 200]))
+            food.recipeServings = 4
+            food.rating = rating
+            return food
+        }
+        let kept = recipe("Chili", rating: nil)
+        let rated = recipe("Turkey chili", rating: 5)
+        edit { for food in [kept, rated] { context.insert(food) } }
+
+        let merge = FoodMerge(keeping: kept, merging: [rated])
+        #expect(merge.filled.map(\.field) == [.rating])
+        edit { Food.merge(merge, in: context) }
+        #expect(try #require(try stored(Food.self).first).rating == 5)
+
+        undoManager.undo()
+        #expect(try stored(Food.self).first { $0.name == "Chili" }?.rating == nil)
+
+        let plain = yogurt("Plain Greek Yogurt", energy: 100)
+        edit { context.insert(plain) }
+        #expect(FoodMerge(keeping: plain, merging: [rated]).filled.isEmpty)
+    }
+
     /// A reference copy's source isn't moved to the kept food: the kept
     /// food's values didn't come from it, so its Source row would be wrong.
     @Test func mergeKeepsTheKeptFoodsOwnReferenceID() throws {
@@ -239,9 +266,9 @@ struct DuplicateFoodTests {
         try edit {
             context.insert(lentils)
             let ingredients = [RecipeIngredientDraft(food: lentils, amount: .servings(2, servingName: "¾ cup (175 g)"))]
-            kept = try RecipeStore.save(nil, name: "Lentil soup", servings: 4, cookedWeightGrams: nil, ingredients: ingredients, in: context)
+            kept = try RecipeStore.save(nil, name: "Lentil soup", servings: 4, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: ingredients, in: context)
             donor = try RecipeStore.save(
-                nil, name: "Lentil Soup", servings: 4, cookedWeightGrams: nil, ingredients: ingredients,
+                nil, name: "Lentil Soup", servings: 4, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: ingredients,
                 method: "Simmer the lentils.", sourceURL: "https://example.com/lentil-soup", in: context
             )
         }

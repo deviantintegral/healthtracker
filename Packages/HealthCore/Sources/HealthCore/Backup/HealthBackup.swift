@@ -94,6 +94,9 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         /// The product's 14-digit GTIN, for a food saved from a barcode scan.
         /// Absent for other foods and in files from before barcodes.
         public var barcode: String?
+        /// A recipe's rating, whole stars from 1 to 5. Absent when unrated,
+        /// for other foods, and in files from before ratings.
+        public var rating: Int?
         /// A recipe's method, as plain text. Absent for foods without one
         /// and in files from before recipe methods.
         public var recipeMethod: String?
@@ -108,7 +111,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             createdAt: Date? = nil, modifiedAt: Date? = nil, thumbnail: Data? = nil, isFavorite: Bool? = nil,
             recipeServings: Double? = nil, recipeCookedWeightGrams: Double? = nil,
             incompleteNutrients: [String]? = nil, ingredients: [RecipeIngredient]? = nil,
-            referenceID: String? = nil, barcode: String? = nil,
+            referenceID: String? = nil, barcode: String? = nil, rating: Int? = nil,
             recipeMethod: String? = nil, recipeSourceURL: String? = nil
         ) {
             self.id = id
@@ -128,6 +131,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.ingredients = ingredients
             self.referenceID = referenceID
             self.barcode = barcode
+            self.rating = rating
             self.recipeMethod = recipeMethod
             self.recipeSourceURL = recipeSourceURL
         }
@@ -151,6 +155,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             ingredients = c.lenient([RecipeIngredient].self, .ingredients)
             referenceID = c.lenient(String.self, .referenceID)
             barcode = c.lenient(String.self, .barcode)
+            rating = c.lenient(Int.self, .rating)
             recipeMethod = c.lenient(String.self, .recipeMethod)
             recipeSourceURL = c.lenient(String.self, .recipeSourceURL)
         }

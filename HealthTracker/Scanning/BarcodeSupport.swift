@@ -19,9 +19,20 @@ enum ScanDevice {
     }
 }
 
-/// The user's region, for searching their own country's barcode file first.
+/// The user's region, for searching their own country's barcode file first
+/// (the order is HealthCore's `BarcodeCatalogue.searchOrder`).
 enum BarcodeRegion {
-    static var current: String? { Locale.current.region?.identifier }
+    /// `-barcode-region US`: UI tests pin the region, since a simulator's
+    /// follows the host. Honoured only with `AppStore.uiTestingArgument`.
+    static let argument = "-barcode-region"
+
+    static var current: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains(AppStore.uiTestingArgument), let index = arguments.firstIndex(of: argument), arguments.indices.contains(index + 1) {
+            return arguments[index + 1]
+        }
+        return Locale.current.region?.identifier
+    }
 }
 
 /// Reads product barcodes from still photos with Vision: on the Mac from
@@ -85,6 +96,9 @@ enum ScanPhotoData {
 /// from when the bundled barcode data has the product.
 struct BarcodeSourceSection: View {
     let barcode: GTIN
+    /// The food's name when the form opened: when both bundled files have
+    /// the barcode, the source is the one whose product has this name.
+    let name: String
 
     @State private var source: BarcodeSourceInfo?
 
@@ -111,7 +125,7 @@ struct BarcodeSourceSection: View {
             }
         }
         .task(id: barcode) {
-            source = BarcodeFoodStore.bundledProduct(for: barcode, region: BarcodeRegion.current)?.source
+            source = BarcodeFoodStore.bundledProduct(for: barcode, named: name, region: BarcodeRegion.current)?.source
         }
     }
 }

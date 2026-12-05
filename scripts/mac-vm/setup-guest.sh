@@ -119,20 +119,24 @@ sudo xcodebuild -license accept
 sudo xcodebuild -runFirstLaunch
 xcodebuild -version
 
-step "Installing the iOS Simulator runtime"
-if xcrun simctl list runtimes available | grep -q '^iOS '; then
-  echo "An iOS runtime is already installed"
-else
-  # No Apple ID needed for the runtime.
-  xcodebuild -downloadPlatform iOS
-fi
-# -downloadPlatform also fetched a device-specific runtime
+# iOS for the app's UI tests; watchOS for the watch app's screenshots and
+# simulator checks (CI only builds the watch app, so it needs no runtime).
+for platform in iOS watchOS; do
+  step "Installing the $platform Simulator runtime"
+  if xcrun simctl list runtimes available | grep -q "^$platform "; then
+    echo "A $platform runtime is already installed"
+  else
+    # No Apple ID needed for the runtime.
+    xcodebuild -downloadPlatform "$platform"
+  fi
+done
+# -downloadPlatform iOS also fetched a device-specific runtime
 # (SimRuntime.iOS-27-2-iPhone19-4, another 8 GB) that no simulator uses.
 # Keep only runtimes with a purely numeric identifier, as CI's simulator
 # picker does.
 for image in $(xcrun simctl runtime list -j | jq -r '
     to_entries[]
-    | select(.value.runtimeIdentifier | test("SimRuntime\\.iOS-[0-9]+(-[0-9]+)*$") | not)
+    | select(.value.runtimeIdentifier | test("SimRuntime\\.(iOS|watchOS)-[0-9]+(-[0-9]+)*$") | not)
     | .key'); do
   echo "Deleting device-specific runtime $image"
   xcrun simctl runtime delete "$image"

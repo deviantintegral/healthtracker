@@ -32,6 +32,8 @@ extension Food: UndoableModel {
         var referenceID: String?
         /// The product barcode, so undoing a delete keeps scans finding it.
         var barcode: String?
+        /// A recipe's star rating.
+        var rating: Int?
         /// A recipe's method and source link.
         var recipeMethod: String?
         var recipeSourceURL: String?
@@ -55,6 +57,7 @@ extension Food: UndoableModel {
             incompleteNutrientsData: incompleteNutrientsData,
             referenceID: referenceID,
             barcode: barcode,
+            rating: rating,
             recipeMethod: recipeMethod, recipeSourceURL: recipeSourceURL,
             entryIDs: (entries ?? []).map(\.persistentModelID),
             usedInIDs: (usedIn ?? []).map(\.persistentModelID)
@@ -77,6 +80,7 @@ extension Food: UndoableModel {
         incompleteNutrientsData = values.incompleteNutrientsData
         referenceID = values.referenceID
         barcode = values.barcode
+        rating = values.rating
         recipeMethod = values.recipeMethod
         recipeSourceURL = values.recipeSourceURL
         for entry in resolver.models(values.entryIDs, as: FoodEntry.self) where entry.food == nil {
@@ -95,7 +99,7 @@ extension Food: UndoableModel {
         [
             "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt",
             "thumbnailData", "isFavorite", "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData",
-            "referenceID", "barcode", "recipeMethod", "recipeSourceURL", "entries", "ingredients", "usedIn", "pendingScans",
+            "referenceID", "barcode", "rating", "recipeMethod", "recipeSourceURL", "entries", "ingredients", "usedIn", "pendingScans",
         ]
     }
 

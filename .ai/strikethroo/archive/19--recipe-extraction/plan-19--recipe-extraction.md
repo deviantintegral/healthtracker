@@ -353,7 +353,7 @@ graph TD
 ### Results
 Recipe import from a pasted link or photos, on iPhone, iPad and Mac (PR #144):
 - **HealthCore** (Linux-tested), all Foundation-only: schema.org Recipe block reader, page text cleanup, method splitter, link and yield helpers, ingredient line parser, and the ingredient matcher.
-- **SchemaV10** (renumbered from V9 after plan 32 took V9): adds `Food.recipeMethod` and `Food.recipeSourceURL` with a lightweight V9→V10 stage. Both fields go through undo, Merge Duplicates and the backup.
+- **SchemaV11** (renumbered from V9, then V10, after plans 32 and 18 took them): adds `Food.recipeMethod` and `Food.recipeSourceURL` with a lightweight V10→V11 stage. Both fields go through undo, Merge Duplicates and the backup.
 - **LabelScanning**: a Foundation Models recipe reader and `RecipeScanner` behind `ScanModel`. They make no network calls.
 - **App**:
   - Import Recipe… (Foods toolbar; File menu ⌥⇧⌘N on the Mac).

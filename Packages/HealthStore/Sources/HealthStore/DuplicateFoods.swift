@@ -22,6 +22,8 @@ public struct FoodMerge {
         /// A recipe's source link, filled only when the kept food is a
         /// recipe.
         case recipeSourceURL
+        /// A recipe's star rating, filled only from another recipe.
+        case rating
     }
 
     public let kept: Food
@@ -70,14 +72,18 @@ public struct FoodMerge {
         if kept.notes.isBlank, let donor = merged.first(where: { !$0.notes.isBlank }) {
             filled.append((.notes, donor))
         }
-        // Only the recipe editor shows a method and link, so a plain food
-        // never gets them.
+        // Only the recipe editor shows a method, link and rating, so a
+        // plain food never gets them.
         if kept.isRecipe {
             if kept.recipeMethod.isBlank, let donor = merged.first(where: { !$0.recipeMethod.isBlank }) {
                 filled.append((.recipeMethod, donor))
             }
             if kept.recipeSourceURL.isBlank, let donor = merged.first(where: { !$0.recipeSourceURL.isBlank }) {
                 filled.append((.recipeSourceURL, donor))
+            }
+            if RecipeRating.normalized(kept.rating) == nil,
+               let donor = merged.first(where: { $0.isRecipe && RecipeRating.normalized($0.rating) != nil }) {
+                filled.append((.rating, donor))
             }
         }
         self.filled = filled
@@ -159,6 +165,7 @@ extension Food {
             case .notes: kept.notes = donor.notes
             case .recipeMethod: kept.recipeMethod = donor.recipeMethod
             case .recipeSourceURL: kept.recipeSourceURL = donor.recipeSourceURL
+            case .rating: kept.rating = RecipeRating.normalized(donor.rating)
             }
         }
         // A favourite stays a favourite, whichever food is kept.

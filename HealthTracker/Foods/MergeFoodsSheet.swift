@@ -134,6 +134,7 @@ struct MergeFoodsSheet: View {
             case .notes: String(localized: "\(name) gets the notes from \(donor.name).")
             case .recipeMethod: String(localized: "\(name) gets the method from \(donor.name).")
             case .recipeSourceURL: String(localized: "\(name) gets the source link from \(donor.name).")
+            case .rating: String(localized: "\(name) gets the rating from \(donor.name).")
             }
             sentences.append(sentence)
         }

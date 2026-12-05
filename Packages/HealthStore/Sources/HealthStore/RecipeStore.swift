@@ -184,12 +184,20 @@ public enum RecipeStore {
     /// trimmed; blank or `nil` clears them. The editor always passes the
     /// current values, so leaving them out clears a recipe's method and
     /// link.
+    /// - Parameters:
+    ///   - photo: The recipe's photo, a JPEG already reduced to thumbnail
+    ///     size (`LabelImage.thumbnailJPEG`), or `nil` for none. Written only
+    ///     when it differs, so an unchanged photo isn't uploaded again.
+    ///   - rating: Whole stars from 1 to 5, or `nil` for unrated. Values
+    ///     outside the range save as unrated (`RecipeRating`).
     @discardableResult
     public static func save(
         _ recipe: Food?,
         name: String,
         servings: Double?,
         cookedWeightGrams: Double?,
+        photo: Data?,
+        rating: Int?,
         ingredients: [RecipeIngredientDraft],
         method: String? = nil,
         sourceURL: String? = nil,
@@ -243,6 +251,8 @@ public enum RecipeStore {
         update(target, \.recipeCookedWeightGrams, to: cookedWeightGrams)
         update(target, \.recipeMethod, to: method.nonBlankTrimmed)
         update(target, \.recipeSourceURL, to: sourceURL.nonBlankTrimmed)
+        update(target, \.thumbnailData, to: photo)
+        update(target, \.rating, to: RecipeRating.normalized(rating))
 
         let rows = target.sortedIngredients
         for (position, draft) in ingredients.enumerated() {

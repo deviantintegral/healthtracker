@@ -14,6 +14,9 @@ import UniformTypeIdentifiers
 /// the camera (on the Mac, a connected camera or Continuity Camera), Photos
 /// or files, through the same pieces as Scan Label.
 struct RecipeImportSheet: View {
+    /// The presenting window's undo manager, passed on to the recipe editor
+    /// so ⌘Z in the window undoes its Save.
+    var undoManager: UndoManager?
     @State private var link = ""
     @State private var photos: [ImportPhoto] = []
     @State private var phase = Phase.input
@@ -46,7 +49,7 @@ struct RecipeImportSheet: View {
 
     var body: some View {
         if case .editing(let imported) = phase {
-            RecipeEditor(recipe: nil, imported: imported)
+            RecipeEditor(recipe: nil, imported: imported, undoManager: undoManager)
         } else {
             NavigationStack {
                 Group {

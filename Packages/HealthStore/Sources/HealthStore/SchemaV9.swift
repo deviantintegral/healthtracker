@@ -2,9 +2,8 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's data model before recipe methods and source links.
-/// Frozen: it is kept only so `HealthStoreMigrationPlan` can migrate older
-/// stores to `SchemaV10`.
+/// HealthTracker's data model before recipe ratings. Frozen: it is kept only
+/// so `HealthStoreMigrationPlan` can migrate older stores to `SchemaV10`.
 ///
 /// SchemaV9 adds barcodes and background label scans: `Food.barcode`, the
 /// GTIN-14 of the packaged product a Food was saved from, and the
