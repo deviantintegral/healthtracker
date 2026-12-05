@@ -210,6 +210,8 @@ public enum IngredientLineParser {
             }
         }
         return expanded
+            // "1,000 g" is a thousands separator; "1,5 kg" a decimal comma.
+            .replacingOccurrences(of: #"(\d),(\d{3})(?!\d)"#, with: "$1$2", options: .regularExpression)
             .replacingOccurrences(of: #"(\d),(\d)"#, with: "$1.$2", options: .regularExpression)
             .replacingOccurrences(of: #"(\d)\s*([-–—])\s*(\d)"#, with: "$1 $2 $3", options: .regularExpression)
             .replacingOccurrences(of: #"(\d)([A-Za-z])"#, with: "$1 $2", options: .regularExpression)

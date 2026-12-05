@@ -90,8 +90,17 @@ public enum IngredientMatcher {
         let servings = ServingScaler.allServings(basis: basis, servings: servingSizes)
 
         guard let unit = line.unit else {
-            if case .serving(let base) = basis { return fits(.servings(quantity, servingName: base.name)) }
-            return nil
+            // A bare count ("3 bananas") is a count of the food's serving
+            // only when that serving is counted too ("1 medium", "2
+            // cookies"), never a weight or volume ("100 g").
+            guard case .serving(let base) = basis else { return nil }
+            let (baseQuantity, baseWords) = SpokenText.leadingQuantity(SpokenText.words(SpokenFoodMatcher.withoutParentheses(base.name)))
+            let measured = baseWords.contains { word in
+                IngredientUnit.canonical(word).map { IngredientUnit.weights[$0] != nil || IngredientUnit.volumes[$0] != nil } ?? false
+            }
+            guard !measured else { return nil }
+            let perServing = baseQuantity.flatMap { $0 > 0 ? $0 : nil } ?? 1
+            return fits(.servings(quantity / perServing, servingName: base.name))
         }
         let grams = IngredientUnit.weights[unit].map { $0 * quantity }
         let milliliters = IngredientUnit.volumes[unit].map { $0 * quantity }

@@ -16,15 +16,20 @@ struct GeneratedRecipe {
     @Guide(description: "Ingredient lines from the list above that you couldn't read clearly, copied the same way. Empty if every line was clear.")
     var uncertainIngredients: [String]
 
+    /// Lines listed only as uncertain are kept (flagged), not dropped.
     var recipe: ImportedRecipe {
-        let uncertain = Set(uncertainIngredients)
+        func trimmed(_ lines: [String]) -> [String] {
+            lines.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        }
+        let lines = trimmed(ingredients)
+        let uncertain = trimmed(uncertainIngredients)
+        let uncertainOnly = uncertain.filter { !lines.contains($0) }
+        let uncertainSet = Set(uncertain)
         return ImportedRecipe(
             name: title,
             yield: yield,
-            ingredients: ingredients
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
-                .map { ImportedRecipe.Line($0, isUncertain: uncertain.contains($0)) }
+            ingredients: lines.map { ImportedRecipe.Line($0, isUncertain: uncertainSet.contains($0)) }
+                + uncertainOnly.map { ImportedRecipe.Line($0, isUncertain: true) }
         )
     }
 }
@@ -88,6 +93,7 @@ public struct FoundationModelRecipeReader<Model: LanguageModel>: RecipeReader {
             }
         }
 
+        guard !input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw NothingToReadError() }
         let session = LanguageModelSession(model: model, instructions: Self.instructions)
         let response = try await session.respond(generating: GeneratedRecipe.self) {
             "Read this recipe. \(text)"

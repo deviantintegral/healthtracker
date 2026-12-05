@@ -101,15 +101,23 @@ enum RecipePageLoader {
         }
     }
 
-    /// The page as text, in its declared encoding, else UTF-8 (with
-    /// replacement characters for invalid bytes).
+    /// The page as text, in the encoding its header or `<meta charset>`
+    /// declares, else UTF-8 (with replacement characters for invalid bytes).
     private static func decode(_ data: Data, encodingName: String?) -> String {
-        if let encodingName {
+        if let encodingName = encodingName ?? metaCharset(in: data) {
             let encoding = CFStringConvertEncodingToNSStringEncoding(CFStringConvertIANACharSetNameToEncoding(encodingName as CFString))
             if encoding != UInt(kCFStringEncodingInvalidId), let text = String(data: data, encoding: String.Encoding(rawValue: encoding)) {
                 return text
             }
         }
         return String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+    }
+
+    /// The charset a page declares in its first few kilobytes, as
+    /// `<meta charset="…">` or `<meta http-equiv … content="…; charset=…">`.
+    private static func metaCharset(in data: Data) -> String? {
+        let head = String(decoding: data.prefix(4096), as: UTF8.self)
+        guard let match = head.firstMatch(of: /(?i)<meta\b[^>]*charset\s*=\s*["']?([A-Za-z0-9._:-]+)/) else { return nil }
+        return String(match.1)
     }
 }

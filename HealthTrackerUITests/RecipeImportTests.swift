@@ -58,9 +58,10 @@ final class RecipeImportTests: XCTestCase {
         _ = element("entry-amount", in: app)
         attachScreenshot(named: "Recipe Import 06 Amount from the line", app: app)
         press("entry-save", in: app)
-        _ = element("recipe-ingredient-Lentils, cooked", in: app)
+        _ = scrolledTo("recipe-ingredient-Lentils, cooked", app: app)
 
-        // Remove the lines left without a food.
+        // Remove the lines left without a food (listed under the notice).
+        _ = scrolledTo("recipe-import-notice", app: app, direction: .up)
         let removes = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "recipe-unmatched-remove-"))
         for _ in 0..<10 where removes.firstMatch.exists {
             press(removes.firstMatch)

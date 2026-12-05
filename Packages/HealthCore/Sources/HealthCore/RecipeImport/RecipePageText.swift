@@ -80,18 +80,20 @@ public enum RecipePageText {
     /// "Ingredients" heading, capped at `modelTextLimit`. Without a
     /// heading, the start of the text.
     public static func modelText(_ text: String) -> String {
-        let lines = text.components(separatedBy: .newlines)
-        var offset = 0
-        var start = text.startIndex
-        for line in lines {
-            if RecipeHeadings.isIngredientsHeading(line) {
-                let headingStart = text.index(text.startIndex, offsetBy: offset)
-                start = text.index(headingStart, offsetBy: -min(modelTextLead, offset))
-                break
-            }
-            offset += line.count + 1
+        // Works on lines, not character offsets: "\r\n" is one Character
+        // but two separators to `components(separatedBy:)`.
+        let lines = text.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: .newlines)
+        guard let heading = lines.firstIndex(where: RecipeHeadings.isIngredientsHeading) else {
+            return String(text.prefix(modelTextLimit))
         }
-        return String(text[start...].prefix(modelTextLimit))
+        var lead = ""
+        for line in lines[..<heading].reversed() {
+            let candidate = line + "\n" + lead
+            guard candidate.count <= modelTextLead else { break }
+            lead = candidate
+        }
+        let rest = lines[heading...].joined(separator: "\n")
+        return String((lead + rest).prefix(modelTextLimit))
     }
 
     static func firstCapture(_ pattern: String, in text: String) -> String? {

@@ -113,6 +113,9 @@ struct RecipePageTextTests {
         #expect(modelText.contains("Ingredients\n1 cup rice"))
         #expect(modelText.hasPrefix("Story line."))
         #expect(RecipePageText.modelText("Short page") == "Short page")
+        // OCR text with CRLF line endings.
+        let crlf = String(repeating: "Story line.\r\n", count: 30) + "Ingredients\r\n1 cup rice"
+        #expect(RecipePageText.modelText(crlf).hasSuffix("Ingredients\n1 cup rice"))
     }
 
     @Test func decodesEntities() {
@@ -190,6 +193,7 @@ struct IngredientLineParserTests {
         #expect(parsed("2–3 cloves garlic, minced").map { [$0.quantity, $0.unit, $0.food] as [AnyHashable?] } == [2, "clove", "garlic"])
         #expect(parsed("2 to 3 cloves garlic")?.quantity == 2)
         #expect(parsed("1,5 kg potatoes").map { [$0.quantity, $0.unit, $0.food] as [AnyHashable?] } == [1.5, "kg", "potatoes"])
+        #expect(parsed("1,000 g flour").map { [$0.quantity, $0.unit, $0.food] as [AnyHashable?] } == [1000, "g", "flour"])
         #expect(parsed("200g dark chocolate").map { [$0.quantity, $0.unit, $0.food] as [AnyHashable?] } == [200, "g", "dark chocolate"])
         #expect(parsed("two eggs").map { [$0.quantity, $0.unit, $0.food] as [AnyHashable?] } == [2, nil, "eggs"])
         #expect(parsed("a pinch of salt").map { [$0.quantity, $0.unit, $0.food] as [AnyHashable?] } == [1, "pinch", "salt"])
@@ -254,6 +258,11 @@ struct IngredientMatcherTests {
         #expect(match("2 cups flour, sifted", foods) == .resolved("flour", .servings(2, servingName: "1 cup (125 g)")))
         #expect(match("200 g flour", foods) == .resolved("flour", .grams(200)))
         #expect(match("2 large eggs", foods) == .resolved("egg", .servings(2, servingName: "1 large egg")))
+        // A bare count is never a count of a weighed serving.
+        let banana = food("banana", "Banana", basis: .serving(ServingSize(name: "100 g", grams: 100)))
+        #expect(match("3 bananas", [banana]) == .unresolved)
+        let biscuit = food("biscuit", "Biscuit", basis: .serving(ServingSize(name: "2 biscuits", grams: 30)))
+        #expect(match("4 biscuits", [biscuit]) == .resolved("biscuit", .servings(2, servingName: "2 biscuits")))
         // The model was unsure, or there is no amount.
         #expect(match("2 cups flour", uncertain: true, foods) == .unresolved)
         #expect(match("Flour, for dusting", foods) == .unresolved)

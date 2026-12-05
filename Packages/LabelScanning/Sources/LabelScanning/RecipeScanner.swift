@@ -33,6 +33,13 @@ public protocol RecipeReader: Sendable {
     func read(_ input: RecipeReaderInput) async throws -> RecipeReading
 }
 
+/// A reader had nothing to read: no text, and no photo it could attach.
+/// Asking the model anyway would invent a recipe.
+public struct NothingToReadError: Error, LocalizedError {
+    public init() {}
+    public var errorDescription: String? { String(localized: "There was no recipe text to read.") }
+}
+
 /// What a recipe import got from the model, with the text it read: the
 /// joined OCR text of the photos, or the page's text. The text comes back
 /// in every outcome, so the app can split out the method and, when the
@@ -84,6 +91,9 @@ public struct RecipeScanner: Sendable {
     }
 
     private func read(_ input: RecipeReaderInput, text: String) async -> RecipeScan {
+        if input.photos.isEmpty, input.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return RecipeScan(outcome: .failed(String(localized: "There was no recipe text to read.")), text: text)
+        }
         let tiers: [ModelTier]
         switch ModelTierSelector.tiers(
             privateCloudCompute: models.first { $0.tier == .privateCloudCompute }?.availability,

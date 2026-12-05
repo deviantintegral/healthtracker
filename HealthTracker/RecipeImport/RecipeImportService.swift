@@ -84,17 +84,21 @@ enum RecipeImportService {
             throw .page(error)
         }
         let source = ImportedRecipe.Source.link(page.link)
-        let block = RecipeBlockReader.recipe(inHTML: page.html)
+        // Pages can be megabytes of HTML: parse them off the main actor so
+        // the progress view and Cancel stay responsive.
+        let html = page.html
+        let (block, text, pageTitle) = await Task.detached(priority: .userInitiated) {
+            (RecipeBlockReader.recipe(inHTML: html), RecipePageText.visibleText(html: html), RecipePageText.title(html: html))
+        }.value
         if var recipe = block, !recipe.ingredients.isEmpty {
             recipe.source = source
             if recipe.method == nil {
-                recipe.method = RecipeMethodSplitter.method(in: RecipePageText.visibleText(html: page.html))
+                recipe.method = RecipeMethodSplitter.method(in: text)
             }
             return RecipeImport.Draft(recipe: recipe, status: .notNeeded)
         }
 
-        let text = RecipePageText.visibleText(html: page.html)
-        let title = block?.name.nilIfEmpty ?? RecipePageText.title(html: page.html)
+        let title = block?.name.nilIfEmpty ?? pageTitle
         let draft = combine(await scanner().read(pageText: text), title: title, source: source)
         guard !draft.recipe.ingredients.isEmpty else { throw .noRecipeOnPage }
         return draft

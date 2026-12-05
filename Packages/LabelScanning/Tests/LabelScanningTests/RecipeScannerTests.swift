@@ -96,4 +96,13 @@ struct RecipeScannerTests {
         #expect(!message.isEmpty)
         #expect(scan.text == "Ingredients\n2 eggs")
     }
+
+    @Test func pageWithoutTextNeverReachesTheModel() async {
+        // StubReader would record issues if it were called with empty text.
+        let scan = await scanner(.available, StubReader()).read(pageText: "  \n ")
+        guard case .failed = scan.outcome else {
+            Issue.record("Expected a failure without calling the model")
+            return
+        }
+    }
 }
