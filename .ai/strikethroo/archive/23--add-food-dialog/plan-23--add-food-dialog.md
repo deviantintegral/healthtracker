@@ -200,3 +200,59 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: Refined autonomously. Added the Return-key check (macOS default buttons respond to Return), kept the existing `entry-scan-label` identifier for current tests, tied the no-results action to the existing `isCurrent(for:)` guard, noted iPad toolbar overflow, and recorded overlaps with plans 12, 21, 22 and 24.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+```mermaid
+graph TD
+    001[Task 001: Add Food actions in EntryForm] --> 002[Task 002: Add Food UI tests]
+```
+
+### ✅ Phase 1: Add Food actions
+**Parallel Tasks:**
+- ✔️ Task 001: Take Scan Label out of the primary slot and offer it in the empty states
+
+### ✅ Phase 2: Tests and evidence
+**Parallel Tasks:**
+- ✔️ Task 002: UI tests and screenshots for the Add Food actions (depends on: 001)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 2
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+
+- `EntryForm` (Add Food): on macOS, Scan Label moved from `.primaryAction` to `.automatic`, so the sheet's bottom bar shows an ordinary bordered Scan Label on the left and Cancel on the right, with no blue default button. iOS keeps `.primaryAction` (a plain trailing icon). Doc comments say why.
+- "No Foods" and the no-results state now use `ContentUnavailableView` with a Scan Label action (`entry-empty-scan-label`, `entry-no-results-scan-label`). Both set the same `scanning` state as the toolbar button. The no-results condition (`referenceResults.isCurrent(for:)`) is unchanged.
+- New `AddFoodTests` (iOS and macOS): the sheet with seeded foods, Return in the search field on macOS doesn't open the scan, the no-results action opens the scan, "No Foods" opens the scan, and a scan from no results goes to the amount and is logged. Light and dark, XL Dynamic Type on iOS.
+- The `search(_:in:)` UI test helper moved from `ReferenceFoodsTests` into `UITestSupport` so both files share it.
+- Verified on the `utm-mac-1` Mac VM: `AddFoodTests`, `DuplicateFoodTests/testUseExistingFromAddFoodGoesToTheAmount` (macOS and iOS) and `ScanFlowTests/testCameraCapturesBothPhotosWithoutClosingSheets` (iOS) passed, and the build had no warnings. `swift test` in HealthCore passed (209 tests). No HealthCore, schema or backup change.
+
+### Noteworthy Events
+
+- Tasks were small and tightly coupled, so the orchestrator ran them itself instead of dispatching sub-agents (routing was disabled).
+- The first gate call used the wrong harness identifier (`claude-code`) and returned a usage error; it was re-run once with `claude`. Review gate result, verbatim:
+
+```
+{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code asks for approval before a shell command writes a file in this workspace, so the write was held and nothing was created.\n\nIf you approve it, I'll run the command below, which writes the exact content with a trailing newline:\n\n```bash\nprintf 'strikethroo-readiness:6c035506-1b2f-42f7-b173-7936dec71ca2\\n' > strikethroo-readiness.txt\n```\n\nTo stop this prompt from coming back, you can also add a permission rule for writes in this directory. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code asks for approval before a shell command writes a file in this workspace, so the write was held and nothing was created. If you approve it, I'll run the command below, which writes the exact content with a trailing newline: ```bash printf 'strikethroo-readiness:6c035506-1b2f-42f7-b173-7936dec71ca2\\n' > strikethroo-readiness.txt ``` To stop this prompt from coming back, you can also add a permission rule for writes in this directory. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+```
+
+- Independent review (a fresh general-purpose sub-agent over `git diff origin/main...HEAD`) found no correctness bugs or CLAUDE.md violations. Findings:
+  - **Fixed:** the `search(_:in:)` helper duplicated `ReferenceFoodsTests`'; it now lives in `UITestSupport`.
+  - **Ignored, with evidence:** the keyboard could cover the no-results button on iPhone. The iOS VM screenshots (light, and dark at XL) show the empty state laid out above the keyboard, and the tests passed.
+  - **Ignored:** `Qzxjv` relying on reference search not matching fuzzily. It matched nothing on both platforms.
+
+### Necessary follow-ups
+
+- Plan 24 (UI text review) should look at the new no-results description ("Check the spelling or try a new search, or scan the food's label.").
+- iPad and a real Mac's keyboard focus are not covered by these tests.
