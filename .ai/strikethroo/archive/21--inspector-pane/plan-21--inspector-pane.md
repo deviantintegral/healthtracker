@@ -223,20 +223,68 @@ graph TD
     002 --> 003[Task 003: UI tests, screenshots and docs]
 ```
 
-### Phase 1: Inspector Shell
+### ✅ Phase 1: Inspector Shell
 **Parallel Tasks:**
-- Task 001: Shared inspector shell in every section
+- ✔️ Task 001: Shared inspector shell in every section
 
-### Phase 2: Log Inspector
+### ✅ Phase 2: Log Inspector
 **Parallel Tasks:**
-- Task 002: Log inspector: edit the selected entry or meal in place (depends on: 001)
+- ✔️ Task 002: Log inspector: edit the selected entry or meal in place (depends on: 001)
 
-### Phase 3: UI Tests
+### ✅ Phase 3: UI Tests
 **Parallel Tasks:**
-- Task 003: UI tests, screenshots and docs for the inspector (depends on: 002)
+- ✔️ Task 003: UI tests, screenshots and docs for the inspector (depends on: 002)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 3
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- The shared inspector shell is in `HealthTracker/Inspector/`:
+  - `sectionInspector(isPresented:content:)`, `InspectorPane`, the empty and multiple-selection states, and `InspectorLayout`.
+  - The save rule: `commitsOnSubmitOrFocusChange`.
+  - The header comment of `SectionInspector.swift` documents the extension point for plans 29–31.
+  - Today, Trends, Foods and Weight show the shared empty state. TodayView itself is unchanged.
+- `RootView` keeps `@SceneStorage("inspectorShown")` per window. `InspectorCommands()` adds View > Show/Hide Inspector (⌃⌘I).
+- The Log inspector edits a selected entry's amount ("Change Amount") and a meal's time, type and note ("Edit Meal") in place, with undo.
+  - Empty meals are updated in place, and the selection follows them.
+  - Several selected items show "N Items Selected".
+  - iPhone and compact iPad keep the sheets.
+- `AmountFields` and `MealFields` are shared by the sheets and the inspector.
+- `InspectorTests` is new and runs on iPad in CI. `EmptyMealsTests` uses the inspector on Mac and iPad. The README is updated.
+- No schema versions were added. PR #140.
+
+### Noteworthy Events
+- Code review gate JSON line (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code requires approval before a shell command writes to a file in the workspace, and that approval wasn't given, so the command didn't run.\n\nThis is the command I tried to run:\n\n```bash\nprintf 'strikethroo-readiness:6f2e8968-3ff8-4a9d-ac85-71bbca369c33\\n' > strikethroo-readiness.txt\n```\n\nTo go ahead, approve the write when prompted or allow it in your permission settings. I can then run it again and check that the file holds exactly the requested bytes, ending in a single newline. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code requires approval before a shell command writes to a file in the workspace, and that approval wasn't given, so the command didn't run. This is the command I tried to run: ```bash printf 'strikethroo-readiness:6f2e8968-3ff8-4a9d-ac85-71bbca369c33\\n' > strikethroo-readiness.txt ``` To go ahead, approve the write when prompted or allow it in your permission settings. I can then run it again and check that the file holds exactly the requested bytes, ending in a single newline. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- Independent review (a general-purpose subagent on `git diff origin/main...HEAD`):
+  - Acted on:
+    - An empty meal's inspector was rebuilt when its ID changed. IDs are now aliased.
+    - The Log followed a moved meal even after the user had selected something else.
+    - A stale selection stayed behind a compact iPad list.
+    - Empty-meal edits could land after a day change.
+    - A today slot meal committed a stale time.
+    - A mixed selection was treated as one meal by Copy and Log Again.
+    - `entries(for:)` didn't drop entries without a meal.
+  - Ignored:
+    - A unit change commits at once. The plan says so.
+    - Empty-meal edits can't be undone. They're UI state only, as before.
+    - Edit Amount… and Edit Meal… have no menu-bar items. Listed as a follow-up.
+- SwiftUI's `InspectorCommands` uses ⌃⌘I, not the plan's ⌥⌘I. The docs, task and test use ⌃⌘I.
+- On the Mac, focus set straight away on double-click was lost. `focusesOnRequest` waits 300 ms first.
+- On iPad, the app hung in UI tests for two reasons:
+  - It reported the inspector's text focus. Reporting is now macOS-only.
+  - It inserted the amount error as a new form row while the field had focus. The error now sits in the Amount row's label.
+  - It decided inspector room from each section's own size classes. The column narrowed the section until its size class turned compact, which hid the column and widened the section again, so the tab view re-rendered forever (RecipeTests, on one VM's simulator). `RootView` now decides from the window's size classes and passes the result down as `inspectorAvailable`.
+- Tasks were executed inline by the orchestrator. Routing was disabled, and the resolver returned `native-default`.
+
+### Necessary follow-ups
+- Add Edit Amount… and Edit Meal… to the menu bar with shortcuts.
+- Plan 29 can merge `InspectorNutrientRow` with Today's nutrient row.
+- Plans 29, 30 and 31 fill the Today, Trends, Foods and Weight inspectors.

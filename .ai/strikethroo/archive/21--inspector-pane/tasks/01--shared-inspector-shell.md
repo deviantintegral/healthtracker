@@ -2,7 +2,7 @@
 id: 1
 group: "inspector-shell"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swiftui
@@ -17,11 +17,11 @@ Move `.inspector` from `RootView` into each section, shown by default on Mac and
 SwiftUI (`inspector`, `InspectorCommands`, scene storage, size classes).
 
 ## Acceptance Criteria
-- [ ] `RootView` keeps `@SceneStorage("inspectorShown")`, defaulting to `true`, on macOS and iOS, and passes it to `SectionView` as a binding; the macOS placeholder inspector and toolbar toggle are gone from `RootView`.
-- [ ] A `HealthTracker/Inspector/` folder holds `InspectorPane` (title, optional summary, grouped content), the "Nothing Selected" empty state with a hint, the "N Items Selected" state, a `sectionInspector` modifier that adds the inspector and the Show/Hide toolbar button (iOS: regular width only), and the shared commit helper.
-- [ ] Today, Trends, Foods and Weight show the shared empty state; TodayView's change is limited to applying the modifier.
-- [ ] `InspectorCommands()` is in the app's commands; `grep -rn keyboardShortcut HealthTracker` shows no ⌃⌘I clash.
-- [ ] The macOS and iOS app targets build on the Mac VM (`scripts/mac-vm/run.sh macos` / `ios`).
+- [x] `RootView` keeps `@SceneStorage("inspectorShown")`, defaulting to `true`, on macOS and iOS, and passes it to `SectionView` as a binding; the macOS placeholder inspector and toolbar toggle are gone from `RootView`.
+- [x] A `HealthTracker/Inspector/` folder holds `InspectorPane` (title, optional summary, grouped content), the "Nothing Selected" empty state with a hint, the "N Items Selected" state, a `sectionInspector` modifier that adds the inspector and the Show/Hide toolbar button (iOS: regular width only), and the shared commit helper.
+- [x] Today, Trends, Foods and Weight show the shared empty state; TodayView's change is limited to applying the modifier.
+- [x] `InspectorCommands()` is in the app's commands; `grep -rn keyboardShortcut HealthTracker` shows no ⌃⌘I clash.
+- [x] The macOS and iOS app targets build on the Mac VM (`scripts/mac-vm/run.sh macos` / `ios`).
 
 ## Technical Requirements
 SwiftUI `.inspector(isPresented:)`, `.inspectorColumnWidth(min: 240, ideal: 300)`, `InspectorCommands`, `@Environment(\.horizontalSizeClass)`.

@@ -2,7 +2,7 @@
 id: 3
 group: "ui-tests"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - xcuitest
@@ -17,12 +17,12 @@ Cover the inspector on macOS and iPad, keep iPhone's sheets covered, update test
 XCUITest.
 
 ## Acceptance Criteria
-- [ ] `InspectorTests`: select an entry, change its amount, check the row's energy and Today's Food change, undo and check both return; select a meal, change its type, check it moves and stays selected, undo; empty meal, several selected, nothing selected, invalid amount, inspector hidden; numbered screenshots, light and dark.
-- [ ] iPhone: tapping an entry still opens the Edit Amount sheet, and Edit Meal… its sheet.
-- [ ] `EmptyMealsTests` and others that opened the Edit Meal or Edit Amount sheets on Mac or iPad use the inspector there.
-- [ ] `.github/workflows/ci.yml` runs `InspectorTests` on iPad; `actionlint` passes.
-- [ ] The README gets the one-sentence update.
-- [ ] Tests pass on the Mac VM (`scripts/mac-vm/run.sh macos -only-testing:HealthTrackerUITests/InspectorTests`, and `ipad`/`ios`) and in CI.
+- [x] `InspectorTests`: select an entry, change its amount, check the row's energy and Today's Food change, undo and check both return; select a meal, change its type, check it moves and stays selected, undo; empty meal, several selected, nothing selected, invalid amount, inspector hidden; numbered screenshots, light and dark.
+- [x] iPhone: tapping an entry still opens the Edit Amount sheet, and Edit Meal… its sheet.
+- [x] `EmptyMealsTests` and others that opened the Edit Meal or Edit Amount sheets on Mac or iPad use the inspector there.
+- [x] `.github/workflows/ci.yml` runs `InspectorTests` on iPad; `actionlint` passes.
+- [x] The README gets the one-sentence update.
+- [x] Tests pass on the Mac VM (`scripts/mac-vm/run.sh macos -only-testing:HealthTrackerUITests/InspectorTests`, and `ipad`/`ios`) and in CI.
 
 ## Technical Requirements
 `HealthTrackerUITests/InspectorTests.swift`, shared helpers in `UITestSupport.swift`.
