@@ -23,9 +23,9 @@ struct BundledBarcodeFileTests {
     }
 
     @Test("Holds the top 25,000 products, sorted by unique GTIN, none in-store")
-    func integrity() {
+    func integrity() throws {
         #expect(catalogue.count == OpenFoodFactsMapper.limit)
-        let products = catalogue.allProducts()
+        let products = try catalogue.allProducts()
         #expect(products.count == OpenFoodFactsMapper.limit)
         #expect(zip(products, products.dropFirst()).allSatisfy { $0.gtin < $1.gtin })
         for product in products {

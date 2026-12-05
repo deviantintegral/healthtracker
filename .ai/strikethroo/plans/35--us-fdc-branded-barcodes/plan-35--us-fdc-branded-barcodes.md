@@ -137,3 +137,41 @@ The pinned FDC Branded zip. Possibly Git LFS (to be decided).
 ## Integration Strategy
 
 Requires plan 32: `Food.barcode`, `BarcodeFoodStore`, the barcode format and the review flow. Independent of plans 33 and 34, except for small edits to the FDC credit (merge whichever lands second).
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: Compressed format and region order] --> 002[Task 2: FDC Branded generator]
+    002 --> 003[Task 3: Generate the US file]
+    003 --> 004[Task 4: US hit in the app, UI evidence]
+    003 --> 005[Task 5: README and CLAUDE.md]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: HealthCore format
+**Parallel Tasks:**
+- ✔️ Task 1: Compressed barcode format and region-ordered lookup
+
+### Phase 2: Generator
+**Parallel Tasks:**
+- Task 2: FDC Branded mapper and generator mode (depends on: 1)
+
+### Phase 3: Generated file
+**Parallel Tasks:**
+- Task 3: Generate and check the bundled US barcode file (depends on: 2)
+
+### Phase 4: App and docs
+**Parallel Tasks:**
+- Task 4: US barcode hit in the app, with UI test evidence (depends on: 3)
+- Task 5: README and CLAUDE.md (depends on: 3)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 5
