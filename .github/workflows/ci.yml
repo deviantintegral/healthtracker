@@ -123,7 +123,19 @@ jobs:
 
       # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
       # test bundles. No Apple account or secrets are needed.
+      #
+      # The step normally takes 10-19 minutes. The time limit stops a hung
+      # runner VM early instead of letting it run for over an hour. In runs
+      # 47429831929 and 47431272032, WindowServer hung inside the VM's
+      # paravirtual GPU driver (AppleParavirtWorkQueue::addCommandLocked).
+      # Every AppKit call then blocked, including the app's NSApplication
+      # init and XCTest's own screen queries. The tests failed with
+      # "Application ... does not have a process ID" or sat idle for 45-73
+      # minutes. Both VMs recovered at the same moment, 00:00:03 UTC, so the
+      # cause is outside this repository. Rerun the job if this step times
+      # out.
       - name: Test (macOS)
+        timeout-minutes: 35
         run: |
           xcodebuild test \
             -project HealthTracker.xcodeproj \
