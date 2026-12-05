@@ -215,7 +215,7 @@ graph LR
 <details>
 <summary>Implementation Risks</summary>
 
-- **Overlap with other plans editing `RecipeEditor` and the Foods toolbar** (plans 17, 18, 21, 23)
+- **Overlap with other plans editing `RecipeEditor` and the Foods toolbar** (plans 17, 18, 23, 31)
     - **Mitigation**: Keep editor changes additive (an optional starting draft, an unresolved row type, and the Method and Source sections). Rebase onto whichever lands first. See Notes.
 - **Schema version clash with plans 15 and 18**, which also add a version and (plan 18) also add parameters to `RecipeStore.save`.
     - **Mitigation**: Take the next free number at implementation time. If another plan's version merges first, rebase, copy its schema as the base, and chain the stage after its stage. Never edit a version that has shipped on `main`.
@@ -274,7 +274,7 @@ The import produces `RecipeIngredientDraft`s, a method and a link, and opens the
   - **Plan 20 (mac-photo-import-cameras, #80/#81)** fixes photo import on the Mac and adds Mac cameras in `CaptureSheet`/`ImageImport`. This plan's photo input reuses those helpers. Recommended order: plan 20 first, then this plan reuses its fixed import and camera code.
   - **Plans 17 (recipe-stale-ingredients, #74) and 18 (recipe-photo-rating, #90)** also change `RecipeEditor`. Plan 18 may add a recipe photo, and a later follow-up could keep an imported photo as that photo. Not in this plan. Plan 18 also adds a schema version and parameters to `RecipeStore.save`; see the schema clash risk.
   - **Plan 15 (health-sync-fixes)** also adds a schema version (device-local `HealthSyncState` only). Same rule: the first to land takes `SchemaV8`.
-  - **Plan 21 (inspector-pane)** may move editors into a Mac inspector, and **plan 23 (add-food-dialog, #86)** may change the Foods add actions. The new toolbar item and menu command follow whatever those plans settle on.
+  - **Plans 21 and 31 (inspector pane; Foods and Weight inspectors)** may move editors into a Mac inspector, and **plan 23 (add-food-dialog, #86)** may change the Foods add actions. The new toolbar item and menu command follow whatever those plans settle on.
   - **Plan 12 (PR #67, logging reminders)**: no overlap.
 - **Follow-ups not in scope**: a Share extension or share-sheet route (the user chose the link field), keeping the import's photos, structured method steps or method formatting, showing the method outside the recipe editor, comparing with the site's nutrition panel, and loading JavaScript-only pages in a web view.
 
@@ -283,3 +283,4 @@ The import produces `RecipeIngredientDraft`s, a method and a link, and opens the
 - 2026-12-04: Created (st-create-plan) autonomously.
 - 2026-12-04: Refinement (st-refine-plan, autonomous clarification). Settled the UI test stub (reuse `-stub-label-scanner`), the handling of lines the model was unsure of, the reference food region, and `IngredientPicker`'s new starting search. Made test fixtures hand-written because the repository is public, and named the iPad screenshot route. Checked that ⌥⇧⌘N is free in `NewItemCommands`. The user was unavailable and had authorized subagent operation, so the approval gate was skipped and open decisions are marked "Open — needs user" with recommended defaults.
 - 2026-12-04: Applied the user's answers (st-refine-plan). Link entry is by pasting, as recommended. Changed from the default: recipes now keep their method and source link, so the plan adds a schema version (number decided at implementation time, after plans 15 and 18), two optional `Food` fields, optional backup fields, `RecipeStore.save` parameters, undo and merge support, a method splitter and link helper in HealthCore, `recipeInstructions` reading, and Method and Source sections in `RecipeEditor` for every recipe. Updated the summary, architecture, risks, success criteria, Self Validation, UI evidence and documentation to match. Recorded the new decisions as assumptions.
+- 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
