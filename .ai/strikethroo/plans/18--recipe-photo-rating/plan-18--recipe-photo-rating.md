@@ -224,9 +224,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: Next schema version, RecipeStore.save photo and rating, undo and backup mapping (depends on: 001)
 
-### Phase 3: App UI
+### ✅ Phase 3: App UI
 **Parallel Tasks:**
-- Task 003: Photo and rating in the recipe editor, rating in the Foods row (depends on: 002)
+- ✔️ Task 003: Photo and rating in the recipe editor, rating in the Foods row (depends on: 002)
 
 ### Phase 4: Evidence and docs
 **Parallel Tasks:**

@@ -200,9 +200,9 @@ struct FoodsView: View {
                     }
                 }
             case .newRecipe:
-                RecipeEditor(recipe: nil)
+                RecipeEditor(recipe: nil, undoManager: undoManager)
             case .editRecipe(let recipe):
-                RecipeEditor(recipe: recipe)
+                RecipeEditor(recipe: recipe, undoManager: undoManager)
             case .scan(let start):
                 CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles, undoManager: undoManager) { food in
                     // Close the sheet here too: on macOS, the review's own
@@ -379,7 +379,7 @@ private struct FoodRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if let thumbnail = food.thumbnailData {
-                FoodThumbnail(data: thumbnail, name: food.name)
+                FoodThumbnail(data: thumbnail, name: food.name, label: food.isRecipe ? "Recipe photo" : "Product photo")
             }
             details
             if food.isFavorite {
@@ -406,6 +406,10 @@ private struct FoodRow: View {
                     Text(verbatim: "·")
                 }
                 Text(food.energySummary(in: energyUnit))
+                if food.isRecipe, let rating = RecipeRating.normalized(food.rating) {
+                    Text(verbatim: "· ★ \(rating)")
+                        .accessibilityLabel("Rated \(rating) of 5")
+                }
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -442,10 +446,13 @@ extension Food {
     }
 }
 
-/// The product photo kept from a label scan, decoded off the row's body.
+/// The product photo kept from a label scan, or a recipe's photo, decoded
+/// off the row's body.
 struct FoodThumbnail: View {
     let data: Data
     let name: String
+    /// What VoiceOver calls the photo: a recipe's is a dish, not a product.
+    var label: LocalizedStringKey = "Product photo"
     /// Prefixes the accessibility identifier, so another list (the scan
     /// review's duplicates) doesn't reuse the Foods list's identifiers.
     var identifierPrefix = "food-thumbnail"
@@ -464,7 +471,7 @@ struct FoodThumbnail: View {
         .frame(width: 40, height: 40)
         .clipShape(.rect(cornerRadius: 6))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Product photo")
+        .accessibilityLabel(label)
         .accessibilityIdentifier("\(identifierPrefix)-\(name)")
         .task(id: data) {
             image = LabelImage.load(data: data, maxPixelSize: 120)
