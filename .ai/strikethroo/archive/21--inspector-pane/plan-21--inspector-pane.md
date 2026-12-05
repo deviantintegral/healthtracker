@@ -284,7 +284,8 @@ graph TD
   - It decided inspector room from each section's own size classes. The column narrowed the section until its size class turned compact, which hid the column and widened the section again, so the tab view re-rendered forever (RecipeTests, on one VM's simulator). `RootView` now decides from the window's size classes and passes the result down as `inspectorAvailable`.
 - CI's full macOS run found two regressions that the targeted VM runs had missed:
   - File > New Weight Entry didn't open its form. A sheet wrapped in the inspector didn't present when it was opened on appear. WeightView now applies the inspector itself, before its sheet.
-  - Trends crashed in an endless constraint update. On the Mac, the Show/Hide Inspector button is now in `RootView`, once per window.
+  - Trends crashed on CI's runner (never on the VMs) in an endless constraint update. Its adaptive grid's minimum width depends on its width, and the inspector's split view, nested in the window's, kept resizing to match it. `sectionInspector` now gives the section a fixed minimum size (`frame(minWidth: 0, minHeight: 0)`).
+  - Moving the Mac's Show/Hide Inspector button to `RootView`, once per window, was a first guess at the crash. It didn't fix it, but it's kept: a button per section moved about the toolbar.
 - Tasks were executed inline by the orchestrator. Routing was disabled, and the resolver returned `native-default`.
 
 ### Necessary follow-ups

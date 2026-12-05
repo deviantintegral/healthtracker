@@ -98,8 +98,7 @@ struct RootView: View {
         }
         // One Show/Hide Inspector button per window, here rather than in
         // each section (as on iPad): a section's own button moved about
-        // the toolbar as sections changed, and Trends' toolbar crashed in
-        // an endless constraint update.
+        // the toolbar as sections changed.
         .toolbar {
             ToolbarItem {
                 Button {

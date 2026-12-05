@@ -95,6 +95,13 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // A fixed minimum for the section. The inspector is a split
+            // view inside the window's own, and a section whose minimum
+            // width depends on its width (Trends' adaptive grid: two
+            // columns need more room than one) made the two split views
+            // resize each other until AppKit threw ("more Update
+            // Constraints in Window passes than there are views").
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .inspector(isPresented: shown) {
                 inspector()
                     .inspectorColumnWidth(min: InspectorLayout.minWidth, ideal: InspectorLayout.idealWidth)
