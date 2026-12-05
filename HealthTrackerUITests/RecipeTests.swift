@@ -188,6 +188,22 @@ final class RecipeTests: XCTestCase {
         XCTAssertFalse(displayedText("food-row-\(seasoning)", in: app).contains("Rated"), "the rating wasn't cleared")
     }
 
+    #if os(iOS)
+    /// The photo, the stars and the Foods row at a larger Dynamic Type size,
+    /// for the PR's evidence.
+    @MainActor
+    func testPhotoAndRatingWithLargerText() {
+        let app = launchApp(arguments: ["-seed-recipes", "YES", "-ui-appearance", "light", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL"])
+        select(section: "foods", title: "Foods", in: app)
+        XCTAssertTrue(displayedText("food-row-Tomato lentil soup", in: app).contains("Rated 4 of 5"))
+        attachScreenshot(named: "Recipes 15 Foods with a rated recipe, larger text", app: app)
+        openForEditing("Tomato lentil soup", app: app)
+        _ = element("recipe-photo", in: app)
+        assertRating(app, "4 of 5 stars")
+        attachScreenshot(named: "Recipes 16 Recipe with photo and rating, larger text", app: app)
+    }
+    #endif
+
     /// The recipe screens in dark mode, for the PR's evidence.
     @MainActor
     func testDarkModeScreenshots() {

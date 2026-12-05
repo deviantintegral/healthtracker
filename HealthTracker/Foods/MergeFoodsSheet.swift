@@ -132,6 +132,7 @@ struct MergeFoodsSheet: View {
             case .thumbnail: String(localized: "\(name) gets the photo from \(donor.name).")
             case .brand: String(localized: "\(name) gets the brand \(donor.brand ?? "") from \(donor.name).")
             case .notes: String(localized: "\(name) gets the notes from \(donor.name).")
+            case .rating: String(localized: "\(name) gets the rating from \(donor.name).")
             }
             sentences.append(sentence)
         }

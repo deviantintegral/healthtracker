@@ -59,8 +59,10 @@ struct RecipeEditor: View {
         RecipeStore.calculate(ingredients, servings: servings, cookedWeightGrams: cookedWeightGrams)
     }
 
+    /// Save waits for a photo still loading from Photos, so the recipe isn't
+    /// saved without it.
     private var canSave: Bool {
-        !name.trimmed.isEmpty && calculation.isValid
+        !name.trimmed.isEmpty && calculation.isValid && photosLoad == nil
     }
 
     var body: some View {
@@ -372,7 +374,7 @@ struct RecipeEditor: View {
     /// why.
     private func setPhoto(_ image: CGImage?) {
         guard let image, let jpeg = LabelImage.thumbnailJPEG(from: image) else {
-            photoMessage = String(localized: "This file isn't a photo HealthTracker can read.")
+            photoMessage = String(localized: "This photo couldn't be read. Choose another one.")
             return
         }
         photo = jpeg
