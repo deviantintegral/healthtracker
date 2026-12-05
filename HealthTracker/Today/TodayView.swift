@@ -171,7 +171,10 @@ struct TodayView: View {
         SettingsLink { Label("Set a Goal", systemImage: "gearshape") }
             .accessibilityIdentifier("today-set-goal")
         #else
+        // Borderless, so a tap on the summary row presses only this
+        // button, not Connect Apple Health beside it.
         Button("Set a Goal", systemImage: "gearshape") { sheet = .settings }
+            .buttonStyle(.borderless)
             .accessibilityIdentifier("today-set-goal")
         #endif
     }
@@ -290,6 +293,7 @@ private struct ConnectHealthPrompt: View {
             Button("Connect Apple Health", systemImage: "heart") {
                 Task { await healthSync.connect() }
             }
+            .buttonStyle(.borderless)
             .accessibilityIdentifier("today-connect-health")
         }
     }

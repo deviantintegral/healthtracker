@@ -80,7 +80,8 @@ public enum RemainingCalories: Equatable, Sendable {
     /// goal the day is, so a large negative number never has to be read.
     public enum Display: Equatable, Sendable {
         case noGoal
-        /// Zero or more left. Exactly at the goal counts as remaining.
+        /// Zero or more left. Exactly at the goal counts as remaining, as
+        /// does less than half a kilocalorie over, which would show as 0.
         case remaining(Double)
         /// The positive amount over the goal.
         case over(Double)
@@ -89,8 +90,8 @@ public enum RemainingCalories: Equatable, Sendable {
     public var display: Display {
         switch self {
         case .noGoal: .noGoal
-        case .kilocalories(let value) where value < 0: .over(-value)
-        case .kilocalories(let value): .remaining(value)
+        case .kilocalories(let value) where value <= -0.5: .over(-value)
+        case .kilocalories(let value): .remaining(max(value, 0))
         }
     }
 }

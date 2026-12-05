@@ -142,7 +142,14 @@ final class TodayTests: XCTestCase {
     }
 
     @MainActor
-    private func waitFor(mealRowContains text: String, type: String, in app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
+    private func waitFor(mealRowContains text: String, type: String, in app: XCUIApplication) -> Bool {
+        // As `element(_:in:)`: macOS can take far longer to update
+        // accessibility after a sheet closes.
+        #if os(macOS)
+        let timeout: TimeInterval = 40
+        #else
+        let timeout: TimeInterval = 10
+        #endif
         let row = app.descendants(matching: .any).matching(identifier: "today-meal-\(type)").firstMatch
         let predicate = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: row)
