@@ -193,6 +193,14 @@ private struct BackupFlow: ViewModifier {
         try? modelContext.save()
         try await service().freshStart(removingHealthSamples: removingHealthSamples)
         NotificationCenter.default.post(name: .healthTrackerDataRestored, object: nil)
+        #if os(iOS)
+        // The service saves in its own context, which the coordinator
+        // doesn't watch, so apply the tombstones now rather than at the
+        // next launch or background update.
+        if removingHealthSamples, let healthSync {
+            Task { await healthSync.syncNow() }
+        }
+        #endif
     }
 
     private func exportBackup() async {

@@ -80,7 +80,7 @@ struct DataSettingsSection: View {
                 title: "Fresh Start",
                 detail: hasNothingToErase
                     ? String(localized: "Nothing to erase.")
-                    : String(localized: "Erase all foods, meals, weights and goals. A safety copy is saved first."),
+                    : String(localized: "Erase all foods, meals, goals, the weights you entered and Active Energy. A safety copy is saved first."),
                 button: "Erase…",
                 role: .destructive,
                 accessibilityLabel: "Fresh Start",

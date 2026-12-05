@@ -74,7 +74,8 @@ final class BackupUITests: XCTestCase {
         press(freshStart)
         openFreshStartSheet(in: app)
         press("fresh-start-cancel", in: app)
-        XCTAssertTrue(freshStart.waitToExist(timeout: 10) && freshStart.isEnabled, "Cancelling Fresh Start erased the data")
+        waitForSheetToClose("fresh-start-summary", in: app)
+        XCTAssertTrue(freshStart.isEnabled, "Cancelling Fresh Start erased the data")
 
         press(freshStart)
         openFreshStartSheet(in: app)
@@ -87,13 +88,13 @@ final class BackupUITests: XCTestCase {
         _ = element("fresh-start-result", in: app)
         attachScreenshot(named: "Fresh Start 3, result", app: app)
         press("fresh-start-done", in: app)
+        waitForSheetToClose("fresh-start-result", in: app)
 
         // Nothing is left to export or erase, and the safety copy can be
         // restored.
-        let previous = element("data-restore-previous", in: app)
-        XCTAssertTrue(waitUntilEnabled(previous), "Restore Previous Data stayed disabled after Fresh Start")
+        XCTAssertTrue(waitUntilDisabled(dataRow("data-fresh-start", in: app)), "Fresh Start stayed enabled with nothing to erase")
+        XCTAssertTrue(waitUntilEnabled(element("data-restore-previous", in: app)), "Restore Previous Data stayed disabled after Fresh Start")
         XCTAssertTrue(waitUntilDisabled(element("data-export-backup", in: app)), "Export Backup stayed enabled after Fresh Start")
-        XCTAssertTrue(waitUntilDisabled(element("data-fresh-start", in: app)), "Fresh Start stayed enabled with nothing to erase")
         attachScreenshot(named: "Fresh Start 4, Settings > Data after", app: app)
         checkToday(hasGoal: false, in: app)
 
@@ -102,7 +103,8 @@ final class BackupUITests: XCTestCase {
         press("restore-confirm", in: app)
         _ = element("restore-result", in: app)
         press("restore-done", in: app)
-        XCTAssertTrue(waitUntilEnabled(element("data-fresh-start", in: app)), "Restore Previous Data didn't bring the data back")
+        waitForSheetToClose("restore-result", in: app)
+        XCTAssertTrue(waitUntilEnabled(dataRow("data-fresh-start", in: app)), "Restore Previous Data didn't bring the data back")
         XCTAssertTrue(waitUntilEnabled(element("data-export-backup", in: app)), "Restore Previous Data didn't bring the data back")
         attachScreenshot(named: "Fresh Start 5, Settings > Data restored", app: app)
         checkToday(hasGoal: true, in: app)
@@ -160,6 +162,7 @@ final class BackupUITests: XCTestCase {
         _ = element("restore-replace-warning", in: app)
         attachScreenshot(named: "Restore summary, dark", app: app)
         press("restore-cancel", in: app)
+        waitForSheetToClose("restore-summary", in: app)
         press("data-fresh-start", in: app)
         openFreshStartSheet(in: app)
         attachScreenshot(named: "Fresh Start confirmation, dark", app: app)
@@ -196,14 +199,39 @@ final class BackupUITests: XCTestCase {
     @MainActor
     private func openFreshStartSheet(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         _ = element("fresh-start-warning", in: app, file: file, line: line)
-        let erase = element("fresh-start-confirm", in: app, file: file, line: line)
+        _ = element("fresh-start-confirm", in: app, file: file, line: line)
         #if os(iOS)
-        waitUntilSettled(erase)
+        waitUntilSettled(app.descendants(matching: .any).matching(identifier: "fresh-start-confirm").firstMatch)
         #endif
         XCTAssertTrue(
             text(containing: "A safety copy of your current data is saved first", in: app).exists,
             "The sheet doesn't mention the safety copy", file: file, line: line
         )
+    }
+
+    /// A Settings > Data row. On iPhone and iPad, sections above it change
+    /// height when the data is erased or restored (the calorie goal), which
+    /// can move the row out of view and out of the accessibility tree, so
+    /// scroll it back first.
+    @MainActor
+    private func dataRow(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        #if os(iOS)
+        let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        let form = element("settings-form", in: app, file: file, line: line)
+        scroll(to: target, in: form)
+        if !(target.exists && target.isHittable) {
+            scroll(to: target, in: form, direction: .up)
+        }
+        #endif
+        return element(identifier, in: app, file: file, line: line)
+    }
+
+    /// Waits for the sheet whose content has `identifier` to go, so a press
+    /// that follows lands on the view behind it.
+    @MainActor
+    private func waitForSheetToClose(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let sheet = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        XCTAssertTrue(sheet.waitToDisappear(timeout: 10), "\(identifier) stayed open", file: file, line: line)
     }
 
     /// Checks Today's Remaining row: a number with the sample goal, a Set a

@@ -2,7 +2,7 @@
 id: 4
 group: "evidence"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - xcuitest
