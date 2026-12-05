@@ -230,3 +230,30 @@ graph TD
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- HealthCore `ScanLanguage`: the scan language's English name and OCR order (that language, then the other of English and French), with Linux tests.
+- `FoundationModelLabelReader`: greedy sampling (`GenerationOptions(samplingMode: .greedy)`) on all four `respond` calls; instructions name the scan language for the name, a bilingual name or brand, and the basis; the `name`, `brand` and `basis` guides point at it.
+- `LabelScanner(models:pageReader:language:)`, `DocumentReader(language:)` and `LabelReaderInput.language`; `LabelScanService.scanLanguage` reads the bundle's preferred localization (skipping `Base`).
+- Repeat evaluation: the `RepeatScans` test helper, `EvaluationTests` scanning each fixture 3 times with OCR and draft agreement, differing fields, the macOS version and a 90-minute limit; stubbed CI tests for the language hand-off, the instructions and the comparison.
+- README and fixtures README updated.
+
+### Noteworthy Events
+- The tasks were small and sequential, so they were implemented in this session rather than by dispatched sub-agents.
+- The macOS 27 SDK deprecates `GenerationOptions(sampling:)` in favour of `init(samplingMode:)`; the first VM build failed on that warning-as-error and was fixed.
+- Code review gate: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. [...] codex, cursor, gemini, copilot, opencode: harness executable not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}` (the claude harness was refused permission to write its readiness file; the other harnesses aren't installed).
+- Independent review (fresh subagent on `git diff origin/main...HEAD`):
+  - Fixed: Markdown cells in the repeat report now escape `|`.
+  - Ignored: "`samplingMode:` doesn't exist, use `sampling:`". The SDK has it, and `sampling:` is the deprecated form.
+  - Ignored: `ImageImport.looksLikePanel` still uses `DocumentReader()` with English. It only guesses which photo is the panel, and English matches today's app.
+  - Ignored: bare codes such as `zh` may need a script for Vision. The app has no localizations, so this can't happen yet.
+  - Ignored: a French basis depends on `LabelBasisParser` accepting "pour" and "par". It already does.
+
+### Necessary follow-ups
+- Run the repeat evaluation on an Apple Intelligence Mac and post its report on #175 (requested there).
+- If the app is localized beyond English and French, check Vision accepts the bare language code.

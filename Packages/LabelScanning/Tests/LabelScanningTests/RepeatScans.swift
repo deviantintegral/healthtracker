@@ -108,7 +108,8 @@ struct RepeatScans {
         if !differences.isEmpty {
             lines += ["", "| Field | " + runs.indices.map { "Run \($0 + 1)" }.joined(separator: " | ") + " |"]
             lines.append("| --- |" + String(repeating: " --- |", count: runs.count))
-            lines += differences.map { "| \($0.field) | " + $0.values.joined(separator: " | ") + " |" }
+            // A "|" in a value (an OCR row, say) would split the Markdown cell.
+            lines += differences.map { "| \($0.field) | " + $0.values.map { $0.replacingOccurrences(of: "|", with: "\\|") }.joined(separator: " | ") + " |" }
         }
         return lines
     }
