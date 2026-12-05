@@ -183,3 +183,36 @@ Fresh Start is one more `DataAction`, so it inherits the backup flow's window ha
 
 - 2026-12-04: Created by `/st-create-plan` and refined by `/st-refine-plan` in an autonomous subagent run. The user was not available; the approval gate was skipped. Open questions are marked "Open — needs user" with the default the plan follows.
 - 2026-12-04 (refinement): Defined when Fresh Start is enabled (adds a `DailyActivity` check), how the confirmation learns the Health connection, and why it is an alert; confirmed from `HealthSyncEngine` that Restore Previous Data rewrites Health samples and added a HealthSync fake-gateway test for it; removed the duplicated undo-clearing step (the existing notification does it); added a progress fallback for large stores.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Fresh Start erase in HealthStore] --> 002[Task 002: HealthSync round-trip test]
+    001 --> 003[Task 003: Fresh Start action, confirmation, row and menu]
+    003 --> 004[Task 004: UI test, screenshots and README]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: HealthStore
+**Parallel Tasks:**
+- ✔️ Task 001: Fresh Start erase in HealthStore
+
+### Phase 2: Sync test and UI
+**Parallel Tasks:**
+- Task 002: HealthSync round-trip test (depends on: 001)
+- Task 003: Fresh Start action, confirmation, Settings row and menu (depends on: 001)
+
+### Phase 3: Evidence
+**Parallel Tasks:**
+- Task 004: UI test, screenshots and README (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4

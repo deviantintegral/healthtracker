@@ -5,15 +5,16 @@ import SwiftData
 /// Why a backup operation was refused.
 public enum BackupServiceError: Error, Equatable, Sendable {
     /// The safety backup of the current data couldn't be written, so the
-    /// restore didn't start.
+    /// restore or Fresh Start didn't start.
     case safetyBackupFailed
     /// Restore Previous Data found no safety backup.
     case noSafetyBackup
 }
 
-/// Where the safety backups taken before each restore are kept: dated files
-/// in the app's own storage. The newest `limit` are kept, so restoring one
-/// backup and then another still leaves the data from before the first.
+/// Where the safety backups taken before each restore and Fresh Start are
+/// kept: dated files in the app's own storage. The newest `limit` are kept,
+/// so restoring one backup and then another still leaves the data from
+/// before the first.
 public struct SafetyBackupStore: Sendable {
     public let directory: URL
     /// How many safety backups to keep; older ones are deleted.
@@ -75,8 +76,8 @@ public struct SafetyBackupStore: Sendable {
 
 /// Exports and restores off the main actor, in its own context.
 ///
-/// Every restore first exports the current data to a new safety backup and
-/// refuses to run if that fails. Restoring a safety backup takes a new one
+/// Every restore, and Fresh Start, first exports the current data to a new
+/// safety backup and refuses to run if that fails. Restoring a safety backup takes a new one
 /// first too, so it can be reversed in turn.
 public actor BackupService: ModelActor {
     public nonisolated let modelContainer: ModelContainer
@@ -104,13 +105,35 @@ public actor BackupService: ModelActor {
     /// records with `backup`'s (see `BackupRestorer`).
     @discardableResult
     public func restore(_ backup: HealthBackup) throws -> HealthBackup.Summary {
+        try writeSafetyBackup()
+        return try BackupRestorer.replaceAll(with: backup, in: modelContext)
+    }
+
+    /// Fresh Start: writes a safety backup of the current data, then
+    /// empties the store (see `BackupRestorer.eraseAll(in:)`).
+    ///
+    /// Removes every food, recipe, meal, food entry, app weight, calorie
+    /// goal and day of Active Energy in one save. Weights imported from
+    /// Apple Health and the Health query anchors stay. Samples the app
+    /// wrote to Health get tombstones, so they leave Health at the next
+    /// sync, and in CloudKit builds the deletions reach every device.
+    /// `restorePrevious()` brings everything back, Active Energy included.
+    ///
+    /// Throws `BackupServiceError.safetyBackupFailed`, with the store
+    /// unchanged, if the safety backup can't be written.
+    public func freshStart() throws {
+        try writeSafetyBackup()
+        try BackupRestorer.eraseAll(in: modelContext)
+    }
+
+    /// Exports the current data to a new safety backup.
+    private func writeSafetyBackup() throws {
         do {
             let current = try BackupExporter.backup(from: modelContext, appVersion: appVersion)
             try safetyBackups.write(try HealthBackupCodec.encode(current))
         } catch {
             throw BackupServiceError.safetyBackupFailed
         }
-        return try BackupRestorer.replaceAll(with: backup, in: modelContext)
     }
 
     /// Restores the newest safety backup (Restore Previous Data).

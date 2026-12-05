@@ -37,12 +37,52 @@ public enum BackupRestorer {
         try replaceAll(with: backup, in: context, beforeSave: {})
     }
 
+    /// Empties the store for Fresh Start and saves. Use
+    /// `BackupService.freshStart()`, which writes a safety backup first.
+    ///
+    /// It restores an empty backup with every rule above, and also deletes
+    /// every day of Active Energy, all in the same save:
+    /// - Removed foods, recipes, meals, food entries, calorie goals and the
+    ///   app's weights are gone. App-written weights and food entries get a
+    ///   `PendingHealthDeletion` tombstone, so their samples leave Health.
+    /// - Weights imported from Health, the query anchors and this device's
+    ///   written versions stay. Only the last sync date is cleared, so the
+    ///   next Health sync re-reads every day of Active Energy.
+    ///
+    /// If anything throws, the context is rolled back and the store is
+    /// unchanged.
+    public static func eraseAll(in context: ModelContext) throws {
+        try eraseAll(in: context, beforeSave: {})
+    }
+
+    /// `beforeSave` runs after every change is made and before the save;
+    /// tests throw from it to check the rollback.
+    static func eraseAll(in context: ModelContext, beforeSave: () throws -> Void) throws {
+        try replaceAll(with: HealthBackup(), removingActivity: true, in: context, beforeSave: beforeSave)
+    }
+
     /// `beforeSave` runs after every change is made and before the save;
     /// tests throw from it to check the rollback.
     static func replaceAll(with backup: HealthBackup, in context: ModelContext, beforeSave: () throws -> Void) throws -> HealthBackup.Summary {
+        try replaceAll(with: backup, removingActivity: false, in: context, beforeSave: beforeSave)
+    }
+
+    /// The restore, shared by `replaceAll` and `eraseAll`.
+    /// `removingActivity` deletes every day of Active Energy before the
+    /// backup's days are added.
+    @discardableResult
+    private static func replaceAll(
+        with backup: HealthBackup,
+        removingActivity: Bool,
+        in context: ModelContext,
+        beforeSave: () throws -> Void
+    ) throws -> HealthBackup.Summary {
         let records = backup.restorePlan.records
         do {
             try removeAppRecords(keeping: records, in: context)
+            if removingActivity {
+                for day in try context.fetch(FetchDescriptor<DailyActivity>()) { context.delete(day) }
+            }
             try insert(records, in: context)
             try replaceGoals(with: records.calorieGoals, in: context)
             try addMissingActivity(from: records.dailyActivity, in: context)
