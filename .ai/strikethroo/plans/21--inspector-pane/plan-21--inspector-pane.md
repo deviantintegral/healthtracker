@@ -1,64 +1,62 @@
 ---
 id: 21
-summary: "Make the right-hand inspector useful on Mac and iPad: edit the selected Log entry in it, show where a Today number came from, and show a clicked day's details in Trends"
+summary: "Add the shared right-hand inspector on Mac and iPad (shown by default, one layout and save rule) and use it to edit the selected Log entry or meal in place"
 created: 2026-12-04
 ---
 
-# Plan: One Inspector for Log, Today and Trends
+# Plan: Shared Inspector and Log Editing
 
 ## Original Work Order
 
 > **#85 The right-hand sidebar on a mac (and ipad?) does nothing**
 >
-> I have an item selected but nothing shows up on the right. It's still "double click to edit". Instead, let's use the screen and not use a modal here.
+> I have an item selected but nothing shows up on the right. It’s still “double click to edit”. Instead, let’s use the screen and not use a modal here.
 >
 > <img width="2235" height="1530" alt="image" src="https://github.com/user-attachments/assets/4787c9b2-739c-4fec-b922-3ada749a51d8" />
-
-> **#87 On the Today view, allow selecting a table entry and then showing where that nutrient or other info came from in the right-hand info pane**
->
-> (no body)
-
-> **#92 Do something useful with the right-hand sidebar on the Trends view**
->
-> Perhaps Daily details based on where you click?
 
 Batch instruction: one consistent inspector design across Log, Today and Trends.
 
 The screenshot in #85 was downloaded and viewed. It shows the macOS Log with "Apple, Gala, raw, with skin" selected in Breakfast and the inspector column open beside it, showing only "No Selection" under a `sidebar.trailing` icon.
 
+User's answers (2026-12-04), which widen the scope beyond the three issues: the Log inspector also edits meals (meal headers become selectable), and Foods and Weight get inspectors too, consistent with the Log design, kept minimal, and respecting read-only Health-origin weights.
+
+**Split (2026-12-04, User):** this plan was too big for one PR, so it was split into four plans, each landing as one PR. This plan keeps the shared inspector (platforms, shown by default, the shared save rule and layout) and the Log's entry and meal editing (#85). The rest moved, with its decisions, risks, criteria and screenshots:
+
+- **Plan 29 (`today-inspector`, #87)**: the Today inspector, the "where did this number come from" breakdown in HealthCore and its Linux tests.
+- **Plan 30 (`trends-inspector`, #92)**: the Trends day and week details.
+- **Plan 31 (`foods-weight-inspectors`)**: the Foods and Weight inspectors, from the user's answer above.
+
 ## Plan Clarifications
 
-The user wasn't available while this plan was written and authorized autonomous operation. Every row says where its answer came from. Rows marked **Open — needs user** are product decisions only the user can make; the plan follows the recommended default until the user says otherwise. The approval gate was skipped.
+The plan was first written autonomously. On 2026-12-04 the user answered the four rows that were **Open — needs user** (marked "User:"); two answers widened the scope. The other rows say where their answer came from: auto-resolved from the code, or an assumption with its reason. Rows marked "(new)" were opened by the wider scope. Rows about Today, Trends, Foods and Weight moved to plans 29, 30 and 31 with the split.
 
 | Question | Answer |
 | --- | --- |
-| Which platforms get the inspector? | **Open — needs user**: recommended default: Mac and iPad in regular width, where there's a right-hand column. iPhone (and iPad in compact width, such as narrow Split View) keeps today's behaviour: tapping a Log entry opens the Edit Amount sheet, Today rows aren't tappable, and Trends keeps its in-card readout. All three issues talk about a right-hand pane, and on iPhone SwiftUI's inspector would become a sheet, which is what #85 asks to move away from. |
-| What does the Log inspector let you edit? | **Open — needs user**: recommended default: the selected entry's amount (quantity and unit, the same choices as today's Edit Amount sheet), with its food name, meal, time and nutrients shown read-only. Edit Meal… (time, type, note) stays a sheet: meal headers aren't selectable (`LogView`'s `selection` holds entry IDs only), and #85 is about the selected entry. |
-| When does an inspector edit save? | Assumption: as soon as the value is valid, with no Save button, as Mac inspectors do. Each committed change (end of typing, a unit change, a stepper step) is one undo step named "Change Amount" through the existing `ModelContext.edit(undoManager:)` and `FoodEntry.setAmount`. An invalid or empty quantity is shown as an error in the field and isn't saved. |
-| What happens to double-click, Return and Edit Amount… on the Mac Log? | Assumption from #85 ("not use a modal here"): they show the inspector if it's hidden and move focus to its amount field. The `EntryAmountEditor` sheet is no longer shown on Mac or regular-width iPad. It stays for compact width only. |
-| Does selecting something open a hidden inspector? | **Open — needs user**: recommended default: no. Selection only changes what the inspector shows. Instead, the inspector is shown by default in new windows on Mac and iPad (today it's hidden by default), and the user's Show/Hide choice is remembered per window as now. Double-click and Edit Amount… do open it, because they ask for editing. |
-| What do Foods and Weight show? | **Open — needs user**: recommended default: they have no inspector. The Show/Hide Inspector button is hidden on those sections, and the window's choice is kept for when the user returns to Log, Today or Trends. Giving them inspectors is left for later issues. |
-| What does the Today inspector show, and for which rows? | Assumption from #87 ("where that nutrient or other info came from"): every row is selectable. A nutrient row (and Food, which is energy) lists the day's entries that contributed, largest first, each with its meal, amount and share of the total. Entries that don't list the nutrient are listed separately, explaining the "≥". Active Energy says it comes from Apple Health and when it was last updated. Goal says which goal is in effect and since when, with a link to Settings. Remaining shows its sum: goal − food + Active Energy. |
-| What does the Trends inspector show? | Assumption from #92 ("Daily details based on where you click"): clicking (Mac) or tapping (iPad) a day in any chart shows that day's details: the same Calories and Nutrients summary Today shows, for that day, plus its weight. On the 6-month and year ranges, where a chart point is a week, it shows that week's averages from `TrendReport` instead. With nothing clicked, it shows the latest day or week. Previous and Next buttons step through the range, so the keyboard and VoiceOver can reach every day without the pointer. |
-| What happens to Trends' hover readout on the Mac? | Auto-resolved from `BucketSelection` in `TrendCards.swift`: hover keeps setting each card's own readout. A click sets the inspected day, shared by all three cards, shown with its own rule mark. Hover alone would change the inspector too fast to read. |
+| Is this plan split? (split) | User (2026-12-04): yes, into four plans so that each lands as one PR. This plan (21) keeps the shared inspector and the Log (#85). Plan 29 takes the Today inspector and its HealthCore breakdown (#87), plan 30 the Trends day and week details (#92), and plan 31 the Foods and Weight inspectors. Plans 29, 30 and 31 depend on this one. |
+| What do Today, Trends, Foods and Weight show until their plans land? (split) | Assumption, so this plan's shell works on its own: this plan moves `.inspector` from `RootView` into every section and gives each the Show/Hide button, so shown-by-default, ⌥⌘I and the toggle behave the same everywhere. Until plans 29, 30 and 31 land, Today, Trends, Foods and Weight show the shared empty state, as the placeholder does today. |
+| Which platforms get the inspector? | User: Mac and iPad in regular width, where there's a right-hand column. iPhone (and iPad in compact width, such as narrow Split View) keeps today's behaviour: tapping a Log entry opens the Edit Amount sheet, Edit Meal… and Weight's Edit… open their sheets, Today rows aren't tappable, and Trends keeps its in-card readout. |
+| What does the Log inspector let you edit? | User: the selected entry's amount **and** meals. Meal headers become selectable, and with a meal selected the inspector edits its time, type and note, which is what Edit Meal… does today. With an entry selected it edits the amount (quantity and unit, the same choices as the Edit Amount sheet), with the food name, meal, time and nutrients shown read-only. |
+| How do entry and meal selection share `LogView`'s `selection`? (new) | Auto-resolved from `LogView.swift`: `selection` is a `Set<PersistentIdentifier>` of entry rows, and empty meals (`EmptyMeal`) have no persistent ID. It becomes a set of a small `LogSelection` enum: `.entry(PersistentIdentifier)` or `.meal(LogMeal.ID)`, which covers saved and empty meals. `selectedEntries`, `contextMenu(forSelectionType:)`, ⌫ and Favourites keep acting on the entries in the selection only; ⌫ never deletes a selected meal (Delete Meal… keeps its confirmation). Copy Meal and Log Meal Again also use a selected saved meal. |
+| How does a meal header become selectable? (new) | Assumption: SwiftUI `List` section headers can't be selected on macOS. In regular width, the header's content (type · time, energy, Meal Actions menu) moves into the section's first row, tagged `.meal(id)` and styled like a header, so arrow keys, VoiceOver and the native highlight work. Compact width keeps the section header. If the row can't be made to look like a header on both platforms, the fallback is to keep the header and set `selection = [.meal(id)]` from a tap on it, with a drawn highlight. Existing identifiers (`meal-header`, `meal-actions-<type>`, `empty-meal-<type>`) stay on the same content. |
+| Does the Edit Meal… sheet stay in regular width? (new) | Auto-resolved from `MealForm.swift` and the Edit Amount answer: no. In regular width, Edit Meal… (header menu, for saved and empty meals) selects the meal, shows the inspector and focuses its Time field, as Edit Amount… does for entries. `MealForm` stays for New Meal everywhere, and for Edit Meal… in compact width. |
+| How do meal edits save? (new) | Assumption, matching entries: each committed change is one undo step named "Edit Meal" through `ModelContext.edit(undoManager:)`. A type pick commits at once. Time and Note commit when the field is submitted or loses focus, because `Meal.setTimestamp` bumps every entry's Health sync version, and per-keystroke saves would flood undo and sync. An empty meal's edits go through the existing `update(_:with:)` (UI state only, no undo, as today). A `.slot` empty meal becomes an `.added` one with a new ID, so the selection moves to the new ID. |
+| What if a meal's new time is on another day? (new) | Assumption: the saved meal's inspector has the same date-and-time picker as the sheet, so a meal can still be moved to another day. The Log then follows it to that day and keeps it selected (the `onChange(of: day)` reset skips this case). An empty meal stays on its day, as in `MealForm` now. |
+| When does an inspector edit save? | Assumption: as soon as the value is valid, with no Save button, as Mac inspectors do. Each committed change (end of typing, a unit change, a stepper step) is one undo step, named "Change Amount" for an entry, through the existing `ModelContext.edit(undoManager:)` and `FoodEntry.setAmount`. An invalid or empty quantity is shown as an error in the field and isn't saved. The same rule applies to meals (above) and weights (plan 31). |
+| What happens to double-click, Return and Edit Amount… on the Mac Log? | Assumption from #85 ("not use a modal here"): they show the inspector if it's hidden and move focus to its amount field (for a meal, its Time field). The `EntryAmountEditor` sheet is no longer shown on Mac or regular-width iPad. It stays for compact width only. |
+| Does selecting something open a hidden inspector? | User: no. Selection only changes what the inspector shows. The inspector is shown by default in new windows on Mac and iPad (today it's hidden by default), and the user's Show/Hide choice is remembered per window. Double-click and Edit Amount… (and Edit Meal…, and Weight's Edit…) do open it, because they ask for editing. |
 | Is there a keyboard shortcut for the inspector? | Assumption: yes, View > Show/Hide Inspector (⌥⌘I) from SwiftUI's built-in `InspectorCommands`, matching the Mac convention plan 02 adopted. No custom command code. |
-| How many items can the Log inspector edit at once? | Assumption: one. With several entries selected, it shows how many are selected, and no fields. Bulk editing wasn't asked for. |
-| Is backwards compatibility needed? | Auto-resolved: no data change. Nothing is added to the SwiftData schema, backups or Health sync. The only stored state is the existing per-window `inspectorShown` scene storage, whose default changes (see above). |
-| Where does the "where it came from" logic live? | Auto-resolved from CLAUDE.md: the breakdown (contributions, shares, which entries lack a nutrient) is a pure function in HealthCore, tested on Linux. HealthStore's `DaySummary` gains the per-entry inputs it needs, since it already reads the day's entries. |
-| What does `DaySummary` need to add for Today's inspector? (refinement) | Auto-resolved from `DaySummary.swift`, `DailyActivityStore.swift` and `SchemaV7.swift`: today it keeps only numbers. It also needs the per-entry inputs, the goal's start day (`CalorieGoal.effectiveDay`) and the activity record's `updatedAt`. All three come from records `load` already reads. |
-| Where does Active Energy come from on the Mac? (refinement) | Auto-resolved from README and `project.yml`: the Mac build has no HealthKit; it gets `DailyActivity` from the iPhone through iCloud sync. So the inspector says "From Apple Health" and "Updated <time>" from `updatedAt`, without claiming the Mac read Health itself. |
+| How many items can an inspector edit at once? | Assumption: one. With several items selected (entries, meals, a mix of the two, foods or weights), it shows how many are selected, and no fields. Bulk editing wasn't asked for. |
+| Is backwards compatibility needed? | Auto-resolved: no data change. Nothing is added to the SwiftData schema, backups or Health sync. Meal, entry and weight edits use the existing model methods. The only stored state is per-window scene storage for the inspector (`inspectorShown`, whose default changes, plus the same key on iPad). |
 | Do existing windows start showing the inspector? (refinement) | Auto-resolved from `RootView`: `inspectorShown` is `@SceneStorage`, so only windows with no stored value get the new default. A restored window that had it hidden stays hidden. No migration. |
-| Does this overlap other plans and open PRs? | Auto-resolved, see Notes: PR #67 (plan 12) changes `RootView.swift` and `LogView.swift`; plan 22 changes `TodayView.swift`; plan 23 may change `EntryForm.swift`. |
+| Does this overlap other plans and open PRs? | Auto-resolved, see Notes: PR #67 (plan 12) changes `RootView.swift` and `LogView.swift`; plan 23 changes `EntryForm.swift`, where `AmountForm` lives. The overlaps with plan 22 (`TodayView`) and plans 17, 18 and 19 (Foods and the recipe editor) moved to plans 29 and 31. |
 
 ## Executive Summary
 
-The Mac window has an inspector column, added as a placeholder in plan 02, that always says "No Selection". iPad has none. Editing a Log entry still opens a modal sheet, and Today and Trends show numbers with no way to see behind them. This plan gives the inspector one job in every section that has one: **show the details of what's selected, and let you edit it where that makes sense.**
+The Mac window has an inspector column, added as a placeholder in plan 02, that always says "No Selection". iPad has none. Editing a Log entry or meal still opens a modal sheet. This plan gives the inspector its shared shape on Mac and on iPad in regular width, **show the details of what's selected, and let you edit it where that makes sense**, and applies it to the Log:
 
-- **Log**: the selected entry's details and its amount, edited in place. No modal sheet on Mac or iPad.
-- **Today**: select a row (Protein, Food, Active Energy, Goal…) to see where its number came from: which foods, how much each gave, and which foods don't list it.
-- **Trends**: click a day on any chart to see that day's details. On weekly ranges, that week's averages.
+- **Log**: select an entry to edit its amount, or a meal header to edit the meal's time, type and note, in place. No modal sheet on Mac or iPad.
 
-Each section supplies its own inspector content, but they share one layout: a title naming the selection, a summary, then grouped details. They also share one empty state and one Show/Hide control. The calculation behind Today's breakdown goes in HealthCore with Linux tests. The rest is SwiftUI, verified only in CI and on a Mac. iPhone keeps its current sheets and in-card readouts.
+Each section supplies its own inspector content, but they share one layout (a title naming the selection, a summary, then grouped details), one empty state, one multiple-selection state, one Show/Hide control and one rule for saving edits. This plan builds that shell, shows it in every section (empty until plans 29, 30 and 31 fill Today, Trends, Foods and Weight), and fills the Log. It is all SwiftUI, verified only in CI and on a Mac. iPhone and compact iPad keep their current sheets.
 
 ## Context
 
@@ -66,75 +64,51 @@ Each section supplies its own inspector content, but they share one layout: a ti
 
 | Current State | Target State | Why? |
 | --- | --- | --- |
-| The Mac inspector always shows "No Selection" (`RootView.swift`). | The inspector shows the selection's details for Log, Today and Trends. | #85, #87, #92: the column takes space and does nothing. |
-| iPad has no inspector. | iPad in regular width has the same inspector and toggle. | #85 asks "(and ipad?)"; one design across both. |
+| The Mac inspector always shows "No Selection" (`RootView.swift`). | Each section owns its inspector with the shared layout. The Log shows the selection's details; the other sections follow in plans 29, 30 and 31. | #85, #87, #92: the column takes space and does nothing. |
+| iPad has no inspector. | iPad in regular width has the same inspector and toggle. | #85 asks "(and ipad?)"; user's answer: Mac and regular-width iPad. |
 | Double-clicking a Log entry on Mac opens the `EntryAmountEditor` sheet. | It shows the inspector and focuses the amount field. Edits save in place, with undo. | #85: "not use a modal here". |
-| Today's rows are plain text. | Each row can be selected, and the inspector explains it: contributing foods and shares, missing values, the goal's source, Active Energy's source, Remaining's sum. | #87. |
-| Trends charts show a hover (Mac) or tap (iOS) readout inside each card. | Clicking a day shows its full details in the inspector. Hover readouts stay. | #92. |
-| The inspector is hidden by default and shown for every section. | Shown by default in new windows, and only on sections that have one (Log, Today, Trends). | An empty column on Foods and Weight is the problem #85 reports. |
+| Meal headers aren't selectable; Edit Meal… opens `MealForm` as a sheet. | Meal headers are selectable in regular width; the inspector edits the meal's time, type and note, and Edit Meal… opens it. | User's answer. |
+| The inspector is hidden by default. | Shown by default in new windows on Mac and iPad. | User's answer: selection doesn't open a hidden inspector, so it starts visible. |
 
 ### Background
 
 - `RootView` (macOS) wraps the `NavigationSplitView` in `.inspector(isPresented: $inspectorShown)` with a placeholder `ContentUnavailableView`, a toolbar toggle and `@SceneStorage("inspectorShown")`. On iOS, `RootView` is a `TabView` with `.sidebarAdaptable` style and a `NavigationStack` per tab. `SectionView` picks the section's view.
-- `LogView`'s `DayMealsList` keeps a macOS `selection: Set<PersistentIdentifier>` of entry rows. Its `contextMenu(forSelectionType:primaryAction:)` opens `LogSheet.editEntry` on double-click. On iOS, rows are buttons that open the same sheet. `EntryAmountEditor` wraps `AmountForm` (in `EntryForm.swift`), which has the amount choices, the energy preview and a Save toolbar button.
-- `TodayView` loads a `DaySummary` (HealthStore) and draws a `List` with a Calories section and a Nutrients section (`NutrientTotalRow`). `DaySummary` has the day's `DailyNutritionTotal` (totals plus the `incomplete` set), goal and Active Energy, but not the entries behind them.
-- `TrendsView` / `TrendsContent` build a `TrendReport` (HealthCore) through `TrendLoader`. Each card in `TrendCards.swift` keeps its own `@State selection: TrendBucket?` through the `BucketSelection` modifier: hover on Mac, tap on iOS.
+- `LogView` keeps a macOS `selection: Set<PersistentIdentifier>` of entry rows ("Meal headers aren't selectable"). `DayMealsList`'s `contextMenu(forSelectionType:primaryAction:)` opens `LogSheet.editEntry` on double-click. On iOS, rows are buttons that open the same sheet. `EntryAmountEditor` wraps `AmountForm` (in `EntryForm.swift`), which has the amount choices, the energy preview and a Save toolbar button. Saved meals are `MealSection`s whose header holds the type · time, energy and a Meal Actions menu (Edit Meal…, Log Meal Again Today, Copy Meal, Delete Meal…). Empty meals (`EmptyMeal`, `.slot` or `.added`, not stored) are `EmptyMealSection`s whose only action is Edit Meal…. `MealForm` edits a saved meal through `Meal.setTimestamp` (which bumps entries' Health sync versions), `mealType` and `note`, or hands an `EmptyMeal`'s draft back.
 - `FoodForm` already uses `.inspector` on iOS for scan photos, and a plain side column on macOS because an inspector inside a sheet broke the form's safe area there. That issue doesn't apply to section-level inspectors, which aren't in sheets.
+- The Today, Trends, Foods and Weight background moved to plans 29, 30 and 31.
 
 ## Architectural Approach
 
 ```mermaid
 flowchart LR
-    Root["RootView<br/>inspectorShown (SceneStorage)<br/>toggle + ⌥⌘I"] --> Sec["SectionView"]
-    Sec --> Log["LogView<br/>selected entry"]
-    Sec --> Today["TodayView<br/>selected row"]
-    Sec --> Trends["TrendsView<br/>inspected day/week"]
-    Log --> I1["Entry inspector<br/>details + amount (edits in place)"]
-    Today --> I2["Source inspector<br/>HealthCore breakdown"]
-    Trends --> I3["Day inspector<br/>DaySummary for the day,<br/>or week averages"]
-    I1 & I2 & I3 --> Shell["Shared InspectorPane layout<br/>title, summary, groups, empty state"]
+    Root["RootView<br/>inspectorShown (SceneStorage, default shown)<br/>InspectorCommands ⌥⌘I"] --> Sec["SectionView"]
+    Sec --> Log["LogView<br/>selected entry or meal"]
+    Sec --> Others["Today, Trends, Foods, Weight<br/>empty state until plans 29, 30, 31"]
+    Log --> I1["Entry: amount (edits in place)<br/>Meal: time, type, note (edits in place)"]
+    I1 & Others --> Shell["Shared InspectorPane layout<br/>title, summary, groups,<br/>empty and multiple-selection states"]
 ```
 
 ### Inspector Shell
 
-**Objective**: One inspector, owned by each section, with one layout and one Show/Hide control.
+**Objective**: One inspector, owned by each section, with one layout, one Show/Hide control and one save rule. Plans 29, 30 and 31 build on it.
 
-- Move `.inspector` from `RootView` into the sections that have content: Log, Today and Trends. Each applies it to its own content inside the detail `NavigationStack`. That's where it can see its own selection, and it's where SwiftUI puts a trailing column on both Mac and iPad. `RootView` keeps the per-window `inspectorShown` scene storage, now defaulting to shown, and passes it down through `SectionView` as a binding.
-- Each section that has an inspector adds the Show/Hide Inspector toolbar button (the same label, icon and help text as today) to its own toolbar. Foods and Weight have none. On iOS, the button and the inspector appear only when the horizontal size class is regular. On iPad, `inspectorShown` is per-window scene storage too.
+- Move `.inspector` from `RootView` into the sections. Each applies it to its own content inside the detail `NavigationStack`. That's where it can see its own selection, and it's where SwiftUI puts a trailing column on both Mac and iPad. `RootView` keeps the per-window `inspectorShown` scene storage, now defaulting to shown and added on iOS too, and passes it down through `SectionView` as a binding. Until plans 29, 30 and 31 land, Today, Trends, Foods and Weight show the shared empty state (see Plan Clarifications).
+- Each section adds the Show/Hide Inspector toolbar button (the same label, icon and help text as today) to its own toolbar. On iOS, the button and the inspector appear only when the horizontal size class is regular.
 - Add SwiftUI's `InspectorCommands()` to the app's commands for View > Show/Hide Inspector (⌥⌘I).
-- A small shared view (for example `InspectorPane` in a new `HealthTracker/Inspector/` folder) gives every inspector the same parts: a title for the selection, an optional summary line, grouped `LabeledContent` sections, and one empty state ("Nothing Selected" with a section-specific hint, such as "Select a food to see and change its amount."). Width uses `inspectorColumnWidth(min: 240, ideal: 300)`, in line with the existing scan-photos inspector.
+- A small shared view (for example `InspectorPane` in a new `HealthTracker/Inspector/` folder) gives every inspector the same parts: a title for the selection, an optional summary line, grouped `LabeledContent` sections, one empty state ("Nothing Selected" with a section-specific hint, such as "Select a food to see and change its amount."), and one "N … Selected" state. Width uses `inspectorColumnWidth(min: 240, ideal: 300)`, in line with the existing scan-photos inspector.
+- **Save rule** for editable fields (Log entry, Log meal, and Weight in plan 31): no Save button. A picker or stepper change commits at once; a text, number or date field commits on submit or focus loss, and only when valid (an invalid value shows an error in the field and isn't saved). Each commit is one `ModelContext.edit(undoManager:)` with a named undo action. A small shared helper for "commit on submit or focus loss" keeps the editors consistent.
+- An "open for editing" request (double-click, Return, Edit Amount…, Edit Meal…, and Weight's Edit… in plan 31) sets `inspectorShown = true` and moves focus to the first field through `@FocusState`. In compact width the same actions present today's sheets.
 
-### Log: Edit the Selected Entry in Place
+### Log: Edit the Selected Entry or Meal in Place
 
-**Objective**: Replace the Edit Amount modal on Mac and regular-width iPad with an inspector (#85).
+**Objective**: Replace the Edit Amount and Edit Meal modals on Mac and regular-width iPad with the inspector (#85 and the user's answer).
 
-- On iPad, `DayMealsList` gains the same single-entry `List` selection the Mac has, in regular width only. Compact width keeps the tap-to-sheet buttons.
-- With one entry selected, the inspector shows its name (and brand), meal and time, the amount controls, and its nutrients as logged (the same nutrient formatting as Today). The amount controls reuse `AmountForm`'s choices and validation, split so the form body can run without its Save toolbar. An inspector edit calls `FoodEntry.setAmount` inside `ModelContext.edit(undoManager:)`, with the action name "Change Amount", when the value is committed and valid. Typing doesn't write on every keystroke.
-- With several entries selected, it shows "N Entries Selected". With none, it shows the empty state.
-- Double-click and Return (the list's `primaryAction`) and Edit Amount… show the inspector and focus the amount field instead of presenting `LogSheet.editEntry`. In compact width, `LogSheet.editEntry` and `EntryAmountEditor` stay as they are.
-- If the selected entry is deleted (here, by undo, or by sync), the inspector falls back to its empty state. `selectedEntries` already filters out deleted models.
-
-### Today: Where a Number Came From
-
-**Objective**: Explain each Today row (#87).
-
-- **HealthCore**: add a pure breakdown next to `DailyNutrition` in `Daily/`. Given a nutrient and the day's entries as value types (an ID, name, meal type, meal time, amount text and `LoggedNutrition`), it returns the contributing entries, largest first, each with its amount and share of the total. It also returns the entries that don't list the nutrient, or list it as incomplete (the "≥" cases), and the total, which must equal `DailyNutritionTotal`'s. Linux tests cover: several contributors, ties, an entry without the nutrient, an incomplete recipe portion, zero totals, and energy.
-- **HealthStore**: `DaySummary.load` already reads the day's entries, goal and activity. It also keeps the entries' value-type inputs, the goal's start day and the activity's `updatedAt`, so Today doesn't query twice. HealthStore tests (macOS CI) check the inputs match the totals.
-- **Today UI**: `TodayView`'s list gets single selection in regular width. Rows get stable selection tags (Goal, Food, Active Energy, Remaining, and one per nutrient). The inspector shows:
-  - **A nutrient, or Food**: the total, then the contributing foods grouped by meal in time order, each with its amount and share. Then "Not listed by" with the foods missing it, and a sentence explaining why the total shows "≥".
-  - **Active Energy**: the value, "From Apple Health", and when this device last received it (`DailyActivity.updatedAt`; on the Mac it arrives from the iPhone through iCloud sync), or the existing "No activity data" wording with the iOS Connect Apple Health prompt.
-  - **Goal**: the goal in effect and the day it started (`CalorieGoal.effectiveFrom`), with the existing Set a Goal / Settings link.
-  - **Remaining**: its sum, goal − food + Active Energy, each term with its value, matching `RemainingCalories.compute`.
-- Selection is cleared when the day rolls over (Today's view is already rebuilt with `.id(today)`).
-
-### Trends: Daily Details Where You Click
-
-**Objective**: Show the clicked day's details (#92).
-
-- `TrendsContent` owns one `inspectedBucket: TrendBucket?`, shared by the three cards. `BucketSelection` keeps hover (Mac) and tap (iOS) for each card's own readout. A click on Mac, or a tap on iPad in regular width, also sets `inspectedBucket`. Every card draws a distinct rule mark at the inspected bucket. The inspected bucket is cleared when the range changes (the content is already rebuilt per range).
-- **Day buckets** (Week and Month ranges): the inspector loads `DaySummary` for that day and shows the same Calories and Nutrients groups as Today, read-only, plus that day's weight from `report.weight.selection(for:)`. A shared day-summary view is extracted from `TodayView` so both use the same rows and formatting.
-- **Week buckets** (6 Months and Year): the inspector shows that week's values from `TrendReport` (average eaten and budget from `CaloriePoint`, macros from `MacroPoint`, weight from `WeightSelection`), titled "Week of …" as the cards already do.
-- With nothing clicked, the inspector shows the latest bucket. Previous and Next buttons in the inspector step through `report.buckets`, so keyboard and VoiceOver users can reach any day without the pointer.
+- **Selection**: `selection` becomes `Set<LogSelection>`, where `LogSelection` is `.entry(PersistentIdentifier)` or `.meal(LogMeal.ID)`. Entry rows are tagged `.entry`; in regular width, each section's first row is its meal header, tagged `.meal` (see Plan Clarifications for the fallback). On iPad, `DayMealsList` gains the same `List(selection:)` in regular width only; compact width keeps the tap-to-sheet buttons and section headers. `selectedEntries` reads only the `.entry` members; `selectedMeal` prefers a selected saved meal, else the entries' single meal, as now. ⌫ and Delete act on entries only.
+- **One entry selected**: the inspector shows its name (and brand), meal and time, the amount controls, and its nutrients as logged (the same nutrient formatting as Today). The amount controls reuse `AmountForm`'s choices and validation, split so the form body can run without its Save toolbar. A committed, valid change calls `FoodEntry.setAmount` with the undo name "Change Amount".
+- **One meal selected**: the inspector shows the meal's type · time, its entry count and energy, and the Time picker, Meal type picker and Note field `MealForm` has, reusing its fields (split from its Save/Cancel toolbar as with `AmountForm`). A saved meal's commit runs `meal.setTimestamp`, `mealType` and `note` in one edit named "Edit Meal". An empty meal's commit calls `update(_:with:)`, and the selection follows its new ID. If a saved meal's new time is on another day, the Log moves to that day and keeps the meal selected.
+- **Several selected** (any mix): "N Items Selected". **None**: the empty state.
+- Double-click and Return (the list's `primaryAction`) and Edit Amount… / Edit Meal… open the inspector and focus its first field instead of presenting `LogSheet.editEntry` / `.editMeal` / `.editEmptyMeal`. In compact width those sheets stay as they are. New Meal keeps `MealForm` everywhere.
+- If the selected entry or meal is deleted (here, by undo, or by sync), the inspector falls back to its empty state. `selectedEntries` already filters out deleted models; meals get the same filter.
 
 ## Risk Considerations and Mitigation Strategies
 
@@ -143,21 +117,25 @@ flowchart LR
 
 - **`.inspector` placement inside `NavigationSplitView` / `TabView`**: an inspector attached inside the detail stack might not show as a full-height trailing column, or might push the toolbar around, on one platform.
     - **Mitigation**: check early on the Mac VM (`utm-mac-1`) and iPad simulator. If a section-level inspector misbehaves on Mac, keep `.inspector` on `RootView` and have sections publish their content up through a preference, keeping the same shared layout.
-- **List selection on iPad outside edit mode**: single selection must not break swipe-to-delete or context menus.
-    - **Mitigation**: enable it only in regular width, and keep the existing swipe and context-menu actions. iPad UI tests select, edit and delete an entry.
-- **Live amount edits and undo**: saving while typing would make many undo steps and Health sync bumps.
-    - **Mitigation**: save on commit (submit, focus loss, unit or stepper change) only, one `ModelContext.edit` per commit.
-- **Mac hover versus click in Trends**: the chart overlay's hover handler might swallow clicks.
-    - **Mitigation**: add a click handler to the same overlay. Cover it with a macOS UI test that clicks a chart and reads the inspector's title.
+- **Selectable meal headers**: moving the header into a row may look wrong, break the section's sticky header on iPad, or change how existing UI tests find `meal-header`.
+    - **Mitigation**: compact width keeps the section header. Try the row on `utm-mac-1` first; if it doesn't look like a header, use the tap-on-header fallback in Plan Clarifications. Keep the existing identifiers on the same content.
+- **List selection on iPad outside edit mode** (the Log here; Today, Foods and Weight in plans 29 and 31): single selection must not break swipe actions or context menus.
+    - **Mitigation**: enable it only in regular width and outside edit mode, and keep the existing swipe and context-menu actions. iPad UI tests select, edit and delete.
+- **Live edits, undo and Health sync**: saving while typing would make many undo steps and Health sync bumps. A meal time change bumps every entry in the meal (and, in plan 31, a weight change bumps the weight).
+    - **Mitigation**: the shared save rule: commit on submit, focus loss, or a picker or stepper change only, one `ModelContext.edit` per commit.
+- **Selection lost by an edit**: a meal type or time change reorders the Log, a meal moved to another day leaves it, and an empty meal's ID changes. (A weight's time change is in plan 31.)
+    - **Mitigation**: the edit updates the selection (and the Log's day) itself, and UI tests check the inspector still shows the item after each of these edits.
 </details>
 
 <details>
 <summary>Implementation Risks</summary>
 
-- **Overlapping edits**: PR #67 (plan 12) changes `RootView.swift` and `LogView.swift`; plan 22 changes `TodayView.swift`'s layout; plan 23 may change `EntryForm.swift`.
-    - **Mitigation**: rebase on `main` before opening the PR. Keep the Today change to selection and the inspector, so plan 22's new top section fits around it.
-- **UI tests that double-click to edit on Mac**: tests that expect the Edit Amount sheet on Mac or iPad break.
-    - **Mitigation**: move them to the inspector flow, and keep one compact-width iPhone test for the sheet.
+- **Size**: the user's answers roughly doubled the plan (meal editing, Foods and Weight).
+    - **Mitigation**: split into plans 21, 29, 30 and 31, one PR each. This plan builds the shell and Log first, since every other section reuses its layout and save rule; plans 29, 30 and 31 follow, each with its own UI tests and screenshots.
+- **Overlapping edits**: PR #67 (plan 12) changes `RootView.swift` and `LogView.swift`; plan 23 changes `EntryForm.swift`. (The `TodayView` and Foods overlaps are in plans 29 and 31.)
+    - **Mitigation**: rebase on `main` before opening the PR.
+- **UI tests that double-click to edit on Mac**: tests that expect the Edit Amount or Edit Meal sheet on Mac or iPad break (for example `EmptyMealsTests`' Edit Meal… screenshot). (The Edit Weight sheet is in plan 31.)
+    - **Mitigation**: move them to the inspector flow, and keep compact-width iPhone tests for the sheets.
 </details>
 
 ## Success Criteria
@@ -165,55 +143,71 @@ flowchart LR
 ### Primary Success Criteria
 
 1. On Mac and regular-width iPad, selecting one Log entry shows its details and amount in the inspector. Changing the amount there updates the Log and Today straight away, and Edit > Undo reverts it in one step. No sheet opens on double-click, Return or Edit Amount….
-2. On Mac and regular-width iPad, selecting a Today nutrient row lists the foods that gave it with amounts and shares, adding up to the row's total, and names the foods that don't list it when the row shows "≥". Food, Active Energy, Goal and Remaining each explain their source.
-3. On Mac and regular-width iPad, clicking a day in any Trends chart shows that day's Calories, Nutrients and weight in the inspector. On 6 Months and Year it shows that week's averages. Previous and Next reach every bucket without the pointer.
-4. Foods and Weight show no inspector and no inspector button. ⌥⌘I and the toolbar button show and hide it on the other sections, and the choice is remembered per window.
-5. iPhone behaviour is unchanged: tapping a Log entry opens the Edit Amount sheet, and Trends keeps its in-card readout.
-6. `swift test` passes in `Packages/HealthCore` with the new breakdown tests. HealthStore tests and the UI tests pass in CI.
-7. Screenshots of every inspector state below, on macOS and iPad, are in the PR description and meet the Demo Readiness checklist in `POST_EXECUTION.md`.
+2. On Mac and regular-width iPad, a Log meal header (saved or empty) can be selected, and the inspector edits its time, type and note. Each committed change updates the Log and is one undo step; Edit Meal… opens the inspector instead of a sheet; a meal moved to another day stays selected on that day.
+3. Every section has the Show/Hide Inspector button; ⌥⌘I and the button show and hide it, new windows show it, and the choice is remembered per window. Selecting something never opens a hidden inspector; the "open for editing" actions do. Sections whose content is in plans 29, 30 and 31 show the shared empty state until then.
+4. iPhone and compact-width iPad behaviour is unchanged: tapping a Log entry opens the Edit Amount sheet and Edit Meal… opens its sheet.
+5. The UI tests pass in CI.
+6. Screenshots of every Log inspector state below, on macOS and iPad, are in the PR description and meet the Demo Readiness checklist in `POST_EXECUTION.md`.
 
 ## Self Validation
 
-1. Run `swift test` in `Packages/HealthCore` and confirm the breakdown tests pass on Linux.
-2. Push and confirm CI's HealthStore tests and macOS, iPhone and iPad UI test jobs pass.
-3. UI tests attach screenshots (XCUITest attachments, exported to CI's `ui-media` artifact), on macOS and on iPad, in light mode, plus dark mode for the Log and Today inspectors, using realistic sample data (`-seed-quick-logging YES` for Log and Today; `-seed-trends YES` for Trends):
-   - Log: one entry selected, with its amount; several selected; nothing selected; the amount field showing an invalid value.
-   - Today: Protein selected (several contributors); a "≥" nutrient with "Not listed by"; Active Energy with and without data; Goal set and not set; Remaining.
-   - Trends: a clicked day on Month; a clicked week on 6 Months; the default latest bucket; a day with nothing logged.
-   - Foods and Weight with no inspector button; Mac and iPad with the inspector hidden.
-4. Numbered screenshots record the multi-step flows (XCTest can't screen-record under `xcodebuild test`, as earlier plans found): select an entry → change its amount → undo; click a Trends day → Next → Previous. Make a video from them for the PR.
-5. A UI test checks the Log edit: change an entry's amount in the inspector, confirm the row's energy and Today's Food total change, undo, and confirm both return.
-6. A UI test on iPhone confirms tapping a Log entry still opens the Edit Amount sheet.
-7. Look at each downloaded screenshot and check it against Demo Readiness: no truncation with long food names, locale number and unit formatting, VoiceOver labels on Previous and Next and the amount field.
-8. Before pushing, check the inspector placement on the `utm-mac-1` Mac VM and say in the PR which items only CI or a real Mac verified.
+1. Run `swift test` in `Packages/HealthCore` and confirm it still passes (this plan doesn't change HealthCore).
+2. Push and confirm CI's macOS, iPhone and iPad UI test jobs pass.
+3. UI tests attach screenshots (XCUITest attachments, exported to CI's `ui-media` artifact), on macOS and on iPad, in light mode, plus dark mode for the Log inspector, using realistic sample data (`-seed-quick-logging YES` for the Log; `-seed-empty-meals YES` for empty meals):
+   - Log: one entry selected, with its amount; a saved meal selected; an empty meal selected; several selected; nothing selected; the amount field showing an invalid value.
+   - Mac and iPad with the inspector hidden.
+4. Numbered screenshots record the multi-step flows (XCTest can't screen-record under `xcodebuild test`, as earlier plans found): select an entry → change its amount → undo; select a meal → change its type → undo. Make a video from them for the PR.
+5. UI tests check the edits: change an entry's amount in the inspector, confirm the row's energy and Today's Food total change, undo, and confirm both return; change a meal's type and confirm it moves and stays selected.
+6. UI tests on iPhone confirm tapping a Log entry still opens the Edit Amount sheet and Edit Meal… still opens its sheet.
+7. Look at each downloaded screenshot and check it against Demo Readiness: no truncation with long food names, locale number and unit formatting, VoiceOver labels on every editable field.
+8. Before pushing, check the inspector placement and the selectable meal header on the `utm-mac-1` Mac VM, and say in the PR which items only CI or a real Mac verified.
 
 ## Documentation
 
-- README.md: the app overview (the shell paragraph and the Mac Log selection bullet) and the Trends section get one sentence each: on Mac and iPad the inspector edits the selected Log entry, explains a selected Today row, and shows a clicked Trends day. No AGENTS.md exists. CLAUDE.md needs no change.
+- README.md: the app overview (the shell paragraph and the Mac Log selection bullet) gets one sentence: on Mac and iPad the inspector edits the selected Log entry or meal. The Today, Trends, Foods and Weight sentences are in plans 29, 30 and 31. No AGENTS.md exists. CLAUDE.md needs no change.
 
 ## Resource Requirements
 
 ### Development Skills
 
-SwiftUI `inspector`, `List` selection and focus on macOS and iPadOS; Swift Charts overlays; SwiftData undo through the existing `ModelContext.edit`; XCUITest on macOS and iPad.
+SwiftUI `inspector`, `List` selection and focus on macOS and iPadOS; SwiftData undo through the existing `ModelContext.edit`; XCUITest on macOS and iPad.
 
 ### Technical Infrastructure
 
-Xcode with the iOS and macOS 27 SDKs (CI or the `utm-mac-1` VM), `xcodegen`, Swift on Linux for HealthCore. No new dependencies.
+Xcode with the iOS and macOS 27 SDKs (CI or the `utm-mac-1` VM), `xcodegen`. No new dependencies.
 
 ## Integration Strategy
 
-The change is confined to the app target, one HealthCore file plus tests, and `DaySummary` in HealthStore. No schema, backup, Health sync or Siri change. `DaySummary`'s new field is additive, and its existing users (Siri in `HealthIntents`) ignore it.
+The change is confined to the app target. No schema, backup, Health sync or Siri change: meal and entry edits use the existing `Meal.setTimestamp` and `FoodEntry.setAmount`, which already bump Health sync versions.
 
 ## Notes
 
-- **Plan 22 (today-summary-logging, #88 and #84)** also changes `TodayView`. Either order works. Implement plan 22 first if possible: its larger top section replaces the Calories section's top rows, and this plan's Today row tags should cover whatever Calories rows remain plus the new summary values (Calories Remaining and Active Energy explain themselves the same way). If plan 22 adds meals to Today, selecting a logged entry there should use the Log's entry inspector, not a second design.
-- **Plan 23 (add-food-dialog, #86)** may reshape `EntryForm.swift`. This plan only extracts `AmountForm`'s body from its Save toolbar, so the conflict is small. Rebase whichever merges second.
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:**
+  - plan 24 (UI text review), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+  - plan 29 (Today inspector), required. It builds on plan 21's shared inspector.
+  - plan 30 (Trends inspector), required. It builds on plan 21's shared inspector.
+  - plan 31 (Foods and Weight inspectors), required. It builds on plan 21's shared inspector and save rule.
+- **No required order (whichever lands second rebases):**
+  - plan 20 (Mac photo import and cameras): How sheets and editors appear on the Mac.
+- **Plan 12 (logging reminders, PR #67, in progress):** no required order; it also changes `RootView.swift` and `LogView.swift`.
+
+- **Split (2026-12-04)**: plans 29 (`today-inspector`, #87), 30 (`trends-inspector`, #92) and 31 (`foods-weight-inspectors`) hold the rest of the original plan and depend on this one. Land this plan first.
+- **Plan 23 (add-food-dialog, #86)** changes `EntryForm`'s toolbar and overlays. This plan only extracts `AmountForm`'s body from its Save toolbar, in the same file, so the conflict is small. Rebase whichever merges second.
 - **PR #67 (plan 12, logging reminders)** changes `RootView.swift` (routing) and `LogView.swift`. Rebase on it if it merges first.
 - **Plan 24 (ui-text-review, #82)** may reword the inspector's strings. Write them plainly and in the existing style so that review has little to change.
-- Not in scope: inspectors for Foods and Weight, a "Show in Log" jump from Trends, editing meals in the inspector, bulk amount edits, and any iPhone change.
+- The overlaps with plan 22 (`TodayView`) and plans 17, 18 and 19 (Foods and the recipe editor) moved to plans 29 and 31.
+- Not in scope: bulk edits, deleting a meal with ⌫, and any iPhone or compact-width change. Today, Trends, Foods and Weight content is in plans 29, 30 and 31.
 
 ## Change Log
 
 - 2026-12-04: Plan created by an autonomous subagent; the user wasn't available, so clarifications are marked Auto-resolved, Assumption or Open — needs user, and the approval gate was skipped.
 - 2026-12-04: Refined autonomously (st-refine-plan): named what `DaySummary` must add (goal start day, activity `updatedAt`), fixed the Active Energy wording for the Mac (synced from the iPhone), noted that restored windows keep their stored inspector state, trimmed the multi-selection total (YAGNI), and made the README update specific.
+- 2026-12-04: Applied the user's answers (st-refine-plan): platforms (Mac and regular-width iPad) and the shown-by-default inspector confirmed; scope widened so the Log inspector also edits meals (selectable meal headers, a `LogSelection` enum, Edit Meal… opens the inspector in regular width) and Foods (details, Edit… keeps the sheet) and Weight (edit in place, Health weights read-only) get inspectors. Added a shared save rule, the new clarifications, risks, success criteria, screenshots and overlaps with plans 17, 18, 19 and 23.
+- 2026-12-04: Split at the user's request so each part lands as one PR. This plan keeps the shared inspector shell and the Log (#85). Today (#87) moved to plan 29, Trends (#92) to plan 30, and Foods and Weight to plan 31, with their clarifications, risks, criteria, screenshots and overlaps. Added the split rows and the empty state for sections whose plans haven't landed, and quoted #85 verbatim.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

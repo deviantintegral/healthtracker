@@ -14,14 +14,14 @@ created: 2026-12-04
 
 ## Plan Clarifications
 
-The user was not available; this plan was written in autonomous mode and the approval gate was skipped. No row below is a user answer.
+The user was not available; this plan was written in autonomous mode and the approval gate was skipped. No row below is a user answer. **Update 2026-12-04:** the user has since answered every open question in conversation; those rows are now marked **User**.
 
 | Question | Answer |
 | --- | --- |
 | Which warnings exist today? | Auto-resolved from CI run 47459275492 (push to `main` at 5f6cf82, 2026-12-05), a clean `build-for-testing` on the `utm-mac-1` Mac VM for macOS and for `generic/platform=iOS Simulator` (Xcode 27.2), and a clean `swift build --build-tests` of HealthCore on Linux (Swift 6.4). Six compiler warnings, listed in Context. The iOS result bundle's `warningCount` is 3, the three app warnings. HealthCore, HealthSync, LabelScanning and HealthIntents have none. |
-| Are these the warnings the user sees? | **Open — needs user**: recommended default is to treat the six compiler warnings plus Xcode's "Update to recommended settings" project warning as the set. The generated project has `LastUpgradeCheck = 1600` (Xcode 16), which Xcode 27 flags in the Issue navigator but `xcodebuild` never prints. The PR asks the user to confirm a clean build in Xcode after merge. |
+| Are these the warnings the user sees? | **User** (2026-12-04): chose the recommended default: to treat the six compiler warnings plus Xcode's "Update to recommended settings" project warning as the set. The generated project has `LastUpgradeCheck = 1600` (Xcode 16), which Xcode 27 flags in the Issue navigator but `xcodebuild` never prints. The PR asks the user to confirm a clean build in Xcode after merge. |
 | What counts as a warning for the gate? | Assumption: every warning in the build's result bundle (`xcrun xcresulttool get build-results`, the same count Xcode's Issue navigator shows for a build), and every compiler warning in the `swift test` package steps. Runtime log lines are out: `CoreData: warning: Migration was completed by another client` (printed by a HealthStore test while it runs) and `appintentsmetadataprocessor … warning: Metadata extraction skipped` (a tool log line that Xcode doesn't count; `warningCount` excluded it). The `::warning::` annotations CI writes itself (retried tests, leftover runtimes) are not build warnings. |
-| Should warnings also be errors in local builds? | **Open — needs user**: recommended default is CI only. `project.yml` and `Package.swift` don't set warnings-as-errors, so an unused variable mid-edit doesn't stop a local build. The issue asks for a CI gate. |
+| Should warnings also be errors in local builds? | **User** (2026-12-04): chose the recommended default: CI only. `project.yml` and `Package.swift` don't set warnings-as-errors, so an unused variable mid-edit doesn't stop a local build. The issue asks for a CI gate. |
 | Which configuration does the gate check? | Assumption: Debug, which is all CI builds. No Release build is added (CI cost). |
 | Is there an escape hatch for a warning that can't be fixed? | Assumption: no. YAGNI: nothing today needs one. If one appears (for example from an Apple SDK), the PR that meets it fixes the gate then. |
 | How does the gate fit the CI cost? | Auto-resolved from `.github/workflows/ci.yml`: no new job or build. The iPhone and macOS jobs already produce result bundles; the gate reads them, which takes seconds. The package steps add a compiler flag to the `swift test` they already run. |
@@ -149,9 +149,18 @@ The existing runners, Xcode 27.2, XcodeGen, the Mac VM for local checks. No new 
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:** nothing.
+- **Lands before:** every other plan from 15 to 31 (recommended), because once this CI gate is in, every later PR must build without warnings. Landing it first means each later plan fixes only its own warnings.
+
 - Out of scope: runtime log warnings from tests, CI's own `::warning::` annotations, Release builds, SwiftLint or other linters.
 - Overlap with other plans in this batch: every plan that touches code (15–27) must build warning-free once this merges; plan 27 (watchOS app) adds a target and its PR's iPhone build is gated. Merging this first gives the others a clear rule.
 - Change Log: 2026-12-04, created and refined in autonomous mode by a subagent; the approval gate was skipped because the user was unavailable. Refinement added the Mac VM preset parity, the "result bundle outside `build/results`" detail, the deliberate-warning proof, and the #77 overlap. Open questions are marked in Plan Clarifications.
+- 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
 
 ## Execution Blueprint
 
