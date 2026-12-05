@@ -308,7 +308,7 @@ The app never looks a barcode up over the network: everything is in the app. Cod
 
 **To Review** is at the top of Foods while scans wait. Scans run one at a time, on the device that took the photos, while the app is open; on iOS, leaving the app asks for extra time to finish the scan in progress, a quiet notification says when one finishes, and an unfinished scan carries on at the next launch. Other devices show it as "Scanning on another device" and can Rescan it once its photos sync. A failed scan can be rescanned or filled in by hand from its photos. Swipe (or Delete on the Mac) dismisses a scan. Reviewing and dismissing are undoable.
 
-**On the Mac**, barcodes are read from a photo of the product: File > New Food from Barcode Photo… (⌥⌘O), Choose File…, or dropping or pasting a photo in the barcode sheet; that photo is also the scan's front photo. Food > Review Scan… (⇧⌘R) opens the first finished scan in Foods. Without Apple Intelligence, barcodes still work; the label photos are kept for filling in by hand or reading later.
+**On the Mac**, barcodes are read from a photo of the product: File > New Food from Barcode Photo… (⌥⌘O), Choose File…, or dropping or pasting a photo in the barcode sheet; that photo is also the scan's front photo. Food > Review Scan… (⇧⌘R) opens the first finished scan in Foods, and Food > Rescan (⌥⌘R) reads the selected scans again. Without Apple Intelligence, barcodes still work; the label photos are kept for filling in by hand or reading later.
 
 ## Siri and Shortcuts
 

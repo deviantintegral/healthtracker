@@ -232,20 +232,20 @@ graph TD
 - ✔️ Task 2: Open Food Facts Canada generator and bundled file (depends on: 1)
 - ✔️ Task 3: Schema: Food.barcode, PendingScan and BarcodeFoodStore (depends on: 1)
 
-### Phase 3: Backup, capture, runner and docs
+### ✅ Phase 3: Backup, capture, runner and docs
 **Parallel Tasks:**
-- Task 4: Backup: barcode and pending scans (depends on: 3)
-- Task 5: Barcode capture and entry points (depends on: 2, 3)
-- Task 6: Background scan runner (depends on: 3)
-- Task 9: CLAUDE.md, README and Food Data Sources credit (depends on: 2, 3)
+- ✔️ Task 4: Backup: barcode and pending scans (depends on: 3)
+- ✔️ Task 5: Barcode capture and entry points (depends on: 2, 3)
+- ✔️ Task 6: Background scan runner (depends on: 3)
+- ✔️ Task 9: CLAUDE.md, README and Food Data Sources credit (depends on: 2, 3)
 
-### Phase 4: Review list
+### ✅ Phase 4: Review list
 **Parallel Tasks:**
-- Task 7: To Review list and correction view (depends on: 3, 6)
+- ✔️ Task 7: To Review list and correction view (depends on: 3, 6)
 
-### Phase 5: Evidence
+### ✅ Phase 5: Evidence
 **Parallel Tasks:**
-- Task 8: UI tests and screenshots (depends on: 5, 6, 7)
+- ✔️ Task 8: UI tests and screenshots (depends on: 5, 6, 7)
 
 ### Post-phase Actions
 

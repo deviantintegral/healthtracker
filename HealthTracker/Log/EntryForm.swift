@@ -128,14 +128,20 @@ struct EntryForm: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+                #if os(macOS)
+                // One item: a macOS sheet shows only one primary toolbar
+                // item in its button row, so two separate items would hide
+                // Scan Label.
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Scan Barcode", systemImage: "barcode.viewfinder") { scanning = .barcode }
-                        .accessibilityIdentifier("entry-scan-barcode")
+                    HStack {
+                        scanBarcodeButton
+                        scanLabelButton
+                    }
                 }
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Scan Label", systemImage: "text.viewfinder") { scanning = .label }
-                        .accessibilityIdentifier("entry-scan-label")
-                }
+                #else
+                ToolbarItem(placement: .primaryAction) { scanBarcodeButton }
+                ToolbarItem(placement: .primaryAction) { scanLabelButton }
+                #endif
             }
             // The scan's food (new, or an existing one used or updated
             // instead, or the one a barcode found) goes straight to
@@ -406,6 +412,18 @@ struct EntryAmountEditor: View {
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 260)
         #endif
+    }
+}
+
+extension EntryForm {
+    fileprivate var scanBarcodeButton: some View {
+        Button("Scan Barcode", systemImage: "barcode.viewfinder") { scanning = .barcode }
+            .accessibilityIdentifier("entry-scan-barcode")
+    }
+
+    fileprivate var scanLabelButton: some View {
+        Button("Scan Label", systemImage: "text.viewfinder") { scanning = .label }
+            .accessibilityIdentifier("entry-scan-label")
     }
 }
 
