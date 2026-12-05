@@ -38,9 +38,9 @@ Build a dish from foods you already have and log a portion of it like any other 
 
 ### Reference foods
 
-The app ships a read-only catalogue of 10,530 generic foods (`ReferenceFoods.json` in HealthCore, about 4.8 MB) from the Canadian Nutrient File, USDA FoodData Central and the UK's CoFID (see [Data sources and licences](#data-sources-and-licences)). It makes no network request for them.
+The app ships a read-only catalogue of 17,012 foods (`ReferenceFoods.json` in HealthCore, about 7.6 MB) from the Canadian Nutrient File, USDA FoodData Central and the UK's CoFID (see [Data sources and licences](#data-sources-and-licences)). It makes no network request for them.
 
-- **What's included.** Staples: fruit and juices, vegetables, grains, flours and pasta, dairy and eggs, fats and oils, nuts and seeds, legumes, meat, poultry and game, fish and shellfish, spices and herbs, sugars and preserves, and non-alcoholic drinks. Left out: baby foods, fast and restaurant foods, mixed dishes and recipes, snacks, breakfast cereals, baked products, soups and sauces, sausages and luncheon meats, alcoholic drinks, branded rows, and CoFID rows weighed with inedible parts. Values are kept exactly as published. CoFID's trace ("Tr") becomes 0 and "N" becomes unknown; its carbohydrate excludes fibre, so UK foods show "UK figures exclude fibre."
+- **What's included.** Every row of each source that states an energy value: staples, and also mixed dishes, fast and restaurant foods, snacks, breakfast cereals, baked goods, soups and sauces, baby foods and alcoholic drinks. Some rows name a brand: CNF's manufacturer-supplied rows and USDA's branded rows are old manufacturer data, shipped as published and tagged with their source like every row. CoFID rows "weighed with" bones, skin or stones (or "weighed as" whole fruit) give values per 100 g of the food as weighed, which their names say. Left out are the 83 rows without an energy value (33 CoFID rows, mostly spices and stock cubes, and 50 USDA Foundation Foods) and the two CoFID rows that share one food code. Values are kept exactly as published. CoFID's trace ("Tr") becomes 0 and "N" becomes unknown; its carbohydrate excludes fibre, so UK foods show "UK figures exclude fibre."
 - **Search.** Searching Foods, Add Food or Add Ingredient shows a Reference Foods section after your own foods: up to 50 matches, each tagged Canada, USDA Foundation, USDA SR Legacy or UK, best matches first and then your region's source first. When the best matches don't all fit, the places are shared between the sources, so each source's closest match is shown. Values are never merged across sources.
 - **Copy on first use.** Logging a reference food, adding it as an ingredient, starring it, or Add to My Foods (⌥⌘K on the Mac) copies it into an ordinary Food that remembers its source (`Food.referenceID`). Later uses reuse that copy, and its Food form shows a read-only Source row. Edit the copy like any other food. Merging a copy into another food keeps the kept food's own source (none, for a food you typed), so the reference food shows in search again.
 - **Credits.** Settings > About > Food Data Sources on iOS, and Settings > Food Data or Help > Food Data Sources on the Mac (whose About panel also names the sources), show each source's citation, licence, attribution and no-endorsement statement.
@@ -105,7 +105,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV7`, migrated from `SchemaV2` through `SchemaV6` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV8`, migrated from `SchemaV2` through `SchemaV7` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -113,7 +113,7 @@ iCloud sync needs a paid Apple Developer Program account, so it is off by defaul
 
 1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (it is not committed).
 2. Set `HEALTHTRACKER_CLOUDKIT = YES` and `DEVELOPMENT_TEAM` to your team ID.
-3. Run `xcodegen generate` and build. The flag switches `CODE_SIGN_ENTITLEMENTS` to `HealthTracker/HealthTracker-CloudKit-iOS.entitlements` or `-macOS.entitlements` (iCloud, the container and push notifications; the iOS file also declares HealthKit) and adds the `HEALTHTRACKER_CLOUDKIT` compilation condition, which makes the app use the CloudKit store. No source edits are needed.
+3. Run `xcodegen generate` and build. The flag switches `CODE_SIGN_ENTITLEMENTS` to `HealthTracker/HealthTracker-CloudKit-iOS.entitlements` or `-macOS.entitlements` (iCloud, the container, iCloud key-value storage for settings and push notifications; the iOS file also declares HealthKit) and adds the `HEALTHTRACKER_CLOUDKIT` compilation condition, which makes the app use the CloudKit store. No source edits are needed.
 4. In Xcode, check that the team owns the `iCloud.ca.furrypaws.healthtracker` container.
 
 SwiftData creates the CloudKit schema in the Development environment automatically. Before a release, deploy it to Production in CloudKit Console. Once it is deployed, schema changes must be additive.
@@ -137,10 +137,11 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 9. On device A, star a food in Foods. On device B it shows the star and appears under Favourites in Add Food.
 10. On device A, build a recipe from two foods, and a second recipe that contains the first. On device B both arrive intact: the same ingredients, amounts and nutrition per serving, and the outer recipe still lists the inner one. Edit an ingredient food on device A; on device B both recipes show the recalculated values.
 11. On device A, copy a reference food (Add to My Foods, or log it). On device B the same Food appears in Foods, and using that reference food there reuses it instead of adding a second copy.
+12. On device A, change Settings > Units > Energy to kJ. Bring the app to the foreground on device B. It shows energy in kJ, and its Settings shows Kilojoules.
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV7`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV8`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
 - `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label, whether it is a favourite, and the reference food it was copied from (`referenceID`, such as `cnf:1696`). Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
 - Recipes: a recipe is a `Food` with a servings count, an optional cooked weight and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. Write recipes, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
@@ -151,7 +152,7 @@ Models live in `Packages/HealthStore` (`SchemaV7`). Nutrition maths lives in `Pa
 - `DailyActivity`: active energy for a day, imported from Apple Health. Write it only with `DailyActivityStore.upsert`, which also merges duplicates that sync can create.
 
 - `PendingHealthDeletion`: a synced tombstone left when an app weight or food entry is deleted, so whichever iPhone or iPad syncs next deletes its Health samples.
-- `HealthSyncState`: HealthKit query anchors, the version this device last wrote to Health for each record (keyed by sync identifier), the connected flag and the last sync time. It is device-local: it lives in its own `SyncState` configuration that never mirrors to iCloud.
+- `HealthSyncState`: HealthKit query anchors, the version this device last wrote to Health for each record (keyed by sync identifier), the connected flag, the last sync time, the dietary types this device has been allowed to write, and food samples it may have left in Health while one of them was turned off. It is device-local: it lives in its own `SyncState` configuration that never mirrors to iCloud.
 
 `WeightEntry` and `FoodEntry` also carry a stable `syncID` and a Health sync version for [Health integration](#health-integration).
 
@@ -159,7 +160,9 @@ Daily totals are never stored. `DaySummary.load(day:in:)` computes them from the
 
 Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings. Today shows Calories Remaining (or Calories Over, once you pass the goal) and Active Energy at the top in large type. Its Meals section shows each of today's meal types with its energy, and Add Food logs into today's meal of that type, using the same rule as the Log's empty meals: the latest meal of the type, or a new one saved with the food.
 
-Display units are per-device preferences in `UserDefaults` (`PreferenceKey`), not synced: body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
+Display units are preferences in `UserDefaults` (`PreferenceKey`): body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
+
+With iCloud sync on, the two units sync between devices through iCloud key-value storage (`NSUbiquitousKeyValueStore`). `PreferenceMirror` copies a change in `UserDefaults` up to iCloud and a change from iCloud down to `UserDefaults`, and the screens update on their own. HealthCore's `PreferenceSyncRule` decides which value wins: at launch, after iCloud's first download and after an iCloud account change, a unit already in iCloud wins and a device's explicit choice is uploaded when iCloud has none. A locale default is never uploaded. Later changes are last-writer-wins. Reminder settings stay on each device. Free builds have no iCloud, so their units stay per device.
 
 ### Trends
 
@@ -213,6 +216,8 @@ Nothing is asked at launch. The user connects from Settings > Apple Health, or f
 
 Settings > Apple Health shows each kind of data (weight, Active Energy, nutrition), the last sync time, first-sync progress and a Sync Now button. HealthKit doesn't tell apps whether reading is allowed, so Active Energy with no data shows "No data from Health" rather than "denied". A type the user stops the app writing shows "Writing turned off in Health", and its writes are skipped.
 
+HealthKit only lets an app delete or replace samples of types it may write. If a nutrient's write access is turned off after the app has written it, food deleted or edited meanwhile leaves that nutrient's old sample in Health. The device remembers these, and once access is back it deletes the stale samples and rewrites edited entries with their current values. If Health rejects the device's weight history position (its query anchor), the next sync reads every weight again and removes weights from other sources that were deleted in Health meanwhile. It doesn't when no weights from other sources come back at all, which is what turning off weight reading looks like.
+
 ### When sync runs
 
 `HealthSyncCoordinator` (`HealthTracker/Health/`, iOS only) runs the `HealthSyncEngine`:
@@ -254,7 +259,8 @@ Real HealthKit behaviour is **unverified**: this checklist has not been run yet.
 12. **Food delete**: delete the entry, then a whole meal. Their nutrition data disappears from Health.
 13. **Background updates**: with HealthTracker in the background, step on a smart scale or add a weight in Health, then wait. Open HealthTracker: the weight is already there. Check that Active Energy for today updates within a few hours without opening the app.
 14. **Partial permission**: in the Health app, turn off HealthTracker's write access for weight. Settings > Apple Health shows weight as "Writing turned off in Health", and logging a weight still works in the app.
-15. **Across devices** (needs `HEALTHTRACKER_CLOUDKIT`): with the app on an iPad or Mac on the same iCloud account, Health weights and Active Energy from the iPhone appear there, and food logged there reaches Health once the iPhone syncs.
+15. **Nutrient turned off and back on**: log a food with energy and protein and sync. In the Health app, turn off HealthTracker's write access for protein, then delete the food in the app and sync. The energy disappears from Health and the protein stays. Turn protein back on and sync: the protein disappears too.
+16. **Across devices** (needs `HEALTHTRACKER_CLOUDKIT`): with the app on an iPad or Mac on the same iCloud account, Health weights and Active Energy from the iPhone appear there, and food logged there reaches Health once the iPhone syncs.
 
 ## Label scanning
 
@@ -273,7 +279,11 @@ If Apple Intelligence is off, unsupported or still downloading, the form opens b
 
 **Requirements.** A device that supports Apple Intelligence (for example any iPhone 16 or an Apple silicon Mac), with Apple Intelligence turned on. Until the evaluation below is run, accuracy is not measured.
 
-**Where to scan from.** iOS: Scan Label in the Foods toolbar or in the Log's Add Food picker, then the camera or photo library for each shot. macOS: the same buttons, File > New Food from Photos… (⇧⌘O), dropping or pasting (⌘V) photos on the Foods list, or File > Import from iPhone or iPad (Continuity Camera). With two photos, the Mac guesses which is the panel; Swap fixes a wrong guess.
+**Where to scan from.** iOS: Scan Label in the Foods toolbar or in the Log's Add Food picker, then the camera or photo library for each shot. macOS: the same buttons, File > New Food from Photos… (⇧⌘O, which opens a file panel for the front photo straight away), dropping or pasting (⌘V) photos on the Foods list, or File > Import from iPhone or iPad (Continuity Camera).
+
+On the Mac, the Scan Label sheet has a Front slot and a Nutrition Panel slot, each with its own Choose File…, Choose from Photos… and Take Photo… buttons, so a photo always lands where you meant it to. A filled slot offers Replace and Remove. A file that isn't a readable photo shows a message in its slot. Photos dropped or pasted onto the sheet fill the empty slot; when two arrive together, the Mac guesses which is the panel, and Swap fixes a wrong guess.
+
+**Mac cameras.** Take Photo… opens a live preview from the Mac's preferred camera and a menu of every camera it can see: the built-in FaceTime camera, USB webcams, and an iPhone used as a webcam with Continuity Camera (macOS picks a nearby iPhone first when it can). The photo is saved the right way round even if the preview is mirrored, and you can retake it before using it. The first time, macOS asks for camera access. If it's turned off, the camera sheet links to System Settings > Privacy & Security > Camera. Take Photo… is hidden when no camera is connected.
 
 **Duplicate Foods.** If the scan looks like a food you already have (the same product scanned twice, or one you typed in), the review shows up to three of them under Possible Duplicate. Matching ignores case, accents and word order, doesn't mind a missing brand, and compares nutrition per 100 g or 100 ml. For each match you can:
 
@@ -325,14 +335,25 @@ Live Siri can't run in CI. The HealthIntents package tests cover the actions aga
 
 Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
-- `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
+- `linux`: runs in the `swift:6.4` container and runs `swift test -Xswiftc -warnings-as-errors` in `Packages/HealthCore`.
 - The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
   - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` and `Packages/HealthIntents` in their own steps, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
   - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests`, `EmptyMealsTests`, `SiriTests` and `ReminderTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
+  - Build warnings fail the build: see [Build warnings](#build-warnings) below.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
   UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-recipes YES` for sample recipes, `-seed-empty-meals YES` for a breakfast and lunch logged today, `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy, `-seed-reminders YES` for Breakfast and Weight reminders on, `-reminder-permission granted|denied|revoked` to answer the notification permission from a stub instead of the system alert, and `-open-reminder breakfast|lunch|dinner|weight` to deliver a reminder tap at launch.
 - On pull requests, the `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. Pushes to `main` always run them.
+
+### Build warnings
+
+CI fails on any build warning, so new code must build warning-free:
+
+- The package steps (HealthCore on Linux; HealthStore, HealthSync, LabelScanning and HealthIntents on macOS) pass `-Xswiftc -warnings-as-errors`, so a warning is a compile error in the log, with its file and line.
+- The `macos` and `simulator` jobs read the warnings from their build's result bundle (`.github/scripts/check-build-warnings.sh`, using `xcrun xcresulttool get build-results`, the list Xcode's Issue navigator shows). Each warning is shown as an annotation on its file and line, on the PR's Files tab and the run's summary, and the "Check build warnings" step fails. It runs after the tests, so one run reports both.
+- Runtime log lines such as `CoreData: warning: …`, and the `::warning::` lines CI writes itself (retried tests), don't count.
+
+Locally, warnings stay warnings: Xcode and `swift build` don't fail on them. To see them as CI does, build clean (warnings only show when a file is recompiled) and check Xcode's Issue navigator, or run `swift build --build-tests -Xswiftc -warnings-as-errors` in a package, or `scripts/mac-vm/run.sh packages` (see `docs/mac-vm.md`).
 
 Other workflows:
 
@@ -385,7 +406,7 @@ swift run -c release ReferenceFoodsGenerator
 git diff --exit-code Sources/HealthCore/Resources/ReferenceFoods.json
 ```
 
-It downloads about 40 MB of pinned files (cached in `--cache DIR`, or the temporary directory, so a re-run skips the download), checks their SHA-256 hashes, applies the subset rules in `SubsetRules.swift` and the mappers, and rewrites the file in about a minute. The output is reproducible byte for byte, so `git diff --exit-code` passes unless the pins or rules changed. To move to a new release, update its URL and hash in `PinnedSources.swift`, regenerate, and review the diff.
+It downloads about 40 MB of pinned files (cached in `--cache DIR`, or the temporary directory, so a re-run skips the download), checks their SHA-256 hashes, maps every row with the mappers, and rewrites the file in about a minute. It prints each source's counts and lists the rows it skipped (no energy value, no name, or a code two foods share). The output is reproducible byte for byte, so `git diff --exit-code` passes unless the pins or mappers changed. To move to a new release, update its URL and hash in `PinnedSources.swift`, regenerate, and review the diff.
 
 ## License
 

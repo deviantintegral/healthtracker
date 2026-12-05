@@ -70,7 +70,7 @@ enum SiriSetup {
         return indexer
     }
 
-    /// The display units Siri answers in: the same per-device preferences
+    /// The display units Siri answers in: the same preferences
     /// as the app's screens.
     static var spokenUnits: SiriAnswers.Units {
         SiriAnswers.Units(

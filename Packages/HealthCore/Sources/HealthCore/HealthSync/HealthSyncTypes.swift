@@ -30,6 +30,17 @@ public enum HealthSyncIdentifier {
     }
 }
 
+/// The sync identifiers of the quantity samples inside a food correlation.
+/// Each sample needs its own identifier, or Health would treat the
+/// correlation's samples as versions of one another. It also lets the app
+/// delete one dietary type's sample on its own.
+public enum FoodSampleSyncIdentifier {
+    /// `"<correlation sync identifier>/<HealthKit type identifier>"`.
+    public static func make(correlation: String, healthKitIdentifier: String) -> String {
+        correlation + "/" + healthKitIdentifier
+    }
+}
+
 /// The sync metadata written with a sample: Health keeps the sample with the
 /// highest version for each identifier.
 public struct HealthSyncMetadata: Equatable, Hashable, Sendable {
@@ -59,6 +70,15 @@ public enum HealthSyncVersion {
         guard let lastWritten else { return version }
         if version == lastWritten { return nil }
         return version > lastWritten ? version : lastWritten + 1
+    }
+
+    /// The version to store on a record whose sample must be written again
+    /// even though Health holds its current version (after a stale sample of
+    /// one of its types was deleted). One above the version when Health
+    /// already holds it, so `toWrite` writes it above Health's; unchanged
+    /// when the record is due to be written anyway.
+    public static func forcingRewrite(version: Int, lastWritten: Int?) -> Int {
+        toWrite(version: version, lastWritten: lastWritten) == nil ? version + 1 : version
     }
 }
 

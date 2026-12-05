@@ -47,14 +47,14 @@ public enum FDCMapper {
         return foods
     }
 
-    /// The food's category, for subset counts.
+    /// The food's category, for the generator's counts.
     public static func group(of food: Food) -> String { food.foodCategory?.description ?? "" }
 
-    /// The reference food for a row, or `nil` when the subset rules leave
-    /// it out or it has no energy value.
+    /// The reference food for a row, or `nil` when it has no name or no
+    /// energy value.
     public static func map(_ food: Food, dataset: ReferenceDataset) throws -> ReferenceFood? {
+        guard !food.description.isEmpty else { return nil }
         let category = group(of: food)
-        guard SubsetRules.includesFDC(name: food.description, category: category) else { return nil }
         let nutrients = try nutrients(of: food)
         guard nutrients[.energy] != nil else { return nil }
         return ReferenceFood(
@@ -103,7 +103,7 @@ public enum FDCMapper {
                 continue
             }
             if unit == "g", amount == 100 { continue }
-            guard !SubsetRules.isDroppedPortion(name: name), seen.insert(name).inserted else { continue }
+            guard !PortionRules.isDroppedPortion(name: name), seen.insert(name).inserted else { continue }
             result.append(ServingSize(name: name, grams: grams))
         }
         return result

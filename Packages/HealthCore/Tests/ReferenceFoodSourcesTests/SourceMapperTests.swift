@@ -4,7 +4,7 @@ import Testing
 @testable import ReferenceFoodSources
 
 /// The mappers on small committed excerpts of each source format (a few
-/// rows each, some changed to exercise a rule), not the full files.
+/// rows each, some changed to exercise a case), not the full files.
 @Suite("Reference food source mappers")
 struct SourceMapperTests {
     static func fixture(_ path: String) -> URL {
@@ -38,9 +38,9 @@ struct SourceMapperTests {
 
         let legacy = try FDCMapper.decode(Data(contentsOf: Self.fixture("fdc/srlegacy.json")))
             .compactMap { try FDCMapper.map($0, dataset: .fdcSRLegacy) }
-        // Candy (sweets that aren't staples), a brand in capitals, beer and
-        // baby food are left out.
-        #expect(legacy.map(\.id) == ["fdc:171688", "fdc:169655"])
+        // Every row with energy ships: candy, a brand in capitals, beer and
+        // baby food too.
+        #expect(legacy.map(\.id) == ["fdc:171688", "fdc:169655", "fdc:169564", "fdc:171000", "fdc:171001", "fdc:171002"])
         let apple = legacy[0]
         #expect(apple.nutrients == NutrientValues([.energy: 52, .protein: 0.26, .totalFat: 0.17, .totalCarbohydrate: 13.8, .sodium: 1]))
         #expect(apple.portions == [
@@ -51,12 +51,13 @@ struct SourceMapperTests {
         #expect(legacy[1].portions == [ServingSize(name: "1 cup", grams: 200)])
     }
 
-    @Test("CNF: values as published, measures without refuse, subset rules")
+    @Test("CNF: values as published, measures without refuse, every row")
     func cnf() throws {
         let foods = try CNFMapper.map(CNFMapper.Tables(directory: Self.fixture("cnf")))
-        // Candy, a manufacturer-supplied row, baby food and a branded
-        // cereal are left out.
-        #expect(foods.map(\.id) == ["cnf:1696", "cnf:4318"])
+        // Every row with energy ships: candy, a manufacturer-supplied row,
+        // baby food and a branded cereal too.
+        #expect(foods.map(\.id) == ["cnf:1696", "cnf:4318", "cnf:4319", "cnf:9001", "cnf:9002", "cnf:9003"])
+        #expect(foods.first { $0.id == "cnf:9001" }?.name == "Juice, apple, store brand")
         let apple = foods[0]
         #expect(apple.name == "Apple, raw, with skin")
         #expect(apple.group == "Fruits and fruit juices")
@@ -75,7 +76,7 @@ struct SourceMapperTests {
         #expect(foods[1].portions.isEmpty)
     }
 
-    @Test("CoFID: Tr is 0, N is unknown, rows weighed with inedible parts are left out")
+    @Test("CoFID: Tr is 0, N is unknown, every row ships")
     func cofid() throws {
         let workbook = try Workbook(directory: Self.fixture("cofid"))
         let foods = try CoFIDMapper.map(
@@ -83,7 +84,11 @@ struct SourceMapperTests {
             inorganics: workbook.rows(ofSheet: CoFIDMapper.inorganicsSheet),
             vitamins: workbook.rows(ofSheet: CoFIDMapper.vitaminsSheet)
         )
-        #expect(foods.map(\.id) == ["cofid:14-319", "cofid:17-063"])
+        // Rows weighed with inedible parts and alcoholic drinks ship too;
+        // their names say what the 100 g covers.
+        #expect(foods.map(\.id) == ["cofid:14-319", "cofid:17-063", "cofid:14-320", "cofid:17-001"])
+        #expect(foods[2].name == "Apples, eating, raw, flesh and skin, weighed with core")
+        #expect(foods[2].nutrients == NutrientValues([.energy: 41]))
         let apple = foods[0]
         #expect(apple.name == "Apples, eating, raw, flesh and skin")
         #expect(apple.group == "FA")
@@ -101,27 +106,12 @@ struct SourceMapperTests {
         #expect(sugar.nutrients[.monounsaturatedFat] == nil)
     }
 
-    @Test("Subset rules")
-    func subsetRules() {
-        #expect(SubsetRules.hasFDCBrand("Beverages, COCA-COLA, cola"))
-        #expect(SubsetRules.hasFDCBrand("Candies, HERSHEY'S POT OF GOLD Almond Bar"))
-        #expect(!SubsetRules.hasFDCBrand("Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)"))
-        #expect(!SubsetRules.hasFDCBrand("Milk, fluid, 1% fat, UHT"))
-        #expect(SubsetRules.isDenyListed("Beverages, Arizona, iced tea"))
-        #expect(!SubsetRules.isDenyListed("Silken tofu"))
-        #expect(SubsetRules.isSweetStaple("Sweets, sugars, brown"))
-        #expect(SubsetRules.isSweetStaple("Syrups, maple"))
-        #expect(SubsetRules.isSweetStaple("Baking chocolate, unsweetened, squares"))
-        #expect(!SubsetRules.isSweetStaple("Candies, fudge"))
-        #expect(SubsetRules.isAlcoholic("Alcoholic beverage, wine, table, red"))
-        #expect(!SubsetRules.isAlcoholic("Vinegar, red wine"))
-        #expect(!SubsetRules.isAlcoholic("Beer, alcohol-free"))
-        #expect(SubsetRules.isCoFIDExcludedName("Bass, sea, flesh only, raw, weighed with bones and skin"))
-        #expect(!SubsetRules.isCoFIDExcludedName("Bass, sea, flesh only, raw"))
-        #expect(SubsetRules.isDroppedPortion(name: "1 RACC"))
-        #expect(SubsetRules.isDroppedPortion(name: "1 NLEA serving"))
-        #expect(SubsetRules.isDroppedPortion(name: "100 g"))
-        #expect(!SubsetRules.isDroppedPortion(name: "100 ml chopped"))
+    @Test("Portion rules drop reference amounts and 100 g")
+    func portionRules() {
+        #expect(PortionRules.isDroppedPortion(name: "1 RACC"))
+        #expect(PortionRules.isDroppedPortion(name: "1 NLEA serving"))
+        #expect(PortionRules.isDroppedPortion(name: "100 g"))
+        #expect(!PortionRules.isDroppedPortion(name: "100 ml chopped"))
     }
 
     @Test("Writes deterministic JSON that decodes to the same foods")
