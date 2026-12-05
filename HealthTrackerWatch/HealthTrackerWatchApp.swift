@@ -10,12 +10,15 @@ struct HealthTrackerWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TabView {
-                TodayGlance()
-                FoodLogList()
-                WeightLogView()
+            // The stack shows each page's title (Today, Log, Weight).
+            NavigationStack {
+                TabView {
+                    TodayGlance()
+                    FoodLogList()
+                    WeightLogView()
+                }
+                .tabViewStyle(.verticalPage)
             }
-            .tabViewStyle(.verticalPage)
             .environment(session)
             .task { session.start() }
         }

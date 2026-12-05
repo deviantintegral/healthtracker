@@ -116,11 +116,13 @@ final class WatchSession {
         }
         states[key] = .sending
         let id = request.id
-        session.sendMessage(message, replyHandler: { [weak self] reply in
+        // WatchConnectivity calls both handlers on its own queue. `@Sendable`
+        // keeps them from inheriting the main actor, which would trap.
+        session.sendMessage(message, replyHandler: { @Sendable [weak self] reply in
             let replyData = reply[WatchMessageKey.reply] as? Data
             let snapshotData = reply[WatchMessageKey.snapshot] as? Data
             Task { @MainActor in self?.handleReply(replyData, snapshot: snapshotData, key: key) }
-        }, errorHandler: { [weak self] _ in
+        }, errorHandler: { @Sendable [weak self] _ in
             Task { @MainActor in self?.queue([WatchMessageKey.request: data], id: id, key: key) }
         })
     }
