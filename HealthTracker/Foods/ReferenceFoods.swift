@@ -76,12 +76,14 @@ enum ReferenceFoodActions {
 }
 
 extension ReferenceDataset {
-    /// The row's tag: "Canada", "USDA Foundation", "USDA SR Legacy" or "UK".
+    /// The row's tag: "Canada", "USDA Foundation", "USDA SR Legacy", "USDA
+    /// Survey" or "UK".
     var localizedTag: String {
         switch self {
         case .cnf: String(localized: "Canada")
         case .fdcFoundation: String(localized: "USDA Foundation")
         case .fdcSRLegacy: String(localized: "USDA SR Legacy")
+        case .fdcSurvey: String(localized: "USDA Survey")
         case .cofid: String(localized: "UK")
         }
     }
@@ -92,6 +94,7 @@ extension ReferenceDataset {
         case .cnf: String(localized: "Canadian Nutrient File, Health Canada")
         case .fdcFoundation: String(localized: "USDA FoodData Central, Foundation Foods")
         case .fdcSRLegacy: String(localized: "USDA FoodData Central, SR Legacy")
+        case .fdcSurvey: String(localized: "USDA FoodData Central, Survey (FNDDS)")
         case .cofid: String(localized: "UK Composition of Foods Integrated Dataset (CoFID)")
         }
     }
@@ -107,6 +110,9 @@ enum ReferenceSourceText {
         case .cnf:
             let citation = info?.citation ?? String(localized: "Canadian Nutrient File, Health Canada")
             return String(localized: "\(citation) · food code \(code)")
+        case .fdc where id.hasPrefix("\(ReferenceDataset.fdcSurvey.idPrefix):"):
+            // FNDDS foods keep their FNDDS food code, not an FDC ID.
+            return String(localized: "\(ReferenceDataset.fdcSurvey.localizedName) · food code \(code)")
         case .fdc:
             let name = catalogue?.food(id: id)?.dataset.localizedName ?? String(localized: "USDA FoodData Central")
             return String(localized: "\(name) · FDC ID \(code)")

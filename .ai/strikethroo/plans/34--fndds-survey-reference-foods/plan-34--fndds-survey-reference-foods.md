@@ -128,3 +128,36 @@ The pinned FNDDS download (3.8 MB zip). No new dependency.
 ## Integration Strategy
 
 Implement after plan 33, which edits the same generator files. Independent of plans 32 and 35.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: FNDDS dataset, pin, credit and mapper] --> 002[Task 2: Regenerate and check dish searches]
+    002 --> 003[Task 3: UI test screenshots]
+    002 --> 004[Task 4: Update the README]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Source
+**Parallel Tasks:**
+- ✔️ Task 1: Add the FNDDS dataset, pin, credit and mapper
+
+### ✅ Phase 2: Catalogue
+**Parallel Tasks:**
+- ✔️ Task 2: Regenerate the catalogue and check dish searches (depends on: 1)
+
+### Phase 3: UI test and docs
+**Parallel Tasks:**
+- Task 3: Screenshot a dish search and an FNDDS Source row (depends on: 2)
+- Task 4: Update the README (depends on: 2)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4

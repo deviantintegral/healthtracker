@@ -29,10 +29,11 @@ struct BundledCatalogueTests {
     @Test("Every row of each source ships, less the rows the generator lists as skipped")
     func counts() {
         // The generator's report: every row of CNF and SR Legacy; Foundation
-        // Foods less 50 rows without an energy value; CoFID less 33 rows
-        // without one (mostly spices, "N") and the two rows sharing 13-669.
+        // Foods less 50 rows without an energy value; FNDDS less "Milk,
+        // human", which has no nutrients; CoFID less 33 rows without an
+        // energy value (mostly spices, "N") and the two rows sharing 13-669.
         let counts = Dictionary(grouping: catalogue.foods, by: \.dataset).mapValues(\.count)
-        #expect(counts == [.cnf: 5993, .fdcSRLegacy: 7793, .fdcFoundation: 374, .cofid: 2852])
+        #expect(counts == [.cnf: 5993, .fdcSRLegacy: 7793, .fdcFoundation: 374, .fdcSurvey: 5431, .cofid: 2852])
     }
 
     @Test("Every food is complete, unique and from a dataset it names")
@@ -61,6 +62,7 @@ struct BundledCatalogueTests {
         var id: String
         var name: String
         var values: [Nutrient: Double]
+        var portions: [ServingSize]?
         var description: String { id }
     }
 
@@ -86,12 +88,36 @@ struct BundledCatalogueTests {
         Spot(id: "cofid:18-298", name: "Chicken, whole, raw, meat and skin, weighed with bone", values: [.energy: 131, .protein: 12.4, .totalFat: 9, .totalCarbohydrate: 0, .sodium: 45]),
         // A Foundation Food with only Atwater energy (Specific: 58.2).
         Spot(id: "fdc:1750340", name: "Apples, fuji, with skin, raw", values: [.energy: 58.2, .protein: 0.148, .totalFat: 0.162, .totalCarbohydrate: 15.7, .sodium: 1.01]),
+        // FNDDS rows from surveyDownload.json (2024-10-31): a stir-fry, a
+        // sandwich and a drink.
+        Spot(
+            id: "fndds:27445110",
+            name: "Chicken or turkey and vegetables including carrots, broccoli, and/or dark-green leafy; no potatoes, soy-based sauce",
+            values: [.energy: 95, .protein: 8.18, .totalFat: 4.56, .totalCarbohydrate: 5.38, .sodium: 413],
+            portions: [ServingSize(name: "1 cup", grams: 217)]
+        ),
+        Spot(
+            id: "fndds:27510155", name: "Cheeseburger, NFS",
+            values: [.energy: 296, .protein: 17.9, .totalFat: 16.2, .totalCarbohydrate: 18.7, .sodium: 438],
+            portions: [ServingSize(name: "1 cheeseburger", grams: 165)]
+        ),
+        Spot(
+            id: "fndds:92101900", name: "Coffee, Latte",
+            values: [.energy: 43, .protein: 2.81, .totalFat: 1.61, .totalCarbohydrate: 4.35, .sodium: 35, .dietaryFiber: 0],
+            portions: [
+                ServingSize(name: "1 fl oz", grams: 30), ServingSize(name: "1 cup (8 fl oz)", grams: 240),
+                ServingSize(name: "1 small", grams: 360), ServingSize(name: "1 medium", grams: 480), ServingSize(name: "1 large", grams: 600),
+            ]
+        ),
     ])
     func spotValues(spot: Spot) throws {
         let food = try #require(catalogue.food(id: spot.id))
         #expect(food.name == spot.name)
         for (nutrient, value) in spot.values {
             #expect(food.nutrients[nutrient] == value, "\(spot.id) \(nutrient)")
+        }
+        if let portions = spot.portions {
+            #expect(food.portions == portions)
         }
     }
 
@@ -136,11 +162,39 @@ struct BundledCatalogueTests {
         #expect(results.contains { $0.id == "cofid:11-936" })
     }
 
-    @Test("Searching apple in Canada shows CNF first and every dataset")
+    @Test("Dishes as eaten come from FNDDS", arguments: ["US", "CA"])
+    func dishSearches(region: String) throws {
+        // No FNDDS name says "stir fry"; its category "Stir-fry and
+        // soy-based sauce mixtures" does. CNF's "Stir fry with chicken"
+        // matches by name, so it comes first.
+        let stirFry = catalogue.search("chicken stir fry", region: region)
+        #expect(stirFry.first?.id == "cnf:6770")
+        #expect(stirFry.dropFirst().allSatisfy { $0.dataset == .fdcSurvey && $0.group == "Stir-fry and soy-based sauce mixtures" })
+        #expect(stirFry.contains { $0.id == "fndds:27445110" })
+        // Its "1 cup" logs in grams.
+        let dish = try #require(catalogue.food(id: "fndds:27445110"))
+        #expect(dish.portions.first { $0.name == "1 cup" }?.grams == 217)
+
+        // Cheeseburgers: FNDDS leads, CNF's and USDA's other rows follow.
+        let cheeseburger = catalogue.search("cheeseburger", region: region)
+        #expect(cheeseburger.prefix(10).allSatisfy { $0.dataset == .fdcSurvey })
+        #expect(cheeseburger.contains { $0.id == "fndds:27510155" })
+
+        // Lattes: CNF's latte matches the whole first segment ("Coffee
+        // latte") and ranks first; FNDDS's lattes follow.
+        let latte = catalogue.search("latte", region: region)
+        #expect(latte.first?.id == "cnf:6704")
+        #expect(latte.contains { $0.id == "fndds:92101900" })
+        #expect(latte.filter { $0.dataset == .fdcSurvey }.count >= 20)
+    }
+
+    @Test("Searching apple in Canada shows CNF first and every dataset but FNDDS")
     func appleSearch() {
         let results = catalogue.search("apple", region: "CA")
         #expect(results.first?.dataset == .cnf)
-        #expect(Set(results.map(\.dataset)) == Set(ReferenceDataset.allCases))
+        // FNDDS's apples come after USDA's other apples, which fill USDA's
+        // share of the list.
+        #expect(Set(results.map(\.dataset)) == Set(ReferenceDataset.allCases).subtracting([.fdcSurvey]))
         // The plain apples of every source, including CoFID's, make the list.
         let ids = Set(results.map(\.id))
         #expect(ids.isSuperset(of: ["cnf:1696", "fdc:171688", "fdc:1750340", "cofid:14-319"]))

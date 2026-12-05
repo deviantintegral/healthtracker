@@ -1,0 +1,545 @@
+{
+ "SurveyFoods": [
+  {
+   "foodClass": "Survey",
+   "description": "Orange chicken",
+   "foodCode": "27146350",
+   "fdcId": 2706443,
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Stir-fry and soy-based sauce mixtures",
+    "wweiaFoodCategoryCode": 3300434
+   },
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "unitName": "g"
+     },
+     "amount": 14.5
+    },
+    {
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "unitName": "g"
+     },
+     "amount": 12.7
+    },
+    {
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "unitName": "g"
+     },
+     "amount": 22.5
+    },
+    {
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "unitName": "kcal"
+     },
+     "amount": 262
+    },
+    {
+     "nutrient": {
+      "id": 1051,
+      "number": "255",
+      "name": "Water",
+      "unitName": "g"
+     },
+     "amount": 48.4
+    },
+    {
+     "nutrient": {
+      "id": 2000,
+      "number": "269",
+      "name": "Total Sugars",
+      "unitName": "g"
+     },
+     "amount": 13.6
+    },
+    {
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "unitName": "g"
+     },
+     "amount": 0.8
+    },
+    {
+     "nutrient": {
+      "id": 1087,
+      "number": "301",
+      "name": "Calcium, Ca",
+      "unitName": "mg"
+     },
+     "amount": 14.0
+    },
+    {
+     "nutrient": {
+      "id": 1089,
+      "number": "303",
+      "name": "Iron, Fe",
+      "unitName": "mg"
+     },
+     "amount": 0.94
+    },
+    {
+     "nutrient": {
+      "id": 1092,
+      "number": "306",
+      "name": "Potassium, K",
+      "unitName": "mg"
+     },
+     "amount": 209
+    },
+    {
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "unitName": "mg"
+     },
+     "amount": 553
+    },
+    {
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "unitName": "µg"
+     },
+     "amount": 75.0
+    },
+    {
+     "nutrient": {
+      "id": 1114,
+      "number": "328",
+      "name": "Vitamin D (D2 + D3)",
+      "unitName": "µg"
+     },
+     "amount": 0.1
+    },
+    {
+     "nutrient": {
+      "id": 1162,
+      "number": "401",
+      "name": "Vitamin C, total ascorbic acid",
+      "unitName": "mg"
+     },
+     "amount": 0.9
+    },
+    {
+     "nutrient": {
+      "id": 1253,
+      "number": "601",
+      "name": "Cholesterol",
+      "unitName": "mg"
+     },
+     "amount": 61.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "number": "606",
+      "name": "Fatty acids, total saturated",
+      "unitName": "g"
+     },
+     "amount": 2.42
+    },
+    {
+     "nutrient": {
+      "id": 1292,
+      "number": "645",
+      "name": "Fatty acids, total monounsaturated",
+      "unitName": "g"
+     },
+     "amount": 3.47
+    },
+    {
+     "nutrient": {
+      "id": 1293,
+      "number": "646",
+      "name": "Fatty acids, total polyunsaturated",
+      "unitName": "g"
+     },
+     "amount": 6.09
+    }
+   ],
+   "foodPortions": [
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "60559",
+     "gramWeight": 71,
+     "portionDescription": "1 chicken drumstick with sauce",
+     "sequenceNumber": 6
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10205",
+     "gramWeight": 252,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 1
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "60566",
+     "gramWeight": 47,
+     "portionDescription": "1 chicken wing with sauce",
+     "sequenceNumber": 7
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "60562",
+     "gramWeight": 156,
+     "portionDescription": "1 chicken leg with sauce",
+     "sequenceNumber": 5
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "60564",
+     "gramWeight": 85,
+     "portionDescription": "1 chicken thigh with sauce",
+     "sequenceNumber": 4
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "62388",
+     "gramWeight": 134,
+     "portionDescription": "1/2 chicken breast with sauce",
+     "sequenceNumber": 3
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "90000",
+     "gramWeight": 189,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    }
+   ]
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Coffee, Latte",
+   "foodCode": "92101900",
+   "fdcId": 2710386,
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Coffee",
+    "wweiaFoodCategoryCode": 3308320
+   },
+   "foodNutrients": [
+    {
+     "nutrient": {
+      "id": 1003,
+      "number": "203",
+      "name": "Protein",
+      "unitName": "g"
+     },
+     "amount": 2.81
+    },
+    {
+     "nutrient": {
+      "id": 1004,
+      "number": "204",
+      "name": "Total lipid (fat)",
+      "unitName": "g"
+     },
+     "amount": 1.61
+    },
+    {
+     "nutrient": {
+      "id": 1005,
+      "number": "205",
+      "name": "Carbohydrate, by difference",
+      "unitName": "g"
+     },
+     "amount": 4.35
+    },
+    {
+     "nutrient": {
+      "id": 1008,
+      "number": "208",
+      "name": "Energy",
+      "unitName": "kcal"
+     },
+     "amount": 43.0
+    },
+    {
+     "nutrient": {
+      "id": 1051,
+      "number": "255",
+      "name": "Water",
+      "unitName": "g"
+     },
+     "amount": 90.6
+    },
+    {
+     "nutrient": {
+      "id": 2000,
+      "number": "269",
+      "name": "Total Sugars",
+      "unitName": "g"
+     },
+     "amount": 4.06
+    },
+    {
+     "nutrient": {
+      "id": 1079,
+      "number": "291",
+      "name": "Fiber, total dietary",
+      "unitName": "g"
+     },
+     "amount": 0.0
+    },
+    {
+     "nutrient": {
+      "id": 1087,
+      "number": "301",
+      "name": "Calcium, Ca",
+      "unitName": "mg"
+     },
+     "amount": 105
+    },
+    {
+     "nutrient": {
+      "id": 1089,
+      "number": "303",
+      "name": "Iron, Fe",
+      "unitName": "mg"
+     },
+     "amount": 0.02
+    },
+    {
+     "nutrient": {
+      "id": 1092,
+      "number": "306",
+      "name": "Potassium, K",
+      "unitName": "mg"
+     },
+     "amount": 152
+    },
+    {
+     "nutrient": {
+      "id": 1093,
+      "number": "307",
+      "name": "Sodium, Na",
+      "unitName": "mg"
+     },
+     "amount": 35.0
+    },
+    {
+     "nutrient": {
+      "id": 1106,
+      "number": "320",
+      "name": "Vitamin A, RAE",
+      "unitName": "µg"
+     },
+     "amount": 69.0
+    },
+    {
+     "nutrient": {
+      "id": 1114,
+      "number": "328",
+      "name": "Vitamin D (D2 + D3)",
+      "unitName": "µg"
+     },
+     "amount": 0.9
+    },
+    {
+     "nutrient": {
+      "id": 1162,
+      "number": "401",
+      "name": "Vitamin C, total ascorbic acid",
+      "unitName": "mg"
+     },
+     "amount": 0.2
+    },
+    {
+     "nutrient": {
+      "id": 1253,
+      "number": "601",
+      "name": "Cholesterol",
+      "unitName": "mg"
+     },
+     "amount": 7.0
+    },
+    {
+     "nutrient": {
+      "id": 1258,
+      "number": "606",
+      "name": "Fatty acids, total saturated",
+      "unitName": "g"
+     },
+     "amount": 0.938
+    },
+    {
+     "nutrient": {
+      "id": 1292,
+      "number": "645",
+      "name": "Fatty acids, total monounsaturated",
+      "unitName": "g"
+     },
+     "amount": 0.332
+    },
+    {
+     "nutrient": {
+      "id": 1293,
+      "number": "646",
+      "name": "Fatty acids, total polyunsaturated",
+      "unitName": "g"
+     },
+     "amount": 0.064
+    }
+   ],
+   "foodPortions": [
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "61238",
+     "gramWeight": 480,
+     "portionDescription": "1 medium",
+     "sequenceNumber": 4
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "90000",
+     "gramWeight": 360,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 6
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10215",
+     "gramWeight": 240,
+     "portionDescription": "1 cup (8 fl oz)",
+     "sequenceNumber": 2
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "60919",
+     "gramWeight": 600,
+     "portionDescription": "1 large",
+     "sequenceNumber": 5
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "62015",
+     "gramWeight": 360,
+     "portionDescription": "1 small",
+     "sequenceNumber": 3
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "30000",
+     "gramWeight": 30,
+     "portionDescription": "1 fl oz",
+     "sequenceNumber": 1
+    }
+   ]
+  },
+  {
+   "foodClass": "Survey",
+   "description": "Milk, human",
+   "foodCode": "11000000",
+   "fdcId": 2705383,
+   "wweiaFoodCategory": {
+    "wweiaFoodCategoryDescription": "Human milk",
+    "wweiaFoodCategoryCode": 3298314
+   },
+   "foodNutrients": [],
+   "foodPortions": [
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "90000",
+     "gramWeight": 0,
+     "portionDescription": "Quantity not specified",
+     "sequenceNumber": 2
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "10205",
+     "gramWeight": 246,
+     "portionDescription": "1 cup",
+     "sequenceNumber": 1
+    },
+    {
+     "measureUnit": {
+      "id": 9999,
+      "name": "undetermined",
+      "abbreviation": "undetermined"
+     },
+     "modifier": "30000",
+     "gramWeight": 30.8,
+     "portionDescription": "1 fl oz",
+     "sequenceNumber": 3
+    }
+   ]
+  }
+ ]
+}
