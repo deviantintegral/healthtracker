@@ -75,7 +75,7 @@ struct FoodForm: View {
                 }
 
                 if let barcode = draft.barcode.flatMap({ GTIN($0) }) {
-                    BarcodeSourceSection(barcode: barcode)
+                    BarcodeSourceSection(barcode: barcode, name: draft.name)
                 }
 
                 Section {

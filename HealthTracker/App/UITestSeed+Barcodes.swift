@@ -8,8 +8,22 @@ import SwiftData
 extension UITestSeed {
     /// Kraft Only Peanuts peanut butter, which the bundled Canadian barcode
     /// file has. The stubbed scanner "finds" it on the Use Sample Barcode
-    /// button.
-    static let sampleBarcode = GTIN("068100084665")!
+    /// button, unless `-sample-barcode` names another code.
+    static let peanutButterBarcode = GTIN("068100084665")!
+
+    /// `-sample-barcode 016000163621`: the code Use Sample Barcode finds
+    /// instead of the peanut butter, such as Fruity Cheerios, which both
+    /// bundled files have.
+    static let sampleBarcodeArgument = "-sample-barcode"
+
+    /// The code the stubbed scanner's Use Sample Barcode button finds.
+    static var sampleBarcode: GTIN {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains(AppStore.uiTestingArgument), let index = arguments.firstIndex(of: sampleBarcodeArgument),
+              arguments.indices.contains(index + 1), let gtin = GTIN(arguments[index + 1])
+        else { return peanutButterBarcode }
+        return gtin
+    }
     /// A valid UPC-A that no bundled file has.
     static let unknownBarcode = GTIN("006200000017")!
 
@@ -28,9 +42,9 @@ extension UITestSeed {
         let front = ScanPhotoData.jpeg(photos.front)
         let panel = ScanPhotoData.jpeg(photos.panel)
 
-        if case .created(let peanutButter, _, _)? = BarcodeFoodStore.food(for: sampleBarcode, region: "CA", in: context) {
+        if case .created(let peanutButter, _, _)? = BarcodeFoodStore.food(for: peanutButterBarcode, region: "CA", in: context) {
             let correction = PendingScan.queue(
-                deviceID: "seeded-iphone", barcode: sampleBarcode, food: peanutButter,
+                deviceID: "seeded-iphone", barcode: peanutButterBarcode, food: peanutButter,
                 frontPhotoData: nil, panelPhotoData: panel, in: context
             )
             correction.begin()
