@@ -14,7 +14,7 @@ extension UITestSeed {
     static let unknownBarcode = GTIN("006200000017")!
 
     /// `-seed-pending-scans YES`: three scans in To Review. A correction for
-    /// a peanut butter saved from the bundled data (the label says 220 kcal
+    /// a peanut butter saved from the bundled data (the label says 250 kcal
     /// per 2 tbsp, 32 g, where the data says 600 kcal per 100 g), a new
     /// food's draft from an unknown barcode, and a scan another device
     /// never finished.
@@ -39,7 +39,7 @@ extension UITestSeed {
                 brand: "Kraft",
                 basis: "Per 2 tbsp (32 g)",
                 nutrients: [
-                    .init(name: "Calories", amount: "220", unit: ""),
+                    .init(name: "Calories", amount: "250", unit: ""),
                     .init(name: "Fat", amount: "16", unit: "g"),
                     .init(name: "Carbohydrate", amount: "6", unit: "g"),
                     .init(name: "Protein", amount: "7", unit: "g"),

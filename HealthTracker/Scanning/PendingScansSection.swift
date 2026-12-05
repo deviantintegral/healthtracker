@@ -396,6 +396,13 @@ struct ReviewScanAction {
     let review: () -> Void
 }
 
+/// What Food > Rescan acts on: the selected scans, when all of them can be
+/// read again here.
+struct RescanScansAction {
+    let rescan: () -> Void
+}
+
 extension FocusedValues {
     @Entry var reviewScan: ReviewScanAction?
+    @Entry var rescanScans: RescanScansAction?
 }

@@ -94,8 +94,9 @@ extension PendingScan {
 
     /// Applies a correction the user chose: replaces the food's label with
     /// the scanned one (through `Food.replaceLabel`, so its recipes are
-    /// recalculated), then deletes the scan and its photos. Logged entries
-    /// keep their snapshots.
+    /// recalculated), then deletes the scan and its photos. The food keeps
+    /// its serving sizes (such as the package size from bundled data), and
+    /// gains the label's new ones. Logged entries keep their snapshots.
     ///
     /// - Returns: the corrected food, or `nil` when the scan has no food or
     ///   no readable label, in which case nothing changes.
@@ -103,7 +104,8 @@ extension PendingScan {
     @discardableResult
     public func applyCorrection(thumbnailData: Data?, in context: ModelContext) -> Food? {
         guard let food, let label = draft?.label, let basis = label.basis else { return nil }
-        food.replaceLabel(basis: basis, servingSizes: label.servingSizes, nutrients: label.nutrients, thumbnailData: thumbnailData)
+        let added = correction?.newServings ?? []
+        food.replaceLabel(basis: basis, servingSizes: food.servingSizes + added, nutrients: label.nutrients, thumbnailData: thumbnailData)
         if food.barcode == nil {
             food.barcode = barcode
         }

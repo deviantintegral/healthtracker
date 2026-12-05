@@ -76,6 +76,7 @@ struct FoodCommands: Commands {
     @FocusedValue(\.favoriteTarget) private var favorites
     @FocusedValue(\.referenceTarget) private var reference
     @FocusedValue(\.reviewScan) private var reviewScan
+    @FocusedValue(\.rescanScans) private var rescanScans
 
     var body: some Commands {
         CommandMenu("Food") {
@@ -99,6 +100,9 @@ struct FoodCommands: Commands {
             Button("Review Scan…") { reviewScan?.review() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(reviewScan == nil)
+            Button("Rescan") { rescanScans?.rescan() }
+                .keyboardShortcut("r", modifiers: [.command, .option])
+                .disabled(rescanScans == nil)
         }
     }
 }

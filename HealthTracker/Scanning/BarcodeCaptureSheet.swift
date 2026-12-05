@@ -128,16 +128,20 @@ struct BarcodeCaptureSheet: View {
                     .accessibilityIdentifier("barcode-none")
             }
         case .found(let product):
-            // The food is saved either way; the panel photo is optional.
             ToolbarItem(placement: .cancellationAction) {
-                Button("Skip") { save(product, checking: false) }
-                    .accessibilityIdentifier("barcode-skip-check")
+                Button("Cancel") { dismiss() }
             }
+            // Saves the food, and with a panel photo also queues its check.
             ToolbarItem(placement: .confirmationAction) {
-                Button("Check Label") { save(product, checking: true) }
-                    .disabled(photos.panel == nil)
-                    .keyboardShortcut(.defaultAction)
-                    .accessibilityIdentifier("barcode-check-label")
+                if photos.panel == nil {
+                    Button("Save") { save(product, checking: false) }
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("barcode-save")
+                } else {
+                    Button("Check Label") { save(product, checking: true) }
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("barcode-check-label")
+                }
             }
         case .photos(let gtin):
             ToolbarItem(placement: .cancellationAction) {
@@ -212,7 +216,7 @@ struct BarcodeCaptureSheet: View {
         } header: {
             Text("Found")
         } footer: {
-            Text("The food is saved from a product database now. Take a photo of the Nutrition Facts panel, and the label is read in the background. Anything that differs waits in To Review.")
+            Text("Save adds this food from a product database. Add a photo of the Nutrition Facts panel to check it: the label is read in the background, and anything that differs waits in To Review.")
         }
         intelligenceNotice
         samplePhotosButton
@@ -454,6 +458,7 @@ private struct BarcodeScannerSection: View {
             case .denied:
                 ContentUnavailableView {
                     Label("Camera Access Is Off", systemImage: "camera.fill")
+                        .accessibilityIdentifier("barcode-camera-denied")
                 } description: {
                     Text("Turn on camera access for HealthTracker in Settings to scan barcodes. You can still choose a photo of the barcode.")
                 } actions: {
@@ -462,7 +467,6 @@ private struct BarcodeScannerSection: View {
                             .accessibilityIdentifier("barcode-open-settings")
                     }
                 }
-                .accessibilityIdentifier("barcode-camera-denied")
             case .unavailable:
                 Text("This device can't scan barcodes with the camera. Choose a photo of the barcode instead.")
                     .foregroundStyle(.secondary)

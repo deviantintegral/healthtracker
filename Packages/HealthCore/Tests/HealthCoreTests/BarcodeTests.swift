@@ -30,6 +30,8 @@ struct BarcodeTests {
         // 0425261 + check 4 expands to 042100005264.
         #expect(GTIN("04252614", symbology: .upcE)?.digits == "00042100005264")
         #expect(GTIN("425261", symbology: .upcE)?.digits == "00042100005264")
+        // A reader that reports it already expanded to UPC-A.
+        #expect(GTIN("042100005264", symbology: .upcE)?.digits == "00042100005264")
         // Each final-digit rule.
         #expect(GTIN.expandUPCE(numberSystem: "0", body: "123450") == "012000003455")
         #expect(GTIN.expandUPCE(numberSystem: "0", body: "123453") == "012300000451")

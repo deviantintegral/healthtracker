@@ -153,6 +153,8 @@ struct BarcodeFoodStoreTests {
         #expect(corrected.nutrients[.totalSugars] == 3)
         #expect(corrected.thumbnailData == Data([7]))
         #expect(corrected.barcode == "00065633073296")
+        // The package size from the bundled data stays.
+        #expect(corrected.servingSizes.contains(ServingSize(name: "570 g", grams: 570)))
         #expect(try stored(PendingScan.self).isEmpty)
 
         undoManager.undo()

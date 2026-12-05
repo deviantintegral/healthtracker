@@ -42,6 +42,9 @@ public struct GTIN: Hashable, Comparable, Sendable, CustomStringConvertible {
                   expanded.last == cleaned.last
             else { return nil }
             full = expanded
+        case (.upcE, 12), (.upcE, 13), (.upcE, 14):
+            // A reader that has already expanded it to UPC-A.
+            full = cleaned
         case (.upcE, _):
             return nil
         case (_, 8), (_, 12), (_, 13), (_, 14):

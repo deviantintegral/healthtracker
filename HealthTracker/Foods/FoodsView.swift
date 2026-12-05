@@ -53,6 +53,12 @@ struct FoodsView: View {
         pendingScans.filter { selection.contains(.pendingScan($0.persistentModelID)) }
     }
 
+    /// Selected scans that can be read again here, for Food > Rescan.
+    private var rescannable: [PendingScan] {
+        let scans = selectedScans
+        return !scans.isEmpty && scans.allSatisfy({ PendingScanStatus($0).canRescan }) ? scans : []
+    }
+
     /// The first scan ready for the user, for Food > Review Scan.
     private var firstReviewableScan: PendingScan? {
         pendingScans.reversed().first { scan in
@@ -151,11 +157,14 @@ struct FoodsView: View {
         }
         #if os(macOS)
         .onDeleteCommand {
+            // One undo step for scans and foods together.
             let scans = selection.compactMap(scan(for:))
-            if !scans.isEmpty {
-                PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
+            let chosen = selection.compactMap(food(for:))
+            modelContext.edit(undoManager: undoManager) {
+                for scan in scans { scan.dismiss(in: modelContext) }
+                RecipeStore.delete(chosen, in: modelContext)
             }
-            delete(selection.compactMap(food(for:)))
+            selection.removeAll()
         }
         // Photos dropped, pasted or imported from an iPhone start a scan.
         .importsImages { images in
@@ -296,8 +305,11 @@ struct FoodsView: View {
                 self.sheet = nil
             }
         }
-        // The same for scans dismissed or reviewed in another window.
+        // The same for scans dismissed or reviewed in another window. A scan
+        // that comes back (undo, redo, a restore) is run again if it's this
+        // device's.
         .onChange(of: pendingScans.map(\.persistentModelID)) { _, ids in
+            PendingScanRunner.shared?.runWaitingScans()
             let live = Set(ids)
             selection = selection.filter { item in
                 guard case .pendingScan(let id) = item else { return true }
@@ -308,6 +320,9 @@ struct FoodsView: View {
             }
         }
         .focusedSceneValue(\.reviewScan, sheet == nil ? firstReviewableScan.map { scan in ReviewScanAction { review(scan) } } : nil)
+        .focusedSceneValue(\.rescanScans, rescannable.isEmpty ? nil : RescanScansAction {
+            for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
+        })
         .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
         .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
@@ -315,8 +330,16 @@ struct FoodsView: View {
         })
         .onNewItem(.food, request: $newItem) { sheet = .new(FoodDraft()) }
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
-        // Stub mode (UI tests) skips the open panel, as for photos.
-        .onNewItem(.foodFromBarcode, request: $newItem) { sheet = .barcode(ScanStart(choosesFiles: !LabelScanService.isStubbed)) }
+        // The Mac reads the barcode from a photo, so the command opens the
+        // file panel (not in stub mode: UI tests can't drive it). iPad
+        // opens the live scanner.
+        .onNewItem(.foodFromBarcode, request: $newItem) {
+            #if os(macOS)
+            sheet = .barcode(ScanStart(choosesFiles: !LabelScanService.isStubbed))
+            #else
+            sheet = .barcode(ScanStart())
+            #endif
+        }
         // Siri found no food with a name and the user chose to add it: only
         // the name is filled in, nothing is estimated.
         .task(id: newFoodName) {
