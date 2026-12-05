@@ -111,6 +111,16 @@ final class BarcodeTests: XCTestCase {
         _ = element("correction-energy", in: app)
         attachScreenshot(named: "Barcode 08 Correction", app: app)
 
+        // The label didn't read saturated fat (among others): it's listed as
+        // kept, with the saved value, not as removed.
+        let kept = app.descendants(matching: .any).matching(identifier: "correction-kept-saturatedFat").firstMatch
+        #if os(iOS)
+        scroll(to: kept, in: element("correction-form", in: app), maxDrags: 8)
+        #endif
+        XCTAssertTrue(kept.waitToExist(timeout: 15), "no kept row for a nutrient the scan didn't read")
+        XCTAssertFalse("\(kept.label) \(kept.value ?? "")".contains("—"), "a kept nutrient shows no value")
+        attachScreenshot(named: "Barcode 14 Correction, kept values", app: app)
+
         press("correction-apply", in: app)
         press(confirmation(identifier: "correction-confirm-apply", title: "Apply Scanned Label", in: app))
         waitUntilGone("pending-scan-\(peanutButter)", in: app)
