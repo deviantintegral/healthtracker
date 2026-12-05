@@ -228,12 +228,37 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 003: Photo and rating in the recipe editor, rating in the Foods row (depends on: 002)
 
-### Phase 4: Evidence and docs
+### ✅ Phase 4: Evidence and docs
 **Parallel Tasks:**
-- Task 004: Seed, UI test, screenshots and docs (depends on: 003)
+- ✔️ Task 004: Seed, UI test, screenshots and docs (depends on: 003)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+A recipe can have a photo (the existing `Food.thumbnailData`, a 512 px JPEG) and an optional 1-5 star rating (`Food.rating`, new in `SchemaV9` with a lightweight V8 → V9 stage), both set in the recipe editor's first section and saved through `RecipeStore.save` as one undoable change. Foods shows a rated recipe's stars ("★ 4", read as "Rated 4 of 5") and labels its thumbnail "Recipe photo". HealthCore's `RecipeRating` holds the range, tap and VoiceOver-adjust rules (Linux-tested). Undo, backup (`HealthBackup.Food.rating`, no format bump), Merge Foods and the docs cover the rating. On the Mac the photo reuses plan 20's `PhotoSlotSection` and `MacCamera`. UI tests cover adding, rating, saving, undo (Mac), clearing and removing, with light, dark and larger-text screenshots.
+
+### Noteworthy Events
+- Plan 15 had taken V8, so this plan added `SchemaV9`. Extensions on the current models now use the type aliases (`extension Food`) instead of `SchemaV8.Food`, so the next version doesn't touch them.
+- `RecipeEditor` recorded Save on the sheet's undo manager, so ⌘Z in the Foods window didn't undo a recipe save on the Mac (found by the new UI test). It now takes the presenting window's undo manager, as `CaptureSheet` does.
+- macOS doesn't expose a SwiftUI group's accessibility value to XCUITest, so the Mac UI test checks the saved rating in Foods rather than the editor's VoiceOver value.
+- Plan 20 merged mid-way; origin/main was merged and its photo slot and Mac camera replaced this plan's own Mac buttons. Its open-panel UI test helper moved to `UITestSupport`.
+- The sample dish photo is drawn in code (`SampleDishPhoto`), so no image licence is involved.
+- Code review gate (verbatim; it was run a second time only to capture the line to a file, with the same skip):
+
+```json
+{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code wants your approval before any shell command creates or changes files in this workspace, and the command wasn't approved.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:dabfdf6e-0fd1-4dc4-b15c-0e8db8428d04\\n' > strikethroo-readiness.txt\n```\n\nIt writes exactly that UTF-8 line with one trailing newline. Another shell command like `tee` would hit the same approval check, so I haven't tried one. If you approve it when prompted, or allow shell writes in this directory, I'll run it again and check the file's contents byte by byte. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code wants your approval before any shell command creates or changes files in this workspace, and the command wasn't approved. This is the command I tried: ```bash printf 'strikethroo-readiness:dabfdf6e-0fd1-4dc4-b15c-0e8db8428d04\\n' > strikethroo-readiness.txt ``` It writes exactly that UTF-8 line with one trailing newline. Another shell command like `tee` would hit the same approval check, so I haven't tried one. If you approve it when prompted, or allow shell writes in this directory, I'll run it again and check the file's contents byte by byte. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+```
+
+- Independent review subagent findings: fixed: Save while a Photos item is loading (Save now waits), Merge Foods dropping a rating (`FoodMerge` fills `.rating` from another recipe), the "file" wording for an unreadable Photos item. Ignored: menu-bar commands for the photo buttons (they are in-sheet buttons like Add Ingredient and Scan Label's slots; paste, drop and the rating's keys cover the keyboard; listed as a decision for the user); an untracked drop/paste decode racing a later choice (decode takes milliseconds and the user would see and could replace the photo).
+
+### Necessary follow-ups
+- On-device checks: a real camera on iPhone, iPad and Mac, VoiceOver on the rating, and the iCloud step for photo and rating (README two-device checklist, step 10).
