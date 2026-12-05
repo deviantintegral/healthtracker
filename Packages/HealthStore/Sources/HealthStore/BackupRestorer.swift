@@ -108,6 +108,8 @@ public enum BackupRestorer {
             food.recipeCookedWeightGrams = record.recipeCookedWeightGrams
             food.incompleteNutrients = Set(backupValue: record.incompleteNutrients)
             food.referenceID = record.referenceID
+            // Only recipes are rated; a value out of range reads as unrated.
+            food.rating = record.recipeServings == nil ? nil : RecipeRating.normalized(record.rating)
             context.insert(food)
             if let id = record.id, foodsByID[id] == nil {
                 foodsByID[id] = food

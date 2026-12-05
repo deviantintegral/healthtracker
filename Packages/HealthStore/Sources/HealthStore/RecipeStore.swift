@@ -179,12 +179,21 @@ public enum RecipeStore {
     /// ingredients are copied into the user's foods (or their existing
     /// copies reused) with `ReferenceFoodStore`, in the same edit, and the
     /// rows link to the copies. Changes nothing if it throws.
+    ///
+    /// - Parameters:
+    ///   - photo: The recipe's photo, a JPEG already reduced to thumbnail
+    ///     size (`LabelImage.thumbnailJPEG`), or `nil` for none. Written only
+    ///     when it differs, so an unchanged photo isn't uploaded again.
+    ///   - rating: Whole stars from 1 to 5, or `nil` for unrated. Values
+    ///     outside the range save as unrated (`RecipeRating`).
     @discardableResult
     public static func save(
         _ recipe: Food?,
         name: String,
         servings: Double?,
         cookedWeightGrams: Double?,
+        photo: Data?,
+        rating: Int?,
         ingredients: [RecipeIngredientDraft],
         in context: ModelContext
     ) throws(RecipeSaveError) -> Food {
@@ -234,6 +243,8 @@ public enum RecipeStore {
         update(target, \.name, to: name)
         update(target, \.recipeServings, to: servings)
         update(target, \.recipeCookedWeightGrams, to: cookedWeightGrams)
+        update(target, \.thumbnailData, to: photo)
+        update(target, \.rating, to: RecipeRating.normalized(rating))
 
         let rows = target.sortedIngredients
         for (position, draft) in ingredients.enumerated() {

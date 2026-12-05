@@ -30,6 +30,8 @@ extension Food: UndoableModel {
         /// The reference food it was copied from, so undoing a delete keeps
         /// it reused as that food's copy.
         var referenceID: String?
+        /// A recipe's star rating.
+        var rating: Int?
         /// Deleting a food nullifies its entries' link to it; re-creating
         /// it links them again.
         var entryIDs: [PersistentIdentifier]
@@ -49,6 +51,7 @@ extension Food: UndoableModel {
             recipeServings: recipeServings, recipeCookedWeightGrams: recipeCookedWeightGrams,
             incompleteNutrientsData: incompleteNutrientsData,
             referenceID: referenceID,
+            rating: rating,
             entryIDs: (entries ?? []).map(\.persistentModelID),
             usedInIDs: (usedIn ?? []).map(\.persistentModelID)
         )
@@ -69,6 +72,7 @@ extension Food: UndoableModel {
         recipeCookedWeightGrams = values.recipeCookedWeightGrams
         incompleteNutrientsData = values.incompleteNutrientsData
         referenceID = values.referenceID
+        rating = values.rating
         for entry in resolver.models(values.entryIDs, as: FoodEntry.self) where entry.food == nil {
             entry.food = self
         }
@@ -85,7 +89,7 @@ extension Food: UndoableModel {
         [
             "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt",
             "thumbnailData", "isFavorite", "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData",
-            "referenceID", "entries", "ingredients", "usedIn",
+            "referenceID", "rating", "entries", "ingredients", "usedIn",
         ]
     }
 

@@ -195,11 +195,11 @@ enum UITestSeed {
 
         let soup = try? RecipeStore.save(
             nil, name: "Tomato lentil soup", servings: 3, cookedWeightGrams: 900,
-            ingredients: [ingredient(lentils), ingredient(tomatoes, 2), ingredient(oil)], in: context
+            photo: nil, rating: nil, ingredients: [ingredient(lentils), ingredient(tomatoes, 2), ingredient(oil)], in: context
         )
         _ = try? RecipeStore.save(
             nil, name: "Taco seasoning", servings: 6, cookedWeightGrams: nil,
-            ingredients: [ingredient(chili, 2), ingredient(cumin)], in: context
+            photo: nil, rating: nil, ingredients: [ingredient(chili, 2), ingredient(cumin)], in: context
         )
         // The seasoning keeps the cumin as a deleted ingredient.
         RecipeStore.delete([cumin], in: context)

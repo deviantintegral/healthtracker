@@ -220,9 +220,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Recipe rating rule and backup field in HealthCore
 
-### Phase 2: Persistence
+### ✅ Phase 2: Persistence
 **Parallel Tasks:**
-- Task 002: Next schema version, RecipeStore.save photo and rating, undo and backup mapping (depends on: 001)
+- ✔️ Task 002: Next schema version, RecipeStore.save photo and rating, undo and backup mapping (depends on: 001)
 
 ### Phase 3: App UI
 **Parallel Tasks:**

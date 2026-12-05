@@ -4,9 +4,9 @@ import SwiftData
 /// Lists every schema version in order. Each schema change adds a new
 /// `VersionedSchema` here and, when needed, a migration stage.
 public enum HealthStoreMigrationPlan: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self] }
+    public static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self, SchemaV9.self] }
 
-    public static var stages: [MigrationStage] { [migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8] }
+    public static var stages: [MigrationStage] { [migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8, migrateV8toV9] }
 
     /// V2 → V3 adds columns and models only. A lightweight migration would
     /// give every existing row the same `syncID` default, so afterwards each
@@ -84,5 +84,12 @@ public enum HealthStoreMigrationPlan: SchemaMigrationPlan {
     /// leftovers). Both start empty, so a lightweight migration is enough.
     static var migrateV7toV8: MigrationStage {
         .lightweight(fromVersion: SchemaV7.self, toVersion: SchemaV8.self)
+    }
+
+    /// V8 → V9 adds `Food.rating`, an optional column with no default to
+    /// fill in (every existing recipe starts unrated), so a lightweight
+    /// migration is enough.
+    static var migrateV8toV9: MigrationStage {
+        .lightweight(fromVersion: SchemaV8.self, toVersion: SchemaV9.self)
     }
 }
