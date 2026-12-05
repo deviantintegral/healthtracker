@@ -38,7 +38,24 @@ struct BackupTests {
         oats.isFavorite = true
         // A copy of a bundled reference food.
         milk.referenceID = "cnf:61"
+        // Saved from a barcode scan.
+        oats.barcode = "00055577102145"
         for food in [oats, milk, gone] { context.insert(food) }
+
+        // A correction waiting for review, and a draft still waiting to be
+        // read on another device.
+        let correction = PendingScan.queue(
+            deviceID: "iphone", barcode: GTIN("055577102145"), food: oats, frontPhotoData: nil, panelPhotoData: Data([1, 2, 3]), in: context
+        )
+        correction.createdAt = date("2026-11-02T12:00:00Z")
+        correction.finish(with: .draft(LabelDraft(
+            label: NormalizedLabel(name: "Large Flake Oats", basis: .serving(ServingSize(name: "1/2 cup", grams: 40)), nutrients: NutrientValues([.energy: 160])),
+            flags: [LabelFlag(field: .brand, reason: .modelUncertain)]
+        )))
+        correction.modifiedAt = date("2026-11-02T12:01:00Z")
+        let draft = PendingScan.queue(deviceID: "iphone", barcode: nil, frontPhotoData: Data([4]), panelPhotoData: Data([5, 6]), in: context)
+        draft.createdAt = date("2026-11-02T13:00:00Z")
+        draft.modifiedAt = draft.createdAt
 
         let breakfast = Meal(timestamp: date("2026-11-02T12:30:00Z"), timeZone: toronto, mealType: .breakfast, note: "Before the run")
         let lateSnack = Meal(timestamp: date("2026-11-02T14:30:00Z"), timeZone: tokyo)
@@ -89,8 +106,12 @@ struct BackupTests {
         try seed(original)
         let backup = try BackupExporter.backup(from: original, exportedAt: exportedAt, appVersion: "0.1.0")
         #expect(backup.summary == HealthBackup.Summary(
-            exportedAt: exportedAt, appVersion: "0.1.0", foods: 2, meals: 2, foodEntries: 3, weights: 2, calorieGoals: 2, activityDays: 2
+            exportedAt: exportedAt, appVersion: "0.1.0", foods: 2, meals: 2, foodEntries: 3, weights: 2, calorieGoals: 2, activityDays: 2,
+            pendingScans: 2
         ))
+        #expect(backup.foods.map(\.barcode) == ["00055577102145", nil])
+        #expect(backup.pendingScans?.map(\.foodID) == ["food-1", nil])
+        #expect(backup.pendingScans?.map(\.state) == ["ready", "waiting"])
         // The deleted food's entry keeps its snapshot but links to nothing.
         let entries = backup.meals.flatMap { $0.entries ?? [] }
         #expect(entries.map(\.foodID) == ["food-1", "food-2", nil])
@@ -111,6 +132,12 @@ struct BackupTests {
         // The reference copy is still one, so using that reference food
         // again reuses it.
         #expect(try restored.fetch(Food.byName).map(\.referenceID) == [nil, "cnf:61"])
+        // The correction checks the restored food, with its photo and result.
+        let scans = try restored.fetch(PendingScan.newestFirst)
+        #expect(scans.map(\.isCorrection) == [false, true])
+        #expect(scans.last?.food?.name == "Large Flake Oats")
+        #expect(scans.last?.panelPhotoData == Data([1, 2, 3]))
+        #expect(scans.last?.draft?.label.nutrients == NutrientValues([.energy: 160]))
         // Health identity survives, so Health replaces rather than duplicates.
         let originalWeight = try #require(try original.fetch(WeightEntry.newestFirst).first { $0.origin == .app })
         let restoredWeights = try restored.fetch(WeightEntry.newestFirst)
@@ -446,7 +473,8 @@ struct BackupTests {
         let mapped: [String: Set<String>] = [
             "Food": [
                 "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries",
-                "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn", "referenceID",
+                "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn", "referenceID", "barcode",
+                "pendingScans",
             ],
             // `position` is the ingredient's order in its recipe's array.
             "RecipeIngredient": [
@@ -461,6 +489,9 @@ struct BackupTests {
             "WeightEntry": ["timestamp", "kilograms", "note", "syncID", "healthSyncVersion", "originRaw", "healthSourceName", "healthSampleUUID"],
             "CalorieGoal": ["effectiveFrom", "timeZoneIdentifier", "kilocalories", "createdAt"],
             "DailyActivity": ["day", "timeZoneIdentifier", "activeKilocalories", "updatedAt"],
+            "PendingScan": [
+                "createdAt", "modifiedAt", "deviceID", "barcode", "isCorrection", "food", "frontPhotoData", "panelPhotoData", "stateRaw", "resultData",
+            ],
         ]
         // Health sync bookkeeping, not user data: tombstones are consumed by
         // the next sync, and sync state is device-local.
