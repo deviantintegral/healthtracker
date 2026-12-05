@@ -2,17 +2,16 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before barcodes. Frozen: it is kept only so
+/// `HealthStoreMigrationPlan` can migrate older stores to `SchemaV9`.
 ///
-/// SchemaV8 adds barcodes and background label scans: `Food.barcode`, the
-/// GTIN-14 of the packaged product a Food was saved from, and the
-/// `PendingScan` model, a label scan waiting for the user's review (with
-/// its photos) that syncs so any device can review it. It is additive:
-/// SchemaV7 stores migrate with a lightweight stage, no existing food has a
-/// barcode, and there are no pending scans. The rest is as in SchemaV7,
-/// including the device-local `HealthSyncState`, which is stored in its own
-/// configuration that never mirrors to CloudKit (see
-/// `HealthStoreContainer`).
+/// SchemaV8 adds two optional columns to the device-local `HealthSyncState`:
+/// the dietary types this device has been allowed to write to Health, and
+/// the food samples it may have left there while one of those types was
+/// turned off. It is additive: SchemaV7 stores migrate with a lightweight
+/// stage. The main store's models are as in SchemaV7, so the CloudKit
+/// schema is unchanged. `HealthSyncState` is stored in its own
+/// configuration that never mirrors to CloudKit (see `HealthStoreContainer`).
 ///
 /// Every model follows the CloudKit mirroring rules: no unique attributes,
 /// every stored property optional or defaulted, every relationship optional
@@ -26,7 +25,7 @@ public enum SchemaV8: VersionedSchema {
 
     /// Models in the main store, which mirrors to CloudKit when sync is on.
     static var mainStoreModels: [any PersistentModel.Type] {
-        [Food.self, RecipeIngredient.self, Meal.self, FoodEntry.self, WeightEntry.self, CalorieGoal.self, DailyActivity.self, PendingHealthDeletion.self, PendingScan.self]
+        [Food.self, RecipeIngredient.self, Meal.self, FoodEntry.self, WeightEntry.self, CalorieGoal.self, DailyActivity.self, PendingHealthDeletion.self]
     }
 
     /// Models in the device-local store, which never mirrors to CloudKit.
@@ -66,11 +65,6 @@ public enum SchemaV8: VersionedSchema {
         /// `ReferenceFoodStore`, so the next use of that reference food
         /// reuses this copy.
         public internal(set) var referenceID: String?
-        /// The 14-digit GTIN of the packaged product this food was saved
-        /// from (scanned, or saved from a scan's draft), so scanning it
-        /// again finds this food. `nil` for foods without a barcode. Find
-        /// foods by barcode with `BarcodeFoodStore`.
-        public var barcode: String?
 
         /// Deleting a food keeps its logged entries (they hold snapshots).
         @Relationship(deleteRule: .nullify, inverse: \FoodEntry.food)
@@ -85,10 +79,6 @@ public enum SchemaV8: VersionedSchema {
         /// them (and so the recipes' nutrition) through their snapshots.
         @Relationship(deleteRule: .nullify, inverse: \RecipeIngredient.food)
         public var usedIn: [RecipeIngredient]? = []
-
-        /// Label scans offering a correction to this food, deleted with it.
-        @Relationship(deleteRule: .cascade, inverse: \PendingScan.food)
-        public var pendingScans: [PendingScan]? = []
 
         public init(
             name: String,
@@ -467,79 +457,15 @@ public enum SchemaV8: VersionedSchema {
         }
     }
 
-    /// A label scan waiting for the user: a scan queued or running in the
-    /// background, or its finished result waiting for review. It syncs
-    /// with its photos, so a scan taken on one device can be reviewed on
-    /// another; the photos are deleted with it once the user reviews it.
-    ///
-    /// Only the device that took the photos (`deviceID`) runs it; others
-    /// show it as scanning on another device until the result syncs. AI
-    /// output in `resultData` is never saved on its own: a correction is
-    /// applied, or a draft saved, only when the user chooses. Write it only
-    /// through the helpers in `PendingScans.swift`.
-    @Model
-    public final class PendingScan {
-        public enum State: String, Sendable, CaseIterable {
-            /// Queued on the capturing device.
-            case waiting
-            /// Being read on the capturing device.
-            case scanning
-            /// Read; `result` holds the draft or the reason it couldn't be.
-            case ready
-            /// The scan failed; it can be scanned again.
-            case failed
-        }
-
-        public var createdAt: Date = Date.now
-        public var modifiedAt: Date = Date.now
-        /// The installation that took the photos and runs the scan.
-        public var deviceID: String?
-        /// The scanned barcode's GTIN-14, if any. A draft saved from this
-        /// scan keeps it as the food's barcode.
-        public var barcode: String?
-        /// Whether this scan checks an existing food (`food`) rather than
-        /// making a new one. Stored, so a correction whose food hasn't
-        /// synced yet doesn't read as a draft.
-        public var isCorrection: Bool = false
-        /// The food a correction is for.
-        public var food: Food?
-        /// The product front, as a JPEG. Stored outside the database file
-        /// (a CloudKit asset when sync is on).
-        @Attribute(.externalStorage) public var frontPhotoData: Data?
-        /// The nutrition panel, as a JPEG.
-        @Attribute(.externalStorage) public var panelPhotoData: Data?
-        var stateRaw: String = State.waiting.rawValue
-        /// The scan's `PendingScanResult` as JSON, once it has run.
-        var resultData: Data?
-
-        public init(deviceID: String?, barcode: String?, food: Food? = nil, frontPhotoData: Data?, panelPhotoData: Data?) {
-            self.deviceID = deviceID
-            self.barcode = barcode
-            self.isCorrection = food != nil
-            self.food = food
-            self.frontPhotoData = frontPhotoData
-            self.panelPhotoData = panelPhotoData
-        }
-
-        public var state: State {
-            get { State(rawValue: stateRaw) ?? .waiting }
-            set { stateRaw = newValue.rawValue }
-        }
-
-        /// The finished scan's result; `nil` until it has run.
-        public var result: PendingScanResult? {
-            get { PendingScanResult.decode(resultData) }
-            set { resultData = newValue?.encoded() }
-        }
-    }
-
     /// Device-local Health sync state: HealthKit query anchors, the version
     /// last written to Health for each record, whether the user connected
-    /// Apple Health, and when sync last ran. These describe this device's
-    /// own sync passes, so this model lives in its own configuration that
-    /// never mirrors to CloudKit. Only the sync engine writes the written
-    /// versions, so the user's undo never rolls them back. Get it with
-    /// `current(in:)`.
+    /// Apple Health, when sync last ran, the dietary types this device has
+    /// been allowed to write and the food samples it may have left in
+    /// Health. These describe this device's own sync passes (Health write
+    /// access is per device), so this model lives in its own configuration
+    /// that never mirrors to CloudKit. Only the sync engine writes the
+    /// written versions, so the user's undo never rolls them back. Get it
+    /// with `current(in:)`.
     @Model
     public final class HealthSyncState {
         /// Archived HealthKit query anchors as JSON, keyed by the HealthKit
@@ -553,8 +479,35 @@ public enum SchemaV8: VersionedSchema {
         var writtenVersionsData: Data?
         public var isConnected: Bool = false
         public var lastSyncDate: Date?
+        /// Every dietary type (HealthKit identifier) this device has been
+        /// allowed to write, as a JSON array, including ones turned off
+        /// since. HealthKit reports "never allowed" and "turned off" alike,
+        /// so this tells the engine which denied types may have samples.
+        var allowedDietaryTypesData: Data?
+        /// `FoodLeftovers` as JSON: dietary samples this device may have
+        /// left in Health while their type was turned off.
+        var foodLeftoversData: Data?
 
         init() {}
+
+        /// Every dietary type this device has been allowed to write.
+        public var allowedDietaryTypes: Set<String> {
+            get { StoredJSON.decode(Set<String>.self, from: allowedDietaryTypesData) ?? [] }
+            set {
+                guard newValue != allowedDietaryTypes else { return }
+                allowedDietaryTypesData = StoredJSON.encode(newValue.sorted())
+            }
+        }
+
+        /// Dietary samples this device may have left in Health, to delete
+        /// once their type can be written again.
+        public var foodLeftovers: FoodLeftovers {
+            get { StoredJSON.decode(FoodLeftovers.self, from: foodLeftoversData) ?? FoodLeftovers() }
+            set {
+                guard newValue != foodLeftovers else { return }
+                foodLeftoversData = newValue.isEmpty ? nil : StoredJSON.encode(newValue)
+            }
+        }
 
         /// The archived anchor for a HealthKit type; `nil` before its first
         /// sync.
@@ -613,14 +566,3 @@ public enum SchemaV8: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV8.Food
-public typealias RecipeIngredient = SchemaV8.RecipeIngredient
-public typealias Meal = SchemaV8.Meal
-public typealias FoodEntry = SchemaV8.FoodEntry
-public typealias WeightEntry = SchemaV8.WeightEntry
-public typealias CalorieGoal = SchemaV8.CalorieGoal
-public typealias DailyActivity = SchemaV8.DailyActivity
-public typealias PendingHealthDeletion = SchemaV8.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV8.HealthSyncState
-public typealias PendingScan = SchemaV8.PendingScan

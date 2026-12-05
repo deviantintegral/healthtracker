@@ -135,16 +135,6 @@ public enum HealthGatewayError: Error, Equatable, Sendable {
     case unknownType(String)
 }
 
-/// The sync identifiers of the quantity samples inside a food correlation.
-/// Each sample needs its own identifier, or Health would treat the
-/// correlation's samples as versions of one another.
-public enum FoodSampleSyncIdentifier {
-    /// `"<correlation sync identifier>/<HealthKit type identifier>"`.
-    public static func make(correlation: String, healthKitIdentifier: String) -> String {
-        correlation + "/" + healthKitIdentifier
-    }
-}
-
 /// The HealthKit calls the sync engine makes. `HealthKitGateway` is the real
 /// implementation; `FakeHealthGateway` keeps samples in memory for tests.
 ///
@@ -180,6 +170,11 @@ public protocol HealthGateway: Sendable {
     /// correlation and its nutrient samples of the types the app may still
     /// write). Deleting nothing is not an error.
     func deleteObjects(syncIdentifier: String, kind: HealthSyncKind) async throws
+
+    /// Deletes the app's sample of one dietary type inside a food
+    /// correlation, by the sample's own sync identifier. Throws if the app
+    /// may not write that type. Deleting nothing is not an error.
+    func deleteFoodSample(_ deletion: FoodSampleDeletion) async throws
 
     /// Asks HealthKit to wake the app for new body mass (immediately) and
     /// Active Energy (hourly) data.

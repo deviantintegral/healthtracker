@@ -261,7 +261,7 @@ graph TD
 ### Results
 - HealthCore: `GTIN`, `BarcodeCatalogue` (JSON Lines, binary search, region-first), `BarcodeFileWriter`, `LabelCorrection` and `PendingScanResult`, with barcode, mapper and bundled-file tests.
 - Generator: `ReferenceFoodsGenerator --barcodes` with an Open Food Facts pin (Hugging Face commit 30a64a1, SHA-256 checked) and DuckDB extraction through `uv`. `Barcodes-CA.jsonl` holds 25,000 products (7,615,389 bytes; 1,447,293 with gzip -9; 968,196 with xz -9), covering 73.6% of unique Canadian scans. The output is reproducible byte for byte.
-- HealthStore: `SchemaV8` (`Food.barcode`, `PendingScan`), `BarcodeFoodStore` and `PendingScan` helpers, with undo, merge and backup coverage.
+- HealthStore: `SchemaV9` (`Food.barcode`, `PendingScan`), `BarcodeFoodStore` and `PendingScan` helpers, with undo, merge and backup coverage.
 - App: Scan Barcode in Foods and Add Food, `PendingScanRunner`, To Review (drafts, corrections, failed and other-device scans), a Barcode row in the food form and the Open Food Facts credit. New commands: File > New Food from Barcode Photo… (⌥⌘O), Food > Review Scan… (⇧⌘R) and Food > Rescan (⌥⌘R).
 - Docs: CLAUDE.md barcode rules; README sections on barcodes, privacy, the ODbL and regenerating the file; the backup format.
 - UI tests: `BarcodeTests` pass on the Mac VM on iOS (7) and macOS (5), with `ScanFlowTests` and `DuplicateFoodTests`.

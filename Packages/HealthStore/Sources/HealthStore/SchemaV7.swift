@@ -2,8 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's data model before barcodes. Frozen: it is kept only so
-/// `HealthStoreMigrationPlan` can migrate older stores to `SchemaV8`.
+/// HealthTracker's data model before the Health sync leftovers. Frozen: it
+/// is kept only so `HealthStoreMigrationPlan` can migrate older stores to
+/// `SchemaV8`.
 ///
 /// SchemaV7 adds `Food.referenceID`, the ID of the bundled reference food
 /// (such as `cnf:1696`) a Food was copied from. It is additive: SchemaV6
@@ -536,4 +537,3 @@ public enum SchemaV7: VersionedSchema {
         }
     }
 }
-

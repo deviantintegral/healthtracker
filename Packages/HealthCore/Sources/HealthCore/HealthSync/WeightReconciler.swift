@@ -133,6 +133,44 @@ public enum WeightReconciler {
         return merges + upserts + deletions
     }
 
+    /// Health → app, from the complete set of current Health samples rather
+    /// than the changes since an anchor: after HealthKit rejected the stored
+    /// anchor, samples deleted in the meantime never arrive as deletions.
+    ///
+    /// Acts as `reconcileIncoming` with `current` as the added samples, and
+    /// also deletes (`.deleteImported`, last, in sample UUID order) every
+    /// Health-origin entry whose sample isn't in `current`.
+    ///
+    /// Nothing is pruned when `current` holds no samples from other sources
+    /// (only the app's own, or none): HealthKit hides read permission, so a
+    /// user who turned off weight reading looks exactly like one whose other
+    /// weights were all deleted, and pruning would remove every imported
+    /// weight. App-origin entries are never pruned.
+    ///
+    /// Use it only after an anchor was rejected, never on a first pass: a
+    /// new device's Health store may lack samples another device imported.
+    public static func reconcileFullImport(
+        current: [HealthSampleSnapshot],
+        appEntries: [AppWeightSnapshot]
+    ) -> [WeightAction] {
+        var missing: [UUID] = []
+        if current.contains(where: { !$0.isOwnSample }) {
+            let present = Set(current.map(\.sampleUUID))
+            var imported = Set<UUID>()
+            for entry in appEntries {
+                if case .health(let sampleUUID, _) = entry.origin, !present.contains(sampleUUID) {
+                    imported.insert(sampleUUID)
+                }
+            }
+            missing = imported.sorted { $0.uuidString < $1.uuidString }
+        }
+        return reconcileIncoming(
+            added: current,
+            deleted: missing.map { HealthDeletedSample(sampleUUID: $0) },
+            appEntries: appEntries
+        )
+    }
+
     /// The app-origin entry a deleted own sample removes, if any.
     private static func ownEntry(deletedBy sample: HealthDeletedSample, in appEntries: [UUID: AppWeightSnapshot]) -> AppWeightSnapshot? {
         guard let identifier = sample.syncIdentifier,
