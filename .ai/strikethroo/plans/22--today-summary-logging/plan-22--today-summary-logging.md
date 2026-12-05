@@ -20,15 +20,15 @@ Neither issue has comments or screenshots.
 
 ## Plan Clarifications
 
-The user wasn't available while this plan was written and authorized autonomous operation. Every row says where its answer came from. Rows marked **Open — needs user** are product decisions only the user can make; the plan follows the recommended default until the user says otherwise. The approval gate was skipped.
+The user wasn't available while this plan was written and authorized autonomous operation. Every row says where its answer came from. Rows marked **Open — needs user** are product decisions only the user can make; the plan follows the recommended default until the user says otherwise. The approval gate was skipped. **Update 2026-12-04:** the user has since answered every open question in conversation; those rows are now marked **User**.
 
 | Question | Answer |
 | --- | --- |
 | What goes in the new top section? | From #88: Calories Remaining and Active Energy, larger than the rows below, with no section header and no "Most important" text. Calories Remaining comes first, as the main figure. |
-| Do Remaining and Active Energy stay in the Calories section too? | **Open — needs user**: recommended default: no, they move. The Calories section keeps Goal and Food, so nothing is shown twice. |
+| Do Remaining and Active Energy stay in the Calories section too? | **User** (2026-12-04): chose the recommended default: no, they move. The Calories section keeps Goal and Food, so nothing is shown twice. |
 | What does the top section show when there's no goal, or no activity data? | Auto-resolved from `TodayView`: the same fallbacks the rows use now, moved up. With no goal, Calories Remaining shows the Set a Goal button (`today-set-goal`). With no activity, Active Energy shows "No activity data", plus the Connect Apple Health button on iOS when Health is available and not connected (`ConnectHealthPrompt`). |
-| How is going over the goal shown? | **Open — needs user**: recommended default: when Remaining is below zero, the label reads "Calories Over" and the value shows the amount over, as a positive number. Today a large "−250 kcal" would be the only cue. The colour doesn't change, so nothing relies on colour alone. |
-| How does Today log meals (#84)? | **Open — needs user**: recommended default: a Meals section right under the top summary, with one row per meal type (Breakfast, Lunch, Dinner, Snack). Each row shows today's energy for that type, or "Nothing logged", and has an Add Food button. Add Food opens the existing `EntryForm` for today's meal of that type. Viewing, editing and deleting entries stay in the Log. |
+| How is going over the goal shown? | **User** (2026-12-04): chose the recommended default: when Remaining is below zero, the label reads "Calories Over" and the value shows the amount over, as a positive number. Today a large "−250 kcal" would be the only cue. The colour doesn't change, so nothing relies on colour alone. |
+| How does Today log meals (#84)? | **User** (2026-12-04): chose the recommended default: a Meals section right under the top summary, with one row per meal type (Breakfast, Lunch, Dinner, Snack). Each row shows today's energy for that type, or "Nothing logged", and has an Add Food button. Add Food opens the existing `EntryForm` for today's meal of that type. Viewing, editing and deleting entries stay in the Log. |
 | Which meal does Today's Add Food add to? | Auto-resolved from `EntryForm(emptyMeal:)` and `EmptyMeals.savedMeal` (plan 14): `EntryForm(emptyMeal: .slot(type, on: today))` adds to the latest saved meal of that type today, or saves a new meal with the food, timed to the current minute. That's what the Log's empty meals do, so the two screens agree and no new rule is needed. |
 | Where do two meals of the same type (a second snack) go? | Assumption: the Meals row for that type adds up all of today's meals of the type. Add Food goes into the latest, as above. Extra meals at set times are still made in the Log with +. |
 | Do ⌘N or File > New Meal change? | Auto-resolved from `NewItem.section`: no. New Meal still switches to the Log, which owns the Meal form. |
@@ -37,7 +37,7 @@ The user wasn't available while this plan was written and authorized autonomous 
 | How does a meal type with some entries lacking energy show? (refinement) | Auto-resolved from `DailyNutrition.total(logged:)` and `NutrientTotalRow`: the same way Today's nutrients do. The total is a lower bound and shows "≥", so the Meals rows and the Nutrients section agree. |
 | Which sheets does Today have to fold into one? (refinement) | Auto-resolved from `TodayView` and `RootView`: on macOS, Today has no sheet today (Set a Goal is a `SettingsLink`), so Add Food is its only one. On iOS, Set a Goal's Settings sheet moves into the same `.sheet(item:)` as Add Food. The toolbar's Settings sheet stays in `RootView`. |
 | Which of today's meals count? (refinement) | Auto-resolved from `DayMealsList`: Today's `@Query` uses `Meal.candidates(for:)`, a widened window, so the per-type input is filtered to `loggedDay == day` first, as the Log does. |
-| Does this overlap other plans? | Auto-resolved, see Notes: plan 21 (inspector) also changes `TodayView`; PR #67 (plan 12) adds reminders that open Add Food from the Log; plan 23 (#86) may reshape `EntryForm`. |
+| Does this overlap other plans? | Auto-resolved, see Notes: plan 29 (Today inspector, built on plan 21) also changes `TodayView`; PR #67 (plan 12) adds reminders that open Add Food from the Log; plan 23 (#86) may reshape `EntryForm`. |
 
 ## Executive Summary
 
@@ -120,8 +120,8 @@ flowchart TD
 <details>
 <summary>Implementation Risks</summary>
 
-- **Plan 21 (inspector) changes the same file**: it makes Today's rows selectable and adds an inspector.
-    - **Mitigation**: land this plan first if possible (plan 21's Notes ask for that). Keep the summary and Meals section as ordinary list sections so plan 21 can tag them for selection.
+- **Plan 29 (Today inspector) changes the same file**: it makes Today's rows selectable and adds an inspector.
+    - **Mitigation**: land this plan first if possible (plan 29's Notes ask for that). Keep the summary and Meals section as ordinary list sections so plan 29 can tag them for selection.
 - **Existing UI tests read `today-remaining` from the Calories section**: moving it could break tests that scroll to it or expect "Remaining" text.
     - **Mitigation**: keep the identifiers. Update any assertion on the label text, and add assertions for "Calories Over".
 </details>
@@ -171,7 +171,22 @@ Changes are confined to `TodayView.swift` and a small HealthCore addition with t
 
 ## Notes
 
-- **Plan 21 (inspector-pane, #85, #87, #92)** makes Today's rows selectable on Mac and iPad and explains each number in an inspector. Land this plan first if possible. Plan 21 then tags the new summary figures (Calories Remaining, Active Energy) and the Meals rows for selection.
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:**
+  - plan 24 (UI text review), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+  - plan 29 (Today inspector), recommended. Both change `TodayView`, and plan 29 tags plan 22's new rows for selection.
+- **No required order (whichever lands second rebases):**
+  - plan 23 (Add Food dialog): Both use `EntryForm`; Today's Add Food inherits plan 23's layout.
+  - plan 30 (Trends inspector): Both change `TodayView`; plan 30 extracts a shared day-summary view from it.
+  - plan 27 (watchOS app): The watch glance shows the same numbers as Today.
+- **Plan 12 (logging reminders, PR #67, in progress):** no required order; it also opens Add Food for a meal.
+
+- **Plan 29 (today-inspector, #87, built on plan 21)** makes Today's rows selectable on Mac and iPad and explains each number in an inspector. Land this plan first if possible. Plan 29 then tags the new summary figures (Calories Remaining, Active Energy) and the Meals rows for selection.
 - **PR #67 (plan 12, reminders)** opens Add Food for today's meal from a notification, through the Log. Logging from Today uses the same `EntryForm` and meal rule, so the two agree. No conflict in `TodayView`.
 - **Plan 23 (add-food-dialog, #86)** may redesign the Add Food form. Today only presents it, so it picks up that redesign without changes.
 - **Plan 24 (ui-text-review, #82)** may reword "Calories Remaining", "Calories Over" and "Nothing logged".
@@ -181,3 +196,6 @@ Changes are confined to `TodayView.swift` and a small HealthCore addition with t
 
 - 2026-12-04: Plan created by an autonomous subagent; the user wasn't available, so clarifications are marked Auto-resolved, Assumption or Open — needs user, and the approval gate was skipped.
 - 2026-12-04: Refined autonomously (st-refine-plan): Meals rows show "≥" like Today's nutrients, the per-type sum reuses `DailyNutrition`, the candidate meals are filtered to the day, and the plan says which sheets fold into one on each platform.
+- 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
+- 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
