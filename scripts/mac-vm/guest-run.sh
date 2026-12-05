@@ -47,15 +47,24 @@ xcode_flags_common="-enableCodeCoverage NO COMPILER_INDEX_STORE_ENABLE=NO"
 # prompts at the top centre of the screen, over the app window's toolbar.
 # XCTest sees the alert but has no handler for it, so it clicks anyway and
 # the click lands on the alert: on macOS the Foods toolbar's Favourites
-# filter and New Food buttons stopped responding. Turn off crash report
-# dialogs (reports are still written to ~/Library/Logs/DiagnosticReports)
-# and close any alert still open before the job starts.
+# filter and New Food buttons stopped responding. Ask for no crash report
+# dialogs (reports are still written to ~/Library/Logs/DiagnosticReports;
+# something on the guest sets it back to "server" during test runs, so
+# it may not stop every dialog) and close any alert still open before the job starts.
+# Closing an alert dismisses it without an answer. An alert's sender
+# can show it again as soon as it is closed, so check a few times.
 clear_system_alerts() {
+  local attempt
   defaults write com.apple.CrashReporter DialogType -string none
-  if pgrep -x UserNotificationCenter >/dev/null; then
-    echo "guest-run: closing a system alert left on screen (UserNotificationCenter)" >&2
+  for attempt in 1 2 3 4 5; do
+    pgrep -x UserNotificationCenter >/dev/null || return 0
+    echo "guest-run: closing a system alert left on screen (UserNotificationCenter, attempt $attempt)" >&2
     pkill -x UserNotificationCenter || true
-  fi
+    sleep 2
+  done
+  pgrep -x UserNotificationCenter >/dev/null &&
+    echo "guest-run: warning: a system alert keeps reopening; macOS UI tests that click near the top of the window may fail" >&2
+  return 0
 }
 clear_system_alerts
 
