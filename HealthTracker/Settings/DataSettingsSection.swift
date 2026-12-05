@@ -3,8 +3,9 @@ import SwiftData
 import SwiftUI
 
 /// Settings > Data: export a backup or CSV files, restore from a backup,
-/// and restore the safety copy taken before the last restore. The actions
-/// run through `request`, handled by the view's `backupFlow`.
+/// restore the safety copy taken before the last restore or Fresh Start, and
+/// Fresh Start. The actions run through `request`, handled by the view's
+/// `backupFlow`.
 struct DataSettingsSection: View {
     @Binding var request: DataAction?
 
@@ -12,6 +13,7 @@ struct DataSettingsSection: View {
     @Query(DataSettingsSection.first(Meal.self)) private var meals: [Meal]
     @Query(DataSettingsSection.first(WeightEntry.self)) private var weights: [WeightEntry]
     @Query(DataSettingsSection.first(CalorieGoal.self)) private var goals: [CalorieGoal]
+    @Query(DataSettingsSection.first(DailyActivity.self)) private var activity: [DailyActivity]
 
     @State private var safetyBackupDate: Date?
     @State private var hasSafetyBackup = false
@@ -25,6 +27,12 @@ struct DataSettingsSection: View {
     /// Daily activity alone isn't worth exporting: it comes back from Health.
     private var isEmpty: Bool {
         foods.isEmpty && meals.isEmpty && weights.isEmpty && goals.isEmpty
+    }
+
+    /// Fresh Start also erases Active Energy, so a store with only that
+    /// still has something to erase.
+    private var hasNothingToErase: Bool {
+        isEmpty && activity.isEmpty
     }
 
     var body: some View {
@@ -68,6 +76,18 @@ struct DataSettingsSection: View {
                 action: .restorePrevious
             )
             .disabled(!hasSafetyBackup)
+            row(
+                title: "Fresh Start",
+                detail: hasNothingToErase
+                    ? String(localized: "Nothing to erase.")
+                    : String(localized: "Erase all foods, meals, goals, the weights you entered and Active Energy. A safety copy is saved first."),
+                button: "Erase…",
+                role: .destructive,
+                accessibilityLabel: "Fresh Start",
+                identifier: "data-fresh-start",
+                action: .freshStart
+            )
+            .disabled(hasNothingToErase)
         } header: {
             Text("Data")
         } footer: {
@@ -85,18 +105,19 @@ struct DataSettingsSection: View {
 
     private var previousDataDetail: String {
         guard hasSafetyBackup else {
-            return String(localized: "Undoes a restore. Available after you restore a backup.")
+            return String(localized: "Undoes a restore or Fresh Start. Available after you restore a backup or start fresh.")
         }
         guard let safetyBackupDate else {
-            return String(localized: "Undoes the last restore.")
+            return String(localized: "Undoes the last restore or Fresh Start.")
         }
-        return String(localized: "Undoes the last restore. Data from \(safetyBackupDate.formatted(date: .abbreviated, time: .shortened)).")
+        return String(localized: "Undoes the last restore or Fresh Start. Data from \(safetyBackupDate.formatted(date: .abbreviated, time: .shortened)).")
     }
 
     private func row(
         title: LocalizedStringKey,
         detail: String,
         button: LocalizedStringKey,
+        role: ButtonRole? = nil,
         accessibilityLabel: LocalizedStringKey,
         identifier: String,
         action: DataAction
@@ -110,7 +131,7 @@ struct DataSettingsSection: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Button(button) { request = action }
+            Button(button, role: role) { request = action }
                 .buttonStyle(.bordered)
                 .accessibilityLabel(accessibilityLabel)
                 .accessibilityIdentifier(identifier)

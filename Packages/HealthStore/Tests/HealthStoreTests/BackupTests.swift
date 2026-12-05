@@ -38,7 +38,24 @@ struct BackupTests {
         oats.isFavorite = true
         // A copy of a bundled reference food.
         milk.referenceID = "cnf:61"
+        // Saved from a barcode scan.
+        oats.barcode = "00055577102145"
         for food in [oats, milk, gone] { context.insert(food) }
+
+        // A correction waiting for review, and a draft still waiting to be
+        // read on another device.
+        let correction = PendingScan.queue(
+            deviceID: "iphone", barcode: GTIN("055577102145"), food: oats, frontPhotoData: nil, panelPhotoData: Data([1, 2, 3]), in: context
+        )
+        correction.createdAt = date("2026-11-02T12:00:00Z")
+        correction.finish(with: .draft(LabelDraft(
+            label: NormalizedLabel(name: "Large Flake Oats", basis: .serving(ServingSize(name: "1/2 cup", grams: 40)), nutrients: NutrientValues([.energy: 160])),
+            flags: [LabelFlag(field: .brand, reason: .modelUncertain)]
+        )))
+        correction.modifiedAt = date("2026-11-02T12:01:00Z")
+        let draft = PendingScan.queue(deviceID: "iphone", barcode: nil, frontPhotoData: Data([4]), panelPhotoData: Data([5, 6]), in: context)
+        draft.createdAt = date("2026-11-02T13:00:00Z")
+        draft.modifiedAt = draft.createdAt
 
         let breakfast = Meal(timestamp: date("2026-11-02T12:30:00Z"), timeZone: toronto, mealType: .breakfast, note: "Before the run")
         let lateSnack = Meal(timestamp: date("2026-11-02T14:30:00Z"), timeZone: tokyo)
@@ -89,8 +106,12 @@ struct BackupTests {
         try seed(original)
         let backup = try BackupExporter.backup(from: original, exportedAt: exportedAt, appVersion: "0.1.0")
         #expect(backup.summary == HealthBackup.Summary(
-            exportedAt: exportedAt, appVersion: "0.1.0", foods: 2, meals: 2, foodEntries: 3, weights: 2, calorieGoals: 2, activityDays: 2
+            exportedAt: exportedAt, appVersion: "0.1.0", foods: 2, meals: 2, foodEntries: 3, weights: 2, calorieGoals: 2, activityDays: 2,
+            pendingScans: 2
         ))
+        #expect(backup.foods.map(\.barcode) == ["00055577102145", nil])
+        #expect(backup.pendingScans?.map(\.foodID) == ["food-1", nil])
+        #expect(backup.pendingScans?.map(\.state) == ["ready", "waiting"])
         // The deleted food's entry keeps its snapshot but links to nothing.
         let entries = backup.meals.flatMap { $0.entries ?? [] }
         #expect(entries.map(\.foodID) == ["food-1", "food-2", nil])
@@ -111,6 +132,12 @@ struct BackupTests {
         // The reference copy is still one, so using that reference food
         // again reuses it.
         #expect(try restored.fetch(Food.byName).map(\.referenceID) == [nil, "cnf:61"])
+        // The correction checks the restored food, with its photo and result.
+        let scans = try restored.fetch(PendingScan.newestFirst)
+        #expect(scans.map(\.isCorrection) == [false, true])
+        #expect(scans.last?.food?.name == "Large Flake Oats")
+        #expect(scans.last?.panelPhotoData == Data([1, 2, 3]))
+        #expect(scans.last?.draft?.label.nutrients == NutrientValues([.energy: 160]))
         // Health identity survives, so Health replaces rather than duplicates.
         let originalWeight = try #require(try original.fetch(WeightEntry.newestFirst).first { $0.origin == .app })
         let restoredWeights = try restored.fetch(WeightEntry.newestFirst)
@@ -351,6 +378,116 @@ struct BackupTests {
         #expect(try count(Meal.self, in: ModelContext(container)) == 2)
     }
 
+    // MARK: Fresh Start
+
+    /// Both modes: `removingHealthSamples` true (tombstones) and false (keep
+    /// Health, the default the UI offers).
+    @Test(arguments: [true, false])
+    func freshStartErasesTheAppsDataAndKeepsHealths(removingHealthSamples: Bool) throws {
+        let context = try newContext()
+        try seed(context)
+        // A tombstone from an earlier delete, not yet applied, and dietary
+        // samples left in Health while their type was turned off.
+        context.insert(PendingHealthDeletion(syncIdentifier: "earlier-delete", kind: .food))
+        let leftovers = FoodLeftovers(types: ["earlier-food": ["HKQuantityTypeIdentifierDietaryProtein"]])
+        let allowed: Set<String> = ["HKQuantityTypeIdentifierDietaryEnergyConsumed", "HKQuantityTypeIdentifierDietaryProtein"]
+        try HealthSyncState.current(in: context).foodLeftovers = leftovers
+        try HealthSyncState.current(in: context).allowedDietaryTypes = allowed
+        try context.save()
+        let healthWeight = try #require(try context.fetch(WeightEntry.newestFirst).first { $0.origin == .health })
+        let sampleUUID = healthWeight.healthSampleUUID
+        let removedIDs = try context.fetch(FetchDescriptor<WeightEntry>()).filter { $0.origin == .app }.map(\.healthSyncIdentifier)
+            + context.fetch(FetchDescriptor<FoodEntry>()).map(\.healthSyncIdentifier)
+        let state = try HealthSyncState.current(in: context)
+        let anchor = state.anchor(for: "HKQuantityTypeIdentifierBodyMass")
+        let writtenID = removedIDs[0]
+        let writtenVersion = try #require(state.writtenVersion(for: writtenID))
+
+        try BackupRestorer.eraseAll(removingHealthSamples: removingHealthSamples, in: context)
+
+        // Read back in a new context, so it's what was saved.
+        let reread = ModelContext(context.container)
+        #expect(try count(Food.self, in: reread) == 0)
+        #expect(try count(RecipeIngredient.self, in: reread) == 0)
+        #expect(try count(Meal.self, in: reread) == 0)
+        #expect(try count(FoodEntry.self, in: reread) == 0)
+        #expect(try count(CalorieGoal.self, in: reread) == 0)
+        #expect(try count(DailyActivity.self, in: reread) == 0)
+        // Health's weight stays; it leaves only when Health deletes it.
+        let weights = try reread.fetch(WeightEntry.newestFirst)
+        #expect(weights.map(\.healthSampleUUID) == [sampleUUID])
+        // Removing Health samples tombstones each removed app weight and
+        // food entry; keeping them adds none. The earlier tombstone stays.
+        let tombstones = Set(try PendingHealthDeletion.all(in: reread).map(\.syncIdentifier))
+        #expect(tombstones == Set(["earlier-delete"] + (removingHealthSamples ? removedIDs : [])))
+        // Anchors and written versions stay; the next sync re-reads Active
+        // Energy from the start.
+        let after = try HealthSyncState.current(in: reread)
+        #expect(after.anchor(for: "HKQuantityTypeIdentifierBodyMass") == anchor)
+        #expect(after.writtenVersion(for: writtenID) == writtenVersion)
+        #expect(after.lastSyncDate == nil)
+        // Leftovers point at samples still in Health, so they stay for the
+        // engine to clean up, as do the types this device may write.
+        #expect(after.foodLeftovers == leftovers)
+        #expect(after.allowedDietaryTypes == allowed)
+    }
+
+    @Test func aFailedFreshStartLeavesTheStoreUntouched() throws {
+        struct SaveFailed: Error {}
+        let context = try newContext()
+        try seed(context)
+        let before = try BackupExporter.backup(from: context, exportedAt: exportedAt)
+
+        #expect(throws: SaveFailed.self) {
+            try BackupRestorer.eraseAll(removingHealthSamples: true, in: context, beforeSave: { throw SaveFailed() })
+        }
+        #expect(try BackupExporter.backup(from: context, exportedAt: exportedAt) == before)
+        #expect(try count(PendingHealthDeletion.self, in: context) == 0)
+        #expect(try HealthSyncState.current(in: context).lastSyncDate != nil)
+    }
+
+    @Test(arguments: [true, false])
+    func freshStartTakesASafetyBackupThatRestorePreviousDataBringsBack(removingHealthSamples: Bool) async throws {
+        let container = try HealthStoreContainer.make(.inMemory)
+        try seed(ModelContext(container))
+        // At the file's millisecond precision, as the safety backup stores it.
+        let seeded = try HealthBackupCodec.decode(HealthBackupCodec.encode(
+            BackupExporter.backup(from: ModelContext(container), exportedAt: exportedAt)
+        )).backup
+        let directory = FileManager.default.temporaryDirectory.appending(path: "SafetyBackupTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let safety = SafetyBackupStore(directory: directory)
+        let service = BackupService(modelContainer: container, safetyBackups: safety, appVersion: "0.1.0")
+
+        try await service.freshStart(removingHealthSamples: removingHealthSamples)
+        #expect(try count(Meal.self, in: ModelContext(container)) == 0)
+        #expect(try count(DailyActivity.self, in: ModelContext(container)) == 0)
+        var saved = try #require(safety.latest()).backup
+        saved.exportedAt = exportedAt
+        saved.appVersion = nil
+        #expect(saved == seeded)
+
+        // Everything comes back, Active Energy included: the store has none
+        // after Fresh Start, so every day in the copy is missing.
+        try await service.restorePrevious()
+        #expect(try BackupExporter.backup(from: ModelContext(container), exportedAt: exportedAt) == seeded)
+    }
+
+    @Test func freshStartRefusesToRunWithoutASafetyBackup() async throws {
+        let container = try HealthStoreContainer.make(.inMemory)
+        try seed(ModelContext(container))
+        let blocker = FileManager.default.temporaryDirectory.appending(path: "SafetyBackupBlocker-\(UUID().uuidString)")
+        try Data().write(to: blocker)
+        defer { try? FileManager.default.removeItem(at: blocker) }
+        let service = BackupService(modelContainer: container, safetyBackups: SafetyBackupStore(directory: blocker), appVersion: nil)
+
+        await #expect(throws: BackupServiceError.safetyBackupFailed) { try await service.freshStart(removingHealthSamples: true) }
+        let context = ModelContext(container)
+        #expect(try count(Meal.self, in: context) == 2)
+        #expect(try count(DailyActivity.self, in: context) == 2)
+        #expect(try count(PendingHealthDeletion.self, in: context) == 0)
+    }
+
     @Test func recipesRoundTripWithIngredientsLinkedToTheRestoredFoods() throws {
         let original = try newContext()
         let oats = Food(name: "Oats", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 380, .sodium: 5]))
@@ -472,7 +609,8 @@ struct BackupTests {
         let mapped: [String: Set<String>] = [
             "Food": [
                 "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries",
-                "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn", "referenceID",
+                "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn", "referenceID", "barcode",
+                "pendingScans",
                 "recipeMethod", "recipeSourceURL",
             ],
             // `position` is the ingredient's order in its recipe's array.
@@ -488,6 +626,9 @@ struct BackupTests {
             "WeightEntry": ["timestamp", "kilograms", "note", "syncID", "healthSyncVersion", "originRaw", "healthSourceName", "healthSampleUUID"],
             "CalorieGoal": ["effectiveFrom", "timeZoneIdentifier", "kilocalories", "createdAt"],
             "DailyActivity": ["day", "timeZoneIdentifier", "activeKilocalories", "updatedAt"],
+            "PendingScan": [
+                "createdAt", "modifiedAt", "deviceID", "barcode", "isCorrection", "food", "frontPhotoData", "panelPhotoData", "stateRaw", "resultData",
+            ],
         ]
         // Health sync bookkeeping, not user data: tombstones are consumed by
         // the next sync, and sync state is device-local.

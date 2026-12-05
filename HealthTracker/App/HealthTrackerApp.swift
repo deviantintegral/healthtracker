@@ -42,8 +42,11 @@ struct HealthTrackerApp: App {
         let container = AppStore.makeContainer()
         UITestSeed.seedIfRequested(container)
         UITestSeed.seedTrendsIfRequested(container)
+        UITestSeed.seedPendingScansIfRequested(container)
         self.container = container
         AppStore.prepareForUITesting(container)
+        // Runs label scans queued on this device in the background.
+        PendingScanRunner.start(container: container)
         spotlightIndexer = SiriSetup.start(container: container)
         #if os(iOS)
         healthSync = HealthSyncCoordinator.make(container: container)
@@ -104,6 +107,9 @@ struct HealthTrackerApp: App {
             if phase == .active {
                 healthSync.sceneDidBecomeActive()
                 reminders.sceneDidBecomeActive()
+                PendingScanRunner.shared?.sceneDidBecomeActive()
+            } else if phase == .background {
+                PendingScanRunner.shared?.sceneDidEnterBackground()
             }
         }
         #endif

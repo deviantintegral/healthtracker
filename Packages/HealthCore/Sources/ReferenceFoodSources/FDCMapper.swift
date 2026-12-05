@@ -55,7 +55,7 @@ public enum FDCMapper {
     public static func map(_ food: Food, dataset: ReferenceDataset) throws -> ReferenceFood? {
         guard !food.description.isEmpty else { return nil }
         let category = group(of: food)
-        let nutrients = try nutrients(of: food)
+        let nutrients = try nutrients(of: food.foodNutrients)
         guard nutrients[.energy] != nil else { return nil }
         return ReferenceFood(
             id: "fdc:\(food.fdcId)",
@@ -67,9 +67,11 @@ public enum FDCMapper {
         )
     }
 
-    static func nutrients(of food: Food) throws -> NutrientValues {
+    /// Nutrients per 100 g in app values. Every FoodData Central download
+    /// (Foundation Foods, SR Legacy and Survey) uses these numbers.
+    static func nutrients(of foodNutrients: [FoodNutrient]) throws -> NutrientValues {
         var byNumber: [String: (Double, String)] = [:]
-        for item in food.foodNutrients {
+        for item in foodNutrients {
             guard let number = item.nutrient?.number, let amount = item.amount, byNumber[number] == nil else { continue }
             byNumber[number] = (amount, item.nutrient?.unitName ?? "")
         }

@@ -37,12 +37,62 @@ public enum BackupRestorer {
         try replaceAll(with: backup, in: context, beforeSave: {})
     }
 
+    /// Empties the store for Fresh Start and saves. Use
+    /// `BackupService.freshStart(removingHealthSamples:)`, which writes a
+    /// safety backup first.
+    ///
+    /// It restores an empty backup with every rule above, and also deletes
+    /// every day of Active Energy, all in the same save:
+    /// - Foods, recipes, meals, food entries, calorie goals and the app's
+    ///   weights are gone.
+    /// - `removingHealthSamples` decides what happens in Apple Health.
+    ///   When true, each removed app weight and food entry gets a
+    ///   `PendingHealthDeletion` tombstone, as a restore does, so its
+    ///   samples leave Health at the next sync. When false (keep mode), no
+    ///   tombstone is written and nothing in Health changes: later syncs
+    ///   delete nothing, and never import the app's own samples back.
+    /// - Weights imported from Health, tombstones already queued, the query
+    ///   anchors, this device's written versions, the dietary types it may
+    ///   write and its food leftovers (samples left in Health while a type
+    ///   was off, which the engine deletes when the type is back) stay. Only
+    ///   the last sync date is cleared, so the next sync re-reads every day
+    ///   of Active Energy.
+    ///
+    /// If anything throws, the context is rolled back and the store is
+    /// unchanged.
+    public static func eraseAll(removingHealthSamples: Bool, in context: ModelContext) throws {
+        try eraseAll(removingHealthSamples: removingHealthSamples, in: context, beforeSave: {})
+    }
+
+    /// `beforeSave` runs after every change is made and before the save;
+    /// tests throw from it to check the rollback.
+    static func eraseAll(removingHealthSamples: Bool, in context: ModelContext, beforeSave: () throws -> Void) throws {
+        try replaceAll(with: HealthBackup(), erasing: true, tombstones: removingHealthSamples, in: context, beforeSave: beforeSave)
+    }
+
     /// `beforeSave` runs after every change is made and before the save;
     /// tests throw from it to check the rollback.
     static func replaceAll(with backup: HealthBackup, in context: ModelContext, beforeSave: () throws -> Void) throws -> HealthBackup.Summary {
+        try replaceAll(with: backup, erasing: false, tombstones: true, in: context, beforeSave: beforeSave)
+    }
+
+    /// The restore, shared by `replaceAll` and `eraseAll`. `erasing`
+    /// deletes every day of Active Energy before the backup's days are
+    /// added; `tombstones` says whether removed app records leave Health.
+    @discardableResult
+    private static func replaceAll(
+        with backup: HealthBackup,
+        erasing: Bool,
+        tombstones: Bool,
+        in context: ModelContext,
+        beforeSave: () throws -> Void
+    ) throws -> HealthBackup.Summary {
         let records = backup.restorePlan.records
         do {
-            try removeAppRecords(keeping: records, in: context)
+            try removeAppRecords(keeping: records, tombstones: tombstones, in: context)
+            if erasing {
+                for day in try context.fetch(FetchDescriptor<DailyActivity>()) { context.delete(day) }
+            }
             try insert(records, in: context)
             try replaceGoals(with: records.calorieGoals, in: context)
             try addMissingActivity(from: records.dailyActivity, in: context)
@@ -60,23 +110,29 @@ public enum BackupRestorer {
 
     /// Deletes the app's records that the restore replaces. Calorie goals
     /// are replaced in place (`replaceGoals`), and Health's data stays.
-    private static func removeAppRecords(keeping backup: HealthBackup, in context: ModelContext) throws {
+    /// With `tombstones`, removed app weights and food entries that aren't
+    /// in `backup` get a `PendingHealthDeletion`, so their samples leave
+    /// Health; without, Health keeps them.
+    private static func removeAppRecords(keeping backup: HealthBackup, tombstones: Bool, in context: ModelContext) throws {
         let restoredWeights = Set(backup.weights.compactMap(\.syncID))
         let restoredEntries = Set(backup.meals.flatMap { $0.entries ?? [] }.compactMap(\.syncID))
 
         for weight in try context.fetch(FetchDescriptor<WeightEntry>()) where weight.origin == .app {
-            if !restoredWeights.contains(weight.syncID) {
+            if tombstones, !restoredWeights.contains(weight.syncID) {
                 context.insert(PendingHealthDeletion(syncIdentifier: weight.healthSyncIdentifier, kind: .weight))
             }
             context.delete(weight)
         }
         for entry in try context.fetch(FetchDescriptor<FoodEntry>()) {
-            if !restoredEntries.contains(entry.syncID) {
+            if tombstones, !restoredEntries.contains(entry.syncID) {
                 context.insert(PendingHealthDeletion(syncIdentifier: entry.healthSyncIdentifier, kind: .food))
             }
             context.delete(entry)
         }
         for record in try context.fetch(FetchDescriptor<Meal>()) { context.delete(record) }
+        // A food's delete cascades to its pending corrections; this also
+        // removes drafts, which have no food.
+        for record in try context.fetch(FetchDescriptor<PendingScan>()) { context.delete(record) }
         // A food's delete cascades to its recipe rows; this also catches
         // rows whose recipe sync never delivered.
         for record in try context.fetch(FetchDescriptor<RecipeIngredient>()) { context.delete(record) }
@@ -108,6 +164,7 @@ public enum BackupRestorer {
             food.recipeCookedWeightGrams = record.recipeCookedWeightGrams
             food.incompleteNutrients = Set(backupValue: record.incompleteNutrients)
             food.referenceID = record.referenceID
+            food.barcode = record.barcode
             food.recipeMethod = record.recipeMethod
             food.recipeSourceURL = record.recipeSourceURL
             context.insert(food)
@@ -168,6 +225,24 @@ public enum BackupRestorer {
                 entry.meal = meal
                 entry.food = entryRecord.foodID.flatMap { foodsByID[$0] }
             }
+        }
+
+        // The plan has dropped corrections whose food isn't restored.
+        for record in backup.pendingScans ?? [] {
+            let food = record.foodID.flatMap { foodsByID[$0] }
+            if record.isCorrection == true, food == nil { continue }
+            let scan = PendingScan(
+                deviceID: record.deviceID,
+                barcode: record.barcode,
+                food: food,
+                frontPhotoData: record.frontPhoto,
+                panelPhotoData: record.panelPhoto
+            )
+            scan.createdAt = record.createdAt ?? now
+            scan.modifiedAt = record.modifiedAt ?? scan.createdAt
+            scan.state = record.state.flatMap(PendingScan.State.init(rawValue:)) ?? (record.result == nil ? .waiting : .ready)
+            scan.result = record.result
+            context.insert(scan)
         }
 
         for record in backup.weights {

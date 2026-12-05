@@ -34,6 +34,9 @@ public enum BackupExporter {
         let activity = try context.fetch(FetchDescriptor<DailyActivity>()).sorted {
             ($0.day, $0.updatedAt, $0.activeKilocalories) < ($1.day, $1.updatedAt, $1.activeKilocalories)
         }
+        let scans = try context.fetch(FetchDescriptor<PendingScan>()).sorted {
+            ($0.createdAt, $0.modifiedAt, $0.barcode ?? "") < ($1.createdAt, $1.modifiedAt, $1.barcode ?? "")
+        }
 
         return HealthBackup(
             exportedAt: exportedAt,
@@ -73,6 +76,7 @@ public enum BackupExporter {
                         }
                         : nil,
                     referenceID: food.referenceID,
+                    barcode: food.barcode,
                     recipeMethod: food.recipeMethod,
                     recipeSourceURL: food.recipeSourceURL
                 )
@@ -126,6 +130,20 @@ public enum BackupExporter {
                     timeZone: record.timeZoneIdentifier,
                     activeKilocalories: record.activeKilocalories,
                     updatedAt: record.updatedAt
+                )
+            },
+            pendingScans: scans.isEmpty ? nil : scans.map { scan in
+                HealthBackup.PendingScan(
+                    createdAt: scan.createdAt,
+                    modifiedAt: scan.modifiedAt,
+                    deviceID: scan.deviceID,
+                    barcode: scan.barcode,
+                    isCorrection: scan.isCorrection,
+                    foodID: scan.food.flatMap { foodIDs[$0.persistentModelID] },
+                    frontPhoto: scan.frontPhotoData,
+                    panelPhoto: scan.panelPhotoData,
+                    state: scan.stateRaw,
+                    result: scan.result
                 )
             }
         )

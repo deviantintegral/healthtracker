@@ -9,6 +9,40 @@ struct BackupRestorePlanTests {
         try HealthBackupCodec.decode(Data(text.utf8)).backup
     }
 
+    @Test func pendingScansNeedPhotosOrAResultAndCorrectionsTheirFood() throws {
+        let backup = try decode("""
+        {"format": "healthtracker-backup", "formatVersion": 1,
+         "foods": [
+           {"id": "food-1", "name": "Oats", "labelBasis": {"per100Grams": {}}, "nutrients": {"energy": 380}, "barcode": "00055577102145"},
+           {"id": "food-2", "name": "Mystery", "labelBasis": {"perServingOfSomethingNew": {}}, "nutrients": {"energy": 1}}
+         ],
+         "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": [],
+         "pendingScans": [
+           {"isCorrection": true, "foodID": "food-1", "panelPhoto": "AQID", "state": "waiting"},
+           {"isCorrection": true, "foodID": "food-2", "panelPhoto": "AQID"},
+           {"isCorrection": true, "panelPhoto": "AQID"},
+           {"barcode": "00055577102145", "result": {"failed": {"message": "No model"}}, "state": "failed"},
+           {"barcode": "00055577102145", "state": "waiting"}
+         ]}
+        """)
+        #expect(backup.foods.first?.barcode == "00055577102145")
+        #expect(backup.pendingScans?.first?.panelPhoto == Data([1, 2, 3]))
+        #expect(backup.pendingScans?[3].result == .failed(message: "No model"))
+        let plan = backup.restorePlan
+        #expect(plan.records.pendingScans?.map(\.foodID) == ["food-1", nil])
+        #expect(plan.records.summary.pendingScans == 2)
+        // The skipped food, two orphaned corrections and the empty scan.
+        #expect(plan.unreadable == 4)
+    }
+
+    @Test func aBackupWithoutPendingScansHasNone() throws {
+        let backup = try decode("""
+        {"format": "healthtracker-backup", "formatVersion": 1, "foods": [], "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": []}
+        """)
+        #expect(backup.pendingScans == nil)
+        #expect(backup.restorePlan.records.pendingScans == nil)
+    }
+
     @Test func recordsWithUnreadableRequiredFieldsAreSkippedNotDefaulted() throws {
         // Each kind has one good record and bad ones: a string weight, a
         // missing date, an entry with no amount, an unknown label basis.
