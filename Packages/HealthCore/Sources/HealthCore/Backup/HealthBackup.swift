@@ -86,6 +86,13 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         /// `cnf:1696`. Absent for other foods and in files from before
         /// reference foods.
         public var referenceID: String?
+        /// A recipe's method, as plain text. Absent for foods without one
+        /// and in files from before recipe methods.
+        public var recipeMethod: String?
+        /// The link a recipe came from, as the recipe editor shows it.
+        /// Absent for foods without one and in files from before recipe
+        /// source links.
+        public var recipeSourceURL: String?
 
         public init(
             id: String? = nil, name: String? = nil, brand: String? = nil, notes: String? = nil,
@@ -93,7 +100,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             createdAt: Date? = nil, modifiedAt: Date? = nil, thumbnail: Data? = nil, isFavorite: Bool? = nil,
             recipeServings: Double? = nil, recipeCookedWeightGrams: Double? = nil,
             incompleteNutrients: [String]? = nil, ingredients: [RecipeIngredient]? = nil,
-            referenceID: String? = nil
+            referenceID: String? = nil,
+            recipeMethod: String? = nil, recipeSourceURL: String? = nil
         ) {
             self.id = id
             self.name = name
@@ -111,6 +119,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.incompleteNutrients = incompleteNutrients
             self.ingredients = ingredients
             self.referenceID = referenceID
+            self.recipeMethod = recipeMethod
+            self.recipeSourceURL = recipeSourceURL
         }
 
         public init(from decoder: any Decoder) throws {
@@ -131,6 +141,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             incompleteNutrients = c.lenient([String].self, .incompleteNutrients)
             ingredients = c.lenient([RecipeIngredient].self, .ingredients)
             referenceID = c.lenient(String.self, .referenceID)
+            recipeMethod = c.lenient(String.self, .recipeMethod)
+            recipeSourceURL = c.lenient(String.self, .recipeSourceURL)
         }
     }
 
