@@ -8,6 +8,9 @@ let package = Package(
     platforms: [.iOS("27.0"), .macOS("27.0"), .watchOS("26.0")],
     products: [
         .library(name: "HealthCore", targets: ["HealthCore"]),
+        // The bundled data files and their loaders. Only the iOS and macOS
+        // app and HealthStore link it; the watch links HealthCore alone.
+        .library(name: "HealthCoreReferenceData", targets: ["HealthCoreReferenceData"]),
     ],
     targets: [
         // ReferenceFoods.json, Barcodes-CA.jsonl and Barcodes-US.bin are
@@ -15,17 +18,25 @@ let package = Package(
         // --barcodes and --region CA or US); never edit them by hand.
         // Barcodes-CA.jsonl is Open Food Facts data under the ODbL 1.0;
         // Barcodes-US.bin is USDA FoodData Central Branded Foods (CC0).
-        .target(name: "HealthCore", resources: [
+        .target(name: "HealthCoreReferenceData", dependencies: ["HealthCore"], resources: [
             .copy("Resources/ReferenceFoods.json"),
             .copy("Resources/Barcodes-CA.jsonl"),
             .copy("Resources/Barcodes-US.bin"),
         ]),
-        .testTarget(name: "HealthCoreTests", dependencies: ["HealthCore"], resources: [.copy("Fixtures")]),
+        // No resources, so linking HealthCore alone (as the watch does)
+        // copies no data files.
+        .target(name: "HealthCore"),
+        .testTarget(
+            name: "HealthCoreTests", dependencies: ["HealthCore", "HealthCoreReferenceData"], resources: [.copy("Fixtures")]
+        ),
         // Reads the reference food sources (USDA FoodData Central, the
         // Canadian Nutrient File and CoFID) for the generator. Not linked
         // into the app.
         .target(name: "ReferenceFoodSources", dependencies: ["HealthCore"]),
         .executableTarget(name: "ReferenceFoodsGenerator", dependencies: ["HealthCore", "ReferenceFoodSources"]),
-        .testTarget(name: "ReferenceFoodSourcesTests", dependencies: ["ReferenceFoodSources"], resources: [.copy("Fixtures")]),
+        .testTarget(
+            name: "ReferenceFoodSourcesTests", dependencies: ["ReferenceFoodSources", "HealthCoreReferenceData"],
+            resources: [.copy("Fixtures")]
+        ),
     ]
 )

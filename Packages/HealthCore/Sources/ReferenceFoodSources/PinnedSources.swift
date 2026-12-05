@@ -68,7 +68,7 @@ public enum PinnedSources {
         contentsLicenceURL: "https://opendatacommons.org/licenses/dbcl/1-0/",
         attribution: "Contains information from Open Food Facts (https://world.openfoodfacts.org), made available under the Open Database License (ODbL) 1.0.",
         endorsement: "Not endorsed by Open Food Facts. Values are entered by volunteers and may be incomplete or out of date.",
-        terms: "The app bundles a subset of Open Food Facts: the 25,000 most-scanned products sold in Canada. That subset is itself available under the ODbL 1.0 at https://github.com/deviantintegral/healthtracker/blob/main/Packages/HealthCore/Sources/HealthCore/Resources/Barcodes-CA.jsonl.",
+        terms: "The app bundles a subset of Open Food Facts: the 25,000 most-scanned products sold in Canada. That subset is itself available under the ODbL 1.0 at https://github.com/deviantintegral/healthtracker/blob/main/Packages/HealthCore/Sources/HealthCoreReferenceData/Resources/Barcodes-CA.jsonl.",
         files: [openFoodFactsCanada]
     )
 

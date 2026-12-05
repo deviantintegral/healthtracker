@@ -1,5 +1,6 @@
 import Foundation
 import HealthCore
+import HealthCoreReferenceData
 import Testing
 @testable import ReferenceFoodSources
 
@@ -110,11 +111,12 @@ struct BundledUSBarcodeFileTests {
 
     @Test("A code in both bundled files resolves to the region's own")
     func regionOrder() throws {
+        let bundled = BarcodeCatalogue.bundled
         let cheerios = try #require(GTIN("016000163621"))
-        #expect(BarcodeCatalogue.product(for: cheerios, region: "US")?.catalogue.source.id == "fdcBranded")
-        #expect(BarcodeCatalogue.product(for: cheerios, region: "CA")?.catalogue.source.id == "openFoodFacts")
-        #expect(BarcodeCatalogue.product(for: cheerios, region: "GB")?.catalogue.source.id == "openFoodFacts")
+        #expect(BarcodeCatalogue.product(for: cheerios, region: "US", in: bundled)?.catalogue.source.id == "fdcBranded")
+        #expect(BarcodeCatalogue.product(for: cheerios, region: "CA", in: bundled)?.catalogue.source.id == "openFoodFacts")
+        #expect(BarcodeCatalogue.product(for: cheerios, region: "GB", in: bundled)?.catalogue.source.id == "openFoodFacts")
         let wine = try #require(GTIN("070404004942"))
-        #expect(BarcodeCatalogue.product(for: wine, region: "CA")?.catalogue.source.id == "fdcBranded")
+        #expect(BarcodeCatalogue.product(for: wine, region: "CA", in: bundled)?.catalogue.source.id == "fdcBranded")
     }
 }

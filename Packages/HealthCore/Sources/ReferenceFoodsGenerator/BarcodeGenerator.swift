@@ -34,7 +34,7 @@ enum BarcodeGenerator {
             return arguments[index + 1]
         }
         let packageDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let resources = packageDirectory.appendingPathComponent("Sources/HealthCore/Resources")
+        let resources = packageDirectory.appendingPathComponent("Sources/HealthCoreReferenceData/Resources")
         let cache = URL(fileURLWithPath: argument("--cache") ?? NSTemporaryDirectory()).appendingPathComponent("ReferenceFoodsGenerator", isDirectory: true)
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
         let output = argument("--output").map { URL(fileURLWithPath: $0) }
