@@ -105,7 +105,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV7`, migrated from `SchemaV2` through `SchemaV6` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV8`, migrated from `SchemaV2` through `SchemaV7` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -141,7 +141,7 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV7`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV8`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
 - `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label, whether it is a favourite, and the reference food it was copied from (`referenceID`, such as `cnf:1696`). Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
 - Recipes: a recipe is a `Food` with a servings count, an optional cooked weight and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. Write recipes, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
@@ -152,7 +152,7 @@ Models live in `Packages/HealthStore` (`SchemaV7`). Nutrition maths lives in `Pa
 - `DailyActivity`: active energy for a day, imported from Apple Health. Write it only with `DailyActivityStore.upsert`, which also merges duplicates that sync can create.
 
 - `PendingHealthDeletion`: a synced tombstone left when an app weight or food entry is deleted, so whichever iPhone or iPad syncs next deletes its Health samples.
-- `HealthSyncState`: HealthKit query anchors, the version this device last wrote to Health for each record (keyed by sync identifier), the connected flag and the last sync time. It is device-local: it lives in its own `SyncState` configuration that never mirrors to iCloud.
+- `HealthSyncState`: HealthKit query anchors, the version this device last wrote to Health for each record (keyed by sync identifier), the connected flag, the last sync time, the dietary types this device has been allowed to write, and food samples it may have left in Health while one of them was turned off. It is device-local: it lives in its own `SyncState` configuration that never mirrors to iCloud.
 
 `WeightEntry` and `FoodEntry` also carry a stable `syncID` and a Health sync version for [Health integration](#health-integration).
 
@@ -216,6 +216,8 @@ Nothing is asked at launch. The user connects from Settings > Apple Health, or f
 
 Settings > Apple Health shows each kind of data (weight, Active Energy, nutrition), the last sync time, first-sync progress and a Sync Now button. HealthKit doesn't tell apps whether reading is allowed, so Active Energy with no data shows "No data from Health" rather than "denied". A type the user stops the app writing shows "Writing turned off in Health", and its writes are skipped.
 
+HealthKit only lets an app delete or replace samples of types it may write. If a nutrient's write access is turned off after the app has written it, food deleted or edited meanwhile leaves that nutrient's old sample in Health. The device remembers these, and once access is back it deletes the stale samples and rewrites edited entries with their current values. If Health rejects the device's weight history position (its query anchor), the next sync reads every weight again and removes weights from other sources that were deleted in Health meanwhile. It doesn't when no weights from other sources come back at all, which is what turning off weight reading looks like.
+
 ### When sync runs
 
 `HealthSyncCoordinator` (`HealthTracker/Health/`, iOS only) runs the `HealthSyncEngine`:
@@ -257,7 +259,8 @@ Real HealthKit behaviour is **unverified**: this checklist has not been run yet.
 12. **Food delete**: delete the entry, then a whole meal. Their nutrition data disappears from Health.
 13. **Background updates**: with HealthTracker in the background, step on a smart scale or add a weight in Health, then wait. Open HealthTracker: the weight is already there. Check that Active Energy for today updates within a few hours without opening the app.
 14. **Partial permission**: in the Health app, turn off HealthTracker's write access for weight. Settings > Apple Health shows weight as "Writing turned off in Health", and logging a weight still works in the app.
-15. **Across devices** (needs `HEALTHTRACKER_CLOUDKIT`): with the app on an iPad or Mac on the same iCloud account, Health weights and Active Energy from the iPhone appear there, and food logged there reaches Health once the iPhone syncs.
+15. **Nutrient turned off and back on**: log a food with energy and protein and sync. In the Health app, turn off HealthTracker's write access for protein, then delete the food in the app and sync. The energy disappears from Health and the protein stays. Turn protein back on and sync: the protein disappears too.
+16. **Across devices** (needs `HEALTHTRACKER_CLOUDKIT`): with the app on an iPad or Mac on the same iCloud account, Health weights and Active Energy from the iPhone appear there, and food logged there reaches Health once the iPhone syncs.
 
 ## Label scanning
 

@@ -2,7 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before the Health sync leftovers. Frozen: it
+/// is kept only so `HealthStoreMigrationPlan` can migrate older stores to
+/// `SchemaV8`.
 ///
 /// SchemaV7 adds `Food.referenceID`, the ID of the bundled reference food
 /// (such as `cnf:1696`) a Food was copied from. It is additive: SchemaV6
@@ -535,13 +537,3 @@ public enum SchemaV7: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV7.Food
-public typealias RecipeIngredient = SchemaV7.RecipeIngredient
-public typealias Meal = SchemaV7.Meal
-public typealias FoodEntry = SchemaV7.FoodEntry
-public typealias WeightEntry = SchemaV7.WeightEntry
-public typealias CalorieGoal = SchemaV7.CalorieGoal
-public typealias DailyActivity = SchemaV7.DailyActivity
-public typealias PendingHealthDeletion = SchemaV7.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV7.HealthSyncState
