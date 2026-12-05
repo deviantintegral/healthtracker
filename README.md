@@ -35,6 +35,18 @@ Build a dish from foods you already have and log a portion of it like any other 
 - **Recalculate.** Saving a recipe, or editing any food in it, recalculates every recipe that contains it, nested ones included, in one undoable change. Logged portions don't change: each entry is a snapshot.
 - **Log.** A recipe logs in servings, and in grams too when it has a cooked weight. An ingredient that doesn't list a nutrient others do makes that nutrient incomplete ("≥") in the recipe and on Today after a portion is logged.
 - **Delete.** Deleting a food keeps it in the recipes that used it as "Name (deleted)", with unchanged nutrition. Deleting a recipe keeps its logged portions.
+- **Method and source.** Every recipe has a Method (plain text steps) and a Source link in the recipe editor, after its nutrition. A valid link shows Open Link, which opens it in the browser; the app never downloads a stored link by itself. A link that isn't a web link disables Save. Both sync, back up and undo with the rest of the recipe, and Merge Foods fills them from a merged recipe when the kept one has none.
+
+### Recipe import
+
+Start a recipe from a recipe web page or from photos of one, instead of adding each ingredient by hand: Import Recipe in the Foods toolbar, or File > Import Recipe… (⌥⇧⌘N) on the Mac.
+
+- **From a link.** Paste the page's link (there's a Paste button; on the Mac you can also drop or paste a link on the sheet). The app downloads that one page itself, over https, with no cookies kept: there's no server, account or fee. Most recipe sites include a schema.org recipe block for search engines, and it is read directly, with no AI. A page without one is read from its text by the on-device model. Pages built only with JavaScript may show "No recipe found".
+- **From photos.** Take or choose photos (a cookbook's ingredients and method pages, in order), from the camera, Photos or files; on the Mac also drop or paste them, or use Continuity Camera. Vision reads their text and the on-device Foundation Models model picks out the title, yield and ingredient lines, as for label scanning. Photos are never kept.
+- **Review.** The recipe editor opens pre-filled with the name, servings, ingredients, method and (for a link) the source link. Each line is matched to one of your foods or a reference food only when there's a single exact match whose serving sizes fit the amount (no guessed densities; cups and spoons are metric, 250, 15 and 5 mL). A matched ingredient shows the line it came from. Other lines stay under Needs a Food: choose one from the picker (which starts with the line's food words and fills in its amount when it fits), or remove the line. Save stays off until every line has a food. Nothing is saved until you tap Save.
+- **Without Apple Intelligence.** Link imports with a recipe block work fully. Otherwise only lines that start with an amount are read, and the editor says so.
+
+Parsing, matching, the recipe block reader and the method splitter are deterministic code in HealthCore, tested on Linux. UI tests use `-stub-label-scanner YES`, which also stubs the page download with a sample page.
 
 ### Reference foods
 
