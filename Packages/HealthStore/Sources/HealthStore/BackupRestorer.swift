@@ -52,9 +52,11 @@ public enum BackupRestorer {
     ///   tombstone is written and nothing in Health changes: later syncs
     ///   delete nothing, and never import the app's own samples back.
     /// - Weights imported from Health, tombstones already queued, the query
-    ///   anchors and this device's written versions stay. Only the last
-    ///   sync date is cleared, so the next sync re-reads every day of
-    ///   Active Energy.
+    ///   anchors, this device's written versions, the dietary types it may
+    ///   write and its food leftovers (samples left in Health while a type
+    ///   was off, which the engine deletes when the type is back) stay. Only
+    ///   the last sync date is cleared, so the next sync re-reads every day
+    ///   of Active Energy.
     ///
     /// If anything throws, the context is rolled back and the store is
     /// unchanged.

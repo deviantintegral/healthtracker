@@ -198,3 +198,53 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: Refined (autonomous). Settled how the mirror notices local changes and recorded why no screenshots are needed.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+```mermaid
+graph TD
+    001[Task 001: PreferenceSyncRule in HealthCore] --> 002[Task 002: PreferenceMirror, adapter and entitlements]
+    003[Task 003: README settings sync]
+```
+
+### ✅ Phase 1: Rules and Docs
+**Parallel Tasks:**
+- ✔️ Task 001: PreferenceSyncRule in HealthCore, with Linux tests
+- ✔️ Task 003: README: settings sync
+
+### ✅ Phase 2: App Mirror
+**Parallel Tasks:**
+- ✔️ Task 002: PreferenceMirror, iCloud key-value adapter and entitlements (depends on: 001)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 3
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+- HealthCore `PreferenceSyncRule` decides, per key, whether a unit moves from iCloud to the device or the other way on startup, a local change or an iCloud change. Equal values write nothing (no echo); unknown raw values and locale defaults never move. 11 Linux tests; `swift test` passes all 193.
+- `PreferenceMirror` (`HealthTracker/Shared/`) mirrors only `bodyWeightUnit` and `energyUnit` between `UserDefaults` and `NSUbiquitousKeyValueStore` through two small protocols, so tests use an isolated defaults suite and a fake cloud store. It compiles in every build; `HealthTrackerApp.init` starts it only when `AppStore.isCloudKitBuild` and not under `-ui-testing`. Reminder settings are never mirrored.
+- The four CloudKit entitlements files declare `com.apple.developer.ubiquity-kvstore-identifier`; the default entitlements files don't change.
+- README covers synced units, the key-value entitlement and a two-device checklist step (12).
+- `PreferenceMirrorTests` passed on the UTM Mac VMs: 8 tests on macOS after the review fixes, 6 on iOS before them.
+
+### Noteworthy Events
+- Code review gate JSON line (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code needs your approval before a shell command writes files in this workspace, and that approval wasn't given, so nothing was written.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:cb181b3c-129b-4886-965b-0503dc8f3377\\n' > strikethroo-readiness.txt\n```\n\nTo go ahead, approve it when Claude Code prompts you, or allow shell writes in this directory, and I'll run it again and check the file's bytes. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code needs your approval before a shell command writes files in this workspace, and that approval wasn't given, so nothing was written. This is the command I tried: ```bash printf 'strikethroo-readiness:cb181b3c-129b-4886-965b-0503dc8f3377\\n' > strikethroo-readiness.txt ``` To go ahead, approve it when Claude Code prompts you, or allow shell writes in this directory, and I'll run it again and check the file's bytes. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- Independent review (a general-purpose subagent on `git diff origin/main...HEAD`) found no blocking bugs or CLAUDE.md violations.
+  - Acted on: iCloud's initial sync and account changes were treated as ordinary iCloud changes, so an upload made before the first download (which iCloud discards) or a new account never got this device's choice. The mirror now applies the startup rule to every key on `NSUbiquitousKeyValueStoreInitialSyncChange` and `NSUbiquitousKeyValueStoreAccountChange`, with two new tests.
+  - Acted on: tests left `UserDefaults` suites behind. The suite is now a class that removes its domain in `deinit`.
+  - Acted on: the static and instance `start()` were easy to confuse; the static one is now `startShared()`.
+- Tasks were small, so the orchestrator executed them directly rather than through sub-agents.
+- The coordinator paused execution until the user answered the plan's open questions. They chose the recommended defaults, so the work was unchanged after merging origin/main.
+
+### Necessary follow-ups
+- Real two-device iCloud propagation needs a paid account: README "Two-device sync checklist" step 12.

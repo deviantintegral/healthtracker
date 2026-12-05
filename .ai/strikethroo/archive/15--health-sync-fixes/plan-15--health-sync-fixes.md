@@ -260,3 +260,67 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: Refined (autonomous). Added how the allowed-types set starts after the upgrade, the app-origin weight limitation for #47, and the fake gateway's read-access control. Tightened Self Validation step 3.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged. Schema numbering: plans 15, 18 and 19 each add a SwiftData schema version; the first to land takes V8 and the others take the next free number, so read "SchemaV8" here as "the next schema version".
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Deterministic migrated sync IDs] --> 003[Task 003: SchemaV8 sync state]
+    002[Task 002: HealthCore leftover and full-import rules] --> 003
+    002 --> 004[Task 004: Engine and gateways]
+    003 --> 004
+```
+
+### ✅ Phase 1: Migration and HealthCore Rules
+**Parallel Tasks:**
+- ✔️ Task 001: Deterministic sync identifiers in the V2→V3 migration
+- ✔️ Task 002: HealthCore rules for food leftovers and full weight import
+
+### ✅ Phase 2: Schema
+**Parallel Tasks:**
+- ✔️ Task 003: SchemaV8 with remembered dietary types and leftovers (depends on: 001, 002)
+
+### ✅ Phase 3: Engine
+**Parallel Tasks:**
+- ✔️ Task 004: Engine and gateways, with fake-gateway tests and README (depends on: 002, 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- #46: the V2→V3 stage derives each pre-Health row's `syncID` as a name-based UUID (version 5, CryptoKit `Insecure.SHA1`, in HealthStore's `MigrationSyncID`) from a food entry's creation time and name, or a weight's time and kilograms. Rows with identical keys are numbered. A HealthStore test migrates the same V2 rows in three stores: as created, and with dates rounded or truncated to the millisecond. All three get the same IDs. An RFC 9562 vector test checks the UUIDs.
+- #45: HealthCore has `FoodLeftovers`, `FoodReconciler.revokedTypes`/`rememberedTypes` and `HealthSyncVersion.forcingRewrite`.
+  - The engine remembers the dietary types it has been allowed to write. It records leftovers when a food tombstone is applied, or a food is written, while one of them is off.
+  - Once the type is back, it deletes each stale sample with the new `HealthGateway.deleteFoodSample`. It then moves a surviving entry one version up, so the writes rewrite it.
+  - `FakeHealthGateway` keeps per-nutrient samples and gained `setWriteAccess(_:for:)` and `setUnreadableTypes(_:)`.
+- #47: `WeightReconciler.reconcileFullImport` prunes Health-origin weights missing from the full set. It is guarded for when no other-source samples come back, and the engine uses it only in the `invalidAnchor` fallback.
+- `SchemaV8` adds two optional JSON columns to the device-local `HealthSyncState`, with a lightweight V7→V8 stage. There is no CloudKit, backup or UI change.
+- Tests: HealthCore 188 passed on Linux. HealthStore 99 and HealthSync 31 passed on the UTM Mac VM.
+
+### Noteworthy Events
+- Code review gate JSON line (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code requires approval before a shell command creates files in this workspace, and the command was stopped at that check.\n\nThis is the command I tried to run:\n\n```bash\nprintf 'strikethroo-readiness:2633b640-4d51-4ebe-b070-b4182899d6f7\\n' > strikethroo-readiness.txt\n```\n\nIt writes exactly that string followed by one newline, in UTF-8. If you approve it, or allow file-writing shell commands in this directory, I'll run it and check the bytes with `od -c`. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code requires approval before a shell command creates files in this workspace, and the command was stopped at that check. This is the command I tried to run: ```bash printf 'strikethroo-readiness:2633b640-4d51-4ebe-b070-b4182899d6f7\\n' > strikethroo-readiness.txt ``` It writes exactly that string followed by one newline, in UTF-8. If you approve it, or allow file-writing shell commands in this directory, I'll run it and check the bytes with `od -c`. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- Independent review (a fresh general-purpose subagent on `git diff origin/main...HEAD`) found no compile problems and no CLAUDE.md violations.
+  - Acted on: CloudKit may truncate dates to the millisecond rather than round them, which would have given about half of migrated rows different IDs on two devices. The keys now use whole seconds, rounded down. Rows that share a second are ordered by millisecond time and values before numbering, and the test covers both rounding and truncation. This departs from the plan's "rounded to whole milliseconds".
+  - Acted on, partly: identical-key numbering could depend on fetch order. The sort now includes millisecond time, energy and meal time.
+  - Not acted on (scope chosen by the user): pruning after an invalid anchor can remove weights another device imported if this device's Health store lacks them (Health iCloud sync off). The user chose to prune after `invalidAnchor`. This is recorded as a decision in the PR.
+  - Not acted on (the plan's rule): a food written while a remembered type is off records a leftover even if it never had a sample of that type. The plan records every revoked type, so restored types reach Health. The cost is one rewrite per entry when access returns.
+  - Not acted on (already Accepted Limitations): types turned off before the upgrade aren't remembered, and leftovers are per device.
+- The first engine test run failed because the tests deleted an entry fetched from a different context than the one saved. The tests were fixed, not the engine.
+- The coordinator paused the plan until the user answered the open questions. The user chose every recommended default, so the implementation didn't change.
+
+### Necessary follow-ups
+- On-device checks (README checklist step 15): real HealthKit per-type deletion after a nutrient is turned off and back on, a real `invalidAnchor`, and two devices migrating the same V2 store with CloudKit on.
+- Plans 18, 19 and 32 also add schema versions. Whichever lands after this one takes the next number after V8.

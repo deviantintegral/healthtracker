@@ -106,4 +106,91 @@ public enum FoodReconciler {
             .map { .deleteFromHealth(syncIdentifier: $0.syncIdentifier) }
         return writes + deletions
     }
+
+    // MARK: Revoked write access
+
+    /// The dietary types (HealthKit identifiers) this device was allowed to
+    /// write before and isn't now. Samples the app wrote of these types
+    /// can't be deleted or replaced until access returns, so deleting or
+    /// writing a food entry now records them as `FoodLeftovers`.
+    ///
+    /// HealthKit reports "never allowed" and "turned off later" as the same
+    /// denied status, so `remembered` is every type this device has been
+    /// allowed to write (`rememberedTypes`). A type never allowed has no
+    /// samples to leave behind and is never revoked.
+    public static func revokedTypes(remembered: Set<String>, allowed: Set<String>) -> Set<String> {
+        remembered.subtracting(allowed)
+    }
+
+    /// The dietary types to remember after a pass: every type ever allowed
+    /// on this device, including ones turned off since.
+    public static func rememberedTypes(remembered: Set<String>, allowed: Set<String>) -> Set<String> {
+        remembered.union(allowed)
+    }
+}
+
+/// One dietary type's sample inside the app's food correlation, deleted on
+/// its own by its per-sample sync identifier.
+public struct FoodSampleDeletion: Equatable, Hashable, Sendable {
+    /// The food correlation's sync identifier.
+    public let syncIdentifier: String
+    /// The dietary type's HealthKit identifier.
+    public let healthKitIdentifier: String
+
+    public init(syncIdentifier: String, healthKitIdentifier: String) {
+        self.syncIdentifier = syncIdentifier
+        self.healthKitIdentifier = healthKitIdentifier
+    }
+
+    /// The sync identifier the sample was written with.
+    public var sampleSyncIdentifier: String {
+        FoodSampleSyncIdentifier.make(correlation: syncIdentifier, healthKitIdentifier: healthKitIdentifier)
+    }
+}
+
+/// Dietary samples this device may have left in Health: a food entry was
+/// deleted, or rewritten, while the user had turned off writing one of the
+/// types this device used to write. HealthKit only lets an app delete or
+/// replace samples of types it may write, so the old samples stay until
+/// access returns.
+///
+/// The record is per device, since write access is per device. Every
+/// revoked type is recorded for the entry, not only the nutrients it held:
+/// a deleted entry's last correlation is unknown, and deleting a sample that
+/// doesn't exist is harmless.
+public struct FoodLeftovers: Codable, Equatable, Sendable {
+    /// Dietary HealthKit identifiers, keyed by food correlation sync identifier.
+    public private(set) var types: [String: Set<String>]
+
+    public init(types: [String: Set<String>] = [:]) {
+        self.types = types.filter { !$0.value.isEmpty }
+    }
+
+    public var isEmpty: Bool { types.isEmpty }
+
+    /// Records that the entry with this sync identifier may have samples of
+    /// `revoked` types left in Health, merged with what is already recorded.
+    public mutating func record(syncIdentifier: String, revoked: Set<String>) {
+        guard !revoked.isEmpty else { return }
+        types[syncIdentifier, default: []].formUnion(revoked)
+    }
+
+    /// The sample deletions due now: every recorded type in `allowed`, by
+    /// sync identifier and then type identifier. After a deletion succeeds,
+    /// `remove` it, and rewrite the entry if it still exists, so a type that
+    /// is back gets the entry's current value.
+    public func due(allowed: Set<String>) -> [FoodSampleDeletion] {
+        types.keys.sorted().flatMap { syncIdentifier in
+            types[syncIdentifier, default: []].intersection(allowed).sorted().map {
+                FoodSampleDeletion(syncIdentifier: syncIdentifier, healthKitIdentifier: $0)
+            }
+        }
+    }
+
+    /// Forgets a type's leftover once its sample is deleted.
+    public mutating func remove(_ deletion: FoodSampleDeletion) {
+        guard var remaining = types[deletion.syncIdentifier] else { return }
+        remaining.remove(deletion.healthKitIdentifier)
+        types[deletion.syncIdentifier] = remaining.isEmpty ? nil : remaining
+    }
 }

@@ -17,6 +17,9 @@ ENABLE_APP_SANDBOX = YES
 ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES
 // Read-write, so backups and CSV files can be saved where the user picks.
 ENABLE_USER_SELECTED_FILES = readwrite
+// The camera, for Take Photo… in Scan Label (built-in, USB and Continuity
+// Camera). NSCameraUsageDescription (project.yml) explains why.
+ENABLE_RESOURCE_ACCESS_CAMERA = YES
 
 // The flags and the platform pick the entitlements file, named
 // HEALTHTRACKER_ENTITLEMENTS_<CLOUDKIT>_<PCC>:

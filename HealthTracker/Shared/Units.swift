@@ -85,9 +85,10 @@ extension EnergyUnit: @retroactive Identifiable {
     }
 }
 
-/// `@AppStorage` keys for per-device display preferences. They are not
-/// synced: they're display-only and keeping them out of SwiftData avoids a
-/// CloudKit schema change.
+/// `@AppStorage` keys for display preferences. They're kept out of SwiftData,
+/// which avoids a CloudKit schema change. The two units sync through iCloud
+/// key-value storage when iCloud sync is on (`PreferenceMirror`); reminder
+/// settings stay on each device.
 enum PreferenceKey {
     static let bodyWeightUnit = "bodyWeightUnit"
     static let energyUnit = "energyUnit"

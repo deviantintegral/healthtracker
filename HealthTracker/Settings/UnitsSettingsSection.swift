@@ -1,7 +1,8 @@
 import HealthCore
 import SwiftUI
 
-/// Display units, stored per device.
+/// Display units, synced through iCloud when iCloud sync is on
+/// (`PreferenceMirror`), otherwise stored per device.
 struct UnitsSettingsSection: View {
     @AppStorage(PreferenceKey.bodyWeightUnit) private var bodyWeightUnit: BodyWeightUnit = .localeDefault
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault

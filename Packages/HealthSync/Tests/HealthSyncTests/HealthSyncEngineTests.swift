@@ -658,4 +658,188 @@ struct HealthSyncEngineTests {
         #expect(foods.first?.date == mealTime)
         #expect(foods.first?.sourceName == FakeHealthGateway.appSourceName)
     }
+
+    // MARK: Write access turned off and back on (#45)
+
+    private func foodEntry(_ id: UUID, in context: ModelContext? = nil) throws -> FoodEntry {
+        try #require(try (context ?? fresh()).fetch(FetchDescriptor<FoodEntry>()).first { $0.syncID == id })
+    }
+
+    private func leftovers() throws -> [String: Set<String>] {
+        try HealthSyncState.current(in: fresh()).foodLeftovers.types
+    }
+
+    @Test func aFoodDeletedWhileANutrientIsOffLosesThatSampleWhenAccessReturns() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        let id = try logFood(nutrients: [.energy: 250, .protein: 10])
+        let identifier = HealthSyncIdentifier.make(kind: .food, id: id)
+        let protein = try #require(Nutrient.protein.healthKitIdentifier)
+        #expect(await engine.run().foodsWritten == 1)
+        #expect(await health.nutrientSamples.count == 2)
+
+        // The user turns off protein, then deletes the food. Its protein
+        // sample can't be deleted yet.
+        await health.setWriteAccess(.denied, for: dietary(.protein))
+        let context = fresh()
+        HealthRecords.delete(try foodEntry(id, in: context), in: context)
+        try context.save()
+        let deleted = await engine.run()
+        #expect(deleted.succeeded, "\(String(describing: deleted.error))")
+        #expect(deleted.healthDeletions == 1)
+        #expect(await health.foods.isEmpty)
+        #expect(await health.nutrientSamples.map(\.healthKitIdentifier) == [protein])
+        #expect(try leftovers() == [identifier: [protein]])
+
+        // Still off: nothing changes.
+        #expect(await engine.run().healthDeletions == 0)
+        #expect(await health.nutrientSamples.count == 1)
+
+        // Back on, but HealthKit refuses the deletion once: the leftover
+        // stays and the failure is reported.
+        await health.setWriteAccess(.authorized, for: dietary(.protein))
+        let sampleIdentifier = FoodSampleSyncIdentifier.make(correlation: identifier, healthKitIdentifier: protein)
+        await health.failDeletions(of: [sampleIdentifier])
+        let refused = await engine.run()
+        #expect(refused.succeeded, "\(String(describing: refused.error))")
+        #expect(refused.failedHealthDeletions.count == 1)
+        #expect(try leftovers() == [identifier: [protein]])
+
+        // The next pass deletes the stale sample and forgets it.
+        await health.failDeletions(of: [])
+        let cleaned = await engine.run()
+        #expect(cleaned.healthDeletions == 1)
+        #expect(cleaned.failedHealthDeletions.isEmpty)
+        #expect(cleaned.foodsWritten == 0)
+        #expect(await health.nutrientSamples.isEmpty)
+        #expect(try leftovers().isEmpty)
+    }
+
+    @Test func aFoodEditedWhileANutrientIsOffIsRewrittenWhenAccessReturns() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        let id = try logFood(nutrients: [.energy: 250, .protein: 10])
+        let identifier = HealthSyncIdentifier.make(kind: .food, id: id)
+        let protein = try #require(Nutrient.protein.healthKitIdentifier)
+        #expect(await engine.run().foodsWritten == 1)
+
+        // Protein is turned off and the amount doubled: Health gets the new
+        // energy, and keeps the old protein value.
+        await health.setWriteAccess(.denied, for: dietary(.protein))
+        let entry = try foodEntry(id)
+        try entry.setAmount(.servings(2, servingName: "1 bar"))
+        try entry.modelContext?.save()
+        #expect(await engine.run().foodsWritten == 1)
+        #expect(await health.nutrientSamples.map(\.amount).sorted() == [10, 500])
+        #expect(try leftovers() == [identifier: [protein]])
+
+        // Protein is back: the stale sample is deleted and the entry is
+        // rewritten above the version Health holds, with the current value.
+        await health.setWriteAccess(.authorized, for: dietary(.protein))
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.healthDeletions == 1)
+        #expect(result.foodsWritten == 1)
+        let samples = await health.nutrientSamples
+        #expect(samples.map(\.healthKitIdentifier).sorted() == [Nutrient.energy.healthKitIdentifier!, protein].sorted())
+        #expect(samples.first { $0.healthKitIdentifier == protein }?.amount == 20)
+        #expect(samples.allSatisfy { $0.syncVersion == 3 })
+        #expect(await health.foods.map(\.syncVersion) == [3])
+        #expect(try foodEntry(id).healthSyncVersion == 3)
+        #expect(try writtenVersion(identifier) == 3)
+        #expect(try leftovers().isEmpty)
+
+        // Nothing more to do.
+        let next = await engine.run()
+        #expect(next.foodsWritten == 0)
+        #expect(next.healthDeletions == 0)
+    }
+
+    @Test func aTypeNeverAllowedLeavesNoLeftovers() async throws {
+        let health = FakeHealthGateway(authorized: true, deniedShareTypes: [dietary(.protein)])
+        let engine = makeEngine(health)
+        let id = try logFood(nutrients: [.energy: 250, .protein: 10])
+        #expect(await engine.run().foodsWritten == 1)
+
+        let context = fresh()
+        HealthRecords.delete(try foodEntry(id, in: context), in: context)
+        try context.save()
+        #expect(await engine.run().healthDeletions == 1)
+        #expect(try leftovers().isEmpty)
+        #expect(await health.nutrientSamples.isEmpty)
+
+        // Allowing it later finds nothing to clean up.
+        await health.setWriteAccess(.authorized, for: dietary(.protein))
+        #expect(await engine.run().healthDeletions == 0)
+    }
+
+    // MARK: Pruning after an invalid anchor (#47)
+
+    /// Replaces the stored weight anchor, as a restored device or an
+    /// invalidated anchor leaves it.
+    private func setWeightAnchor(_ anchor: Data?) throws {
+        let context = fresh()
+        try HealthSyncState.current(in: context).setAnchor(anchor, for: HealthAnchoredType.bodyMass.rawValue)
+        try context.save()
+    }
+
+    @Test func afterAnInvalidAnchorWeightsGoneFromHealthAreRemoved() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        let kept = await health.addExternalWeight(kilograms: 81, date: day.addingTimeInterval(-86_400), sourceName: "Smart Scale")
+        let gone = await health.addExternalWeight(kilograms: 80.5, date: day, sourceName: "Smart Scale")
+        let appWeight = try #require(try logWeights([80]).first)
+        #expect(await engine.run().weightsImported == 2)
+
+        // The anchor becomes unusable, and a weight is deleted in Health
+        // meanwhile: no deletion will ever arrive for it.
+        try setWeightAnchor(Data("garbage".utf8))
+        await health.deleteSample(gone)
+
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsRemoved == 1)
+        let stored = try weights()
+        #expect(stored.compactMap(\.healthSampleUUID) == [kept])
+        #expect(stored.contains { $0.syncID == appWeight })
+        #expect(stored.count == 2)
+    }
+
+    @Test func afterAnInvalidAnchorUnreadableWeightsAreNotRemoved() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        let first = await health.addExternalWeight(kilograms: 81, date: day.addingTimeInterval(-86_400), sourceName: "Smart Scale")
+        let second = await health.addExternalWeight(kilograms: 80.5, date: day, sourceName: "Smart Scale")
+        try logWeights([80])
+        #expect(await engine.run().weightsImported == 2)
+
+        // Weight reading is turned off: Health returns only the app's own
+        // sample, which can't be told apart from every other one deleted.
+        await health.setUnreadableTypes([.bodyMass])
+        try setWeightAnchor(Data("garbage".utf8))
+        await health.deleteSample(second)
+
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsRemoved == 0)
+        #expect(Set(try weights().compactMap(\.healthSampleUUID)) == [first, second])
+    }
+
+    @Test func aFirstPassWithNoAnchorRemovesNothing() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        let first = await health.addExternalWeight(kilograms: 81, date: day, sourceName: "Smart Scale")
+        let second = await health.addExternalWeight(kilograms: 80.5, date: day.addingTimeInterval(60), sourceName: "Smart Scale")
+        #expect(await engine.run().weightsImported == 2)
+
+        // A fresh device-local store (or another device that imported the
+        // weight): no anchor, and Health lacks one of the samples.
+        try setWeightAnchor(nil)
+        await health.deleteSample(second)
+
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsRemoved == 0)
+        #expect(Set(try weights().compactMap(\.healthSampleUUID)) == [first, second])
+    }
 }

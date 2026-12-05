@@ -272,6 +272,8 @@ Verified on the UTM Mac VMs: HealthStore (100 tests) and HealthSync (28) package
 
 - Independent review (fresh subagent on `git diff origin/main...HEAD`), no correctness bugs found. Acted on: an unused `erase` constant that would warn on macOS UI tests; Fresh Start's tombstones now trigger `syncNow()` in remove mode (the service's context isn't watched by the coordinator); README notes that another iCloud iPhone re-reads only recent Active Energy; the row detail now mentions Active Energy and "the weights you entered"; UI tests wait for sheets to close before the next press. Not acted on: a possible race where a sync pass running during Fresh Start re-sets the last sync date (restores share it; recorded as a follow-up); the CLAUDE.md edit (kept, at the coordinator's request).
 
+- After plans 15 (SchemaV8, Health sync fixes) and 20 landed, main was merged again. The only conflict was the README on-device checklist (renumbered: Fresh Start is now steps 16 and 17). Plan 15's new `HealthSyncState` bookkeeping (`allowedDietaryTypes`, `foodLeftovers`) is kept by Fresh Start in both modes, as the restore keeps it: leftovers point at samples still in Health, and after Restore Previous Data the engine deletes the stale sample and rewrites the entry. The HealthStore test now pins that.
+
 ### Necessary follow-ups
 - A Health sync pass that overlaps Fresh Start or a restore can save `lastSyncDate` after the reset clears it, so older Active Energy days aren't re-read until the next reset. Consider pausing sync or skipping the date update when it was cleared mid-pass.
-- Real-device checks of both Health modes and CloudKit behaviour (README on-device checklist steps 15 and 16) remain unverified.
+- Real-device checks of both Health modes and CloudKit behaviour (README on-device checklist steps 16 and 17) remain unverified.

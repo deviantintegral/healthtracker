@@ -359,8 +359,13 @@ struct BackupTests {
     func freshStartErasesTheAppsDataAndKeepsHealths(removingHealthSamples: Bool) throws {
         let context = try newContext()
         try seed(context)
-        // A tombstone from an earlier delete, not yet applied.
+        // A tombstone from an earlier delete, not yet applied, and dietary
+        // samples left in Health while their type was turned off.
         context.insert(PendingHealthDeletion(syncIdentifier: "earlier-delete", kind: .food))
+        let leftovers = FoodLeftovers(types: ["earlier-food": ["HKQuantityTypeIdentifierDietaryProtein"]])
+        let allowed: Set<String> = ["HKQuantityTypeIdentifierDietaryEnergyConsumed", "HKQuantityTypeIdentifierDietaryProtein"]
+        try HealthSyncState.current(in: context).foodLeftovers = leftovers
+        try HealthSyncState.current(in: context).allowedDietaryTypes = allowed
         try context.save()
         let healthWeight = try #require(try context.fetch(WeightEntry.newestFirst).first { $0.origin == .health })
         let sampleUUID = healthWeight.healthSampleUUID
@@ -394,6 +399,10 @@ struct BackupTests {
         #expect(after.anchor(for: "HKQuantityTypeIdentifierBodyMass") == anchor)
         #expect(after.writtenVersion(for: writtenID) == writtenVersion)
         #expect(after.lastSyncDate == nil)
+        // Leftovers point at samples still in Health, so they stay for the
+        // engine to clean up, as do the types this device may write.
+        #expect(after.foodLeftovers == leftovers)
+        #expect(after.allowedDietaryTypes == allowed)
     }
 
     @Test func aFailedFreshStartLeavesTheStoreUntouched() throws {

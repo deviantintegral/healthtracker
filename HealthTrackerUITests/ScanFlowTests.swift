@@ -1,4 +1,9 @@
 import XCTest
+#if os(macOS)
+import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
+#endif
 
 /// Label scanning with the stubbed scanner (`-stub-label-scanner`): no
 /// camera, OCR or Apple Intelligence, which CI doesn't have. Checks the
@@ -83,12 +88,6 @@ final class ScanFlowTests: XCTestCase {
         _ = element("entry-amount", in: app)
         attachScreenshot(named: "Amount after scanning with the camera", app: app)
     }
-
-    @MainActor
-    private func waitUntilGone(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let found = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        XCTAssertTrue(found.waitForNonExistence(timeout: 30), "\(identifier) still shown", file: file, line: line)
-    }
     #endif
 
     #if os(macOS)
@@ -118,16 +117,132 @@ final class ScanFlowTests: XCTestCase {
         XCTAssertLessThanOrEqual(sheet.frame.maxY, window.frame.maxY, "The sheet runs past the window (\(sheet.frame), \(window.frame))", file: file, line: line)
     }
 
-    /// File > New Food from Photos… opens the same sheet. The flow above
-    /// uses the toolbar button.
+    /// Each slot's Take Photo… fills that slot with the stub camera, which
+    /// goes through the same sheet as the Mac camera (issue #81), and the
+    /// two photos read into the pre-filled review. In light and dark mode.
     @MainActor
-    func testFileMenuOpensScanLabel() {
+    func testEachSlotTakesItsOwnPhotoLight() {
+        takeBothPhotosWithTheCamera(appearance: "light")
+    }
+
+    @MainActor
+    func testEachSlotTakesItsOwnPhotoDark() {
+        takeBothPhotosWithTheCamera(appearance: "dark")
+    }
+
+    @MainActor
+    private func takeBothPhotosWithTheCamera(appearance: String) {
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-ui-appearance", appearance])
+        select(section: "foods", title: "Foods", in: app)
+        press("scan-label", in: app)
+        _ = element("capture-front-take-photo", in: app)
+        attachScreenshot(named: "1 Scan Label, no photos, \(appearance)", app: app)
+
+        press("capture-front-take-photo", in: app)
+        _ = element("camera-use-photo", in: app)
+        attachScreenshot(named: "2 Camera for the front, \(appearance)", app: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("capture-front-photo", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "capture-panel-photo").firstMatch.exists, "The front's photo went into the panel")
+        attachScreenshot(named: "3 Front photo taken, \(appearance)", app: app)
+
+        press("capture-panel-take-photo", in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("capture-panel-photo", in: app)
+        attachScreenshot(named: "4 Both photos taken, \(appearance)", app: app)
+
+        press("capture-read", in: app)
+        let name = element("food-name", in: app)
+        XCTAssertEqual(name.value as? String, "Pineapple Passion Mango Cocktail")
+        attachScreenshot(named: "5 Review pre-filled from both photos, \(appearance)", app: app)
+    }
+
+    /// File > New Food from Photos… opens the file panel for the front
+    /// (issue #80: it sometimes never opened), and each slot's Choose File…
+    /// fills that slot. A file that isn't a readable photo shows the slot's
+    /// message and leaves it empty.
+    @MainActor
+    func testChoosingFilesFillsEachSlot() throws {
+        let folder = try writeFixtures()
         let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
         app.menuBars.menuBarItems["File"].click()
         let item = app.menuBars.menuItems["New Food from Photos…"]
         XCTAssertTrue(item.waitToExist(timeout: 10), "File > New Food from Photos… missing")
         item.click()
-        _ = element("capture-use-sample", in: app)
+
+        choose(folder.appendingPathComponent("front.png"), in: app)
+        _ = element("capture-front-photo", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "capture-panel-photo").firstMatch.exists, "The front's file went into the panel")
+
+        press("capture-panel-choose-file", in: app)
+        choose(folder.appendingPathComponent("not-a-photo.png"), in: app)
+        _ = element("capture-panel-message", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "capture-panel-photo").firstMatch.exists, "An unreadable file filled the panel")
+        attachScreenshot(named: "6 Unreadable file in the panel slot", app: app)
+
+        press("capture-panel-choose-file", in: app)
+        choose(folder.appendingPathComponent("panel.png"), in: app)
+        _ = element("capture-panel-photo", in: app)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "capture-panel-message").firstMatch.waitToDisappear(timeout: 10), "The message stayed after a readable file")
+    }
+
+    /// The camera's no-camera and permission-denied states, shown by the
+    /// stub camera with `-stub-camera-state`, in light and dark mode.
+    @MainActor
+    func testCameraUnavailableStates() {
+        for appearance in ["light", "dark"] {
+            for state in ["none", "denied"] {
+                let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-camera-state", state, "-ui-appearance", appearance])
+                select(section: "foods", title: "Foods", in: app)
+                press("scan-label", in: app)
+                press("capture-front-take-photo", in: app)
+                _ = element("camera-\(state)", in: app)
+                attachScreenshot(named: "7 Camera \(state == "none" ? "with no camera" : "access denied"), \(appearance)", app: app)
+                press("camera-cancel", in: app)
+                waitUntilGone("camera-cancel", in: app)
+                app.terminate()
+            }
+        }
+    }
+
+    /// Picks `url` in the open panel: Go to Folder (⇧⌘G) with its path,
+    /// then Open.
+    @MainActor
+    private func choose(_ url: URL, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let open = app.buttons.matching(identifier: "OKButton").firstMatch
+        XCTAssertTrue(open.waitToExist(timeout: 30), "The open panel didn't open", file: file, line: line)
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        app.typeText(url.path + "\r")
+        let enabled = NSPredicate(format: "isEnabled == true")
+        expectation(for: enabled, evaluatedWith: open)
+        waitForExpectations(timeout: 10)
+        open.click()
+        XCTAssertTrue(open.waitToDisappear(timeout: 10), "The open panel didn't close", file: file, line: line)
+    }
+
+    /// Two readable photos and a file named like one that isn't.
+    private func writeFixtures() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("scan-fixtures-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (name, red) in [("front.png", 0.95), ("panel.png", 0.2)] {
+            let context = try XCTUnwrap(CGContext(data: nil, width: 120, height: 160, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            context.setFillColor(red: red, green: 0.6, blue: 0.2, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: 120, height: 160))
+            let image = try XCTUnwrap(context.makeImage())
+            let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(folder.appendingPathComponent(name) as CFURL, UTType.png.identifier as CFString, 1, nil))
+            CGImageDestinationAddImage(destination, image, nil)
+            XCTAssertTrue(CGImageDestinationFinalize(destination))
+        }
+        try Data("Not a photo".utf8).write(to: folder.appendingPathComponent("not-a-photo.png"))
+        return folder
     }
     #endif
+
+    @MainActor
+    private func waitUntilGone(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let found = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        XCTAssertTrue(found.waitToDisappear(timeout: 30), "\(identifier) still shown", file: file, line: line)
+    }
 }
