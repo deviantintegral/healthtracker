@@ -26,8 +26,8 @@ The issue attaches `soup.json`, a backup of the three foods those scans saved (s
 | How is success measured, and where? | Auto-resolved from `docs/mac-vm.md` and `DocumentReaderTests`: Foundation Models doesn't run in a VM, and Vision OCR throws on virtual Macs, so neither CI nor the UTM Mac VMs can scan a real photo. The opt-in evaluation (`LABEL_SCANNING_EVALUATION=1`) gains a repeat check: it scans each fixture 3 times, the number the user tried, and reports whether the OCR text and the drafts were identical. Only a real Apple silicon Mac with Apple Intelligence can run it, so the result is **unverified** until the user runs it. |
 | Is backwards compatibility needed? | Auto-resolved: no. Nothing stored changes: no schema, backup format or saved food changes, and foods already saved keep their names. A scan after this change may read differently from one before it. |
 | Does Rescan still help once scans repeat? | Assumption: yes. Rescan exists for failed scans and scans taken on another device (README, Barcodes). With greedy sampling, rescanning the same photos with the same model gives the same draft, so it no longer gives "another try" at a misread. A misread is fixed in the review form, as it is now. |
-| Should a name in the wrong language be flagged? (open) | **Open — needs user.** Greedy sampling and the clearer prompt may still give a French name on some labels, now every time. Options: **A** (recommended) no check: measure with the repeat evaluation first, and add one only if French names remain; **B** flag the name in the review form when Apple's NaturalLanguage framework says it isn't in the app's language, so the user's eye goes to it (new flag text, a UI change with screenshots); **C** also replace it with a front line in the app's language when OCR found one (more logic, and can pick the wrong line). |
-| Should this plan also fix what the scans got wrong? (open) | **Open — needs user.** The three scans also disagreed on the brand ("Family Recipe" or "JUST"; the label says Just Soup) and read Calories only once (as 52, not 50), and none read trans fat or sugars. Greedy sampling makes these consistent, but not right. Options: **A** (recommended) consistency and language only; the repeat evaluation's report goes in a follow-up issue for accuracy work; **B** also add prompt hints for the brand and for the Calories line above the table, measured by the same evaluation before and after. |
+| Should a name in the wrong language be flagged? | User (2026-12-05): no check for now; measure first. Greedy sampling and the clearer prompt may still give a French name on some labels, now every time; the repeat evaluation shows whether that happens. A flag in the review form, or replacing the name with a front line in the app's language, was considered and not chosen. |
+| Should this plan also fix what the scans got wrong? | User (2026-12-05): no, consistency only. The three scans also disagreed on the brand ("Family Recipe" or "JUST"; the label says Just Soup) and read Calories only once (as 52, not 50), and none read trans fat or sugars. Greedy sampling makes these consistent, but not right. Accuracy work goes to the follow-up issue #175, filed from `soup.json`; the implementer posts the repeat evaluation's report there as a comment (Self Validation). |
 | Does this overlap other plans or PRs? | Auto-resolved, see Notes: PR #144 (plan 19, recipe import) edits the same LabelScanning files; PR #156 changes how a barcode label check is applied, which uses the same scanner. No required order. |
 
 ## Executive Summary
@@ -91,7 +91,7 @@ flowchart LR
 
 - The reader's instructions name the scan language: give the product name in it, choose that language's text when the front prints the name in two languages, and give the basis as printed in it. Nutrient rows keep "use the English name", because HealthCore's matcher accepts English and French either way.
 - The `name` guide's fixed "English if the label is bilingual" changes to point at the language the instructions name.
-- No HealthCore normalisation changes. Whether to check the name's language afterwards is the open question above; this plan does not add one unless the user picks B or C.
+- No HealthCore normalisation changes, and no check of the name's language afterwards (user's answer: measure first).
 
 ### The Repeat Evaluation
 
@@ -108,7 +108,7 @@ flowchart LR
 <summary>Technical Risks</summary>
 
 - **Greedy is consistent, not correct**: a misread now repeats on every scan instead of sometimes.
-    - **Mitigation**: the user still reviews every draft, and the checks still flag suspect values. The repeat evaluation reports accuracy alongside agreement, so a drop in accuracy shows. The second open question covers accuracy work.
+    - **Mitigation**: the user still reviews every draft, and the checks still flag suspect values. The repeat evaluation reports accuracy alongside agreement, so a drop in accuracy shows. Accuracy work is in #175 (user's answer).
 - **Greedy output can loop or truncate** in free text (the transcribe-first fallback's first step).
     - **Mitigation**: guided generation bounds the structured requests. The evaluation records the strategy, so a fallback that misbehaves shows in the report.
 - **OCR may not be deterministic**, which would leave some variation.
@@ -121,7 +121,7 @@ flowchart LR
 <summary>Implementation Risks</summary>
 
 - **Nothing here can be run end to end in CI or the Mac VMs**.
-    - **Mitigation**: the language choice is tested on Linux, the reporting with stubs on CI, and the PR says plainly that the real scan is unverified. Per the project's practice, an issue asks the user to run the evaluation on an Apple Intelligence Mac and paste the report.
+    - **Mitigation**: the language choice is tested on Linux, the reporting with stubs on CI, and the PR says plainly that the real scan is unverified. The evaluation's report goes on #175, where the user is asked to run it if no one has.
 - **Overlap with PR #144** (recipe import) in `FoundationModelLabelReader.swift`, `LabelScanner.swift` and `ModelSelection.swift`.
     - **Mitigation**: the changes are small and in different lines; whichever lands second rebases.
 </details>
@@ -133,7 +133,8 @@ flowchart LR
 1. Every model request the label reader makes uses greedy sampling.
 2. The instructions name the app's language for the product name, and OCR lists that language first; with today's app that is English.
 3. HealthCore tests for the scan language pass on Linux, and the LabelScanning tests (including the stubbed repeat-report test) pass on CI.
-4. Run by the user on an Apple Intelligence Mac, the evaluation shows identical drafts across 3 runs for every fixture, and an English name for `just-soup-broccoli-cheese`. **Unverified** until then; the PR and a follow-up issue say so.
+4. Run by the user on an Apple Intelligence Mac, the evaluation shows identical drafts across 3 runs for every fixture, and an English name for `just-soup-broccoli-cheese`. **Unverified** until then; the PR says so.
+5. The repeat evaluation's report is posted as a comment on #175.
 
 ## Self Validation
 
@@ -142,7 +143,7 @@ flowchart LR
 3. Search `FoundationModelLabelReader.swift` and confirm every `respond(` call passes the greedy options, and that no hard-coded "English if the label is bilingual" remains outside the nutrient-row instruction.
 4. Read the generated instructions for "en" and "fr" (from a unit test or the stub) and confirm they name English and French.
 5. Push and confirm CI passes.
-6. Open an issue asking the user to run `LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation` on an Apple Intelligence Mac and attach `latest-report.md`, and link it from the PR with `Refs:`.
+6. Post the repeat evaluation's report (`LabelScanningEvaluation/latest-report.md`, from `LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation`) as a comment on #175, the accuracy follow-up. Only a real Apple Intelligence Mac can produce it, so if no one has run it yet, comment there asking the user to run that command and paste the report, and say so in the PR. Link #175 from the PR with `Refs:`.
 7. In the PR, list as unverified: real-model consistency, the French-name fix, OCR determinism, and PCC.
 
 ## Documentation
@@ -172,13 +173,13 @@ The change stays inside the scan pipeline: HealthCore gains the scan-language ty
 - **No required order (whichever lands second rebases):**
   - plan 19 / PR #144 (recipe import): adds `recipeReader` to `ScanModel` and a `FoundationModelRecipeReader` with the same random sampling. This plan doesn't change the recipe reader; plan 19 may adopt greedy sampling too, but that is its call.
   - PR #156 (keep nutrients a label check didn't read): changes how a check is applied, in `LabelCorrection` and `PendingScans`, not the scanner. Label checks become repeatable once this plan lands.
-- **Lands before:** plan 24 (UI text review), only if the first open question picks B or C, which adds flag text.
 
 ### Out of Scope
 
-Accuracy changes to the prompt beyond the language (unless the second open question picks B), the recipe reader, any UI change (unless the first open question picks B or C), running the evaluation in CI, and an app-hosted evaluation on iPhone.
+Accuracy changes to the prompt beyond the language (user's answer; #175), a check of the name's language (user's answer), the recipe reader, any UI change, running the evaluation in CI, and an app-hosted evaluation on iPhone.
 
 ### Change Log
 
 - 2026-12-05: Created from issue #163 and its `soup.json`.
 - 2026-12-05: Refinement review. Narrowed "the app's language" to the app bundle's preferred localization (English today) and recorded why not the device language; made the scan language a parameter passed to the scanner so HealthCore tests it on Linux; separated OCR agreement from draft agreement in the evaluation, so a remaining variation points at its source; added a stubbed CI test for the repeat report; recorded the Rescan consequence and the transcribe-first fallback as a second source of variation; listed PR #144's file overlap; noted that the evaluation reads OCR itself, as the scanner doesn't return it.
+- 2026-12-05: Recorded the user's answers: no name-language check for now (measure first), and consistency only, with accuracy work in follow-up #175. Self Validation and Success Criteria now post the repeat evaluation's report to that issue; dropped the B/C contingencies (plan 24 ordering, flag UI) and the separate "run the evaluation" issue. No Open rows remain.
