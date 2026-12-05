@@ -17,6 +17,8 @@ public struct FoodMerge {
         case thumbnail
         case brand
         case notes
+        /// A recipe's star rating, filled only from another recipe.
+        case rating
     }
 
     public let kept: Food
@@ -64,6 +66,10 @@ public struct FoodMerge {
         }
         if kept.notes.isBlank, let donor = merged.first(where: { !$0.notes.isBlank }) {
             filled.append((.notes, donor))
+        }
+        if kept.isRecipe, RecipeRating.normalized(kept.rating) == nil,
+           let donor = merged.first(where: { $0.isRecipe && RecipeRating.normalized($0.rating) != nil }) {
+            filled.append((.rating, donor))
         }
         self.filled = filled
         if let context = kept.modelContext {
@@ -141,6 +147,7 @@ extension Food {
             case .thumbnail: kept.thumbnailData = donor.thumbnailData
             case .brand: kept.brand = donor.brand
             case .notes: kept.notes = donor.notes
+            case .rating: kept.rating = RecipeRating.normalized(donor.rating)
             }
         }
         // A favourite stays a favourite, whichever food is kept.
