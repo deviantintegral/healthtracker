@@ -11,13 +11,17 @@ import HealthCore
 ///   kcal per 100 g and no data-quality errors;
 /// - a valid GTIN that isn't an in-store (restricted circulation) code;
 /// - a name: `main`, else English, else the first non-empty one;
-/// - one row per GTIN (the most scanned, then the lowest raw code), then
-///   the top `limit` by unique scans, ties broken by GTIN.
+/// - one row per GTIN (the most scanned, then the lowest raw code), kept
+///   when it has at least `minimumScans` unique scans.
 ///
 /// Values are kept as published.
 public enum OpenFoodFactsMapper {
-    /// How many products the bundled file keeps.
-    public static let limit = 25_000
+    /// The unique scans a product needs to be bundled: every product
+    /// anyone scanned. Coverage of Canadian scans stops rising there
+    /// (77.7% in the 2026-12-04 snapshot, from 27,461 products), since the
+    /// unscanned products add size and no measured scans. The generator's
+    /// `--curve` prints the measurements.
+    public static let minimumScans = 1
 
     /// One line of the extraction.
     public struct Row: Decodable, Sendable {
@@ -106,8 +110,16 @@ public enum OpenFoodFactsMapper {
         return rows
     }
 
-    /// The bundled products: the top `limit` eligible rows, one per GTIN.
-    public static func products(from rows: [Row], limit: Int = limit) throws -> [BarcodeProduct] {
+    /// The bundled products: the eligible rows with at least
+    /// `minimumScans` unique scans, one per GTIN, most scanned first.
+    public static func products(from rows: [Row], minimumScans: Int = minimumScans) throws -> [BarcodeProduct] {
+        try ranked(from: rows).prefix { $0.scans >= minimumScans }.map(\.product)
+    }
+
+    /// Every eligible product, one per GTIN, with its row's unique scans:
+    /// most scanned first, ties broken by GTIN. `products` keeps those
+    /// with `minimumScans`; the generator measures coverage on the rest.
+    public static func ranked(from rows: [Row]) throws -> [(product: BarcodeProduct, scans: Int)] {
         var best: [GTIN: (row: Row, product: BarcodeProduct)] = [:]
         for row in rows where isEligible(row) {
             guard let product = try product(from: row) else { continue }
@@ -117,7 +129,7 @@ public enum OpenFoodFactsMapper {
         let ranked = best.values.sorted { lhs, rhs in
             lhs.row.scans != rhs.row.scans ? lhs.row.scans > rhs.row.scans : lhs.product.gtin < rhs.product.gtin
         }
-        return ranked.prefix(limit).map(\.product)
+        return ranked.map { ($0.product, $0.row.scans) }
     }
 
     /// Sold in Canada, not obsolete, with kcal per 100 g and no

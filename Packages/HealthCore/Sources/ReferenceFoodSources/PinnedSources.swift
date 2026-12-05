@@ -53,7 +53,7 @@ public enum PinnedSources {
         sha256: "c9176cf4488efcac3011206febb7938d02966df8ae403b0455b24011ca14bef6"
     )
 
-    /// The credit for the bundled barcode file (`Barcodes-CA.jsonl`). The
+    /// The credit for the bundled barcode file (`Barcodes-CA.bin`). The
     /// database is under the ODbL and its contents under the DbCL; product
     /// images (CC BY-SA) are never bundled.
     public static let openFoodFacts = BarcodeSourceInfo(
@@ -68,7 +68,7 @@ public enum PinnedSources {
         contentsLicenceURL: "https://opendatacommons.org/licenses/dbcl/1-0/",
         attribution: "Contains information from Open Food Facts (https://world.openfoodfacts.org), made available under the Open Database License (ODbL) 1.0.",
         endorsement: "Not endorsed by Open Food Facts. Values are entered by volunteers and may be incomplete or out of date.",
-        terms: "The app bundles a subset of Open Food Facts: the 25,000 most-scanned products sold in Canada. That subset is itself available under the ODbL 1.0 at https://github.com/deviantintegral/healthtracker/blob/main/Packages/HealthCore/Sources/HealthCore/Resources/Barcodes-CA.jsonl.",
+        terms: "The app bundles a subset of Open Food Facts: the products sold in Canada that were scanned at least once. That subset is itself available under the ODbL 1.0 at https://github.com/deviantintegral/healthtracker/blob/main/Packages/HealthCore/Sources/HealthCore/Resources/Barcodes-CA.bin.",
         files: [openFoodFactsCanada]
     )
 

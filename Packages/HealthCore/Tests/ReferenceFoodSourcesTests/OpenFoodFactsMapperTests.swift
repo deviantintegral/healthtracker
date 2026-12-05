@@ -13,25 +13,30 @@ struct OpenFoodFactsMapperTests {
         return try OpenFoodFactsMapper.decode(Data(contentsOf: url))
     }
 
-    @Test("Keeps the most-scanned eligible rows, one per GTIN, ranked by scans then GTIN")
+    @Test("Keeps the scanned eligible rows, one per GTIN, ranked by scans then GTIN")
     func selection() throws {
-        let products = try OpenFoodFactsMapper.products(from: Self.rows())
+        let all = try OpenFoodFactsMapper.products(from: Self.rows(), minimumScans: 0)
         // Left out: not sold in Canada, obsolete, no kcal, a data-quality
         // error, a bad check digit, an in-store code, no name, 11 digits.
         // The 12-digit peanut butter loses to its more-scanned 13-digit
         // twin; the ketchup twins tie on scans, so the lower raw code wins.
-        #expect(products.map(\.gtin.digits) == [
+        #expect(all.map(\.gtin.digits) == [
             "00068100084665", "00057000002992", "00675625323188", "00060000000066", "00060000000073",
         ])
-        #expect(products[1].name == "Tomato Ketchup")
+        #expect(all[1].name == "Tomato Ketchup")
 
-        let top = try OpenFoodFactsMapper.products(from: Self.rows(), limit: 3)
-        #expect(top.map(\.gtin.digits) == ["00068100084665", "00057000002992", "00675625323188"])
+        // The bundled file leaves out products nobody scanned (no scan
+        // count, or 0).
+        #expect(OpenFoodFactsMapper.minimumScans == 1)
+        let scanned = try OpenFoodFactsMapper.products(from: Self.rows())
+        #expect(scanned.map(\.gtin.digits) == ["00068100084665", "00057000002992", "00675625323188"])
+        let ranked = try OpenFoodFactsMapper.ranked(from: Self.rows())
+        #expect(ranked.map(\.scans) == [89, 49, 42, 0, 0])
     }
 
     @Test("Maps names, brands, basis, servings and nutrients as published")
     func mapping() throws {
-        let byGTIN = try Dictionary(uniqueKeysWithValues: OpenFoodFactsMapper.products(from: Self.rows()).map { ($0.gtin.digits, $0) })
+        let byGTIN = try Dictionary(uniqueKeysWithValues: OpenFoodFactsMapper.products(from: Self.rows(), minimumScans: 0).map { ($0.gtin.digits, $0) })
 
         // Grams in the dump become each nutrient's unit exactly.
         let peanutButter = try #require(byGTIN["00068100084665"])
