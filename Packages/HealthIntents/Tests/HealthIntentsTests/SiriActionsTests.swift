@@ -140,7 +140,7 @@ struct SiriActionsTests {
         let turkey = food("Ground turkey", serving: "100 g", grams: 100, kcal: 150)
         let chili = try RecipeStore.save(
             nil, name: "Turkey chili", servings: 4, cookedWeightGrams: 1400,
-            ingredients: [
+            photo: nil, rating: nil, ingredients: [
                 RecipeIngredientDraft(food: beans, amount: .servings(4, servingName: "½ cup (130 g)")),
                 RecipeIngredientDraft(food: turkey, amount: .grams(500)),
             ],

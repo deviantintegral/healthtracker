@@ -8,8 +8,8 @@
 // with ReferenceFoodSources and writes the catalogue. Not part of the app
 // build or CI; the app never downloads anything.
 //
-// `swift run ReferenceFoodsGenerator --barcodes` regenerates the Canadian
-// barcode file instead; see BarcodeGenerator.swift.
+// `swift run ReferenceFoodsGenerator --barcodes [--region US]` regenerates a
+// bundled barcode file instead; see BarcodeGenerator.swift.
 
 import Foundation
 #if canImport(FoundationNetworking)
@@ -18,7 +18,7 @@ import FoundationNetworking
 import HealthCore
 import ReferenceFoodSources
 
-// `--barcodes` regenerates Barcodes-CA.jsonl instead (BarcodeGenerator.swift).
+// `--barcodes` regenerates a barcode file instead (BarcodeGenerator.swift).
 if CommandLine.arguments.contains("--barcodes") {
     try BarcodeGenerator.main(arguments: CommandLine.arguments)
     exit(0)

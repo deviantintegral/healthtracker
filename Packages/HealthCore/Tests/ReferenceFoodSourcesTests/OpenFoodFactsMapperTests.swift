@@ -80,6 +80,6 @@ struct OpenFoodFactsMapperTests {
         let data = try BarcodeFileWriter.write(region: "CA", source: PinnedSources.openFoodFacts, products: products)
         let catalogue = try BarcodeCatalogue(data: data)
         #expect(catalogue.source == PinnedSources.openFoodFacts)
-        #expect(catalogue.allProducts() == products.sorted { $0.gtin < $1.gtin })
+        #expect(try catalogue.allProducts() == products.sorted { $0.gtin < $1.gtin })
     }
 }
