@@ -127,7 +127,7 @@ final class ScanFlowTests: XCTestCase {
     }
 
     @MainActor
-    func testEachSlotTakesItsOwnPhotoDark() {
+    func testEvidenceEachSlotTakesItsOwnPhotoDark() {
         takeBothPhotosWithTheCamera(appearance: "dark")
     }
 
@@ -192,19 +192,22 @@ final class ScanFlowTests: XCTestCase {
     /// The camera's no-camera and permission-denied states, shown by the
     /// stub camera with `-stub-camera-state`, in light and dark mode.
     @MainActor
-    func testCameraUnavailableStates() {
-        for appearance in ["light", "dark"] {
-            for state in ["none", "denied"] {
-                let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-camera-state", state, "-ui-appearance", appearance])
-                select(section: "foods", title: "Foods", in: app)
-                press("scan-label", in: app)
+    func testEvidenceCameraUnavailableStates() {
+        for state in ["none", "denied"] {
+            // One launch per state: light first, then the scheme switches in
+            // place and the camera is presented again.
+            let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-camera-state", state, "-ui-appearance", "light"])
+            select(section: "foods", title: "Foods", in: app)
+            press("scan-label", in: app)
+            for appearance in ["light", "dark"] {
+                if appearance == "dark" { setAppearance("dark", in: app) }
                 press("capture-front-take-photo", in: app)
                 _ = element("camera-\(state)", in: app)
                 attachScreenshot(named: "7 Camera \(state == "none" ? "with no camera" : "access denied"), \(appearance)", app: app)
                 press("camera-cancel", in: app)
                 waitUntilGone("camera-cancel", in: app)
-                app.terminate()
             }
+            app.terminate()
         }
     }
 

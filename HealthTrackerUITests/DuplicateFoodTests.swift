@@ -133,7 +133,7 @@ final class DuplicateFoodTests: XCTestCase {
 
     /// The new screens in dark mode, and with larger text on iOS.
     @MainActor
-    func testDarkAppearanceScreenshots() {
+    func testEvidenceDarkAppearanceScreenshots() {
         #if os(macOS)
         let app = launchSeeded(["-ui-appearance", "dark"])
         #else
