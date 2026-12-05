@@ -290,9 +290,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Format-neutral ZipArchive and CRC-32 in HealthCore
 
-### Phase 2: Backup Archive Codec
+### ✅ Phase 2: Backup Archive Codec
 **Parallel Tasks:**
-- Task 002: Version 2 backup archive in HealthBackupCodec (depends on: 001)
+- ✔️ Task 002: Version 2 backup archive in HealthBackupCodec (depends on: 001)
 
 ### Phase 3: Store, App Type and Docs
 **Parallel Tasks:**

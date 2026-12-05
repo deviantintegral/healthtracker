@@ -4,7 +4,8 @@ import Foundation
 ///
 /// This is the open, documented file format (`docs/backup-format.md`). The
 /// store maps its models to and from it; `HealthBackupCodec` reads and
-/// writes it as JSON.
+/// writes it: a zip archive of `backup.json` and photo files since version
+/// 2, a single JSON file with base64 photos in version 1.
 ///
 /// Compatibility rules:
 /// - Only `format`, `formatVersion` and the record arrays are required.
@@ -18,8 +19,9 @@ import Foundation
 public struct HealthBackup: Codable, Equatable, Sendable {
     /// The value of `format` in every backup file.
     public static let formatMarker = "healthtracker-backup"
-    /// The format version this app writes.
-    public static let currentFormatVersion = 1
+    /// The format version this app writes. Version 2 moved photos out of
+    /// the JSON into files in a zip archive.
+    public static let currentFormatVersion = 2
 
     public var format: String
     public var formatVersion: Int
@@ -70,8 +72,9 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var nutrients: NutrientValues?
         public var createdAt: Date?
         public var modifiedAt: Date?
-        /// A small JPEG of the product front, from a label scan. Base64 in
-        /// the JSON. Files from before label scanning have none.
+        /// A small JPEG of the product front, from a label scan. An archive
+        /// path in the JSON (base64 in version 1). Files from before label
+        /// scanning have none.
         public var thumbnail: Data?
         /// Starred by the user. Files from before favourites have none, which
         /// restores as not favourite.
@@ -384,9 +387,11 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var isCorrection: Bool?
         /// For a correction, the food's `Food.id`.
         public var foodID: String?
-        /// The product front, a JPEG (base64 in the JSON).
+        /// The product front, a JPEG (an archive path in the JSON; base64 in
+        /// version 1).
         public var frontPhoto: Data?
-        /// The nutrition panel, a JPEG (base64 in the JSON).
+        /// The nutrition panel, a JPEG (an archive path in the JSON; base64
+        /// in version 1).
         public var panelPhoto: Data?
         /// `waiting`, `scanning`, `ready` or `failed`.
         public var state: String?

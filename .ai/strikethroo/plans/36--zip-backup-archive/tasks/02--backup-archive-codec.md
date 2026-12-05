@@ -2,7 +2,7 @@
 id: 2
 group: "healthcore"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - swift
@@ -20,12 +20,12 @@ execution_profile: "demanding"
 swift, file-formats
 
 ## Acceptance Criteria
-- [ ] `HealthBackup.currentFormatVersion == 2`. `backup.json` has the same keys and conventions as v1 (sorted, pretty, ms dates). `thumbnail`, `frontPhoto` and `panelPhoto` hold `photos/food-<id>.jpg`, `photos/scan-<n>-front.jpg` and `photos/scan-<n>-panel.jpg` (n is the 1-based position in `pendingScans`).
-- [ ] Decode: data starting with `PK\u{3}\u{4}` takes the archive path: find `backup.json` at the root or under one top-level folder (ignore `__MACOSX/` and unknown entries); missing is `notABackup`; zip damage is `damaged`; a version above 2 is `newerVersion`. Photo paths resolve from the archive; a missing entry gives a nil photo. Other data takes the v1 JSON path unchanged (base64 photos). A bare v2 `backup.json` decodes with nil photos.
-- [ ] `DecodedHealthBackup.formatVersion` reports 1 or 2; decoded backups carry `formatVersion = 2`.
-- [ ] Committed `Tests/HealthCoreTests/Fixtures/backup-v2.htbackup` (tiny JPEGs, a few records) decodes to known values, and decoding then encoding reproduces its bytes exactly. A committed Info-ZIP re-zip of it (inside a top-level folder) decodes to the same backup. `backup-v1.json` tests stay unchanged and passing. The fixture helper accepts an extension.
-- [ ] Tests: flipped byte is damaged; archive without `backup.json` is notABackup; missing photo gives nil and the rest restores; size check (archive with photos well under 4/3 of photo bytes plus JSON); a synthetic multi-year backup encodes in acceptable time (if deflating the JSON is too slow, store it).
-- [ ] `cd Packages/HealthCore && swift test` passes, no warnings. `unzip -t` and Python `zipfile` accept the v2 fixture; `jq .formatVersion` of its `backup.json` is 2.
+- [x] `HealthBackup.currentFormatVersion == 2`. `backup.json` has the same keys and conventions as v1 (sorted, pretty, ms dates). `thumbnail`, `frontPhoto` and `panelPhoto` hold `photos/food-<id>.jpg`, `photos/scan-<n>-front.jpg` and `photos/scan-<n>-panel.jpg` (n is the 1-based position in `pendingScans`).
+- [x] Decode: data starting with `PK\u{3}\u{4}` takes the archive path: find `backup.json` at the root or under one top-level folder (ignore `__MACOSX/` and unknown entries); missing is `notABackup`; zip damage is `damaged`; a version above 2 is `newerVersion`. Photo paths resolve from the archive; a missing entry gives a nil photo. Other data takes the v1 JSON path unchanged (base64 photos). A bare v2 `backup.json` decodes with nil photos.
+- [x] `DecodedHealthBackup.formatVersion` reports 1 or 2; decoded backups carry `formatVersion = 2`.
+- [x] Committed `Tests/HealthCoreTests/Fixtures/backup-v2.htbackup` (tiny JPEGs, a few records) decodes to known values, and decoding then encoding reproduces its bytes exactly. A committed Info-ZIP re-zip of it (inside a top-level folder) decodes to the same backup. `backup-v1.json` tests stay unchanged and passing. The fixture helper accepts an extension.
+- [x] Tests: flipped byte is damaged; archive without `backup.json` is notABackup; missing photo gives nil and the rest restores; size check (archive with photos well under 4/3 of photo bytes plus JSON); a synthetic multi-year backup encodes in acceptable time (if deflating the JSON is too slow, store it).
+- [x] `cd Packages/HealthCore && swift test` passes, no warnings. `unzip -t` and Python `zipfile` accept the v2 fixture; `jq .formatVersion` of its `backup.json` is 2.
 
 ## Technical Requirements
 Foundation only. `HealthBackup` keeps photos as `Data` (no HealthStore mapping change). Entry timestamp is `exportedAt` (zip epoch if nil). Plan 40 must be able to use `ZipArchive` unchanged, so keep everything backup-specific in the codec.
@@ -48,3 +48,15 @@ Self validation (record outputs in the task): `unzip -l`, `unzip -t`, Python `zi
 
 Test philosophy: write a few tests, mostly integration. Test custom logic, edge cases and error conditions; don't test framework behaviour; combine related scenarios.
 </details>
+
+## Execution Notes
+
+Photo paths go through `JSONEncoder.dataEncodingStrategy` and `JSONDecoder.dataDecodingStrategy` rather than a `userInfo` context. Photos are the backup's only `Data` fields, so `HealthBackup`'s Codable is untouched. Before encoding, `PhotoFiles` (private, immutable, Sendable) gives every photo its archive path, keyed by coding path (`foods/<i>/thumbnail`, `pendingScans/<i>/frontPhoto|panelPhoto`). The encoding closure looks the path up (an unknown `Data` field throws), and the archive entries come from the same list in record order. Decoding version 2 or later resolves the path string against the archive's entries (relative to `backup.json`'s folder) and throws for a missing one, which the lenient record decoding turns into nil. Version 1 keeps the default base64 strategy.
+
+Self validation (`/tmp/p36-validate.sh`):
+- `unzip -l`: `backup.json` (2018 B, Defl:N 702), `photos/food-food-1.jpg`, `photos/scan-1-front.jpg`, `photos/scan-1-panel.jpg` (Stored), all dated 2026-12-05 15:00.
+- `unzip -t`: No errors detected. Python `zipfile.testzip()`: `None`.
+- `file` on each photo: JPEG image data, baseline, 8x8.
+- `jq .formatVersion backup.json`: `2`.
+- Sizes: the fixture is 1,859 B as v2 and 2,751 B as v1 JSON. 200 × 20 KB photos plus a year of meals: v2 4,190,062 B, about 7,938,642 B as v1.
+- Multi-year encode (5 years, 21,900 entries, 12.9 MB JSON to an 813 KB archive): about 7–9 s in a debug test build (deflate about 4.9 s of it), 1.75 s in release (deflate 0.39 s). The JSON stays deflated.
