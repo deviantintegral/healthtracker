@@ -2,6 +2,9 @@ name: HealthTracker
 
 options:
   bundleIdPrefix: ca.furrypaws
+  # Writes Xcode 27.2 as the last upgrade check, so Xcode doesn't offer
+  # "Update to recommended settings" on the generated project.
+  xcodeVersion: "27.2"
   deploymentTarget:
     iOS: "27.0"
     macOS: "27.0"

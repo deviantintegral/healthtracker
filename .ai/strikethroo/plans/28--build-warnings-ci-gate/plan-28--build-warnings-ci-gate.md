@@ -152,3 +152,27 @@ The existing runners, Xcode 27.2, XcodeGen, the Mac VM for local checks. No new 
 - Out of scope: runtime log warnings from tests, CI's own `::warning::` annotations, Release builds, SwiftLint or other linters.
 - Overlap with other plans in this batch: every plan that touches code (15–27) must build warning-free once this merges; plan 27 (watchOS app) adds a target and its PR's iPhone build is gated. Merging this first gives the others a clear rule.
 - Change Log: 2026-12-04, created and refined in autonomous mode by a subagent; the approval gate was skipped because the user was unavailable. Refinement added the Mac VM preset parity, the "result bundle outside `build/results`" detail, the deliberate-warning proof, and the #77 overlap. Open questions are marked in Plan Clarifications.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+```mermaid
+graph TD
+    001[Task 001: Fix existing build warnings] --> 002[Task 002: Gate CI on build warnings and document it]
+```
+
+### Phase 1: Fix the warnings
+**Parallel Tasks:**
+- Task 001: Fix the existing build warnings
+
+### Phase 2: Gate CI
+**Parallel Tasks:**
+- Task 002: Gate CI on build warnings and document it (depends on: 001)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 2
