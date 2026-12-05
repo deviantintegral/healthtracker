@@ -37,9 +37,12 @@ runs:
           ids=$(xcrun simctl runtime list | awk '/^-- .* --$/ { platform = $2 } platform != "" && platform != "iOS" && match($0, /[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+/) { print substr($0, RSTART, RLENGTH) }')
           [ -z "$ids" ] && break
           echo "Pass $pass: deleting $ids"
+          # Deleted one at a time, the first pass took about 110 s for
+          # eight images; each delete mostly waits on an unmount.
           for id in $ids; do
-            xcrun simctl runtime delete "$id" || true
+            xcrun simctl runtime delete "$id" &
           done
+          wait || true
           sleep 5
         done
         xcrun simctl runtime list
