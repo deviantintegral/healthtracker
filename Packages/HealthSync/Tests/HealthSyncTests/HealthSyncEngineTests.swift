@@ -825,6 +825,83 @@ struct HealthSyncEngineTests {
         #expect(Set(try weights().compactMap(\.healthSampleUUID)) == [first, second])
     }
 
+    /// Two devices with iCloud on and Health's own iCloud sync off: each
+    /// Health store holds only its own scale's weights. Device A imports a
+    /// weight, which reaches device B through iCloud. After B's anchor
+    /// becomes invalid, B prunes the weight it imported whose sample is
+    /// gone, but keeps A's import, which B's Health never had.
+    @Test func afterAnInvalidAnchorWeightsAnotherDeviceImportedAreKept() async throws {
+        let healthA = FakeHealthGateway(authorized: true)
+        let fromA = await healthA.addExternalWeight(kilograms: 82, date: day.addingTimeInterval(-172_800), sourceName: "Scale A")
+        #expect(await makeEngine(healthA).run().weightsImported == 1)
+
+        let deviceB = try HealthStoreContainer.make(.inMemory)
+        let healthB = FakeHealthGateway(authorized: true)
+        let engineB = HealthSyncEngine(modelContainer: deviceB, gateway: healthB, timeZone: { toronto }, now: { clock })
+        let keptOnB = await healthB.addExternalWeight(kilograms: 81, date: day.addingTimeInterval(-86_400), sourceName: "Scale B")
+        let goneOnB = await healthB.addExternalWeight(kilograms: 80.5, date: day, sourceName: "Scale B")
+        #expect(await engineB.run().weightsImported == 2)
+
+        // iCloud brings A's import to B, as the same row.
+        let source = try #require(try weights().first { $0.healthSampleUUID == fromA })
+        let contextB = ModelContext(deviceB)
+        keeper.contexts.append(contextB)
+        let mirrored = WeightEntry(timestamp: source.timestamp, kilograms: source.kilograms)
+        mirrored.syncID = source.syncID
+        mirrored.origin = .health
+        mirrored.healthSampleUUID = fromA
+        mirrored.healthSourceName = source.healthSourceName
+        contextB.insert(mirrored)
+        try contextB.save()
+        #expect(await engineB.run().weightsRemoved == 0)
+
+        // B's anchor becomes unusable, and one of B's own weights is deleted
+        // in Health meanwhile.
+        let stateContext = ModelContext(deviceB)
+        keeper.contexts.append(stateContext)
+        try HealthSyncState.current(in: stateContext).setAnchor(Data("garbage".utf8), for: HealthAnchoredType.bodyMass.rawValue)
+        try stateContext.save()
+        await healthB.deleteSample(goneOnB)
+
+        let result = await engineB.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsRemoved == 1)
+        let readB = ModelContext(deviceB)
+        keeper.contexts.append(readB)
+        let onB = try readB.fetch(FetchDescriptor<WeightEntry>())
+        #expect(Set(onB.compactMap(\.healthSampleUUID)) == [fromA, keptOnB])
+        #expect(try HealthSyncState.current(in: readB).importedWeightSamples == [keptOnB])
+        // A keeps its import and recorded only its own.
+        #expect(try weights().compactMap(\.healthSampleUUID) == [fromA])
+        #expect(try HealthSyncState.current(in: fresh()).importedWeightSamples == [fromA])
+    }
+
+    /// Weights imported before the device recorded its imports have no
+    /// record, so an invalid anchor never prunes them.
+    @Test func afterAnInvalidAnchorWeightsWithNoImportRecordAreKept() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        let kept = await health.addExternalWeight(kilograms: 81, date: day.addingTimeInterval(-86_400), sourceName: "Smart Scale")
+        let gone = await health.addExternalWeight(kilograms: 80.5, date: day, sourceName: "Smart Scale")
+        #expect(await engine.run().weightsImported == 2)
+
+        // As an upgraded device's state: an anchor but no import record.
+        let context = fresh()
+        let state = try HealthSyncState.current(in: context)
+        #expect(state.importedWeightSamples == [kept, gone])
+        state.importedWeightSamples = []
+        state.setAnchor(Data("garbage".utf8), for: HealthAnchoredType.bodyMass.rawValue)
+        try context.save()
+        await health.deleteSample(gone)
+
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsRemoved == 0)
+        #expect(Set(try weights().compactMap(\.healthSampleUUID)) == [kept, gone])
+        // The full re-read records what this device's Health holds now.
+        #expect(try HealthSyncState.current(in: fresh()).importedWeightSamples == [kept])
+    }
+
     @Test func aFirstPassWithNoAnchorRemovesNothing() async throws {
         let health = FakeHealthGateway(authorized: true)
         let engine = makeEngine(health)

@@ -3,9 +3,9 @@ import HealthCore
 import Testing
 @testable import ReferenceFoodSources
 
-/// Checks the committed Barcodes-CA.jsonl, as the app loads it. Spot
-/// values were read from the pinned Open Food Facts dump (2026-12-04) when
-/// the file was generated.
+/// Checks the committed Barcodes-CA.bin, as the app loads it. Spot values
+/// were read from the pinned Open Food Facts dump (2026-12-04) when the
+/// file was generated.
 @Suite("Bundled Canadian barcode file")
 struct BundledBarcodeFileTests {
     let catalogue: BarcodeCatalogue
@@ -20,13 +20,17 @@ struct BundledBarcodeFileTests {
         #expect(catalogue.source.id == "openFoodFacts")
         #expect(catalogue.source.licenceName.contains("ODbL"))
         #expect(catalogue.source.endorsement.contains("ndorse"))
+        #expect(catalogue.header.formatVersion == BarcodeCatalogue.blockedFormatVersion)
     }
 
-    @Test("Holds the top 25,000 products, sorted by unique GTIN, none in-store")
+    /// Every product with at least one unique scan in the pinned dump.
+    static let count = 27_461
+
+    @Test("Holds every scanned product, sorted by unique GTIN, none in-store")
     func integrity() throws {
-        #expect(catalogue.count == OpenFoodFactsMapper.limit)
+        #expect(catalogue.count == Self.count)
         let products = try catalogue.allProducts()
-        #expect(products.count == OpenFoodFactsMapper.limit)
+        #expect(products.count == Self.count)
         #expect(zip(products, products.dropFirst()).allSatisfy { $0.gtin < $1.gtin })
         for product in products {
             #expect(!product.gtin.isRestrictedCirculation, "\(product.gtin)")

@@ -250,12 +250,117 @@ struct BarcodeTests {
         )
         let correction = LabelCorrection.compare(food: databaseCheerios, scanned: scanned)
         #expect(!correction.isEmpty)
-        #expect(correction.nutrients.map(\.nutrient) == [.sodium, .dietaryFiber, .totalSugars])
+        #expect(correction.nutrients.map(\.nutrient) == [.dietaryFiber, .totalSugars])
         let sugars = correction.nutrients.first { $0.nutrient == .totalSugars }
         #expect(sugars?.current == 3.4)
         #expect(abs((sugars?.scanned ?? 0) - 10) < 0.001)
-        #expect(correction.nutrients.first { $0.nutrient == .sodium }?.scanned == nil)
+        // Sodium wasn't read: it's kept, not offered as a change.
+        #expect(correction.unread == [LabelCorrection.NutrientDifference(nutrient: .sodium, current: 552, scanned: nil)])
         #expect(correction.newServings == [ServingSize(name: "1 cup (30 g)", grams: 30)])
+        #expect(correction.canApply)
+    }
+
+    @Test func applyingKeepsUnreadNutrientsOnTheScannedBasis() throws {
+        // Per 100 g in the database, per 30 g serving on the label, which
+        // didn't read sodium.
+        let scanned = FoodMatchDescription(
+            name: "Cheerios", brand: "General Mills",
+            labelBasis: .serving(ServingSize(name: "1 cup (30 g)", grams: 30)),
+            nutrients: NutrientValues([.energy: 114, .totalFat: 2, .totalCarbohydrate: 23, .totalSugars: 3, .protein: 3, .dietaryFiber: 3])
+        )
+        let applied = try #require(LabelCorrection.applying(scanned, to: databaseCheerios))
+        #expect(applied.basis == scanned.labelBasis)
+        // 552 mg per 100 g is 165.6 mg per 30 g.
+        #expect(abs((applied.nutrients[.sodium] ?? 0) - 165.6) < 0.0001)
+        // Every value the scan read is used as read.
+        for nutrient in scanned.nutrients.knownNutrients {
+            #expect(applied.nutrients[nutrient] == scanned.nutrients[nutrient])
+        }
+        #expect(applied.nutrients.knownNutrients.count == 7)
+        // The food's serving stays; the new basis serving isn't listed twice.
+        #expect(applied.servingSizes == [ServingSize(name: "1 cup (27 g)", grams: 27)])
+        // Logging 100 g of the applied food gives back the database's sodium.
+        let factor = try ServingScaler.factor(for: .grams(100), basis: applied.basis, servings: applied.servingSizes)
+        #expect(abs((applied.nutrients.scaled(by: factor)[.sodium] ?? 0) - 552) < 0.0001)
+    }
+
+    @Test func applyingAPer100GramLabelToAServingFoodKeepsItsServing() throws {
+        let food = FoodMatchDescription(
+            name: "Peanut Butter", labelBasis: .serving(ServingSize(name: "2 tbsp (32 g)", grams: 32)),
+            servingSizes: [ServingSize(name: "750 g", grams: 750)],
+            nutrients: NutrientValues([.energy: 190, .dietaryFiber: 2, .iron: 0.6])
+        )
+        let scanned = FoodMatchDescription(
+            name: "Peanut Butter", labelBasis: .per100Grams,
+            nutrients: NutrientValues([.energy: 600, .iron: 2])
+        )
+        let applied = try #require(LabelCorrection.applying(scanned, to: food))
+        #expect(applied.basis == .per100Grams)
+        #expect(applied.nutrients[.energy] == 600)
+        #expect(applied.nutrients[.iron] == 2)
+        // 2 g per 32 g is 6.25 g per 100 g.
+        #expect(abs((applied.nutrients[.dietaryFiber] ?? 0) - 6.25) < 0.0001)
+        #expect(applied.servingSizes == [ServingSize(name: "2 tbsp (32 g)", grams: 32), ServingSize(name: "750 g", grams: 750)])
+    }
+
+    @Test func applyingTheSameBasisKeepsUnreadValuesAsTheyAre() throws {
+        let scanned = FoodMatchDescription(
+            name: "Cheerios", labelBasis: .per100Grams,
+            nutrients: NutrientValues([.energy: 370, .totalSugars: 10])
+        )
+        let applied = try #require(LabelCorrection.applying(scanned, to: databaseCheerios))
+        #expect(applied.nutrients[.energy] == 370)
+        #expect(applied.nutrients[.totalSugars] == 10)
+        #expect(applied.nutrients[.sodium] == 552)
+        #expect(applied.nutrients[.protein] == 10.3)
+        #expect(applied.servingSizes == databaseCheerios.servingSizes)
+    }
+
+    @Test func aServingWithoutAWeightConvertsThroughTheFoodsServingOfThatName() throws {
+        let food = FoodMatchDescription(
+            name: "Milk", labelBasis: .per100Milliliters,
+            servingSizes: [ServingSize(name: "1 cup", milliliters: 250)],
+            nutrients: NutrientValues([.energy: 42, .calcium: 120])
+        )
+        let scanned = FoodMatchDescription(
+            name: "Milk", labelBasis: .serving(ServingSize(name: "1 cup")),
+            nutrients: NutrientValues([.energy: 110])
+        )
+        let applied = try #require(LabelCorrection.applying(scanned, to: food))
+        #expect(abs((applied.nutrients[.calcium] ?? 0) - 300) < 0.0001)
+        // The new basis keeps the cup's volume, so millilitres still log.
+        #expect(applied.basis == .serving(ServingSize(name: "1 cup", milliliters: 250)))
+        #expect(applied.servingSizes.isEmpty)
+        let factor = try ServingScaler.factor(for: .milliliters(100), basis: applied.basis, servings: applied.servingSizes)
+        #expect(abs((applied.nutrients.scaled(by: factor)[.calcium] ?? 0) - 120) < 0.0001)
+    }
+
+    @Test func theLabelsServingReplacesTheFoodsServingOfTheSameName() throws {
+        let food = FoodMatchDescription(
+            name: "Cheerios", labelBasis: .per100Grams,
+            servingSizes: [ServingSize(name: "1 cup", grams: 27)],
+            nutrients: NutrientValues([.energy: 379, .sodium: 552])
+        )
+        let scanned = FoodMatchDescription(
+            name: "Cheerios", labelBasis: .serving(ServingSize(name: "1 cup", grams: 30)),
+            nutrients: NutrientValues([.energy: 114])
+        )
+        let applied = try #require(LabelCorrection.applying(scanned, to: food))
+        // The label states the cup's weight now; the old one isn't kept.
+        #expect(applied.basis == scanned.labelBasis)
+        #expect(applied.servingSizes.isEmpty)
+        #expect(abs((applied.nutrients[.sodium] ?? 0) - 165.6) < 0.0001)
+    }
+
+    @Test func aMatchingLabelThatMissedNutrientsOffersNothing() {
+        let scanned = FoodMatchDescription(
+            name: "Cheerios", labelBasis: .serving(ServingSize(name: "1 cup (27 g)", grams: 27)),
+            nutrients: NutrientValues([.energy: 100, .totalSugars: 1])
+        )
+        let correction = LabelCorrection.compare(food: databaseCheerios, scanned: scanned)
+        #expect(correction.isEmpty)
+        #expect(!correction.canApply)
+        #expect(Set(correction.unread.map(\.nutrient)) == [.totalFat, .sodium, .totalCarbohydrate, .protein])
     }
 
     @Test func unrelatedBasesAreIncomparable() {
@@ -266,6 +371,24 @@ struct BarcodeTests {
         let correction = LabelCorrection.compare(food: databaseCheerios, scanned: scanned)
         #expect(correction.isIncomparable)
         #expect(!correction.isEmpty)
+        // The unread nutrients couldn't be kept, so Apply isn't offered.
+        #expect(correction.applied == nil)
+        #expect(!correction.canApply)
+    }
+
+    @Test func anIncomparableLabelThatReadEverythingCanStillBeApplied() throws {
+        let food = FoodMatchDescription(
+            name: "Cheerios", labelBasis: .per100Grams,
+            nutrients: NutrientValues([.energy: 379, .totalSugars: 3.4])
+        )
+        let scanned = FoodMatchDescription(
+            name: "Cheerios", labelBasis: .serving(ServingSize(name: "1 cup")),
+            nutrients: NutrientValues([.energy: 100, .totalSugars: 1, .protein: 3])
+        )
+        let correction = LabelCorrection.compare(food: food, scanned: scanned)
+        #expect(correction.isIncomparable)
+        #expect(correction.canApply)
+        #expect(correction.applied?.nutrients == scanned.nutrients)
     }
 
     // MARK: Stored results
