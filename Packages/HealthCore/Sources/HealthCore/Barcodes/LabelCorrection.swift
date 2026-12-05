@@ -152,17 +152,27 @@ public struct LabelCorrection: Equatable, Sendable {
             }
         }
 
+        let kept = ServingScaler.allServings(basis: food.labelBasis, servings: food.servingSizes)
+        var basis = scanned.labelBasis
         var servings: [ServingSize] = []
         var names: Set<String> = []
-        if case .serving(let base) = scanned.labelBasis {
-            // The new basis serving isn't listed again.
+        if case .serving(var base) = basis {
+            // A label serving with no weight or volume takes them from the
+            // food's serving of the same name, so the food can still be
+            // logged by weight or volume.
+            if base.grams == nil, base.milliliters == nil, let same = kept.first(where: { $0.name == base.name }) {
+                base.grams = same.grams
+                base.milliliters = same.milliliters
+                basis = .serving(base)
+            }
+            // The new basis serving isn't listed again; the label's
+            // serving wins over the food's of the same name.
             names.insert(base.name)
         }
-        let kept = ServingScaler.allServings(basis: food.labelBasis, servings: food.servingSizes)
         for serving in kept + newServingSizes(food: food, scanned: scanned) where names.insert(serving.name).inserted {
             servings.append(serving)
         }
-        return AppliedLabel(basis: scanned.labelBasis, servingSizes: servings, nutrients: nutrients)
+        return AppliedLabel(basis: basis, servingSizes: servings, nutrients: nutrients)
     }
 
     /// How many of the food's label basis one of `basis` is: the factor

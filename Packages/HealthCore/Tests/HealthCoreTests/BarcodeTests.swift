@@ -256,6 +256,28 @@ struct BarcodeTests {
         )
         let applied = try #require(LabelCorrection.applying(scanned, to: food))
         #expect(abs((applied.nutrients[.calcium] ?? 0) - 300) < 0.0001)
+        // The new basis keeps the cup's volume, so millilitres still log.
+        #expect(applied.basis == .serving(ServingSize(name: "1 cup", milliliters: 250)))
+        #expect(applied.servingSizes.isEmpty)
+        let factor = try ServingScaler.factor(for: .milliliters(100), basis: applied.basis, servings: applied.servingSizes)
+        #expect(abs((applied.nutrients.scaled(by: factor)[.calcium] ?? 0) - 120) < 0.0001)
+    }
+
+    @Test func theLabelsServingReplacesTheFoodsServingOfTheSameName() throws {
+        let food = FoodMatchDescription(
+            name: "Cheerios", labelBasis: .per100Grams,
+            servingSizes: [ServingSize(name: "1 cup", grams: 27)],
+            nutrients: NutrientValues([.energy: 379, .sodium: 552])
+        )
+        let scanned = FoodMatchDescription(
+            name: "Cheerios", labelBasis: .serving(ServingSize(name: "1 cup", grams: 30)),
+            nutrients: NutrientValues([.energy: 114])
+        )
+        let applied = try #require(LabelCorrection.applying(scanned, to: food))
+        // The label states the cup's weight now; the old one isn't kept.
+        #expect(applied.basis == scanned.labelBasis)
+        #expect(applied.servingSizes.isEmpty)
+        #expect(abs((applied.nutrients[.sodium] ?? 0) - 165.6) < 0.0001)
     }
 
     @Test func aMatchingLabelThatMissedNutrientsOffersNothing() {
