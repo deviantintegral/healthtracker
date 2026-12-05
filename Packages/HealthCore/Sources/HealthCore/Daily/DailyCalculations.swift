@@ -75,6 +75,24 @@ public enum RemainingCalories: Equatable, Sendable {
         guard let goal else { return .noGoal }
         return .kilocalories(goal - eaten + (active ?? 0))
     }
+
+    /// How Today shows the figure: calories remaining, or how far over the
+    /// goal the day is, so a large negative number never has to be read.
+    public enum Display: Equatable, Sendable {
+        case noGoal
+        /// Zero or more left. Exactly at the goal counts as remaining.
+        case remaining(Double)
+        /// The positive amount over the goal.
+        case over(Double)
+    }
+
+    public var display: Display {
+        switch self {
+        case .noGoal: .noGoal
+        case .kilocalories(let value) where value < 0: .over(-value)
+        case .kilocalories(let value): .remaining(value)
+        }
+    }
 }
 
 public enum MealType: String, CaseIterable, Codable, Sendable, Identifiable {

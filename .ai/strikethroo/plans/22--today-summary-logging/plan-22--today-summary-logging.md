@@ -181,3 +181,32 @@ Changes are confined to `TodayView.swift` and a small HealthCore addition with t
 
 - 2026-12-04: Plan created by an autonomous subagent; the user wasn't available, so clarifications are marked Auto-resolved, Assumption or Open — needs user, and the approval gate was skipped.
 - 2026-12-04: Refined autonomously (st-refine-plan): Meals rows show "≥" like Today's nutrients, the per-type sum reuses `DailyNutrition`, the candidate meals are filtered to the day, and the plan says which sheets fold into one on each platform.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+```mermaid
+graph TD
+    001[Task 001: Today rules in HealthCore] --> 002[Task 002: Today summary and Meals UI]
+    002 --> 003[Task 003: UI tests, screenshots and README]
+```
+
+### ✅ Phase 1: HealthCore Rules
+**Parallel Tasks:**
+- ✔️ Task 001: Energy per meal type and remaining-or-over wording in HealthCore, with Linux tests
+
+### Phase 2: Today UI
+**Parallel Tasks:**
+- Task 002: Today's summary and Meals section, with Add Food (depends on: 001)
+
+### Phase 3: Verification
+**Parallel Tasks:**
+- Task 003: UI tests, screenshots and README for Today (depends on: 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 3
