@@ -222,7 +222,7 @@ struct FoodForm: View {
     }
 }
 
-private extension View {
+extension View {
     /// Shows the scan's photos beside the form while `isPresented`.
     ///
     /// iOS uses an inspector. On macOS, an inspector inside a sheet's

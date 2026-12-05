@@ -30,6 +30,7 @@ enum BarcodeRegion {
 enum BarcodeReader {
     /// The first retail barcode (UPC or EAN) in `image` with a valid check
     /// digit, or `nil`.
+    @MainActor
     static func gtin(in image: CGImage) async -> GTIN? {
         if LabelScanService.isStubbed { return nil }
         var request = DetectBarcodesRequest()

@@ -346,7 +346,7 @@ private struct CorrectionReview: View {
             Text(verbatim: "\(value(difference.current, difference.nutrient)) → \(value(difference.scanned, difference.nutrient))")
                 .monospacedDigit()
         } label: {
-            Text(LocalizedStringKey(difference.nutrient.name))
+            Text(difference.nutrient.name)
         }
         .accessibilityIdentifier("correction-\(difference.nutrient.rawValue)")
     }

@@ -357,7 +357,7 @@ struct BarcodeCaptureSheet: View {
     /// Queues the photos to be read in the background, as a draft that
     /// waits in To Review.
     private func queueDraft(barcode: GTIN?) {
-        modelContext.edit(undoManager: undoManager) {
+        _ = modelContext.edit(undoManager: undoManager) {
             PendingScan.queue(
                 deviceID: ScanDevice.id,
                 barcode: barcode,

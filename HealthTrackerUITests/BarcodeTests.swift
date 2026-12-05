@@ -119,6 +119,24 @@ final class BarcodeTests: XCTestCase {
         #endif
     }
 
+    /// To Review, the correction and a found product in dark mode, with
+    /// larger text on iOS.
+    @MainActor
+    func testDarkAppearanceScreenshots() {
+        #if os(macOS)
+        let dark = ["-ui-appearance", "dark"]
+        #else
+        let dark = ["-ui-appearance", "dark", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL"]
+        #endif
+        let app = launchApp(arguments: stub + ["-seed-pending-scans", "YES"] + dark)
+        select(section: "foods", title: "Foods", in: app)
+        _ = element("pending-scan-\(peanutButter)", in: app)
+        attachScreenshot(named: "Barcode 12 To Review, dark", app: app)
+        open(element("pending-scan-\(peanutButter)", in: app))
+        _ = element("correction-apply", in: app)
+        attachScreenshot(named: "Barcode 13 Correction, dark", app: app)
+    }
+
     /// The Open Food Facts credit in Food Data Sources.
     @MainActor
     func testFoodDataSourcesCreditsOpenFoodFacts() {

@@ -227,10 +227,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: Barcode rules in HealthCore
 
-### Phase 2: Data and persistence
+### ✅ Phase 2: Data and persistence
 **Parallel Tasks:**
-- Task 2: Open Food Facts Canada generator and bundled file (depends on: 1)
-- Task 3: Schema: Food.barcode, PendingScan and BarcodeFoodStore (depends on: 1)
+- ✔️ Task 2: Open Food Facts Canada generator and bundled file (depends on: 1)
+- ✔️ Task 3: Schema: Food.barcode, PendingScan and BarcodeFoodStore (depends on: 1)
 
 ### Phase 3: Backup, capture, runner and docs
 **Parallel Tasks:**
