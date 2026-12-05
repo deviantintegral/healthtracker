@@ -104,6 +104,8 @@ struct RecipeEditor: View {
                 RecipeMethodSourceSections(method: $method, sourceLink: $sourceLink)
             }
             .formStyle(.grouped)
+            // The form UI tests scroll, which on iPad isn't the first list on screen.
+            .accessibilityIdentifier("recipe-form")
             #if os(macOS)
             // Photos dropped, pasted or imported from an iPhone become the
             // recipe's photo, as in Scan Label.

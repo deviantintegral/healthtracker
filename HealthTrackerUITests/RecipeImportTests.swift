@@ -120,7 +120,7 @@ final class RecipeImportTests: XCTestCase {
         XCTAssertTrue(displayedText("recipe-import-error", in: app).contains("No recipe found"))
         attachScreenshot(named: "Recipe Import 12 No recipe found", app: app)
         press("recipe-import-empty-recipe", in: app)
-        _ = element("recipe-empty", in: app)
+        _ = scrolledTo("recipe-empty", app: app)
         cancelSheet(app)
     }
 
@@ -165,15 +165,24 @@ final class RecipeImportTests: XCTestCase {
 
     /// The import screens in dark mode, for the PR's evidence.
     @MainActor
-    func testDarkModeScreenshots() {
+    func testEvidenceDarkModeScreenshots() {
         let app = launch(appearance: "dark")
         select(section: "foods", title: "Foods", in: app)
         openImport(app, viaShortcut: false)
         attachScreenshot(named: "Dark Recipe Import sheet", app: app)
+        #if os(macOS)
         type(link, into: "recipe-import-link", in: app)
         press("recipe-import-link-go", in: app)
+        #else
+        // Return imports (`onSubmit`) and closes the keyboard, so it can't
+        // push the iPad sheet up while the test scrolls.
+        type(link + "\n", into: "recipe-import-link", in: app)
+        #endif
         _ = element("recipe-import-notice", in: app)
         attachScreenshot(named: "Dark Recipe Import editor", app: app)
+        // With five unmatched lines the iPad sheet is over five screens
+        // long, more than one scroll's drags, so stop at the method first.
+        _ = scrolledTo("recipe-method", app: app)
         _ = scrolledTo("recipe-source", app: app)
         attachScreenshot(named: "Dark Recipe Import method and source", app: app)
         cancelSheet(app)
@@ -205,9 +214,14 @@ final class RecipeImportTests: XCTestCase {
     private func scrolledTo(_ identifier: String, app: XCUIApplication, direction: ScrollDirectionChoice = .down) -> XCUIElement {
         #if os(iOS)
         let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        let form = app.collectionViews.firstMatch
+        // The sheet's own form: on iPad the Foods list stays on screen
+        // behind the sheet, so the first list isn't the form. Drag in its
+        // left margin: an imported method fills a tall text field, which
+        // takes a drag that starts in it.
+        let editor = app.descendants(matching: .any).matching(identifier: "recipe-form").firstMatch
+        let form = editor.exists ? editor : app.descendants(matching: .any).matching(identifier: "recipe-import-form").firstMatch
         if form.exists {
-            scroll(to: target, in: form, direction: direction == .down ? .down : .up)
+            scroll(to: target, in: form, direction: direction == .down ? .down : .up, x: 0.02)
         }
         #endif
         return element(identifier, in: app)

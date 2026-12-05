@@ -136,6 +136,8 @@ struct RecipeImportSheet: View {
             photosSection
         }
         .formStyle(.grouped)
+        // The form UI tests scroll, which on iPad isn't the first list on screen.
+        .accessibilityIdentifier("recipe-import-form")
     }
 
     private var linkStatus: RecipeLink.Parsed { RecipeLink.parse(link) }
