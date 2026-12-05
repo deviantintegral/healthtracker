@@ -180,8 +180,8 @@ Hover (Mac) or tap (iOS) a chart to read a day's or week's values.
 
 All data lives on one device until iCloud sync is on, so HealthTracker can save it to files you keep. Nothing goes to a server.
 
-- **Export Backup…** (File menu, ⇧⌘E on the Mac; Settings > Data on iPhone and iPad) saves everything to one JSON file, `HealthTracker Backup <date>.json`, wherever the system save panel reaches: Files, iCloud Drive or a Mac folder. It holds every food, meal, food entry, weight, calorie goal and day of Active Energy, including Health sync identifiers. Display units and Health sync state are device settings and stay out. The format is open and documented in [docs/backup-format.md](docs/backup-format.md).
-- **Export as CSV…** (⌥⇧⌘E; Settings > Data) asks for a folder and saves two spreadsheet files into it: the food log (one row per entry, nutrients in kcal, g, mg and µg) and weights (kg). An existing file is never replaced; a number is added instead. CSV is export-only.
+- **Export Backup…** (File menu, ⇧⌘E on the Mac; Settings > Data on iPhone and iPad) saves everything to one JSON file, `HealthTracker Backup <date>.json`, wherever the system save panel reaches: Files, iCloud Drive or a Mac folder. It holds every food (with its barcode), meal, food entry, weight, calorie goal, day of Active Energy and scan waiting in To Review (with its photos), including Health sync identifiers. Display units and Health sync state are device settings and stay out. The format is open and documented in [docs/backup-format.md](docs/backup-format.md).
+- **Export as CSV…** (⌥⇧⌘E; Settings > Data) asks for a folder and saves two spreadsheet files into it: the food log (one row per entry, nutrients in kcal, g, mg and µg) and weights (kg). Scan photos are never in CSV. An existing file is never replaced; a number is added instead. CSV is export-only.
 - **Restore from Backup…** (File menu, deliberately without a shortcut; Settings > Data) opens a backup, shows what it holds, and after confirmation **replaces the app's data** with it: foods, meals, calorie goals and the weights entered in HealthTracker. It reads backups from this and older app versions, and refuses a file from a newer format version with a message to update. Records missing a required field are skipped, and the confirmation says how many (`docs/backup-format.md`).
 - **Before every restore**, the current data is saved as a dated safety copy in the app's own storage. The newest five are kept. If saving fails, nothing is restored. **Restore Previous Data** (File menu and Settings > Data) offers those copies, newest first, so a restore can be reversed, even after restoring twice. It takes a safety copy of its own first. Edit > Undo can't reverse a restore.
 - **Apple Health**: Health's data survives a restore on any device, including a Mac restore that reaches the iPhone through iCloud. Weights imported from Health and days of Active Energy already on the device stay as they are; the backup only adds Active Energy for days the device lacks, and never restores Health-origin weights. Restored weights and food entries keep their sync identifiers, so Health replaces their samples instead of gaining copies, and app records the restore removed are deleted from Health at the next sync. The restoring device's next sync re-reads Active Energy from the start. Query anchors are kept, so deletions Health reports later still apply.
@@ -261,7 +261,7 @@ Real HealthKit behaviour is **unverified**: this checklist has not been run yet.
 
 ## Label scanning
 
-A Food can be created from two photos, the product front and its Nutrition Facts panel, instead of typing the label in. There are no barcodes or UPCs: barcode databases differ by region and are often wrong.
+A Food can be created from two photos, the product front and its Nutrition Facts panel, instead of typing the label in. For packaged foods, scanning the barcode first is faster: see [Barcodes](#barcodes).
 
 How it works, on iPhone and on Apple silicon Macs:
 
@@ -272,7 +272,7 @@ How it works, on iPhone and on Apple silicon Macs:
 
 If Apple Intelligence is off, unsupported or still downloading, the form opens blank with the photos and the reason.
 
-**Privacy.** With the default build, the photos are read on the device. Only a small thumbnail of the product front (512 pixels on the longest side, JPEG) is kept with the food. It syncs through iCloud like the rest of the food when iCloud sync is on. The full photos and the panel photo are never stored: they are dropped when the form closes.
+**Privacy.** With the default build, the photos are read on the device. A small thumbnail of the product front (512 pixels on the longest side, JPEG) is kept with the food. It syncs through iCloud like the rest of the food when iCloud sync is on. Photos taken in Scan Label are dropped when the form closes. Photos taken for a barcode scan read in the background are different: the front and panel photos (2048 pixels on the longest side, JPEG) are **stored, and synced through iCloud when sync is on**, until the scan is reviewed, so a scan taken on the iPhone can be reviewed on the Mac. Reviewing (Save, Use Existing, Update Existing, Apply) or dismissing the scan deletes them. They are in backups while they wait, and never in CSV.
 
 **Requirements.** A device that supports Apple Intelligence (for example any iPhone 16 or an Apple silicon Mac), with Apple Intelligence turned on. Until the evaluation below is run, accuracy is not measured.
 
@@ -295,6 +295,20 @@ LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --f
 ```
 
 CI runs the LabelScanning tests with a stubbed model (no Apple Intelligence on the runners), plus a check that no fixture has GPS metadata. UI tests launch with `-stub-label-scanner YES` to scan without a camera or model.
+
+## Barcodes
+
+Scan Barcode (Foods toolbar, and the Log's Add Food picker) is the fast path for packaged foods. The barcode is matched, in order, against:
+
+1. **Your own foods.** A food that already has the barcode opens straight away (from Add Food, at its amount). Your edits always win over bundled data.
+2. **The bundled Canadian barcode file.** `Barcodes-CA.jsonl` in HealthCore (about 7.6 MB, 25,000 products) holds the products sold in Canada that were scanned most on [Open Food Facts](https://world.openfoodfacts.org), with name, brand, serving and package size and nutrition per 100 g or 100 ml. In the pinned snapshot, those products account for about 74% of scans of Canadian products. A hit shows the product; **Skip Check** saves it as a food at once, and **Check Label** also asks for a photo of the Nutrition Facts panel. The panel is read in the background and compared with the saved values. Any difference (or a new serving size) waits in To Review, where **Apply** replaces the food's label with the scanned one after confirming (logged entries keep their values, recipes are recalculated) and **Dismiss** drops it. Open Food Facts values are entered by volunteers and can be wrong; the panel check is how they get corrected.
+3. **Neither.** Take the product front and panel photos and carry on. The label is read in the background, and the new food's draft waits in To Review, with Possible Duplicate as in Scan Label. The barcode is saved on the food, so the next scan finds it.
+
+The app never looks a barcode up over the network: everything is in the app. Codes for in-store items (variable-weight and coupon prefixes 02, 04 and 2x) are never looked up. UPC-A, UPC-E, EAN-8 and EAN-13 are normalised to 14-digit GTINs. A food's form shows its barcode, and the bundled source when the values came from it.
+
+**To Review** is at the top of Foods while scans wait. Scans run one at a time, on the device that took the photos, while the app is open; on iOS, leaving the app asks for extra time to finish the scan in progress, a quiet notification says when one finishes, and an unfinished scan carries on at the next launch. Other devices show it as "Scanning on another device" and can Rescan it once its photos sync. A failed scan can be rescanned or filled in by hand from its photos. Swipe (or Delete on the Mac) dismisses a scan. Reviewing and dismissing are undoable.
+
+**On the Mac**, barcodes are read from a photo of the product: File > New Food from Barcode Photo… (⌥⌘O), Choose File…, or dropping or pasting a photo in the barcode sheet; that photo is also the scan's front photo. Food > Review Scan… (⇧⌘R) opens the first finished scan in Foods. Without Apple Intelligence, barcodes still work; the label photos are kept for filling in by hand or reading later.
 
 ## Siri and Shortcuts
 
@@ -368,13 +382,16 @@ Packages/HealthIntents/    Apple-only Siri and Shortcuts package (App Intents, S
 
 ## Data sources and licences
 
-The reference foods are data, not code, and stay under their own licences, separate from the GPL licence below. Each allows commercial use and asks only for attribution, with no share-alike, so they are compatible with GPLv3 and the App Store permission. No logos are used, and no source endorses the app.
+The reference foods and barcode data are data, not code, and stay under their own licences, separate from the GPL licence below. The reference food sources allow commercial use and ask only for attribution, with no share-alike, so they are compatible with GPLv3 and the App Store permission. Open Food Facts adds share-alike terms for its database (below). No logos are used, and no source endorses the app.
 
 | Source | Citation | Licence |
 | --- | --- | --- |
 | [Canadian Nutrient File 2026](https://open.canada.ca/data/en/dataset/1b6139bd-ed7e-4043-bc28-ff00e10f3109) | Canadian Nutrient File, Health Canada, 2026 | [Open Government Licence – Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) and Health Canada's terms: values may not be modified (only re-expressed per serving); not an official version or endorsed by Health Canada; provided as is; a reference, not medical advice. Contains information licensed under the Open Government Licence – Canada. |
 | [USDA FoodData Central](https://fdc.nal.usda.gov/): Foundation Foods (October 2026) and SR Legacy (April 2018) | U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. Available from https://fdc.nal.usda.gov/. | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain); USDA asks to be cited. |
 | [CoFID 2021](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid) (McCance and Widdowson's) | Public Health England (2021). McCance and Widdowson's The Composition of Foods Integrated Dataset 2021. | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. |
+| [Open Food Facts](https://world.openfoodfacts.org) (barcodes; snapshot of 2026-12-04) | Open Food Facts contributors | Database: [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/); contents: [Database Contents License (DbCL) 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). Contains information from Open Food Facts, made available under the ODbL 1.0. Not endorsed by Open Food Facts. |
+
+**Open Food Facts and the ODbL.** The bundled `Barcodes-CA.jsonl` is a derivative database of Open Food Facts, so it is offered under the ODbL 1.0 itself, as a separate file in this public repository; the app's code stays under the GPL. The ODbL asks for attribution (the credit above and on the Food Data Sources screen), for the derivative database to be shared under the ODbL (it is published here, and the generator and pin reproduce it), and that it not be wrapped in technical restrictions without also offering an unrestricted copy (the repository copy is that). App Store distribution with FairPlay therefore relies on the public copy. Product photos (CC BY-SA) are never bundled, and values are never merged with other sources, so the file can be removed cleanly. Values the user changes on their own device, such as an applied correction, are their data and aren't published. This is a reading of the licence, not legal advice; recheck it against the ODbL text and Open Food Facts' licence page before each release.
 
 The app shows the same credits on its Food Data Sources screen. They are defined, with the pinned downloads, in `Packages/HealthCore/Sources/ReferenceFoodSources/PinnedSources.swift`.
 
@@ -389,6 +406,18 @@ git diff --exit-code Sources/HealthCore/Resources/ReferenceFoods.json
 ```
 
 It downloads about 40 MB of pinned files (cached in `--cache DIR`, or the temporary directory, so a re-run skips the download), checks their SHA-256 hashes, applies the subset rules in `SubsetRules.swift` and the mappers, and rewrites the file in about a minute. The output is reproducible byte for byte, so `git diff --exit-code` passes unless the pins or rules changed. To move to a new release, update its URL and hash in `PinnedSources.swift`, regenerate, and review the diff.
+
+### Regenerating the barcode file
+
+`Barcodes-CA.jsonl` is generated, never edited by hand, the same way. The generator downloads Open Food Facts' pinned Parquet dump from Hugging Face (about 7.8 GB, cached like the others), checks its SHA-256, and extracts the Canadian rows with DuckDB, which it runs through [`uv`](https://docs.astral.sh/uv/) (`Scripts/extract-openfoodfacts.py`; DuckDB is a generator-only tool, MIT licensed, and isn't in the app). It needs `uv` and `curl`:
+
+```sh
+cd Packages/HealthCore
+swift run -c release ReferenceFoodsGenerator --barcodes
+git diff --exit-code Sources/HealthCore/Resources/Barcodes-CA.jsonl
+```
+
+It keeps products sold in Canada that aren't obsolete, with a barcode that isn't an in-store code, a name, energy in kcal and no Open Food Facts data-quality errors, ranks them by unique scans, and writes the top 25,000 sorted by GTIN. Open Food Facts publishes a moving dump, so the pin is a dated snapshot: to move to a newer one, follow the comment on `openFoodFactsCanada` in `PinnedSources.swift`, regenerate, and review the diff.
 
 ## License
 
