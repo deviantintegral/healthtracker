@@ -1,0 +1,27 @@
+{"SRLegacyFoods": [
+{"foodClass":"FinalFood","description":"Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)","fdcId":171688,"dataType":"SR Legacy","foodCategory":{"description":"Fruits and Fruit Juices"},
+ "foodNutrients":[
+  {"type":"FoodNutrient","nutrient":{"id":1008,"number":"208","name":"Energy","unitName":"kcal"},"amount":52.0},
+  {"type":"FoodNutrient","nutrient":{"id":1003,"number":"203","name":"Protein","unitName":"g"},"amount":0.26},
+  {"type":"FoodNutrient","nutrient":{"id":1004,"number":"204","name":"Total lipid (fat)","unitName":"g"},"amount":0.17},
+  {"type":"FoodNutrient","nutrient":{"id":1005,"number":"205","name":"Carbohydrate, by difference","unitName":"g"},"amount":13.8},
+  {"type":"FoodNutrient","nutrient":{"id":1093,"number":"307","name":"Sodium, Na","unitName":"mg"},"amount":1.0}
+ ],
+ "foodPortions":[
+  {"id":89191,"value":1.0,"measureUnit":{"id":9999,"name":"undetermined","abbreviation":"undetermined"},"modifier":"cup slices","gramWeight":109.0,"amount":1.0},
+  {"id":89193,"value":1.0,"measureUnit":{"id":9999,"name":"undetermined","abbreviation":"undetermined"},"modifier":"medium (3\" dia)","gramWeight":182.0,"amount":1.0},
+  {"id":89196,"value":1.0,"measureUnit":{"id":9999,"name":"undetermined","abbreviation":"undetermined"},"modifier":"NLEA serving","gramWeight":242.0,"amount":1.0},
+  {"id":89197,"value":0.5,"measureUnit":{"id":9999,"name":"undetermined","abbreviation":"undetermined"},"modifier":"cup, quartered or chopped","gramWeight":62.5,"amount":0.5}
+ ]},
+{"foodClass":"FinalFood","description":"Sugars, granulated","fdcId":169655,"dataType":"SR Legacy","foodCategory":{"description":"Sweets"},
+ "foodNutrients":[{"type":"FoodNutrient","nutrient":{"id":1008,"number":"208","name":"Energy","unitName":"kcal"},"amount":387.0}],
+ "foodPortions":[{"id":1,"value":1.0,"measureUnit":{"id":9999,"name":"undetermined"},"modifier":"cup","gramWeight":200.0,"amount":1.0}]},
+{"foodClass":"FinalFood","description":"Candies, caramels","fdcId":169564,"dataType":"SR Legacy","foodCategory":{"description":"Sweets"},
+ "foodNutrients":[{"type":"FoodNutrient","nutrient":{"id":1008,"number":"208","name":"Energy","unitName":"kcal"},"amount":382.0}]},
+{"foodClass":"FinalFood","description":"Beverages, COCA-COLA, cola","fdcId":171000,"dataType":"SR Legacy","foodCategory":{"description":"Beverages"},
+ "foodNutrients":[{"type":"FoodNutrient","nutrient":{"id":1008,"number":"208","name":"Energy","unitName":"kcal"},"amount":42.0}]},
+{"foodClass":"FinalFood","description":"Alcoholic beverage, beer, regular, all","fdcId":171001,"dataType":"SR Legacy","foodCategory":{"description":"Beverages"},
+ "foodNutrients":[{"type":"FoodNutrient","nutrient":{"id":1008,"number":"208","name":"Energy","unitName":"kcal"},"amount":43.0}]},
+{"foodClass":"FinalFood","description":"Babyfood, apple sauce","fdcId":171002,"dataType":"SR Legacy","foodCategory":{"description":"Baby Foods"},
+ "foodNutrients":[{"type":"FoodNutrient","nutrient":{"id":1008,"number":"208","name":"Energy","unitName":"kcal"},"amount":41.0}]}
+]}

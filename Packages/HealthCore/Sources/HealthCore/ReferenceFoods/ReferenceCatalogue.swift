@@ -1,0 +1,157 @@
+import Foundation
+
+/// The bundled reference foods: loaded once, searched by name.
+public final class ReferenceCatalogue: Sendable {
+    /// The most reference matches a search returns.
+    public static let searchLimit = 50
+
+    public let sources: [ReferenceSourceInfo]
+    public let foods: [ReferenceFood]
+    private let entries: [Entry]
+    private let byID: [String: Int]
+
+    private struct Entry: Sendable {
+        /// Every word of the name, normalised.
+        var words: [String]
+        /// How many leading words make up the name's first comma segment,
+        /// such as 1 for "Apples, raw, with skin".
+        var firstSegmentCount: Int
+        /// How many leading words make up its first two segments, such as
+        /// 2 for "Apples, raw, with skin".
+        var twoSegmentCount: Int
+        var sortName: String
+    }
+
+    public convenience init(data: Data) throws {
+        try self.init(file: JSONDecoder().decode(ReferenceCatalogueFile.self, from: data))
+    }
+
+    public init(file: ReferenceCatalogueFile) {
+        sources = file.sources
+        foods = file.foods
+        entries = file.foods.map { food in
+            let segments = food.name.split(separator: ",", omittingEmptySubsequences: false).map { SearchText.words(in: String($0)).count }
+            return Entry(
+                words: SearchText.words(in: food.name),
+                firstSegmentCount: segments.first ?? 0,
+                twoSegmentCount: segments.prefix(2).reduce(0, +),
+                sortName: SearchText.normalize(food.name)
+            )
+        }
+        byID = Dictionary(file.foods.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The catalogue shipped in this package's resources, decoded on first
+    /// use. `nil` only if the resource is missing or corrupt.
+    public static let bundled: ReferenceCatalogue? = {
+        guard let url = Bundle.module.url(forResource: "ReferenceFoods", withExtension: "json"),
+              let data = try? Data(contentsOf: url)
+        else { return nil }
+        return try? ReferenceCatalogue(data: data)
+    }()
+
+    public func food(id: String) -> ReferenceFood? {
+        byID[id].map { foods[$0] }
+    }
+
+    public func source(_ source: ReferenceSource) -> ReferenceSourceInfo? {
+        sources.first { $0.id == source }
+    }
+
+    /// Reference foods whose names contain every word of `query` (as a word
+    /// prefix, ignoring case, accents and word order), best first: by match
+    /// quality, then the region's own source, then name.
+    ///
+    /// Better matches always come first. When the matches of one quality
+    /// don't all fit in what's left of `limit`, the places are shared
+    /// between sources in turn (the region's own first), so one source's
+    /// long run of names (USDA's canned, dried and frozen apples) can't
+    /// crowd another source's plain apple out of the list.
+    ///
+    /// - Parameters:
+    ///   - region: an ISO 3166 region code, such as "CA".
+    ///   - excluding: IDs to leave out, such as foods already copied.
+    public func search(_ query: String, region: String?, limit: Int = searchLimit, excluding: Set<String> = []) -> [ReferenceFood] {
+        let queryWords = SearchText.words(in: query)
+        guard !queryWords.isEmpty, limit > 0 else { return [] }
+        let sourceRank = Dictionary(uniqueKeysWithValues: ReferenceSource.ranking(forRegion: region).enumerated().map { ($1, $0) })
+
+        var matches: [(index: Int, quality: Int, source: Int)] = []
+        for (index, entry) in entries.enumerated() {
+            guard let quality = Self.quality(of: entry, for: queryWords), !excluding.contains(foods[index].id) else { continue }
+            matches.append((index, quality, sourceRank[foods[index].source] ?? Int.max))
+        }
+        matches.sort { lhs, rhs in
+            if lhs.quality != rhs.quality { return lhs.quality < rhs.quality }
+            if lhs.source != rhs.source { return lhs.source < rhs.source }
+            let lhsName = entries[lhs.index].sortName, rhsName = entries[rhs.index].sortName
+            if lhsName != rhsName { return lhsName < rhsName }
+            return foods[lhs.index].id < foods[rhs.index].id
+        }
+        guard matches.count > limit else { return matches.map { foods[$0.index] } }
+
+        // The positions (in `matches`) that make the list.
+        var kept: [Int] = []
+        var start = 0
+        while start < matches.count, kept.count < limit {
+            let quality = matches[start].quality
+            let end = matches[start...].firstIndex { $0.quality != quality } ?? matches.endIndex
+            let room = limit - kept.count
+            if end - start <= room {
+                kept += start..<end
+            } else {
+                // Sorted by source within the quality, so each source's run
+                // is already in name order.
+                let runs = Dictionary(grouping: start..<end) { matches[$0].source }
+                    .sorted { $0.key < $1.key }
+                    .map(\.value)
+                var round = 0
+                while kept.count < limit {
+                    for run in runs where round < run.count && kept.count < limit {
+                        kept.append(run[round])
+                    }
+                    round += 1
+                }
+            }
+            start = end
+        }
+        return kept.sorted().map { foods[matches[$0].index] }
+    }
+
+    /// `nil` when some query word matches no name word. Otherwise 0 when
+    /// every word of the name's first comma segment is matched ("apple"
+    /// for "Apples, raw"), 1 when some word of it is ("flour" for "Wheat
+    /// flour, white"), 2 when a word of the second segment is ("flour" for
+    /// "Grains, wheat flour"), and 3 for a match further on ("flour" for
+    /// "Chicken, back, flour coated").
+    private static func quality(of entry: Entry, for queryWords: [String]) -> Int? {
+        var matched = Array(repeating: false, count: entry.words.count)
+        for queryWord in queryWords {
+            var found = false
+            for (position, word) in entry.words.enumerated() where word.hasPrefix(queryWord) {
+                matched[position] = true
+                found = true
+            }
+            if !found { return nil }
+        }
+        let first = matched.prefix(entry.firstSegmentCount)
+        if !first.isEmpty, first.allSatisfy({ $0 }) { return 0 }
+        if first.contains(true) { return 1 }
+        if matched.prefix(entry.twoSegmentCount).contains(true) { return 2 }
+        return 3
+    }
+}
+
+/// Normalises names and queries for searching: lower case, no accents,
+/// split into words of letters and digits.
+public enum SearchText {
+    public static func normalize(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+    }
+
+    public static func words(in text: String) -> [String] {
+        normalize(text)
+            .split { !($0.isLetter || $0.isNumber) }
+            .map(String.init)
+    }
+}

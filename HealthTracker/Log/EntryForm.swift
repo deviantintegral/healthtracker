@@ -41,9 +41,15 @@ struct EntryForm: View {
 
     @State private var searchText = ""
     @State private var chosenFood: Food?
+    @State private var chosenReference: ReferenceFood?
+    @State private var referenceResults = ReferenceResults()
     @State private var scanning = false
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
+
+    private var referenceFoods: [ReferenceFood] {
+        isSearching ? referenceResults.foods : []
+    }
 
     var body: some View {
         NavigationStack {
@@ -51,6 +57,9 @@ struct EntryForm: View {
                 if isSearching {
                     ForEach(foods.filter { $0.matches(searchText) }) { food in
                         row(food, identifier: "entry-food-\(food.name)")
+                    }
+                    ReferenceFoodsSection(results: referenceFoods) { reference in
+                        referenceRow(reference)
                     }
                 } else {
                     // Sections with nothing in them are left out, so a new
@@ -79,11 +88,18 @@ struct EntryForm: View {
                 }
             }
             .overlay {
-                if foods.isEmpty {
-                    ContentUnavailableView("No Foods", systemImage: AppSection.foods.systemImage, description: Text("Add foods in the Foods section first."))
-                } else if isSearching && !foods.contains(where: { $0.matches(searchText) }) {
+                if foods.isEmpty && !isSearching {
+                    ContentUnavailableView("No Foods", systemImage: AppSection.foods.systemImage, description: Text("Add foods in the Foods section, or search for common foods such as apples or flour."))
+                } else if isSearching && !foods.contains(where: { $0.matches(searchText) })
+                            && referenceFoods.isEmpty && referenceResults.isCurrent(for: searchText) {
                     ContentUnavailableView.search(text: searchText)
                 }
+            }
+            // Searches the reference foods off the main thread, again
+            // whenever the text or the user's copies change.
+            .task(id: ReferenceQuery(text: searchText, copied: ReferenceSearch.copiedIDs(foods))) {
+                let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
+                if !Task.isCancelled { referenceResults = results }
             }
             .searchable(text: $searchText, prompt: "Search Foods")
             .navigationTitle("Add Food")
@@ -96,6 +112,16 @@ struct EntryForm: View {
                     initial: food.suggestedAmount
                 ) { amount in
                     add(food, amount: amount)
+                }
+            }
+            .navigationDestination(item: $chosenReference) { reference in
+                AmountForm(
+                    title: reference.name,
+                    basis: reference.labelBasis,
+                    servings: reference.portions,
+                    labelNutrients: reference.nutrients
+                ) { amount in
+                    add(reference, amount: amount)
                 }
             }
             .toolbar {
@@ -146,6 +172,25 @@ struct EntryForm: View {
         }
     }
 
+    /// A reference food to choose, with a star that copies and favourites
+    /// it in place.
+    private func referenceRow(_ reference: ReferenceFood) -> some View {
+        HStack {
+            Button {
+                chosenReference = reference
+            } label: {
+                HStack {
+                    ReferenceFoodRow(food: reference, energyUnit: energyUnit)
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("entry-reference-\(reference.id)")
+            ReferenceFavoriteButton(food: reference)
+        }
+    }
+
     /// "Brand · 2 × 1 slice · 180 kcal" ("Recipe · …" for a recipe),
     /// leaving out what's unknown.
     private func detail(_ food: Food, lastAmount: EntryAmount?) -> String? {
@@ -163,8 +208,21 @@ struct EntryForm: View {
     }
 
     private func add(_ food: Food, amount: EntryAmount) {
+        log(amount: amount) { food }
+    }
+
+    /// Copies the reference food (or reuses its copy) and logs it, as one
+    /// undoable change, so one Undo removes both.
+    private func add(_ reference: ReferenceFood, amount: EntryAmount) {
+        log(amount: amount) { ReferenceFoodStore.food(for: reference, in: modelContext) }
+    }
+
+    /// Logs `amount` of `food()` into the destination meal, in one undoable
+    /// edit. An empty meal is inserted along with it, so one Undo removes
+    /// the meal, the entry and any food copied for it.
+    private func log(amount: EntryAmount, food: () -> Food) {
         let logged = modelContext.edit(undoManager: undoManager) { () -> Bool in
-            guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return false }
+            guard let entry = try? FoodEntry.make(food: food(), amount: amount) else { return false }
             let meal: Meal
             switch destination {
             case .meal(let saved):
