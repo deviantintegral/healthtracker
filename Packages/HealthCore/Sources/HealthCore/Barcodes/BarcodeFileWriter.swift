@@ -25,8 +25,8 @@ public enum BarcodeFileWriter {
 
     /// The same products as `write`, in `BarcodeCatalogue`'s format 2: the
     /// header, the block index, then each block of `productsPerBlock` lines
-    /// compressed with `Deflate`. For a file too large to ship as plain
-    /// lines.
+    /// compressed with `Deflate`. Both bundled files use it: it is about
+    /// a fifth the size of plain lines.
     ///
     /// - Throws: when two products share a GTIN.
     public static func writeBlocks(

@@ -222,6 +222,15 @@ busy guest, in seconds (default 1800).
   appears during a job still fails it; run the job again. Don't run
   `osascript` or other commands that ask for privacy approval on a guest:
   the approval prompt is one of these alerts.
+- **"has no working main display":** `run.sh` skips a guest for `macos`
+  and `all` jobs when macOS in the guest has no active main display
+  (`CGMainDisplayID()` is 0). It happens when the host Mac turns its
+  displays off and on: UTM reconfigures every guest's display at that
+  moment, and a guest sometimes comes back with its only screen above the
+  origin, where XCTest finds every element "not hittable". Restart that
+  guest (`ssh utm-mac-1 sudo shutdown -r now`). Keeping the host's display
+  on while the guests run (for example `caffeinate -d` on the host)
+  avoids it. Hiding UTM's windows is fine.
 - **A stuck job holds the lock:** if the Linux side was killed mid-job, the
   guest's job may still be running. `ssh utm-mac-1 pkill xcodebuild` frees
   it.
