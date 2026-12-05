@@ -82,8 +82,7 @@ struct EntryInspector: View {
         // A unit pick commits at once; the amount on submit or focus loss.
         .onChange(of: choice) { commit() }
         .commitsOnSubmitOrFocusChange(amountFocused, perform: commit)
-        .onChange(of: amountFocused) { _, focused in isEditingText = focused }
-        .onDisappear { isEditingText = false }
+        .reportsEditing(amountFocused, to: $isEditingText)
         // Undo, or another window, changed the amount: show it, unless the
         // user is typing a new one.
         .onChange(of: entry.amount) { _, amount in
@@ -184,8 +183,7 @@ struct MealInspector: View {
             try? await Task.sleep(for: .seconds(1))
             if !Task.isCancelled { commit() }
         }
-        .onChange(of: focus) { _, field in isEditingText = field != nil }
-        .onDisappear { isEditingText = false }
+        .reportsEditing(focus != nil, to: $isEditingText)
         // Undo, or another window, changed the stored meal: show it,
         // unless the user is editing a field.
         .onChange(of: storedValues) { _, values in
@@ -256,8 +254,29 @@ struct MealInspector: View {
             baseline = draft
             if meal.loggedDay != day { savedMealMoved(meal) }
         case .empty(let meal):
+            var draft = draft
+            if meal.followsClock, draft.timestamp == baseline.timestamp {
+                // The time wasn't changed: keep the minute it shows now,
+                // not the one it showed when selected.
+                draft = MealDraft(timestamp: meal.time(), mealType: draft.mealType, note: draft.note)
+                timestamp = draft.timestamp
+            }
             baseline = draft
             updateEmptyMeal(meal, draft)
         }
+    }
+}
+
+private extension View {
+    /// Tells the Log whether a field here has focus, so Edit > Copy Meal
+    /// and Paste Meal leave ⌘C and ⌘V to the field. Those commands are
+    /// Mac-only, so iOS doesn't report it.
+    func reportsEditing(_ isFocused: Bool, to isEditing: Binding<Bool>) -> some View {
+        #if os(macOS)
+        onChange(of: isFocused) { _, focused in isEditing.wrappedValue = focused }
+            .onDisappear { isEditing.wrappedValue = false }
+        #else
+        self
+        #endif
     }
 }

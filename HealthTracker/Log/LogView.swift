@@ -39,6 +39,10 @@ struct LogView: View {
     /// Set when an inspector edit moves the selected meal to another day,
     /// so the Log follows it there and keeps it selected.
     @State private var followingSelectedMeal = false
+    /// For empty meals the inspector changed from a type's empty meal to an
+    /// added one: the new ID's first ID. It keys the inspector, so the
+    /// change doesn't rebuild it and take focus from the field being edited.
+    @State private var emptyMealOrigins: [EmptyMeal.ID: EmptyMeal.ID] = [:]
 
     /// Whether the window has room for the inspector, which then replaces
     /// the Edit Amount and Edit Meal sheets.
@@ -108,7 +112,14 @@ struct LogView: View {
                     selection.removeAll()
                 }
                 addedMeals.removeAll()
+                emptyMealOrigins.removeAll()
                 confirmation = nil
+            }
+            // A selection made where the inspector was available would
+            // otherwise stay behind the compact list (iPad Split View),
+            // still driving ⌘D and ⌘C.
+            .onChange(of: usesInspector) { _, available in
+                if !available { selection.removeAll() }
             }
             // The only sheet on this screen: meal sections ask for theirs
             // through `present`, because nested sheet modifiers don't
@@ -279,7 +290,7 @@ struct LogView: View {
                     pendingFocus: $pendingFocus,
                     isEditingText: $isEditingInInspector
                 )
-                .id(Self.selectionItem(for: subject))
+                .id(inspectorKey(for: subject))
             }
         } else {
             InspectorEmptyState(hint: "Select a food to change its amount, or a meal to change its time, type or note.")
@@ -292,10 +303,12 @@ struct LogView: View {
         case meal(MealInspector.Subject)
     }
 
-    private static func selectionItem(for subject: MealInspector.Subject) -> LogSelection {
+    /// Keys the meal inspector by the meal, keeping an empty meal's first ID
+    /// when an edit gave it a new one.
+    private func inspectorKey(for subject: MealInspector.Subject) -> LogSelection {
         switch subject {
         case .saved(let meal): .meal(.saved(meal.persistentModelID))
-        case .empty(let meal): .meal(.empty(meal.id))
+        case .empty(let meal): .meal(.empty(emptyMealOrigins[meal.id] ?? meal.id))
         }
     }
 
@@ -327,20 +340,25 @@ struct LogView: View {
     }
 
     /// An inspector edit to an empty meal. A type's empty meal becomes an
-    /// added one with a new ID, so the selection follows it.
+    /// added one with a new ID, so the selection follows it. An edit
+    /// committed as the Log leaves the meal's day is dropped, as unsaved
+    /// meals are on a change of day.
     private func updateSelected(_ meal: EmptyMeal, with draft: MealDraft) {
+        guard meal.day == day else { return }
         let updated = update(meal, with: draft)
-        let old = LogSelection.meal(.empty(meal.id))
-        if selection.remove(old) != nil {
+        guard updated.id != meal.id else { return }
+        emptyMealOrigins[updated.id] = emptyMealOrigins[meal.id] ?? meal.id
+        if selection.remove(.meal(.empty(meal.id))) != nil {
             selection.insert(.meal(.empty(updated.id)))
         }
     }
 
     /// A stored meal's new time put it on another day: the Log goes there
-    /// and keeps it selected.
+    /// and keeps it selected. Not when the edit was committed because the
+    /// user selected something else.
     private func follow(_ meal: Meal) {
         let target = meal.loggedDay
-        guard target != day else { return }
+        guard target != day, selection == [.meal(.saved(meal.persistentModelID))] else { return }
         followingSelectedMeal = true
         day = target
     }
@@ -362,17 +380,14 @@ struct LogView: View {
         return selectedEntries.compactMap(\.food).filter { seen.insert($0.persistentModelID).inserted }
     }
 
-    /// The selected stored meal if there's one, otherwise the meal holding
-    /// the selected entries if they're all in one.
+    /// The one meal the selection is in: a selected stored meal, the meal
+    /// holding the selected entries, or both when they agree.
     private var selectedMeal: Meal? {
         let selectedMeals = selection.compactMap { item -> Meal? in
             guard case .meal(.saved(let id)) = item else { return nil }
             return Meal.withID(id, in: modelContext)
         }
-        if !selectedMeals.isEmpty {
-            return selectedMeals.count == 1 ? selectedMeals[0] : nil
-        }
-        let meals = selectedEntries.compactMap(\.meal)
+        let meals = selectedMeals + selectedEntries.compactMap(\.meal)
         guard let first = meals.first, meals.allSatisfy({ $0 === first }) else { return nil }
         return first
     }
@@ -612,7 +627,7 @@ private struct DayMealsList: View {
                 guard case .entry(let id) = item else { return nil }
                 return modelContext.model(for: id) as? FoodEntry
             }
-            .filter { $0.modelContext != nil }
+            .filter { $0.modelContext != nil && $0.meal != nil }
             .sorted { $0.createdAt < $1.createdAt }
     }
 }
