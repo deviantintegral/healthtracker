@@ -36,8 +36,8 @@ a lock so each guest runs one job at a time. If every guest is busy it waits
 Apple's macOS licence allows at most two macOS VMs per Mac. On an M2 Max
 (12 cores, 64 GB), two guests with 6 cores and 16 GB each leave the host
 32 GB. Give each about 120 GB of disk: macOS, Xcode, the Command Line
-Tools and an iOS runtime (8 GB) use about 45–50 GB, and DerivedData and
-simulators grow. Xcode takes about 4 GB when installed from a `.xip`,
+Tools, an iOS runtime (8 GB) and a watchOS runtime (several GB) use
+about 50–55 GB, and DerivedData and simulators grow. Xcode takes about 4 GB when installed from a `.xip`,
 which keeps Apple's APFS compression, and about 10 GB when copied as an
 `Xcode.app`, which loses it. Don't try to re-compress a copied Xcode with
 `afsctool`: on macOS 27 the kernel then refuses to load its binaries.
@@ -105,7 +105,8 @@ to be able to return to a clean guest.
 
    This runs `scripts/mac-vm/setup-guest.sh` on the guest. It installs
    Xcode, accepts the licence, runs Xcode's first launch, downloads the iOS
-   Simulator runtime, allows UI tests to run over SSH (Developer Tools
+   and watchOS Simulator runtimes (watchOS for the watch app's screenshots;
+   CI only builds the watch app), allows UI tests to run over SSH (Developer Tools
    security and automation mode), installs Homebrew, XcodeGen and rsync,
    stops the guest from sleeping, and installs a LaunchDaemon that keeps the
    tunnel up across reboots and network drops. Once it finishes, stop the
