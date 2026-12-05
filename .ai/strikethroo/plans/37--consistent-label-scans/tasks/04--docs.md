@@ -2,7 +2,7 @@
 id: 4
 group: "docs"
 dependencies: [2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - technical-writing

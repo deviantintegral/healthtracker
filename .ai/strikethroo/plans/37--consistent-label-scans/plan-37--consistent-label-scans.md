@@ -213,17 +213,17 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Scan language in HealthCore
 
-### Phase 2: Scanner
+### ✅ Phase 2: Scanner
 **Parallel Tasks:**
-- Task 002: Greedy sampling and the app's language in the scanner (depends on: 001)
+- ✔️ Task 002: Greedy sampling and the app's language in the scanner (depends on: 001)
 
-### Phase 3: Evaluation
+### ✅ Phase 3: Evaluation
 **Parallel Tasks:**
-- Task 003: Repeat evaluation (depends on: 002)
+- ✔️ Task 003: Repeat evaluation (depends on: 002)
 
-### Phase 4: Documentation
+### ✅ Phase 4: Documentation
 **Parallel Tasks:**
-- Task 004: Documentation (depends on: 002, 003)
+- ✔️ Task 004: Documentation (depends on: 002, 003)
 
 ### Post-phase Actions
 
