@@ -153,9 +153,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: Remove the row subset rules
 
-### Phase 2: Catalogue
+### ✅ Phase 2: Catalogue
 **Parallel Tasks:**
-- Task 2: Regenerate the catalogue and update its tests (depends on: 1)
+- ✔️ Task 2: Regenerate the catalogue and update its tests (depends on: 1)
 
 ### Phase 3: Search, UI test and docs
 **Parallel Tasks:**

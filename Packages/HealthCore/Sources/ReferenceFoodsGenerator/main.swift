@@ -85,26 +85,29 @@ func firstFile(in directory: URL, withExtension pathExtension: String) throws ->
 }
 
 var foods: [ReferenceFood] = []
-/// Rows in each dataset's source file, to report the rows that couldn't
-/// be mapped (no energy value, no name or a duplicate code).
-var sourceRows: [ReferenceDataset: Int] = [:]
+/// Every row of each dataset's source file (its reference ID and name),
+/// to list the rows the mappers can't express: no energy value, no name,
+/// or a code two foods share.
+var sourceRows: [ReferenceDataset: [(id: String, name: String)]] = [:]
 
 for pinned in [PinnedSources.fdcFoundation, PinnedSources.fdcSRLegacy] {
     let json = try await firstFile(in: unzip(fetch(pinned)), withExtension: "json")
     let rows = try FDCMapper.decode(Data(contentsOf: json))
-    sourceRows[pinned.dataset] = rows.count
+    sourceRows[pinned.dataset] = rows.map { ("fdc:\($0.fdcId)", $0.description) }
     for food in rows {
         if let mapped = try FDCMapper.map(food, dataset: pinned.dataset) { foods.append(mapped) }
     }
 }
 
 let cnfTables = try await CNFMapper.Tables(directory: unzip(fetch(PinnedSources.cnf)))
-sourceRows[.cnf] = cnfTables.foodName.rows.count
+let cnfCode = try cnfTables.foodName.column("Food_Code")
+let cnfName = try cnfTables.foodName.column("Food_Description_EN")
+sourceRows[.cnf] = cnfTables.foodName.rows.map { ("cnf:\($0[cnfCode])", $0[cnfName]) }
 foods += try CNFMapper.map(cnfTables)
 
 let workbook = try await Workbook(directory: unzip(fetch(PinnedSources.cofid)))
 let proximates = try workbook.rows(ofSheet: CoFIDMapper.proximatesSheet)
-sourceRows[.cofid] = CoFIDMapper.foodRows(in: proximates)
+sourceRows[.cofid] = CoFIDMapper.foodRows(in: proximates).map { ("cofid:\(($0["A"] ?? "").trimmingCharacters(in: .whitespaces))", $0["B"] ?? "") }
 foods += try CoFIDMapper.map(
     proximates: proximates,
     inorganics: workbook.rows(ofSheet: CoFIDMapper.inorganicsSheet),
@@ -114,13 +117,18 @@ foods += try CoFIDMapper.map(
 let data = try CatalogueWriter.write(ReferenceCatalogueFile(sources: PinnedSources.sources, foods: foods))
 try data.write(to: output)
 
-// Counts for reviewing the catalogue.
+// Counts for reviewing the catalogue, and the rows left out.
 print("Wrote \(foods.count) foods, \(data.count) bytes, to \(output.path)")
+let mappedIDs = Set(foods.map(\.id))
 for dataset in ReferenceDataset.allCases {
     let inDataset = foods.filter { $0.dataset == dataset }
-    let rows = sourceRows[dataset] ?? 0
-    print("\n\(dataset.tag): \(inDataset.count) of \(rows) rows (\(rows - inDataset.count) skipped: no energy, no name or a duplicate code)")
+    let skipped = (sourceRows[dataset] ?? []).filter { !mappedIDs.contains($0.id) }
+    print("\n\(dataset.tag): \(inDataset.count) of \(sourceRows[dataset]?.count ?? 0) rows")
     for (group, count) in Dictionary(grouping: inDataset, by: \.group).mapValues(\.count).sorted(by: { $0.key < $1.key }) {
         print("  \(group): \(count)")
+    }
+    if !skipped.isEmpty {
+        print("  Skipped \(skipped.count) (no energy, no name or a shared code):")
+        for row in skipped { print("    \(row.id) \(row.name)") }
     }
 }
