@@ -297,3 +297,49 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: Applied the user's answers (st-refine-plan). Link entry is by pasting, as recommended. Changed from the default: recipes now keep their method and source link, so the plan adds a schema version (number decided at implementation time, after plans 15 and 18), two optional `Food` fields, optional backup fields, `RecipeStore.save` parameters, undo and merge support, a method splitter and link helper in HealthCore, `recipeInstructions` reading, and Method and Source sections in `RecipeEditor` for every recipe. Updated the summary, architecture, risks, success criteria, Self Validation, UI evidence and documentation to match. Recorded the new decisions as assumptions.
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: HealthCore recipe import parsing] --> 002[Task 2: Ingredient matcher]
+    001 --> 004[Task 4: LabelScanning recipe reader]
+    002 --> 005[Task 5: Import sheet, loader, entry points]
+    004 --> 005
+    003[Task 3: Store method and source link] --> 006[Task 6: Editor review, Method and Source]
+    005 --> 006
+    006 --> 007[Task 7: UI tests, screenshots, README]
+```
+
+### Phase 1: Foundations
+**Parallel Tasks:**
+- Task 1: HealthCore recipe import parsing
+- Task 3: Store a recipe's method and source link
+
+### Phase 2: Matching and model reading
+**Parallel Tasks:**
+- Task 2: HealthCore ingredient matcher (depends on: 1)
+- Task 4: Recipe reader and import pipeline in LabelScanning (depends on: 1)
+
+### Phase 3: Import flow
+**Parallel Tasks:**
+- Task 5: Import Recipe sheet, page loader and entry points (depends on: 2, 4)
+
+### Phase 4: Editor review
+**Parallel Tasks:**
+- Task 6: Editor review, Method and Source sections (depends on: 3, 5)
+
+### Phase 5: UI evidence and docs
+**Parallel Tasks:**
+- Task 7: UI tests, screenshots and README (depends on: 6)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 7

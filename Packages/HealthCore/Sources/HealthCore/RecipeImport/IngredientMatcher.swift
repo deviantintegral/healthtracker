@@ -1,0 +1,146 @@
+import Foundation
+
+// Matches an imported recipe's ingredient lines against the user's Foods
+// and the bundled reference foods. Like Siri's matcher it is deliberately
+// cautious: a line is filled in only when one food is the single best
+// exact match and the line's amount resolves against that food's basis,
+// serving sizes or portions. Everything else is left for the user, with
+// the line's food words as the picker's starting search.
+
+/// A food an ingredient line may match.
+public struct IngredientCandidate<ID: Hashable & Sendable>: Hashable, Sendable {
+    public var id: ID
+    public var name: String
+    public var brand: String?
+    public var basis: LabelBasis
+    public var servingSizes: [ServingSize]
+    /// 0 for the user's own Foods (including their copies of reference
+    /// foods); reference foods by their source's rank for the region,
+    /// from 1. Lower ranks win.
+    public var rank: Int
+    /// Reference foods match on their name's first comma segment ("Butter"
+    /// for "Butter, salted"), the user's Foods on the whole name.
+    public var isReference: Bool
+
+    public init(id: ID, name: String, brand: String? = nil, basis: LabelBasis, servingSizes: [ServingSize], rank: Int, isReference: Bool) {
+        self.id = id
+        self.name = name
+        self.brand = brand
+        self.basis = basis
+        self.servingSizes = servingSizes
+        self.rank = rank
+        self.isReference = isReference
+    }
+}
+
+public enum IngredientMatch<ID: Hashable & Sendable>: Hashable, Sendable {
+    /// One food, with the amount the line gives.
+    case resolved(ID, EntryAmount)
+    /// The user chooses the food (and perhaps the amount).
+    case unresolved
+}
+
+public enum IngredientMatcher {
+    /// Words that describe how much or how an ingredient is prepared, not
+    /// which food it is. They are dropped when the whole phrase matches no
+    /// food ("2 large eggs" matches "Egg").
+    static let descriptors: Set<String> = [
+        "large", "medium", "small", "extra", "fresh", "freshly", "chopped", "minced", "diced", "sliced",
+        "grated", "shredded", "finely", "roughly", "coarsely", "thinly", "melted", "softened", "beaten",
+        "peeled", "crushed", "packed", "heaping", "heaped", "level", "sifted", "cold", "warm", "room",
+        "temperature", "about", "approximately", "optional", "divided",
+    ]
+
+    /// - Parameters:
+    ///   - isUncertain: the model was unsure of the line. Such lines are
+    ///     never resolved.
+    ///   - candidates: the user's Foods and the reference foods a search
+    ///     for `searchQuery(for:)` found.
+    public static func match<ID>(_ line: ParsedIngredientLine, isUncertain: Bool, candidates: [IngredientCandidate<ID>]) -> IngredientMatch<ID> {
+        guard !isUncertain, line.quantity != nil else { return .unresolved }
+        let phrase = phraseWords(line.food)
+        guard !phrase.isEmpty else { return .unresolved }
+
+        var exact = candidates.filter { isExact(phrase, $0) }
+        if exact.isEmpty {
+            let stripped = phrase.filter { !descriptors.contains($0) }
+            if !stripped.isEmpty, stripped != phrase {
+                exact = candidates.filter { isExact(stripped, $0) }
+            }
+        }
+        guard let bestRank = exact.map(\.rank).min() else { return .unresolved }
+        let best = exact.filter { $0.rank == bestRank }
+        guard best.count == 1, let food = best.first,
+              let amount = amount(for: line, basis: food.basis, servingSizes: food.servingSizes)
+        else { return .unresolved }
+        return .resolved(food.id, amount)
+    }
+
+    /// The line's amount for one food, or `nil` when it doesn't fit: grams
+    /// and ounces against a weight, millilitres and spoons against a
+    /// volume or a named or millilitre portion ("1 cup", "250 ml"), counted
+    /// units against a serving with that word ("1 clove"), and a bare count
+    /// against a per-serving label's own serving. Volumes are never turned
+    /// into weights with a guessed density.
+    public static func amount(for line: ParsedIngredientLine, basis: LabelBasis, servingSizes: [ServingSize]) -> EntryAmount? {
+        guard let quantity = line.quantity, quantity > 0 else { return nil }
+        func fits(_ amount: EntryAmount) -> EntryAmount? {
+            ServingScaler.canScale(amount, basis: basis, servings: servingSizes) ? amount : nil
+        }
+        let servings = ServingScaler.allServings(basis: basis, servings: servingSizes)
+
+        guard let unit = line.unit else {
+            if case .serving(let base) = basis { return fits(.servings(quantity, servingName: base.name)) }
+            return nil
+        }
+        let grams = IngredientUnit.weights[unit].map { $0 * quantity }
+        let milliliters = IngredientUnit.volumes[unit].map { $0 * quantity }
+        // Metric amounts stay as written ("200 g", not "20 × 10 g").
+        if IngredientUnit.isMetric(unit) {
+            if let grams, let amount = fits(.grams(grams)) { return amount }
+            if let milliliters, let amount = fits(.milliliters(milliliters)) { return amount }
+        }
+        // A serving named with the unit, such as "1 cup" or "2 cloves".
+        if let named = SpokenFoodMatcher.matchingServing([unit], in: servings),
+           let amount = fits(.servings(quantity / named.quantity, servingName: named.serving.name)) {
+            return amount
+        }
+        if let grams {
+            return fits(.grams(grams))
+        }
+        if let milliliters {
+            if let amount = fits(.milliliters(milliliters)) { return amount }
+            // A portion measured in millilitres, such as "15 ml" or "250 ml".
+            for serving in servings {
+                let (portion, rest) = SpokenText.leadingQuantity(SpokenText.words(SpokenFoodMatcher.withoutParentheses(serving.name)))
+                guard let portion, portion > 0, rest == ["ml"] else { continue }
+                if let amount = fits(.servings(milliliters / portion, servingName: serving.name)) { return amount }
+            }
+        }
+        return nil
+    }
+
+    /// Words for searching the reference foods and for the picker's
+    /// starting search: the food words, singular, without descriptors
+    /// ("large eggs" gives "egg").
+    public static func searchQuery(for line: ParsedIngredientLine) -> String {
+        let words = phraseWords(line.food)
+        let stripped = words.filter { !descriptors.contains($0) }
+        return (stripped.isEmpty ? words : stripped).joined(separator: " ")
+    }
+
+    private static func phraseWords(_ text: String) -> [String] {
+        SpokenText.dropLeadingArticles(SpokenText.words(text))
+    }
+
+    private static func isExact<ID>(_ phrase: [String], _ candidate: IngredientCandidate<ID>) -> Bool {
+        if candidate.isReference {
+            let segments = candidate.name.split(separator: ",", omittingEmptySubsequences: true)
+            guard let first = segments.first else { return false }
+            return phrase == phraseWords(String(first)) || phrase == phraseWords(candidate.name.replacingOccurrences(of: ",", with: " "))
+        }
+        let name = phraseWords(candidate.name)
+        let brand = phraseWords(candidate.brand ?? "")
+        return phrase == name || (!brand.isEmpty && (phrase == brand + name || phrase == name + brand))
+    }
+}
