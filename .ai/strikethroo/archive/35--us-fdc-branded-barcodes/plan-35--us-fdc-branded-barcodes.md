@@ -165,13 +165,50 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 3: Generate and check the bundled US barcode file (depends on: 2)
 
-### Phase 4: App and docs
+### ✅ Phase 4: App and docs
 **Parallel Tasks:**
-- Task 4: US barcode hit in the app, with UI test evidence (depends on: 3)
-- Task 5: README and CLAUDE.md (depends on: 3)
+- ✔️ Task 4: US barcode hit in the app, with UI test evidence (depends on: 3)
+- ✔️ Task 5: README and CLAUDE.md (depends on: 3)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- Barcode file format 2: products in raw-DEFLATE blocks of 256 behind a sorted index, read with a pure-Swift DEFLATE (`Deflate.swift`, no dependency). The Canadian JSON Lines file is unchanged and still reads.
+- Region-ordered lookup in `BarcodeCatalogue.searchOrder`: the device region's own file first, then the rest; regions without a file search Canada first. `origin(of:named:)` credits a saved food to the file whose product name matches.
+- `ReferenceFoodsGenerator --barcodes --region US` builds `Barcodes-US.bin` from the pinned FDC Branded Foods CSV zip (October 2026) through `FDCBrandedMapper` and a streaming CSV reader. Output: 423,079 products in 1,653 blocks, 21,632,255 bytes. Three runs were byte-identical, the generator reads the file back, and a Python zlib check read every block and matched 5 random GTINs against the CSVs.
+- App: a US scan of Fruity Cheerios shows FDC's name and a Source row, saves, and the food's Source row reads FoodData Central Branded Foods; a Canadian-region run gets Open Food Facts. Food Data Sources credits FDC Branded Foods. A UI-testing-only `-barcode-region` argument pins the region.
+- README and CLAUDE.md document both files, the lookup order, the licence and regeneration.
+
+### Noteworthy Events
+- The CSVs unzip to 3 GB; unzipping to /tmp (tmpfs) filled it. The generator streams them out of the zip with `unzip -p` instead.
+- 423,079 GTINs, not the plan's 443,369: rows with invalid check digits, in-store codes or no energy are left out.
+- The credit is a separate barcode-file credit read from the file's header rather than an extension of the FDC reference credit, which would have misstated the reference catalogue.
+- Review gate result (verbatim):
+
+```json
+{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code requires approval before a shell command creates a file in this workspace, and the command was stopped before it ran.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:57242bcb-ee53-484b-906b-cff5c1aac744\\n' > strikethroo-readiness.txt\n```\n\nIt writes exactly that string followed by a single newline. If you approve shell writes in this directory, I'll run it again and check the bytes. You can also run it yourself in the workspace. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code requires approval before a shell command creates a file in this workspace, and the command was stopped before it ran. This is the command I tried: ```bash printf 'strikethroo-readiness:57242bcb-ee53-484b-906b-cff5c1aac744\\n' > strikethroo-readiness.txt ``` It writes exactly that string followed by a single newline. If you approve shell writes in this directory, I'll run it again and check the bytes. You can also run it yourself in the workspace. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+```
+
+- The gate skipped, so an independent reviewer subagent reviewed the cumulative diff. Acted on:
+  - The saved food's Source row was recomputed from the device's current region, so it could name the wrong source. It now uses `BarcodeCatalogue.origin(of:named:)`, matching the food's name.
+  - Barcodes with more than 14 digits including extra leading zeros were refused. Zeros are now stripped before the length check (test added; regenerated output unchanged).
+  - A misleading comment on `unzipped(_:from:)`.
+  - A missing `waitUntilSettled` before the macOS credit screenshot.
+- Not acted on:
+  - Checking a format-2 file's product count at load: it would mean inflating every block at launch; the generator's read-back covers it.
+  - More hash bits in the encoder: affects only the compression ratio, and would change the committed file.
+  - `Int32` positions in the encoder: blocks are about 85 KB.
+
+### Necessary follow-ups
+- The user to confirm the FDC Branded Foods licence reading (CC0; USDA asks to be cited as the source).
+- Regenerate when FDC publishes a new Branded Foods release (change the pin, then `--region US`).
+- The app grows by about 21.6 MB; revisit if size becomes a concern.
