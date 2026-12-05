@@ -334,7 +334,7 @@ graph TD
 **Parallel Tasks:**
 - Task 6: Editor review, Method and Source sections (depends on: 3, 5)
 
-### Phase 5: UI evidence and docs
+### ✅ Phase 5: UI evidence and docs
 **Parallel Tasks:**
 - Task 7: UI tests, screenshots and README (depends on: 6)
 
