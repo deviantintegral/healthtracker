@@ -43,8 +43,9 @@ targets:
       Release: Config/HealthTracker.xcconfig
     settings:
       base:
-        # Only UIBackgroundModes (remote-notification, for CloudKit pushes)
-        # and the HealthKit usage strings; the rest of the Info.plist is
+        # Only UIBackgroundModes (remote-notification, for CloudKit pushes),
+        # the HealthKit usage strings and NSCameraUseContinuityCameraDeviceType
+        # (lists iPhones as Mac cameras); the rest of the Info.plist is
         # generated.
         INFOPLIST_FILE: HealthTracker/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker

@@ -196,3 +196,38 @@ Existing app target and packages. AVFoundation (system framework). The Mac VMs f
 
 - 2026-12-04: Created (st-create-plan) autonomously.
 - 2026-12-04: Refinement (st-refine-plan, autonomous clarification). Settled what File > New Food from Photos… opens with single-file panels, how the camera's empty and denied states are screenshotted on CI (a stub-only launch argument), and that unreadable Photos items get the same slot message as files. The user was unavailable and had authorized subagent operation, so the approval gate was skipped and open decisions are marked "Open — needs user" with recommended defaults.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: Slot assignment rules in HealthCore] --> 004[Task 4: Per-slot buttons]
+    002[Task 2: Reproduce and fix Mac file import] --> 004
+    003[Task 3: Mac camera sheet] --> 004
+    004 --> 005[Task 5: macOS UI tests, screenshots and README]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: Foundations
+**Parallel Tasks:**
+- Task 1: Slot assignment rules in HealthCore
+- Task 2: Reproduce and fix the Mac file import bug (#80)
+- Task 3: Mac camera sheet with camera menu
+
+### Phase 2: Sheet Layout
+**Parallel Tasks:**
+- Task 4: Per-slot buttons in the Mac Scan Label sheet (depends on: 1, 2, 3)
+
+### Phase 3: Verification
+**Parallel Tasks:**
+- Task 5: macOS UI tests, screenshots and README (depends on: 4)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 5
