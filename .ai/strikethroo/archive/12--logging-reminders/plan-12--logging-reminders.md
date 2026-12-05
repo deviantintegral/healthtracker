@@ -306,7 +306,7 @@ Optional iOS logging reminders for Breakfast, Lunch, Dinner and Weight.
 - Not acted on: the iPad multi-window choice (the first active window takes the tap, which may not be the window iOS brought forward). That is the plan's stated assumption, and it is listed as unverified in the PR.
 - The plan landed on main mid-execution (#69). It was merged into the branch with its conflict resolved, keeping main's text plus this blueprint.
 - The first CI run on the PR was green. One iPad UI test was retried after the known "does not have a process ID" runner flake. The screenshots cut off the end of the Reminders section, so the UI test now scrolls until the section's footer is fully visible.
+- Plan 14 (#64) landed first with its own `EntryDestination`. This plan's new-meal-on-save mode was dropped: a tap with no meal of that type today opens Add Food on plan 14's unsaved empty meal for that type, so `EntryForm` has one pending-meal mode.
 
 ### Necessary follow-ups
 - On-device checks: the real permission alert, delivery on a locked device, the foreground banner, a real tap (including one while Settings is open), iCloud cancelling a phone reminder, and a device-backup restore.
-- Plan 14 (#64) also adds a pending-meal mode to `EntryForm`. Whichever PR merges second must unify on the first one's mode.
