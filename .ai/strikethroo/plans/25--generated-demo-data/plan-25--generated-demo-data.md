@@ -190,3 +190,36 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04 (refinement): Routed safety copies through `BackupFiles.safetyBackups` and gave the UI test `-ui-test-backups YES` and a starting data set to replace; confirmed from the coordinator that observer updates don't sync once turned off; made the Release-build check concrete and allowed it to be recorded as unverified when no Mac is free.
 - 2026-12-04 (user answers): Recorded the user's answers to the four open questions, each the recommended default (Debug only; replace via Fresh Start with a safety copy first; turn off Health sync first on iPhone and iPad; not in CloudKit builds). Plan 26 now leaves Apple Health untouched unless the user opts in; this plan calls Fresh Start with Health kept, so it no longer queues tombstones for real samples. Updated the summary, background, diagram, flow and reconnect risk to match.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: Shared demo data generator] --> 003[Task 003: Developer settings section]
+    002[Task 002: Turn off Health sync] --> 003
+    003 --> 004[Task 004: UI test and screenshots]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Building blocks
+**Parallel Tasks:**
+- ✔️ Task 001: Shared demo data generator
+- ✔️ Task 002: Turn off Health sync on this device
+
+### Phase 2: Developer option
+**Parallel Tasks:**
+- Task 003: Developer settings section (depends on: 001, 002)
+
+### Phase 3: Evidence
+**Parallel Tasks:**
+- Task 004: UI test and screenshots (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4
