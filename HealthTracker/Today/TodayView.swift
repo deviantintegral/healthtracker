@@ -255,8 +255,11 @@ private struct MealTypeRow: View {
     let addFood: () -> Void
 
     var body: some View {
-        HStack {
+        // The button keeps to the trailing edge, clear of the value, even
+        // when large text stacks the name above the energy.
+        HStack(spacing: 12) {
             LabeledContent(row.mealType.name, value: energy)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("today-meal-\(row.mealType.name)")
             Button(action: addFood) {
