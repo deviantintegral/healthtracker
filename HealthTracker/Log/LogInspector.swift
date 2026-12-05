@@ -90,11 +90,7 @@ struct EntryInspector: View {
             guard !amountFocused, amount != options.amount(choice, quantity) else { return }
             (choice, quantity) = AmountChoice.values(for: amount)
         }
-        .task(id: pendingFocus) {
-            guard pendingFocus == .amount else { return }
-            amountFocused = true
-            pendingFocus = nil
-        }
+        .focusesOnRequest($pendingFocus, for: .amount) { amountFocused = true }
     }
 
     /// Saves a valid, changed amount as one undoable change.
@@ -196,11 +192,7 @@ struct MealInspector: View {
             guard focus == nil, let values else { return }
             show(values)
         }
-        .task(id: pendingFocus) {
-            guard pendingFocus == .mealTime else { return }
-            focus = .time
-            pendingFocus = nil
-        }
+        .focusesOnRequest($pendingFocus, for: .mealTime) { focus = .time }
     }
 
     private static func values(of subject: Subject) -> MealDraft {

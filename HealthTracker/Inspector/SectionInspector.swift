@@ -30,7 +30,7 @@ import SwiftUI
 //    available (`InspectorLayout.isAvailable`), those actions keep their
 //    sheets.
 //
-// View > Show/Hide Inspector (⌥⌘I) comes from SwiftUI's `InspectorCommands`
+// View > Show/Hide Inspector (⌃⌘I) comes from SwiftUI's `InspectorCommands`
 // and toggles the focused window's inspector.
 
 /// Where the inspector column is available.
@@ -120,5 +120,25 @@ extension View {
         onSubmit(commit)
             .onChange(of: focus) { commit() }
             .onDisappear(perform: commit)
+    }
+
+    /// Moves focus to an inspector field when an "open for editing" action
+    /// asks for `field` through `request`, then clears the request. `focus`
+    /// sets the editor's `@FocusState`.
+    func focusesOnRequest<Field: Hashable>(
+        _ request: Binding<Field?>,
+        for field: Field,
+        focus: @escaping () -> Void
+    ) -> some View {
+        task(id: request.wrappedValue) {
+            guard request.wrappedValue == field else { return }
+            // Focus set at once is lost: the column may still be sliding
+            // in, and on the Mac the list keeps keyboard focus until the
+            // double-click that asked has finished.
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            focus()
+            request.wrappedValue = nil
+        }
     }
 }

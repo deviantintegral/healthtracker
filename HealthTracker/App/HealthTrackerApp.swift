@@ -69,7 +69,7 @@ struct HealthTrackerApp: App {
         .modelContainer(container)
         .commands {
             SidebarCommands()
-            // View > Show/Hide Inspector (⌥⌘I) for the focused window.
+            // View > Show/Hide Inspector (⌃⌘I) for the focused window.
             InspectorCommands()
             NewItemCommands()
             DataCommands()
