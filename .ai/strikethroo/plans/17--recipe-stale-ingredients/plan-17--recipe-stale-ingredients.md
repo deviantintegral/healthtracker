@@ -20,7 +20,7 @@ created: 2026-12-04
 
 ## Plan Clarifications
 
-The user was not available; this plan was written in autonomous mode. Every row says where its answer came from. Nothing here is a user answer.
+The user was not available; this plan was written in autonomous mode. Every row says where its answer came from. Nothing here is a user answer. **Update 2026-12-04:** the user has since answered every open question in conversation; those rows are now marked **User**.
 
 | Question | Answer |
 | --- | --- |
@@ -29,8 +29,8 @@ The user was not available; this plan was written in autonomous mode. Every row 
 | Is backwards compatibility needed? | Auto-resolved: nothing to keep compatible. No schema, backup or sync change, because nothing new is stored. |
 | Where is the recipe flagged? | Assumption, from the issue: on the recipe's row in the Foods list (all foods, Favourites and search results, which share `FoodRow`). The recipe editor already marks the row ("This amount can't be converted for this food. Choose another amount.") and blocks Save until it is fixed, so it is unchanged. |
 | How does the flag say which ingredient? | Assumption: a line under the recipe's summary with a warning icon and text naming the ingredients, for example "Check amount: Rolled oats" or "Check amounts: Rolled oats, Milk". Text and icon together, so it doesn't rely on colour, and VoiceOver reads it as part of the row. |
-| Should the Add Food picker (`EntryForm`), Siri or Log Again also warn before a stale recipe is logged? | **Open — needs user**: recommended default **no**. The issue asks for the Foods list only. The plan follows that default. Logging a flagged recipe still works and uses its last good values. |
-| Is a recipe that contains a flagged recipe also flagged? | **Open — needs user**: recommended default **no**: only the recipe that directly holds the stale ingredient. The outer recipe's own ingredient amounts all convert, and fixing the inner recipe recalculates the outer one through `RecipeStore`. The plan follows that default. |
+| Should the Add Food picker (`EntryForm`), Siri or Log Again also warn before a stale recipe is logged? | **User** (2026-12-04): chose the recommended default: **no**. The issue asks for the Foods list only. Logging a flagged recipe still works and uses its last good values. |
+| Is a recipe that contains a flagged recipe also flagged? | **User** (2026-12-04): chose the recommended default: **no**: only the recipe that directly holds the stale ingredient. The outer recipe's own ingredient amounts all convert, and fixing the inner recipe recalculates the outer one through `RecipeStore`. |
 | How is a flag cleared? | Auto-resolved from `RecipeStore.save`: opening the recipe and choosing an amount the food's label can convert (or removing the ingredient), then saving. Save already refuses an unscalable amount, and refreshes the row's snapshot from the live food. Changing the food's label back also clears it, since the flag is derived. |
 | Do past log entries change? | Auto-resolved: no. `FoodEntry` keeps its own snapshot (README, Recipes "Recalculate"). Fixing a recipe changes future portions only. |
 | Which label edits can make an amount stale? (refinement) | Auto-resolved from `FoodDraft` (`servingGrams` is optional) and `ServingScaler`: removing a serving's gram or millilitre weight (grams or millilitres amounts stop converting), renaming or removing the serving an amount names (`EntryAmount.servings(_, servingName:)`), and switching the basis between per 100 g and per 100 ml with no serving that bridges them. A nested recipe used in grams whose cooked weight is cleared is the same case. The rule covers all of these; tests cover the weight and rename cases. |
@@ -172,3 +172,4 @@ The helper is added beside `RecipeStore.recalculate` and used by it, so behaviou
 ### Change Log
 
 - 2026-12-04: Created with st-create-plan, then refined with st-refine-plan, both in autonomous mode: the user was unavailable, so the approval gate was skipped and every clarification is marked Auto-resolved, Assumption or Open — needs user. Refinement listed which label edits make an amount stale (weight removed, serving renamed, basis switched), chose the live food's name for the warning, added the redraw-and-undo risk with a UI-test check, and dropped the helper's "or names" ambiguity.
+- 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
