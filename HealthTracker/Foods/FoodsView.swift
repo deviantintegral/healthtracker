@@ -164,6 +164,11 @@ struct FoodsView: View {
                     .help("New Recipe")
                     .accessibilityIdentifier("add-recipe")
             }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Import Recipe", systemImage: "square.and.arrow.down") { sheet = .importRecipe }
+                    .help("Import Recipe from a Link or Photos")
+                    .accessibilityIdentifier("import-recipe")
+            }
             #if os(iOS)
             ToolbarItem(placement: .topBarLeading) {
                 EditButton()
@@ -201,6 +206,8 @@ struct FoodsView: View {
                 }
             case .newRecipe:
                 RecipeEditor(recipe: nil)
+            case .importRecipe:
+                RecipeImportSheet()
             case .editRecipe(let recipe):
                 RecipeEditor(recipe: recipe)
             case .scan(let start):
@@ -245,6 +252,7 @@ struct FoodsView: View {
         })
         .onNewItem(.food, request: $newItem) { sheet = .new(FoodDraft()) }
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
+        .onNewItem(.importRecipe, request: $newItem) { sheet = .importRecipe }
         // Siri found no food with a name and the user chose to add it: only
         // the name is filled in, nothing is estimated.
         .task(id: newFoodName) {
@@ -255,7 +263,8 @@ struct FoodsView: View {
             sheet = .new(draft)
         }
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: true)) }
-        // The toolbar buttons (New Food, Scan Label, New Recipe, Merge) set
+        // The toolbar buttons (New Food, Scan Label, New Recipe, Import
+        // Recipe, Merge) set
         // `sheet`; see `observes(_:)`.
         .observes(sheet == nil)
     }
@@ -310,6 +319,7 @@ private enum FoodSheet: Identifiable {
     case editFood(Food)
     case scan(ScanStart)
     case newRecipe
+    case importRecipe
     case editRecipe(Food)
     case merge([Food])
     case reference(ReferenceFood)
@@ -326,6 +336,7 @@ private enum FoodSheet: Identifiable {
         case .editFood(let food), .editRecipe(let food): AnyHashable(food.persistentModelID)
         case .scan(let start): AnyHashable(start.id)
         case .newRecipe: AnyHashable("newRecipe")
+        case .importRecipe: AnyHashable("importRecipe")
         case .merge(let foods): AnyHashable(foods.map(\.persistentModelID))
         case .reference(let food): AnyHashable("reference-\(food.id)")
         }
@@ -334,7 +345,7 @@ private enum FoodSheet: Identifiable {
     /// The existing foods the sheet shows.
     var foods: [Food] {
         switch self {
-        case .new, .scan, .newRecipe, .reference: []
+        case .new, .scan, .newRecipe, .importRecipe, .reference: []
         case .editFood(let food), .editRecipe(let food): [food]
         case .merge(let foods): foods
         }

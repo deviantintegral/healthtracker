@@ -23,13 +23,23 @@ struct RecipeEditor: View {
     @State private var path: [RecipeRoute] = []
     @State private var containsLoop = false
     @State private var saveError: RecipeSaveError?
+    @State private var method: String
+    @State private var sourceLink: String
+    /// An import being reviewed (`RecipeImportReview`).
+    @State private var review: RecipeImportReview
 
-    init(recipe: Food?) {
+    /// - Parameter imported: a recipe imported from a link or photos, to
+    ///   start a new recipe from. Nothing is saved until Save.
+    init(recipe: Food?, imported: RecipeImport? = nil) {
         self.recipe = recipe
-        _name = State(initialValue: recipe?.name ?? "")
-        _servings = State(initialValue: recipe?.recipeServings)
+        let start = RecipeImportReview.start(imported)
+        _name = State(initialValue: recipe?.name ?? imported?.name ?? "")
+        _servings = State(initialValue: recipe?.recipeServings ?? imported?.servings)
         _cookedWeightGrams = State(initialValue: recipe?.recipeCookedWeightGrams)
-        _ingredients = State(initialValue: recipe?.sortedIngredients.map(RecipeIngredientDraft.init) ?? [])
+        _ingredients = State(initialValue: recipe?.sortedIngredients.map(RecipeIngredientDraft.init) ?? start.ingredients)
+        _method = State(initialValue: recipe?.recipeMethod ?? imported?.method ?? "")
+        _sourceLink = State(initialValue: recipe?.recipeSourceURL ?? imported?.sourceLink ?? "")
+        _review = State(initialValue: start.review)
     }
 
     private var calculation: RecipeCalculation {
@@ -37,15 +47,26 @@ struct RecipeEditor: View {
     }
 
     private var canSave: Bool {
-        !name.trimmed.isEmpty && calculation.isValid
+        !name.trimmed.isEmpty && calculation.isValid && review.unmatched.isEmpty && RecipeLink.parse(sourceLink) != .invalid
     }
 
     var body: some View {
         NavigationStack(path: $path) {
             Form {
+                if let notice = review.notice {
+                    RecipeImportNoticeSection(notice: notice)
+                }
                 detailsSection
+                if !review.unmatched.isEmpty {
+                    UnmatchedIngredientsSection(items: review.unmatched) { id in
+                        path.append(.chooseFood(id))
+                    } remove: { id in
+                        review.remove(id)
+                    }
+                }
                 ingredientsSection
                 nutritionSection
+                RecipeMethodSourceSections(method: $method, sourceLink: $sourceLink)
             }
             .formStyle(.grouped)
             .navigationTitle(recipe == nil ? String(localized: "New Recipe") : String(localized: "Edit Recipe"))
@@ -111,7 +132,7 @@ struct RecipeEditor: View {
                 }
                 .accessibilityIdentifier("recipe-loop")
             }
-            if ingredients.isEmpty {
+            if ingredients.isEmpty && review.unmatched.isEmpty {
                 ContentUnavailableView {
                     Label("No Ingredients", systemImage: "carrot")
                 } description: {
@@ -142,7 +163,8 @@ struct RecipeEditor: View {
             IngredientRow(
                 draft: draft,
                 unscalable: calculation.problems.contains(.unscalableIngredient(index: index)),
-                energyUnit: energyUnit
+                energyUnit: energyUnit,
+                importedLine: review.lines[draft.id]
             )
         }
         .buttonStyle(.plain)
@@ -235,6 +257,36 @@ struct RecipeEditor: View {
                 ingredients.append(RecipeIngredientDraft(reference: reference, amount: amount))
                 path.removeAll()
             }
+        case .chooseFood(let id):
+            if let item = review.unmatched.first(where: { $0.id == id }) {
+                IngredientPicker(recipe: recipe, initialSearch: item.searchQuery) { food in
+                    path.append(.resolveAmount(id, food))
+                } onChooseReference: { reference in
+                    path.append(.resolveReferenceAmount(id, reference))
+                }
+            }
+        case .resolveAmount(let id, let food):
+            AmountForm(
+                title: food.name,
+                basis: food.labelBasis,
+                servings: food.servingSizes,
+                labelNutrients: food.nutrients,
+                initial: importedAmount(id, basis: food.labelBasis, servings: food.servingSizes)
+            ) { amount in
+                review.resolve(id, with: RecipeIngredientDraft(food: food, amount: amount), in: &ingredients)
+                path.removeAll()
+            }
+        case .resolveReferenceAmount(let id, let reference):
+            AmountForm(
+                title: reference.name,
+                basis: reference.labelBasis,
+                servings: reference.portions,
+                labelNutrients: reference.nutrients,
+                initial: importedAmount(id, basis: reference.labelBasis, servings: reference.portions)
+            ) { amount in
+                review.resolve(id, with: RecipeIngredientDraft(reference: reference, amount: amount), in: &ingredients)
+                path.removeAll()
+            }
         case .editAmount(let id):
             if let draft = ingredients.first(where: { $0.id == id }) {
                 let label = draft.label
@@ -267,6 +319,12 @@ struct RecipeEditor: View {
         ingredients.removeAll { $0.id == id }
     }
 
+    /// An unmatched line's own amount, when it fits the food chosen for it.
+    private func importedAmount(_ id: UUID, basis: LabelBasis, servings: [ServingSize]) -> EntryAmount? {
+        guard let item = review.unmatched.first(where: { $0.id == id }) else { return nil }
+        return IngredientMatcher.amount(for: item.parsed, basis: basis, servingSizes: servings)
+    }
+
     private func save() {
         do {
             _ = try modelContext.edit(undoManager: undoManager) {
@@ -276,6 +334,8 @@ struct RecipeEditor: View {
                     servings: servings,
                     cookedWeightGrams: cookedWeightGrams,
                     ingredients: ingredients,
+                    method: method,
+                    sourceURL: RecipeLink.normalized(sourceLink),
                     in: modelContext
                 )
             }
@@ -295,6 +355,10 @@ enum RecipeRoute: Hashable {
     case newAmount(Food)
     case newReferenceAmount(ReferenceFood)
     case editAmount(UUID)
+    /// The picker for an imported line that needs a food.
+    case chooseFood(UUID)
+    case resolveAmount(UUID, Food)
+    case resolveReferenceAmount(UUID, ReferenceFood)
 }
 
 /// Why Save didn't work, for the editor's alert. Save is disabled while the
@@ -324,6 +388,8 @@ private struct IngredientRow: View {
     let draft: RecipeIngredientDraft
     let unscalable: Bool
     let energyUnit: EnergyUnit
+    /// The imported line this ingredient was matched from, if any.
+    var importedLine: String?
 
     var body: some View {
         HStack {
@@ -340,6 +406,11 @@ private struct IngredientRow: View {
                 } else {
                     Text(detail)
                         .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                if let importedLine {
+                    Text("From “\(importedLine)”")
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -372,6 +443,15 @@ struct IngredientPicker: View {
     let onChoose: (Food) -> Void
     /// A reference food, copied when the recipe is saved.
     let onChooseReference: (ReferenceFood) -> Void
+
+    /// - Parameter initialSearch: the search to start with, such as an
+    ///   imported line's food words.
+    init(recipe: Food?, initialSearch: String = "", onChoose: @escaping (Food) -> Void, onChooseReference: @escaping (ReferenceFood) -> Void) {
+        self.recipe = recipe
+        self.onChoose = onChoose
+        self.onChooseReference = onChooseReference
+        _searchText = State(initialValue: initialSearch)
+    }
 
     @Environment(\.modelContext) private var modelContext
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
