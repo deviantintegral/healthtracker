@@ -198,3 +198,91 @@ Plan 35 adds a second barcode file and the region ordering through the same look
 ## Notes
 
 The 2026-12-04 dumps and the analysis scripts used for the figures above are in `~/data/healthtracker-food-dumps/` in the development VM, which isn't committed.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: Barcode rules in HealthCore] --> 002[Task 2: Open Food Facts generator]
+    001 --> 003[Task 3: Schema, PendingScan, BarcodeFoodStore]
+    003 --> 004[Task 4: Backup]
+    002 --> 005[Task 5: Barcode capture and entry points]
+    003 --> 005
+    003 --> 006[Task 6: Background scan runner]
+    003 --> 007[Task 7: To Review list]
+    006 --> 007
+    005 --> 008[Task 8: UI tests and evidence]
+    006 --> 008
+    007 --> 008
+    002 --> 009[Task 9: Docs and credits]
+    003 --> 009
+```
+
+### ✅ Phase 1: HealthCore rules
+**Parallel Tasks:**
+- ✔️ Task 1: Barcode rules in HealthCore
+
+### ✅ Phase 2: Data and persistence
+**Parallel Tasks:**
+- ✔️ Task 2: Open Food Facts Canada generator and bundled file (depends on: 1)
+- ✔️ Task 3: Schema: Food.barcode, PendingScan and BarcodeFoodStore (depends on: 1)
+
+### ✅ Phase 3: Backup, capture, runner and docs
+**Parallel Tasks:**
+- ✔️ Task 4: Backup: barcode and pending scans (depends on: 3)
+- ✔️ Task 5: Barcode capture and entry points (depends on: 2, 3)
+- ✔️ Task 6: Background scan runner (depends on: 3)
+- ✔️ Task 9: CLAUDE.md, README and Food Data Sources credit (depends on: 2, 3)
+
+### ✅ Phase 4: Review list
+**Parallel Tasks:**
+- ✔️ Task 7: To Review list and correction view (depends on: 3, 6)
+
+### ✅ Phase 5: Evidence
+**Parallel Tasks:**
+- ✔️ Task 8: UI tests and screenshots (depends on: 5, 6, 7)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 9
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- HealthCore: `GTIN`, `BarcodeCatalogue` (JSON Lines, binary search, region-first), `BarcodeFileWriter`, `LabelCorrection` and `PendingScanResult`, with barcode, mapper and bundled-file tests.
+- Generator: `ReferenceFoodsGenerator --barcodes` with an Open Food Facts pin (Hugging Face commit 30a64a1, SHA-256 checked) and DuckDB extraction through `uv`. `Barcodes-CA.jsonl` holds 25,000 products (7,615,389 bytes; 1,447,293 with gzip -9; 968,196 with xz -9), covering 73.6% of unique Canadian scans. The output is reproducible byte for byte.
+- HealthStore: `SchemaV9` (`Food.barcode`, `PendingScan`), `BarcodeFoodStore` and `PendingScan` helpers, with undo, merge and backup coverage.
+- App: Scan Barcode in Foods and Add Food, `PendingScanRunner`, To Review (drafts, corrections, failed and other-device scans), a Barcode row in the food form and the Open Food Facts credit. New commands: File > New Food from Barcode Photo… (⌥⌘O), Food > Review Scan… (⇧⌘R) and Food > Rescan (⌥⌘R).
+- Docs: CLAUDE.md barcode rules; README sections on barcodes, privacy, the ODbL and regenerating the file; the backup format.
+- UI tests: `BarcodeTests` pass on the Mac VM on iOS (7) and macOS (5), with `ScanFlowTests` and `DuplicateFoodTests`.
+
+### Noteworthy Events
+- Code review gate result (the gate ran twice because the first run's output wasn't kept; both runs skipped): {"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create the file. Claude Code asked for approval before the shell could write `strikethroo-readiness.txt` into the workspace, and the command didn't run.\n\nThis is the command I tried:\n\n```\nprintf 'strikethroo-readiness:db5dc09e-5a8f-4672-8b68-b2994be04bd7\\n' > strikethroo-readiness.txt\n```\n\nIf you approve it, I'll run it again and check the bytes with `od -c`. You can also allow shell writes in this directory through your Claude Code permission settings. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create the file. Claude Code asked for approval before the shell could write `strikethroo-readiness.txt` into the workspace, and the command didn't run. This is the command I tried: ``` printf 'strikethroo-readiness:db5dc09e-5a8f-4672-8b68-b2994be04bd7\\n' > strikethroo-readiness.txt ``` If you approve it, I'll run it again and check the bytes with `od -c`. You can also allow shell writes in this directory through your Claude Code permission settings. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+- Instead, a fresh general-purpose subagent reviewed `git diff origin/main...HEAD`. Fixed:
+  - After undo or restore, a scan for this device could stay on "Reading the label…". The runner now runs whenever the scans change.
+  - iPad's Scan Barcode command opened the file picker.
+  - Deleting scans and foods together took two undo steps.
+  - Apply dropped the food's serving sizes. It now keeps them and adds the new ones.
+  - UPC-E codes that a reader had already expanded to UPC-A were rejected.
+  - Escape on a found product saved it. The step now has a real Cancel, plus Save or Check Label.
+  - Rescan had no menu command. Added Food > Rescan (⌥⌘R).
+- Not changed: merging foods with different barcodes keeps only one barcode. That's a limit of the single `barcode` field, and the PR notes it.
+- The seeded correction first fell within the duplicate matcher's 15% tolerance, so it showed no difference. The seed now uses 250 kcal per 32 g.
+- A macOS sheet shows only one primary toolbar item, so Add Food's Scan Barcode hid Scan Label. On the Mac, both now share one item.
+- `BackupTests.recipesRoundTripWithIngredientsLinkedToTheRestoredFoods` failed in two full HealthStore runs on the Mac VM, but passed six times in a row on its own. It's a timing issue that predates this plan: the backup keeps dates to the millisecond, so foods created within the same millisecond can sort differently after a restore. This plan doesn't touch the test or the sort.
+- Coverage of Canadian scans is 73.6%, below the plan's estimate of about 91%.
+
+### Necessary follow-ups
+- Re-check the ODbL reading against the licence text and Open Food Facts' licence page before release.
+- Test on a real iPhone: the live scanner, panel reading in the background, background time and the notification, and pending scans syncing between devices.
+- Make the backup's food sort survive the millisecond rounding (the flaky recipe round-trip test).

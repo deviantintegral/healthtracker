@@ -192,7 +192,7 @@ public enum DuplicateMatcher {
     /// Compares the core nutrients per 100 g, or per 100 ml when grams
     /// don't work for both.
     static func compareNutrition(_ lhs: FoodMatchDescription, _ rhs: FoodMatchDescription) -> DuplicateReasons.Nutrition {
-        guard let (left, right) = commonBasis(lhs, rhs) else { return .unknown }
+        guard let (_, left, right) = commonBasis(lhs, rhs) else { return .unknown }
         var compared = 0
         var close = 0
         var maxDifference = 0.0
@@ -201,7 +201,7 @@ public enum DuplicateMatcher {
             compared += 1
             let difference = abs(a - b)
             let larger = max(abs(a), abs(b))
-            if difference <= max(relativeTolerance * larger, absoluteFloor(for: nutrient)) {
+            if isClose(a, b, nutrient: nutrient) {
                 close += 1
                 if difference > absoluteFloor(for: nutrient), larger > 0 {
                     maxDifference = max(maxDifference, difference / larger)
@@ -214,11 +214,19 @@ public enum DuplicateMatcher {
         return .different
     }
 
-    private static func commonBasis(_ lhs: FoodMatchDescription, _ rhs: FoodMatchDescription) -> (NutrientValues, NutrientValues)? {
+    /// Whether two values of a nutrient (per 100 g or 100 ml) are within
+    /// what label rounding explains.
+    static func isClose(_ a: Double, _ b: Double, nutrient: Nutrient) -> Bool {
+        abs(a - b) <= max(relativeTolerance * max(abs(a), abs(b)), absoluteFloor(for: nutrient))
+    }
+
+    /// Both foods' nutrients per 100 g, or per 100 ml when grams don't work
+    /// for both, with the amount used.
+    static func commonBasis(_ lhs: FoodMatchDescription, _ rhs: FoodMatchDescription) -> (EntryAmount, NutrientValues, NutrientValues)? {
         for amount in [EntryAmount.grams(100), .milliliters(100)] {
             if let left = try? ServingScaler.factor(for: amount, basis: lhs.labelBasis, servings: lhs.servingSizes),
                let right = try? ServingScaler.factor(for: amount, basis: rhs.labelBasis, servings: rhs.servingSizes) {
-                return (lhs.nutrients.scaled(by: left), rhs.nutrients.scaled(by: right))
+                return (amount, lhs.nutrients.scaled(by: left), rhs.nutrients.scaled(by: right))
             }
         }
         return nil

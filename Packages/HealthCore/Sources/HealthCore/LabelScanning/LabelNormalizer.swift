@@ -1,7 +1,7 @@
 import Foundation
 
 /// A scanned label in the app's value types.
-public struct NormalizedLabel: Equatable, Sendable {
+public struct NormalizedLabel: Equatable, Codable, Sendable {
     public var name: String
     public var brand: String?
     public var netQuantity: String?
@@ -13,6 +13,20 @@ public struct NormalizedLabel: Equatable, Sendable {
     /// Names of rows that couldn't be mapped to a nutrient or unit.
     public var unmappedRows: [String]
     public var uncertainFields: [String]
+
+    public init(
+        name: String, brand: String? = nil, netQuantity: String? = nil, basis: LabelBasis?,
+        servingSizes: [ServingSize] = [], nutrients: NutrientValues, unmappedRows: [String] = [], uncertainFields: [String] = []
+    ) {
+        self.name = name
+        self.brand = brand
+        self.netQuantity = netQuantity
+        self.basis = basis
+        self.servingSizes = servingSizes
+        self.nutrients = nutrients
+        self.unmappedRows = unmappedRows
+        self.uncertainFields = uncertainFields
+    }
 }
 
 /// Turns a model's raw reading into the app's value types.

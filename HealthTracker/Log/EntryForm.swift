@@ -43,7 +43,7 @@ struct EntryForm: View {
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
-    @State private var scanning = false
+    @State private var scanning: EntryScan?
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
 
@@ -142,45 +142,55 @@ struct EntryForm: View {
             // The list step has no default button: picking a row is its
             // action, and the amount's Save is the commit (issue #86). In a
             // macOS sheet `.primaryAction` is drawn as the blue default
-            // button and takes Return from the search field, so Scan Label
-            // uses `.automatic` there, an ordinary button. On iOS
-            // `.primaryAction` is already a plain trailing icon.
+            // button and takes Return from the search field, so the scan
+            // buttons use `.automatic` there: ordinary buttons. On iOS
+            // `.primaryAction` is already plain trailing icons.
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
-                ToolbarItem(placement: Self.scanPlacement) {
-                    Button("Scan Label", systemImage: "text.viewfinder") { scanning = true }
-                        .accessibilityIdentifier("entry-scan-label")
+                #if os(macOS)
+                // One item: a macOS sheet's button row may show only one of
+                // several items in the same placement, so two separate
+                // items could hide Scan Label.
+                ToolbarItem(placement: .automatic) {
+                    HStack {
+                        scanBarcodeButton
+                        scanLabelButton
+                    }
                 }
+                #else
+                ToolbarItem(placement: .primaryAction) { scanBarcodeButton }
+                ToolbarItem(placement: .primaryAction) { scanLabelButton }
+                #endif
             }
             // The scan's food (new, or an existing one used or updated
-            // instead) goes straight to choosing its amount.
-            .sheet(isPresented: $scanning) {
-                CaptureSheet(undoManager: undoManager) { food in chosenFood = food }
+            // instead, or the one a barcode found) goes straight to
+            // choosing its amount. One sheet modifier: two on one view don't
+            // reliably present on macOS.
+            .sheet(item: $scanning) { scan in
+                switch scan {
+                case .label:
+                    CaptureSheet(undoManager: undoManager) { food in chosenFood = food }
+                case .barcode:
+                    BarcodeCaptureSheet(undoManager: undoManager) { food in
+                        scanning = nil
+                        chosenFood = food
+                    }
+                }
             }
-            // The Scan Label toolbar button sets `scanning`; see `observes(_:)`.
-            .observes(scanning)
+            // The Scan toolbar buttons set `scanning`; see `observes(_:)`.
+            .observes(scanning == nil)
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif
     }
 
-    /// Where the toolbar's Scan Label goes: never the sheet's default
-    /// button. See the toolbar in `body`.
-    private static var scanPlacement: ToolbarItemPlacement {
-        #if os(macOS)
-        .automatic
-        #else
-        .primaryAction
-        #endif
-    }
-
     /// Scan Label in an empty state. It sets the same `scanning` as the
     /// toolbar button, so the scan goes on to the amount the same way.
     private func scanButton(identifier: String) -> some View {
-        Button("Scan Label", systemImage: "text.viewfinder") { scanning = true }
+        Button("Scan Label", systemImage: "text.viewfinder") { scanning = .label }
             .accessibilityIdentifier(identifier)
     }
 
@@ -436,4 +446,24 @@ struct EntryAmountEditor: View {
         .frame(minWidth: 380, minHeight: 260)
         #endif
     }
+}
+
+extension EntryForm {
+    fileprivate var scanBarcodeButton: some View {
+        Button("Scan Barcode", systemImage: "barcode.viewfinder") { scanning = .barcode }
+            .accessibilityIdentifier("entry-scan-barcode")
+    }
+
+    fileprivate var scanLabelButton: some View {
+        Button("Scan Label", systemImage: "text.viewfinder") { scanning = .label }
+            .accessibilityIdentifier("entry-scan-label")
+    }
+}
+
+/// Which scan Add Food's toolbar started.
+private enum EntryScan: Identifiable {
+    case label
+    case barcode
+
+    var id: Self { self }
 }
