@@ -23,19 +23,27 @@ public enum HealthStoreMigrationPlan: SchemaMigrationPlan {
             toVersion: SchemaV3.self,
             willMigrate: nil,
             didMigrate: { context in
-                // Rows with equal keys are numbered in turn; order them by
-                // their other values so that numbering is as stable as it
-                // can be. Rows equal in every value are interchangeable.
+                // Rows with equal keys (the same second, name or weight) are
+                // numbered in turn; order them by their millisecond time and
+                // other values so every device numbers them alike. Rows equal
+                // in all of these are interchangeable.
+                func milliseconds(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }
                 let weights = try context.fetch(FetchDescriptor<SchemaV3.WeightEntry>())
                     .map { (key: MigrationSyncID.weightKey(timestamp: $0.timestamp, kilograms: $0.kilograms), row: $0) }
-                    .sorted { ($0.key, $0.row.note ?? "") < ($1.key, $1.row.note ?? "") }
+                    .sorted {
+                        ($0.key, milliseconds($0.row.timestamp), $0.row.note ?? "")
+                            < ($1.key, milliseconds($1.row.timestamp), $1.row.note ?? "")
+                    }
                 for (weight, id) in zip(weights, MigrationSyncID.identifiers(for: weights.map(\.key))) {
                     weight.row.syncID = id
                     weight.row.origin = .app
                 }
                 let entries = try context.fetch(FetchDescriptor<SchemaV3.FoodEntry>())
                     .map { (key: MigrationSyncID.foodEntryKey(createdAt: $0.createdAt, name: $0.name), row: $0) }
-                    .sorted { ($0.key, $0.row.brand ?? "", $0.row.nutrients[.energy] ?? -1) < ($1.key, $1.row.brand ?? "", $1.row.nutrients[.energy] ?? -1) }
+                    .sorted {
+                        ($0.key, milliseconds($0.row.createdAt), $0.row.nutrients[.energy] ?? -1, milliseconds($0.row.meal?.timestamp ?? .distantPast))
+                            < ($1.key, milliseconds($1.row.createdAt), $1.row.nutrients[.energy] ?? -1, milliseconds($1.row.meal?.timestamp ?? .distantPast))
+                    }
                 for (entry, id) in zip(entries, MigrationSyncID.identifiers(for: entries.map(\.key))) {
                     entry.row.syncID = id
                 }

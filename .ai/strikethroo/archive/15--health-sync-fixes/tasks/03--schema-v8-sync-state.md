@@ -2,7 +2,7 @@
 id: 3
 group: "schema"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swiftdata

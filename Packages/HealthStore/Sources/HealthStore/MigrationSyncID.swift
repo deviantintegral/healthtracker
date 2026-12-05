@@ -10,15 +10,16 @@ enum MigrationSyncID {
     static let namespace = UUID(uuidString: "6F3C2B1E-5A47-4D8E-9C61-2B7E4A90D3F5")!
 
     /// A food entry's canonical values: its creation time and name. They are
-    /// set when the entry is logged and never change; the note is left out,
-    /// as an edit to it may still be syncing.
+    /// set when the entry is logged and never change; the amount is left
+    /// out, as an edit to it may still be syncing.
     static func foodEntryKey(createdAt: Date, name: String) -> String {
-        "food|\(milliseconds(createdAt))|\(name)"
+        "food|\(seconds(createdAt))|\(name)"
     }
 
-    /// A weight's canonical values: its time and kilograms.
+    /// A weight's canonical values: its time and kilograms. The note is
+    /// left out, as an edit to it may still be syncing.
     static func weightKey(timestamp: Date, kilograms: Double) -> String {
-        "weight|\(milliseconds(timestamp))|\(kilograms)"
+        "weight|\(seconds(timestamp))|\(kilograms)"
     }
 
     /// One identifier per key, in `keys` order. Equal keys (rows that can't
@@ -49,10 +50,14 @@ enum MigrationSyncID {
         ))
     }
 
-    /// Whole milliseconds since 1970: CloudKit stores dates to the
-    /// millisecond, so a row that arrived through iCloud gives the same key
-    /// as the device that created it.
-    private static func milliseconds(_ date: Date) -> Int64 {
-        Int64((date.timeIntervalSince1970 * 1000).rounded())
+    /// Whole seconds since 1970, rounded down. CloudKit keeps dates only to
+    /// the millisecond (whether it rounds or truncates isn't documented), so
+    /// the device that created a row and one that received it through iCloud
+    /// can hold dates up to a millisecond apart. Whole seconds give both the
+    /// same key unless that millisecond straddles a second boundary (about 1
+    /// in 1,000 rows). Rows that share a second are told apart by name and
+    /// value, then numbered.
+    private static func seconds(_ date: Date) -> Int64 {
+        Int64(date.timeIntervalSince1970.rounded(.down))
     }
 }

@@ -64,7 +64,7 @@ struct MigrationTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         // Sub-millisecond times, as a device records them.
-        let morning = try Date("2026-03-01T13:00:00Z", strategy: .iso8601).addingTimeInterval(0.123_456)
+        let morning = try Date("2026-03-01T13:00:00Z", strategy: .iso8601).addingTimeInterval(0.123_756)
         let lunch = morning.addingTimeInterval(4 * 3600 + 0.000_7)
 
         /// Writes the same V2 rows to a store, passing every date through
@@ -104,19 +104,24 @@ struct MigrationTests {
             return (Set(weights.map(\.syncID)), Set(try context.fetch(FetchDescriptor<FoodEntry>()).map(\.syncID)))
         }
 
+        // The creating device, and two that received the rows through
+        // iCloud: CloudKit keeps milliseconds, rounded or truncated.
         let first = directory.appending(path: "First.store")
-        let second = directory.appending(path: "Second.store")
+        let rounded = directory.appending(path: "Rounded.store")
+        let truncated = directory.appending(path: "Truncated.store")
         try writeV2Store(at: first) { $0 }
-        try writeV2Store(at: second) { Date(timeIntervalSince1970: ($0.timeIntervalSince1970 * 1000).rounded() / 1000) }
+        try writeV2Store(at: rounded) { Date(timeIntervalSince1970: ($0.timeIntervalSince1970 * 1000).rounded() / 1000) }
+        try writeV2Store(at: truncated) { Date(timeIntervalSince1970: ($0.timeIntervalSince1970 * 1000).rounded(.down) / 1000) }
 
         let one = try migratedSyncIDs(at: first)
-        let other = try migratedSyncIDs(at: second)
-        // Every row has its own identity, and both devices agree on them.
+        // Every row has its own identity, and every device agrees on them.
         #expect(one.weights.count == 3)
         #expect(one.entries.count == 2)
         #expect(one.weights.isDisjoint(with: one.entries))
-        #expect(other.weights == one.weights)
-        #expect(other.entries == one.entries)
+        for other in [try migratedSyncIDs(at: rounded), try migratedSyncIDs(at: truncated)] {
+            #expect(other.weights == one.weights)
+            #expect(other.entries == one.entries)
+        }
     }
 
     @Test func nameBasedUUIDsFollowRFC9562() {
