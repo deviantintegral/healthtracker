@@ -171,7 +171,7 @@ struct BarcodeFoodStoreTests {
         guard case .created(let food, _, _) = lookUp(cheerios.gtin) else { throw CancellationError() }
         // A recipe of 100 g of Cheerios: 480 mg sodium, 370 kcal.
         _ = try RecipeStore.save(
-            nil, name: "Cereal bowl", servings: 1, cookedWeightGrams: nil,
+            nil, name: "Cereal bowl", servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil,
             ingredients: [RecipeIngredientDraft(food: food, amount: .grams(100))], in: context
         )
         // The label read energy and sugars per 1 cup (30 g), and nothing else.
