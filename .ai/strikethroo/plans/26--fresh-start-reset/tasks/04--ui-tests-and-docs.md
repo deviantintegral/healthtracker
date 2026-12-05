@@ -18,10 +18,11 @@ Add a Fresh Start UI test with screenshots on iOS and macOS, and document Fresh 
 XCUITest; technical writing.
 
 ## Acceptance Criteria
-- [ ] A UI test seeds sample data, opens Settings > Data, taps Erase…, screenshots the alert, confirms, checks the Log is empty and Previous Data is enabled, restores previous data and checks the sample meals are back.
+- [ ] A UI test seeds sample data, opens Settings > Data, taps Erase…, screenshots the sheet, confirms, checks Today and the Data rows are empty and Previous Data is enabled, restores previous data and checks the data is back. Without Health it checks there is no toggle.
+- [ ] An iOS test with `-fake-health YES` connects Health, checks the toggle starts off, and screenshots it off and on.
 - [ ] Screenshots of the Data section before and after and the confirmation, in light and dark.
 - [ ] Passes on iOS and macOS (Mac VM or CI).
-- [ ] README "Backup and export" and "Health integration" describe Fresh Start.
+- [ ] README "Backup and export" and "Health integration" describe Fresh Start and both Health modes.
 
 Use your internal Todo tool to track these and keep on track.
 

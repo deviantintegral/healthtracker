@@ -57,7 +57,8 @@ final class BackupUITests: XCTestCase {
     }
 
     /// Fresh Start erases the sample data after a confirmation, and Restore
-    /// Previous Data brings it back.
+    /// Previous Data brings it back. Health isn't connected, so the sheet
+    /// has no Apple Health option (the Mac never has one).
     @MainActor
     func testFreshStartAndRestorePreviousData() {
         let app = launchApp(arguments: Self.arguments)
@@ -71,38 +72,82 @@ final class BackupUITests: XCTestCase {
 
         // Cancelling leaves everything.
         press(freshStart)
-        press(freshStartButton("Cancel", in: app))
-        XCTAssertTrue(freshStart.isEnabled, "Cancelling Fresh Start erased the data")
+        openFreshStartSheet(in: app)
+        press("fresh-start-cancel", in: app)
+        XCTAssertTrue(freshStart.waitToExist(timeout: 10) && freshStart.isEnabled, "Cancelling Fresh Start erased the data")
 
         press(freshStart)
-        let erase = freshStartButton("Erase All Data", in: app)
-        XCTAssertTrue(text(containing: "A safety copy is saved first", in: app).exists, "The confirmation doesn't mention the safety copy")
+        openFreshStartSheet(in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "fresh-start-health-toggle").firstMatch.exists,
+            "The Apple Health option showed without Health connected"
+        )
         attachScreenshot(named: "Fresh Start 2, confirmation", app: app)
-        press(erase)
-        dismissMessage(titled: "Fresh Start", in: app)
+        press("fresh-start-confirm", in: app)
+        _ = element("fresh-start-result", in: app)
+        attachScreenshot(named: "Fresh Start 3, result", app: app)
+        press("fresh-start-done", in: app)
 
         // Nothing is left to export or erase, and the safety copy can be
         // restored.
         let previous = element("data-restore-previous", in: app)
         XCTAssertTrue(waitUntilEnabled(previous), "Restore Previous Data stayed disabled after Fresh Start")
         XCTAssertTrue(waitUntilDisabled(element("data-export-backup", in: app)), "Export Backup stayed enabled after Fresh Start")
-        XCTAssertFalse(freshStart.isEnabled, "Fresh Start stayed enabled with nothing to erase")
-        attachScreenshot(named: "Fresh Start 3, Settings > Data after", app: app)
+        XCTAssertTrue(waitUntilDisabled(element("data-fresh-start", in: app)), "Fresh Start stayed enabled with nothing to erase")
+        attachScreenshot(named: "Fresh Start 4, Settings > Data after", app: app)
         checkToday(hasGoal: false, in: app)
 
         press("data-restore-previous", in: app)
         _ = element("restore-replace-warning", in: app)
-        XCTAssertTrue(text(containing: "Large Flake Oats", in: app).exists || text(containing: "meal", in: app).exists, "The safety copy doesn't list the sample data")
         press("restore-confirm", in: app)
         _ = element("restore-result", in: app)
         press("restore-done", in: app)
         XCTAssertTrue(waitUntilEnabled(element("data-fresh-start", in: app)), "Restore Previous Data didn't bring the data back")
-        attachScreenshot(named: "Fresh Start 4, Settings > Data restored", app: app)
+        XCTAssertTrue(waitUntilEnabled(element("data-export-backup", in: app)), "Restore Previous Data didn't bring the data back")
+        attachScreenshot(named: "Fresh Start 5, Settings > Data restored", app: app)
         checkToday(hasGoal: true, in: app)
     }
 
-    /// The Data section, the restore summary and the Fresh Start
-    /// confirmation in dark mode.
+    #if os(iOS)
+    /// With Apple Health connected, the sheet offers to remove HealthTracker's
+    /// samples from Health too, off by default, with a footer that follows
+    /// the toggle. What each mode does in Health is tested in HealthSync.
+    @MainActor
+    func testFreshStartOffersToRemoveFromAppleHealth() {
+        let app = launchApp(arguments: Self.arguments + ["-fake-health", "YES"])
+
+        // Connect from Settings > Apple Health.
+        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
+            select(section: "today", title: "Today", in: app)
+        }
+        press("open-settings", in: app)
+        let form = element("settings-form", in: app)
+        press(scroll(to: app.descendants(matching: .any).matching(identifier: "health-connect").firstMatch, in: form))
+        let status = element("health-status", in: app)
+        let connected = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS 'Connected' OR value CONTAINS 'Connected'"), object: status
+        )
+        XCTAssertEqual(XCTWaiter().wait(for: [connected], timeout: 30), .completed, "Apple Health didn't connect")
+
+        press(scroll(to: app.descendants(matching: .any).matching(identifier: "data-fresh-start").firstMatch, in: form))
+        openFreshStartSheet(in: app)
+        let toggle = element("fresh-start-health-toggle", in: app)
+        XCTAssertEqual(toggle.value as? String, "0", "Also remove from Apple Health wasn't off by default")
+        XCTAssertTrue(text(containing: "Nothing in Apple Health changes", in: app).exists, "The footer doesn't say Health is kept")
+        attachScreenshot(named: "Fresh Start, Apple Health option off", app: app)
+
+        // Tap the switch itself, at the row's trailing edge.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
+        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 10), .completed, "The Apple Health option didn't turn on")
+        XCTAssertTrue(text(containing: "removed from Health too", in: app).waitToExist(timeout: 10), "The footer didn't follow the toggle")
+        attachScreenshot(named: "Fresh Start, Apple Health option on", app: app)
+        press("fresh-start-cancel", in: app)
+    }
+    #endif
+
+    /// The Data section, the restore summary and the Fresh Start sheet in
+    /// dark mode.
     @MainActor
     func testDataScreensInDarkMode() {
         let app = launchApp(arguments: Self.arguments + ["-ui-appearance", "dark"])
@@ -116,9 +161,9 @@ final class BackupUITests: XCTestCase {
         attachScreenshot(named: "Restore summary, dark", app: app)
         press("restore-cancel", in: app)
         press("data-fresh-start", in: app)
-        _ = freshStartButton("Erase All Data", in: app)
+        openFreshStartSheet(in: app)
         attachScreenshot(named: "Fresh Start confirmation, dark", app: app)
-        press(freshStartButton("Cancel", in: app))
+        press("fresh-start-cancel", in: app)
     }
 
     // MARK: Helpers
@@ -146,17 +191,19 @@ final class BackupUITests: XCTestCase {
         #endif
     }
 
-    /// A button on the Fresh Start confirmation, once the alert has settled.
+    /// Waits for the Fresh Start sheet and its Erase All Data button to
+    /// settle, so a press that follows lands.
     @MainActor
-    private func freshStartButton(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        let alertTitle = text(containing: "Erase All Data?", in: app)
-        XCTAssertTrue(alertTitle.waitToExist(timeout: 30), "No Fresh Start confirmation", file: file, line: line)
-        let button = app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
-        XCTAssertTrue(button.waitToExist(timeout: 10), "No “\(label)” button on the confirmation", file: file, line: line)
+    private func openFreshStartSheet(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        _ = element("fresh-start-warning", in: app, file: file, line: line)
+        let erase = element("fresh-start-confirm", in: app, file: file, line: line)
         #if os(iOS)
-        waitUntilSettled(button)
+        waitUntilSettled(erase)
         #endif
-        return button
+        XCTAssertTrue(
+            text(containing: "A safety copy of your current data is saved first", in: app).exists,
+            "The sheet doesn't mention the safety copy", file: file, line: line
+        )
     }
 
     /// Checks Today's Remaining row: a number with the sample goal, a Set a

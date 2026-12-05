@@ -8,10 +8,10 @@ skills:
   - swiftui
 complexity_score: 5
 ---
-# Fresh Start action, confirmation, Settings row and menu
+# Fresh Start action, confirmation sheet, Settings row and menu
 
 ## Objective
-Add `DataAction.freshStart`, its confirmation alert and result messages in `BackupFlow`, a Fresh Start row in Settings > Data, and File > Fresh Start… on the Mac with no shortcut.
+Add `DataAction.freshStart`, its `FreshStartSheet` (confirmation, progress and result) presented by `BackupFlow`, a Fresh Start row in Settings > Data, and File > Fresh Start… on the Mac with no shortcut.
 
 ## Skills Required
 SwiftUI alerts and `Commands`.
@@ -19,8 +19,9 @@ SwiftUI alerts and `Commands`.
 ## Acceptance Criteria
 - [ ] Settings > Data has a last "Fresh Start" row with a destructive "Erase…" button (`data-fresh-start`), disabled when there's no food, meal, weight, goal or Active Energy day.
 - [ ] File > Fresh Start… follows Restore Previous Data…, with no shortcut, disabled when no window can run it.
-- [ ] The alert lists what's erased, mentions the safety copy and Restore Previous Data, adds a Health line on iOS when connected and an iCloud line in `HEALTHTRACKER_CLOUDKIT` builds, and has a destructive "Erase All Data" button.
-- [ ] Success posts `.healthTrackerDataRestored` and shows a result message; a failed safety copy says nothing was erased.
+- [ ] The sheet lists what's erased, mentions the safety copy and Restore Previous Data, has an iCloud line in `HEALTHTRACKER_CLOUDKIT` builds, Cancel and a destructive "Erase All Data" button (`fresh-start-confirm`).
+- [ ] On iOS with Health connected it adds "Also remove from Apple Health" (`fresh-start-health-toggle`), off each time, with a footer that follows it; elsewhere Health is kept.
+- [ ] Success posts `.healthTrackerDataRestored` and shows a result; a failed safety copy says nothing was erased.
 - [ ] Previous Data copy mentions Fresh Start.
 - [ ] CLAUDE.md records Fresh Start under the no-shortcut exception.
 

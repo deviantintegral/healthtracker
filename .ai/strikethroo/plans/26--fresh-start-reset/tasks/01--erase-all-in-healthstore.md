@@ -18,9 +18,10 @@ Add a public, documented HealthStore API that writes a safety copy and empties t
 SwiftData (`ModelActor`, deletes, rollback) and Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `BackupRestorer.eraseAll(in:)` removes foods, recipe ingredients, meals, food entries, app-origin weights, calorie goals and every `DailyActivity`, writes tombstones for removed app weights and entries, clears `HealthSyncState.lastSyncDate`, keeps Health-origin weights and anchors, saves once and rolls back on error. It shares the removal code with `replaceAll`.
-- [ ] `BackupService.freshStart()` writes a safety copy first and throws `safetyBackupFailed` (store unchanged) if it can't.
-- [ ] HealthStore tests cover: everything removed, Health weights kept, tombstones, last sync date cleared, safety copy written, failure leaves the store unchanged, restoring the copy brings everything back including Active Energy.
+- [ ] `BackupRestorer.eraseAll(removingHealthSamples:in:)` removes foods, recipe ingredients, meals, food entries, app-origin weights, calorie goals and every `DailyActivity`, clears `HealthSyncState.lastSyncDate`, keeps Health-origin weights, earlier tombstones, written versions and anchors, saves once and rolls back on error. It shares the removal code with `replaceAll`, whose `removeAppRecords` gains a tombstone flag (restores always pass true).
+- [ ] Tombstones for removed app weights and entries only when `removingHealthSamples` is true.
+- [ ] `BackupService.freshStart(removingHealthSamples:)` (no default) writes a safety copy first and throws `safetyBackupFailed` (store unchanged) if it can't.
+- [ ] HealthStore tests cover both modes: everything removed, Health weights and earlier tombstones kept, tombstones only in remove mode, last sync date cleared and written versions kept, safety copy written, failure leaves the store unchanged, restoring the copy brings everything back including Active Energy.
 - [ ] `swift test --package-path Packages/HealthStore` passes on a Mac VM or CI.
 
 Use your internal Todo tool to track these and keep on track.

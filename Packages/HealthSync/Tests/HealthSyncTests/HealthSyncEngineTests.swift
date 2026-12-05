@@ -357,11 +357,17 @@ struct HealthSyncEngineTests {
         #expect(try weights().isEmpty)
     }
 
-    /// Fresh Start removes what the app wrote to Health, and Restore Previous
-    /// Data writes it back, whether or not a pass applied the tombstones in
-    /// between.
+    /// A `BackupService` with its own temporary safety backup folder.
+    private func backupService() -> (BackupService, URL) {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "FreshStartSyncTests-\(UUID().uuidString)")
+        return (BackupService(modelContainer: container, safetyBackups: SafetyBackupStore(directory: directory), appVersion: nil), directory)
+    }
+
+    /// Fresh Start that removes Health samples deletes what the app wrote,
+    /// and Restore Previous Data writes it back, whether or not a pass
+    /// applied the tombstones in between.
     @Test(arguments: [true, false])
-    func freshStartLeavesHealthAndRestorePreviousDataWritesItBack(syncInBetween: Bool) async throws {
+    func freshStartRemovingHealthSamplesAndRestorePreviousDataWritesThemBack(syncInBetween: Bool) async throws {
         let health = FakeHealthGateway(authorized: true)
         await health.setActiveEnergy([
             DailyEnergy(date: startOfDay(-1), kilocalories: 450),
@@ -376,10 +382,9 @@ struct HealthSyncEngineTests {
         let weightID = try #require(try weights().first?.healthSyncIdentifier)
         let foodID = try #require(try fresh().fetch(FetchDescriptor<FoodEntry>()).first?.healthSyncIdentifier)
 
-        let directory = FileManager.default.temporaryDirectory.appending(path: "FreshStartSyncTests-\(UUID().uuidString)")
+        let (service, directory) = backupService()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let service = BackupService(modelContainer: container, safetyBackups: SafetyBackupStore(directory: directory), appVersion: nil)
-        try await service.freshStart()
+        try await service.freshStart(removingHealthSamples: true)
         #expect(try fresh().fetchCount(FetchDescriptor<DailyActivity>()) == 0)
 
         if syncInBetween {
@@ -401,6 +406,79 @@ struct HealthSyncEngineTests {
         #expect(await health.foods.map(\.syncIdentifier) == [foodID])
         #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
         #expect(try fresh().fetchCount(FetchDescriptor<DailyActivity>()) == 2)
+    }
+
+    /// Fresh Start that keeps Health (the default) leaves every sample the
+    /// app wrote. Later passes delete, write and import nothing, even when a
+    /// full re-read returns the app's own samples, and Restore Previous Data
+    /// leaves Health with each sample once.
+    @Test func freshStartKeepingHealthLeavesItUntouched() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        await health.setActiveEnergy([DailyEnergy(date: startOfDay(0), kilocalories: 120)])
+        let engine = makeEngine(health)
+        try logWeights([80, 79.5])
+        try logFood()
+        #expect(await engine.run().weightsWritten == 2)
+        let weightSamples = await health.weights
+        let foodSamples = await health.foods
+        #expect(weightSamples.count == 2)
+        #expect(foodSamples.count == 1)
+
+        let (service, directory) = backupService()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try await service.freshStart(removingHealthSamples: false)
+        #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
+
+        func expectNothingChanged(_ result: SyncResult, _ comment: Comment) async {
+            #expect(result.succeeded, "\(String(describing: result.error))")
+            #expect(result.healthDeletions == 0, comment)
+            #expect(result.weightsWritten == 0, comment)
+            #expect(result.foodsWritten == 0, comment)
+            #expect(result.weightsImported == 0, comment)
+            #expect(result.weightsRemoved == 0, comment)
+            #expect(await health.weights == weightSamples, comment)
+            #expect(await health.foods == foodSamples, comment)
+        }
+        await expectNothingChanged(await engine.run(), "first pass")
+        #expect(try weights().isEmpty)
+        // Active Energy is Health's data: the cleared last sync date makes
+        // the pass read it again.
+        #expect(try fresh().fetchCount(FetchDescriptor<DailyActivity>()) == 1)
+
+        // A full re-read returns the app's own samples; none is imported.
+        let context = fresh()
+        try HealthSyncState.current(in: context).setAnchor(nil, for: HealthAnchoredType.bodyMass.rawValue)
+        try context.save()
+        await expectNothingChanged(await engine.run(), "full re-read")
+        #expect(try weights().isEmpty)
+
+        // Everything comes back. The written versions were kept and Health
+        // still holds those samples, so the pass writes nothing.
+        try await service.restorePrevious()
+        await expectNothingChanged(await engine.run(), "after Restore Previous Data")
+        #expect(Set(try weights().map(\.healthSyncIdentifier)) == Set(weightSamples.compactMap(\.syncIdentifier)))
+    }
+
+    /// With Health kept, deleting one of the app's left-behind samples in
+    /// Health changes nothing in the app.
+    @Test func deletingALeftBehindSampleInHealthChangesNothing() async throws {
+        let health = FakeHealthGateway(authorized: true)
+        let engine = makeEngine(health)
+        try logWeights([80])
+        #expect(await engine.run().weightsWritten == 1)
+        let (service, directory) = backupService()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try await service.freshStart(removingHealthSamples: false)
+        #expect(await engine.run().succeeded)
+
+        let sample = try #require(await health.weights.first)
+        await health.deleteSample(sample.uuid)
+        let result = await engine.run()
+        #expect(result.succeeded, "\(String(describing: result.error))")
+        #expect(result.weightsRemoved == 0)
+        #expect(result.weightsImported == 0)
+        #expect(try weights().isEmpty)
+        #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
     }
 
     @Test func aFailingDeletionKeepsItsTombstoneAndTheRestOfThePassRuns() async throws {

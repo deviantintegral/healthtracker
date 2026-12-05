@@ -110,20 +110,28 @@ public actor BackupService: ModelActor {
     }
 
     /// Fresh Start: writes a safety backup of the current data, then
-    /// empties the store (see `BackupRestorer.eraseAll(in:)`).
+    /// empties the store (see `BackupRestorer.eraseAll`).
     ///
     /// Removes every food, recipe, meal, food entry, app weight, calorie
-    /// goal and day of Active Energy in one save. Weights imported from
-    /// Apple Health and the Health query anchors stay. Samples the app
-    /// wrote to Health get tombstones, so they leave Health at the next
-    /// sync, and in CloudKit builds the deletions reach every device.
-    /// `restorePrevious()` brings everything back, Active Energy included.
+    /// goal and day of Active Energy in one save; in CloudKit builds the
+    /// deletions reach every device. Weights imported from Apple Health,
+    /// queued tombstones and the Health sync bookkeeping stay, apart from
+    /// the last sync date.
+    ///
+    /// - Parameter removingHealthSamples: true to remove the weights and
+    ///   food HealthTracker wrote to Apple Health too (they get tombstones,
+    ///   applied at the next sync). False leaves Health untouched; use it
+    ///   whenever the user didn't explicitly ask, and when Health sync is
+    ///   off, so no deletion waits for a later reconnect.
+    ///
+    /// `restorePrevious()` brings everything back, Active Energy included,
+    /// and in either mode leaves Health with each sample once.
     ///
     /// Throws `BackupServiceError.safetyBackupFailed`, with the store
     /// unchanged, if the safety backup can't be written.
-    public func freshStart() throws {
+    public func freshStart(removingHealthSamples: Bool) throws {
         try writeSafetyBackup()
-        try BackupRestorer.eraseAll(in: modelContext)
+        try BackupRestorer.eraseAll(removingHealthSamples: removingHealthSamples, in: modelContext)
     }
 
     /// Exports the current data to a new safety backup.
