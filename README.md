@@ -113,7 +113,7 @@ iCloud sync needs a paid Apple Developer Program account, so it is off by defaul
 
 1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (it is not committed).
 2. Set `HEALTHTRACKER_CLOUDKIT = YES` and `DEVELOPMENT_TEAM` to your team ID.
-3. Run `xcodegen generate` and build. The flag switches `CODE_SIGN_ENTITLEMENTS` to `HealthTracker/HealthTracker-CloudKit-iOS.entitlements` or `-macOS.entitlements` (iCloud, the container and push notifications; the iOS file also declares HealthKit) and adds the `HEALTHTRACKER_CLOUDKIT` compilation condition, which makes the app use the CloudKit store. No source edits are needed.
+3. Run `xcodegen generate` and build. The flag switches `CODE_SIGN_ENTITLEMENTS` to `HealthTracker/HealthTracker-CloudKit-iOS.entitlements` or `-macOS.entitlements` (iCloud, the container, iCloud key-value storage for settings and push notifications; the iOS file also declares HealthKit) and adds the `HEALTHTRACKER_CLOUDKIT` compilation condition, which makes the app use the CloudKit store. No source edits are needed.
 4. In Xcode, check that the team owns the `iCloud.ca.furrypaws.healthtracker` container.
 
 SwiftData creates the CloudKit schema in the Development environment automatically. Before a release, deploy it to Production in CloudKit Console. Once it is deployed, schema changes must be additive.
@@ -137,6 +137,7 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 9. On device A, star a food in Foods. On device B it shows the star and appears under Favourites in Add Food.
 10. On device A, build a recipe from two foods, and a second recipe that contains the first. On device B both arrive intact: the same ingredients, amounts and nutrition per serving, and the outer recipe still lists the inner one. Edit an ingredient food on device A; on device B both recipes show the recalculated values.
 11. On device A, copy a reference food (Add to My Foods, or log it). On device B the same Food appears in Foods, and using that reference food there reuses it instead of adding a second copy.
+12. On device A, change Settings > Units > Energy to kJ. Bring the app to the foreground on device B. It shows energy in kJ, and its Settings shows Kilojoules.
 
 ## Data model
 
@@ -159,7 +160,9 @@ Daily totals are never stored. `DaySummary.load(day:in:)` computes them from the
 
 Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings.
 
-Display units are per-device preferences in `UserDefaults` (`PreferenceKey`), not synced: body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
+Display units are preferences in `UserDefaults` (`PreferenceKey`): body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
+
+With iCloud sync on, the two units sync between devices through iCloud key-value storage (`NSUbiquitousKeyValueStore`). `PreferenceMirror` copies a change in `UserDefaults` up to iCloud and a change from iCloud down to `UserDefaults`, and the screens update on their own. HealthCore's `PreferenceSyncRule` decides which value wins: a unit already in iCloud wins at launch, a device's explicit choice is uploaded when iCloud has none, and a locale default is never uploaded. Later changes are last-writer-wins. Reminder settings stay on each device. Free builds have no iCloud, so their units stay per device.
 
 ### Trends
 

@@ -184,3 +184,29 @@ Tests cover each case, including equal values (no write, so no echo loop) and un
 
 - 2026-12-04: Created and refined without the user (autonomous batch). The approval gate was skipped. Open questions are marked "Open — needs user" in Plan Clarifications, and the plan follows each recommended default.
 - 2026-12-04: Refined (autonomous). Settled how the mirror notices local changes and recorded why no screenshots are needed.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+```mermaid
+graph TD
+    001[Task 001: PreferenceSyncRule in HealthCore] --> 002[Task 002: PreferenceMirror, adapter and entitlements]
+    003[Task 003: README settings sync]
+```
+
+### ✅ Phase 1: Rules and Docs
+**Parallel Tasks:**
+- ✔️ Task 001: PreferenceSyncRule in HealthCore, with Linux tests
+- ✔️ Task 003: README: settings sync
+
+### Phase 2: App Mirror
+**Parallel Tasks:**
+- Task 002: PreferenceMirror, iCloud key-value adapter and entitlements (depends on: 001)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 3
