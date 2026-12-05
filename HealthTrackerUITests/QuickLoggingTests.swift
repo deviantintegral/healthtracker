@@ -47,7 +47,7 @@ final class QuickLoggingTests: XCTestCase {
         logMealAgain("Breakfast", app: app)
         _ = element("log-again-confirmation", in: app)
         attachScreenshot(named: "04 Log Again confirmation", app: app)
-        press("log-again-show-today", in: app)
+        pressConfirmationButton("log-again-show-today", app: app)
         _ = element("entry-row-Rolled oats", in: app)
         _ = element("entry-row-Banana", in: app)
         XCTAssertTrue(waitForCount(0, of: "log-again-confirmation", in: app), "Show Today left the confirmation up")
@@ -101,11 +101,11 @@ final class QuickLoggingTests: XCTestCase {
         attachScreenshot(named: "Dark Log Again confirmation", app: app)
         // The confirmation has no timer: Dismiss closes it and the Log
         // stays on yesterday.
-        press("log-again-dismiss", in: app)
+        pressConfirmationButton("log-again-dismiss", app: app)
         XCTAssertTrue(waitForCount(0, of: "log-again-confirmation", in: app), "Dismiss left the confirmation up")
         _ = element("entry-row-Rolled oats", in: app)
         logMealAgain("Breakfast", app: app)
-        press("log-again-show-today", in: app)
+        pressConfirmationButton("log-again-show-today", app: app)
         press("add-entry", in: app)
         _ = element("entry-recent-\(bread)", in: app)
         attachScreenshot(named: "Dark Add Food with Favourites and Recent", app: app)
@@ -233,6 +233,17 @@ final class QuickLoggingTests: XCTestCase {
         let item = mealMenuItem(meal, item: "Log Meal Again Today", app: app)
         XCTAssertTrue(item.waitToExist(timeout: 10), "Log Meal Again Today missing for \(meal)")
         press(item)
+    }
+
+    /// Presses Show Today or Dismiss on the Log Again confirmation once it
+    /// has finished sliding in. Pressed as soon as it exists, the click
+    /// can land below the button on macOS, where the button was mid-slide,
+    /// and the confirmation stays up.
+    @MainActor
+    private func pressConfirmationButton(_ identifier: String, app: XCUIApplication) {
+        let button = element(identifier, in: app)
+        waitUntilSettled(button)
+        press(button)
     }
 
     @MainActor

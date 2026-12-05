@@ -200,10 +200,16 @@ extension XCTestCase {
         waitUntilSettled(target)
         return target
     }
+    #endif
 
     /// Waits until `element`'s frame is the same in two consecutive
     /// snapshots (each read takes a fresh accessibility snapshot, so no
     /// sleep is needed), up to ten reads.
+    ///
+    /// Use it before pressing something that animates into place. Its
+    /// accessibility frame moves with the animation, and a press aims at
+    /// the frame it reads, so a click taken mid-animation lands where the
+    /// element was, not where it is.
     func waitUntilSettled(_ element: XCUIElement) {
         guard element.exists else { return }
         var previous = element.frame
@@ -213,7 +219,6 @@ extension XCTestCase {
             previous = current
         }
     }
-    #endif
 
     func attachScreenshot(named name: String, app: XCUIApplication) {
         #if os(macOS)
