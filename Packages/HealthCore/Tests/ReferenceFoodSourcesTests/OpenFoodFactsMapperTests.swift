@@ -82,7 +82,7 @@ struct OpenFoodFactsMapperTests {
     @Test("Writes a file the catalogue reads back")
     func roundTrip() throws {
         let products = try OpenFoodFactsMapper.products(from: Self.rows())
-        let data = try BarcodeFileWriter.write(region: "CA", source: PinnedSources.openFoodFacts, products: products)
+        let data = try BarcodeFileWriter.writeBlocks(region: "CA", source: PinnedSources.openFoodFacts, products: products, productsPerBlock: 2)
         let catalogue = try BarcodeCatalogue(data: data)
         #expect(catalogue.source == PinnedSources.openFoodFacts)
         #expect(try catalogue.allProducts() == products.sorted { $0.gtin < $1.gtin })
