@@ -157,9 +157,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: Compressed barcode format and region-ordered lookup
 
-### Phase 2: Generator
+### ✅ Phase 2: Generator
 **Parallel Tasks:**
-- Task 2: FDC Branded mapper and generator mode (depends on: 1)
+- ✔️ Task 2: FDC Branded mapper and generator mode (depends on: 1)
 
 ### Phase 3: Generated file
 **Parallel Tasks:**
