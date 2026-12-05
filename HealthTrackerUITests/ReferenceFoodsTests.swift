@@ -5,8 +5,9 @@ import XCTest
 /// (`launchApp`), so the Canadian Nutrient File ranks first. Searches Foods,
 /// opens reference details (a CNF apple, and a CoFID apple with its fibre
 /// note), adds one to My Foods and checks its Source row, logs USDA flour
-/// by the cup from Add Food, opens Food Data Sources, and searches for a
-/// mixed dish (pizza). On macOS it also
+/// by the cup from Add Food, opens Food Data Sources, searches for a
+/// mixed dish (pizza), and finds and copies an FNDDS stir-fry ("USDA
+/// Survey"). On macOS it also
 /// uses Food > Add to My Foods, ⌥⌘K, undo and Help > Food Data Sources.
 ///
 /// The IDs come from the committed `ReferenceFoods.json`; regenerating it
@@ -21,6 +22,9 @@ final class ReferenceFoodsTests: XCTestCase {
     private let usdaFlour = "fdc:168894"
     private let usdaFlourName = "Wheat flour, white, all-purpose, enriched, bleached"
     private let cnfPizza = "cnf:7654"
+    private let fnddsAlmondChicken = "fndds:27445250"
+    private let fnddsStirFry = "fndds:27445110"
+    private let fnddsStirFryName = "Chicken or turkey and vegetables including carrots, broccoli, and/or dark-green leafy; no potatoes, soy-based sauce"
 
     override func setUp() {
         continueAfterFailure = false
@@ -108,6 +112,29 @@ final class ReferenceFoodsTests: XCTestCase {
         search("pizza", in: app)
         _ = element("reference-row-\(cnfPizza)", in: app)
         attachScreenshot(named: "Reference 12 Foods search for pizza", app: app)
+
+        // 7. Dishes as eaten come from FNDDS, tagged USDA Survey: "chicken
+        // stir fry" finds CNF's stir fry, then FNDDS's stir-fry dishes.
+        search("chicken stir fry", in: app)
+        _ = element("reference-row-cnf:6770", in: app)
+        _ = element("reference-row-\(fnddsAlmondChicken)", in: app)
+        attachScreenshot(named: "Reference 13 Foods search for chicken stir fry", app: app)
+
+        // 8. An FNDDS dish's detail lists its household portions; Add to My
+        // Foods credits FNDDS with the food code in the Source row.
+        search("chicken turkey vegetables including carrots no potatoes soy", in: app)
+        open(element("reference-row-\(fnddsStirFry)", in: app))
+        XCTAssertEqual(displayedText("reference-detail-name", in: app), fnddsStirFryName)
+        attachScreenshot(named: "Reference 14 FNDDS stir-fry detail", app: app)
+        press("reference-add", in: app)
+        _ = scrolledTo("food-source", in: app)
+        let surveySource = displayedText("food-source", in: app)
+        XCTAssertTrue(
+            surveySource.contains("USDA FoodData Central, Survey (FNDDS) · food code 27445110"),
+            "Source row reads “\(surveySource)”"
+        )
+        attachScreenshot(named: "Reference 15 Copied FNDDS food with its Source row", app: app)
+        cancelSheet(app)
     }
 
     /// The reference screens in dark mode, for the PR's evidence.

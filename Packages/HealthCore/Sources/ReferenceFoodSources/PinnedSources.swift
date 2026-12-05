@@ -19,6 +19,14 @@ public enum PinnedSources {
         sha256: "0fe8ae486a2c8eb42cb96413f058deb51863a46c8fb8eeb4b1fb45006dd338ef"
     )
 
+    /// FNDDS 2021–2023, the newest Survey Foods release.
+    public static let fdcSurvey = ReferenceSourceInfo.File(
+        dataset: .fdcSurvey,
+        version: "October 2024",
+        url: "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_json_2024-10-31.zip",
+        sha256: "dfb06ae7ddc397ccd570b91c14b75438ab2ba39f64f22d321f61d4a52a77f3eb"
+    )
+
     public static let cnf = ReferenceSourceInfo.File(
         dataset: .cnf,
         version: "2026",
@@ -54,14 +62,14 @@ public enum PinnedSources {
             id: .fdc,
             name: "FoodData Central",
             publisher: "U.S. Department of Agriculture, Agricultural Research Service",
-            version: "Foundation Foods October 2026; SR Legacy April 2018",
+            version: "Foundation Foods October 2026; SR Legacy April 2018; Survey (FNDDS) October 2024",
             homepage: "https://fdc.nal.usda.gov/",
             citation: "U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. Available from https://fdc.nal.usda.gov/.",
             licenceName: "CC0 1.0 Universal (public domain)",
             licenceURL: "https://creativecommons.org/publicdomain/zero/1.0/",
-            attribution: "Source: USDA FoodData Central (Foundation Foods and SR Legacy).",
+            attribution: "Source: USDA FoodData Central: Foundation Foods, SR Legacy and Survey (FNDDS).",
             endorsement: "Not endorsed by the U.S. Department of Agriculture.",
-            files: [fdcFoundation, fdcSRLegacy]
+            files: [fdcFoundation, fdcSRLegacy, fdcSurvey]
         ),
         ReferenceSourceInfo(
             id: .cofid,

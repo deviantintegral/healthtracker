@@ -99,6 +99,10 @@ for pinned in [PinnedSources.fdcFoundation, PinnedSources.fdcSRLegacy] {
     }
 }
 
+let survey = try await FNDDSMapper.decode(Data(contentsOf: firstFile(in: unzip(fetch(PinnedSources.fdcSurvey)), withExtension: "json")))
+sourceRows[.fdcSurvey] = survey.map { ("\(ReferenceDataset.fdcSurvey.idPrefix):\($0.foodCode)", $0.description) }
+foods += try survey.compactMap(FNDDSMapper.map)
+
 let cnfTables = try await CNFMapper.Tables(directory: unzip(fetch(PinnedSources.cnf)))
 let cnfCode = try cnfTables.foodName.column("Food_Code")
 let cnfName = try cnfTables.foodName.column("Food_Description_EN")
