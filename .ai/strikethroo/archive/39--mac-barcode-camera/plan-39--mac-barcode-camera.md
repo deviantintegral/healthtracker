@@ -261,3 +261,33 @@ graph TD
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 3
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- `MacCamera` has a barcode mode: an `AVCaptureVideoDataOutput` (added only in barcode mode, unmirrored, late frames discarded) read with Vision about four times a second for EAN-13, EAN-8 and UPC-E; on the first valid GTIN it takes a full-resolution still (the detection frame if that fails) and closes. Photo mode is unchanged.
+- `BarcodeReader.gtin(payload:symbology:)` is the one GTIN rule for the still-photo and live readers.
+- `StubCamera` has a barcode mode that reports `UITestSeed.sampleBarcode` about a second after it appears; `-stub-camera-barcode none` keeps it scanning, and `-stub-camera-state absent` hides the camera buttons (`StubCamera.hasCamera`).
+- The Mac barcode sheet offers Choose File…, Choose from Photos… and Scan with Camera… at the barcode step, and `PhotoSlotSection` for its Front and Nutrition Panel slots, with one single-file panel, Photos picker and camera sheet outside the form.
+- The shared denied message mentions barcodes. README "Barcodes" describes the Mac camera.
+- Verification: `swift test` in HealthCore (251 tests) passed; on the Mac VM, macOS `BarcodeTests` + `ScanFlowTests` (17 tests) and iOS `BarcodeTests` (9 tests) passed with no build warnings, after the review fixes.
+
+### Noteworthy Events
+- Task 2's agent stopped during a usage-limit pause before running its tests; the orchestrator ran the VM tests. A first macOS run was killed partway through (exit 144) after every BarcodeTests test passed; the rerun passed.
+- Review gate JSON line (the gate always skips in this environment):
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. …","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. …"}`
+- Independent review (fresh subagent on `git diff origin/main...HEAD`). Fixed:
+  1. Cancel could be overridden by a barcode found while the still was being taken (and the stub's late report): Cancel now stops the model at once, `finishBarcode` checks `stopped`, and the sheet keeps only the camera's first result.
+  2. A slow Photos load at the barcode step could fill the panel after the camera moved the sheet on: `addBarcodePhoto` drops it unless the step is still `.barcode`.
+  3. The live reader could stop for good if a barcode arrived while the camera was briefly unavailable: it starts reading again.
+  4. Possible retain cycle through the video output's delegate: `stop()` removes the output.
+  5. `CIContext` is now created lazily.
+  6. `pickerSlot` moved under `#if os(iOS)`.
+  Ignored: the iOS file importer becoming single-selection (harmless; only the first file was ever used) and `set(_:_:)` being unreachable on macOS (shared with iOS's `add(_:to:)`, no warning).
+
+### Necessary follow-ups
+- Real-Mac checks (no camera on CI or the VMs) are added to #136.
+- #166 (remove No Barcode) is separate and untouched.
