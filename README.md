@@ -157,7 +157,7 @@ Models live in `Packages/HealthStore` (`SchemaV7`). Nutrition maths lives in `Pa
 
 Daily totals are never stored. `DaySummary.load(day:in:)` computes them from the day's entries each time, and marks a nutrient total incomplete when some entries don't record it.
 
-Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings.
+Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings. Today shows Calories Remaining (or Calories Over, once you pass the goal) and Active Energy at the top in large type. Its Meals section shows each of today's meal types with its energy, and Add Food logs into today's meal of that type, using the same rule as the Log's empty meals: the latest meal of the type, or a new one saved with the food.
 
 Display units are per-device preferences in `UserDefaults` (`PreferenceKey`), not synced: body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
 
