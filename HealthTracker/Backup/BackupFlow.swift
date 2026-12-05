@@ -6,16 +6,16 @@ import UniformTypeIdentifiers
 
 extension View {
     /// Runs the backup actions requested through `request`: the save and
-    /// open panels, the restore confirmation and the result messages, all
-    /// presented on this view's window.
+    /// open panels, the restore and Fresh Start confirmations and the result
+    /// messages, all presented on this view's window.
     func backupFlow(request: Binding<DataAction?>) -> some View {
         modifier(BackupFlow(request: request))
     }
 }
 
 extension Notification.Name {
-    /// Posted after a restore, so Settings > Data can show the new safety
-    /// backup.
+    /// Posted after a restore or Fresh Start, so every window clears its
+    /// undo stack and Settings > Data can show the new safety backup.
     static let healthTrackerDataRestored = Notification.Name("HealthTrackerDataRestored")
 }
 
@@ -54,12 +54,17 @@ private struct BackupFlow: ViewModifier {
     @Binding var request: DataAction?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
+    #if os(iOS)
+    /// Optional: previews and the Mac have no coordinator.
+    @Environment(HealthSyncCoordinator.self) private var healthSync: HealthSyncCoordinator?
+    #endif
 
     @State private var exportFile: BackupFile?
     @State private var exportFileName = ""
     @State private var exporterShown = false
     @State private var importKind: ImportKind?
     @State private var pendingRestore: PendingRestore?
+    @State private var confirmingFreshStart = false
     @State private var message: BackupMessage?
 
     private enum ImportKind {
@@ -79,7 +84,8 @@ private struct BackupFlow: ViewModifier {
             // the panel or sheet never appears (issue #34).
             .observes(exporterShown)
             .observes(pendingRestore?.id)
-            // A restore replaces every record, so earlier undo steps would
+            .observes(confirmingFreshStart)
+            // A restore or Fresh Start replaces every record, so earlier undo steps would
             // act on data that no longer exists. Every window clears its own.
             .onReceive(NotificationCenter.default.publisher(for: .healthTrackerDataRestored)) { _ in
                 undoManager?.removeAllActions()
@@ -119,6 +125,15 @@ private struct BackupFlow: ViewModifier {
             .sheet(item: $pendingRestore) { pending in
                 RestoreSheet(pending: pending, restore: restore)
             }
+            .alert("Erase All Data?", isPresented: $confirmingFreshStart) {
+                Button("Erase All Data", role: .destructive) {
+                    Task { await freshStart() }
+                }
+                .accessibilityIdentifier("fresh-start-confirm")
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(freshStartWarning)
+            }
             .alert(
                 message?.title ?? "",
                 isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } }),
@@ -154,12 +169,62 @@ private struct BackupFlow: ViewModifier {
             guard !copies.isEmpty else {
                 message = BackupMessage(
                     title: String(localized: "No Previous Data"),
-                    message: String(localized: "A safety copy of your data is saved each time you restore a backup. There isn't one yet.")
+                    message: String(localized: "A safety copy of your data is saved each time you restore a backup or start fresh. There isn’t one yet.")
                 )
                 return
             }
             pendingRestore = PendingRestore(safetyCopies: copies.map(\.backup))
+        case .freshStart:
+            confirmingFreshStart = true
         }
+    }
+
+    /// What Fresh Start erases and how to get it back, with what it does to
+    /// Apple Health and the user's other devices where that applies.
+    private var freshStartWarning: String {
+        var lines = [
+            String(localized: "This erases every food, recipe and meal you’ve logged, the weights you entered, your calorie goals and your Active Energy."),
+            String(localized: "A safety copy is saved first. Restore Previous Data brings it all back."),
+        ]
+        #if os(iOS)
+        if healthSync?.isConnected == true {
+            lines.append(String(localized: "The food and weights HealthTracker wrote to Apple Health are removed from Health too. Weights from other apps stay, and Active Energy is read again from Health."))
+        }
+        #endif
+        #if HEALTHTRACKER_CLOUDKIT
+        lines.append(String(localized: "Your data is erased on your other devices signed in to iCloud too."))
+        #endif
+        return lines.joined(separator: "\n\n")
+    }
+
+    /// Fresh Start, after confirmation. Saves pending edits first, so the
+    /// safety copy has them. As with a restore, Edit > Undo can't reverse
+    /// it; Restore Previous Data can.
+    private func freshStart() async {
+        try? modelContext.save()
+        do {
+            try await service().freshStart()
+            NotificationCenter.default.post(name: .healthTrackerDataRestored, object: nil)
+            message = BackupMessage(title: String(localized: "Fresh Start"), message: Self.freshStartDone)
+        } catch BackupServiceError.safetyBackupFailed {
+            message = BackupMessage(
+                title: String(localized: "Couldn’t Start Fresh"),
+                message: String(localized: "HealthTracker couldn’t save a safety copy of your data, so nothing was erased. Check that your device has free space, then try again.")
+            )
+        } catch {
+            message = BackupMessage(
+                title: String(localized: "Couldn’t Start Fresh"),
+                message: String(localized: "Nothing was erased. Try again.")
+            )
+        }
+    }
+
+    private static var freshStartDone: String {
+        #if os(macOS)
+        String(localized: "Your data has been erased. To get it back, choose File > Restore Previous Data….")
+        #else
+        String(localized: "Your data has been erased. To get it back, tap Restore next to Previous Data in Settings > Data.")
+        #endif
     }
 
     private func exportBackup() async {

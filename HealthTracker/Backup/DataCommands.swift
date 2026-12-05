@@ -6,6 +6,7 @@ enum DataAction: String, Identifiable {
     case exportCSV
     case restoreBackup
     case restorePrevious
+    case freshStart
 
     var id: Self { self }
 }
@@ -17,9 +18,9 @@ extension FocusedValues {
 }
 
 /// File menu: Export Backup… (⇧⌘E), Export as CSV… (⌥⇧⌘E), Restore from
-/// Backup… and Restore Previous Data…. The restores deliberately have no
-/// shortcut: they're rare and replace all data (the recorded exception to
-/// the shortcut rule).
+/// Backup…, Restore Previous Data… and Fresh Start…. The restores and Fresh
+/// Start deliberately have no shortcut: they're rare and replace all data
+/// (the recorded exception to the shortcut rule).
 struct DataCommands: Commands {
     @FocusedValue(\.dataAction) private var dataAction
 
@@ -35,6 +36,8 @@ struct DataCommands: Commands {
             Button("Restore from Backup…") { dataAction?.wrappedValue = .restoreBackup }
                 .disabled(dataAction == nil)
             Button("Restore Previous Data…") { dataAction?.wrappedValue = .restorePrevious }
+                .disabled(dataAction == nil)
+            Button("Fresh Start…") { dataAction?.wrappedValue = .freshStart }
                 .disabled(dataAction == nil)
         }
     }

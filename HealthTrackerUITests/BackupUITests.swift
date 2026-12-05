@@ -1,7 +1,7 @@
 import XCTest
 
-/// Export Backup, Export as CSV, Restore from Backup and Restore Previous
-/// Data, from Settings > Data (and ⇧⌘E on the Mac).
+/// Export Backup, Export as CSV, Restore from Backup, Restore Previous
+/// Data and Fresh Start, from Settings > Data (and ⇧⌘E on the Mac).
 ///
 /// Launched with `-seed-sample-data YES`, the app starts with three weeks
 /// of sample meals and weights. With `-ui-test-backups YES`, export and
@@ -56,7 +56,53 @@ final class BackupUITests: XCTestCase {
         dismissMessage(titled: "CSV Files Exported", in: app)
     }
 
-    /// The Data section and the restore summary in dark mode.
+    /// Fresh Start erases the sample data after a confirmation, and Restore
+    /// Previous Data brings it back.
+    @MainActor
+    func testFreshStartAndRestorePreviousData() {
+        let app = launchApp(arguments: Self.arguments)
+        // The sample data sets a calorie goal, so Today shows what remains.
+        _ = element("today-remaining", in: app)
+
+        openDataSettings(app)
+        let freshStart = element("data-fresh-start", in: app)
+        XCTAssertFalse(element("data-restore-previous", in: app).isEnabled, "Previous Data was on before any restore or Fresh Start")
+        attachScreenshot(named: "Fresh Start 1, Settings > Data before", app: app)
+
+        // Cancelling leaves everything.
+        press(freshStart)
+        press(freshStartButton("Cancel", in: app))
+        XCTAssertTrue(freshStart.isEnabled, "Cancelling Fresh Start erased the data")
+
+        press(freshStart)
+        let erase = freshStartButton("Erase All Data", in: app)
+        XCTAssertTrue(text(containing: "A safety copy is saved first", in: app).exists, "The confirmation doesn't mention the safety copy")
+        attachScreenshot(named: "Fresh Start 2, confirmation", app: app)
+        press(erase)
+        dismissMessage(titled: "Fresh Start", in: app)
+
+        // Nothing is left to export or erase, and the safety copy can be
+        // restored.
+        let previous = element("data-restore-previous", in: app)
+        XCTAssertTrue(waitUntilEnabled(previous), "Restore Previous Data stayed disabled after Fresh Start")
+        XCTAssertTrue(waitUntilDisabled(element("data-export-backup", in: app)), "Export Backup stayed enabled after Fresh Start")
+        XCTAssertFalse(freshStart.isEnabled, "Fresh Start stayed enabled with nothing to erase")
+        attachScreenshot(named: "Fresh Start 3, Settings > Data after", app: app)
+        checkToday(hasGoal: false, in: app)
+
+        press("data-restore-previous", in: app)
+        _ = element("restore-replace-warning", in: app)
+        XCTAssertTrue(text(containing: "Large Flake Oats", in: app).exists || text(containing: "meal", in: app).exists, "The safety copy doesn't list the sample data")
+        press("restore-confirm", in: app)
+        _ = element("restore-result", in: app)
+        press("restore-done", in: app)
+        XCTAssertTrue(waitUntilEnabled(element("data-fresh-start", in: app)), "Restore Previous Data didn't bring the data back")
+        attachScreenshot(named: "Fresh Start 4, Settings > Data restored", app: app)
+        checkToday(hasGoal: true, in: app)
+    }
+
+    /// The Data section, the restore summary and the Fresh Start
+    /// confirmation in dark mode.
     @MainActor
     func testDataScreensInDarkMode() {
         let app = launchApp(arguments: Self.arguments + ["-ui-appearance", "dark"])
@@ -69,6 +115,10 @@ final class BackupUITests: XCTestCase {
         _ = element("restore-replace-warning", in: app)
         attachScreenshot(named: "Restore summary, dark", app: app)
         press("restore-cancel", in: app)
+        press("data-fresh-start", in: app)
+        _ = freshStartButton("Erase All Data", in: app)
+        attachScreenshot(named: "Fresh Start confirmation, dark", app: app)
+        press(freshStartButton("Cancel", in: app))
     }
 
     // MARK: Helpers
@@ -91,8 +141,40 @@ final class BackupUITests: XCTestCase {
         // Scroll the Settings form itself: on iPad it's a form sheet, and a
         // swipe outside it would scroll the view behind.
         let form = element("settings-form", in: app)
-        scroll(to: app.descendants(matching: .any)["data-restore-previous"].firstMatch, in: form)
+        scroll(to: app.descendants(matching: .any)["data-fresh-start"].firstMatch, in: form)
         _ = element("data-export-backup", in: app)
+        #endif
+    }
+
+    /// A button on the Fresh Start confirmation, once the alert has settled.
+    @MainActor
+    private func freshStartButton(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let alertTitle = text(containing: "Erase All Data?", in: app)
+        XCTAssertTrue(alertTitle.waitToExist(timeout: 30), "No Fresh Start confirmation", file: file, line: line)
+        let button = app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
+        XCTAssertTrue(button.waitToExist(timeout: 10), "No “\(label)” button on the confirmation", file: file, line: line)
+        #if os(iOS)
+        waitUntilSettled(button)
+        #endif
+        return button
+    }
+
+    /// Checks Today's Remaining row: a number with the sample goal, a Set a
+    /// Goal button without one. On iPhone and iPad, Settings covers Today, so
+    /// close it to look and open it again after.
+    @MainActor
+    private func checkToday(hasGoal: Bool, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(iOS)
+        press(app.navigationBars.buttons["Done"].firstMatch)
+        #endif
+        let identifier = hasGoal ? "today-remaining" : "today-set-goal"
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: identifier).firstMatch.waitToExist(timeout: 30),
+            hasGoal ? "Today has no goal after Restore Previous Data" : "Today still has a goal after Fresh Start",
+            file: file, line: line
+        )
+        #if os(iOS)
+        if !hasGoal { openDataSettings(app) }
         #endif
     }
 
@@ -116,5 +198,11 @@ final class BackupUITests: XCTestCase {
     private func waitUntilEnabled(_ element: XCUIElement) -> Bool {
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: element)
         return XCTWaiter().wait(for: [enabled], timeout: 15) == .completed
+    }
+
+    @MainActor
+    private func waitUntilDisabled(_ element: XCUIElement) -> Bool {
+        let disabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == false"), object: element)
+        return XCTWaiter().wait(for: [disabled], timeout: 15) == .completed
     }
 }

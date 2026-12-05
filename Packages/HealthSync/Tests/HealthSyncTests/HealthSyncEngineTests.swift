@@ -357,6 +357,52 @@ struct HealthSyncEngineTests {
         #expect(try weights().isEmpty)
     }
 
+    /// Fresh Start removes what the app wrote to Health, and Restore Previous
+    /// Data writes it back, whether or not a pass applied the tombstones in
+    /// between.
+    @Test(arguments: [true, false])
+    func freshStartLeavesHealthAndRestorePreviousDataWritesItBack(syncInBetween: Bool) async throws {
+        let health = FakeHealthGateway(authorized: true)
+        await health.setActiveEnergy([
+            DailyEnergy(date: startOfDay(-1), kilocalories: 450),
+            DailyEnergy(date: startOfDay(0), kilocalories: 120),
+        ])
+        let engine = makeEngine(health)
+        try logWeights([80])
+        try logFood()
+        let first = await engine.run()
+        #expect(first.weightsWritten == 1)
+        #expect(first.foodsWritten == 1)
+        let weightID = try #require(try weights().first?.healthSyncIdentifier)
+        let foodID = try #require(try fresh().fetch(FetchDescriptor<FoodEntry>()).first?.healthSyncIdentifier)
+
+        let directory = FileManager.default.temporaryDirectory.appending(path: "FreshStartSyncTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let service = BackupService(modelContainer: container, safetyBackups: SafetyBackupStore(directory: directory), appVersion: nil)
+        try await service.freshStart()
+        #expect(try fresh().fetchCount(FetchDescriptor<DailyActivity>()) == 0)
+
+        if syncInBetween {
+            let erased = await engine.run()
+            #expect(erased.succeeded, "\(String(describing: erased.error))")
+            #expect(erased.healthDeletions == 2)
+            #expect(await health.weights.isEmpty)
+            #expect(await health.foods.isEmpty)
+            // The cleared last sync date makes the pass re-read Active Energy.
+            #expect(try fresh().fetchCount(FetchDescriptor<DailyActivity>()) == 2)
+        }
+
+        try await service.restorePrevious()
+        let restored = await engine.run()
+        #expect(restored.succeeded, "\(String(describing: restored.error))")
+        #expect(restored.weightsWritten == 1)
+        #expect(restored.foodsWritten == 1)
+        #expect(await health.weights.map(\.syncIdentifier) == [weightID])
+        #expect(await health.foods.map(\.syncIdentifier) == [foodID])
+        #expect(try fresh().fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
+        #expect(try fresh().fetchCount(FetchDescriptor<DailyActivity>()) == 2)
+    }
+
     @Test func aFailingDeletionKeepsItsTombstoneAndTheRestOfThePassRuns() async throws {
         let health = FakeHealthGateway(authorized: true)
         let weightIDs = try logWeights([80])
