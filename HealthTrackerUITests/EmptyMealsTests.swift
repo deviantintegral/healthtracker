@@ -131,6 +131,7 @@ final class EmptyMealsTests: XCTestCase {
     }
 
     /// Mac and iPad edit meals in the inspector; iPhone uses the sheet.
+    @MainActor
     private var hasInspector: Bool {
         #if os(macOS)
         true

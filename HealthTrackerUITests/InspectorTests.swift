@@ -23,6 +23,7 @@ final class InspectorTests: XCTestCase {
     }
 
     /// Mac and iPad in regular width have the inspector.
+    @MainActor
     private var hasInspector: Bool {
         #if os(macOS)
         true
