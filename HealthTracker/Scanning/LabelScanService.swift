@@ -7,8 +7,10 @@ import LabelScanning
 import FoundationModels
 #endif
 
-/// The photos of one scan. They stay in memory only: the panel is never
-/// stored, and saving keeps just a small thumbnail of the front.
+/// The photos of one scan, in memory. Scan Label never stores them: saving
+/// keeps just a small thumbnail of the front. A barcode scan read in the
+/// background keeps them on its `PendingScan` until it's reviewed
+/// (`ScanPhotoData`).
 struct ScanPhotos {
     var front: CGImage?
     var panel: CGImage?
@@ -53,18 +55,72 @@ enum LabelScanService {
         }
     }
 
+    /// With the stub, UI tests pass this to see Apple Intelligence as
+    /// turned off.
+    static let stubIntelligenceOffArgument = "-stub-apple-intelligence-off"
+
+    private static var stubAvailability: ModelAvailability {
+        ProcessInfo.processInfo.arguments.contains(stubIntelligenceOffArgument) ? .unavailable(.appleIntelligenceNotEnabled) : .available
+    }
+
+    /// Why a label can't be read on this device right now, or `nil` when it
+    /// can. Background scans still queue: their photos wait for review.
+    static var unavailableReason: ScanUnavailableReason? {
+        let models = scanModels()
+        let selection = ModelTierSelector.tiers(
+            privateCloudCompute: models.first { $0.tier == .privateCloudCompute }?.availability,
+            onDevice: models.first { $0.tier == .onDevice }?.availability ?? .unavailable(.other)
+        )
+        if case .failure(let reason) = selection { return reason }
+        return nil
+    }
+
+    /// Reads a pending scan's photos, for storing on the scan until the
+    /// user reviews it.
+    static func result(of photos: ScanPhotos) async -> PendingScanResult {
+        switch await makeScanner().scan(front: photos.front.map(LabelPhoto.init), panel: photos.panel.map(LabelPhoto.init)) {
+        case .draft(let draft, _, _):
+            .draft(draft)
+        case .unavailable(let reason):
+            .unavailable(message: reason.message, canOpenSettings: reason.canOpenSettings)
+        case .failed(let message):
+            .failed(message: message)
+        }
+    }
+
+    /// The review form for a pending scan's stored result.
+    static func review(of result: PendingScanResult?, photos: ScanPhotos) -> ScanReview {
+        switch result {
+        case .draft(let draft):
+            return ScanReview(draft: FoodDraft(labelDraft: draft), flags: draft.flags, photos: photos)
+        case .unavailable(let message, let canOpenSettings):
+            return ScanReview(draft: FoodDraft(), flags: [], photos: photos, notice: ScanNotice(message: message, canOpenSettings: canOpenSettings))
+        case .failed(let message):
+            return ScanReview(draft: FoodDraft(), flags: [], photos: photos, notice: ScanNotice(message: message, canOpenSettings: false))
+        case nil:
+            return ScanReview(
+                draft: FoodDraft(), flags: [], photos: photos,
+                notice: ScanNotice(message: String(localized: "The label hasn't been read yet. Fill in the form from the photos."), canOpenSettings: false)
+            )
+        }
+    }
+
     private static func makeScanner() -> LabelScanner {
         if isStubbed {
-            return LabelScanner(
-                models: [ScanModel(tier: .onDevice, availability: .available, reader: StubLabelReader())],
-                pageReader: StubPageReader()
-            )
+            return LabelScanner(models: scanModels(), pageReader: StubPageReader())
+        }
+        return LabelScanner(models: scanModels())
+    }
+
+    private static func scanModels() -> [ScanModel] {
+        if isStubbed {
+            return [ScanModel(tier: .onDevice, availability: stubAvailability, reader: StubLabelReader())]
         }
         var models = [ScanModel.onDevice()]
         #if HEALTHTRACKER_PCC
         models.insert(privateCloudComputeModel(), at: 0)
         #endif
-        return LabelScanner(models: models)
+        return models
     }
 
     #if HEALTHTRACKER_PCC

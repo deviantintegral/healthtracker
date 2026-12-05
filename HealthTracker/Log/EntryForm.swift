@@ -43,7 +43,7 @@ struct EntryForm: View {
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
-    @State private var scanning = false
+    @State private var scanning: EntryScan?
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
 
@@ -129,17 +129,31 @@ struct EntryForm: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Scan Label", systemImage: "text.viewfinder") { scanning = true }
+                    Button("Scan Barcode", systemImage: "barcode.viewfinder") { scanning = .barcode }
+                        .accessibilityIdentifier("entry-scan-barcode")
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Scan Label", systemImage: "text.viewfinder") { scanning = .label }
                         .accessibilityIdentifier("entry-scan-label")
                 }
             }
             // The scan's food (new, or an existing one used or updated
-            // instead) goes straight to choosing its amount.
-            .sheet(isPresented: $scanning) {
-                CaptureSheet(undoManager: undoManager) { food in chosenFood = food }
+            // instead, or the one a barcode found) goes straight to
+            // choosing its amount. One sheet modifier: two on one view don't
+            // reliably present on macOS.
+            .sheet(item: $scanning) { scan in
+                switch scan {
+                case .label:
+                    CaptureSheet(undoManager: undoManager) { food in chosenFood = food }
+                case .barcode:
+                    BarcodeCaptureSheet(undoManager: undoManager) { food in
+                        scanning = nil
+                        chosenFood = food
+                    }
+                }
             }
-            // The Scan Label toolbar button sets `scanning`; see `observes(_:)`.
-            .observes(scanning)
+            // The Scan toolbar buttons set `scanning`; see `observes(_:)`.
+            .observes(scanning == nil)
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
@@ -393,4 +407,12 @@ struct EntryAmountEditor: View {
         .frame(minWidth: 380, minHeight: 260)
         #endif
     }
+}
+
+/// Which scan Add Food's toolbar started.
+private enum EntryScan: Identifiable {
+    case label
+    case barcode
+
+    var id: Self { self }
 }

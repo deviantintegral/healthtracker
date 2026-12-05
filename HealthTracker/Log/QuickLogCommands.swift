@@ -68,13 +68,14 @@ struct MealPasteboardCommands: Commands {
     }
 }
 
-/// The Food menu: repeat logged food and favourite foods in the focused
-/// window. ⌘D follows the Mac's Duplicate convention; ⇧⌘L matches Mail's
-/// Flag.
+/// The Food menu: repeat logged food, favourite foods and review scans in
+/// the focused window. ⌘D follows the Mac's Duplicate convention; ⇧⌘L
+/// matches Mail's Flag.
 struct FoodCommands: Commands {
     @FocusedValue(\.logSelectionActions) private var log
     @FocusedValue(\.favoriteTarget) private var favorites
     @FocusedValue(\.referenceTarget) private var reference
+    @FocusedValue(\.reviewScan) private var reviewScan
 
     var body: some Commands {
         CommandMenu("Food") {
@@ -93,6 +94,11 @@ struct FoodCommands: Commands {
             Button("Add to My Foods") { reference?.add() }
                 .keyboardShortcut("k", modifiers: [.command, .option])
                 .disabled(reference == nil)
+            Divider()
+            // Opens the first finished scan in Foods' To Review.
+            Button("Review Scan…") { reviewScan?.review() }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+                .disabled(reviewScan == nil)
         }
     }
 }

@@ -73,6 +73,10 @@ struct FoodForm: View {
                     ReferenceSourceSection(referenceID: referenceID)
                 }
 
+                if let barcode = draft.barcode.flatMap({ GTIN($0) }) {
+                    BarcodeSourceSection(barcode: barcode)
+                }
+
                 Section {
                     Picker("Values Are", selection: $draft.basisKind) {
                         ForEach(FoodDraft.BasisKind.allCases) { Text($0.title).tag($0) }

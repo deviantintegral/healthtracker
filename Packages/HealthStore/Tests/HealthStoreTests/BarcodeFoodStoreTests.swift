@@ -181,7 +181,7 @@ struct BarcodeFoodStoreTests {
         try context.save()
 
         let saved = Food(name: "Cheerios")
-        try undoably {
+        _ = try undoably {
             context.insert(saved)
             scan.resolve(with: saved, in: context)
         }
