@@ -257,15 +257,27 @@ extension XCTestCase {
     #if os(macOS)
     /// Picks `url` in the open panel: Go to Folder (⇧⌘G) with its path,
     /// then Open.
+    ///
+    /// Open stays disabled for a few seconds after Go to Folder closes,
+    /// while the panel (a separate process) lists the folder and selects
+    /// the file, so the first look at it often finds it disabled. Wait with
+    /// `wait(for:toEqual:timeout:)`, not a predicate expectation: after
+    /// every false evaluation, a predicate expectation on an element
+    /// captures the element's debug description, two snapshots of the
+    /// whole app with the panel in it. On CI each capture took 6–8 s, so
+    /// the 10-second wait looked at the button only twice, both times
+    /// before it was enabled, and failed with the file already selected.
     @MainActor
     func choose(_ url: URL, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let open = app.buttons.matching(identifier: "OKButton").firstMatch
         XCTAssertTrue(open.waitToExist(timeout: 30), "The open panel didn't open", file: file, line: line)
         app.typeKey("g", modifierFlags: [.command, .shift])
         app.typeText(url.path + "\r")
-        let enabled = NSPredicate(format: "isEnabled == true")
-        expectation(for: enabled, evaluatedWith: open)
-        waitForExpectations(timeout: 10)
+        XCTAssertTrue(
+            open.wait(for: \.isEnabled, toEqual: true, timeout: 10),
+            "The open panel's Open button never enabled for \(url.lastPathComponent)",
+            file: file, line: line
+        )
         open.click()
         XCTAssertTrue(open.waitToDisappear(timeout: 10), "The open panel didn't close", file: file, line: line)
     }
