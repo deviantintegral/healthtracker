@@ -231,14 +231,20 @@ final class InspectorTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch.waitToDisappear(timeout: timeout)
     }
 
-    /// Waits until the element's label or value contains `text`.
+    /// Waits until the element's label or value contains `text`. It finds
+    /// the element by identifier and then reads its text: a predicate on
+    /// label and value makes XCTest read them from every element, which
+    /// timed out on iPad.
     @MainActor
     private func waitForText(_ text: String, in identifier: String, app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
-        let match = app.descendants(matching: .any).matching(NSPredicate(
-            format: "identifier == %@ AND (label CONTAINS %@ OR value CONTAINS %@)",
-            identifier, text, text
-        )).firstMatch
-        return match.waitToExist(timeout: timeout)
+        let found = element(identifier, in: app)
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if found.label.contains(text) || (found.value as? String)?.contains(text) == true { return true }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        print("waitForText: \(identifier) shows label \"\(found.label)\", value \"\(found.value ?? "")\"")
+        return false
     }
 
     @MainActor
@@ -254,14 +260,17 @@ final class InspectorTests: XCTestCase {
     /// Replaces a field's text and presses Return, which saves it.
     @MainActor
     private func replaceText(in field: XCUIElement, with text: String) {
-        press(field)
         #if os(macOS)
+        press(field)
         field.typeKey("a", modifierFlags: .command)
         field.typeText(text + XCUIKeyboardKey.return.rawValue)
         #else
-        let current = field.value as? String ?? ""
-        let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count)
-        field.typeText(deletes + text + XCUIKeyboardKey.return.rawValue)
+        // A tap doesn't reliably put the cursor at the end of the
+        // right-aligned field, so select the number (a single word in these
+        // tests) with a double tap and type over it.
+        press(field)
+        field.doubleTap()
+        field.typeText(text + XCUIKeyboardKey.return.rawValue)
         #endif
     }
 

@@ -343,15 +343,18 @@ struct AmountFields: View {
                 Text(choice.label).tag(Optional(choice))
             }
         }
-        LabeledContent("Amount") {
+        LabeledContent {
             amountField
                 .accessibilityIdentifier(amountIdentifier)
-        }
-        if showsError, amount == nil {
-            Label("Enter an amount greater than zero.", systemImage: "exclamationmark.triangle.fill")
-                .font(.callout)
-                .foregroundStyle(.red)
-                .accessibilityIdentifier("\(amountIdentifier)-error")
+        } label: {
+            Text("Amount")
+            // In the field's row rather than a row of its own: on iPad,
+            // inserting a form row while the field had focus hung the app.
+            if showsError, amount == nil {
+                Label("Enter an amount greater than zero.", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("\(amountIdentifier)-error")
+            }
         }
         LabeledContent("Energy", value: options.energy(of: amount, in: energyUnit))
     }
