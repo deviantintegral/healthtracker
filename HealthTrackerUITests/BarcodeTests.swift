@@ -1,0 +1,236 @@
+import XCTest
+
+/// The barcode fast path with the stubbed scanner (`-stub-label-scanner`):
+/// no camera or Apple Intelligence, which CI doesn't have. Use Sample
+/// Barcode stands in for Kraft's peanut butter, which the bundled Canadian
+/// barcode file has, and Use Unknown Barcode for a code it doesn't. The
+/// background label reader is the same stub as Scan Label's, so every
+/// scan reads Dole's juice.
+///
+/// `-seed-pending-scans YES` (see `UITestSeed+Barcodes`) starts with a
+/// correction for the peanut butter, a new food's draft, and a scan
+/// another device never finished.
+///
+/// No video: XCTest has no screen recording API for `xcodebuild test`.
+final class BarcodeTests: XCTestCase {
+    private let peanutButter = "PEANUT BUTTER"
+    private let juice = "Pineapple Passion Mango Cocktail"
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// A bundled product is saved at once, and its label check waits in To
+    /// Review. Scanning it again, from Add Food, goes straight to the
+    /// amount.
+    @MainActor
+    func testBundledBarcodeSavesTheFoodAndQueuesTheCheck() {
+        let app = launchApp(arguments: stub)
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        _ = element("barcode-use-sample", in: app)
+        attachScreenshot(named: "Barcode 01 Scan Barcode", app: app)
+
+        press("barcode-use-sample", in: app)
+        let found = element("barcode-found-name", in: app)
+        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains(peanutButter), "the sheet didn't find the peanut butter")
+        press("barcode-use-sample-photos", in: app)
+        attachScreenshot(named: "Barcode 02 Product found", app: app)
+        press("barcode-check-label", in: app)
+
+        // Saved straight away; the check runs in the background.
+        _ = element("food-row-\(peanutButter)", in: app)
+        _ = element("pending-scans-header", in: app)
+        _ = element("pending-scan-\(peanutButter)", in: app)
+        attachScreenshot(named: "Barcode 03 Foods with To Review", app: app)
+
+        // The second scan finds the user's food.
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        press("entry-scan-barcode", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("entry-amount", in: app)
+        press("entry-save", in: app)
+        _ = element("entry-row-\(peanutButter)", in: app)
+    }
+
+    /// An unknown barcode: both photos, Read Later, and the draft waits in
+    /// To Review until it's saved with its barcode.
+    @MainActor
+    func testUnknownBarcodeWaitsInToReviewUntilSaved() {
+        let app = launchApp(arguments: stub)
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        press("barcode-use-unknown", in: app)
+        _ = element("barcode-unknown-code", in: app)
+        press("barcode-use-sample-photos", in: app)
+        attachScreenshot(named: "Barcode 04 Unknown barcode", app: app)
+        press("barcode-read-later", in: app)
+
+        // The stub reads the juice in the background.
+        let row = element("pending-scan-\(juice)", in: app)
+        attachScreenshot(named: "Barcode 05 Draft in To Review", app: app)
+        open(row)
+        XCTAssertEqual(element("food-name", in: app).value as? String, juice)
+        #if os(macOS)
+        // iOS forms load lower rows lazily.
+        _ = element("food-barcode", in: app)
+        #endif
+        attachScreenshot(named: "Barcode 06 Draft review", app: app)
+        press("food-save", in: app)
+
+        _ = element("food-row-\(juice)", in: app)
+        waitUntilGone("pending-scans-header", in: app)
+    }
+
+    /// The seeded To Review list: the correction's values side by side,
+    /// Apply after confirming, and undo on the Mac.
+    @MainActor
+    func testCorrectionAppliesAndUndoes() {
+        let app = launchApp(arguments: stub + ["-seed-pending-scans", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        _ = element("pending-scans-header", in: app)
+        _ = element("pending-scan-Scanned Label", in: app)
+        attachScreenshot(named: "Barcode 07 To Review states", app: app)
+
+        #if os(macOS)
+        // Food > Review Scan… (⇧⌘R) opens the oldest finished scan: the
+        // correction.
+        app.menuBars.menuBarItems["Food"].click()
+        let item = app.menuBars.menuItems["Review Scan…"]
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Food > Review Scan… missing")
+        XCTAssertTrue(item.isEnabled, "Food > Review Scan… is disabled with scans waiting")
+        item.click()
+        #else
+        open(element("pending-scan-\(peanutButter)", in: app))
+        #endif
+        _ = element("correction-energy", in: app)
+        attachScreenshot(named: "Barcode 08 Correction", app: app)
+
+        press("correction-apply", in: app)
+        press(confirmation(identifier: "correction-confirm-apply", title: "Apply Scanned Label", in: app))
+        waitUntilGone("pending-scan-\(peanutButter)", in: app)
+        _ = element("food-row-\(peanutButter)", in: app)
+
+        #if os(macOS)
+        // One undo brings the correction back, and the old values with it.
+        app.typeKey("z", modifierFlags: .command)
+        _ = element("pending-scan-\(peanutButter)", in: app)
+        #endif
+    }
+
+    /// To Review, the correction and a found product in dark mode, with
+    /// larger text on iOS.
+    @MainActor
+    func testDarkAppearanceScreenshots() {
+        #if os(macOS)
+        let dark = ["-ui-appearance", "dark"]
+        #else
+        let dark = ["-ui-appearance", "dark", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL"]
+        #endif
+        let app = launchApp(arguments: stub + ["-seed-pending-scans", "YES"] + dark)
+        select(section: "foods", title: "Foods", in: app)
+        _ = element("pending-scan-\(peanutButter)", in: app)
+        attachScreenshot(named: "Barcode 12 To Review, dark", app: app)
+        open(element("pending-scan-\(peanutButter)", in: app))
+        _ = element("correction-apply", in: app)
+        attachScreenshot(named: "Barcode 13 Correction, dark", app: app)
+    }
+
+    /// The Open Food Facts credit in Food Data Sources.
+    @MainActor
+    func testFoodDataSourcesCreditsOpenFoodFacts() {
+        let app = launchApp(arguments: stub)
+        #if os(macOS)
+        app.menuBars.menuBarItems["Help"].click()
+        let item = app.menuBars.menuItems["Food Data Sources"]
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Help > Food Data Sources missing")
+        item.click()
+        let window = app.windows["Food Data Sources"].firstMatch
+        XCTAssertTrue(window.waitToExist(timeout: 10), "no Food Data Sources window")
+        let credit = app.descendants(matching: .any).matching(identifier: "food-data-source-openFoodFacts").firstMatch
+        XCTAssertTrue(credit.waitToExist(timeout: 15), "no Open Food Facts credit")
+        reveal(credit)
+        let attachment = XCTAttachment(screenshot: window.screenshot())
+        attachment.name = "Barcode 09 Food Data Sources (\(Self.platformName))"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        #else
+        select(section: "today", title: "Today", in: app)
+        press("open-settings", in: app)
+        let form = element("settings-form", in: app)
+        let link = app.descendants(matching: .any)["settings-food-data-sources"].firstMatch
+        scroll(to: link, in: form, maxDrags: 10)
+        press("settings-food-data-sources", in: app)
+        _ = element("food-data-source-cnf", in: app)
+        let credit = app.descendants(matching: .any).matching(identifier: "food-data-source-openFoodFacts").firstMatch
+        scroll(to: credit, in: app, maxDrags: 20)
+        XCTAssertTrue(credit.waitToExist(timeout: 10), "no Open Food Facts credit")
+        attachScreenshot(named: "Barcode 09 Food Data Sources", app: app)
+        #endif
+    }
+
+    #if os(iOS)
+    /// Camera access turned off: the scanner says so and offers Settings,
+    /// and a photo of the barcode still works.
+    @MainActor
+    func testCameraDeniedOffersSettings() {
+        let app = launchApp(arguments: stub + ["-stub-camera-denied", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        _ = element("barcode-camera-denied", in: app)
+        _ = element("barcode-open-settings", in: app)
+        _ = element("barcode-library", in: app)
+        attachScreenshot(named: "Barcode 10 Camera access off", app: app)
+    }
+
+    /// Apple Intelligence off: the barcode still works, the sheet says the
+    /// photos will wait, and the scan waits to be filled in by hand.
+    @MainActor
+    func testAppleIntelligenceOffKeepsThePhotos() {
+        let app = launchApp(arguments: stub + ["-stub-apple-intelligence-off", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        press("barcode-use-unknown", in: app)
+        _ = element("barcode-intelligence-notice", in: app)
+        press("barcode-use-sample-photos", in: app)
+        attachScreenshot(named: "Barcode 11 Apple Intelligence off", app: app)
+        press("barcode-read-later", in: app)
+
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "pending-scan-Barcode")).firstMatch
+        XCTAssertTrue(row.waitToExist(timeout: 30), "the scan isn't in To Review")
+        XCTAssertTrue(row.label.contains("Fill in from the photos"), "unexpected status: \(row.label)")
+    }
+    #endif
+
+    // MARK: Helpers
+
+    private var stub: [String] { ["-stub-label-scanner", "YES"] }
+
+    /// Opens a list row: a tap on iOS, a double-click on macOS.
+    @MainActor
+    private func open(_ row: XCUIElement) {
+        #if os(macOS)
+        row.doubleClick()
+        #else
+        row.tap()
+        #endif
+    }
+
+    /// A confirmation dialog's button: by identifier, or by its title where
+    /// the platform doesn't pass identifiers on.
+    @MainActor
+    private func confirmation(identifier: String, title: String, in app: XCUIApplication) -> XCUIElement {
+        let byIdentifier = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        if byIdentifier.waitToExist(timeout: 15) { return byIdentifier }
+        let byTitle = app.buttons[title].firstMatch
+        XCTAssertTrue(byTitle.waitToExist(timeout: 15), "\(title) confirmation missing")
+        return byTitle
+    }
+
+    @MainActor
+    private func waitUntilGone(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let found = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        XCTAssertTrue(found.waitToDisappear(timeout: 30), "\(identifier) still shown", file: file, line: line)
+    }
+}

@@ -345,10 +345,11 @@ struct ReferenceSourceSection: View {
     }
 }
 
-/// Credits for the bundled reference foods, read from the catalogue's
-/// header so they always match the shipped data.
+/// Credits for the bundled reference foods and barcode files, read from
+/// their headers so they always match the shipped data.
 struct FoodDataSourcesView: View {
     @State private var sources: [ReferenceSourceInfo]?
+    @State private var barcodeSources: [BarcodeSourceInfo] = []
 
     var body: some View {
         Form {
@@ -377,6 +378,9 @@ struct FoodDataSourcesView: View {
                             .accessibilityIdentifier("food-data-source-\(source.id.rawValue)")
                     }
                 }
+                ForEach(barcodeSources, id: \.id) { source in
+                    barcodeSection(source)
+                }
                 Section {
                     Text("Reference foods are for general information only and are not medical advice. Values are shown as published.")
                         .foregroundStyle(.secondary)
@@ -389,7 +393,35 @@ struct FoodDataSourcesView: View {
         .formStyle(.grouped)
         .navigationTitle("Food Data Sources")
         .task {
+            barcodeSources = BarcodeCatalogue.bundled.map(\.source)
             sources = await ReferenceSearch.catalogue()?.sources ?? []
+        }
+    }
+
+    /// A barcode file's credit: the database's licence, and its contents'.
+    private func barcodeSection(_ source: BarcodeSourceInfo) -> some View {
+        Section {
+            LabeledContent("Publisher", value: source.publisher)
+            LabeledContent("Version", value: source.version)
+            if let url = URL(string: source.licenceURL) {
+                Link(source.licenceName, destination: url)
+            }
+            if let name = source.contentsLicenceName, let url = source.contentsLicenceURL.flatMap(URL.init(string:)) {
+                Link(name, destination: url)
+            }
+            Text(source.attribution)
+            Text(source.endorsement)
+                .foregroundStyle(.secondary)
+            if let terms = source.terms {
+                Text(terms)
+                    .foregroundStyle(.secondary)
+            }
+            if let url = URL(string: source.homepage) {
+                Link("Website", destination: url)
+            }
+        } header: {
+            Text("\(source.name) (Barcodes)")
+                .accessibilityIdentifier("food-data-source-\(source.id)")
         }
     }
 

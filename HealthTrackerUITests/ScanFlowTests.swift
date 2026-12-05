@@ -22,10 +22,11 @@ final class ScanFlowTests: XCTestCase {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
 
         select(section: "foods", title: "Foods", in: app)
-        _ = element("scan-label", in: app)
         attachScreenshot(named: "Foods with Scan Label", app: app)
 
-        press("scan-label", in: app)
+        // Scan Barcode sits beside it, so on narrow toolbars it can be in
+        // the More menu.
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
         _ = element("capture-use-sample", in: app)
         attachScreenshot(named: "Scan Label sheet", app: app)
         press("capture-use-sample", in: app)
