@@ -58,6 +58,74 @@ struct MigrationTests {
         #expect(Set(ids).count == 4)
     }
 
+    @Test func twoDevicesMigratingTheSameV2RowsGetTheSameSyncIDs() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreSharedSyncIDTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        // Sub-millisecond times, as a device records them.
+        let morning = try Date("2026-03-01T13:00:00Z", strategy: .iso8601).addingTimeInterval(0.123_456)
+        let lunch = morning.addingTimeInterval(4 * 3600 + 0.000_7)
+
+        /// Writes the same V2 rows to a store, passing every date through
+        /// `round` (what an iCloud round trip leaves of it).
+        func writeV2Store(at url: URL, round: (Date) -> Date) throws {
+            let schema = Schema(versionedSchema: SchemaV2.self)
+            let container = try ModelContainer(
+                for: schema,
+                configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)]
+            )
+            let context = ModelContext(container)
+            let food = SchemaV2.Food(
+                name: "Oats",
+                labelBasis: .serving(ServingSize(name: "1 cup", grams: 40)),
+                nutrients: NutrientValues([.energy: 150])
+            )
+            let meal = SchemaV2.Meal(timestamp: round(morning), mealType: .breakfast)
+            context.insert(food)
+            context.insert(meal)
+            for (servings, createdAt) in [(1.0, morning), (2.0, lunch)] {
+                let entry = try SchemaV2.FoodEntry.make(food: food, amount: .servings(servings, servingName: "1 cup"))
+                entry.createdAt = round(createdAt)
+                context.insert(entry)
+                entry.meal = meal
+            }
+            // Two weights that can't be told apart, and one more.
+            context.insert(SchemaV2.WeightEntry(timestamp: round(morning), kilograms: 80))
+            context.insert(SchemaV2.WeightEntry(timestamp: round(morning), kilograms: 80))
+            context.insert(SchemaV2.WeightEntry(timestamp: round(lunch), kilograms: 79.5, note: "After"))
+            try context.save()
+        }
+
+        func migratedSyncIDs(at url: URL) throws -> (weights: Set<UUID>, entries: Set<UUID>) {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            let weights = try context.fetch(FetchDescriptor<WeightEntry>())
+            #expect(weights.allSatisfy { $0.origin == .app })
+            return (Set(weights.map(\.syncID)), Set(try context.fetch(FetchDescriptor<FoodEntry>()).map(\.syncID)))
+        }
+
+        let first = directory.appending(path: "First.store")
+        let second = directory.appending(path: "Second.store")
+        try writeV2Store(at: first) { $0 }
+        try writeV2Store(at: second) { Date(timeIntervalSince1970: ($0.timeIntervalSince1970 * 1000).rounded() / 1000) }
+
+        let one = try migratedSyncIDs(at: first)
+        let other = try migratedSyncIDs(at: second)
+        // Every row has its own identity, and both devices agree on them.
+        #expect(one.weights.count == 3)
+        #expect(one.entries.count == 2)
+        #expect(one.weights.isDisjoint(with: one.entries))
+        #expect(other.weights == one.weights)
+        #expect(other.entries == one.entries)
+    }
+
+    @Test func nameBasedUUIDsFollowRFC9562() {
+        // RFC 9562 appendix A.4: "www.example.com" in the DNS namespace.
+        let dns = UUID(uuidString: "6BA7B810-9DAD-11D1-80B4-00C04FD430C8")!
+        #expect(MigrationSyncID.nameBased("www.example.com", namespace: dns)
+            == UUID(uuidString: "2ED6657D-E927-568B-95E1-2665A8AEA6A2"))
+    }
+
     @Test func v3StoreMigratesToV4AndKeepsAFoodThumbnail() throws {
         let directory = FileManager.default.temporaryDirectory
             .appending(path: "HealthStoreV4MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -327,6 +395,67 @@ struct MigrationTests {
 
         let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
         #expect(try reopened.fetch(Food.byName).map(\.referenceID) == ["cnf:1696"])
+    }
+
+    @Test func v7StoreMigratesToV8KeepingSyncStateWithNoLeftovers() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV8MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let foodIdentifier = HealthSyncIdentifier.make(kind: .food, id: UUID())
+        let protein = "HKQuantityTypeIdentifierDietaryProtein"
+
+        // A store written by the V7 app, with this device's sync state.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV7.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV7.mainStoreModels, version: SchemaV7.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV7.deviceLocalModels, version: SchemaV7.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            context.insert(SchemaV7.WeightEntry(kilograms: 80))
+            let state = try SchemaV7.HealthSyncState.current(in: context)
+            state.isConnected = true
+            state.setAnchor(Data([1, 2, 3]), for: "HKQuantityTypeIdentifierBodyMass")
+            state.setWrittenVersion(2, for: foodIdentifier)
+            try context.save()
+        }
+
+        // The current container migrates it. The sync state is kept, and
+        // starts with no remembered types and no leftovers.
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            #expect(try context.fetchCount(FetchDescriptor<WeightEntry>()) == 1)
+            let state = try HealthSyncState.current(in: context)
+            #expect(state.isConnected)
+            #expect(state.anchor(for: "HKQuantityTypeIdentifierBodyMass") == Data([1, 2, 3]))
+            #expect(state.writtenVersion(for: foodIdentifier) == 2)
+            #expect(state.allowedDietaryTypes.isEmpty)
+            #expect(state.foodLeftovers.isEmpty)
+
+            // The new columns can be set and are saved.
+            state.allowedDietaryTypes = [protein]
+            var leftovers = state.foodLeftovers
+            leftovers.record(syncIdentifier: foodIdentifier, revoked: [protein])
+            state.foodLeftovers = leftovers
+            try context.save()
+        }
+
+        let state = try HealthSyncState.current(in: ModelContext(try HealthStoreContainer.make(.local(url: url))))
+        #expect(state.allowedDietaryTypes == [protein])
+        #expect(state.foodLeftovers.types == [foodIdentifier: [protein]])
     }
 
     @Test func newRowsGetTheirOwnSyncIDs() throws {

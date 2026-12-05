@@ -171,6 +171,11 @@ public protocol HealthGateway: Sendable {
     /// write). Deleting nothing is not an error.
     func deleteObjects(syncIdentifier: String, kind: HealthSyncKind) async throws
 
+    /// Deletes the app's sample of one dietary type inside a food
+    /// correlation, by the sample's own sync identifier. Throws if the app
+    /// may not write that type. Deleting nothing is not an error.
+    func deleteFoodSample(_ deletion: FoodSampleDeletion) async throws
+
     /// Asks HealthKit to wake the app for new body mass (immediately) and
     /// Active Energy (hourly) data.
     func enableBackgroundDelivery() async throws

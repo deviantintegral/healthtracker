@@ -4,26 +4,40 @@ import SwiftData
 /// Lists every schema version in order. Each schema change adds a new
 /// `VersionedSchema` here and, when needed, a migration stage.
 public enum HealthStoreMigrationPlan: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self] }
+    public static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self] }
 
-    public static var stages: [MigrationStage] { [migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7] }
+    public static var stages: [MigrationStage] { [migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8] }
 
     /// V2 → V3 adds columns and models only. A lightweight migration would
     /// give every existing row the same `syncID` default, so afterwards each
-    /// WeightEntry and FoodEntry gets its own UUID, and existing weights
-    /// (all entered in the app) are marked app-origin.
+    /// WeightEntry and FoodEntry gets its own identifier, and existing
+    /// weights (all entered in the app) are marked app-origin.
+    ///
+    /// The identifiers are derived from the rows' own synced values
+    /// (`MigrationSyncID`), not drawn at random: with iCloud on, every
+    /// device migrates the same rows, and must pick the same identifiers or
+    /// Health gets each food and weight once per device.
     static var migrateV2toV3: MigrationStage {
         .custom(
             fromVersion: SchemaV2.self,
             toVersion: SchemaV3.self,
             willMigrate: nil,
             didMigrate: { context in
-                for weight in try context.fetch(FetchDescriptor<SchemaV3.WeightEntry>()) {
-                    weight.syncID = UUID()
-                    weight.origin = .app
+                // Rows with equal keys are numbered in turn; order them by
+                // their other values so that numbering is as stable as it
+                // can be. Rows equal in every value are interchangeable.
+                let weights = try context.fetch(FetchDescriptor<SchemaV3.WeightEntry>())
+                    .map { (key: MigrationSyncID.weightKey(timestamp: $0.timestamp, kilograms: $0.kilograms), row: $0) }
+                    .sorted { ($0.key, $0.row.note ?? "") < ($1.key, $1.row.note ?? "") }
+                for (weight, id) in zip(weights, MigrationSyncID.identifiers(for: weights.map(\.key))) {
+                    weight.row.syncID = id
+                    weight.row.origin = .app
                 }
-                for entry in try context.fetch(FetchDescriptor<SchemaV3.FoodEntry>()) {
-                    entry.syncID = UUID()
+                let entries = try context.fetch(FetchDescriptor<SchemaV3.FoodEntry>())
+                    .map { (key: MigrationSyncID.foodEntryKey(createdAt: $0.createdAt, name: $0.name), row: $0) }
+                    .sorted { ($0.key, $0.row.brand ?? "", $0.row.nutrients[.energy] ?? -1) < ($1.key, $1.row.brand ?? "", $1.row.nutrients[.energy] ?? -1) }
+                for (entry, id) in zip(entries, MigrationSyncID.identifiers(for: entries.map(\.key))) {
+                    entry.row.syncID = id
                 }
                 try context.save()
             }
@@ -55,5 +69,12 @@ public enum HealthStoreMigrationPlan: SchemaMigrationPlan {
     /// migration is enough.
     static var migrateV6toV7: MigrationStage {
         .lightweight(fromVersion: SchemaV6.self, toVersion: SchemaV7.self)
+    }
+
+    /// V7 → V8 adds two optional columns to the device-local
+    /// `HealthSyncState` (the remembered dietary types and the food
+    /// leftovers). Both start empty, so a lightweight migration is enough.
+    static var migrateV7toV8: MigrationStage {
+        .lightweight(fromVersion: SchemaV7.self, toVersion: SchemaV8.self)
     }
 }

@@ -173,17 +173,20 @@ public final class HealthKitGateway: HealthGateway, @unchecked Sendable {
             // them by their own sync identifiers, one type at a time. This
             // also sweeps up samples left by an earlier, interrupted
             // deletion. Types the user stopped sharing can't be deleted and
-            // are skipped; their samples stay in Health.
+            // are skipped; their samples stay in Health until the engine
+            // deletes them as leftovers once access returns.
             for type in HealthDataType.dietaryTypes where authorizationStatus(for: type) == .authorized {
-                _ = try await store.deleteObjects(
-                    of: try Self.quantityType(type),
-                    predicate: Self.predicate(syncIdentifier: FoodSampleSyncIdentifier.make(
-                        correlation: syncIdentifier,
-                        healthKitIdentifier: type.identifier
-                    ))
-                )
+                try await deleteFoodSample(FoodSampleDeletion(syncIdentifier: syncIdentifier, healthKitIdentifier: type.identifier))
             }
         }
+    }
+
+    public func deleteFoodSample(_ deletion: FoodSampleDeletion) async throws {
+        try requireAvailable()
+        _ = try await store.deleteObjects(
+            of: try Self.quantityType(.dietary(deletion.healthKitIdentifier)),
+            predicate: Self.predicate(syncIdentifier: deletion.sampleSyncIdentifier)
+        )
     }
 
     // MARK: Background delivery

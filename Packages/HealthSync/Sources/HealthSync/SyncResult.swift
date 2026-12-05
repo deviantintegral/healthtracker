@@ -4,20 +4,24 @@ import Foundation
 public struct SyncResult: Sendable {
     /// When the pass started. A successful pass records it as the last sync date.
     public var startedAt: Date
-    /// Pending deletions applied to Health (app records deleted on any device).
+    /// Pending deletions applied to Health (app records deleted on any
+    /// device), and leftover food samples deleted once their type could be
+    /// written again.
     public var healthDeletions = 0
     /// App weights written or rewritten to Health.
     public var weightsWritten = 0
     /// Food entries written or rewritten to Health.
     public var foodsWritten = 0
-    /// Pending deletions that failed. Each keeps its tombstone and is tried
-    /// again on the next pass; the rest of the pass still runs, so the pass
-    /// can succeed with failures here.
+    /// Pending deletions, and leftover food sample deletions, that failed.
+    /// Each keeps its tombstone or leftover and is tried again on the next
+    /// pass; the rest of the pass still runs, so the pass can succeed with
+    /// failures here.
     public var failedHealthDeletions: [any Error] = []
     /// Weights imported or updated from other Health sources.
     public var weightsImported = 0
-    /// Weights removed because they were deleted in Health: imported ones,
-    /// and app weights whose own sample the user deleted there.
+    /// Weights removed because they were deleted in Health: imported ones
+    /// (including those found missing after Health rejected the stored
+    /// anchor), and app weights whose own sample the user deleted there.
     public var weightsRemoved = 0
     /// Days whose Active Energy total was added or changed.
     public var activityDaysUpdated = 0

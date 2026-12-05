@@ -11,7 +11,10 @@ import SwiftData
 ///    samples by sync identifier, then the tombstones and the records'
 ///    written versions are removed. A deletion that fails keeps its
 ///    tombstone for the next pass and is reported in
-///    `SyncResult.failedHealthDeletions`; the pass goes on.
+///    `SyncResult.failedHealthDeletions`; the pass goes on. Food samples
+///    left in Health while their dietary type was turned off
+///    (`FoodLeftovers`) are deleted here once the type is back, and their
+///    entries move one version up so the writes rewrite them.
 /// 2. **Writes**: new and edited app weights and food entries (and ones an
 ///    undo moved off the written version, or restored after their samples
 ///    were deleted) are written with their sync identifier and version, and
@@ -36,6 +39,13 @@ import SwiftData
 /// and deletes records inside the user's undo groups, and an undo reverts
 /// every stored property it touched; bookkeeping on the record would be
 /// reverted too, making Health look current while it holds the undone value.
+///
+/// Write access is per type and can be turned off at any time. HealthKit
+/// only lets the app delete or replace samples of types it may write, so a
+/// food entry deleted or rewritten while a dietary type this device used to
+/// write is off leaves that type's old sample in Health. The engine
+/// remembers the types it has been allowed to write and records those
+/// leftovers in `HealthSyncState`, then cleans them up when access returns.
 ///
 /// Passes are serialised: a `run()` that starts while another is in
 /// progress waits for it to finish first.
@@ -107,15 +117,18 @@ public actor HealthSyncEngine: ModelActor {
             result.error = HealthGatewayError.unavailable
             return result
         }
-        let access = await writeAccess()
+        var access = await writeAccess()
         result.skippedTypes = access.skipped
         do {
+            // Saved with the deletions section.
+            let state = try HealthSyncState.current(in: modelContext)
+            access.revokedDietary = FoodReconciler.revokedTypes(remembered: state.allowedDietaryTypes, allowed: access.dietary)
+            state.allowedDietaryTypes = FoodReconciler.rememberedTypes(remembered: state.allowedDietaryTypes, allowed: access.dietary)
             try await applyDeletions(access, to: &result, progress: progress)
             try await writeWeights(access, to: &result, progress: progress)
             try await writeFoods(access, to: &result, progress: progress)
             try await importWeights(to: &result, progress: progress)
             try await importActiveEnergy(to: &result, progress: progress)
-            let state = try HealthSyncState.current(in: modelContext)
             state.lastSyncDate = result.startedAt
             try modelContext.save()
         } catch {
@@ -130,6 +143,9 @@ public actor HealthSyncEngine: ModelActor {
         var bodyMass: Bool
         /// Authorized dietary HealthKit type identifiers.
         var dietary: Set<String>
+        /// Dietary types this device was allowed to write before and isn't
+        /// now: deleting or writing a food leaves their samples behind.
+        var revokedDietary: Set<String> = []
         var skipped: Set<HealthDataType>
     }
 
@@ -150,6 +166,7 @@ public actor HealthSyncEngine: ModelActor {
 
     /// Section 1: delete the Health samples of records deleted in the app.
     /// Tombstones of a kind the app can't write stay for a later pass.
+    /// Then delete leftover food samples whose type can be written again.
     private func applyDeletions(
         _ access: WriteAccess,
         to result: inout SyncResult,
@@ -170,7 +187,10 @@ public actor HealthSyncEngine: ModelActor {
         }
 
         let state = try HealthSyncState.current(in: modelContext)
-        progress?(SyncProgress(phase: .deletions, completed: 0, total: deletions.count))
+        var leftovers = state.foodLeftovers
+        let leftoverDeletions = leftovers.due(allowed: access.dietary)
+        let total = deletions.count + leftoverDeletions.count
+        progress?(SyncProgress(phase: .deletions, completed: 0, total: total))
         for (index, tombstone) in deletions.enumerated() {
             do {
                 try await gateway.deleteObjects(syncIdentifier: tombstone.syncIdentifier, kind: tombstone.kind)
@@ -178,15 +198,57 @@ public actor HealthSyncEngine: ModelActor {
                 // The samples are gone. If an undo restores the record, it
                 // reads as never written and the next pass writes it again.
                 state.removeWrittenVersion(for: tombstone.syncIdentifier)
+                // Except those of dietary types the user turned off.
+                if tombstone.kind == .food {
+                    leftovers.record(syncIdentifier: tombstone.syncIdentifier, revoked: access.revokedDietary)
+                }
                 result.healthDeletions += 1
             } catch {
                 // Keep the tombstone for the next pass and carry on, so one
                 // deletion HealthKit refuses can't block every pass.
                 result.failedHealthDeletions.append(error)
             }
-            progress?(SyncProgress(phase: .deletions, completed: index + 1, total: deletions.count))
+            progress?(SyncProgress(phase: .deletions, completed: index + 1, total: total))
         }
+
+        var cleaned: Set<String> = []
+        for (index, deletion) in leftoverDeletions.enumerated() {
+            do {
+                try await gateway.deleteFoodSample(deletion)
+                leftovers.remove(deletion)
+                cleaned.insert(deletion.syncIdentifier)
+                result.healthDeletions += 1
+            } catch {
+                // Keep the leftover for the next pass.
+                result.failedHealthDeletions.append(error)
+            }
+            progress?(SyncProgress(phase: .deletions, completed: deletions.count + index + 1, total: total))
+        }
+        try forceRewrites(of: cleaned, in: state)
+        state.foodLeftovers = leftovers
         try modelContext.save()
+    }
+
+    /// Moves each existing food entry whose stale sample was just deleted
+    /// one version above what Health holds, so the writes section rewrites
+    /// it and the type that is back gets the entry's current value. It is
+    /// saved with the leftover's removal, so a pass that stops before the
+    /// writes still rewrites it next time. Deleted entries need nothing.
+    private func forceRewrites(of syncIdentifiers: Set<String>, in state: HealthSyncState) throws {
+        for syncIdentifier in syncIdentifiers {
+            guard let parsed = HealthSyncIdentifier.parse(syncIdentifier), parsed.kind == .food else { continue }
+            let id = parsed.id
+            let descriptor = FetchDescriptor<FoodEntry>(predicate: #Predicate { $0.syncID == id })
+            for entry in try modelContext.fetch(descriptor) {
+                let version = HealthSyncVersion.forcingRewrite(
+                    version: entry.healthSyncVersion,
+                    lastWritten: state.writtenVersion(for: syncIdentifier)
+                )
+                if version != entry.healthSyncVersion {
+                    entry.healthSyncVersion = version
+                }
+            }
+        }
     }
 
     /// Section 2a: write new and edited app weights.
@@ -225,7 +287,9 @@ public actor HealthSyncEngine: ModelActor {
     ///
     /// Nutrients whose type the user hasn't allowed are left out of the
     /// correlation. An entry with nutrients but none allowed is not written,
-    /// and is tried again on a later pass.
+    /// and is tried again on a later pass. An entry written while a type
+    /// this device used to write is off is recorded as a leftover of that
+    /// type: its older sample of the type can't be replaced yet.
     private func writeFoods(
         _ access: WriteAccess,
         to result: inout SyncResult,
@@ -245,6 +309,7 @@ public actor HealthSyncEngine: ModelActor {
             writes.append(description)
         }
 
+        var leftovers = state.foodLeftovers
         progress?(SyncProgress(phase: .writes, completed: 0, total: writes.count))
         for (index, description) in writes.enumerated() {
             let allowed = description.samples.filter { access.dietary.contains($0.healthKitIdentifier) }
@@ -262,9 +327,11 @@ public actor HealthSyncEngine: ModelActor {
                 samples: allowed
             ))
             state.setWrittenVersion(description.version, for: description.syncIdentifier)
+            leftovers.record(syncIdentifier: description.syncIdentifier, revoked: access.revokedDietary)
             result.foodsWritten += 1
             progress?(SyncProgress(phase: .writes, completed: index + 1, total: writes.count))
         }
+        state.foodLeftovers = leftovers
         try modelContext.save()
     }
 
@@ -277,23 +344,30 @@ public actor HealthSyncEngine: ModelActor {
         let state = try HealthSyncState.current(in: modelContext)
         let key = HealthAnchoredType.bodyMass.rawValue
         let anchor = state.anchor(for: key)
+        let entries = try modelContext.fetch(FetchDescriptor<WeightEntry>())
         let changes: HealthChanges
+        let actions: [WeightAction]
         do {
             changes = try await gateway.changes(for: .bodyMass, since: anchor)
+            // An own sample deleted in Health deletes its entry only if it
+            // was at or above the version this device last wrote.
+            actions = WeightReconciler.reconcileIncoming(
+                added: changes.added,
+                deleted: changes.deleted,
+                appEntries: snapshots(of: entries, in: state)
+            )
         } catch HealthGatewayError.invalidAnchor {
             // Start over from all current samples. Upserts are keyed by
-            // sample UUID, so nothing is duplicated.
+            // sample UUID, so nothing is duplicated. Deletions made since
+            // the old anchor never arrive, so imported weights whose sample
+            // is gone are pruned. Never on a first pass (no anchor): a new
+            // device's Health may lack samples another device imported.
             changes = try await gateway.changes(for: .bodyMass, since: nil)
+            actions = WeightReconciler.reconcileFullImport(
+                current: changes.added,
+                appEntries: snapshots(of: entries, in: state)
+            )
         }
-
-        let entries = try modelContext.fetch(FetchDescriptor<WeightEntry>())
-        // An own sample deleted in Health deletes its entry only if it was
-        // at or above the version this device last wrote.
-        let actions = WeightReconciler.reconcileIncoming(
-            added: changes.added,
-            deleted: changes.deleted,
-            appEntries: snapshots(of: entries, in: state)
-        )
 
         progress?(SyncProgress(phase: .weights, completed: 0, total: actions.count))
         for (index, action) in actions.enumerated() {
