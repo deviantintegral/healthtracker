@@ -282,6 +282,9 @@ graph TD
   - It reported the inspector's text focus. Reporting is now macOS-only.
   - It inserted the amount error as a new form row while the field had focus. The error now sits in the Amount row's label.
   - It decided inspector room from each section's own size classes. The column narrowed the section until its size class turned compact, which hid the column and widened the section again, so the tab view re-rendered forever (RecipeTests, on one VM's simulator). `RootView` now decides from the window's size classes and passes the result down as `inspectorAvailable`.
+- CI's full macOS run found two regressions that the targeted VM runs had missed:
+  - File > New Weight Entry didn't open its form. A sheet wrapped in the inspector didn't present when it was opened on appear. WeightView now applies the inspector itself, before its sheet.
+  - Trends crashed in an endless constraint update. On the Mac, the Show/Hide Inspector button is now in `RootView`, once per window.
 - Tasks were executed inline by the orchestrator. Routing was disabled, and the resolver returned `native-default`.
 
 ### Necessary follow-ups
