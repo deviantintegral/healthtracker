@@ -216,21 +216,47 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Package split
+### ✅ Phase 1: Package split
 **Parallel Tasks:**
-- Task 001: Split the bundled data into HealthCoreReferenceData
+- ✔️ Task 001: Split the bundled data into HealthCoreReferenceData
 
-### Phase 2: Linking and docs
+### ✅ Phase 2: Linking and docs
 **Parallel Tasks:**
-- Task 002: Link HealthCoreReferenceData from HealthStore and the app (depends on: 001)
-- Task 004: Update CLAUDE.md and README for the new paths (depends on: 001)
+- ✔️ Task 002: Link HealthCoreReferenceData from HealthStore and the app (depends on: 001)
+- ✔️ Task 004: Update CLAUDE.md and README for the new paths (depends on: 001)
 
-### Phase 3: CI check
+### ✅ Phase 3: CI check
 **Parallel Tasks:**
-- Task 003: CI check of what the built apps carry (depends on: 002)
+- ✔️ Task 003: CI check of what the built apps carry (depends on: 002)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- New `HealthCoreReferenceData` target and product owns `ReferenceFoods.json`, `Barcodes-CA.jsonl` and `Barcodes-US.bin` (moved with `git mv`) and the four loaders (`ReferenceCatalogue.bundled`, `loadBundled()`, `BarcodeCatalogue.bundled`, `bundledResources`), as public extensions. HealthCore has no resources and no `Bundle.module` use; `BarcodeCatalogue.product`, `products` and `origin` take `in catalogues:` explicitly.
+- HealthStore and the iOS and macOS app link the new product (`project.yml` lists `products: [HealthCore, HealthCoreReferenceData]`); the watch target links HealthCore only.
+- `.github/scripts/check-app-bundles.sh` runs after the iPhone and iPad `build-for-testing` and after the macOS test step.
+- Measured on the `utm-mac-2` (before, origin/main) and `utm-mac-1` (after) Mac VMs, Debug iOS Simulator build: the watch app went from 46 MB (with `HealthCore_HealthCore.bundle` holding all three files) to 8.0 MB with no data; the iOS app from 124 MB to 86 MB. The Mac app has `HealthCore_HealthCoreReferenceData.bundle` with its files. Both builds had no warnings, and the check script passed for iOS and macOS. HealthStore (123 tests) and HealthIntents (16 tests) package tests passed on the VM.
+- Linux: `swift test -Xswiftc -warnings-as-errors` passed (251 HealthCore tests, 31 ReferenceFoodSources tests including the bundled catalogue and both bundled barcode file suites, and the performance suite). `ReferenceFoodsGenerator` reproduced `ReferenceFoods.json` byte for byte at the new path.
+
+### Noteworthy Events
+- The plan expected every data file to keep its bytes, but the Open Food Facts terms text, which holds the ODbL copy's GitHub URL, is written into `Barcodes-CA.jsonl`'s header, and `BundledBarcodeFileTests` compares that header with `PinnedSources.openFoodFacts`. Changing the URL therefore needed the file regenerated: `ReferenceFoodsGenerator --barcodes` was run from the pinned 7.8 GB Parquet dump (SHA-256 matched). Only the header line changed; all 25,000 product lines are identical. The US barcode file was not regenerated (unchanged, rename only).
+- Tasks were executed directly by the plan agent rather than by dispatched sub-agents: the change was one tightly coupled move whose parts don't compile apart.
+- The review gate was run a second time only to capture its JSON line to a file; both runs skipped the same way. Review gate result (verbatim):
+
+```json
+{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. The shell command I tried was blocked: Claude Code asks for approval before a shell command creates, changes or removes files in this workspace, and that approval wasn't given.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:bc079929-d448-4b3c-9f9e-0860ed486d1d\\n' > strikethroo-readiness.txt\n```\n\nIt would write exactly the content you specified, with one trailing newline. To get past the block, either approve it when I run it again, or add a permission rule that lets shell commands write in this directory. I didn't try another way of writing the file, because that would just get around the same check. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. The shell command I tried was blocked: Claude Code asks for approval before a shell command creates, changes or removes files in this workspace, and that approval wasn't given. This is the command I tried: ```bash printf 'strikethroo-readiness:bc079929-d448-4b3c-9f9e-0860ed486d1d\\n' > strikethroo-readiness.txt ``` It would write exactly the content you specified, with one trailing newline. To get past the block, either approve it when I run it again, or add a permission rule that lets shell commands write in this directory. I didn't try another way of writing the file, because that would just get around the same check. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+```
+
+- The gate skipped, so an independent reviewer subagent reviewed the cumulative diff. It found no correctness bugs. Acted on: the README said the check runs after the iPhone build only; it also runs in the iPad matrix entry, so the wording now says both. Not acted on: mentioning the new product in README's opening part list (the watch line already does, and the Reference foods section names it); the DerivedData guess in the check script on the shared UTM VMs (CI uses a fresh runner, and the VM run passed `PRODUCTS_DIR` explicitly, as the script's usage line allows).
+
+### Necessary follow-ups
+- PR #161 (Canadian barcode coverage) and any open PR that uses `ReferenceCatalogue.bundled` or `BarcodeCatalogue.bundled` must add `import HealthCoreReferenceData`, and #161 must write its regenerated file under `Sources/HealthCoreReferenceData/Resources/` when it merges main.

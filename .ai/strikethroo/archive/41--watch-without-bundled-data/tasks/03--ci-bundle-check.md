@@ -2,7 +2,7 @@
 id: 3
 group: "ci"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - github-actions
@@ -18,10 +18,10 @@ Fail CI if the watch app carries data files or a HealthCore resource bundle, or 
 github-actions
 
 ## Acceptance Criteria
-- [ ] After the iPhone job's `build-for-testing`, a step checks the embedded `HealthTrackerWatch.app` has no `ReferenceFoods.json`, no `Barcodes-*` and no `HealthCore_*.bundle`, and that `HealthTracker.app` has `HealthCore_HealthCoreReferenceData.bundle` with `ReferenceFoods.json` and at least two `Barcodes-*` files.
-- [ ] The macOS job checks the Mac app (`Contents/Resources`) the same way after its test step.
-- [ ] Barcode files are matched by the `Barcodes-` prefix.
-- [ ] `actionlint` passes.
+- [x] After the iPhone job's `build-for-testing`, a step checks the embedded `HealthTrackerWatch.app` has no `ReferenceFoods.json`, no `Barcodes-*` and no `HealthCore_*.bundle`, and that `HealthTracker.app` has `HealthCore_HealthCoreReferenceData.bundle` with `ReferenceFoods.json` and at least two `Barcodes-*` files.
+- [x] The macOS job checks the Mac app (`Contents/Resources`) the same way after its test step.
+- [x] Barcode files are matched by the `Barcodes-` prefix.
+- [x] `actionlint` passes.
 
 Use your internal Todo tool to track these and keep on track.
 

@@ -2,7 +2,7 @@
 id: 2
 group: "app"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - swift
@@ -19,10 +19,10 @@ The iOS and macOS app and HealthStore get the data product; the watch keeps plai
 swift, xcodegen
 
 ## Acceptance Criteria
-- [ ] HealthStore's target depends on `.product(name: "HealthCoreReferenceData", package: "HealthCore")`, and `BarcodeFoodStore.swift` imports it with its defaults unchanged.
-- [ ] `project.yml`'s `HealthTracker` target lists `products: [HealthCore, HealthCoreReferenceData]`; the watch target stays on `package: HealthCore`.
-- [ ] App files that use `bundled` import `HealthCoreReferenceData`.
-- [ ] The app builds for iOS and macOS on a Mac VM or CI with no warnings.
+- [x] HealthStore's target depends on `.product(name: "HealthCoreReferenceData", package: "HealthCore")`, and `BarcodeFoodStore.swift` imports it with its defaults unchanged.
+- [x] `project.yml`'s `HealthTracker` target lists `products: [HealthCore, HealthCoreReferenceData]`; the watch target stays on `package: HealthCore`.
+- [x] App files that use `bundled` import `HealthCoreReferenceData`.
+- [x] The app builds for iOS and macOS on a Mac VM or CI with no warnings.
 
 Use your internal Todo tool to track these and keep on track.
 

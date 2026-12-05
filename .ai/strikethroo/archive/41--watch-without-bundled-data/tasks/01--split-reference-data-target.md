@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - swift-package-manager
@@ -19,12 +19,12 @@ Move HealthCore's three data files and the four members that load them into a ne
 swift-package-manager, swift
 
 ## Acceptance Criteria
-- [ ] `Package.swift` declares a `HealthCoreReferenceData` target (depends on `HealthCore`) and product, owning the three `.copy` resources; HealthCore's target has no `resources:`.
-- [ ] The three files are moved with `git mv` to `Sources/HealthCoreReferenceData/Resources/`.
-- [ ] `ReferenceCatalogue.bundled`/`loadBundled()` and `BarcodeCatalogue.bundled`/`bundledResources` live as extensions in the new target; `product`, `products` and `origin` lose their `= bundled` default.
-- [ ] The generator's default outputs and the ODbL copy's URL in `PinnedSources.swift` point at the new path.
-- [ ] `HealthCoreTests` and `ReferenceFoodSourcesTests` depend on the new target; the bundled-data tests import it.
-- [ ] `grep -rn "Bundle.module" Sources/HealthCore` prints nothing, and `swift test -Xswiftc -warnings-as-errors` passes on Linux, including `BundledCatalogueTests`, `BundledBarcodeFileTests` and `ReferenceCataloguePerformanceTests`.
+- [x] `Package.swift` declares a `HealthCoreReferenceData` target (depends on `HealthCore`) and product, owning the three `.copy` resources; HealthCore's target has no `resources:`.
+- [x] The three files are moved with `git mv` to `Sources/HealthCoreReferenceData/Resources/`.
+- [x] `ReferenceCatalogue.bundled`/`loadBundled()` and `BarcodeCatalogue.bundled`/`bundledResources` live as extensions in the new target; `product`, `products` and `origin` lose their `= bundled` default.
+- [x] The generator's default outputs and the ODbL copy's URL in `PinnedSources.swift` point at the new path.
+- [x] `HealthCoreTests` and `ReferenceFoodSourcesTests` depend on the new target; the bundled-data tests import it.
+- [x] `grep -rn "Bundle.module" Sources/HealthCore` prints nothing, and `swift test -Xswiftc -warnings-as-errors` passes on Linux, including `BundledCatalogueTests`, `BundledBarcodeFileTests` and `ReferenceCataloguePerformanceTests`.
 
 Use your internal Todo tool to track these and keep on track.
 
