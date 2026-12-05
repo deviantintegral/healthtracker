@@ -107,7 +107,7 @@ final class ReferenceFoodsTests: XCTestCase {
         // 6. Mixed dishes ship too: "pizza" finds CNF's frozen pizzas first.
         search("pizza", in: app)
         _ = element("reference-row-\(cnfPizza)", in: app)
-        attachScreenshot(named: "Reference 10 Foods search for pizza", app: app)
+        attachScreenshot(named: "Reference 12 Foods search for pizza", app: app)
     }
 
     /// The reference screens in dark mode, for the PR's evidence.

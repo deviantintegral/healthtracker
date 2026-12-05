@@ -50,8 +50,10 @@ public enum FDCMapper {
     /// The food's category, for the generator's counts.
     public static func group(of food: Food) -> String { food.foodCategory?.description ?? "" }
 
-    /// The reference food for a row, or `nil` when it has no energy value.
+    /// The reference food for a row, or `nil` when it has no name or no
+    /// energy value.
     public static func map(_ food: Food, dataset: ReferenceDataset) throws -> ReferenceFood? {
+        guard !food.description.isEmpty else { return nil }
         let category = group(of: food)
         let nutrients = try nutrients(of: food)
         guard nutrients[.energy] != nil else { return nil }

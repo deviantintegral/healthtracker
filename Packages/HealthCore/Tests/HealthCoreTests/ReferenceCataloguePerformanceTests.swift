@@ -4,8 +4,8 @@ import Testing
 
 /// Times loading and searching the bundled catalogue, so a slowdown from a
 /// larger catalogue or a costlier ranking fails CI instead of reaching the
-/// app. The budgets are about five times the slowest measured times, so a
-/// slow runner passes and an order-of-magnitude regression doesn't.
+/// app. The budgets are four to five times the slowest measured times, so
+/// a slow runner passes and an order-of-magnitude regression doesn't.
 @Suite("ReferenceCatalogue performance")
 struct ReferenceCataloguePerformanceTests {
     /// What a person types into the search field, letter by letter, then a
@@ -21,7 +21,7 @@ struct ReferenceCataloguePerformanceTests {
     /// The slowest of `queries` ("p", which matches the most names), in
     /// seconds: Linux debug 0.08–0.16, Mac VM debug 0.05, Mac VM release
     /// 0.006. It was 0.05, 0.03 and 0.003 with 10,530 foods.
-    static let searchBudget = 0.5
+    static let searchBudget = 0.75
 
     static func seconds(_ duration: Duration) -> Double {
         Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18

@@ -102,7 +102,7 @@ for pinned in [PinnedSources.fdcFoundation, PinnedSources.fdcSRLegacy] {
 let cnfTables = try await CNFMapper.Tables(directory: unzip(fetch(PinnedSources.cnf)))
 let cnfCode = try cnfTables.foodName.column("Food_Code")
 let cnfName = try cnfTables.foodName.column("Food_Description_EN")
-sourceRows[.cnf] = cnfTables.foodName.rows.map { ("cnf:\($0[cnfCode])", $0[cnfName]) }
+sourceRows[.cnf] = cnfTables.foodName.rows.map { ("cnf:\($0[cnfCode])", $0[cnfName].trimmingCharacters(in: .whitespaces)) }
 foods += try CNFMapper.map(cnfTables)
 
 let workbook = try await Workbook(directory: unzip(fetch(PinnedSources.cofid)))

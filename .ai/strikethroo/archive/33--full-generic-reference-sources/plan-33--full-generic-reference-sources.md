@@ -157,14 +157,64 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 2: Regenerate the catalogue and update its tests (depends on: 1)
 
-### Phase 3: Search, UI test and docs
+### ✅ Phase 3: Search, UI test and docs
 **Parallel Tasks:**
-- Task 3: Keep staples first in search (depends on: 2)
-- Task 4: Screenshot a search for a previously excluded food (depends on: 2)
-- Task 5: Update the README and CLAUDE.md (depends on: 2)
+- ✔️ Task 3: Keep staples first in search (depends on: 2)
+- ✔️ Task 4: Screenshot a search for a previously excluded food (depends on: 2)
+- ✔️ Task 5: Update the README and CLAUDE.md (depends on: 2)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+
+- `SubsetRules.swift` is gone. The portion rule now lives in `PortionRules.swift`, next to the mappers, and its tests are kept. The mappers skip a row only when they can't express it: no energy value, no name, or a CoFID code that two foods share.
+- `ReferenceFoods.json` grew from 10,530 foods and 4,784,032 bytes to 17,012 foods and 7,577,253 bytes (1.12 MB gzipped). By source: CNF 5,993 of 5,993, SR Legacy 7,793 of 7,793, Foundation 374 of 424, CoFID 2,852 of 2,887. The generator lists the 85 skipped rows: 50 Foundation Foods and 33 CoFID rows without an energy value, plus the two CoFID rows sharing code 13-669. Re-running it gives the same SHA-256. All 10,530 previously shipped foods are byte-identical, and the sources header is unchanged.
+- Tests:
+  - `BundledCatalogueTests` checks the per-source counts and spot values for five rows the old rules left out (`cnf:1230`, `cnf:1475`, `fdc:173292`, `fdc:168746`, `cofid:18-298`). Those values were read from the raw source files by a script.
+  - It also checks the ranking of six plain queries and a pizza search.
+  - `ReferenceCataloguePerformanceTests` times loading (budget 15 s) and the slowest typical search (budget 0.75 s).
+- Timings for loading and for the slowest search:
+
+  | Build | Loading, old to new | Slowest search, old to new |
+  | --- | --- | --- |
+  | Linux debug | 2.0–2.4 s to 2.9–3.5 s | 0.05 s to 0.08–0.16 s |
+  | Mac VM debug | 0.73 s to 1.2 s | 0.03 s to 0.05 s |
+  | Mac VM release | 0.47 s to 0.85 s | 0.003 s to 0.006 s |
+
+  The app already decodes the catalogue once, lazily and off the main thread (`ReferenceSearch`), so no loading change was needed.
+- The UI test adds a pizza search screenshot. `ReferenceFoodsTests` passes on the Mac VM on macOS (3 tests) and the iOS Simulator (2 tests).
+- README, CLAUDE.md and the search footer ("Foods from Health Canada, USDA and UK data") no longer describe a staples-only subset.
+
+### Noteworthy Events
+
+- Tasks were executed inline by the orchestrator rather than dispatched to sub-agents, because each phase was a single sequential change to the same few files.
+- Ranking check, region CA:
+  - For apple, milk, flour, chicken and sugar, the top 12 results are unchanged.
+  - For rice, three CNF Spanish rice rows now rank 2 to 4.
+  - For sugar, CNF's granulated sugar (`cnf:4318`, named "Sweets, sugars, …") drops out of the 50 results. It shares the second-segment tier with the new CNF cookie rows, which sort earlier by name. USDA's granulated sugar is still 3rd, and "sugar granulated" finds CNF's at 4th. A quality tweak (whole-segment matches first) wouldn't reliably fix it and would change the existing ranking contract, so the ranking is unchanged. This is recorded as a decision for the user.
+- Code review gate JSON line, verbatim:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command before it ran because it asks for approval before a shell command writes files in the workspace. The file doesn't exist yet.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:58b4e375-286c-4c30-ae73-062dacf92f91\\n' > strikethroo-readiness.txt\n```\n\nIf you approve it, or allow file writes in this workspace, I'll run it again and check that the file holds exactly that line plus the trailing newline. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. …"}`
+- An independent reviewer sub-agent reviewed `git diff origin/main...HEAD`. It found no bugs and no CLAUDE.md violations, re-ran the generator to identical output, and raised nits.
+  - Acted on:
+    - The FDC mapper now skips nameless rows, so the report's "no name" is true for every source.
+    - CNF names are trimmed in the skipped list.
+    - The pizza screenshot is renumbered to "Reference 12", because "Reference 10" was taken.
+    - `ReferenceFood`'s doc comment no longer says "generic".
+    - The timing comment is corrected, and the search budget is raised to 0.75 s.
+    - A comment explains the milk check's `within: 50`.
+    - Tasks 3 to 5 are marked completed.
+  - Ignored: duplicate CNF or FDC codes in the skipped report, since the pinned data has none and CoFID already handles them.
+
+### Necessary follow-ups
+
+- Possible ranking work: CNF names many staples "Group, food" ("Sweets, sugars", "Grains, rice"), so they rank below dishes that name the food first. That predates this plan.
+- Loading takes 0.85 s in a Mac VM release build. If first-search latency matters on older iPhones, a faster decoder than `JSONDecoder` is an option.

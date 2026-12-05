@@ -108,6 +108,8 @@ struct BundledCatalogueTests {
 
     @Test("Plain queries in Canada still lead with plain foods", arguments: [
         Ranking(query: "apple", first: ["cnf:1487", "cnf:1699", "cnf:1489"], staple: "cnf:1696", within: 15),
+        // Fluid milk sorts after canned and dried milk by name, so only the
+        // UK's semi-skimmed milk makes the list; it must stay in it.
         Ranking(query: "milk", first: ["cnf:68", "cnf:66", "cnf:67"], staple: "cofid:12-313", within: 50),
         Ranking(query: "flour", first: ["fdc:2003586", "fdc:2261420", "fdc:2512371"], staple: "fdc:789890", within: 25),
         Ranking(query: "chicken", first: ["cnf:598", "cnf:6651", "cnf:599"], staple: "cnf:832", within: 5),
