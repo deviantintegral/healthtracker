@@ -6,13 +6,13 @@ import HealthCore
 /// printed, and HealthCore interprets them.
 @Generable(description: "The product and nutrition facts read from a food package")
 struct GeneratedLabel {
-    @Guide(description: "Product name from the front, without the brand. English if the label is bilingual. Empty if not visible.")
+    @Guide(description: "Product name from the front, without the brand, in the language the instructions name. Empty if not visible.")
     var name: String
-    @Guide(description: "Brand name. Empty if not visible.")
+    @Guide(description: "Brand name. If it is printed in two languages, the form in the language the instructions name. Empty if not visible.")
     var brand: String
     @Guide(description: "Net quantity of the package as printed, for example \"1 kg\" or \"340 mL\". Empty if not visible.")
     var netQuantity: String
-    @Guide(description: "What the nutrition values refer to, as printed in English, for example \"Per 2/3 cup (55 g)\" or \"Per 100 g\".")
+    @Guide(description: "What the nutrition values refer to, as printed in the language the instructions name, for example \"Per 2/3 cup (55 g)\" or \"Per 100 g\".")
     var basis: String
     @Guide(description: "Other serving sizes the label lists, such as \"1 biscuit (12 g)\". Usually empty.")
     var otherServings: [String]
@@ -61,10 +61,20 @@ public struct FoundationModelLabelReader<Model: LanguageModel>: LabelReader {
         self.tokenCount = tokenCount
     }
 
-    static var instructions: String {
+    /// Greedy sampling: the same prompt and photos give the same reading
+    /// from the same model (#163). Copying a label has one right answer,
+    /// so random sampling adds nothing.
+    static var options: GenerationOptions { GenerationOptions(samplingMode: .greedy) }
+
+    /// The model's instructions, naming the app's language for the name,
+    /// a brand printed in two languages, and the basis.
+    public static func instructions(for language: ScanLanguage) -> String {
         """
         You read food packaging photos and transcribe the nutrition facts table exactly as printed. \
         Never estimate or calculate values. \
+        Give the product name in \(language.name). \
+        When the front prints the product name or the brand in two languages, use the \(language.name) one. \
+        Give the basis as printed in \(language.name). \
         Labels may state values per serving (North America) or per 100 g or 100 ml (Europe). \
         Canadian labels are bilingual: give each nutrient once, using the English name. \
         Ignore the % Daily Value column. \
@@ -78,13 +88,14 @@ public struct FoundationModelLabelReader<Model: LanguageModel>: LabelReader {
         let front = plan.includeFront ? input.front.map { scaled($0, plan) } : nil
         let panel = plan.includePanel ? input.panel.map { scaled($0, plan) } : nil
         let text = Self.ocrText(input)
+        let instructions = Self.instructions(for: input.language)
 
         if front != nil || panel != nil {
             do {
                 // Spike outcome unverified: whether guided generation accepts
                 // image attachments. If it throws, the two-step path runs.
-                let session = LanguageModelSession(model: model, instructions: Self.instructions)
-                let response = try await session.respond(generating: GeneratedLabel.self) {
+                let session = LanguageModelSession(model: model, instructions: instructions)
+                let response = try await session.respond(generating: GeneratedLabel.self, options: Self.options) {
                     "Read this food package. \(text)"
                     if let front { Attachment(front).label("product front") }
                     if let panel { Attachment(panel).label("nutrition panel") }
@@ -92,21 +103,21 @@ public struct FoundationModelLabelReader<Model: LanguageModel>: LabelReader {
                 return LabelReading(scanned: response.content.scanned, strategy: .guidedWithImages)
             } catch {
                 let transcriber = LanguageModelSession(model: model, instructions: "You transcribe food packaging text exactly as printed.")
-                let transcript = try await transcriber.respond {
+                let transcript = try await transcriber.respond(options: Self.options) {
                     "Transcribe the product name, brand, net quantity and the whole nutrition facts table, row by row with amounts and units."
                     if let front { Attachment(front).label("product front") }
                     if let panel { Attachment(panel).label("nutrition panel") }
                 }.content
-                let session = LanguageModelSession(model: model, instructions: Self.instructions)
-                let response = try await session.respond(generating: GeneratedLabel.self) {
+                let session = LanguageModelSession(model: model, instructions: instructions)
+                let response = try await session.respond(generating: GeneratedLabel.self, options: Self.options) {
                     "Read this food package from its transcription.\nTranscription:\n\(transcript)\n\(text)"
                 }
                 return LabelReading(scanned: response.content.scanned, strategy: .transcribeThenGenerate)
             }
         }
 
-        let session = LanguageModelSession(model: model, instructions: Self.instructions)
-        let response = try await session.respond(generating: GeneratedLabel.self) {
+        let session = LanguageModelSession(model: model, instructions: instructions)
+        let response = try await session.respond(generating: GeneratedLabel.self, options: Self.options) {
             "Read this food package from its OCR text. \(text)"
         }
         return LabelReading(scanned: response.content.scanned, strategy: .textOnly)

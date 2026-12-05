@@ -102,9 +102,17 @@ enum LabelScanService {
 
     private static func makeScanner() -> LabelScanner {
         if isStubbed {
-            return LabelScanner(models: scanModels(), pageReader: StubPageReader())
+            return LabelScanner(models: scanModels(), pageReader: StubPageReader(), language: scanLanguage)
         }
-        return LabelScanner(models: scanModels())
+        return LabelScanner(models: scanModels(), language: scanLanguage)
+    }
+
+    /// The app's own language, which a scan prefers for the product name:
+    /// the bundle's preferred localization, so English until the app is
+    /// localized. Not the device's language: the user asked for the app's
+    /// (#163).
+    static var scanLanguage: ScanLanguage {
+        ScanLanguage(identifier: Bundle.main.preferredLocalizations.first { $0 != "Base" })
     }
 
     private static func scanModels() -> [ScanModel] {
