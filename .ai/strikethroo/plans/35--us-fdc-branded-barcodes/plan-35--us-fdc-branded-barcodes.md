@@ -161,9 +161,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 2: FDC Branded mapper and generator mode (depends on: 1)
 
-### Phase 3: Generated file
+### ✅ Phase 3: Generated file
 **Parallel Tasks:**
-- Task 3: Generate and check the bundled US barcode file (depends on: 2)
+- ✔️ Task 3: Generate and check the bundled US barcode file (depends on: 2)
 
 ### Phase 4: App and docs
 **Parallel Tasks:**
