@@ -23,7 +23,7 @@ The user was not available. These were resolved autonomously, as the batch brief
 | What counts as "UI text"? | Auto-resolved from the code. Everything a person reads or hears from the app: SwiftUI titles, buttons, menu commands, section headers, labels, field prompts, footers, empty states, alerts and confirmations, `.help` tooltips, VoiceOver labels and hints (`HealthTracker/`); the permission prompts (`NSCameraUsageDescription` in `project.yml`, the two Health usage strings in `HealthTracker/Info.plist`); Siri and Shortcuts text (intent titles, parameter prompts, dialogs, entity names and `AppEnums` in `Packages/HealthIntents`, App Shortcut phrases and short titles in `HealthTracker/Siri/HealthShortcuts.swift`, spoken answers in HealthCore's `Siri/SiriAnswers.swift`); and display text built in HealthCore that the app shows, such as label-check messages (`LabelScanning/LabelChecks.swift`) and nutrient names (`Nutrition/Nutrient.swift`). |
 | What's out of scope? | Assumption: reference food names and attributions (published data from CNF, USDA and CoFID), `Credits.rtf` (licence text), sample data used only by UI tests (`UITestSeed*`) and stub-only buttons (for example "Use Sample Photos"), log messages, README and `docs/`, and accessibility identifiers. These aren't app copy, or their wording isn't ours to change. |
 | Can stored or exported text change? | Auto-resolved: no. Enum raw values (for example `MealType`), `UserDefaults` keys, backup file names, CSV headers and JSON keys (`docs/backup-format.md`) are data, not copy. Changing them breaks restores of older backups and iCloud data. Only the displayed text changes. No SwiftData or backup format change, so there's nothing to keep compatible. |
-| How does this fit with plans 21 to 23, which change some screens? | **User** (2026-12-04): chose the recommended default: run this plan after plans 21 (inspector pane), 22 (Today summary and logging) and 23 (Add Food dialog) merge. The inventory is generated from `main` when execution starts, so their new and changed strings are reviewed as they stand. Plans that land after this one follow the rule set instead of being reviewed here. |
+| How does this fit with plans 21 to 23, which change some screens? | **User** (2026-12-04): chose the recommended default: run this plan after plans 21 (inspector pane), 22 (Today summary and logging) and 23 (Add Food dialog) merge. The inventory is generated from `main` when execution starts, so their new and changed strings are reviewed as they stand. Plans that land after this one follow the rule set instead of being reviewed here. Since plan 21 was split, "plans 21 to 23" here includes its parts, plans 29 to 31. |
 | Where do the rules live? | Assumption: a short `docs/ui-text.md` (rules and glossary), with one line in CLAUDE.md's Conventions pointing to it. Without that, the next plan adds text that breaks the rules again. |
 | Is the inventory kept? | **User** (2026-12-04): chose the recommended default: the inventory is a working file in this plan's folder (`ui-text-inventory.md`), and the small script that produces it is committed under `scripts/` so the inventory can be regenerated when plans 21 to 23 land before execution, and for later reviews. No CI gate: a lint for copy would flag too many false positives to be worth it now. |
 | Which spelling? | Auto-resolved: Canadian English. The app already says "Favourites", "millilitres (ml)" and "Calories (kcal)", and the bundle ID is `ca.furrypaws.healthtracker`. |
@@ -39,7 +39,7 @@ The app's text has grown plan by plan. It mostly follows the same habits (Canadi
 
 This plan does a systematic review. First it writes the rules for UI text and a glossary in `docs/ui-text.md`. Then it generates an inventory of every user-facing string, from the app, the Siri intents, the permission prompts and the text HealthCore builds. Each string is checked against the rules and marked keep or change, with the new wording and the rule it broke. Finally the changes are applied, tests that match on text are updated, and screenshots show the changed screens on iOS and macOS.
 
-The review changes words, not behaviour or stored data. It runs after plans 21 to 23, which add and change screens, so their text is reviewed too. Later plans follow the written rules.
+The review changes words, not behaviour or stored data. It runs after plans 21 to 23 and 29 to 31, which add and change screens, so their text is reviewed too. Later plans follow the written rules.
 
 ## Context
 
@@ -104,7 +104,7 @@ The glossary lists one term for each concept that has two names today. It starts
 - A small, dependency-free script under `scripts/` (shell or Python standard library, so it runs on Linux) lists candidate strings with file and line from the sources named in Plan Clarifications. It's a grep over known call shapes, so it over-collects. The reviewer drops non-copy rows (identifiers, format strings) by hand. It doesn't need to be perfect, only complete.
 - Its output goes into `.ai/strikethroo/plans/24--ui-text-review/ui-text-inventory.md`, grouped by screen or area (Log, Add Food, Today, Foods, Recipes, Scanning, Trends, Weight, Settings, Backup, menus, Siri, permissions). Columns: location, kind (title, button, menu, header, description, empty state, alert, help, VoiceOver, Siri, permission), current text, verdict (keep or change), new text, rule.
 - Strings built at run time (interpolation, `switch` over an enum) are listed once with their pattern.
-- The inventory is regenerated from `main` at the start of execution, after plans 21 to 23.
+- The inventory is regenerated from `main` at the start of execution, after plans 21 to 23 and 29 to 31.
 
 ### Review and apply
 
@@ -139,7 +139,7 @@ The glossary lists one term for each concept that has two names today. It starts
 <summary>Implementation Risks</summary>
 
 - **Conflicts with plans changing the same views**: plans 12, 15 to 23 and 25 to 28 edit many of the same files.
-    - **Mitigation**: Run after 21 to 23 merge, regenerate the inventory from `main`, and keep the change to string literals so rebases are small. Plans merged later follow `docs/ui-text.md`.
+    - **Mitigation**: Run after 21 to 23 and 29 to 31 merge, regenerate the inventory from `main`, and keep the change to string literals so rebases are small. Plans merged later follow `docs/ui-text.md`.
 - **Scope creep into redesign**: clarity problems often look like layout problems.
     - **Mitigation**: Words only. Everything else becomes an issue.
 - **A huge, hard-to-review diff**.
@@ -192,11 +192,11 @@ The glossary lists one term for each concept that has two names today. It starts
 
 ## Integration Strategy
 
-The review lands as one PR after plans 21 to 23. From then on, `docs/ui-text.md` is part of the conventions every plan follows, so new text doesn't need another full review.
+The review lands as one PR after plans 21 to 23 and 29 to 31. From then on, `docs/ui-text.md` is part of the conventions every plan follows, so new text doesn't need another full review.
 
 ## Notes
 
-- **Plan 21 (inspector-pane, #85, #87, #92)**: adds inspector panes on Mac and iPad with new labels and empty states. Review after it lands.
+- **Plans 21, 29, 30 and 31 (inspector pane, split from one plan; #85, #87, #92)**: add inspector panes on Mac and iPad with new labels and empty states. Review after they land.
 - **Plan 22 (today-summary-logging, #88, #84)**: changes Today's top section ("Calories Remaining", "Active Energy") and adds logging from Today. Its wording is the reason for the Calories/Energy glossary row. Review after it lands.
 - **Plan 23 (add-food-dialog, #86)**: moves Scan Label and adds Add Food empty-state actions and text. Review after it lands.
 - **Plan 12 (PR #67, reminders)** adds a Reminders settings section and notification text. If it merges first it's reviewed here. If not, it follows the rules.
@@ -208,3 +208,4 @@ The review lands as one PR after plans 21 to 23. From then on, `docs/ui-text.md`
 - 2026-12-04: Plan created from issue #82 and the orchestrator's scoping (systematic review, rule set, inventory, awareness of plans 21 to 23), with autonomous clarification (user not available; approval gate skipped). Three rows are **Open — needs user**: ordering after plans 21 to 23, keeping the inventory script, and the Calories/Energy split.
 - 2026-12-04: Refined autonomously. Added Siri, permission strings and HealthCore display text to the scope; stated that raw values, identifiers, backup headers and Siri invocation phrases stay; added the risk of UI tests matching on labels; made "words only, file issues for the rest" explicit; added the re-run check that the inventory is complete.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
+- 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.

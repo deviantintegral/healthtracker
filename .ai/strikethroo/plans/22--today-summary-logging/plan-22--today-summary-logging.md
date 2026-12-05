@@ -37,7 +37,7 @@ The user wasn't available while this plan was written and authorized autonomous 
 | How does a meal type with some entries lacking energy show? (refinement) | Auto-resolved from `DailyNutrition.total(logged:)` and `NutrientTotalRow`: the same way Today's nutrients do. The total is a lower bound and shows "≥", so the Meals rows and the Nutrients section agree. |
 | Which sheets does Today have to fold into one? (refinement) | Auto-resolved from `TodayView` and `RootView`: on macOS, Today has no sheet today (Set a Goal is a `SettingsLink`), so Add Food is its only one. On iOS, Set a Goal's Settings sheet moves into the same `.sheet(item:)` as Add Food. The toolbar's Settings sheet stays in `RootView`. |
 | Which of today's meals count? (refinement) | Auto-resolved from `DayMealsList`: Today's `@Query` uses `Meal.candidates(for:)`, a widened window, so the per-type input is filtered to `loggedDay == day` first, as the Log does. |
-| Does this overlap other plans? | Auto-resolved, see Notes: plan 21 (inspector) also changes `TodayView`; PR #67 (plan 12) adds reminders that open Add Food from the Log; plan 23 (#86) may reshape `EntryForm`. |
+| Does this overlap other plans? | Auto-resolved, see Notes: plan 29 (Today inspector, built on plan 21) also changes `TodayView`; PR #67 (plan 12) adds reminders that open Add Food from the Log; plan 23 (#86) may reshape `EntryForm`. |
 
 ## Executive Summary
 
@@ -120,8 +120,8 @@ flowchart TD
 <details>
 <summary>Implementation Risks</summary>
 
-- **Plan 21 (inspector) changes the same file**: it makes Today's rows selectable and adds an inspector.
-    - **Mitigation**: land this plan first if possible (plan 21's Notes ask for that). Keep the summary and Meals section as ordinary list sections so plan 21 can tag them for selection.
+- **Plan 29 (Today inspector) changes the same file**: it makes Today's rows selectable and adds an inspector.
+    - **Mitigation**: land this plan first if possible (plan 29's Notes ask for that). Keep the summary and Meals section as ordinary list sections so plan 29 can tag them for selection.
 - **Existing UI tests read `today-remaining` from the Calories section**: moving it could break tests that scroll to it or expect "Remaining" text.
     - **Mitigation**: keep the identifiers. Update any assertion on the label text, and add assertions for "Calories Over".
 </details>
@@ -171,7 +171,7 @@ Changes are confined to `TodayView.swift` and a small HealthCore addition with t
 
 ## Notes
 
-- **Plan 21 (inspector-pane, #85, #87, #92)** makes Today's rows selectable on Mac and iPad and explains each number in an inspector. Land this plan first if possible. Plan 21 then tags the new summary figures (Calories Remaining, Active Energy) and the Meals rows for selection.
+- **Plan 29 (today-inspector, #87, built on plan 21)** makes Today's rows selectable on Mac and iPad and explains each number in an inspector. Land this plan first if possible. Plan 29 then tags the new summary figures (Calories Remaining, Active Energy) and the Meals rows for selection.
 - **PR #67 (plan 12, reminders)** opens Add Food for today's meal from a notification, through the Log. Logging from Today uses the same `EntryForm` and meal rule, so the two agree. No conflict in `TodayView`.
 - **Plan 23 (add-food-dialog, #86)** may redesign the Add Food form. Today only presents it, so it picks up that redesign without changes.
 - **Plan 24 (ui-text-review, #82)** may reword "Calories Remaining", "Calories Over" and "Nothing logged".
@@ -182,3 +182,4 @@ Changes are confined to `TodayView.swift` and a small HealthCore addition with t
 - 2026-12-04: Plan created by an autonomous subagent; the user wasn't available, so clarifications are marked Auto-resolved, Assumption or Open — needs user, and the approval gate was skipped.
 - 2026-12-04: Refined autonomously (st-refine-plan): Meals rows show "≥" like Today's nutrients, the per-type sum reuses `DailyNutrition`, the candidate meals are filtered to the day, and the plan says which sheets fold into one on each platform.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
+- 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.

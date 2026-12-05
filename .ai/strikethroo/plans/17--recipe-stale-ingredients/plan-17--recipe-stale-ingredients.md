@@ -165,7 +165,7 @@ The helper is added beside `RecipeStore.recalculate` and used by it, so behaviou
 ## Notes
 
 - **Plan 18 (recipe photo and rating, #90)** also changes `FoodRow` (and the recipe editor). Neither depends on the other; whichever lands second rebases the row.
-- **Plan 19 (recipe extraction, #89)** and **plan 21 (inspector pane, #85, #87, #92)** may change the recipe editor or show recipe details in a Mac inspector. If plan 21 lands first, the inspector for a flagged recipe should show the same warning; that is left to plan 21 or a follow-up, not added here.
+- **Plan 19 (recipe extraction, #89)** and **plan 31 (Foods and Weight inspectors, built on plan 21)** may change the recipe editor or show recipe details in a Mac inspector. If plan 31 lands first, the inspector for a flagged recipe should show the same warning; that is left to plan 31 or a follow-up, not added here.
 - **Plan 23 (Add Food dialog, #86)** reworks the food picker. If the user answers yes to warning before logging, that work belongs with plan 23's picker.
 - No overlap with plan 12 (logging reminders, PR #67).
 
@@ -173,3 +173,4 @@ The helper is added beside `RecipeStore.recalculate` and used by it, so behaviou
 
 - 2026-12-04: Created with st-create-plan, then refined with st-refine-plan, both in autonomous mode: the user was unavailable, so the approval gate was skipped and every clarification is marked Auto-resolved, Assumption or Open — needs user. Refinement listed which label edits make an amount stale (weight removed, serving renamed, basis switched), chose the live food's name for the warning, added the redraw-and-undo risk with a UI-test check, and dropped the helper's "or names" ambiguity.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
+- 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.

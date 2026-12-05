@@ -178,7 +178,7 @@ Photo storage reuses the scan thumbnail path end to end (storage, sync, backup, 
 - **Plan 17 (stale recipe ingredients, #74)** also changes `FoodRow`. No dependency; whichever lands second rebases.
 - **Plan 19 (recipe extraction from photos or websites, #89)** also touches the recipe editor and photo input. If plan 19 lands first and keeps the source photo, it could become the recipe's photo; this plan doesn't assume that.
 - **Plan 20 (Mac photo import and cameras, #80, #81)** fixes scan import on the Mac and adds Mac cameras. If it adds a shared photo-source control, the recipe editor should reuse it; otherwise this plan's Mac sources are file, drop and paste.
-- **Plan 21 (inspector pane, #85)** may show food details in a Mac inspector; showing the photo and rating there is plan 21's work.
+- **Plan 31 (Foods and Weight inspectors, built on plan 21)** shows food details in a Mac inspector; showing the photo and rating there is plan 31's work.
 - **Plan 16 (settings sync, #83)** syncs preferences such as units. If it stores them in SwiftData it adds a schema version too: see the schema version clash risk.
 - **Plan 25 (generated demo data, #91)** may want rated recipes with photos in demo data.
 - No overlap with plan 12 (logging reminders, PR #67).
@@ -187,3 +187,4 @@ Photo storage reuses the scan thumbnail path end to end (storage, sync, backup, 
 
 - 2026-12-04: Created with st-create-plan, then refined with st-refine-plan, both in autonomous mode: the user was unavailable and the issue has no body, so the approval gate was skipped and every clarification is marked Auto-resolved, Assumption or Open — needs user. Refinement made a recipe's photo read "Recipe photo" in VoiceOver, kept plain foods' photos scan-only, recorded that plan 19 is not a dependency and that the CloudKit production deploy is the existing release step, tied the Mac Delete shortcut to the editor's existing ingredient behaviour, and clarified the overlap with plan 16.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged. Schema numbering: plans 15, 18 and 19 each add a SwiftData schema version; the first to land takes V8 and the others take the next free number, so read "SchemaV8" here as "the next schema version".
+- 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
