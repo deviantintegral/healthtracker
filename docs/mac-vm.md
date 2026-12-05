@@ -130,7 +130,7 @@ guest. The guests' tunnel daemons reconnect on their own.
 From the checkout on the Linux VM:
 
 ```sh
-scripts/mac-vm/run.sh packages      # swift test: HealthStore, HealthSync, LabelScanning
+scripts/mac-vm/run.sh packages      # swift test: HealthStore, HealthSync, LabelScanning, HealthIntents
 scripts/mac-vm/run.sh macos         # xcodebuild test on macOS
 scripts/mac-vm/run.sh ios           # xcodebuild test on an iPhone simulator
 scripts/mac-vm/run.sh ipad          # ... on an iPad simulator

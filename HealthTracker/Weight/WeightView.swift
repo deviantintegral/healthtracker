@@ -17,6 +17,7 @@ struct WeightView: View {
         List(selection: $selection) {
             ForEach(weights) { weight in
                 WeightRow(weight: weight, unit: unit)
+                    .siriEntity(weight)
                     // Health-origin weights are read-only: HealthKit only
                     // lets the app delete its own samples.
                     .deleteDisabled(weight.isReadOnly)

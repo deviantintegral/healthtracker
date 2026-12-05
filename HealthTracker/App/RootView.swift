@@ -18,6 +18,16 @@ struct RootView: View {
     @State private var newItem: NewItem?
     /// Set by File menu backup commands; `backupFlow` runs them here.
     @State private var dataAction: DataAction?
+    /// A name Siri asked to open New Food with. Foods shows the form and
+    /// clears it.
+    @State private var newFoodName: String?
+
+    #if os(macOS)
+    @Environment(\.appearsActive) private var isFrontmost
+    #else
+    @Environment(\.scenePhase) private var scenePhase
+    private var isFrontmost: Bool { scenePhase == .active }
+    #endif
 
     var body: some View {
         content
@@ -28,6 +38,19 @@ struct RootView: View {
             .onChange(of: newItem) { _, item in
                 if let item { selection = item.section }
             }
+            // Siri's "add it" after a food wasn't found: the frontmost
+            // window shows New Food with the name filled in.
+            .onAppear(perform: claimSiriRequest)
+            .onChange(of: SiriRequests.shared.pendingNewFoodName) { claimSiriRequest() }
+            .onChange(of: isFrontmost) { claimSiriRequest() }
+    }
+
+    private func claimSiriRequest() {
+        guard isFrontmost, SiriRequests.shared.pendingNewFoodName != nil,
+              let name = SiriRequests.shared.claimNewFood()
+        else { return }
+        selection = .foods
+        newFoodName = name
     }
 
     #if os(macOS)
@@ -41,7 +64,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionView(section: selection, newItem: $newItem)
+                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName)
             }
         }
         .inspector(isPresented: $inspectorShown) {
@@ -77,7 +100,7 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionView(section: section, newItem: $newItem)
+                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName)
                             .toolbar {
                                 if section == .today {
                                     ToolbarItem {

@@ -121,6 +121,11 @@ jobs:
       - name: Test LabelScanning
         run: swift test --package-path Packages/LabelScanning
 
+      # Siri's actions, entities and Spotlight indexing against an in-memory
+      # store. Live Siri can't run here.
+      - name: Test HealthIntents
+        run: swift test --package-path Packages/HealthIntents
+
       # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
       # test bundles. No Apple account or secrets are needed.
       #
@@ -171,7 +176,8 @@ jobs:
   # Unsigned, so the HealthKit entitlement isn't applied and HealthKit
   # authorization can't run in the simulator here. The iPad run takes only
   # the screenshots of iPad-relevant screens (quick logging, and the backup
-  # flow's export, restore and result) for the PR's demo evidence.
+  # flow's export, restore and result, and Siri's prefilled New Food) for
+  # the PR's demo evidence.
   simulator:
     name: iOS Simulator (${{ matrix.device }})
     needs: changes
@@ -274,6 +280,7 @@ jobs:
               -only-testing:HealthTrackerUITests/TrendsTests
               -only-testing:HealthTrackerUITests/DuplicateFoodTests
               -only-testing:HealthTrackerUITests/RecipeTests
+              -only-testing:HealthTrackerUITests/SiriTests
               -only-testing:HealthTrackerUITests/ReferenceFoodsTests
               -only-testing:HealthTrackerUITests/EmptyMealsTests
             )

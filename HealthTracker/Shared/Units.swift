@@ -72,6 +72,12 @@ extension EnergyUnit: @retroactive Identifiable {
         }
     }
 
+    /// The stored preference, for code outside a view (views use
+    /// `@AppStorage`).
+    static var current: EnergyUnit {
+        UserDefaults.standard.string(forKey: PreferenceKey.energyUnit).flatMap(Self.init(rawValue:)) ?? .localeDefault
+    }
+
     /// Formats a stored kcal value in this unit, for example "1,850 kcal".
     func format(kilocalories: Double) -> String {
         let value = value(fromKilocalories: kilocalories)

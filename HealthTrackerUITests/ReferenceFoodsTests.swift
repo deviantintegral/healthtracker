@@ -237,9 +237,8 @@ final class ReferenceFoodsTests: XCTestCase {
     private func scrolledTo(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         #if !os(macOS)
         let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        for _ in 0..<8 where !(target.waitToExist(timeout: 1) && target.isHittable) {
-            app.swipeUp()
-        }
+        _ = target.waitToExist(timeout: 1)
+        scroll(to: target, in: app, maxDrags: 8)
         #endif
         return element(identifier, in: app, file: file, line: line)
     }
@@ -289,9 +288,7 @@ final class ReferenceFoodsTests: XCTestCase {
         press("open-settings", in: app)
         let form = element("settings-form", in: app)
         let link = app.descendants(matching: .any)["settings-food-data-sources"].firstMatch
-        for _ in 0..<10 where !(link.exists && link.isHittable) {
-            form.swipeUp()
-        }
+        scroll(to: link, in: form, maxDrags: 10)
         press("settings-food-data-sources", in: app)
         #endif
     }

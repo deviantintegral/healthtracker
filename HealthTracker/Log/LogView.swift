@@ -435,6 +435,7 @@ private struct MealSection: View {
         // selection.
         EntryRow(entry: entry, energyUnit: energyUnit)
             .accessibilityIdentifier("entry-row-\(entry.name)")
+            .siriEntity(entry)
             .tag(entry.persistentModelID)
         #else
         Button {
@@ -444,6 +445,7 @@ private struct MealSection: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("entry-row-\(entry.name)")
+        .siriEntity(entry)
         .contextMenu {
             Button("Edit Amount…") { actions.present(.editEntry(entry)) }
             Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }

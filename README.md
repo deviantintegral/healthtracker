@@ -6,6 +6,7 @@ A multiplatform SwiftUI health tracking app for iOS and macOS (deployment target
 - `Packages/HealthStore`: Apple-only persistence. It owns the SwiftData schema, migration plan and `ModelContainer`, and imports no UI frameworks.
 - `Packages/LabelScanning`: Apple-only nutrition label scanning with Vision and Foundation Models. It imports no UI frameworks and makes no network calls.
 - `Packages/HealthSync`: Apple-only Apple Health sync (HealthKit). It is linked into the iOS app only. See [Health integration](#health-integration).
+- `Packages/HealthIntents`: Apple-only Siri, Shortcuts and Spotlight support (App Intents and Core Spotlight). It imports no UI frameworks or HealthKit. See [Siri and Shortcuts](#siri-and-shortcuts).
 - The app (`HealthTracker/`): a native SwiftUI shell. iOS has a tab bar (a sidebar on iPad) with Today, Log, Foods, Weight and Trends. macOS has a sidebar window with View menu commands (⌘1–⌘5 for the sections, ⌥⌘1–⌥⌘4 for the Trends range), a Settings window (⌘,), undo and redo for data changes, and multiple windows that restore their state.
 
 The sections are placeholders until the feature plans fill them in.
@@ -282,14 +283,42 @@ LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --f
 
 CI runs the LabelScanning tests with a stubbed model (no Apple Intelligence on the runners), plus a check that no fixture has GPS metadata. UI tests launch with `-stub-label-scanner YES` to scan without a camera or model.
 
+## Siri and Shortcuts
+
+HealthTracker works with Siri on iPhone and iPad, and with whatever Siri, Shortcuts and Spotlight support macOS 27 gives App Intents. For example:
+
+- "Log a medium apple for lunch", "Log two eggs and a slice of toast for breakfast"
+- "Log my weight, 82.4 kilograms"
+- "How many calories do I have left?", "How much protein have I had today?"
+- "What did I have for breakfast yesterday?", "What's my weight trend this month?"
+- "Change that to two servings", "Move the banana to lunch", "Delete the last thing I logged"
+
+The App Shortcuts phrases name the app ("Log food in HealthTracker", "Calories left in HealthTracker") and work before Siri has learned it. Every action is also in the Shortcuts app.
+
+**What Siri does and doesn't do.**
+
+- **It only logs your own foods.** Each spoken food is matched against your Foods and their serving sizes, ignoring case, accents, plurals and words like "a" or "the". An exact name (or name and brand) with one match is logged straight away. Several possible foods make Siri ask which one, and an amount that fits none of the food's servings ("two slices" of a food with no slice serving) makes it ask how much. It never guesses an amount.
+- **It never estimates.** If any food in a request isn't in your library, nothing is logged. Siri says which food it couldn't find and offers to open New Food with the name filled in. The rest of the form starts empty. Recipes are foods too: "log a portion of turkey chili" logs one serving of the recipe, and "two servings" or grams (when the recipe has a cooked weight) work as well. Reference foods aren't matched yet.
+- **Several foods go into one meal.** Without a meal or day, it's today's meal for the time (as in the forms), joining that day's meal of the same type if there is one.
+- **Deletes always ask first.** Weights imported from Apple Health are read-only: Siri says to change or delete them in the Health app.
+- **No undo.** Siri's changes are saved straight away but don't join a window's undo history. Correct them by asking Siri ("change that", "delete that") or in the app.
+- **Your device must be unlocked.** Every Siri action, including questions, needs an unlocked device, so health data is never read out from the Lock Screen.
+- **On screen.** Log and Weight rows tell Siri which entry they show, so "delete that" acts on the one you're looking at.
+
+**Spotlight.** Foods and logged foods are added to the on-device Spotlight index, so Siri and Spotlight can find "the granola I had Tuesday". Weights, goals and totals aren't indexed: Siri reads them when asked. The index stays on the device. Every save updates it (forms, Siri, Merge Foods and backup restore), and the whole index is rebuilt when the app's index version changes.
+
+**macOS.** The same actions are built for the Mac and appear in Shortcuts and Spotlight there. Whether the new conversational Siri reaches them on macOS 27 hasn't been checked. There are no menu commands for Siri: it's a system entry point, every action it reaches already has a menu command, and the New Food form it opens is the File > New Food form.
+
+Live Siri can't run in CI. The HealthIntents package tests cover the actions against an in-memory store, and a UI test launches with `SIRI_NEW_FOOD=<name>` in the app's environment to check the prefilled New Food form. Live Siri, the Spotlight results and a Siri-logged weight reaching Apple Health need checking on a device.
+
 ## CI
 
 Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test` in `Packages/HealthCore`.
 - The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
-  - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` in another, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
-  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests` and `EmptyMealsTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
+  - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` and `Packages/HealthIntents` in their own steps, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
+  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests`, `EmptyMealsTests` and `SiriTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
   UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-recipes YES` for sample recipes, `-seed-empty-meals YES` for a breakfast and lunch logged today, and `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy.
@@ -317,6 +346,7 @@ Packages/HealthStore/      Apple-only SwiftData package (schema, migrations, con
 Packages/LabelScanning/    Apple-only label scanning (Vision OCR, Foundation Models)
 LabelScanningEvaluation/   Label photo fixtures and expected values for the evaluation
 Packages/HealthSync/       Apple-only HealthKit sync package (gateway, engine); linked on iOS only
+Packages/HealthIntents/    Apple-only Siri and Shortcuts package (App Intents, Spotlight indexing)
 .github/workflows/ci.yml   CI
 .github/actionlint.yaml    Declares the xcode-27 runner label for actionlint
 .ai/strikethroo/           Strikethroo plans and config

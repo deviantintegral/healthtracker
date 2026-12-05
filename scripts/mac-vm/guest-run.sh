@@ -77,6 +77,7 @@ packages() {
   swift test --package-path Packages/HealthStore || status=1
   swift test --package-path Packages/HealthSync || status=1
   swift test --package-path Packages/LabelScanning || status=1
+  swift test --package-path Packages/HealthIntents || status=1
   return "$status"
 }
 

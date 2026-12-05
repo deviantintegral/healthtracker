@@ -6,6 +6,8 @@ struct SectionView: View {
     let section: AppSection
     /// A File menu request, handled by the section that owns the item.
     @Binding var newItem: NewItem?
+    /// A name Siri asked to open New Food with, handled by Foods.
+    @Binding var newFoodName: String?
 
     /// Today and Trends rebuild their queries when the date changes, for a
     /// window left open past midnight.
@@ -25,7 +27,7 @@ struct SectionView: View {
         case .log:
             LogView(newItem: $newItem)
         case .foods:
-            FoodsView(newItem: $newItem)
+            FoodsView(newItem: $newItem, newFoodName: $newFoodName)
         case .weight:
             WeightView(newItem: $newItem)
         case .trends:
