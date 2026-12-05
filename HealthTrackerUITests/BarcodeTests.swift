@@ -7,6 +7,10 @@ import XCTest
 /// background label reader is the same stub as Scan Label's, so every
 /// scan reads Dole's juice.
 ///
+/// The region is pinned with `-barcode-region` (Canada unless a test says
+/// otherwise), because a simulator's region follows the host's and the
+/// region decides which bundled file is searched first.
+///
 /// `-seed-pending-scans YES` (see `UITestSeed+Barcodes`) starts with a
 /// correction for the peanut butter, a new food's draft, and a scan
 /// another device never finished.
@@ -137,9 +141,10 @@ final class BarcodeTests: XCTestCase {
         attachScreenshot(named: "Barcode 13 Correction, dark", app: app)
     }
 
-    /// The Open Food Facts credit in Food Data Sources.
+    /// The barcode files' credits in Food Data Sources: Open Food Facts and
+    /// FoodData Central Branded Foods.
     @MainActor
-    func testFoodDataSourcesCreditsOpenFoodFacts() {
+    func testFoodDataSourcesCreditsBarcodeSources() {
         let app = launchApp(arguments: stub)
         #if os(macOS)
         app.menuBars.menuBarItems["Help"].click()
@@ -150,11 +155,23 @@ final class BarcodeTests: XCTestCase {
         XCTAssertTrue(window.waitToExist(timeout: 10), "no Food Data Sources window")
         let credit = app.descendants(matching: .any).matching(identifier: "food-data-source-openFoodFacts").firstMatch
         XCTAssertTrue(credit.waitToExist(timeout: 15), "no Open Food Facts credit")
-        reveal(credit)
         let attachment = XCTAttachment(screenshot: window.screenshot())
         attachment.name = "Barcode 09 Food Data Sources (\(Self.platformName))"
         attachment.lifetime = .keepAlways
         add(attachment)
+
+        // The US file's credit is the last section: scroll the window to it.
+        let usCredit = app.descendants(matching: .any).matching(identifier: "food-data-source-fdcBranded").firstMatch
+        XCTAssertTrue(usCredit.waitToExist(timeout: 15), "no FoodData Central Branded Foods credit")
+        let scrollView = window.scrollViews.firstMatch
+        for _ in 0..<30 where !window.frame.contains(usCredit.frame) {
+            scrollView.scroll(byDeltaX: 0, deltaY: -200)
+        }
+        waitUntilSettled(usCredit)
+        let usAttachment = XCTAttachment(screenshot: window.screenshot())
+        usAttachment.name = "Barcode 16 FDC Branded Foods credit (\(Self.platformName))"
+        usAttachment.lifetime = .keepAlways
+        add(usAttachment)
         #else
         select(section: "today", title: "Today", in: app)
         press("open-settings", in: app)
@@ -167,7 +184,58 @@ final class BarcodeTests: XCTestCase {
         scroll(to: credit, in: app, maxDrags: 20)
         XCTAssertTrue(credit.waitToExist(timeout: 10), "no Open Food Facts credit")
         attachScreenshot(named: "Barcode 09 Food Data Sources", app: app)
+        let usCredit = app.descendants(matching: .any).matching(identifier: "food-data-source-fdcBranded").firstMatch
+        scroll(to: usCredit, in: app, maxDrags: 20)
+        XCTAssertTrue(usCredit.waitToExist(timeout: 10), "no FoodData Central Branded Foods credit")
+        attachScreenshot(named: "Barcode 16 FDC Branded Foods credit", app: app)
         #endif
+    }
+
+    /// A US device: Fruity Cheerios, which both bundled files have, comes
+    /// from FoodData Central Branded Foods, and the saved food's Source row
+    /// says so. The screenshots are the US hit flow, in order.
+    @MainActor
+    func testUSBarcodeComesFromFoodDataCentral() {
+        let app = launchApp(arguments: stub(region: "US") + [cheeriosArgument, cheeriosCode])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        _ = element("barcode-use-sample", in: app)
+        press("barcode-use-sample", in: app)
+        let found = element("barcode-found-name", in: app)
+        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains(usCheerios), "the sheet didn't find FDC's Fruity Cheerios")
+        let source = element("barcode-found-source", in: app)
+        XCTAssertTrue("\(source.label) \(source.value ?? "")".contains("FoodData Central Branded Foods"), "found source reads \(source.label)")
+        attachScreenshot(named: "Barcode 14 US product found", app: app)
+        press("barcode-save", in: app)
+
+        let row = element("food-row-\(usCheerios)", in: app)
+        attachScreenshot(named: "Barcode 15 US food saved", app: app)
+        open(row)
+        #if os(macOS)
+        let sourceRow = element("food-barcode-source", in: app)
+        reveal(sourceRow)
+        #else
+        let sourceRow = app.descendants(matching: .any).matching(identifier: "food-barcode-source").firstMatch
+        _ = sourceRow.waitToExist(timeout: 2)
+        scroll(to: sourceRow, in: app, maxDrags: 10)
+        #endif
+        XCTAssertTrue(sourceRow.waitToExist(timeout: 10), "no Source row")
+        let text = "\(sourceRow.label) \(sourceRow.value ?? "")"
+        XCTAssertTrue(text.contains("FoodData Central Branded Foods"), "Source row reads “\(text)”")
+        attachScreenshot(named: "Barcode 17 US food Source row", app: app)
+    }
+
+    /// The same barcode on a Canadian device comes from Open Food Facts.
+    @MainActor
+    func testCanadianRegionPrefersOpenFoodFacts() {
+        let app = launchApp(arguments: stub(region: "CA") + [cheeriosArgument, cheeriosCode])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        press("barcode-use-sample", in: app)
+        let found = element("barcode-found-name", in: app)
+        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains("Fruity cheerios"), "the sheet didn't find Open Food Facts' Fruity cheerios")
+        let source = element("barcode-found-source", in: app)
+        XCTAssertTrue("\(source.label) \(source.value ?? "")".contains("Open Food Facts"), "found source reads \(source.label)")
     }
 
     #if os(iOS)
@@ -205,7 +273,16 @@ final class BarcodeTests: XCTestCase {
 
     // MARK: Helpers
 
-    private var stub: [String] { ["-stub-label-scanner", "YES"] }
+    /// The stubbed scanner, in Canada unless `region` says otherwise (a
+    /// simulator's region follows the host's).
+    private func stub(region: String) -> [String] { ["-stub-label-scanner", "YES", "-barcode-region", region] }
+    private var stub: [String] { stub(region: "CA") }
+
+    /// Fruity Cheerios: FoodData Central Branded Foods names it "Fruity
+    /// Cheerios Cereal", Open Food Facts "Fruity cheerios".
+    private let cheeriosArgument = "-sample-barcode"
+    private let cheeriosCode = "016000163621"
+    private let usCheerios = "Fruity Cheerios Cereal"
 
     /// Opens a list row: a tap on iOS, a double-click on macOS.
     @MainActor

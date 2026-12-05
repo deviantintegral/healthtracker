@@ -60,14 +60,21 @@ public enum BarcodeFoodStore {
         }
     }
 
-    /// The bundled product for a barcode, without touching the user's foods,
-    /// for showing where a food's values came from.
+    /// The bundled product for a barcode, without touching the user's foods.
+    /// With a saved food's `name`, the product it most likely came from
+    /// (`BarcodeCatalogue.origin`), for showing where its values came from.
     public static func bundledProduct(
         for gtin: GTIN,
+        named name: String? = nil,
         region: String?,
         catalogues: [BarcodeCatalogue] = BarcodeCatalogue.bundled
     ) -> (product: BarcodeProduct, source: BarcodeSourceInfo)? {
-        BarcodeCatalogue.product(for: gtin, region: region, in: catalogues).map { ($0.product, $0.catalogue.source) }
+        let match = if let name {
+            BarcodeCatalogue.origin(of: gtin, named: name, region: region, in: catalogues)
+        } else {
+            BarcodeCatalogue.product(for: gtin, region: region, in: catalogues)
+        }
+        return match.map { ($0.product, $0.catalogue.source) }
     }
 
     static func makeFood(from product: BarcodeProduct) -> Food {

@@ -2,7 +2,8 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before recipe ratings. Frozen: it is kept only
+/// so `HealthStoreMigrationPlan` can migrate older stores to `SchemaV10`.
 ///
 /// SchemaV9 adds barcodes and background label scans: `Food.barcode`, the
 /// GTIN-14 of the packaged product a Food was saved from, and the
@@ -642,14 +643,3 @@ public enum SchemaV9: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV9.Food
-public typealias RecipeIngredient = SchemaV9.RecipeIngredient
-public typealias Meal = SchemaV9.Meal
-public typealias FoodEntry = SchemaV9.FoodEntry
-public typealias WeightEntry = SchemaV9.WeightEntry
-public typealias CalorieGoal = SchemaV9.CalorieGoal
-public typealias DailyActivity = SchemaV9.DailyActivity
-public typealias PendingHealthDeletion = SchemaV9.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV9.HealthSyncState
-public typealias PendingScan = SchemaV9.PendingScan
