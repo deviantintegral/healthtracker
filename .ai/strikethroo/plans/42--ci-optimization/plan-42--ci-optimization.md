@@ -331,3 +331,41 @@ This plan changes no screen, so `POST_PLAN`'s UI evidence items don't apply. The
 - **Not verified in the review and not relied on here**: whether UI tests record screen video by default, and how many failed jobs were flakes.
 - 2026-12-05: Plan created from the CI and Mac VM speed review and the user's answers above.
 - 2026-12-05: Refined (st-refine-plan, interactive; the user confirmed the fixes together). Gave scheduled and manual runs their own concurrency group; limited in-place switching to the colour scheme and kept larger text on its launch argument; moved the nightly issue to its own job, for scheduled and manual runs; closed the cleanup race with a mark at sync time and a one-hour guard; moved the runner-minute measurement to the first `main` run after merge; limited the "ran no tests" check to the iPad job; set one limit for both simulator jobs; added the label's creation, the hung-test check on a Mac VM, and the open-sheet fallback.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: In-place appearance switch] --> 002[Task 002: Mark and merge evidence tests]
+    003[Task 003: UI test selection script] --> 004[Task 004: CI workflow]
+    003 --> 005[Task 005: Mac VM cleanup and build preset]
+    002 --> 006[Task 006: Docs and hooks]
+    004 --> 006
+    005 --> 006
+```
+
+### Phase 1: Foundations
+**Parallel Tasks:**
+- Task 001: In-place colour scheme switch for UI tests
+- Task 003: UI test selection script
+
+### Phase 2: Tests, CI and VMs
+**Parallel Tasks:**
+- Task 002: Mark evidence tests and merge colour-scheme relaunches (depends on: 001)
+- Task 004: CI workflow (depends on: 003)
+- Task 005: Mac VM cleanup, build preset and evidence option (depends on: 003)
+
+### Phase 3: Documentation
+**Parallel Tasks:**
+- Task 006: Documentation and hooks (depends on: 002, 004, 005)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 6
