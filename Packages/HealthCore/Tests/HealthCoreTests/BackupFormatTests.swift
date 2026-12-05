@@ -231,12 +231,12 @@ struct BackupFormatTests {
         #expect(throws: HealthBackupError.damaged) { try HealthBackupCodec.decode(file.prefix(file.count - 10)) }
 
         let photo = ZipArchive.Entry(name: "photos/food-1.jpg", data: Self.red, compressed: false)
-        func archive(_ name: String, _ text: String) -> Data {
-            ZipArchive.write([ZipArchive.Entry(name: name, data: Data(text.utf8), compressed: true), photo], modified: nil)
+        func archive(_ name: String, _ text: String) throws -> Data {
+            try ZipArchive.write([ZipArchive.Entry(name: name, data: Data(text.utf8), compressed: true), photo], modified: nil)
         }
         let header = #"{"format": "healthtracker-backup", "formatVersion": %d, "foods": [], "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": []}"#
         // Some other zip, or a backup.json too deep or in __MACOSX.
-        #expect(throws: HealthBackupError.notABackup) { try HealthBackupCodec.decode(ZipArchive.write([photo], modified: nil)) }
+        #expect(throws: HealthBackupError.notABackup) { try HealthBackupCodec.decode(try ZipArchive.write([photo], modified: nil)) }
         #expect(throws: HealthBackupError.notABackup) { try HealthBackupCodec.decode(archive("a/b/backup.json", String(format: header, 2))) }
         #expect(throws: HealthBackupError.notABackup) { try HealthBackupCodec.decode(archive("__MACOSX/backup.json", String(format: header, 2))) }
         // backup.json that isn't JSON, or isn't ours.
@@ -244,7 +244,7 @@ struct BackupFormatTests {
         #expect(throws: HealthBackupError.notABackup) { try HealthBackupCodec.decode(archive("backup.json", #"{"format": "another-app"}"#)) }
         #expect(throws: HealthBackupError.newerVersion(3)) { try HealthBackupCodec.decode(archive("backup.json", String(format: header, 3))) }
         // One top-level folder is fine, as is macOS's metadata beside it.
-        let folder = ZipArchive.write([
+        let folder = try ZipArchive.write([
             ZipArchive.Entry(name: "__MACOSX/Backup/._backup.json", data: Data([0]), compressed: false),
             ZipArchive.Entry(name: "Backup/backup.json", data: Data(String(format: header, 2).utf8), compressed: true),
         ], modified: nil)
@@ -255,7 +255,7 @@ struct BackupFormatTests {
         let file = try HealthBackupCodec.encode(version2Backup)
         var entries = try ZipArchive.read(file)
         entries["photos/scan-1-front.jpg"] = nil
-        let archive = ZipArchive.write(
+        let archive = try ZipArchive.write(
             entries.sorted { $0.key < $1.key }.map { ZipArchive.Entry(name: $0.key, data: $0.value, compressed: false) },
             modified: nil
         )

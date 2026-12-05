@@ -66,7 +66,7 @@ public enum HealthBackupCodec {
         let json = try encoder.encode(backup)
         let entries = [ZipArchive.Entry(name: documentName, data: json, compressed: true)]
             + photos.files.map { ZipArchive.Entry(name: $0.path, data: $0.data, compressed: false) }
-        return ZipArchive.write(entries, modified: backup.exportedAt)
+        return try ZipArchive.write(entries, modified: backup.exportedAt)
     }
 
     /// Decodes any version of the format up to this app's: a version-2

@@ -22,11 +22,11 @@ struct ZipArchiveTests {
 
     @Test func entriesRoundTripAndTheOutputIsDeterministic() throws {
         let modified = Date(timeIntervalSince1970: 1_764_936_000) // 2025-12-05 12:00 UTC
-        let archive = ZipArchive.write(Self.sample, modified: modified)
+        let archive = try ZipArchive.write(Self.sample, modified: modified)
         #expect(ZipArchive.isZip(archive))
         #expect(!ZipArchive.isZip(Data("{\"format\":1}".utf8)))
-        #expect(archive == ZipArchive.write(Self.sample, modified: modified))
-        #expect(archive != ZipArchive.write(Self.sample, modified: nil))
+        #expect(try archive == ZipArchive.write(Self.sample, modified: modified))
+        #expect(try archive != ZipArchive.write(Self.sample, modified: nil))
         // Deflating shrinks the text entry.
         #expect(archive.count < Self.text.count)
 
@@ -45,24 +45,24 @@ struct ZipArchiveTests {
 
     /// The DOS timestamp in the headers: 2025-12-05 12:00:00 UTC, and the
     /// zip epoch when there is no date or it comes before 1980.
-    @Test func timestampsAreWrittenAsDOSDateAndTime() {
+    @Test func timestampsAreWrittenAsDOSDateAndTime() throws {
         func dosFields(_ archive: Data) -> (time: UInt16, date: UInt16) {
             let bytes = [UInt8](archive)
             return (UInt16(bytes[10]) | UInt16(bytes[11]) << 8, UInt16(bytes[12]) | UInt16(bytes[13]) << 8)
         }
         let entry = [ZipArchive.Entry(name: "a", data: Data("a".utf8), compressed: false)]
-        let dated = dosFields(ZipArchive.write(entry, modified: Date(timeIntervalSince1970: 1_764_936_000)))
+        let dated = dosFields(try ZipArchive.write(entry, modified: Date(timeIntervalSince1970: 1_764_936_000)))
         #expect(dated.date == UInt16((2025 - 1980) << 9 | 12 << 5 | 5))
         #expect(dated.time == UInt16(12 << 11))
-        let epoch = dosFields(ZipArchive.write(entry, modified: nil))
+        let epoch = dosFields(try ZipArchive.write(entry, modified: nil))
         #expect(epoch.date == UInt16(1 << 5 | 1))
         #expect(epoch.time == 0)
-        let early = dosFields(ZipArchive.write(entry, modified: Date(timeIntervalSince1970: 0)))
+        let early = dosFields(try ZipArchive.write(entry, modified: Date(timeIntervalSince1970: 0)))
         #expect(early.date == epoch.date && early.time == epoch.time)
     }
 
     @Test func damagedAndTruncatedArchivesAreRefused() throws {
-        let archive = ZipArchive.write(Self.sample, modified: nil)
+        let archive = try ZipArchive.write(Self.sample, modified: nil)
         let bytes = [UInt8](archive)
 
         // A flipped byte inside the stored photo fails its CRC.
@@ -84,8 +84,28 @@ struct ZipArchiveTests {
         #expect(throws: ZipArchive.ReadError.notAZip) { try ZipArchive.read(Data("not a zip at all, just some text".utf8)) }
     }
 
-    @Test func unsupportedFeaturesReadAsDamaged() {
-        let archive = [UInt8](ZipArchive.write([ZipArchive.Entry(name: "a.txt", data: Data("hello".utf8), compressed: false)], modified: nil))
+    /// An entry that inflates past its declared size stops inflating there,
+    /// so a small hostile file can't use up memory.
+    @Test func inflatingStopsAtTheDeclaredSize() throws {
+        let zeros = ZipArchive.Entry(name: "zeros.bin", data: Data(count: 1_000_000), compressed: true)
+        var archive = [UInt8](try ZipArchive.write([zeros], modified: nil))
+        let central = archive.count - 22 - (46 + "zeros.bin".utf8.count)
+        // Declare 1,000 bytes in both headers; the CRC no longer matters.
+        for header in [18, central + 20] {
+            archive.replaceSubrange((header + 4)..<(header + 8), with: [0xE8, 0x03, 0, 0])
+        }
+        #expect(throws: ZipArchive.ReadError.damaged) { try ZipArchive.read(Data(archive)) }
+        #expect(throws: Deflate.DataError.self) { try Deflate.decompress(Deflate.compress([UInt8](repeating: 0, count: 5000)), limit: 4999) }
+        #expect(try Deflate.decompress(Deflate.compress([UInt8](repeating: 0, count: 5000)), limit: 5000).count == 5000)
+    }
+
+    @Test func entriesPastWhatAZipCanHoldAreRefused() {
+        let tooMany = Array(repeating: ZipArchive.Entry(name: "a", data: Data(), compressed: false), count: 65_536)
+        #expect(throws: ZipArchive.WriteError.tooLarge) { try ZipArchive.write(tooMany, modified: nil) }
+    }
+
+    @Test func unsupportedFeaturesReadAsDamaged() throws {
+        let archive = [UInt8](try ZipArchive.write([ZipArchive.Entry(name: "a.txt", data: Data("hello".utf8), compressed: false)], modified: nil))
         let central = archive.count - 22 - (46 + 5)
 
         var encrypted = archive

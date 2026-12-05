@@ -37,6 +37,12 @@ public enum ZipArchive {
         case damaged
     }
 
+    public enum WriteError: Error, Equatable, Sendable {
+        /// An entry, the archive or the entry count is past what a zip
+        /// without Zip64 can hold (4 GB, 65,535 entries or a 64 KB name).
+        case tooLarge
+    }
+
     private static let localSignature: UInt32 = 0x0403_4B50
     private static let centralSignature: UInt32 = 0x0201_4B50
     private static let endSignature: UInt32 = 0x0605_4B50
@@ -55,7 +61,9 @@ public enum ZipArchive {
 
     /// Writes `entries` in order. `modified` sets every entry's DOS date
     /// and time (UTC); nil, or a date before 1980, means 1980-01-01 00:00.
-    public static func write(_ entries: [Entry], modified: Date?) -> Data {
+    /// Throws rather than write an archive no reader could open.
+    public static func write(_ entries: [Entry], modified: Date?) throws(WriteError) -> Data {
+        guard entries.count <= Int(UInt16.max) else { throw .tooLarge }
         let (time, date) = dosDateTime(modified)
         var output: [UInt8] = []
         var central: [UInt8] = []
@@ -64,7 +72,10 @@ public enum ZipArchive {
             let raw = [UInt8](entry.data)
             let payload = entry.compressed ? Deflate.compress(raw) : raw
             let crc = CRC32.checksum(raw)
-            let offset = UInt32(truncatingIfNeeded: output.count)
+            let offset = try fit32(output.count)
+            let compressedSize = try fit32(payload.count)
+            let size = try fit32(raw.count)
+            guard name.count <= Int(UInt16.max) else { throw .tooLarge }
             let method: UInt16 = entry.compressed ? 8 : 0
 
             output.append(le32: localSignature)
@@ -74,8 +85,8 @@ public enum ZipArchive {
             output.append(le16: time)
             output.append(le16: date)
             output.append(le32: crc)
-            output.append(le32: UInt32(truncatingIfNeeded: payload.count))
-            output.append(le32: UInt32(truncatingIfNeeded: raw.count))
+            output.append(le32: compressedSize)
+            output.append(le32: size)
             output.append(le16: UInt16(truncatingIfNeeded: name.count))
             output.append(le16: 0) // extra field length
             output += name
@@ -89,8 +100,8 @@ public enum ZipArchive {
             central.append(le16: time)
             central.append(le16: date)
             central.append(le32: crc)
-            central.append(le32: UInt32(truncatingIfNeeded: payload.count))
-            central.append(le32: UInt32(truncatingIfNeeded: raw.count))
+            central.append(le32: compressedSize)
+            central.append(le32: size)
             central.append(le16: UInt16(truncatingIfNeeded: name.count))
             central.append(le16: 0) // extra field length
             central.append(le16: 0) // comment length
@@ -100,17 +111,24 @@ public enum ZipArchive {
             central.append(le32: offset)
             central += name
         }
-        let centralOffset = UInt32(truncatingIfNeeded: output.count)
+        let centralOffset = try fit32(output.count)
+        let centralSize = try fit32(central.count)
         output += central
         output.append(le32: endSignature)
         output.append(le16: 0) // this disk
         output.append(le16: 0) // disk with the central directory
         output.append(le16: UInt16(truncatingIfNeeded: entries.count))
         output.append(le16: UInt16(truncatingIfNeeded: entries.count))
-        output.append(le32: UInt32(truncatingIfNeeded: central.count))
+        output.append(le32: centralSize)
         output.append(le32: centralOffset)
         output.append(le16: 0) // comment length
         return Data(output)
+    }
+
+    /// `value` as a 32-bit field, or `tooLarge` (Zip64 isn't written).
+    private static func fit32(_ value: Int) throws(WriteError) -> UInt32 {
+        guard let field = UInt32(exactly: value), field != .max else { throw .tooLarge }
+        return field
     }
 
     /// The DOS time and date fields for `date` in UTC, clamped to the zip
@@ -173,9 +191,14 @@ public enum ZipArchive {
             guard flags & 0x0001 == 0, method == 0 || method == 8 else { throw .damaged }
 
             guard let name = String(bytes: bytes[nameStart..<nameStart + nameLength], encoding: .utf8) else { throw .damaged }
-            let content = try entryData(bytes, localOffset: Int(localOffset), compressedSize: Int(compressedSize), limit: Int(centralOffset), method: method)
-            guard content.count == Int(size), CRC32.checksum(content) == crc else { throw .damaged }
+            // Skipped before inflating, so many directory records pointing
+            // at one large entry can't make it inflate again and again.
             if name.hasSuffix("/") || entries[name] != nil { continue }
+            let content = try entryData(
+                bytes, localOffset: Int(localOffset), compressedSize: Int(compressedSize), size: Int(size),
+                limit: Int(centralOffset), method: method
+            )
+            guard content.count == Int(size), CRC32.checksum(content) == crc else { throw .damaged }
             entries[name] = Data(content)
         }
         return entries
@@ -183,15 +206,19 @@ public enum ZipArchive {
 
     /// The bytes of the entry whose local header starts at `localOffset`,
     /// inflated if needed. The local header's own name and extra lengths
-    /// are used, as they may differ from the central directory's.
-    private static func entryData(_ bytes: [UInt8], localOffset: Int, compressedSize: Int, limit: Int, method: UInt16) throws(ReadError) -> [UInt8] {
+    /// are used, as they may differ from the central directory's. Inflating
+    /// stops past the declared `size`, so a small hostile entry can't use
+    /// up memory.
+    private static func entryData(
+        _ bytes: [UInt8], localOffset: Int, compressedSize: Int, size: Int, limit: Int, method: UInt16
+    ) throws(ReadError) -> [UInt8] {
         guard localOffset + localHeaderSize <= limit, bytes.le32(localOffset) == localSignature else { throw .damaged }
         let start = localOffset + localHeaderSize + Int(bytes.le16(localOffset + 26)) + Int(bytes.le16(localOffset + 28))
         guard start + compressedSize <= limit else { throw .damaged }
         let payload = Array(bytes[start..<start + compressedSize])
         guard method == 8 else { return payload }
         do {
-            return try Deflate.decompress(payload)
+            return try Deflate.decompress(payload, limit: size)
         } catch {
             throw .damaged
         }
