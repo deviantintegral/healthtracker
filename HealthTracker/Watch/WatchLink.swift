@@ -21,7 +21,8 @@ private let logger = Logger(subsystem: "ca.furrypaws.healthtracker", category: "
 /// WatchConnectivity.
 @MainActor
 final class WatchLink {
-    /// The IDs of requests already applied (`WatchRequestLedger`, as JSON).
+    /// The IDs of requests already applied and the latest outcomes
+    /// (`WatchRequestLedger`, as JSON).
     /// Device state, not data: never synced or backed up.
     static let ledgerKey = "watchAppliedRequests"
 
@@ -105,25 +106,28 @@ final class WatchLink {
     }
 
     private func sendSnapshot() {
-        guard canSend, let data = snapshotData() else { return }
+        let units = SiriSetup.spokenUnits
+        guard canSend, let data = snapshotData(units: units) else { return }
         do {
             try session.updateApplicationContext([WatchMessageKey.snapshot: data])
+            // Only once it's sent, so a failed send is retried on the next
+            // unit change.
+            sentUnits = units
         } catch {
             logger.error("Couldn't send the watch snapshot: \(error.localizedDescription, privacy: .public)")
         }
     }
 
-    private func snapshotData() -> Data? {
-        let units = SiriSetup.spokenUnits
+    private func snapshotData(units: SiriAnswers.Units = SiriSetup.spokenUnits) -> Data? {
         do {
             let snapshot = try WatchSnapshotStore.snapshot(
                 energyUnit: units.energy,
                 weightUnit: units.weight,
                 foodID: EntityID.string(for:),
                 amountText: \.displayText,
+                requestOutcomes: Self.loadLedger().outcomes,
                 in: container.mainContext
             )
-            sentUnits = units
             return try snapshot.encoded()
         } catch {
             logger.error("Couldn't build the watch snapshot: \(error.localizedDescription, privacy: .public)")
@@ -150,13 +154,23 @@ final class WatchLink {
                 }
                 // No undo manager: like Siri, the watch isn't one of the
                 // windows whose Edit > Undo would reach it.
-                let failure = context.edit(undoManager: nil) {
+                var failure = context.edit(undoManager: nil) {
                     request.apply(food: foodID, in: context)
                 }
-                if failure == nil {
-                    ledger.record(request.id)
-                    Self.saveLedger(ledger)
+                // `edit` saves without reporting an error. Save again to
+                // see one, so a log that didn't reach the store is neither
+                // reported as logged nor recorded as applied.
+                if context.hasChanges {
+                    do {
+                        try context.save()
+                    } catch {
+                        logger.error("Couldn't save a watch log: \(error.localizedDescription, privacy: .public)")
+                        context.rollback()
+                        failure = .notSaved
+                    }
                 }
+                ledger.record(request.id, failure: failure)
+                Self.saveLedger(ledger)
                 reply = WatchLogReply(requestID: request.id, failure: failure)
             }
         } catch WatchMessageError.unsupportedVersion {

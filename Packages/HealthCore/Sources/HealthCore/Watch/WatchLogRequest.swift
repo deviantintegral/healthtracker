@@ -92,28 +92,52 @@ public struct WatchLogReply: Codable, Hashable, Sendable {
     }
 }
 
-/// The IDs of requests the iPhone already applied, so a request sent again
-/// (a retried message, or a queued copy of one that got through) logs once.
+/// What the iPhone did with recent requests: the IDs it applied, so a
+/// request sent again (a retried message, or a queued copy of one that got
+/// through) logs once, and the latest outcomes, which go out in the
+/// snapshot so the watch learns what happened to a queued request.
 public struct WatchRequestLedger: Codable, Hashable, Sendable {
     public static let capacity = 100
+    /// How many outcomes the snapshot carries.
+    public static let outcomeCapacity = 20
 
     public private(set) var ids: [UUID]
+    public private(set) var outcomes: [WatchLogOutcome]
 
-    public init(ids: [UUID] = []) {
+    public init(ids: [UUID] = [], outcomes: [WatchLogOutcome] = []) {
         self.ids = Array(ids.suffix(Self.capacity))
+        self.outcomes = Array(outcomes.suffix(Self.outcomeCapacity))
     }
 
     public func contains(_ id: UUID) -> Bool {
         ids.contains(id)
     }
 
-    /// Records `id`, forgetting the oldest beyond `capacity`.
-    public mutating func record(_ id: UUID) {
-        guard !contains(id) else { return }
+    /// Records a request's outcome. Only a logged request's ID is kept as
+    /// applied, so a failed one can be sent again. The oldest beyond each
+    /// capacity are forgotten.
+    public mutating func record(_ id: UUID, failure: WatchLogFailure? = nil) {
+        outcomes.removeAll { $0.requestID == id }
+        outcomes.append(WatchLogOutcome(requestID: id, failure: failure))
+        if outcomes.count > Self.outcomeCapacity {
+            outcomes.removeFirst(outcomes.count - Self.outcomeCapacity)
+        }
+        guard failure == nil, !contains(id) else { return }
         ids.append(id)
         if ids.count > Self.capacity {
             ids.removeFirst(ids.count - Self.capacity)
         }
+    }
+}
+
+/// What happened to one request: logged (`failure` is `nil`) or not.
+public struct WatchLogOutcome: Codable, Hashable, Sendable {
+    public var requestID: UUID
+    public var failure: WatchLogFailure?
+
+    public init(requestID: UUID, failure: WatchLogFailure?) {
+        self.requestID = requestID
+        self.failure = failure
     }
 }
 

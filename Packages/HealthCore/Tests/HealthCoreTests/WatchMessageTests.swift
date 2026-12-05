@@ -124,6 +124,23 @@ struct WatchLogRequestTests {
         #expect(!ledger.contains(ids[0]))
         #expect(ledger.contains(ids[1]))
         #expect(ledger.contains(ids[100]))
+        #expect(ledger.outcomes.count == WatchRequestLedger.outcomeCapacity)
+        #expect(ledger.outcomes.last == WatchLogOutcome(requestID: ids[100], failure: nil))
+    }
+
+    @Test func aFailedRequestIsReportedButCanBeSentAgain() throws {
+        var ledger = WatchRequestLedger()
+        let id = UUID()
+        ledger.record(id, failure: .foodNotFound)
+        #expect(!ledger.contains(id))
+        #expect(ledger.outcomes == [WatchLogOutcome(requestID: id, failure: .foodNotFound)])
+        ledger.record(id)
+        #expect(ledger.contains(id))
+        #expect(ledger.outcomes == [WatchLogOutcome(requestID: id, failure: nil)])
+
+        // The outcomes reach the watch in the snapshot.
+        let made = WatchSnapshot(day: march10, eatenKilocalories: 0, goalKilocalories: nil, remaining: .noGoal, createdAt: noon, energyUnit: .kilocalories, weightUnit: .kilograms, latestWeightKilograms: nil, foods: [], requestOutcomes: ledger.outcomes)
+        #expect(try WatchSnapshot.decode(made.encoded()).requestOutcomes == ledger.outcomes)
     }
 }
 

@@ -16,6 +16,7 @@ public enum WatchSnapshotStore {
     /// and recent foods with the amount a tap logs (`Food.suggestedAmount`),
     /// and the latest weight. `foodID` turns a food's identifier into the
     /// string the watch sends back; `amountText` describes an amount.
+    /// `requestOutcomes` passes on what happened to the latest requests.
     public static func snapshot(
         now: Date = .now,
         timeZone: TimeZone = .current,
@@ -23,6 +24,7 @@ public enum WatchSnapshotStore {
         weightUnit: SiriAnswers.WeightUnit,
         foodID: (PersistentIdentifier) -> String,
         amountText: (EntryAmount) -> String,
+        requestOutcomes: [WatchLogOutcome] = [],
         in context: ModelContext
     ) throws -> WatchSnapshot {
         let day = LoggedDay(date: now, timeZone: timeZone)
@@ -46,7 +48,8 @@ public enum WatchSnapshotStore {
             energyUnit: energyUnit,
             weightUnit: weightUnit,
             latestWeightKilograms: try context.fetch(latestWeight).first?.kilograms,
-            foods: foods
+            foods: foods,
+            requestOutcomes: requestOutcomes
         )
     }
 }

@@ -45,6 +45,9 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
     public var weightUnit: SiriAnswers.WeightUnit
     public var latestWeightKilograms: Double?
     public var foods: [Food]
+    /// The outcomes of the latest requests (`WatchRequestLedger`), so the
+    /// watch can update a request it queued.
+    public var requestOutcomes: [WatchLogOutcome]
 
     public init(
         day: LoggedDay,
@@ -55,7 +58,8 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         energyUnit: EnergyUnit,
         weightUnit: SiriAnswers.WeightUnit,
         latestWeightKilograms: Double?,
-        foods: [Food]
+        foods: [Food],
+        requestOutcomes: [WatchLogOutcome] = []
     ) {
         formatVersion = Self.currentFormatVersion
         self.day = day
@@ -70,6 +74,7 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         self.weightUnit = weightUnit
         self.latestWeightKilograms = latestWeightKilograms
         self.foods = Array(foods.prefix(Self.maximumFoods))
+        self.requestOutcomes = requestOutcomes
     }
 
     public var remaining: RemainingCalories {

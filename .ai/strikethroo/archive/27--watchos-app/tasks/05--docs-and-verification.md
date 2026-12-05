@@ -2,7 +2,7 @@
 id: 5
 group: "docs"
 dependencies: [3, 4]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - documentation

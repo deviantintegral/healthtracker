@@ -25,6 +25,12 @@ final class WatchSession {
 
     private(set) var snapshot: WatchSnapshot?
     private(set) var states: [String: LogState] = [:]
+    /// The latest queued request for each `states` key, until the
+    /// snapshot's outcomes say what became of it.
+    @ObservationIgnored private var queuedRequests: [String: UUID] = [:]
+    /// Requests made before the session finished activating, sent once it
+    /// has.
+    @ObservationIgnored private var unsentRequests: [(request: WatchLogRequest, key: String)] = []
 
     @ObservationIgnored private var delegate: Delegate?
     @ObservationIgnored private let cacheURL = URL.applicationSupportDirectory.appending(path: "WatchSnapshot.json")
@@ -39,11 +45,15 @@ final class WatchSession {
             didActivate: { [weak self] context in
                 Task { @MainActor in
                     if let context { self?.receive(snapshotData: context) }
+                    self?.sendUnsentRequests()
                     self?.requestSnapshot()
                 }
             },
             didReceiveSnapshot: { [weak self] data in
                 Task { @MainActor in self?.receive(snapshotData: data) }
+            },
+            transferDidFail: { [weak self] requestData in
+                Task { @MainActor in self?.transferFailed(requestData) }
             }
         )
         self.delegate = delegate
@@ -73,6 +83,11 @@ final class WatchSession {
         // Application context and replies can arrive out of order.
         if let snapshot, snapshot.createdAt > received.createdAt { return }
         snapshot = received
+        for (key, id) in queuedRequests {
+            guard let outcome = received.requestOutcomes.first(where: { $0.requestID == id }) else { continue }
+            states[key] = outcome.failure.map { .failed($0.message) } ?? .logged
+            queuedRequests[key] = nil
+        }
         try? FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: cacheURL, options: .atomic)
     }
@@ -87,24 +102,50 @@ final class WatchSession {
             return
         }
         let session = WCSession.default
+        queuedRequests[key] = nil
+        guard session.activationState == .activated else {
+            // Just launched: sent from `didActivate`.
+            unsentRequests.append((request, key))
+            states[key] = .sending
+            return
+        }
         let message: [String: Any] = [WatchMessageKey.request: data]
-        guard session.activationState == .activated, session.isReachable else {
-            queue(message, key: key)
+        guard session.isReachable else {
+            queue(message, id: request.id, key: key)
             return
         }
         states[key] = .sending
+        let id = request.id
         session.sendMessage(message, replyHandler: { [weak self] reply in
             let replyData = reply[WatchMessageKey.reply] as? Data
             let snapshotData = reply[WatchMessageKey.snapshot] as? Data
             Task { @MainActor in self?.handleReply(replyData, snapshot: snapshotData, key: key) }
         }, errorHandler: { [weak self] _ in
-            Task { @MainActor in self?.queue(message, key: key) }
+            Task { @MainActor in self?.queue([WatchMessageKey.request: data], id: id, key: key) }
         })
     }
 
-    private func queue(_ message: [String: Any], key: String) {
+    private func sendUnsentRequests() {
+        let unsent = unsentRequests
+        unsentRequests = []
+        for (request, key) in unsent {
+            send(request, key: key)
+        }
+    }
+
+    private func queue(_ message: [String: Any], id: UUID, key: String) {
         WCSession.default.transferUserInfo(message)
         states[key] = .queued
+        queuedRequests[key] = id
+    }
+
+    /// A queued request WatchConnectivity couldn't deliver.
+    private func transferFailed(_ requestData: Data) {
+        guard let request = try? WatchLogRequest.decode(requestData),
+              let key = queuedRequests.first(where: { $0.value == request.id })?.key
+        else { return }
+        queuedRequests[key] = nil
+        states[key] = .failed(WatchLogFailure.notSaved.message)
     }
 
     private func handleReply(_ data: Data?, snapshot: Data?, key: String) {
@@ -121,10 +162,16 @@ final class WatchSession {
     private final class Delegate: NSObject, WCSessionDelegate, Sendable {
         let didActivate: @Sendable (Data?) -> Void
         let didReceiveSnapshot: @Sendable (Data) -> Void
+        let transferDidFail: @Sendable (Data) -> Void
 
-        init(didActivate: @escaping @Sendable (Data?) -> Void, didReceiveSnapshot: @escaping @Sendable (Data) -> Void) {
+        init(
+            didActivate: @escaping @Sendable (Data?) -> Void,
+            didReceiveSnapshot: @escaping @Sendable (Data) -> Void,
+            transferDidFail: @escaping @Sendable (Data) -> Void
+        ) {
             self.didActivate = didActivate
             self.didReceiveSnapshot = didReceiveSnapshot
+            self.transferDidFail = transferDidFail
         }
 
         func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?) {
@@ -135,6 +182,11 @@ final class WatchSession {
             if let data = applicationContext[WatchMessageKey.snapshot] as? Data {
                 didReceiveSnapshot(data)
             }
+        }
+
+        func session(_ session: WCSession, didFinish userInfoTransfer: WCSessionUserInfoTransfer, error: (any Error)?) {
+            guard error != nil, let data = userInfoTransfer.userInfo[WatchMessageKey.request] as? Data else { return }
+            transferDidFail(data)
         }
 
         func sessionReachabilityDidChange(_ session: WCSession) {
