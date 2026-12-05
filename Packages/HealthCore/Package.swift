@@ -3,7 +3,9 @@ import PackageDescription
 
 let package = Package(
     name: "HealthCore",
-    platforms: [.iOS("27.0"), .macOS("27.0")],
+    // watchOS 26 so the Apple Watch app (Series 7 and later) can share the
+    // watch message types and formatting.
+    platforms: [.iOS("27.0"), .macOS("27.0"), .watchOS("26.0")],
     products: [
         .library(name: "HealthCore", targets: ["HealthCore"]),
     ],

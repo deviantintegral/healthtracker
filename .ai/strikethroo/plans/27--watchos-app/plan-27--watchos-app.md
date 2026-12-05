@@ -212,3 +212,42 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - Change Log: 2026-12-04, refinement: named the food ID (`EntityID`), moved request handling into a HealthStore helper so CI tests it without a watch simulator, kept applied request IDs in `UserDefaults`, used `Food.suggestedAmount` for the tap amount, and corrected the release-please note (a line marker, not a config change).
 - Change Log: 2026-12-04, created and refined in autonomous mode by a subagent; the approval gate was skipped because the user was unavailable. Open questions are marked in Plan Clarifications.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore watch messages] --> 002[Task 002: HealthStore watch helpers]
+    001 --> 004[Task 004: Watch app target]
+    002 --> 003[Task 003: iPhone WatchLink]
+    003 --> 005[Task 005: Docs and verification]
+    004 --> 005
+```
+
+### ✅ Phase 1: Shared rules
+**Parallel Tasks:**
+- ✔️ Task 001: HealthCore watch messages and rules
+
+### Phase 2: Both ends' foundations
+**Parallel Tasks:**
+- Task 002: HealthStore watch helpers (depends on: 001)
+- Task 004: Watch app target (depends on: 001)
+
+### Phase 3: iPhone link
+**Parallel Tasks:**
+- Task 003: iPhone WatchLink (depends on: 002)
+
+### Phase 4: Docs and verification
+**Parallel Tasks:**
+- Task 005: Docs, Mac VM verification and media (depends on: 003, 004)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 5
