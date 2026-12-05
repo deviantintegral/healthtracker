@@ -80,6 +80,9 @@ struct HealthTrackerApp: App {
                 #endif
         }
         .modelContainer(container)
+        // A file opened from Finder or Files goes to an open main window
+        // (RootView prefers every event), and opens one if none is open.
+        .handlesExternalEvents(matching: ["*"])
         .commands {
             SidebarCommands()
             NewItemCommands()
@@ -115,6 +118,8 @@ struct HealthTrackerApp: App {
                 PendingScanRunner.shared?.sceneDidBecomeActive()
             } else if phase == .background {
                 PendingScanRunner.shared?.sceneDidEnterBackground()
+                // Inbox copies of opened files that no window holds.
+                OpenedFiles.sweepInbox()
             }
         }
         #endif

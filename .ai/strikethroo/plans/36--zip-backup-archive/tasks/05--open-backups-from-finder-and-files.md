@@ -2,7 +2,7 @@
 id: 5
 group: "app"
 dependencies: [4]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - swiftui
@@ -20,13 +20,13 @@ Opening a `.htbackup` from Finder or Files opens HealthTracker in one window and
 swiftui, xcuitest
 
 ## Acceptance Criteria
-- [ ] `RootView` has `.onOpenURL`; file URLs with the `htbackup` extension (type conforming to `.healthTrackerBackup`) go to that window's `BackupFlow` through a new binding next to `request`. Other URLs are ignored.
-- [ ] The main `WindowGroup` in `HealthTrackerApp` uses `handlesExternalEvents(matching:)` so a file goes to one existing window rather than a new one (a window opens if none is open on the Mac).
-- [ ] Busy states: a confirmation that hasn't started is replaced by the new file; a running restore or Fresh Start delays the file until it ends; when another BackupFlow presentation is up the file waits until it closes.
-- [ ] iOS Inbox: a URL inside `Documents/Inbox` is deleted after the confirmation or message closes (restore, Cancel or error). Leftover Inbox files are removed at launch. Files elsewhere are never deleted.
-- [ ] UI-test hook: under `-ui-testing -ui-test-backups YES`, `-open-backup sample` writes a backup of the seeded sample data into the UI-test folder and hands its URL to the same handler; `-open-backup not-a-backup` hands a text file named `.htbackup`.
-- [ ] Two new `BackupUITests` (iOS and macOS): `-open-backup sample` shows the restore confirmation naming the file and restores (screenshot attached); `-open-backup not-a-backup` shows the updated not-a-backup message (screenshot attached).
-- [ ] Warning-free build; the two new tests pass on the Mac VM with `-only-testing:` (macOS and iOS) or in CI.
+- [x] `RootView` has `.onOpenURL`; file URLs with the `htbackup` extension (type conforming to `.healthTrackerBackup`) go to that window's `BackupFlow` through a new binding next to `request`. Other URLs are ignored.
+- [x] The main `WindowGroup` in `HealthTrackerApp` uses `handlesExternalEvents(matching:)` so a file goes to one existing window rather than a new one (a window opens if none is open on the Mac).
+- [x] Busy states: a confirmation that hasn't started is replaced by the new file; a running restore or Fresh Start delays the file until it ends; when another BackupFlow presentation is up the file waits until it closes.
+- [ ] iOS Inbox: a URL inside `Documents/Inbox` is deleted after the confirmation or message closes (restore, Cancel or error). Leftover Inbox files are removed at launch. Files elsewhere are never deleted. (Changed: leftovers are swept when the app goes to the background, skipping files a window holds, because at a cold launch the file being opened is already in the Inbox before `onOpenURL` delivers it. Real Inbox path unverified.)
+- [x] UI-test hook: under `-ui-testing -ui-test-backups YES`, `-open-backup sample` writes a backup of the seeded sample data into the UI-test folder and hands its URL to the same handler; `-open-backup not-a-backup` hands a text file named `.htbackup`.
+- [x] Two new `BackupUITests` (iOS and macOS): `-open-backup sample` shows the restore confirmation naming the file and restores (screenshot attached); `-open-backup not-a-backup` shows the updated not-a-backup message (screenshot attached).
+- [x] Warning-free build; the two new tests pass on the Mac VM with `-only-testing:` (macOS and iOS) or in CI.
 
 ## Technical Requirements
 SwiftUI only. Presentation state must be read in the body (`.observes(...)`, issue #34). No new menu items (File > Open… is out of scope).

@@ -1,6 +1,7 @@
 import Foundation
 import HealthCore
 import HealthStore
+import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -54,6 +55,16 @@ enum BackupFiles {
     /// Where the safety backup taken before each restore lives.
     static var safetyBackups: SafetyBackupStore {
         uiTestFolder.map { SafetyBackupStore(directory: $0.appending(path: "Safety", directoryHint: .isDirectory)) } ?? .standard
+    }
+
+    /// A service for one operation, created off the main actor so its
+    /// context works off the main queue.
+    static func service(container: ModelContainer) async -> BackupService {
+        let store = Self.safetyBackups
+        let appVersion = Bundle.main.marketingVersion
+        return await Task.detached {
+            BackupService(modelContainer: container, safetyBackups: store, appVersion: appVersion)
+        }.value
     }
 
     /// Today's date as `yyyy-MM-dd`, for file names.

@@ -20,6 +20,10 @@ struct RootView: View {
     @State private var newItem: NewItem?
     /// Set by File menu backup commands; `backupFlow` runs them here.
     @State private var dataAction: DataAction?
+    /// A backup opened from Finder or Files; `backupFlow` shows its
+    /// restore confirmation in this window.
+    @State private var openedBackup: URL?
+    @Environment(\.modelContext) private var modelContext
     /// A name Siri asked to open New Food with. Foods shows the form and
     /// clears it.
     @State private var newFoodName: String?
@@ -36,7 +40,12 @@ struct RootView: View {
             .focusedSceneValue(\.selectedSection, $selection)
             .focusedSceneValue(\.newItem, $newItem)
             .focusedSceneValue(\.dataAction, $dataAction)
-            .backupFlow(request: $dataAction)
+            .backupFlow(request: $dataAction, openedFile: $openedBackup, canPresentOpenedFile: canPresentOpenedFile)
+            // Files opened from Finder or Files. With `handlesExternalEvents`,
+            // one window gets each file: an open one if there is one.
+            .onOpenURL(perform: route)
+            .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
+            .task { await openUITestFile() }
             .onChange(of: newItem) { _, item in
                 if let item { selection = item.section }
             }
@@ -54,6 +63,35 @@ struct RootView: View {
             .onAppear(perform: claimSiriRequest)
             .onChange(of: SiriRequests.shared.pendingNewFoodName) { claimSiriRequest() }
             .onChange(of: isFrontmost) { claimSiriRequest() }
+    }
+
+    /// Routes a file opened from outside the app to what handles it here.
+    /// Other URLs are ignored.
+    private func route(_ url: URL) {
+        switch OpenedFile(url: url) {
+        case .backup(let url): openedBackup = url
+        case nil: break
+        }
+    }
+
+    /// `-open-backup` under UI testing: opens a file at launch through the
+    /// same handler as `onOpenURL`.
+    private func openUITestFile() async {
+        if let url = await OpenedFiles.claimUITestFile(container: modelContext.container) {
+            route(url)
+        }
+    }
+
+    /// Whether this window can show an opened backup now. On iPhone and
+    /// iPad, the restore confirmation can't present over the Settings sheet,
+    /// so the file waits until Settings closes; Settings > Data's own
+    /// actions are unaffected.
+    private var canPresentOpenedFile: Bool {
+        #if os(iOS)
+        !settingsShown
+        #else
+        true
+        #endif
     }
 
     private func claimSiriRequest() {
