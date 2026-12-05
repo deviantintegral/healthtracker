@@ -1,6 +1,6 @@
 ---
 id: 38
-summary: "Open any stored food, recipe or scan photo at its full stored size in Quick Look, zoomable, on iOS and macOS"
+summary: "Keep new food and recipe photos at 1024 px and the scanned nutrition panel on the food, and open any stored photo full size in Quick Look on iOS and macOS"
 created: 2026-12-05
 ---
 
@@ -17,24 +17,32 @@ From issue #164, "Make a way to see images full-size":
 | Question | Answer |
 | --- | --- |
 | Are the stored images bigger than the thumbnails show? | Auto-resolved from the code: yes, every stored photo is larger than where it is drawn. See "What the app stores" under Background. A food's photo is a 512 px JPEG drawn at 40 pt. A pending scan's photos are 2048 px JPEGs drawn at 40 pt in the list and at most 320 pt wide while reviewing. |
-| Which images does the viewer cover? | Assumption: every image the app keeps, at the size it keeps it. That is a food's or recipe's photo (`Food.thumbnailData`), a pending scan's front and panel photos (`PendingScan.frontPhotoData`, `panelPhotoData`), and the photos of a scan being reviewed (in memory, decoded at up to 4096 px by `ImageIO`). The capture slots before a scan runs (`PhotoSlotSection`, the iOS capture sheet) are left out: the user has just taken or chosen that photo. |
-| Should food photos be stored larger, or should the nutrition panel be kept? | **Open — needs user.** Today a saved food keeps only the front, at 512 px (`LabelImage.thumbnailLongestSide`, JPEG quality 0.7). The panel is dropped when the scan is reviewed. Brand and product name are readable at 512 px, but small print is not. Options: **(A) Viewer only, storage unchanged (recommended).** No sync, backup or schema change. Saved foods show their 512 px front, and pending and in-review scans show 2048 px or more, which is enough for a panel's small print. **(B) Also store new food and recipe photos at 2048 px**, the size pending scans already use ("Large enough for the panel's small print, small enough to sync", `ScanPhotoData`). This is one constant in the same field, so there is no schema change. It applies only to photos saved afterwards, because the originals of existing photos are gone. Each photo has about 16 times the pixels, so it costs roughly that much more in iCloud and in backups, where photos are base64 (+33%) until plan 36 (#168) moves backups to a zip. **(C) B, plus keep the nutrition panel photo on the food.** This needs a new optional field, so it adds a new `VersionedSchema`, a migration stage, a backup field and `theBackupCoversEveryStoredProperty`, and it doubles the per-food cost of B. A is recommended because it answers the issue for every image the app keeps today, at no ongoing cost. B can follow as its own small change, ideally after plan 36. The cost of waiting is that photos saved in the meantime stay at 512 px. |
+| Should food photos be stored larger, or should the nutrition panel be kept? | **User (2026-12-05)**: the user asked whether 512 px is enough to read a label. The coordinator's estimate: a panel filling about 70% of the frame, with about 20 lines, gives about 18 px per line and about 8 px letters at 512 px (barely legible), about 16 px at 1024 and about 32 px at 2048. The user chose to **store new food and recipe photos at 1024 px on the longest side, and also keep the nutrition panel photo on the food**. The viewer shows both photos. Existing photos stay as they are, because their originals are gone. |
+| Where is the panel stored? | Assumption: a new optional `Food.panelPhotoData: Data?` with `@Attribute(.externalStorage)`, the same as `thumbnailData` and `PendingScan.panelPhotoData`, so it syncs as its own CloudKit asset. It goes in a new `VersionedSchema` (the next free number after whatever has landed: V10 on `main` today, but plans 18 and 19 each also claim V10 in PRs #143 and #144, so whichever lands later renumbers). A lightweight migration stage is added to `HealthStoreMigrationPlan`. It is optional with no default and only added, which meets CLAUDE.md's CloudKit rules. `thumbnailData` keeps its name, because CloudKit fields are never renamed, and now holds the front at 1024 px for new photos. |
+| What size and quality, and for which photos? | Assumption: 1024 px on the longest side, JPEG quality 0.8, for every new food photo: the front (`thumbnailData`), the panel (`panelPhotoData`), and a recipe photo (plan 18, which also uses `thumbnailData` and `LabelImage.thumbnailJPEG`'s default size, so it follows with no change of its own). Quality 0.8 rather than today's 0.7, because JPEG artefacts blur small print. Pending scans stay at 2048 px (`ScanPhotoData`), since the model reads them. Compared with today's 512 px front only, a scanned food keeps about 8 times the pixels (two photos at 4 times each). A recipe keeps about 4 times. |
+| When is the panel saved, replaced or moved? | Assumption, following how the front photo works today: (1) Saving a new food from a scan (`ScanReviewSheet`, `PendingDraftReview`) keeps the scan's panel when it has one. (2) Applying a correction or Update Existing (`Food.replaceLabel`, `PendingScan.applyCorrection`) replaces the panel when the scan has one, and keeps the old one otherwise, as the front does. (3) Merge Foods treats front and panel as one photo: when the kept food takes the photo from a merged food (`FoodMerge` `.thumbnail`), it takes that food's panel too, and the sheet's wording ("gets the photo from …") is unchanged. (4) A recipe never has a panel, and `RecipeStore.save` leaves it alone. (5) Undo restores it (`UndoableModels`), and Fresh Start removes it with the food. |
+| How does the backup carry the panel? | Auto-resolved from CLAUDE.md ("every schema change also extends the backup") and plan 36: a new optional `panelPhoto` on the backup's Food record, next to `thumbnail`. It is mapped in `BackupExporter` and `BackupRestorer` and listed in `theBackupCoversEveryStoredProperty`. Adding an optional field doesn't change `formatVersion` (`docs/backup-format.md`). Older apps ignore the key, and older backups restore with no panel. This plan lands after plan 36 (PR #173). There, `panelPhoto` is a JPEG entry in the archive, named after its record as plan 36 names the others, for example `photos/food-12-panel.jpg`. If this plan has to land first, `panelPhoto` is base64 in the version-1 JSON like `thumbnail`, and plan 36 adds it to its photo fields. See Notes. |
+| Backwards compatibility? | Auto-resolved: a migrated store keeps every photo as it is, and existing foods have no panel. Older backups restore with no panel. Older app versions read a newer backup and ignore `panelPhoto`. Older app versions on another device read the 1024 px front the same way. Over iCloud, an older build doesn't know the new field: it ignores it until it updates, as with every additive change. |
+| Which images does the viewer cover? | Assumption: every image the app keeps, at the size it keeps it. That is a food's or recipe's front photo (`thumbnailData`) and, new here, its panel (`panelPhotoData`). It also covers a pending scan's front and panel photos, and the photos of a scan being reviewed (in memory, decoded at up to 4096 px). The capture slots before a scan runs (`PhotoSlotSection`, the iOS capture sheet) are left out: the user has just taken or chosen that photo. |
 | What does the viewer look like? | Assumption: the system's Quick Look preview, through SwiftUI's `quickLookPreview(_:in:)` on both platforms. On iOS it is a full-screen preview with pinch and double-tap zoom. On macOS it is the Quick Look panel, which zooms with pinch, ⌘+ and ⌘−, and goes full screen. Quick Look is the platform's own image viewer, needs no new dependency, and is less code than a custom zoomable view. SwiftUI has no built-in zoomable image, and iOS would need a `UIScrollView` wrapper. Quick Look's own Share button stays: it only shares when the user taps it. |
-| How does Quick Look get the image? | Assumption: the photo's JPEG bytes are written to a file in a single app-owned folder in the temporary directory. The folder is emptied before each preview and when the preview closes. The file is named after the food, for example "Cheerios.jpg", or "Front.jpg" and "Nutrition Panel.jpg" for a scan, because Quick Look shows the file name as its title. A scan photo under review is in memory only. It is encoded as a JPEG at its decoded size, quality 0.9, for the preview only, and is never stored. |
-| Where does the user open it? | Assumption, kept minimal: (1) **Foods list**: a "Show Photo" context-menu item on a food or recipe that has a photo, and "Show Photos" on a pending scan that has photos (front and panel together, so Quick Look pages between them). (2) **Reviewing a scan**: tapping or clicking a photo in `ScanPhotosView` (New Food from a scan, Review…, Check Label) opens it, with the other photo of the scan alongside. (3) **On the Mac**, Space with one food or pending scan with a photo selected in Foods, as in Finder. Not covered: the Merge Foods sheet, the possible-duplicate rows, Log and the Add Food picker. They show small thumbnails only to tell foods apart (YAGNI). |
+| How does Quick Look get the image? | Assumption: the photo's JPEG bytes are written to a file in a single app-owned folder in the temporary directory. The folder is emptied before each preview and when the preview closes. Files are named for their title, because Quick Look shows the file name: "Cheerios.jpg" for a single photo, or "Cheerios – Front.jpg" and "Cheerios – Nutrition Panel.jpg" for a food with both, and "Front.jpg" and "Nutrition Panel.jpg" for a scan. A scan photo under review is in memory only. It is encoded as a JPEG at its decoded size, quality 0.9, for the preview only, and is never stored. |
+| Where does the user open it? | Assumption, kept minimal: (1) **Foods list**: a context-menu item on a food, recipe or pending scan with a photo: "Show Photos" when it has front and panel (Quick Look pages between them, front first), "Show Photo" when it has one. (2) **Reviewing a scan**: tapping or clicking a photo in `ScanPhotosView` (New Food from a scan, Review…, Check Label) opens it, with the scan's other photo alongside. (3) **On the Mac**, Space with one such item selected in Foods, as in Finder. Not covered: the Merge Foods sheet, the possible-duplicate rows, Log and the Add Food picker. They show small thumbnails only to tell foods apart (YAGNI). |
 | Does the Mac get a menu command? (refinement) | Auto-resolved from CLAUDE.md ("every macOS feature gets menu-bar commands with keyboard shortcuts … and works with multiple windows"): **File > Quick Look Photo** (⌘Y, Finder's Quick Look shortcut, unused in the app). It acts on the focused window's Foods selection through a focused scene value, as Edit > Merge Foods… does (`MergeFoodsCommands`), and it is disabled when that selection has no photo. Space stays as the Finder-style shortcut in the list. |
-| What if there is no photo, or it can't be opened? (refinement) | Assumption: the menu items are hidden when the selection has no photo. That includes a pending scan whose photos haven't synced yet (`PendingScan.hasPhotos` is false). A scan with only one photo says "Show Photo". If the image can't be decoded or written, an alert says "The photo couldn't be opened." with an OK button, and nothing else changes. |
-| Does Edit Food show the food's photo? | Assumption: no. Edit Food doesn't show the stored photo today, and adding it to the form is outside the issue. The Foods list context menu reaches the photo. |
-| Backwards compatibility? | Auto-resolved: under option A nothing stored changes. There is no schema, sync, backup or CSV change, and older app versions and backups are unaffected. Under B, older apps read the larger JPEG the same way. Under C, older backups restore with no panel photo. |
-| Does this overlap other plans? | Auto-resolved, see Notes: plan 18 (PR #143) adds a recipe photo and shows it larger in the recipe editor. Plan 31 shows a food's photo in the Foods inspector. Plan 36 (#168) changes how backups store photos. Plan 24 reviews UI text. |
+| What if there is no photo, or it can't be opened? (refinement) | Assumption: the menu items are hidden when the selection has no photo. That includes a pending scan or food whose photos haven't synced yet (a nil field). If an image can't be decoded or written, an alert says "The photo couldn't be opened." with an OK button, and nothing else changes. |
+| Does Edit Food show the food's photos? | Assumption: no. Edit Food doesn't show the stored photo today, and adding it to the form is outside the issue. The Foods list context menu reaches the photos. Saving Edit Food keeps both photos (`FoodDraft.apply` doesn't touch them). |
+| Is this consistent with plan 18's recipe photo? (refinement) | Auto-resolved from PR #143: the recipe photo is `Food.thumbnailData`, made by `LabelImage.thumbnailJPEG` with the default size, saved through `RecipeStore.save`. Changing that default to 1024 px makes new recipe photos 1024 px with no plan 18 change. The recipe editor draws the photo at most 512 × 240 pt, which a 1024 px image still fills at 2× on Retina. A recipe has no panel. The field name, backup key (`thumbnail`) and undo entry are shared. Plan 18's rating (`Food.rating`) and this plan's `panelPhotoData` are separate optional fields in separate schema versions. |
+| Does this overlap other plans? | Auto-resolved, see Notes: plan 36 (PR #173) changes how backups store photos, and this plan lands after it. Plans 18 and 19 (PRs #143, #144) each add a schema version and backup fields. Plan 31 shows a food's photo in the Foods inspector. Plan 24 reviews UI text. |
 
 ## Executive Summary
 
-Every photo HealthTracker keeps is stored larger than it is shown. A food's or recipe's photo is a 512 px JPEG drawn as a 40 pt square in the Foods list. A pending label scan keeps 2048 px JPEGs of the front and nutrition panel, drawn at 40 pt in the list and at most 320 pt wide while reviewing. Nowhere can the user see a photo at the size it was stored, so the panel's small print can't be checked.
+Every photo HealthTracker keeps is stored larger than it is shown, but nowhere can the user see one at full size. A saved food also keeps too little to read: only the front, at 512 px. The nutrition panel is dropped once the scan is reviewed.
 
-This plan adds one way to open any of those photos at full stored size in the system's Quick Look viewer, which zooms on iPhone, iPad and Mac. It is reached from the Foods list's context menu (on the Mac also File > Quick Look Photo, ⌘Y, and Space) and by tapping a photo while reviewing a scan. It reads the existing data and changes nothing that is stored.
+This plan does two things, as the user chose:
 
-Whether new food photos should also be stored larger, or the nutrition panel kept on the food, is left Open for the user. The plan recommends the viewer alone for now.
+- **Storage**: new food and recipe photos are kept at 1024 px instead of 512 px, and a scanned food also keeps its nutrition panel photo. The panel goes in a new optional, externally stored field, with the schema version, migration, backup field and undo coverage CLAUDE.md requires. Existing photos stay as they are.
+- **Viewer**: any stored photo opens at full size in the system's Quick Look viewer, which zooms on iPhone, iPad and Mac. It shows a food's front and panel together. It is reached from the Foods list's context menu (on the Mac also File > Quick Look Photo, ⌘Y, and Space) and by tapping a photo while reviewing a scan.
+
+At 1024 px, a typical panel's letters are about 16 px tall: legible, at roughly a quarter of the 2048 px size pending scans use. The plan lands after plan 36, so the new photos go into zip backups as plain files, not base64.
 
 ## Context
 
@@ -42,131 +50,177 @@ Whether new food photos should also be stored larger, or the nutrition panel kep
 
 | Current State | Target State | Why? |
 | --- | --- | --- |
-| A food's or recipe's 512 px photo is only ever drawn at 40 pt (decoded at 120 px). | "Show Photo" opens it at 512 px in Quick Look, zoomable. | Issue #164: see the stored image. |
+| A saved food keeps its front photo at 512 px (quality 0.7). | New food and recipe photos are 1024 px (quality 0.8). Existing ones are unchanged. | User: 512 px is barely legible. |
+| The nutrition panel photo is deleted when its scan is reviewed. | A food saved or corrected from a scan keeps its panel photo (`Food.panelPhotoData`), synced, backed up and undoable. | User: keep the panel so the label can be read later. |
+| A food's photo is only ever drawn at 40 pt. | "Show Photo(s)" opens front and panel in Quick Look, zoomable. | Issue #164. |
 | A pending scan's 2048 px photos are drawn at 40 pt in the list, and the user must start a review to see them larger. | "Show Photos" on the scan opens both in Quick Look. | Read the panel without starting a review. |
-| While reviewing a scan, the photos are fitted to a 320 pt column (Mac) or the inspector (iOS), and can't be zoomed. | Tapping a photo opens it in Quick Look at its decoded size, zoomable. | Check small print against the form. |
-| Storage: foods keep a 512 px front only, and the panel is dropped after review. | Unchanged, pending the Open question. | Size and sync cost are the user's call. |
+| While reviewing a scan, the photos are fitted to a 320 pt column (Mac) or the inspector (iOS), and can't be zoomed. | Tapping a photo opens it in Quick Look at its decoded size. | Check small print against the form. |
 
 ### Background
 
 What the app stores, at what size, and where it is shown (from `main`):
 
-- **`Food.thumbnailData`** (`SchemaV9`, `@Attribute(.externalStorage)`, so a CloudKit asset when sync is on). It is made by `LabelImage.thumbnailJPEG` (longest side `thumbnailLongestSide` = 512 px, JPEG quality 0.7) from the scan's **front** photo only, when a scan is saved (`ScanReviewSheet`, `PendingDraftReview`) or a correction is applied (`CorrectionReview`). It is drawn by `FoodThumbnail` (40 × 40 pt, decoded at 120 px) in `FoodRow`, `MergeFoodsSheet` and `PossibleDuplicateSection`. Edit Food doesn't show it. In backups it is `thumbnail` (base64).
-- **Recipe photos** (plan 18, draft PR #143) use the same field and size. The recipe editor shows them at most 512 × 240 pt.
-- **`PendingScan.frontPhotoData` / `panelPhotoData`** (`SchemaV9`, external storage). They are made by `ScanPhotoData.jpeg` at 2048 px, quality 0.8. They are drawn at 40 pt in `PendingScanRow`, and during review in `ScanPhotosView` (fitted to 320 pt on the Mac, or the iOS inspector). They are deleted when the scan is reviewed or dismissed. In backups they are `frontPhoto` / `panelPhoto` (base64).
-- **Scan photos being reviewed straight after capture** are in memory as `CGImage`s, decoded at up to 4096 px (`ImageImport.maxPixelSize`). They are shown in `ScanPhotosView` and dropped with the sheet, apart from the 512 px front thumbnail.
-- **Recipe import photos** (plan 19, PR #144) are read and not kept.
+- **`Food.thumbnailData`** (`SchemaV9`, `@Attribute(.externalStorage)`, so a CloudKit asset when sync is on). It is made by `LabelImage.thumbnailJPEG` (`thumbnailLongestSide` = 512 px, quality 0.7) from the scan's **front** photo only, when a scan is saved (`ScanReviewSheet`, `PendingDraftReview`) or a correction is applied (`CorrectionReview` → `PendingScan.applyCorrection` → `Food.replaceLabel`). Update Existing in `PossibleDuplicateSection` also uses `replaceLabel`. It is drawn by `FoodThumbnail` (40 × 40 pt, decoded at 120 px) in `FoodRow`, `MergeFoodsSheet` and `PossibleDuplicateSection`. Merge fills a blank one from a merged food (`FoodMerge`, `.thumbnail`). Undo covers it (`UndoableModels`). In backups it is `thumbnail` (base64).
+- **Recipe photos** (plan 18, PR #143) use the same field, made with `thumbnailJPEG`'s default size, and the recipe editor shows them at most 512 × 240 pt. PR #143 adds `SchemaV10` (`rating`). PR #144 (plan 19) also adds a `SchemaV10`.
+- **`PendingScan.frontPhotoData` / `panelPhotoData`** (`SchemaV9`, external storage). They are made by `ScanPhotoData.jpeg` at 2048 px, quality 0.8. They are drawn at 40 pt in `PendingScanRow`, and during review in `ScanPhotosView`. They are deleted when the scan is reviewed or dismissed. In backups they are `frontPhoto` / `panelPhoto`.
+- **Scan photos reviewed straight after capture** are in memory as `CGImage`s, decoded at up to 4096 px (`ImageImport.maxPixelSize`). Today only a 512 px front thumbnail survives the sheet.
+- **Plan 36 (PR #173)** moves backups to a `.htbackup` zip, format version 2, with every photo as a plain JPEG entry under `photos/`, named after its record (`photos/food-12.jpg`). Its in-memory `HealthBackup` keeps photos as `Data`, so the exporter and restorer mapping is unchanged.
 
 ## Architectural Approach
 
 ```mermaid
 flowchart LR
-    F["Food.thumbnailData<br/>512 px"] --> P
-    S["PendingScan front / panel<br/>2048 px"] --> P
-    R["Scan under review<br/>CGImage ≤ 4096 px"] -->|"JPEG 0.9,<br/>preview only"| P
-    P["Photo preview helper<br/>writes temp JPEGs"] --> Q["quickLookPreview<br/>iOS: full screen, pinch zoom<br/>macOS: Quick Look panel"]
-    M1["Foods context menu<br/>Show Photo / Show Photos"] --> P
-    M2["Mac: File > Quick Look Photo ⌘Y<br/>or Space (one item selected)"] --> P
-    M3["Tap a photo in<br/>ScanPhotosView"] --> P
+    subgraph Storage
+        Scan["Scan photos<br/>front + panel"] -->|"1024 px, q 0.8"| FT["Food.thumbnailData<br/>(front, existing field)"]
+        Scan -->|"1024 px, q 0.8"| FP["Food.panelPhotoData<br/>(new, SchemaV10+)"]
+        Recipe["Recipe photo (plan 18)"] -->|"1024 px, q 0.8"| FT
+        FT & FP --> B["Backup: thumbnail, panelPhoto<br/>(archive entries after plan 36)"]
+        FT & FP --> U["Undo, Merge, CloudKit assets"]
+    end
+    subgraph Viewer
+        FT & FP --> P
+        S["PendingScan front / panel<br/>2048 px"] --> P
+        R["Scan under review<br/>CGImage ≤ 4096 px"] -->|"JPEG 0.9,<br/>preview only"| P
+        P["Photo preview helper<br/>writes temp JPEGs"] --> Q["quickLookPreview<br/>iOS full screen / macOS panel"]
+        M["Foods context menu · ⌘Y · Space<br/>· tap in ScanPhotosView"] --> P
+    end
 ```
+
+### Storage: Larger Food Photos and the Kept Panel
+
+**Objective**: Keep enough of a scanned label to read it later (user's answer).
+
+- **Size**: `LabelImage.thumbnailLongestSide` becomes 1024 and the default quality 0.8. Every caller of `thumbnailJPEG`'s default (scan saves, corrections, plan 18's recipe photo) follows. `ScanPhotoData` keeps passing 2048 explicitly. `FoodThumbnail` already decodes at 120 px, so rows look the same.
+- **Schema**: a new `VersionedSchema` copies the current one and adds `Food.panelPhotoData: Data?` with `@Attribute(.externalStorage)`, optional, no default. It is listed in `HealthStoreMigrationPlan` with a lightweight stage from the previous version. The typealiases move to it, as earlier versions did. Nothing is backfilled.
+- **Writes**: saving a food from a scan stores the panel next to the front. `Food.replaceLabel` and `PendingScan.applyCorrection` take an optional panel and replace it only when given, as they do the front. `FoodMerge` moves the panel together with the front. All writes stay inside the existing `ModelContext.edit` calls, so each is one undo step.
+- **Undo**: `Food.UndoValues`, `undoValues`, `applyUndoValues` and `undoPropertyNames` gain `panelPhotoData`, so `undoCoversEveryStoredProperty` passes and undoing a delete brings the panel back.
+- **Backup**: `HealthBackup.Food.panelPhoto: Data?` (optional, decoded leniently like `thumbnail`), mapped in `BackupExporter` and `BackupRestorer`, and listed in `theBackupCoversEveryStoredProperty`. On top of plan 36 it is a JPEG entry named like plan 36's others (`photos/food-<id>-panel.jpg`). No `formatVersion` change. CSV export is unchanged (it has no photos).
 
 ### Photo Preview Helper
 
-**Objective**: Turn whatever image is at hand into files Quick Look can open, with no stored change.
+**Objective**: Turn whatever image is at hand into files Quick Look can open, with nothing stored.
 
-A small app-target helper takes a list of named images, each either JPEG `Data` (food and pending-scan photos, written as they are) or a `CGImage` (a scan under review, encoded once as JPEG at quality 0.9 at its decoded size). It writes them into one app-owned folder in the temporary directory, which it empties first, and returns the file URLs and the one to show first. A view modifier wraps `quickLookPreview(_:in:)`: it holds the URLs while the preview is shown and empties the folder when it closes. File names come from the food's name, made safe for a file name, or "Front" and "Nutrition Panel" for a scan. They are localized, because Quick Look shows them as the title. No HealthCore change: this is presentation only.
+A small app-target helper takes a list of titled images. Each is either JPEG `Data` (food and pending-scan photos, written as they are) or a `CGImage` (a scan under review, encoded once at quality 0.9 at its decoded size, off the main actor). It writes them into one app-owned folder in the temporary directory, which it empties first, and returns the file URLs and the one to show first. A view modifier wraps `quickLookPreview(_:in:)`: it holds the URLs while the preview is shown and empties the folder when it closes. File names come from the food's name, made safe for a file name, plus "Front" or "Nutrition Panel" when there are two photos. They are localized, because Quick Look shows them as the title.
 
 ### Entry Points
 
-**Objective**: Reach the photo from where the user already sees it.
+**Objective**: Reach the photos from where the user already sees them.
 
-- **Foods list context menu** (`FoodsView`'s `contextMenu(forSelectionType:)`): "Show Photo" for one selected food or recipe with `thumbnailData`, and "Show Photos" for one selected pending scan with photos (front first, then panel). The item is hidden when the selection has no photo, and disabled when several items are selected. On iOS this is the long-press menu, which VoiceOver also offers.
-- **Mac menu and keys**: File > Quick Look Photo (⌘Y) for the focused window's selection, published as a focused scene value as Merge Foods… is. With exactly one food or pending scan with a photo selected in Foods, Space also opens the preview, and Space again (Quick Look's own behaviour) closes it. Space isn't bound in forms or text fields.
-- **No photo or a failure**: the items are hidden without a photo (including a pending scan whose photos haven't synced yet), and a one-photo scan says "Show Photo". If decoding or writing fails, an alert says "The photo couldn't be opened." See Plan Clarifications.
+- **Foods list context menu** (`FoodsView`'s `contextMenu(forSelectionType:)`): "Show Photos" for one selected food or pending scan with front and panel, and "Show Photo" for one with a single photo. The item is hidden without a photo and disabled when several items are selected. On iOS this is the long-press menu, which VoiceOver also offers.
+- **Mac menu and keys**: File > Quick Look Photo (⌘Y) for the focused window's selection, published as a focused scene value only while no sheet is shown, as `FoodsView` does for Review. Space in the Foods list also opens the preview, and Space again closes it. Space isn't bound in forms or text fields.
 - **`ScanPhotosView`**: each photo becomes a button with the accessibility label "Show the front photo" or "Show the nutrition panel photo". Activating it opens Quick Look on that photo, with the scan's other photo alongside. This covers New Food from a scan, Review… of a pending draft, and Check Label.
+- **No photo or a failure**: the items are hidden without a photo, and if decoding or writing fails, an alert says "The photo couldn't be opened."
 - If plan 18 has landed, tapping the recipe editor's photo opens it too. If plan 31 has landed, so does the Foods inspector's photo. Otherwise those plans add it (see Notes).
 
 ## Risk Considerations and Mitigation Strategies
 
 <details>
+<summary>Data and Sync Risks</summary>
+
+- **Schema version clash**: plans 18 and 19 (PRs #143, #144) both claim `SchemaV10`.
+    - **Mitigation**: take the next free number when this plan is executed, and renumber if another lands first, as plan 18 did. `MigrationTests` gets a previous-version → new-version test: a store with a food with a photo opens with the photo intact and no panel.
+- **iCloud and backup growth**: a scanned food keeps about 8 times today's pixels (two 1024 px photos instead of one 512 px photo), and every food photo is synced as a CloudKit asset in the user's own iCloud storage.
+    - **Mitigation**: this is the size the user chose. Photos are written only when they change (the existing `replaceLabel` and `RecipeStore` paths), so edits don't re-upload them. Landing after plan 36 keeps backups free of base64's extra third. The PR reports the measured JPEG sizes of the sample front and panel.
+- **Photos lost or orphaned across features**: Merge, correction, Update Existing, undo and restore each handle the front today, and could miss the panel.
+    - **Mitigation**: `undoCoversEveryStoredProperty` and `theBackupCoversEveryStoredProperty` fail until the field is covered. HealthStore tests cover merge (the panel moves with the front), correction (replaced when given, kept otherwise), undo of a delete, and a backup round trip.
+</details>
+
+<details>
 <summary>Technical Risks</summary>
 
+- **Row decoding cost**: `FoodThumbnail` now decodes a 1024 px JPEG down to 120 px per row.
+    - **Mitigation**: it already decodes off the body with ImageIO's thumbnail path, which reads only what it needs. Scroll the seeded Foods list in a UI test, and check that nothing hitches on the main thread.
 - **⌘Y or Space while a sheet is open**: the command must not preview the list's selection from behind a sheet.
-    - **Mitigation**: publish the focused value only while no sheet is shown, as `FoodsView` already does for its Review command (`sheet == nil`).
-- **Quick Look inside sheets**: `ScanPhotosView` sits in a sheet, and on the Mac in a column next to the form. Quick Look may not present from there, and the Space key may already be taken by a focused text field.
-    - **Mitigation**: present from the sheet's root view. Bind Space only on the Foods list, not in forms. UI tests open the preview from both the list and a review sheet on each platform.
+    - **Mitigation**: publish the focused value only while no sheet is shown.
+- **Quick Look inside sheets**: `ScanPhotosView` sits in a sheet, and on the Mac in a column next to the form. Quick Look may not present from there.
+    - **Mitigation**: present from the sheet's root view. UI tests open the preview from both the list and a review sheet on each platform.
 - **Temporary files left behind** if the app quits while a preview is open.
     - **Mitigation**: one fixed folder, emptied before every preview, so at most one preview's files ever remain.
-- **Large in-memory photos**: encoding a 4096 px image for preview takes time on older devices.
-    - **Mitigation**: encode off the main actor, and show the preview when the files are ready. Encoding happens only when the user asks.
 </details>
 
 <details>
 <summary>Implementation Risks</summary>
 
 - **UI tests and Quick Look**: on iOS the preview's content is drawn by a system service, and on macOS the Quick Look panel is its own window. Either may expose few accessibility elements to XCUITest.
-    - **Mitigation**: assert that the preview opened (its navigation bar or panel window exists), and take full-screen screenshots with `XCUIScreen.main.screenshot()` so the image is visible in CI's `ui-media`.
-- **Overlapping edits**: plans 18, 21 and 31 change `FoodsView.swift`, and plan 18 changes `MergeFoodsSheet` and adds a recipe photo section.
-    - **Mitigation**: rebase on `main` before opening the PR. This plan only adds a context-menu item, a key handler and a button around `ScanPhotosView`'s images.
+    - **Mitigation**: assert that the preview opened (its navigation bar or panel window exists), and take full-screen screenshots with `XCUIScreen.main.screenshot()`.
+- **Overlapping edits**: plans 18, 19, 21, 31 and 36 change `FoodsView.swift`, the schema, the backup or the backup tests.
+    - **Mitigation**: rebase on `main` before opening the PR. Follow the ordering in Notes.
 </details>
 
 ## Success Criteria
 
 ### Primary Success Criteria
 
-1. On iPhone, iPad and Mac, "Show Photo" on a scanned food (and on a recipe with a photo, if plan 18 has landed) opens its stored photo in Quick Look, and it can be zoomed.
-2. "Show Photos" on a pending scan opens its front and panel photos at their stored 2048 px. At full zoom, the sample panel's small print is legible in the screenshot.
-3. Tapping a photo while reviewing a scan (New Food from a scan, Review…, Check Label) opens it in Quick Look.
-4. On the Mac, File > Quick Look Photo (⌘Y) and Space open the preview for one selected food or scan with a photo in the focused window. The command is disabled otherwise.
-5. Nothing stored changes: no schema, backup, sync or CSV change, and `swift test` and the HealthStore tests pass unchanged.
-6. Screenshots of each entry point and the open preview, on iOS and macOS, are in the PR description and meet the Demo Readiness checklist in `POST_EXECUTION.md`.
+1. A food saved from a scan on any platform stores its front and panel at 1024 px on the longest side. A food corrected by a scan with a panel gets the new panel. A new recipe photo is 1024 px.
+2. A store from the previous schema version migrates with every photo intact and no panel. Older backups restore, and a backup round-trips `panelPhoto`. Undo of a food delete brings both photos back, and Merge Foods moves the panel with the front.
+3. On iPhone, iPad and Mac, "Show Photos" on a scanned food opens front and panel in Quick Look. At full zoom, the sample panel's small print is legible in the screenshot. "Show Photo" opens a recipe's or older food's single photo.
+4. "Show Photos" on a pending scan, and tapping a photo while reviewing a scan, open them in Quick Look.
+5. On the Mac, File > Quick Look Photo (⌘Y) and Space open the preview for one selected item with a photo in the focused window. The command is disabled otherwise.
+6. `swift test` passes in `Packages/HealthCore`, and `HealthStoreTests` (migration, undo coverage, backup coverage and round trip, merge, correction) pass in CI.
+7. Screenshots of each entry point and the open preview, on iOS and macOS, are in the PR description and meet the Demo Readiness checklist in `POST_EXECUTION.md`.
 
 ## Self Validation
 
-1. Run `swift test` in `Packages/HealthCore` and confirm it passes.
-2. Search for writes to `thumbnailData`, `frontPhotoData` and `panelPhotoData`, and confirm this change adds none.
-3. Add UI tests on iOS and macOS, attaching screenshots (XCUITest attachments, exported to CI's `ui-media`), in light mode, using the existing sample data:
-   - Save a food from the stub-camera scan flow (as `ScanFlowTests` does), open "Show Photo" from the Foods context menu, and capture the menu and the open preview.
-   - Seed pending scans (the barcode UI-test seed in `UITestSeed+Barcodes`), open "Show Photos", and capture the panel photo zoomed in (pinch on iOS, ⌘+ on macOS).
+1. Run `swift test` in `Packages/HealthCore` and confirm it passes, including the backup format tests for `panelPhoto` (present, absent in older files, and lenient on a bad value).
+2. Push and confirm CI's `Test HealthStore and HealthSync` step passes, including:
+   - `theBackupCoversEveryStoredProperty` and `undoCoversEveryStoredProperty` with `panelPhotoData`;
+   - a migration test from the previous schema version (photo intact, no panel);
+   - a backup round trip with both photos (as archive entries, if plan 36 has landed);
+   - merge, correction and Update Existing tests for the panel.
+3. Search for every write to `thumbnailData` and `panelPhotoData`. Confirm each new-photo path uses the 1024 px default, and that recipes never set a panel.
+4. Add UI tests on iOS and macOS, attaching screenshots (XCUITest attachments, exported to CI's `ui-media`), in light mode, using the existing sample data:
+   - Save a food from the stub-camera scan flow (as `ScanFlowTests` does). Open "Show Photos" from the Foods context menu, and capture the menu, the front and the panel zoomed in (pinch on iOS, ⌘+ on macOS).
+   - Seed pending scans (`UITestSeed+Barcodes`), open "Show Photos" on one, and capture the preview.
    - Open a pending draft's review, tap the panel photo, and capture the preview over the form.
    - On macOS, select a food and choose File > Quick Look Photo, then press Space on another selection. Capture the menu and the Quick Look panel, and check that the command is disabled with no selection.
-   - One dark-mode screenshot of the open preview on each platform (in the existing `testDarkModeScreenshots`), for Demo Readiness.
-   - Number the screenshots of the scan → save → Show Photo → zoom flow, so they read as a sequence (XCTest can't screen-record under `xcodebuild test`, as earlier plans found). Make a video from them for the PR.
-4. Push, and confirm CI's macOS, iPhone and iPad UI test jobs pass. Download `ui-media` (`gh run download <run-id> -n ui-media`) and look at every new screenshot. Check that the panel's text is readable when zoomed, the title shows the food's name, and VoiceOver labels exist on the photo buttons.
-5. Add a `HealthTrackerTests` unit test of the helper: it writes the named files, empties the folder before the next preview and when the preview closes, and makes a food name safe as a file name (for example "Oats / bran"). It runs only in CI or on a Mac.
-6. In the PR, list what only CI or a real Mac verified: pinch zoom on a device, the Quick Look panel's full-screen mode, and VoiceOver.
+   - One dark-mode screenshot of the open preview on each platform (in the existing `testDarkModeScreenshots`).
+   - Number the screenshots of the scan → save → Show Photos → zoom flow, so they read as a sequence (XCTest can't screen-record under `xcodebuild test`, as earlier plans found). Make a video from them for the PR.
+5. Add a `HealthTrackerTests` unit test of the preview helper: it writes the titled files, empties the folder before the next preview and when the preview closes, and makes a food name safe as a file name (for example "Oats / bran"). Add one that checks a saved scan's stored JPEGs are 1024 px on the longest side. These run only in CI or on a Mac.
+6. Download `ui-media` (`gh run download <run-id> -n ui-media`) and look at every new screenshot. Check that the panel's text is readable when zoomed, the title names the food and the photo, and the photo buttons have VoiceOver labels. Record the sample front and panel JPEG byte sizes in the PR.
+7. In the PR, list what only CI or a real Mac verified, and what nobody verified: pinch zoom on a device, the Quick Look panel's full-screen mode, VoiceOver, and the panel arriving on a second device over iCloud.
 
 ## Documentation
 
-- README.md: one sentence in the Foods / label scanning section: "Show Photo" in a food's or scan's context menu (on the Mac, File > Quick Look Photo, ⌘Y, or Space) opens its photo in Quick Look, and tapping a photo while reviewing a scan does the same. No backup-format change (`docs/backup-format.md` is untouched under option A). No AGENTS.md exists, and CLAUDE.md needs no change.
+- README.md: in the label scanning and Foods sections, say that a saved food keeps its front and nutrition panel photos (1024 px), and that "Show Photo(s)" (on the Mac also File > Quick Look Photo, ⌘Y, or Space) opens them in Quick Look, as does tapping a photo while reviewing a scan. Update the schema version mentioned in the architecture notes and the data model description, and add the panel to the iCloud cross-device check.
+- `docs/backup-format.md`: add `panelPhoto` to the Food record (the scanned nutrition panel, a JPEG, absent for recipes, for foods saved before this change and in older files). Say that `thumbnail` is now 1024 px for photos saved after this change.
+- CLAUDE.md: no change; its schema, CloudKit, undo and backup rules already cover this. No AGENTS.md exists.
 
 ## Resource Requirements
 
 ### Development Skills
 
-SwiftUI `quickLookPreview` on iOS and macOS, context menus with `forSelectionType`, focused scene values for menu commands, key handling on macOS lists, ImageIO JPEG encoding, and XCUITest screenshots.
+SwiftData versioned schemas, lightweight migrations and CloudKit mirroring constraints; the HealthBackup format (and plan 36's archive); the `UndoableModels` coverage pattern; SwiftUI `quickLookPreview` on iOS and macOS, context menus with `forSelectionType`, focused scene values for menu commands, and key handling on macOS lists; ImageIO JPEG encoding; XCUITest screenshots.
 
 ### Technical Infrastructure
 
 Xcode with the iOS and macOS 27 SDKs (CI or the `utm-mac-1` VM), and `xcodegen`. No new dependencies: Quick Look is a system framework, reached through SwiftUI.
 
+### Task Routing
+
+The schema, migration, undo and backup work matches the `demanding` execution profile in `.ai/strikethroo/config/config.yaml`. The viewer and entry points are `standard-implementation`, and the README and backup-format docs are `docs-and-config`.
+
 ## Integration Strategy
 
-App target only (`HealthTracker/Foods`, `HealthTracker/Scanning`, plus a small shared helper). It reads the existing photo data. Under option A, HealthStore, HealthCore, backups and sync are untouched. If the user picks B, `LabelImage.thumbnailLongestSide` (or the call sites' `longestSide`) changes, and the README and backup docs describe the larger photo. If the user picks C, the new field follows CLAUDE.md's schema and backup rules.
+- **Packages**: `Packages/LabelScanning` (the default size and quality), `Packages/HealthStore` (schema, migration, `replaceLabel`, `applyCorrection`, merge, undo, exporter and restorer), and `Packages/HealthCore` (the `HealthBackup` field, Linux-tested).
+- **App target**: `HealthTracker/Scanning` (saving the panel, `ScanPhotosView` buttons), `HealthTracker/Foods` (context menu, ⌘Y command, Space), and the small preview helper.
+- **Sync**: the new field is an additive CloudKit asset. It must be in the CloudKit schema before it is deployed to Production (README: deploy the schema before a release).
 
 ## Notes
 
 ### Ordering With Other Plans
 
+- **Lands after:**
+  - plan 36 (backups as a zip, PR #173), recommended. The new `panelPhoto` is then a plain JPEG entry in the archive, and the larger photos don't swell backups by base64's extra third. If this plan must land first, `panelPhoto` is base64 in the version-1 JSON like `thumbnail`, and plan 36 adds it to its photo fields (`photos/food-<id>-panel.jpg`) and to its fixtures.
 - **Lands before:**
-  - plan 24 (UI text review), user decision. Plan 24 reviews the text this plan adds ("Show Photo", "Show Photos", the button labels).
+  - plan 24 (UI text review), user decision. Plan 24 reviews the text this plan adds ("Show Photo", "Show Photos", "Quick Look Photo", the button labels and the alert).
 - **No required order (whichever lands second rebases):**
-  - plan 18 (recipe photo and rating, PR #143): if it lands first, this plan makes the recipe editor's photo open Quick Look. If it lands second, plan 18 adds that, reusing this plan's helper. Recipe photos are already covered by "Show Photo" in Foods either way, because they use `thumbnailData`.
+  - plan 18 (recipe photo and rating, PR #143) and plan 19 (recipe import, PR #144): both add a schema version (`SchemaV10` today) and backup fields. Whichever lands later renumbers its schema and adds its stage after the others. Plan 18's recipe photo becomes 1024 px through the shared default, with no change of its own. If plan 18 lands first, this plan makes the recipe editor's photo open Quick Look. If it lands second, plan 18 adds that, reusing this plan's helper.
   - plan 21 / plan 31 (inspector, Foods inspector): if plan 31 lands first, this plan makes the inspector's photo open Quick Look. Otherwise plan 31 does.
-  - plan 36 (backups as a zip, #168): independent under option A. If the user picks B or C, landing plan 36 first keeps backups from growing by base64's extra third.
-- Not in scope: storing photos at a new size (pending the Open question), photos in Edit Food, Merge Foods or the possible-duplicate rows, editing or exporting photos beyond Quick Look's own Share button, and the watchOS app.
+- Not in scope: upscaling or re-fetching existing 512 px photos, photos in Edit Food, Merge Foods or the possible-duplicate rows, letting the user add or replace a plain food's photos by hand, editing or exporting photos beyond Quick Look's own Share button, and the watchOS app.
 
 ## Change Log
 
 - 2026-12-05: Created from issue #164. Image sizes and display sites were established from the code on `main` and PR #143.
-- 2026-12-05 (refinement): Added File > Quick Look Photo (⌘Y) per CLAUDE.md's menu-command rule, the no-photo, one-photo and failure states, a dark-mode screenshot, the helper's unit test, and the risk of previewing from behind a sheet. Scope otherwise unchanged. One Open question remains (photo storage size).
+- 2026-12-05 (refinement): Added File > Quick Look Photo (⌘Y) per CLAUDE.md's menu-command rule, the no-photo, one-photo and failure states, a dark-mode screenshot, the helper's unit test, and the risk of previewing from behind a sheet.
+- 2026-12-05 (user answer): The storage question is resolved. New food and recipe photos are stored at 1024 px (quality 0.8), and a scanned food keeps its nutrition panel in a new optional `Food.panelPhotoData`, with a new schema version and migration, undo coverage, a backup field and CloudKit-compatible storage. The viewer shows both photos. Added the save, replace and merge rules for the panel, the plan 18 consistency check, ordering after plan 36 (with the fallback if it lands first), data and sync risks, matching tests and docs, and the task routing note (`demanding` for the storage work). No Open questions remain.
+- 2026-12-05 (refinement after the user answer): Baseline review of the revised plan. Covered Update Existing (`PossibleDuplicateSection` → `replaceLabel`), Edit Food keeping both photos, the row decoding cost of larger photos, deploying the CloudKit schema before release, and measuring the real JPEG sizes in the PR.
