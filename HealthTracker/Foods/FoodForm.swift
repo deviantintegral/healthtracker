@@ -1,5 +1,6 @@
 import HealthCore
 import HealthStore
+import SwiftData
 import SwiftUI
 
 /// Add or edit a food. Edits a draft; `onSave` receives it on Save.

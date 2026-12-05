@@ -209,3 +209,66 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: Refinement (st-refine-plan, autonomous clarification). Settled what File > New Food from Photos… opens with single-file panels, how the camera's empty and denied states are screenshotted on CI (a stub-only launch argument), and that unreadable Photos items get the same slot message as files. The user was unavailable and had authorized subagent operation, so the approval gate was skipped and open decisions are marked "Open — needs user" with recommended defaults.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: Slot assignment rules in HealthCore] --> 004[Task 4: Per-slot buttons]
+    002[Task 2: Reproduce and fix Mac file import] --> 004
+    003[Task 3: Mac camera sheet] --> 004
+    004 --> 005[Task 5: macOS UI tests, screenshots and README]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Foundations
+**Parallel Tasks:**
+- ✔️ Task 1: Slot assignment rules in HealthCore
+- ✔️ Task 2: Reproduce and fix the Mac file import bug (#80)
+- ✔️ Task 3: Mac camera sheet with camera menu
+
+### ✅ Phase 2: Sheet Layout
+**Parallel Tasks:**
+- ✔️ Task 4: Per-slot buttons in the Mac Scan Label sheet (depends on: 1, 2, 3)
+
+### ✅ Phase 3: Verification
+**Parallel Tasks:**
+- ✔️ Task 5: macOS UI tests, screenshots and README (depends on: 4)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+
+- **Slot rules (HealthCore)**: `ScanSlot`, `ScanPlacement` and `ScanSlots<Image>` hold the rules for which slot a photo goes into, tested on Linux (`ScanSlotsTests`, 5 tests; 188 HealthCore tests pass). The app's `ScanPhotos` is now `ScanSlots<CGImage>`.
+- **Per-slot buttons (macOS)**: `PhotoSlotSection` gives Front and Nutrition Panel their own Choose File…, Choose from Photos… and Take Photo… buttons (Replace menu and Remove when filled), with `capture-<slot>-…` identifiers and VoiceOver labels naming the slot. One single-selection file importer, Photos picker and camera sheet serve both slots through `targetSlot`. Unreadable files and Photos items show "This file isn't a photo HealthTracker can read." in the slot. A stale Photos load can't overwrite a newer photo. Drop, paste, Import from iPhone and Swap are unchanged.
+- **Mac camera**: `MacCamera` (AVFoundation) with a live preview, a camera menu over built-in, external and Continuity Camera devices kept current by KVO, the system preferred camera first, Take Photo (Return), Retake or Use Photo, Cancel (Escape), unmirrored photos at the largest supported size, and permission-denied and no-camera states. `ENABLE_RESOURCE_ACCESS_CAMERA = YES` and `NSCameraUseContinuityCameraDeviceType` were added; the built macOS app has `com.apple.security.device.camera` and the key, and the iOS simulator build has no new entitlement.
+- **Stub camera**: `StubCamera` now builds for both platforms and honours `-stub-camera-state none|denied` in stub mode, using the same `CameraUnavailableView` copy as the real camera.
+- **File > New Food from Photos…** now opens the file panel for the front in stub mode too, since UI tests can drive the panel. On iPad it opens Files for one photo.
+- **Tests**: macOS `ScanFlowTests` (per-slot camera flow in light and dark, file panel per slot with an unreadable file, camera states in light and dark) and the unchanged iOS scan tests pass on the Mac VMs.
+- **Docs**: README "Label scanning" describes the per-slot buttons, Mac cameras and the camera permission.
+
+### Noteworthy Events
+
+- **Issue #80 was not reproduced.** On the Mac VM, the old sheet's Choose Files… worked with PNG fixtures from the toolbar (one file stubbed, two files with the real scanner) and from File > New Food from Photos… (two files, real scanner). The one failing reproduction was an artifact: stub mode skipped the File menu's panel (`choosesFiles: !isStubbed`). The nested path (Log > Add Food > Scan Label) also worked with the new code. The shadowing-importer and presentation-timing hypotheses were not confirmed. The leading remaining candidate is the old path's OCR guess (run on every file import into an empty sheet) taking long or hanging on real photos; the per-slot buttons no longer run it. A real-Mac check is requested in #136.
+- An `onWindowReady` AppKit helper was written for the timing hypothesis, then removed when that hypothesis turned out to be the stub-mode artifact.
+- The run was paused while the user answered the plan's open question. They chose the recommended default (Continuity Camera as a webcam), so the work didn't change; origin/main was merged to pick up the final plan.
+- Code review gate JSON line:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code requires your approval before a shell command writes files in this workspace, and the approval wasn't given, so nothing was written.\n\nThis is the command I ran:\n\n```bash\nprintf 'strikethroo-readiness:e3f06421-f2ae-42f7-ae2e-8375c20551e5\\n' > strikethroo-readiness.txt\n```\n\nIt writes exactly that content, ending in a single newline. To go ahead, approve the command when it's prompted, or allow Bash writes in this directory, and I'll run it again and check the bytes. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. ..."}`
+- **Independent review** (a fresh subagent over the branch diff). Fixed: the camera could start after the sheet closed if the permission prompt or a device change finished late (now a `stopped` flag); `maxPhotoDimensions` set before the configuration commit (now after, reset when unsupported); a camera disconnect during photo review discarded the photo or restarted the camera (now deferred until Retake); a slow Photos load could overwrite a newer photo or land after Swap (now per-slot load IDs); iPad's File > New Food from Photos… lost its Files picker (restored, single file); a capture ending without a photo left Take Photo disabled (`didFinishCaptureFor` fallback); the discovery session was rebuilt with each view init (now lazy); the no-camera intro now says to reopen Scan Label. Ignored: session interruption notifications (an interrupted Continuity iPhone shows a frozen preview until the user picks another camera or cancels; listed for the real-Mac check), the Photos message wording (the plan specifies the file message), Swap clearing messages (harmless), and typing the path in Go to Folder (passed in every VM run).
+
+### Necessary follow-ups
+
+- #136: real-Mac checks for the file panel with real photos, the live preview, the camera menu with a USB webcam and a Continuity Camera iPhone, the permission prompt and denied state, unmirrored photos, and whether #80 still happens.

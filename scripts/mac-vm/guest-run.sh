@@ -8,7 +8,8 @@
 # Usage: guest-run.sh [--wait SECONDS] PRESET [ARGS...]
 #
 # Presets:
-#   packages      swift test for HealthStore, HealthSync and LabelScanning
+#   packages      swift test for HealthStore, HealthSync, LabelScanning and
+#                 HealthIntents, with warnings as errors (as in CI)
 #   macos [ARGS]  xcodebuild test on macOS; ARGS go to xcodebuild
 #                 (for example -only-testing:HealthTrackerTests/SomeTests)
 #   ios [ARGS]    xcodebuild test on an iPhone simulator
@@ -72,12 +73,12 @@ generate() {
   xcodegen generate --quiet
 }
 
+# Warnings fail the build, as CI's package steps do.
 packages() {
-  local status=0
-  swift test --package-path Packages/HealthStore || status=1
-  swift test --package-path Packages/HealthSync || status=1
-  swift test --package-path Packages/LabelScanning || status=1
-  swift test --package-path Packages/HealthIntents || status=1
+  local status=0 package
+  for package in HealthStore HealthSync LabelScanning HealthIntents; do
+    swift test --package-path "Packages/$package" -Xswiftc -warnings-as-errors || status=1
+  done
   return "$status"
 }
 
@@ -167,7 +168,7 @@ case "$preset" in
     "$@" || status=$?
     ;;
   *)
-    sed -n '7,17p' "$0" >&2
+    sed -n '8,18p' "$0" >&2
     exit 2
     ;;
 esac

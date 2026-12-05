@@ -199,7 +199,7 @@ struct ReferenceFoodsSection<Row: View>: View {
             } header: {
                 Text("Reference Foods")
             } footer: {
-                Text("Generic foods from Health Canada, USDA and UK data. Using one adds it to your foods.")
+                Text("Foods from Health Canada, USDA and UK data. Using one adds it to your foods.")
             }
         }
     }

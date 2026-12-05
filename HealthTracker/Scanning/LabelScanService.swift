@@ -11,12 +11,7 @@ import FoundationModels
 /// keeps just a small thumbnail of the front. A barcode scan read in the
 /// background keeps them on its `PendingScan` until it's reviewed
 /// (`ScanPhotoData`).
-struct ScanPhotos {
-    var front: CGImage?
-    var panel: CGImage?
-
-    var isEmpty: Bool { front == nil && panel == nil }
-}
+typealias ScanPhotos = ScanSlots<CGImage>
 
 /// Why the form wasn't filled in by the scan.
 struct ScanNotice {

@@ -37,38 +37,6 @@ struct CameraPicker: UIViewControllerRepresentable {
     }
 }
 
-/// Stands in for the camera in stub mode (`-stub-label-scanner`), so UI
-/// tests run the capture through the same presentation as the real camera.
-struct StubCamera: View {
-    let photo: CGImage?
-    let onFinish: (CGImage?) -> Void
-
-    var body: some View {
-        NavigationStack {
-            VStack {
-                if let photo {
-                    Image(decorative: photo, scale: 1)
-                        .resizable()
-                        .scaledToFit()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle("Camera")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { onFinish(nil) }
-                        .accessibilityIdentifier("camera-cancel")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Use Photo") { onFinish(photo) }
-                        .accessibilityIdentifier("camera-use-photo")
-                }
-            }
-        }
-    }
-}
-
 private extension UIImage {
     /// Camera photos are stored sideways with an orientation flag; `CGImage`
     /// has no flag, so redraw upright, at most `maxPixelSize` on a side.

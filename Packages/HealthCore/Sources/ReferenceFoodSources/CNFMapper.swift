@@ -45,8 +45,8 @@ public enum CNFMapper {
     /// CNF measure type for refuse (inedible parts), not a portion.
     static let refuseMeasureType = "3"
 
-    /// One reference food per CNF food the subset rules keep, plus each
-    /// food's group name for the generator's counts.
+    /// One reference food per CNF food with an energy value, with its
+    /// group name for the generator's counts.
     public static func map(_ tables: Tables) throws -> [ReferenceFood] {
         let groupNames = try Dictionary(
             tables.foodGroup.rows.map { try ($0[tables.foodGroup.column("CNF_Food_Group_Code")], $0[tables.foodGroup.column("CNF_Food_Group_Description_EN")]) },
@@ -90,7 +90,7 @@ public enum CNFMapper {
         for row in tables.measureWeight.rows where row[weightType] != refuseMeasureType {
             guard let name = measureNames[row[weightMeasure]]?.trimmingCharacters(in: .whitespaces), !name.isEmpty,
                   let grams = NumberText.parse(row[weightGrams]), grams > 0,
-                  !SubsetRules.isDroppedPortion(name: name),
+                  !PortionRules.isDroppedPortion(name: name),
                   !(portions[row[weightFood]] ?? []).contains(where: { $0.name == name })
             else { continue }
             portions[row[weightFood], default: []].append(ServingSize(name: name, grams: grams))
@@ -98,13 +98,11 @@ public enum CNFMapper {
 
         let foodCode = try tables.foodName.column("Food_Code")
         let foodNameColumn = try tables.foodName.column("Food_Description_EN")
-        let foodSource = try tables.foodName.column("Food_Source_Code")
         let foodGroup = try tables.foodName.column("CNF_Food_Group_Code")
         return tables.foodName.rows.compactMap { row in
             let code = row[foodCode]
             let name = row[foodNameColumn].trimmingCharacters(in: .whitespaces)
-            guard SubsetRules.includesCNF(name: name, group: row[foodGroup], foodSource: row[foodSource]),
-                  let values = nutrients[code], values[.energy] != nil
+            guard !name.isEmpty, let values = nutrients[code], values[.energy] != nil
             else { return nil }
             return ReferenceFood(
                 id: "cnf:\(code)",
