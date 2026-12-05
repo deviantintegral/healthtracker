@@ -254,8 +254,7 @@ struct FoodsView: View {
             draft.name = name
             sheet = .new(draft)
         }
-        // Stub mode (UI tests) skips the open panel, which tests can't drive.
-        .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: !LabelScanService.isStubbed)) }
+        .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: true)) }
         // The toolbar buttons (New Food, Scan Label, New Recipe, Merge) set
         // `sheet`; see `observes(_:)`.
         .observes(sheet == nil)
