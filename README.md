@@ -354,7 +354,7 @@ HealthTracker works with Siri on iPhone and iPad, and with whatever Siri, Shortc
 - "What did I have for breakfast yesterday?", "What's my weight trend this month?"
 - "Change that to two servings", "Move the banana to lunch", "Delete the last thing I logged"
 
-The App Shortcuts phrases name the app ("Log food in HealthTracker", "Calories left in HealthTracker") and work before Siri has learned it. Every action is also in the Shortcuts app.
+The App Shortcuts phrases name the app ("Log food in HealthTracker", "Calories left in HealthTracker") and work before Siri has learned it. Say the name as two words, "Health Tracker": the app lists that as an alternative name, so Siri matches it to the installed app rather than an App Store app with that name. Every action is also in the Shortcuts app.
 
 **What Siri does and doesn't do.**
 
