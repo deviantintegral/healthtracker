@@ -163,6 +163,27 @@ struct DuplicateFoodTests {
         #expect(try stored(Food.self).count == 1)
     }
 
+    /// A reference copy's source isn't moved to the kept food: the kept
+    /// food's values didn't come from it, so its Source row would be wrong.
+    @Test func mergeKeepsTheKeptFoodsOwnReferenceID() throws {
+        let kept = yogurt("Plain Greek Yogurt", energy: 100)
+        let copy = yogurt("Yogurt, Greek, plain", energy: 97)
+        copy.referenceID = "cnf:5832"
+        edit { for food in [kept, copy] { context.insert(food) } }
+
+        edit { Food.merge(FoodMerge(keeping: kept, merging: [copy]), in: context) }
+        #expect(try #require(try stored(Food.self).first).referenceID == nil)
+
+        // Keeping the copy keeps its source.
+        undoManager.undo()
+        let restored = try context.fetch(FetchDescriptor<Food>())
+        #expect(restored.count == 2)
+        let restoredCopy = try #require(restored.first { $0.referenceID == "cnf:5832" })
+        let restoredKept = try #require(restored.first { $0.referenceID == nil })
+        edit { Food.merge(FoodMerge(keeping: restoredCopy, merging: [restoredKept]), in: context) }
+        #expect(try #require(try stored(Food.self).first).referenceID == "cnf:5832")
+    }
+
     @Test func aMergedFavouriteKeepsTheKeptFoodAFavourite() throws {
         let kept = yogurt("Plain Greek Yogurt", energy: 100)
         let favourite = yogurt("Greek yogurt, plain 0%", energy: 90)

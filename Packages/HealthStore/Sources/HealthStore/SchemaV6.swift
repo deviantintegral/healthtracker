@@ -2,7 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before reference foods. Frozen: it is kept
+/// only so `HealthStoreMigrationPlan` can migrate older stores to
+/// `SchemaV7`.
 ///
 /// SchemaV6 adds recipes: a recipe is a `Food` with a servings count, an
 /// optional cooked weight and `RecipeIngredient` rows, and its derived
@@ -533,13 +535,3 @@ public enum SchemaV6: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV6.Food
-public typealias RecipeIngredient = SchemaV6.RecipeIngredient
-public typealias Meal = SchemaV6.Meal
-public typealias FoodEntry = SchemaV6.FoodEntry
-public typealias WeightEntry = SchemaV6.WeightEntry
-public typealias CalorieGoal = SchemaV6.CalorieGoal
-public typealias DailyActivity = SchemaV6.DailyActivity
-public typealias PendingHealthDeletion = SchemaV6.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV6.HealthSyncState

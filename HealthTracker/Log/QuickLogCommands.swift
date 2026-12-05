@@ -74,6 +74,7 @@ struct MealPasteboardCommands: Commands {
 struct FoodCommands: Commands {
     @FocusedValue(\.logSelectionActions) private var log
     @FocusedValue(\.favoriteTarget) private var favorites
+    @FocusedValue(\.referenceTarget) private var reference
 
     var body: some Commands {
         CommandMenu("Food") {
@@ -89,6 +90,9 @@ struct FoodCommands: Commands {
             }
             .keyboardShortcut("l", modifiers: [.command, .shift])
             .disabled(favorites == nil)
+            Button("Add to My Foods") { reference?.add() }
+                .keyboardShortcut("k", modifiers: [.command, .option])
+                .disabled(reference == nil)
         }
     }
 }

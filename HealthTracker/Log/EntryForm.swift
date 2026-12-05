@@ -15,18 +15,23 @@ enum EntryDestination {
 /// Adds a food to a meal: pick a food, then an amount.
 struct EntryForm: View {
     let destination: EntryDestination
+    /// The presenting window's undo manager, which records the new entry.
+    /// A sheet's own may not be its window's on macOS, so ⌘Z there after
+    /// the sheet closes wouldn't undo it.
+    var undoManager: UndoManager?
 
-    init(meal: Meal) {
+    init(meal: Meal, undoManager: UndoManager?) {
         destination = .meal(meal)
+        self.undoManager = undoManager
     }
 
     /// Adds to a new meal of `type`, created when the food is saved.
-    init(newMealOf type: MealType) {
+    init(newMealOf type: MealType, undoManager: UndoManager?) {
         destination = .newMeal(type)
+        self.undoManager = undoManager
     }
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query(Food.byName) private var foods: [Food]
@@ -34,9 +39,15 @@ struct EntryForm: View {
 
     @State private var searchText = ""
     @State private var chosenFood: Food?
+    @State private var chosenReference: ReferenceFood?
+    @State private var referenceResults = ReferenceResults()
     @State private var scanning = false
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
+
+    private var referenceFoods: [ReferenceFood] {
+        isSearching ? referenceResults.foods : []
+    }
 
     var body: some View {
         NavigationStack {
@@ -44,6 +55,9 @@ struct EntryForm: View {
                 if isSearching {
                     ForEach(foods.filter { $0.matches(searchText) }) { food in
                         row(food, identifier: "entry-food-\(food.name)")
+                    }
+                    ReferenceFoodsSection(results: referenceFoods) { reference in
+                        referenceRow(reference)
                     }
                 } else {
                     // Sections with nothing in them are left out, so a new
@@ -72,11 +86,18 @@ struct EntryForm: View {
                 }
             }
             .overlay {
-                if foods.isEmpty {
-                    ContentUnavailableView("No Foods", systemImage: AppSection.foods.systemImage, description: Text("Add foods in the Foods section first."))
-                } else if isSearching && !foods.contains(where: { $0.matches(searchText) }) {
+                if foods.isEmpty && !isSearching {
+                    ContentUnavailableView("No Foods", systemImage: AppSection.foods.systemImage, description: Text("Add foods in the Foods section, or search for common foods such as apples or flour."))
+                } else if isSearching && !foods.contains(where: { $0.matches(searchText) })
+                            && referenceFoods.isEmpty && referenceResults.isCurrent(for: searchText) {
                     ContentUnavailableView.search(text: searchText)
                 }
+            }
+            // Searches the reference foods off the main thread, again
+            // whenever the text or the user's copies change.
+            .task(id: ReferenceQuery(text: searchText, copied: ReferenceSearch.copiedIDs(foods))) {
+                let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
+                if !Task.isCancelled { referenceResults = results }
             }
             .searchable(text: $searchText, prompt: "Search Foods")
             .navigationTitle("Add Food")
@@ -89,6 +110,16 @@ struct EntryForm: View {
                     initial: food.suggestedAmount
                 ) { amount in
                     add(food, amount: amount)
+                }
+            }
+            .navigationDestination(item: $chosenReference) { reference in
+                AmountForm(
+                    title: reference.name,
+                    basis: reference.labelBasis,
+                    servings: reference.portions,
+                    labelNutrients: reference.nutrients
+                ) { amount in
+                    add(reference, amount: amount)
                 }
             }
             .toolbar {
@@ -139,6 +170,25 @@ struct EntryForm: View {
         }
     }
 
+    /// A reference food to choose, with a star that copies and favourites
+    /// it in place.
+    private func referenceRow(_ reference: ReferenceFood) -> some View {
+        HStack {
+            Button {
+                chosenReference = reference
+            } label: {
+                HStack {
+                    ReferenceFoodRow(food: reference, energyUnit: energyUnit)
+                    Spacer()
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("entry-reference-\(reference.id)")
+            ReferenceFavoriteButton(food: reference)
+        }
+    }
+
     /// "Brand · 2 × 1 slice · 180 kcal" ("Recipe · …" for a recipe),
     /// leaving out what's unknown.
     private func detail(_ food: Food, lastAmount: EntryAmount?) -> String? {
@@ -159,25 +209,42 @@ struct EntryForm: View {
         modelContext.edit(undoManager: undoManager) {
             guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return }
             modelContext.insert(entry)
-            switch destination {
-            case .meal(let meal):
-                entry.meal = meal
-            case .newMeal(let type):
-                // A meal of this type may have been logged since the form
-                // opened (another window, iCloud). Otherwise a new one,
-                // timestamped now in the current time zone, as Log Again
-                // makes it. Inserted in the same edit, so one undo removes
-                // the meal and the food.
-                if let meal = try? Meal.todaysMeal(ofType: type, in: modelContext) {
-                    entry.meal = meal
-                } else {
-                    let meal = Meal(timestamp: .now, timeZone: .current, mealType: type)
-                    modelContext.insert(meal)
-                    entry.meal = meal
-                }
-            }
+            attach(entry)
         }
         dismiss()
+    }
+
+    /// Copies the reference food (or reuses its copy) and logs it, as one
+    /// undoable change, so one Undo removes both.
+    private func add(_ reference: ReferenceFood, amount: EntryAmount) {
+        modelContext.edit(undoManager: undoManager) {
+            let food = ReferenceFoodStore.food(for: reference, in: modelContext)
+            guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return }
+            modelContext.insert(entry)
+            attach(entry)
+        }
+        dismiss()
+    }
+
+    /// Puts a new entry in the destination meal. Called inside the edit
+    /// that inserts the entry, so one undo removes a new meal and its food.
+    private func attach(_ entry: FoodEntry) {
+        switch destination {
+        case .meal(let meal):
+            entry.meal = meal
+        case .newMeal(let type):
+            // A meal of this type may have been logged since the form
+            // opened (another window, iCloud). Otherwise a new one,
+            // timestamped now in the current time zone, as Log Again
+            // makes it.
+            if let meal = try? Meal.todaysMeal(ofType: type, in: modelContext) {
+                entry.meal = meal
+            } else {
+                let meal = Meal(timestamp: .now, timeZone: .current, mealType: type)
+                modelContext.insert(meal)
+                entry.meal = meal
+            }
+        }
     }
 }
 

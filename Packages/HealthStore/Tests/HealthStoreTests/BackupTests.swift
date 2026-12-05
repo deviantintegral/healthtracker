@@ -36,6 +36,8 @@ struct BackupTests {
         let gone = Food(name: "Seasonal Muffin", labelBasis: .serving(ServingSize(name: "1 muffin")), nutrients: NutrientValues([.energy: 380]))
         oats.thumbnailData = Data((0..<2_000).map { UInt8($0 % 251) })
         oats.isFavorite = true
+        // A copy of a bundled reference food.
+        milk.referenceID = "cnf:61"
         for food in [oats, milk, gone] { context.insert(food) }
 
         let breakfast = Meal(timestamp: date("2026-11-02T12:30:00Z"), timeZone: toronto, mealType: .breakfast, note: "Before the run")
@@ -95,6 +97,7 @@ struct BackupTests {
         #expect(entries.first?.healthSyncVersion == 2)
         #expect(backup.foods.first?.thumbnail?.count == 2_000)
         #expect(backup.foods.map(\.isFavorite) == [true, false])
+        #expect(backup.foods.map(\.referenceID) == [nil, "cnf:61"])
 
         // Through the file format, as a real restore is, into a new store.
         let decoded = try HealthBackupCodec.decode(try HealthBackupCodec.encode(backup)).backup
@@ -105,6 +108,9 @@ struct BackupTests {
         #expect(summary.weights == 1)
         #expect(try BackupExporter.backup(from: restored, exportedAt: exportedAt, appVersion: "0.1.0") == appRecords(decoded))
         #expect(try summaries(restored) == summaries(original))
+        // The reference copy is still one, so using that reference food
+        // again reuses it.
+        #expect(try restored.fetch(Food.byName).map(\.referenceID) == [nil, "cnf:61"])
         // Health identity survives, so Health replaces rather than duplicates.
         let originalWeight = try #require(try original.fetch(WeightEntry.newestFirst).first { $0.origin == .app })
         let restoredWeights = try restored.fetch(WeightEntry.newestFirst)
@@ -440,7 +446,7 @@ struct BackupTests {
         let mapped: [String: Set<String>] = [
             "Food": [
                 "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries",
-                "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn",
+                "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn", "referenceID",
             ],
             // `position` is the ingredient's order in its recipe's array.
             "RecipeIngredient": [

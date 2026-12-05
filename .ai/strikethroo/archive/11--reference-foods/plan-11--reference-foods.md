@@ -303,3 +303,90 @@ USDA FoodData Central Foundation Foods (October 2026) and SR Legacy (April 2018)
 ### Change Log
 
 - 2026-12-03: Refined. User decisions: no backwards compatibility work beyond the additive `Food.referenceID`; CoFID carbohydrate stored as published with the note "UK figures exclude fibre."; Food > Add to My Foods uses ⌥⌘K (⇧⌘A rejected) and Help > Food Data Sources has no shortcut, as a recorded exception; both USDA datasets ship, tagged "USDA Foundation" and "USDA SR Legacy". Also recorded: up to 50 reference results per search (auto-resolved), and "Tr" becomes 0 (assumption).
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    01[Task 01: Reference catalogue core] --> 02[Task 02: Source mappers and generator]
+    01 --> 03[Task 03: SchemaV7 and ReferenceFoodStore]
+    01 --> 04[Task 04: Reference foods UI]
+    03 --> 04
+    04 --> 05[Task 05: UI tests and iPad screenshots]
+    02 --> 06[Task 06: Documentation]
+    03 --> 06
+```
+
+### ✅ Phase 1: Catalogue core
+**Parallel Tasks:**
+- ✔️ Task 01: Reference food model, catalogue loading, search and region ranking
+
+### ✅ Phase 2: Data and store
+**Parallel Tasks:**
+- ✔️ Task 02: Source mappers, subset rules, generator and the committed catalogue (depends on: 01)
+- ✔️ Task 03: SchemaV7 with Food.referenceID, ReferenceFoodStore, undo, backup and recipes (depends on: 01)
+
+### ✅ Phase 3: UI and documentation
+**Parallel Tasks:**
+- ✔️ Task 04: Reference foods UI (depends on: 01, 03)
+- ✔️ Task 06: Document reference foods, data licences and the rules (depends on: 02, 03)
+
+### ✅ Phase 4: UI tests
+**Parallel Tasks:**
+- ✔️ Task 05: ReferenceFoodsTests UI tests and iPad screenshots (depends on: 04)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 6
+
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+HealthCore ships a read-only catalogue of 10,530 generic foods as the generated `ReferenceFoods.json` (about 4.8 MB). The foods come from the Canadian Nutrient File 2026, USDA FoodData Central (Foundation and SR Legacy) and CoFID 2021. The app makes no network request for them.
+
+`ReferenceFoodsGenerator` runs outside the app build and CI. It downloads pinned, checksummed files, applies `SubsetRules` and maps nutrients per source. Regenerating reproduces the committed file. `ReferenceCatalogue` searches by word prefix and ranks results by how well they match the first segment of the name, then by region. When a match tier overflows the 50 places, the places are shared between the sources.
+
+`SchemaV7` adds optional `Food.referenceID`, with a lightweight V6→V7 stage. `ReferenceFoodStore.food(for:in:)` copies a reference food once and then reuses the copy (the oldest, if sync made several). `referenceID` is covered by undo (`UndoableModels.swift`), backup export and restore, `docs/backup-format.md` and the tests.
+
+Recipes copy a reference ingredient in the same edit and recompute their totals from the saved copies. Merge Foods keeps the kept food's own `referenceID`; this is documented and tested.
+
+Foods, Add Food and Add Ingredient show Reference Foods sections. A reference food has a detail view, Add to My Foods and a favourite star, and a copy shows a Source row. Food > Add to My Foods (⌥⌘K) works on the Mac and is undoable. Help > Food Data Sources opens a window and has no shortcut, which is a recorded exception. The credits also appear in Settings and the About panel.
+
+`ReferenceFoodsTests` covers macOS, iPhone and iPad, with light and dark screenshots. On Linux, HealthCore passes 137 tests plus 12 tests against the bundled catalogue.
+
+### Noteworthy Events
+- Review gate JSON line, verbatim. Code Review: Failed, no certified review:
+
+  ```json
+  {"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM stdout: I didn't create `strikethroo-readiness.txt`. The shell command was stopped before it ran: Claude Code asks for approval before a shell command writes files in this workspace, and that approval wasn't given.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:5250761e-895c-4ef9-b965-e7fc03fa9874\\n' > strikethroo-readiness.txt\n```\n\nTo go ahead, approve the write when prompted, or add a permission rule that allows it, and I'll run it again and check the file's bytes. You can also run that command yourself. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM stdout: I didn't create `strikethroo-readiness.txt`. The shell command was stopped before it ran: Claude Code asks for approval before a shell command writes files in this workspace, and that approval wasn't given. This is the command I tried: ```bash printf 'strikethroo-readiness:5250761e-895c-4ef9-b965-e7fc03fa9874\\n' > strikethroo-readiness.txt ``` To go ahead, approve the write when prompted, or add a permission rule that allows it, and I'll run it again and check the file's bytes. You can also run that command yourself. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+  ```
+
+  The gate produced no findings, so nothing was acted on. The review is uncertified, not clean.
+- A separate independent review, by a fresh subagent given the diff, found three issues. All three were fixed with tests, and none were ignored:
+  - Copies dropped out of searches that matched their reference food. `Food.matches` now accepts word-prefix matches.
+  - A recipe's totals used the reference values instead of an existing copy the user had edited. Totals are now recomputed after the copies resolve.
+  - CoFID phonetic runs leaked into food names. The XLSX shared-strings parser now skips `rPh`.
+- Search was retuned twice so each source's closest match shows: segment-quality tiers, then per-source sharing. Before that, the CNF flour and the CoFID apple fell outside the top 50.
+- UI test problems on CI or the Mac VM, each root-caused:
+  - On macOS, the Add Food sheet's own undo manager isn't the window's, so `EntryForm` now takes the presenter's.
+  - The Mac search field keeps first responder, so ⌘Z there means Undo Typing. The test tabs to the list first.
+  - XCTest reads the Edit menu item's title as "Undo", so the test checks the undo's result instead.
+  - On iPad the search field sits behind a toolbar Search button, Clear collapses the search, and the detail sheet's form loads rows lazily (the test scrolls to the fibre note).
+  - On iPhone, searching hides the tab bar.
+- Plan 10 (#53) was squash-merged while this branch was stacked on it. GitHub closed the stacked PR #66 when its base branch was deleted. main was merged in with #53's head (b34a451) as the merge base, so plan 10's files took main's versions without hand resolution, and a new PR replaced #66.
+
+### Necessary follow-ups
+- Unverified: iCloud sync of copies between devices (README sync check 11) and CloudKit schema deployment of `referenceID`.
+- Unverified: undo of Add to My Foods and of logging a reference food on iOS (tested on the Mac only), two Mac windows at once, VoiceOver, large Dynamic Type, real devices, and search speed on older devices.
+- Recheck the data licences when the pinned sources are updated. CNF and CoFID publish new editions under their own terms.

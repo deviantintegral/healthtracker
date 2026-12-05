@@ -31,6 +31,11 @@ struct RecipeStoreTests {
         return try #require(foods.first { $0.name == name }, "no food named \(name)")
     }
 
+    /// The stored reference food copies, read through a new context.
+    private func copies() throws -> [Food] {
+        try ModelContext(container).fetch(FetchDescriptor<Food>(predicate: #Predicate { $0.referenceID != nil }))
+    }
+
     private func energy(_ name: String) throws -> Double? {
         try stored(name).nutrients[.energy]
     }
@@ -408,5 +413,90 @@ struct RecipeStoreTests {
         }
         #expect(!RecipeStore.containsLoop(recipes.lentilSauce, in: context))
         #expect(approximately(try energy("Lentil pasta"), 220 + 380))
+    }
+
+    @Test func aReferenceFoodIngredientIsCopiedOnceAndReused() throws {
+        let flour = ReferenceFood(
+            id: "cnf:4422", dataset: .cnf, name: "Wheat flour, white, all purpose", group: "Cereals",
+            nutrients: NutrientValues([.energy: 364, .protein: 10.3]),
+            portions: [ServingSize(name: "1 cup", grams: 125)]
+        )
+        let draft = RecipeIngredientDraft(reference: flour, amount: .servings(1, servingName: "1 cup"))
+        #expect(!draft.isDeleted)
+        #expect(draft.label == IngredientSnapshot(reference: flour))
+
+        // A refused save copies nothing.
+        #expect(throws: RecipeSaveError.emptyName) {
+            try edit { try RecipeStore.save(nil, name: " ", servings: 4, cookedWeightGrams: nil, ingredients: [draft], in: context) }
+        }
+        #expect(try copies().isEmpty)
+
+        // Saving copies it in the same edit and links the row to the copy.
+        try edit {
+            try RecipeStore.save(nil, name: "Pancakes", servings: 4, cookedWeightGrams: nil, ingredients: [draft], in: context)
+        }
+        let copy = try #require(try copies().first)
+        #expect(try copies().count == 1)
+        #expect(copy.referenceID == "cnf:4422")
+        #expect(copy.name == "Wheat flour, white, all purpose")
+        #expect(copy.brand == nil)
+        #expect(copy.labelBasis == .per100Grams)
+        #expect(copy.servingSizes == [ServingSize(name: "1 cup", grams: 125)])
+        #expect(!copy.isRecipe)
+        let pancakes = try stored("Pancakes")
+        #expect(pancakes.sortedIngredients.map { $0.food?.persistentModelID } == [copy.persistentModelID])
+        #expect(pancakes.referenceID == nil)
+        // 125 g of 364 kcal per 100 g, over 4 servings.
+        #expect(approximately(pancakes.nutrients[.energy], 455 / 4))
+
+        // A second recipe reuses the copy.
+        try edit {
+            try RecipeStore.save(
+                nil, name: "Flatbread", servings: 2, cookedWeightGrams: nil,
+                ingredients: [RecipeIngredientDraft(reference: flour, amount: .grams(200))], in: context
+            )
+        }
+        #expect(try copies().count == 1)
+        #expect(try stored("Flatbread").sortedIngredients.map { $0.food?.persistentModelID } == [copy.persistentModelID])
+    }
+
+    /// The flour was copied and edited (in another window, say) after it
+    /// was chosen: the recipe's totals use the copy, as its rows do.
+    @Test func anEditedExistingCopyGivesTheRecipesTotals() throws {
+        let flour = ReferenceFood(
+            id: "cnf:4422", dataset: .cnf, name: "Wheat flour, white, all purpose", group: "Cereals",
+            nutrients: NutrientValues([.energy: 364]),
+            portions: [ServingSize(name: "1 cup", grams: 125)]
+        )
+        let draft = RecipeIngredientDraft(reference: flour, amount: .grams(100))
+        try edit {
+            ReferenceFoodStore.food(for: flour, in: context).nutrients = NutrientValues([.energy: 400])
+        }
+        try edit {
+            try RecipeStore.save(nil, name: "Pancakes", servings: 1, cookedWeightGrams: nil, ingredients: [draft], in: context)
+        }
+        #expect(try copies().count == 1)
+        #expect(approximately(try stored("Pancakes").nutrients[.energy], 400))
+
+        // A copy whose serving was renamed can't scale "1 cup": the save is
+        // refused and makes no new copy.
+        let oats = ReferenceFood(
+            id: "cnf:4500", dataset: .cnf, name: "Oats, rolled", group: "Cereals",
+            nutrients: NutrientValues([.energy: 380]),
+            portions: [ServingSize(name: "1 cup", grams: 81)]
+        )
+        try edit {
+            ReferenceFoodStore.food(for: oats, in: context).servingSizes = [ServingSize(name: "1 bowl", grams: 81)]
+        }
+        let cup = RecipeIngredientDraft(reference: oats, amount: .servings(1, servingName: "1 cup"))
+        #expect(throws: RecipeSaveError.self) {
+            try edit {
+                try RecipeStore.save(
+                    nil, name: "Porridge", servings: 1, cookedWeightGrams: nil,
+                    ingredients: [RecipeIngredientDraft(reference: flour, amount: .grams(10)), cup], in: context
+                )
+            }
+        }
+        #expect(try copies().count == 2)
     }
 }

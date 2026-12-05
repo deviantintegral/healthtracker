@@ -1,0 +1,8 @@
+﻿Food_Code,Food_Description_EN,Food_Description_FR,Alternate_Description_EN,Alternate_Description_FR,Food_Source_Code,USDA_NDB_Code,CNF_Food_Group_Code,Comment_EN,Comment_FR,ScientificName,Food_Last_Updated_Date
+1696,"Apple, raw, with skin","Pomme, crue, avec pelure",,,3,09003,9,,,Malus sylvestris,2012-07-10
+4318,"Sweets, sugars, granulated (white)","Confiseries, sucre, granulé (blanc)",,,0,19335,19,,,,2016-05-10
+4319,"Candies, caramel","Bonbons, caramel",,,0,19074,19,,,,2012-07-10
+9001,"Juice, apple, store brand","Jus, pomme, marque",,,26,,9,,,,2020-01-01
+9002,"Babyfood, apple sauce","Aliment pour bébés, compote",,,0,,3,,,,2020-01-01
+9003,"Cereal, ready to eat, Cheerios","Céréale, Cheerios",,,37,,9,"A ""quoted"" comment, with a comma
+and a line break",,,2020-01-01
