@@ -1,0 +1,129 @@
+import Foundation
+import HealthCore
+import SwiftData
+
+// Writing pending label scans. A scan is queued with its photos, run on the
+// device that took them (`begin`, `finish`), and then reviewed by the user
+// on any device: a draft becomes a food only when the user saves it, and a
+// correction changes its food only when the user applies it, through
+// `Food.replaceLabel`. Reviewing either deletes the scan and its photos.
+// Wrap each step the user takes in `ModelContext.edit(undoManager:_:)`, so
+// one Undo brings the scan back.
+
+extension PendingScan {
+    /// Every pending scan, newest first.
+    public static var newestFirst: FetchDescriptor<PendingScan> {
+        FetchDescriptor<PendingScan>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+    }
+
+    /// Queues a scan of `front` and `panel` (JPEGs) to run on this device.
+    ///
+    /// - Parameters:
+    ///   - deviceID: this installation's identifier.
+    ///   - barcode: the scanned barcode's GTIN, if any.
+    ///   - food: for a correction, the food the scan checks.
+    @discardableResult
+    public static func queue(
+        deviceID: String,
+        barcode: GTIN?,
+        food: Food? = nil,
+        frontPhotoData: Data?,
+        panelPhotoData: Data?,
+        in context: ModelContext
+    ) -> PendingScan {
+        let scan = PendingScan(
+            deviceID: deviceID,
+            barcode: barcode?.digits,
+            food: food,
+            frontPhotoData: frontPhotoData,
+            panelPhotoData: panelPhotoData
+        )
+        context.insert(scan)
+        return scan
+    }
+
+    /// The scanned barcode.
+    public var gtin: GTIN? { barcode.flatMap { GTIN($0) } }
+
+    /// Whether this device runs the scan.
+    public func runs(on deviceID: String) -> Bool { self.deviceID == deviceID }
+
+    /// Marks the scan as running.
+    public func begin() {
+        state = .scanning
+        modifiedAt = .now
+    }
+
+    /// Stores the scan's result. A failed scan can be scanned again; any
+    /// other result waits for review.
+    public func finish(with result: PendingScanResult) {
+        self.result = result
+        if case .failed = result {
+            state = .failed
+        } else {
+            state = .ready
+        }
+        modifiedAt = .now
+    }
+
+    /// Queues the scan again on `deviceID`, for a scan that failed or whose
+    /// device never finished it. The photos must have synced.
+    public func rescan(on deviceID: String) {
+        self.deviceID = deviceID
+        result = nil
+        state = .waiting
+        modifiedAt = .now
+    }
+
+    /// Whether the photos are here to scan (they sync as separate assets).
+    public var hasPhotos: Bool { frontPhotoData != nil || panelPhotoData != nil }
+
+    /// The scanned label, once read.
+    public var draft: LabelDraft? {
+        if case .draft(let draft) = result { return draft }
+        return nil
+    }
+
+    /// What the scan would change on its food, or `nil` when it isn't a
+    /// correction or hasn't been read.
+    public var correction: LabelCorrection? {
+        guard isCorrection, let food, let label = draft?.label, let basis = label.basis else { return nil }
+        let scanned = FoodMatchDescription(name: label.name, brand: label.brand, labelBasis: basis, servingSizes: label.servingSizes, nutrients: label.nutrients)
+        return LabelCorrection.compare(food: food.matchDescription, scanned: scanned)
+    }
+
+    /// Applies a correction the user chose: replaces the food's label with
+    /// the scanned one (through `Food.replaceLabel`, so its recipes are
+    /// recalculated), then deletes the scan and its photos. Logged entries
+    /// keep their snapshots.
+    ///
+    /// - Returns: the corrected food, or `nil` when the scan has no food or
+    ///   no readable label, in which case nothing changes.
+    @MainActor
+    @discardableResult
+    public func applyCorrection(thumbnailData: Data?, in context: ModelContext) -> Food? {
+        guard let food, let label = draft?.label, let basis = label.basis else { return nil }
+        food.replaceLabel(basis: basis, servingSizes: label.servingSizes, nutrients: label.nutrients, thumbnailData: thumbnailData)
+        if food.barcode == nil {
+            food.barcode = barcode
+        }
+        context.delete(self)
+        return food
+    }
+
+    /// Finishes a draft with the food the user ended with: the new food
+    /// they saved, or an existing one they used or updated instead. The
+    /// food takes the scan's barcode if it has none, so scanning the
+    /// product again finds it. The scan and its photos are deleted.
+    public func resolve(with food: Food, in context: ModelContext) {
+        if food.barcode == nil {
+            food.barcode = barcode
+        }
+        context.delete(self)
+    }
+
+    /// Drops the scan and its photos without changing any food.
+    public func dismiss(in context: ModelContext) {
+        context.delete(self)
+    }
+}

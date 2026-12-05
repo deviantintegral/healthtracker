@@ -329,6 +329,65 @@ struct MigrationTests {
         #expect(try reopened.fetch(Food.byName).map(\.referenceID) == ["cnf:1696"])
     }
 
+    @Test func v7StoreMigratesToV8WithNoBarcodesOrPendingScans() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV8MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+
+        // A store written by the V7 app, with a reference copy.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV7.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV7.mainStoreModels, version: SchemaV7.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV7.deviceLocalModels, version: SchemaV7.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            let apple = SchemaV7.Food(
+                name: "Apple, raw, with skin",
+                labelBasis: .per100Grams,
+                nutrients: NutrientValues([.energy: 52])
+            )
+            apple.referenceID = "cnf:1696"
+            context.insert(apple)
+            try SchemaV7.HealthSyncState.current(in: context).isConnected = true
+            try context.save()
+        }
+
+        // The current container migrates it: no food has a barcode, there
+        // are no pending scans, and everything else is unchanged.
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            let apple = try #require(try context.fetch(Food.byName).first)
+            #expect(apple.referenceID == "cnf:1696")
+            #expect(apple.barcode == nil)
+            #expect(apple.pendingScans?.isEmpty ?? true)
+            #expect(try context.fetchCount(FetchDescriptor<PendingScan>()) == 0)
+            #expect(try HealthSyncState.current(in: context).isConnected)
+
+            // The new field and model can be written and are saved.
+            apple.barcode = "00065633073296"
+            PendingScan.queue(deviceID: "mac", barcode: nil, food: apple, frontPhotoData: Data([1]), panelPhotoData: nil, in: context)
+            try context.save()
+        }
+
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        #expect(try reopened.fetch(Food.byName).map(\.barcode) == ["00065633073296"])
+        #expect(try reopened.fetch(FetchDescriptor<PendingScan>()).first?.frontPhotoData == Data([1]))
+    }
+
     @Test func newRowsGetTheirOwnSyncIDs() throws {
         let context = ModelContext(try HealthStoreContainer.make(.inMemory))
         let first = WeightEntry(kilograms: 80)
