@@ -2,15 +2,16 @@
 // files. From Packages/HealthCore:
 //
 //     swift run -c release ReferenceFoodsGenerator --barcodes [--region CA|US] [--cache DIR] [--output FILE]
-//         [--parquet FILE]   (CA)
-//         [--zip FILE]       (US)
+//         [--parquet FILE] [--curve]   (CA)
+//         [--zip FILE]                 (US)
 //
-// CA (the default) regenerates Barcodes-CA.jsonl from the pinned Open Food
+// CA (the default) regenerates Barcodes-CA.bin from the pinned Open Food
 // Facts dump. It downloads the pinned food.parquet (about 8 GB) into the
 // cache with `curl`, or uses --parquet, and refuses it unless its SHA-256
 // matches the pin. Scripts/extract-openfoodfacts.py then extracts the
 // Canadian rows with DuckDB, run through `uv` (generator-time only; needs uv
-// on the PATH), and OpenFoodFactsMapper applies the rules.
+// on the PATH), and OpenFoodFactsMapper applies the rules. --curve also
+// prints coverage and file size at a range of cut-offs.
 //
 // US regenerates Barcodes-US.bin from USDA FoodData Central's pinned Branded
 // Foods CSV zip (about 450 MB), downloaded the same way or given with --zip.
@@ -43,7 +44,7 @@ enum BarcodeGenerator {
         case "CA":
             try canada(
                 parquet: argument("--parquet").map { URL(fileURLWithPath: $0) }, cache: cache, packageDirectory: packageDirectory,
-                output: output ?? resources.appendingPathComponent("Barcodes-CA.jsonl")
+                output: output ?? resources.appendingPathComponent("Barcodes-CA.bin"), curve: arguments.contains("--curve")
             )
         case "US":
             try unitedStates(
@@ -55,7 +56,7 @@ enum BarcodeGenerator {
         }
     }
 
-    static func canada(parquet: URL?, cache: URL, packageDirectory: URL, output: URL) throws {
+    static func canada(parquet: URL?, cache: URL, packageDirectory: URL, output: URL, curve: Bool) throws {
         let pinned = PinnedSources.openFoodFactsCanada
         let parquet = try parquet ?? download(pinned, to: cache.appendingPathComponent("openfoodfacts-food-\(pinned.version).parquet"))
         try verify(parquet, against: pinned)
@@ -65,20 +66,53 @@ enum BarcodeGenerator {
         try run("uv", ["run", "-q", "--no-project", "--with", "duckdb==1.4.2", "python", "-I", script.path, parquet.path, rows.path])
 
         let decoded = try OpenFoodFactsMapper.decode(Data(contentsOf: rows))
+        let ranked = try OpenFoodFactsMapper.ranked(from: decoded)
         let products = try OpenFoodFactsMapper.products(from: decoded)
-        let data = try BarcodeFileWriter.write(region: "CA", source: PinnedSources.openFoodFacts, products: products)
+        let data = try BarcodeFileWriter.writeBlocks(region: "CA", source: PinnedSources.openFoodFacts, products: products)
         try data.write(to: output)
 
-        // Counts for reviewing the subset.
-        let scans = { (rows: [OpenFoodFactsMapper.Row]) in rows.reduce(0) { $0 + ($1.uniqueScansN ?? 0) } }
+        // Read it back as the app does.
+        let catalogue = try BarcodeCatalogue(data: data)
+        guard try catalogue.allProducts() == products.sorted(by: { $0.gtin < $1.gtin }) else {
+            throw Failure(description: "\(output.path) doesn't read back as written")
+        }
+
+        // Counts for reviewing the subset. Coverage is the kept products'
+        // share of the unique scans of every Canadian row, eligible or not.
+        let allScans = decoded.reduce(0) { $0 + ($1.uniqueScansN ?? 0) }
         let kept = Set(products.map(\.gtin))
         let keptRows = decoded.filter { row in
             OpenFoodFactsMapper.isEligible(row) && OpenFoodFactsMapper.gtin(of: row).map(kept.contains) == true
         }
-        print("Read \(decoded.count) Canadian rows; \(decoded.filter(OpenFoodFactsMapper.isEligible).count) eligible.")
-        print("Wrote \(products.count) products, \(data.count) bytes, to \(output.path)")
-        print("Their rows have \(scans(keptRows)) of the \(scans(decoded)) unique scans of Canadian rows.")
+        print("Read \(decoded.count) Canadian rows; \(decoded.filter(OpenFoodFactsMapper.isEligible).count) eligible, \(ranked.count) distinct GTINs.")
+        print("Wrote \(products.count) products in \(catalogue.header.blocks ?? 0) blocks, \(data.count) bytes, to \(output.path)")
+        print("Their rows have \(keptRows.reduce(0) { $0 + ($1.uniqueScansN ?? 0) }) of the \(allScans) unique scans of Canadian rows.")
         printShape(of: products)
+        if curve {
+            try printCoverageCurve(ranked, allScans: allScans)
+        }
+    }
+
+    /// With `--curve`: for a range of cut-offs, the share of unique scans
+    /// the top products cover and the size of the file they'd make, for
+    /// choosing `OpenFoodFactsMapper.minimumScans`. Scans count the one row kept
+    /// per GTIN, so these shares can sit slightly under the summary line's.
+    static func printCoverageCurve(_ ranked: [(product: BarcodeProduct, scans: Int)], allScans: Int) throws {
+        // Most products have one scan or none, so cut where the scan count
+        // drops: every product with at least 10, 5, 4, 3 and 2 scans, then
+        // every scanned product, then all of them.
+        let cutOffs = Set([10, 5, 4, 3, 2, 1].map { minimum in ranked.prefix { $0.scans >= minimum }.count } + [25_000, ranked.count])
+            .filter { $0 > 0 && $0 <= ranked.count }.sorted()
+        print("Products | Scans covered | Last product's scans | File bytes")
+        var covered = 0
+        var counted = 0
+        for cutOff in cutOffs {
+            covered += ranked[counted..<cutOff].reduce(0) { $0 + $1.scans }
+            counted = cutOff
+            let data = try BarcodeFileWriter.writeBlocks(region: "CA", source: PinnedSources.openFoodFacts, products: ranked.prefix(cutOff).map(\.product))
+            let share = Double(covered) / Double(max(allScans, 1)) * 100
+            print("\(cutOff) | \(String(format: "%.1f", share))% | \(ranked[cutOff - 1].scans) | \(data.count)")
+        }
     }
 
     static func unitedStates(zip: URL?, cache: URL, output: URL) throws {

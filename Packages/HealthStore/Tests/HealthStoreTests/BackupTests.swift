@@ -567,6 +567,39 @@ struct BackupTests {
         #expect(try count(Food.self, in: restored) == 3)
     }
 
+    /// The file keeps dates to the millisecond, so records created within
+    /// one (a recipe saved right after another, a paste) tie after a
+    /// restore. The export must order them the same way before and after.
+    @Test func recordsWithinOneMillisecondExportInTheSameOrderAfterARestore() throws {
+        let original = try newContext()
+        let instant = Date(timeIntervalSince1970: 1_793_622_600.123)
+        // Created in the opposite order to their names, 0.2 ms apart.
+        let porridge = Food(name: "Porridge", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 100]))
+        let bowl = Food(name: "Breakfast bowl", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 200]))
+        porridge.createdAt = instant
+        bowl.createdAt = instant.addingTimeInterval(0.000_2)
+        for food in [porridge, bowl] {
+            food.modifiedAt = food.createdAt
+            original.insert(food)
+        }
+        let meal = Meal(timestamp: instant, timeZone: toronto, mealType: .breakfast)
+        original.insert(meal)
+        for (offset, food) in [bowl, porridge].enumerated() {
+            let entry = try FoodEntry.make(food: food, amount: .grams(100))
+            entry.createdAt = instant.addingTimeInterval(Double(offset) * 0.000_2)
+            original.insert(entry)
+            entry.meal = meal
+        }
+        try original.save()
+
+        let decoded = try HealthBackupCodec.decode(try HealthBackupCodec.encode(
+            try BackupExporter.backup(from: original, exportedAt: exportedAt)
+        )).backup
+        let restored = try newContext()
+        try BackupRestorer.replaceAll(with: decoded, in: restored)
+        #expect(try BackupExporter.backup(from: restored, exportedAt: exportedAt) == decoded)
+    }
+
     @Test func aBackupFromBeforeRecipesRestoresPlainFoods() throws {
         let file = """
         {"format": "healthtracker-backup", "formatVersion": 1,

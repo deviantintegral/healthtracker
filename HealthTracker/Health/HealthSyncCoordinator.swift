@@ -199,6 +199,28 @@ final class HealthSyncCoordinator {
         await syncNow()
     }
 
+    /// Turns sync off on this device, as if Apple Health had never been
+    /// connected: no pass starts after this returns, and Settings > Apple
+    /// Health offers Connect Apple Health again. Waits for a running pass
+    /// to finish, then saves the device-local flag.
+    ///
+    /// Nothing is deleted, here or in Health. Query anchors, written
+    /// versions and queued tombstones stay for the next `connect()`.
+    /// HealthKit permission stays too (apps can't revoke it), and so does
+    /// background delivery until the next launch; its updates do nothing
+    /// while disconnected.
+    ///
+    /// Throws if the flag can't be saved. Sync stays off in memory either
+    /// way, but the next launch would reconnect.
+    func disconnect() async throws {
+        isConnected = false
+        pendingSaveSync?.cancel()
+        pendingSaveSync = nil
+        await currentRun?.value
+        try saveConnected(false)
+        await refreshStatuses()
+    }
+
     /// Runs a sync pass now, and returns when it has finished. If a pass is
     /// already running, another runs after it (it may have read the store
     /// before the change that prompted this call), and this returns when
@@ -285,10 +307,11 @@ final class HealthSyncCoordinator {
     private func runPasses() async {
         await preparation?.value
         isSyncing = true
+        // A rerun requested before `disconnect()` doesn't run.
         repeat {
             rerunRequested = false
             await runPass()
-        } while rerunRequested
+        } while rerunRequested && isConnected
         isSyncing = false
         currentRun = nil
         await refreshStatuses()

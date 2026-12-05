@@ -190,3 +190,59 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04 (refinement): Routed safety copies through `BackupFiles.safetyBackups` and gave the UI test `-ui-test-backups YES` and a starting data set to replace; confirmed from the coordinator that observer updates don't sync once turned off; made the Release-build check concrete and allowed it to be recorded as unverified when no Mac is free.
 - 2026-12-04 (user answers): Recorded the user's answers to the four open questions, each the recommended default (Debug only; replace via Fresh Start with a safety copy first; turn off Health sync first on iPhone and iPad; not in CloudKit builds). Plan 26 now leaves Apple Health untouched unless the user opts in; this plan calls Fresh Start with Health kept, so it no longer queues tombstones for real samples. Updated the summary, background, diagram, flow and reconnect risk to match.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: Shared demo data generator] --> 003[Task 003: Developer settings section]
+    002[Task 002: Turn off Health sync] --> 003
+    003 --> 004[Task 004: UI test and screenshots]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Building blocks
+**Parallel Tasks:**
+- ✔️ Task 001: Shared demo data generator
+- ✔️ Task 002: Turn off Health sync on this device
+
+### ✅ Phase 2: Developer option
+**Parallel Tasks:**
+- ✔️ Task 003: Developer settings section (depends on: 001, 002)
+
+### ✅ Phase 3: Evidence
+**Parallel Tasks:**
+- ✔️ Task 004: UI test and screenshots (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- `TrendsSampleData` moved, unchanged, to `HealthTracker/Backup/DemoData.swift` as `DemoData` (not main-actor bound); `-seed-trends` calls it.
+- `HealthSyncCoordinator.disconnect()` turns Health sync off on this device without deleting anything; a running pass finishes, queued reruns are dropped. `HealthSyncCoordinatorTests.nothingSyncsAfterDisconnecting` covers it.
+- `DeveloperSettingsSection` (Settings > Developer > Sample Data > Fill…) and its `sampleDataFlow` modifier, compiled only under `DEBUG && !HEALTHTRACKER_CLOUDKIT`: confirmation, then disconnect (iOS), `BackupService.freshStart(removingHealthSamples: false)`, `DemoData.seed` in a background context, `.healthTrackerDataRestored`, and a result message with the way back.
+- `DeveloperSettingsUITests` (iOS and macOS, plus an iOS Apple Health test), a README note, and a CLAUDE.md recorded exception (no menu command).
+- Verification: HealthCore `swift test` (226 passed, Linux). Mac VM: macOS `DeveloperSettingsUITests` and `TrendsTests/testTrendsWithSampleDataLight` passed; iPhone 17 `DeveloperSettingsUITests` (3) and `HealthSyncCoordinatorTests` passed; no Swift warnings. Release macOS build succeeded on the VM and contains none of the section's strings (the Debug build has them).
+
+### Noteworthy Events
+- Tasks were executed directly by the orchestrating agent rather than dispatched to sub-agents (task routing is disabled in config).
+- The first iOS VM run failed `testFillTurnsOffAppleHealth`: the result alert never showed. The section's state and alerts lived in a Form list cell, which was rebuilt when the Apple Health section above it collapsed on disconnect. Moving the flow to a modifier on the form fixed it.
+- Code review gate JSON line, verbatim:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. ..."}` (the readiness probe's write was blocked by a permission prompt; codex, cursor, gemini, copilot and opencode aren't installed).
+- Independent review (fresh general-purpose subagent) found nothing serious. Acted on: (1) Health stayed off when Fresh Start failed — now reconnects if it was connected; (2) every Fresh Start error was reported as a failed safety copy — now distinguished; (3) CLAUDE.md menu rule — recorded exception added; (4) Settings could be swiped away mid-fill — `interactiveDismissDisabled(isFilling)`; (5) a UI test text check also matched the Data row — now matches the message's own phrase; (6) a 15 s identifier wait — now 3 s. Ignored: edits made in another window during the fill could mix with sample data (developer tool, rare).
+
+### Necessary follow-ups
+- Follow-ups from the plan, not in scope: a one-tap "Remove Sample Data", recipes and favourites in the generated set, a Disconnect button in Settings > Apple Health.
+- Real HealthKit disconnect and reconnect are unverified on a device.
