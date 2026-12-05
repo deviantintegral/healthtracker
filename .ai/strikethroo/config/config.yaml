@@ -1,2 +1,33 @@
 code_review:
   enabled: true
+
+# Task routing: st-generate-tasks assigns each task one profile; dispatch
+# runs it on that profile's model. Plan agents themselves still run on the
+# coordinator's model.
+execution_routing:
+  enabled: true
+  profiles:
+    docs-and-config:
+      description: >-
+        Documentation, README and plan bookkeeping, configuration, CI or
+        project.yml edits, and copy-only UI text changes with no logic.
+      models:
+        - model: sonnet
+          harness: claude
+    standard-implementation:
+      description: >-
+        Ordinary feature, view and UI test work that follows existing
+        patterns in one package or the app, including HealthCore rules with
+        their Linux tests.
+      models:
+        - model: sonnet
+          harness: claude
+    demanding:
+      description: >-
+        SwiftData schema versions or migrations, CloudKit constraints,
+        HealthKit sync and reconcilers, the backup format, undo
+        (ModelUndo/UndoableModels), concurrency or main-thread performance,
+        recipe graph recalculation, or changes spanning several packages.
+      models:
+        - model: opus
+          harness: claude
