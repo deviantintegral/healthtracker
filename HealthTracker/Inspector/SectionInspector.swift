@@ -1,0 +1,124 @@
+import SwiftUI
+
+// The shared inspector: a right-hand column on the Mac and on iPad in
+// regular width, owned by each section.
+//
+// Adding a section's inspector (the extension point for the Today, Trends,
+// Foods and Weight inspectors):
+//
+// 1. In the section's view, take `inspectorShown` from `SectionView` as a
+//    binding, and apply `sectionInspector(isPresented:content:)` to the
+//    section's content (inside its `NavigationStack`, where the section's
+//    selection is in scope). It adds the column, the Show/Hide Inspector
+//    toolbar button, and hides both where there's no room (iPhone, compact
+//    iPad). Today, Trends, Foods and Weight get theirs in `SectionView` until
+//    their plans move it into the view.
+// 2. Build the content from the shared parts, so every inspector looks the
+//    same: `InspectorPane` for one selected item (a title, a summary line,
+//    then `Section`s of `LabeledContent`), `InspectorMultipleSelection` for
+//    several, and `InspectorEmptyState` for none.
+// 3. Editable fields follow one save rule: no Save button. A picker or
+//    stepper change commits at once; a text, number or date field commits
+//    on submit or when focus leaves it (`commitsOnSubmitOrFocusChange`), and
+//    only when its value is valid (show an error in the field otherwise).
+//    Each commit is one `ModelContext.edit(undoManager:)` with a named undo
+//    action. Pass the section's `undoManager` to the inspector: the
+//    inspector column's own may not be the window's.
+// 4. "Open for editing" actions (double-click, Return, Edit…) set
+//    `inspectorShown = true` and move focus to the first field. Selecting
+//    something never opens a hidden inspector. Where the inspector isn't
+//    available (`InspectorLayout.isAvailable`), those actions keep their
+//    sheets.
+//
+// View > Show/Hide Inspector (⌥⌘I) comes from SwiftUI's `InspectorCommands`
+// and toggles the focused window's inspector.
+
+/// Where the inspector column is available.
+enum InspectorLayout {
+    /// The column's width, shared by every section.
+    static let minWidth: CGFloat = 240
+    static let idealWidth: CGFloat = 300
+
+    /// Always on the Mac. On iOS, only when both size classes are regular:
+    /// iPad full screen or in a wide Split View. iPhone (even a large one in
+    /// landscape, which has a compact height) and compact iPad keep sheets.
+    static func isAvailable(
+        horizontal: UserInterfaceSizeClass?,
+        vertical: UserInterfaceSizeClass?
+    ) -> Bool {
+        #if os(macOS)
+        true
+        #else
+        horizontal == .regular && vertical == .regular
+        #endif
+    }
+}
+
+extension View {
+    /// Adds the section's inspector column and its Show/Hide Inspector
+    /// toolbar button. `isPresented` is the window's choice
+    /// (`RootView`'s scene storage); where the inspector isn't available,
+    /// neither the column nor the button is shown, and the choice is kept.
+    func sectionInspector<Content: View>(
+        isPresented: Binding<Bool>,
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        modifier(SectionInspectorModifier(isPresented: isPresented, inspector: content))
+    }
+}
+
+private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    let inspector: () -> Inspector
+
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    private var isAvailable: Bool {
+        InspectorLayout.isAvailable(horizontal: horizontalSizeClass, vertical: verticalSizeClass)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .inspector(isPresented: shown) {
+                inspector()
+                    .inspectorColumnWidth(min: InspectorLayout.minWidth, ideal: InspectorLayout.idealWidth)
+            }
+            .toolbar {
+                if isAvailable {
+                    ToolbarItem {
+                        Button {
+                            isPresented.toggle()
+                        } label: {
+                            Label(isPresented ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.trailing")
+                        }
+                        .help(isPresented ? "Hide Inspector" : "Show Inspector")
+                        .accessibilityIdentifier("toggle-inspector")
+                    }
+                }
+            }
+    }
+
+    /// Shown only where available. Elsewhere (a compact iPad, which would
+    /// show it as a sheet), changes are ignored, so the window's choice
+    /// returns when it's wide again.
+    private var shown: Binding<Bool> {
+        Binding(
+            get: { isAvailable && isPresented },
+            set: { if isAvailable { isPresented = $0 } }
+        )
+    }
+}
+
+extension View {
+    /// The inspectors' save rule for text, number and date fields: `commit`
+    /// runs when the field is submitted, when focus moves (`focus` is the
+    /// inspector's `@FocusState` value), and when the editor goes away (the
+    /// selection changed or the inspector was hidden). `commit` must check
+    /// the value is valid and changed, so extra calls do nothing.
+    func commitsOnSubmitOrFocusChange<Focus: Hashable>(_ focus: Focus, perform commit: @escaping () -> Void) -> some View {
+        onSubmit(commit)
+            .onChange(of: focus) { commit() }
+            .onDisappear(perform: commit)
+    }
+}

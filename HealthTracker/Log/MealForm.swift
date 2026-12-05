@@ -26,6 +26,7 @@ struct MealForm: View {
     @State private var mealType: MealType
     @State private var note: String
     @State private var typeChosen: Bool
+    @FocusState private var focus: MealField?
 
     /// A new, unsaved meal on `day`: now if it's today, otherwise noon.
     init(day: LoggedDay, onSave: @escaping (MealDraft) -> Void) {
@@ -58,13 +59,14 @@ struct MealForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                timePicker
-                Picker("Meal", selection: typeSelection) {
-                    ForEach(MealType.allCases) { Text($0.name).tag($0) }
-                }
-                .accessibilityIdentifier("meal-type")
-                TextField("Note", text: $note, axis: .vertical)
-                    .accessibilityIdentifier("meal-note")
+                MealFields(
+                    timestamp: $timestamp,
+                    mealType: typeSelection,
+                    note: $note,
+                    day: unsavedDay,
+                    focus: $focus,
+                    identifierPrefix: "meal"
+                )
             }
             .formStyle(.grouped)
             .navigationTitle(title)
@@ -97,15 +99,8 @@ struct MealForm: View {
 
     /// An unsaved meal stays on the day it's shown on: the Log keeps it
     /// only for that day.
-    @ViewBuilder
-    private var timePicker: some View {
-        if case .unsaved(_, let day, _) = mode {
-            let start = day.start(in: .current)
-            let end = day.adding(days: 1).start(in: .current).addingTimeInterval(-60)
-            DatePicker("Time", selection: $timestamp, in: start...end)
-        } else {
-            DatePicker("Time", selection: $timestamp)
-        }
+    private var unsavedDay: LoggedDay? {
+        if case .unsaved(_, let day, _) = mode { day } else { nil }
     }
 
     private var typeSelection: Binding<MealType> {
@@ -129,5 +124,50 @@ struct MealForm: View {
             onSave(MealDraft(timestamp: timestamp, mealType: mealType, note: note))
         }
         dismiss()
+    }
+}
+
+/// A meal field that can have keyboard focus.
+enum MealField: Hashable {
+    case time
+    case note
+}
+
+/// A meal's time, type and note, for a `Form`. Shared by the Meal sheet and
+/// the Log inspector.
+struct MealFields: View {
+    @Binding var timestamp: Date
+    @Binding var mealType: MealType
+    @Binding var note: String
+    /// Keeps the time on this day, for a meal that isn't stored yet: the
+    /// Log keeps it only on its day.
+    var day: LoggedDay?
+    var focus: FocusState<MealField?>.Binding
+    /// Prefixes the fields' identifiers: "meal" gives "meal-time",
+    /// "meal-type" and "meal-note".
+    let identifierPrefix: String
+
+    var body: some View {
+        timePicker
+            .focused(focus, equals: .time)
+            .accessibilityIdentifier("\(identifierPrefix)-time")
+        Picker("Meal", selection: $mealType) {
+            ForEach(MealType.allCases) { Text($0.name).tag($0) }
+        }
+        .accessibilityIdentifier("\(identifierPrefix)-type")
+        TextField("Note", text: $note, axis: .vertical)
+            .focused(focus, equals: .note)
+            .accessibilityIdentifier("\(identifierPrefix)-note")
+    }
+
+    @ViewBuilder
+    private var timePicker: some View {
+        if let day {
+            let start = day.start(in: .current)
+            let end = day.adding(days: 1).start(in: .current).addingTimeInterval(-60)
+            DatePicker("Time", selection: $timestamp, in: start...end)
+        } else {
+            DatePicker("Time", selection: $timestamp)
+        }
     }
 }

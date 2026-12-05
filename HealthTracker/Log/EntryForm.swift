@@ -258,6 +258,117 @@ struct EntryForm: View {
     }
 }
 
+/// One way to give an amount: servings of a named size, grams or
+/// millilitres.
+enum AmountChoice: Hashable {
+    case serving(String)
+    case grams
+    case milliliters
+
+    func amount(_ quantity: Double) -> EntryAmount {
+        switch self {
+        case .serving(let name): .servings(quantity, servingName: name)
+        case .grams: .grams(quantity)
+        case .milliliters: .milliliters(quantity)
+        }
+    }
+
+    /// The unit picker's title.
+    var label: String {
+        switch self {
+        case .serving(let name): name
+        case .grams: String(localized: "grams (g)")
+        case .milliliters: String(localized: "millilitres (ml)")
+        }
+    }
+
+    /// The choice and quantity that make up `amount`.
+    static func values(for amount: EntryAmount) -> (choice: AmountChoice, quantity: Double) {
+        switch amount {
+        case .servings(let count, let name): (.serving(name), count)
+        case .grams(let grams): (.grams, grams)
+        case .milliliters(let ml): (.milliliters, ml)
+        }
+    }
+}
+
+/// The amounts a label allows, and what each comes to. Shared by the
+/// amount sheet and the Log inspector, so both offer the same choices and
+/// validation.
+struct AmountOptions {
+    let basis: LabelBasis
+    let servings: [ServingSize]
+    let labelNutrients: NutrientValues
+
+    /// Only amounts that scale against this label are offered.
+    var choices: [AmountChoice] {
+        let all = ServingScaler.allServings(basis: basis, servings: servings).map { AmountChoice.serving($0.name) } + [.grams, .milliliters]
+        return all.filter { ServingScaler.canScale($0.amount(1), basis: basis, servings: servings) }
+    }
+
+    /// The amount, or `nil` unless it's a positive quantity that scales.
+    func amount(_ choice: AmountChoice?, _ quantity: Double?) -> EntryAmount? {
+        guard let choice, let quantity, quantity > 0 else { return nil }
+        let amount = choice.amount(quantity)
+        return ServingScaler.canScale(amount, basis: basis, servings: servings) ? amount : nil
+    }
+
+    /// The energy `amount` comes to, formatted, or "—".
+    func energy(of amount: EntryAmount?, in unit: EnergyUnit) -> String {
+        guard let amount,
+              let factor = try? ServingScaler.factor(for: amount, basis: basis, servings: servings),
+              let energy = labelNutrients[.energy]
+        else { return "—" }
+        return unit.format(kilocalories: energy * factor)
+    }
+}
+
+/// The unit picker, amount field and energy preview, for a `Form`.
+/// `showsError` explains an invalid amount under the field, for editors
+/// that have no Save button to disable.
+struct AmountFields: View {
+    let options: AmountOptions
+    @Binding var choice: AmountChoice?
+    @Binding var quantity: Double?
+    var amountIdentifier = "entry-amount"
+    var showsError = false
+    /// Tracks and moves focus to the amount field.
+    var amountFocused: FocusState<Bool>.Binding?
+
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+
+    var body: some View {
+        Picker("Unit", selection: $choice) {
+            ForEach(options.choices, id: \.self) { choice in
+                Text(choice.label).tag(Optional(choice))
+            }
+        }
+        LabeledContent("Amount") {
+            amountField
+                .accessibilityIdentifier(amountIdentifier)
+        }
+        if showsError, amount == nil {
+            Label("Enter an amount greater than zero.", systemImage: "exclamationmark.triangle.fill")
+                .font(.callout)
+                .foregroundStyle(.red)
+                .accessibilityIdentifier("\(amountIdentifier)-error")
+        }
+        LabeledContent("Energy", value: options.energy(of: amount, in: energyUnit))
+    }
+
+    private var amount: EntryAmount? { options.amount(choice, quantity) }
+
+    @ViewBuilder
+    private var amountField: some View {
+        if let amountFocused {
+            NumberField(title: "Amount", value: $quantity)
+                .focused(amountFocused)
+        } else {
+            NumberField(title: "Amount", value: $quantity)
+        }
+    }
+}
+
 /// Chooses how much was eaten: servings of a named size, or grams or
 /// millilitres when the label allows converting them.
 struct AmountForm: View {
@@ -268,37 +379,16 @@ struct AmountForm: View {
     var initial: EntryAmount?
     let onSave: (EntryAmount) -> Void
 
-    @Environment(\.dismiss) private var dismiss
-    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @State private var choice: AmountChoice?
     @State private var quantity: Double?
 
-    enum AmountChoice: Hashable {
-        case serving(String)
-        case grams
-        case milliliters
-
-        func amount(_ quantity: Double) -> EntryAmount {
-            switch self {
-            case .serving(let name): .servings(quantity, servingName: name)
-            case .grams: .grams(quantity)
-            case .milliliters: .milliliters(quantity)
-            }
-        }
+    private var options: AmountOptions {
+        AmountOptions(basis: basis, servings: servings, labelNutrients: labelNutrients)
     }
 
     var body: some View {
         Form {
-            Picker("Unit", selection: $choice) {
-                ForEach(choices, id: \.self) { choice in
-                    Text(label(for: choice)).tag(Optional(choice))
-                }
-            }
-            LabeledContent("Amount") {
-                NumberField(title: "Amount", value: $quantity)
-                    .accessibilityIdentifier("entry-amount")
-            }
-            LabeledContent("Energy", value: energyPreview)
+            AmountFields(options: options, choice: $choice, quantity: $quantity)
         }
         .formStyle(.grouped)
         .navigationTitle(title)
@@ -314,48 +404,14 @@ struct AmountForm: View {
         }
     }
 
-    /// Only amounts that scale against this label are offered.
-    private var choices: [AmountChoice] {
-        let all = ServingScaler.allServings(basis: basis, servings: servings).map { AmountChoice.serving($0.name) } + [.grams, .milliliters]
-        return all.filter { ServingScaler.canScale($0.amount(1), basis: basis, servings: servings) }
-    }
-
-    private var amount: EntryAmount? {
-        guard let choice, let quantity, quantity > 0 else { return nil }
-        let amount = choice.amount(quantity)
-        return ServingScaler.canScale(amount, basis: basis, servings: servings) ? amount : nil
-    }
-
-    private var energyPreview: String {
-        guard let amount,
-              let factor = try? ServingScaler.factor(for: amount, basis: basis, servings: servings),
-              let energy = labelNutrients[.energy]
-        else { return "—" }
-        return energyUnit.format(kilocalories: energy * factor)
-    }
-
-    private func label(for choice: AmountChoice) -> String {
-        switch choice {
-        case .serving(let name): name
-        case .grams: String(localized: "grams (g)")
-        case .milliliters: String(localized: "millilitres (ml)")
-        }
-    }
+    private var amount: EntryAmount? { options.amount(choice, quantity) }
 
     private func setInitialValues() {
         guard choice == nil else { return }
-        switch initial {
-        case .servings(let count, let name):
-            choice = .serving(name)
-            quantity = count
-        case .grams(let grams):
-            choice = .grams
-            quantity = grams
-        case .milliliters(let ml):
-            choice = .milliliters
-            quantity = ml
-        case nil:
-            choice = choices.first
+        if let initial {
+            (choice, quantity) = AmountChoice.values(for: initial)
+        } else {
+            choice = options.choices.first
             quantity = 1
         }
     }

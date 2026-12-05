@@ -8,6 +8,9 @@ struct SectionView: View {
     @Binding var newItem: NewItem?
     /// A name Siri asked to open New Food with, handled by Foods.
     @Binding var newFoodName: String?
+    /// The window's Show/Hide Inspector choice. Each section adds its own
+    /// inspector (see `sectionInspector`).
+    @Binding var inspectorShown: Bool
 
     /// Today and Trends rebuild their queries when the date changes, for a
     /// window left open past midnight.
@@ -24,14 +27,18 @@ struct SectionView: View {
         case .today:
             TodayView(day: today)
                 .id(today)
+                .sectionInspector(isPresented: $inspectorShown) { InspectorEmptyState() }
         case .log:
-            LogView(newItem: $newItem)
+            LogView(newItem: $newItem, inspectorShown: $inspectorShown)
         case .foods:
             FoodsView(newItem: $newItem, newFoodName: $newFoodName)
+                .sectionInspector(isPresented: $inspectorShown) { InspectorEmptyState() }
         case .weight:
             WeightView(newItem: $newItem)
+                .sectionInspector(isPresented: $inspectorShown) { InspectorEmptyState() }
         case .trends:
             TrendsView(today: today, newItem: $newItem)
+                .sectionInspector(isPresented: $inspectorShown) { InspectorEmptyState() }
         }
     }
 }

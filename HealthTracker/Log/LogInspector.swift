@@ -1,0 +1,271 @@
+import HealthCore
+import HealthStore
+import SwiftData
+import SwiftUI
+
+/// The inspector field an "open for editing" action (double-click,
+/// Return, Edit Amount…, Edit Meal…) moves focus to.
+enum LogInspectorField: Hashable {
+    /// An entry's amount.
+    case amount
+    /// A meal's time.
+    case mealTime
+}
+
+/// The selected entry in the Log's inspector: what was logged, its amount,
+/// which saves in place, and its nutrients.
+struct EntryInspector: View {
+    let entry: FoodEntry
+    /// The Log window's undo manager, which records each change.
+    let undoManager: UndoManager?
+    /// Set by an "open for editing" action; cleared once focus moves.
+    @Binding var pendingFocus: LogInspectorField?
+    /// Whether a field here has focus, so the Log leaves ⌘C and ⌘V to it.
+    @Binding var isEditingText: Bool
+
+    @Environment(\.modelContext) private var modelContext
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+
+    @State private var choice: AmountChoice?
+    @State private var quantity: Double?
+    @FocusState private var amountFocused: Bool
+
+    init(entry: FoodEntry, undoManager: UndoManager?, pendingFocus: Binding<LogInspectorField?>, isEditingText: Binding<Bool>) {
+        self.entry = entry
+        self.undoManager = undoManager
+        _pendingFocus = pendingFocus
+        _isEditingText = isEditingText
+        let values = AmountChoice.values(for: entry.amount)
+        _choice = State(initialValue: values.choice)
+        _quantity = State(initialValue: values.quantity)
+    }
+
+    private var options: AmountOptions {
+        AmountOptions(basis: entry.snapshotBasis, servings: entry.snapshotServingSizes, labelNutrients: entry.labelNutrients)
+    }
+
+    var body: some View {
+        InspectorPane(title: entry.name, summary: entry.brand) {
+            if let meal = entry.meal {
+                Section {
+                    LabeledContent("Meal", value: meal.mealType.name)
+                    LabeledContent("Time", value: meal.timestamp.formatted(date: .abbreviated, time: .shortened))
+                }
+            }
+            Section("Amount") {
+                AmountFields(
+                    options: options,
+                    choice: $choice,
+                    quantity: $quantity,
+                    amountIdentifier: "inspector-amount",
+                    showsError: true,
+                    amountFocused: $amountFocused
+                )
+            }
+            Section("Nutrients") {
+                let nutrients = entry.nutrients
+                if nutrients.isEmpty {
+                    Text("No nutrients recorded.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(nutrients.knownNutrients) { nutrient in
+                        InspectorNutrientRow(
+                            nutrient: nutrient,
+                            amount: nutrients[nutrient] ?? 0,
+                            incomplete: entry.incompleteNutrients.contains(nutrient),
+                            energyUnit: energyUnit
+                        )
+                    }
+                }
+            }
+        }
+        // A unit pick commits at once; the amount on submit or focus loss.
+        .onChange(of: choice) { commit() }
+        .commitsOnSubmitOrFocusChange(amountFocused, perform: commit)
+        .onChange(of: amountFocused) { _, focused in isEditingText = focused }
+        .onDisappear { isEditingText = false }
+        // Undo, or another window, changed the amount: show it, unless the
+        // user is typing a new one.
+        .onChange(of: entry.amount) { _, amount in
+            guard !amountFocused, amount != options.amount(choice, quantity) else { return }
+            (choice, quantity) = AmountChoice.values(for: amount)
+        }
+        .task(id: pendingFocus) {
+            guard pendingFocus == .amount else { return }
+            amountFocused = true
+            pendingFocus = nil
+        }
+    }
+
+    /// Saves a valid, changed amount as one undoable change.
+    private func commit() {
+        guard !entry.isDeleted, entry.modelContext != nil,
+              let amount = options.amount(choice, quantity), amount != entry.amount
+        else { return }
+        modelContext.edit(undoManager: undoManager) {
+            try? entry.setAmount(amount)
+        }
+        undoManager?.setActionName(String(localized: "Change Amount"))
+    }
+}
+
+/// The selected meal in the Log's inspector: its time, type and note,
+/// which save in place, with what it holds.
+struct MealInspector: View {
+    /// A stored meal, or one the Log shows but hasn't stored.
+    enum Subject {
+        case saved(Meal)
+        case empty(EmptyMeal)
+    }
+
+    let subject: Subject
+    /// The Log window's undo manager, which records each change to a
+    /// stored meal.
+    let undoManager: UndoManager?
+    /// Applies new values to an empty meal (UI state only: nothing is
+    /// stored until its first food).
+    let updateEmptyMeal: (EmptyMeal, MealDraft) -> Void
+    /// Called after a stored meal's time moves it to another day.
+    let savedMealMoved: (Meal) -> Void
+    @Binding var pendingFocus: LogInspectorField?
+    @Binding var isEditingText: Bool
+
+    @Environment(\.modelContext) private var modelContext
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+
+    @State private var timestamp: Date
+    @State private var mealType: MealType
+    @State private var note: String
+    /// The values last shown or saved: a commit only acts on a change from
+    /// them. An empty meal on today follows the clock, so its time can't be
+    /// compared with the meal's current one.
+    @State private var baseline: MealDraft
+    @FocusState private var focus: MealField?
+
+    init(
+        subject: Subject,
+        undoManager: UndoManager?,
+        updateEmptyMeal: @escaping (EmptyMeal, MealDraft) -> Void,
+        savedMealMoved: @escaping (Meal) -> Void,
+        pendingFocus: Binding<LogInspectorField?>,
+        isEditingText: Binding<Bool>
+    ) {
+        self.subject = subject
+        self.undoManager = undoManager
+        self.updateEmptyMeal = updateEmptyMeal
+        self.savedMealMoved = savedMealMoved
+        _pendingFocus = pendingFocus
+        _isEditingText = isEditingText
+        let values = Self.values(of: subject)
+        _timestamp = State(initialValue: values.timestamp)
+        _mealType = State(initialValue: values.mealType)
+        _note = State(initialValue: values.note ?? "")
+        _baseline = State(initialValue: values)
+    }
+
+    var body: some View {
+        InspectorPane(title: title, summary: summary) {
+            Section {
+                MealFields(
+                    timestamp: $timestamp,
+                    mealType: $mealType,
+                    note: $note,
+                    day: emptyMealDay,
+                    focus: $focus,
+                    identifierPrefix: "inspector-meal"
+                )
+            }
+        }
+        // A type pick commits at once; the time and note on submit or
+        // focus loss.
+        .onChange(of: mealType) { commit() }
+        .commitsOnSubmitOrFocusChange(focus, perform: commit)
+        // The date picker's popover on iPad and its stepper on the Mac
+        // change the time without moving focus, so a time also commits
+        // once it has stopped changing for a second.
+        .task(id: timestamp) {
+            guard timestamp != baseline.timestamp else { return }
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { commit() }
+        }
+        .onChange(of: focus) { _, field in isEditingText = field != nil }
+        .onDisappear { isEditingText = false }
+        // Undo, or another window, changed the stored meal: show it,
+        // unless the user is editing a field.
+        .onChange(of: storedValues) { _, values in
+            guard focus == nil, let values else { return }
+            show(values)
+        }
+        .task(id: pendingFocus) {
+            guard pendingFocus == .mealTime else { return }
+            focus = .time
+            pendingFocus = nil
+        }
+    }
+
+    private static func values(of subject: Subject) -> MealDraft {
+        switch subject {
+        case .saved(let meal): MealDraft(timestamp: meal.timestamp, mealType: meal.mealType, note: meal.note)
+        case .empty(let meal): MealDraft(timestamp: meal.time(), mealType: meal.mealType, note: meal.note)
+        }
+    }
+
+    /// The stored meal's values, to notice changes made elsewhere.
+    private var storedValues: MealDraft? {
+        guard case .saved(let meal) = subject, !meal.isDeleted else { return nil }
+        return Self.values(of: subject)
+    }
+
+    /// An empty meal stays on its day.
+    private var emptyMealDay: LoggedDay? {
+        if case .empty(let meal) = subject { meal.day } else { nil }
+    }
+
+    private var title: String {
+        "\(baseline.mealType.name) · \(baseline.timestamp.formatted(date: .omitted, time: .shortened))"
+    }
+
+    /// "3 foods · 450 kcal", or that nothing is logged yet.
+    private var summary: String {
+        guard case .saved(let meal) = subject else { return String(localized: "Nothing logged") }
+        let count = meal.entries?.count ?? 0
+        let energy = energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0)
+        return count == 1
+            ? String(localized: "1 food · \(energy)")
+            : String(localized: "\(count) foods · \(energy)")
+    }
+
+    private func show(_ values: MealDraft) {
+        timestamp = values.timestamp
+        mealType = values.mealType
+        note = values.note ?? ""
+        baseline = values
+    }
+
+    /// Saves changed values: a stored meal as one undoable change named
+    /// Edit Meal, an empty meal through the Log's state.
+    private func commit() {
+        let draft = MealDraft(timestamp: timestamp, mealType: mealType, note: note.trimmed.isEmpty ? nil : note.trimmed)
+        guard draft != baseline else { return }
+        switch subject {
+        case .saved(let meal):
+            guard !meal.isDeleted, meal.modelContext != nil else { return }
+            let day = meal.loggedDay
+            modelContext.edit(undoManager: undoManager) {
+                if meal.timestamp != draft.timestamp {
+                    // Bumps the entries' Health sync versions, since Health
+                    // stores the meal time on each entry's samples.
+                    meal.setTimestamp(draft.timestamp)
+                }
+                meal.mealType = draft.mealType
+                meal.note = draft.note
+            }
+            undoManager?.setActionName(String(localized: "Edit Meal"))
+            baseline = draft
+            if meal.loggedDay != day { savedMealMoved(meal) }
+        case .empty(let meal):
+            baseline = draft
+            updateEmptyMeal(meal, draft)
+        }
+    }
+}

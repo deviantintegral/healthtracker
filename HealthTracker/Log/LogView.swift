@@ -4,30 +4,54 @@ import SwiftData
 import SwiftUI
 
 /// Meals for one day, with day navigation.
+///
+/// On the Mac and on iPad in regular width, entries and meal headers are
+/// selectable, and the inspector edits the selected entry's amount or
+/// meal's time, type and note in place. On iPhone and compact iPad, those
+/// edits use sheets.
 struct LogView: View {
     @Binding var newItem: NewItem?
+    /// The window's Show/Hide Inspector choice.
+    @Binding var inspectorShown: Bool
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @State private var day = LoggedDay.today
     /// Today as of the last day change, to tell whether `day` was showing
     /// today when the date moved on.
     @State private var lastToday = LoggedDay.today
     @State private var sheet: LogSheet?
-    /// Selected entry rows (macOS). Meal headers aren't selectable.
-    @State private var selection = Set<PersistentIdentifier>()
+    /// Selected entries and meals, where the inspector is available.
+    @State private var selection = Set<LogSelection>()
     @State private var confirmation: LogAgainConfirmation?
     /// Unsaved meals added with + or changed with Edit Meal…, for `day`.
     /// UI state only: a meal is stored with its first food, and these are
     /// dropped when the day changes or the window closes.
     @State private var addedMeals: [EmptyMeal] = []
+    /// The inspector field to focus, set by an "open for editing" action.
+    @State private var pendingFocus: LogInspectorField?
+    /// Whether an inspector field has focus: ⌘C and ⌘V then copy and paste
+    /// its text, not meals.
+    @State private var isEditingInInspector = false
+    /// Set when an inspector edit moves the selected meal to another day,
+    /// so the Log follows it there and keeps it selected.
+    @State private var followingSelectedMeal = false
+
+    /// Whether the window has room for the inspector, which then replaces
+    /// the Edit Amount and Edit Meal sheets.
+    private var usesInspector: Bool {
+        InspectorLayout.isAvailable(horizontal: horizontalSizeClass, vertical: verticalSizeClass)
+    }
 
     var body: some View {
         DayMealsList(
             day: day,
             addedMeals: addedMeals.filter { $0.day == day },
             selection: $selection,
+            selectable: usesInspector,
             actions: actions
         )
             .safeAreaInset(edge: .top, spacing: 0) {
@@ -69,14 +93,20 @@ struct LogView: View {
                         .accessibilityIdentifier("add-meal")
                 }
             }
+            .sectionInspector(isPresented: $inspectorShown) { inspector }
             .focusedSceneValue(\.logDay, $day)
             .focusedSceneValue(\.logSelectionActions, selectionActions)
-            // Withheld while a sheet is open, so ⌘C and ⌘V in its text
-            // fields stay with the system's Copy and Paste.
-            .focusedSceneValue(\.mealPasteboard, sheet == nil ? mealPasteboard : nil)
+            // Withheld while a sheet is open or an inspector field has
+            // focus, so ⌘C and ⌘V in text fields stay with the system's
+            // Copy and Paste.
+            .focusedSceneValue(\.mealPasteboard, sheet == nil && !isEditingInInspector ? mealPasteboard : nil)
             .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
             .onChange(of: day) {
-                selection.removeAll()
+                if followingSelectedMeal {
+                    followingSelectedMeal = false
+                } else {
+                    selection.removeAll()
+                }
                 addedMeals.removeAll()
                 confirmation = nil
             }
@@ -94,7 +124,7 @@ struct LogView: View {
                     // Once saved, the meal fills its type's slot itself.
                     EntryForm(emptyMeal: meal, undoManager: undoManager) { addedMeals.removeAll { $0.id == meal.id } }
                 case .editEmptyMeal(let meal):
-                    MealForm(emptyMeal: meal) { draft in update(meal, with: draft) }
+                    MealForm(emptyMeal: meal) { draft in _ = update(meal, with: draft) }
                 }
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
@@ -128,12 +158,34 @@ struct LogView: View {
 
     private var actions: LogActions {
         LogActions(
-            present: { sheet = $0 },
+            present: present,
+            inspect: inspect,
             logAgain: logAgain,
             logMealAgain: logMealAgain,
             copy: { MealClipboard.shared.mealID = $0.persistentModelID },
             delete: delete
         )
+    }
+
+    /// Shows a form. Where the inspector is available, Edit Amount… and
+    /// Edit Meal… open it instead of a sheet.
+    private func present(_ form: LogSheet) {
+        if usesInspector, let item = form.inspectorItem {
+            inspect(item)
+        } else {
+            sheet = form
+        }
+    }
+
+    /// Opens an entry or meal for editing in the inspector: selects it,
+    /// shows the inspector and focuses its first field.
+    private func inspect(_ item: LogSelection) {
+        selection = [item]
+        inspectorShown = true
+        switch item {
+        case .entry: pendingFocus = .amount
+        case .meal: pendingFocus = .mealTime
+        }
     }
 
     /// The copied meal, if it still exists.
@@ -176,14 +228,16 @@ struct LogView: View {
     }
 
     /// Edit Meal… on an empty meal. The day's empty meal for a type becomes
-    /// an added one with the form's time, which then stays fixed.
-    private func update(_ meal: EmptyMeal, with draft: MealDraft) {
+    /// an added one with the form's time, which then stays fixed. Returns
+    /// the updated meal, whose ID may differ.
+    private func update(_ meal: EmptyMeal, with draft: MealDraft) -> EmptyMeal {
         let updated = EmptyMeal.added(draft, on: meal.day, replacing: meal.id)
         if let index = addedMeals.firstIndex(where: { $0.id == meal.id }) {
             addedMeals[index] = updated
         } else {
             addedMeals.append(updated)
         }
+        return updated
     }
 
     private func delete(_ entries: [FoodEntry]) {
@@ -194,14 +248,111 @@ struct LogView: View {
                 HealthRecords.delete(entry, in: modelContext)
             }
         }
-        selection.subtract(entries.map(\.persistentModelID))
+        selection.subtract(entries.map { .entry($0.persistentModelID) })
     }
 
-    // MARK: Selection (macOS)
+    // MARK: Inspector
+
+    /// What the inspector shows for the selection: its one item's editor,
+    /// how many are selected, or the empty state.
+    @ViewBuilder
+    private var inspector: some View {
+        let items = selection.compactMap(inspected)
+        if items.count > 1 {
+            InspectorMultipleSelection(count: items.count)
+        } else if let item = items.first {
+            switch item {
+            case .entry(let entry):
+                EntryInspector(
+                    entry: entry,
+                    undoManager: undoManager,
+                    pendingFocus: $pendingFocus,
+                    isEditingText: $isEditingInInspector
+                )
+                .id(LogSelection.entry(entry.persistentModelID))
+            case .meal(let subject):
+                MealInspector(
+                    subject: subject,
+                    undoManager: undoManager,
+                    updateEmptyMeal: updateSelected,
+                    savedMealMoved: follow,
+                    pendingFocus: $pendingFocus,
+                    isEditingText: $isEditingInInspector
+                )
+                .id(Self.selectionItem(for: subject))
+            }
+        } else {
+            InspectorEmptyState(hint: "Select a food to change its amount, or a meal to change its time, type or note.")
+        }
+    }
+
+    /// A selected item the inspector can show.
+    private enum InspectedItem {
+        case entry(FoodEntry)
+        case meal(MealInspector.Subject)
+    }
+
+    private static func selectionItem(for subject: MealInspector.Subject) -> LogSelection {
+        switch subject {
+        case .saved(let meal): .meal(.saved(meal.persistentModelID))
+        case .empty(let meal): .meal(.empty(meal.id))
+        }
+    }
+
+    /// The live entry or meal for a selected item, or `nil` once it's gone
+    /// (deleted here, by undo or by sync, or an empty meal that was saved).
+    private func inspected(_ item: LogSelection) -> InspectedItem? {
+        switch item {
+        case .entry(let id):
+            guard let entry = FoodEntry.withID(id, in: modelContext), entry.meal != nil else { return nil }
+            return .entry(entry)
+        case .meal(.saved(let id)):
+            return Meal.withID(id, in: modelContext).map { .meal(.saved($0)) }
+        case .meal(.empty(let id)):
+            return emptyMeal(id).map { .meal(.empty($0)) }
+        }
+    }
+
+    /// The empty meal with `id` on the day shown, if the Log still shows it.
+    private func emptyMeal(_ id: EmptyMeal.ID) -> EmptyMeal? {
+        let added = addedMeals.filter { $0.day == day }
+        switch id {
+        case .added:
+            return added.first { $0.id == id }
+        case .slot(let type):
+            let saved = ((try? Meal.on(day, in: modelContext)) ?? []).map(\.mealType)
+            let missing = EmptyMeals.missingTypes(saved: saved, unsaved: added.map(\.mealType))
+            return missing.contains(type) ? .slot(type, on: day) : nil
+        }
+    }
+
+    /// An inspector edit to an empty meal. A type's empty meal becomes an
+    /// added one with a new ID, so the selection follows it.
+    private func updateSelected(_ meal: EmptyMeal, with draft: MealDraft) {
+        let updated = update(meal, with: draft)
+        let old = LogSelection.meal(.empty(meal.id))
+        if selection.remove(old) != nil {
+            selection.insert(.meal(.empty(updated.id)))
+        }
+    }
+
+    /// A stored meal's new time put it on another day: the Log goes there
+    /// and keeps it selected.
+    private func follow(_ meal: Meal) {
+        let target = meal.loggedDay
+        guard target != day else { return }
+        followingSelectedMeal = true
+        day = target
+    }
+
+    // MARK: Selection
 
     private var selectedEntries: [FoodEntry] {
         selection
-            .compactMap { modelContext.model(for: $0) as? FoodEntry }
+            .compactMap { item -> FoodEntry? in
+                guard case .entry(let id) = item else { return nil }
+                return modelContext.model(for: id) as? FoodEntry
+            }
             .filter { $0.modelContext != nil && $0.meal != nil }
             .sorted { $0.createdAt < $1.createdAt }
     }
@@ -211,8 +362,16 @@ struct LogView: View {
         return selectedEntries.compactMap(\.food).filter { seen.insert($0.persistentModelID).inserted }
     }
 
-    /// The meal containing the selection, if it is all in one meal.
+    /// The selected stored meal if there's one, otherwise the meal holding
+    /// the selected entries if they're all in one.
     private var selectedMeal: Meal? {
+        let selectedMeals = selection.compactMap { item -> Meal? in
+            guard case .meal(.saved(let id)) = item else { return nil }
+            return Meal.withID(id, in: modelContext)
+        }
+        if !selectedMeals.isEmpty {
+            return selectedMeals.count == 1 ? selectedMeals[0] : nil
+        }
         let meals = selectedEntries.compactMap(\.meal)
         guard let first = meals.first, meals.allSatisfy({ $0 === first }) else { return nil }
         return first
@@ -220,12 +379,16 @@ struct LogView: View {
 
     private var selectionActions: LogSelectionActions? {
         let entries = selectedEntries
-        guard !entries.isEmpty else { return nil }
+        let meal = selectedMeal
+        guard !entries.isEmpty || meal != nil else { return nil }
         var logMealAgain: (() -> Void)?
-        if let meal = selectedMeal, meal.canLogAgain() {
+        if let meal, meal.canLogAgain() {
             logMealAgain = { self.logMealAgain(meal) }
         }
-        return LogSelectionActions(logAgain: { logAgain(entries) }, logMealAgain: logMealAgain)
+        return LogSelectionActions(
+            logAgain: entries.isEmpty ? nil : { logAgain(entries) },
+            logMealAgain: logMealAgain
+        )
     }
 
     /// Edit > Copy Meal and Paste Meal (⌘C, ⌘V) for the focused window.
@@ -240,11 +403,22 @@ struct LogView: View {
 
 /// What the Log's rows and headers can do, handed down from `LogView`.
 private struct LogActions {
+    /// Shows a form; Edit Amount… and Edit Meal… open the inspector where
+    /// it's available.
     let present: (LogSheet) -> Void
+    /// Opens a selectable row for editing in the inspector.
+    let inspect: (LogSelection) -> Void
     let logAgain: ([FoodEntry]) -> Void
     let logMealAgain: (Meal) -> Void
     let copy: (Meal) -> Void
     let delete: ([FoodEntry]) -> Void
+}
+
+/// A selectable row in the Log, where the inspector is available: an entry,
+/// or a meal's header row (saved or empty).
+private enum LogSelection: Hashable {
+    case entry(PersistentIdentifier)
+    case meal(LogMeal.ID)
 }
 
 /// A form the Log screen can show.
@@ -273,6 +447,16 @@ private enum LogSheet: Identifiable {
         case .editEntry(let entry): .editEntry(entry.persistentModelID)
         case .addToEmptyMeal(let meal): .addToEmptyMeal(meal.id)
         case .editEmptyMeal(let meal): .editEmptyMeal(meal.id)
+        }
+    }
+
+    /// What the inspector edits in place of this form, if it can.
+    var inspectorItem: LogSelection? {
+        switch self {
+        case .editEntry(let entry): .entry(entry.persistentModelID)
+        case .editMeal(let meal): .meal(.saved(meal.persistentModelID))
+        case .editEmptyMeal(let meal): .meal(.empty(meal.id))
+        case .newMeal, .addEntry, .addToEmptyMeal: nil
         }
     }
 }
@@ -313,15 +497,20 @@ private struct DayMealsList: View {
     let day: LoggedDay
     /// Unsaved meals added with + for this day.
     let addedMeals: [EmptyMeal]
-    @Binding var selection: Set<PersistentIdentifier>
+    @Binding var selection: Set<LogSelection>
+    /// Whether entries and meal headers are selectable rows (where the
+    /// inspector is available). Otherwise a tap on an entry opens its
+    /// sheet, and meals have section headers.
+    let selectable: Bool
     let actions: LogActions
     @Query private var candidates: [Meal]
     @Environment(\.modelContext) private var modelContext
 
-    init(day: LoggedDay, addedMeals: [EmptyMeal], selection: Binding<Set<PersistentIdentifier>>, actions: LogActions) {
+    init(day: LoggedDay, addedMeals: [EmptyMeal], selection: Binding<Set<LogSelection>>, selectable: Bool, actions: LogActions) {
         self.day = day
         self.addedMeals = addedMeals
         _selection = selection
+        self.selectable = selectable
         self.actions = actions
         _candidates = Query(Meal.candidates(for: day))
     }
@@ -341,58 +530,96 @@ private struct DayMealsList: View {
         return all.sorted { (order[$0.mealType]!, $0.time) < (order[$1.mealType]!, $1.time) }
     }
 
+    /// Every row that can be selected now.
+    private var selectableRows: Set<LogSelection> {
+        var rows = Set<LogSelection>()
+        for meal in meals {
+            rows.insert(.meal(meal.id))
+            if case .saved(let saved) = meal {
+                for entry in saved.entries ?? [] {
+                    rows.insert(.entry(entry.persistentModelID))
+                }
+            }
+        }
+        return rows
+    }
+
     @ViewBuilder
     private func section(_ meal: LogMeal) -> some View {
         switch meal {
-        case .saved(let meal): MealSection(meal: meal, actions: actions)
-        case .empty(let meal): EmptyMealSection(meal: meal, actions: actions)
+        case .saved(let meal): MealSection(meal: meal, selectable: selectable, actions: actions)
+        case .empty(let meal): EmptyMealSection(meal: meal, selectable: selectable, actions: actions)
         }
     }
 
     var body: some View {
-        list
+        if selectable {
+            selectableList
+        } else {
+            List {
+                ForEach(meals) { meal in
+                    section(meal)
+                }
+            }
+        }
     }
 
-    #if os(macOS)
-    private var list: some View {
+    private var selectableList: some View {
         List(selection: $selection) {
             ForEach(meals) { meal in
                 section(meal)
             }
         }
-        .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
-            let chosen = entries(for: ids)
-            if !chosen.isEmpty {
-                Button("Edit Amount…") { actions.present(.editEntry(chosen[0])) }
-                    .disabled(chosen.count != 1)
-                Button("Log Again Today") { actions.logAgain(chosen) }
-                Divider()
-                Button("Delete", role: .destructive) { actions.delete(chosen) }
-            }
-        } primaryAction: { ids in
-            if let entry = entries(for: ids).first { actions.present(.editEntry(entry)) }
+        #if os(macOS)
+        .contextMenu(forSelectionType: LogSelection.self, menu: menu) { items in
+            // Double-click or Return.
+            if items.count == 1, let item = items.first { actions.inspect(item) }
         }
+        // Deletes the selected entries; a selected meal stays (Delete
+        // Meal… asks first).
         .onDeleteCommand { actions.delete(entries(for: selection)) }
+        #else
+        // No primary action: on iPad a tap selects the row.
+        .contextMenu(forSelectionType: LogSelection.self, menu: menu)
+        #endif
+        // Drop rows that went away: deleted (here, by undo or by sync), or
+        // an empty meal saved with its first food.
+        .onChange(of: selectableRows) { _, rows in
+            let gone = selection.subtracting(rows)
+            if !gone.isEmpty { selection.subtract(gone) }
+        }
     }
 
-    private func entries(for ids: Set<PersistentIdentifier>) -> [FoodEntry] {
-        ids.compactMap { modelContext.model(for: $0) as? FoodEntry }
+    /// The context menu for the clicked or selected rows.
+    @ViewBuilder
+    private func menu(_ items: Set<LogSelection>) -> some View {
+        let chosen = entries(for: items)
+        if !chosen.isEmpty {
+            Button("Edit Amount…") { actions.present(.editEntry(chosen[0])) }
+                .disabled(items.count != 1)
+            Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain(chosen) }
+                .accessibilityIdentifier("entry-log-again")
+            Divider()
+            Button("Delete", role: .destructive) { actions.delete(chosen) }
+        } else if items.count == 1, let item = items.first, case .meal = item {
+            Button("Edit Meal…") { actions.inspect(item) }
+        }
+    }
+
+    private func entries(for items: Set<LogSelection>) -> [FoodEntry] {
+        items
+            .compactMap { item -> FoodEntry? in
+                guard case .entry(let id) = item else { return nil }
+                return modelContext.model(for: id) as? FoodEntry
+            }
             .filter { $0.modelContext != nil }
             .sorted { $0.createdAt < $1.createdAt }
     }
-    #else
-    private var list: some View {
-        List {
-            ForEach(meals) { meal in
-                section(meal)
-            }
-        }
-    }
-    #endif
 }
 
 private struct MealSection: View {
     let meal: Meal
+    let selectable: Bool
     let actions: LogActions
 
     @Environment(\.modelContext) private var modelContext
@@ -402,36 +629,22 @@ private struct MealSection: View {
     @State private var confirmingDelete = false
 
     var body: some View {
-        Section {
-            ForEach(meal.sortedEntries) { entry in
-                entryRow(entry)
-            }
-            .onDelete { offsets in
-                let entries = meal.sortedEntries
-                actions.delete(offsets.map { entries[$0] })
-            }
-            Button("Add Food", systemImage: "plus") { actions.present(.addEntry(meal)) }
-                .accessibilityIdentifier("add-entry")
-        } header: {
-            HStack {
-                Text("\(meal.mealType.name) · \(meal.timestamp.formatted(date: .omitted, time: .shortened))")
-                    .accessibilityIdentifier("meal-header")
-                Spacer()
-                Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
-                Menu("Meal Actions", systemImage: "ellipsis.circle") {
-                    Button("Edit Meal…") { actions.present(.editMeal(meal)) }
-                    if meal.canLogAgain() {
-                        Button("Log Meal Again Today", systemImage: "arrow.uturn.forward") { actions.logMealAgain(meal) }
-                            .accessibilityIdentifier("meal-log-again")
-                    }
-                    Button("Copy Meal", systemImage: "doc.on.doc") { actions.copy(meal) }
-                        .accessibilityIdentifier("meal-copy")
-                    Divider()
-                    Button("Delete Meal…", role: .destructive) { confirmingDelete = true }
+        Group {
+            if selectable {
+                // A section header can't be selected, so the header is the
+                // section's first row.
+                Section {
+                    header
+                        .mealHeaderRow()
+                        .tag(LogSelection.meal(.saved(meal.persistentModelID)))
+                    rows
                 }
-                .labelStyle(.iconOnly)
-                .fixedSize()
-                .accessibilityIdentifier("meal-actions-\(meal.mealType.name)")
+            } else {
+                Section {
+                    rows
+                } header: {
+                    header
+                }
             }
         }
         .confirmationDialog("Delete this meal and its foods?", isPresented: $confirmingDelete) {
@@ -444,30 +657,66 @@ private struct MealSection: View {
     }
 
     @ViewBuilder
+    private var rows: some View {
+        ForEach(meal.sortedEntries) { entry in
+            entryRow(entry)
+        }
+        .onDelete { offsets in
+            let entries = meal.sortedEntries
+            actions.delete(offsets.map { entries[$0] })
+        }
+        Button("Add Food", systemImage: "plus") { actions.present(.addEntry(meal)) }
+            .accessibilityIdentifier("add-entry")
+    }
+
+    private var header: some View {
+        HStack {
+            Text("\(meal.mealType.name) · \(meal.timestamp.formatted(date: .omitted, time: .shortened))")
+                .accessibilityIdentifier("meal-header")
+            Spacer()
+            Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
+            Menu("Meal Actions", systemImage: "ellipsis.circle") {
+                Button("Edit Meal…") { actions.present(.editMeal(meal)) }
+                if meal.canLogAgain() {
+                    Button("Log Meal Again Today", systemImage: "arrow.uturn.forward") { actions.logMealAgain(meal) }
+                        .accessibilityIdentifier("meal-log-again")
+                }
+                Button("Copy Meal", systemImage: "doc.on.doc") { actions.copy(meal) }
+                    .accessibilityIdentifier("meal-copy")
+                Divider()
+                Button("Delete Meal…", role: .destructive) { confirmingDelete = true }
+            }
+            .labelStyle(.iconOnly)
+            .fixedSize()
+            .accessibilityIdentifier("meal-actions-\(meal.mealType.name)")
+        }
+    }
+
+    @ViewBuilder
     private func entryRow(_ entry: FoodEntry) -> some View {
-        #if os(macOS)
-        // Selectable; the list's context menu and double-click act on the
-        // selection.
-        EntryRow(entry: entry, energyUnit: energyUnit)
+        if selectable {
+            // Selectable; the list's context menu and double-click act on
+            // the selection.
+            EntryRow(entry: entry, energyUnit: energyUnit)
+                .accessibilityIdentifier("entry-row-\(entry.name)")
+                .siriEntity(entry)
+                .tag(LogSelection.entry(entry.persistentModelID))
+        } else {
+            Button {
+                actions.present(.editEntry(entry))
+            } label: {
+                EntryRow(entry: entry, energyUnit: energyUnit)
+            }
+            .buttonStyle(.plain)
             .accessibilityIdentifier("entry-row-\(entry.name)")
             .siriEntity(entry)
-            .tag(entry.persistentModelID)
-        #else
-        Button {
-            actions.present(.editEntry(entry))
-        } label: {
-            EntryRow(entry: entry, energyUnit: energyUnit)
+            .contextMenu {
+                Button("Edit Amount…") { actions.present(.editEntry(entry)) }
+                Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }
+                    .accessibilityIdentifier("entry-log-again")
+                Button("Delete", role: .destructive) { actions.delete([entry]) }
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("entry-row-\(entry.name)")
-        .siriEntity(entry)
-        .contextMenu {
-            Button("Edit Amount…") { actions.present(.editEntry(entry)) }
-            Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }
-                .accessibilityIdentifier("entry-log-again")
-            Button("Delete", role: .destructive) { actions.delete([entry]) }
-        }
-        #endif
     }
 }
 
@@ -476,35 +725,53 @@ private struct MealSection: View {
 /// Meal….
 private struct EmptyMealSection: View {
     let meal: EmptyMeal
+    let selectable: Bool
     let actions: LogActions
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
     var body: some View {
-        Section {
-            Button("Add Food", systemImage: "plus") { actions.present(.addToEmptyMeal(meal)) }
-                .accessibilityIdentifier("empty-meal-add-\(meal.mealType.name)")
-        } header: {
-            HStack {
-                if meal.followsClock {
-                    // Today's empty meals show the current minute.
-                    TimelineView(.everyMinute) { context in
-                        title(at: context.date)
-                    }
-                } else {
-                    title(at: .now)
-                }
-                Spacer()
-                Text(energyUnit.format(kilocalories: 0))
-                    // The title already says nothing is logged.
-                    .accessibilityHidden(true)
-                Menu("Meal Actions", systemImage: "ellipsis.circle") {
-                    Button("Edit Meal…") { actions.present(.editEmptyMeal(meal)) }
-                }
-                .labelStyle(.iconOnly)
-                .fixedSize()
-                .accessibilityIdentifier("empty-meal-actions-\(meal.mealType.name)")
+        if selectable {
+            Section {
+                header
+                    .mealHeaderRow()
+                    .tag(LogSelection.meal(.empty(meal.id)))
+                addFood
             }
+        } else {
+            Section {
+                addFood
+            } header: {
+                header
+            }
+        }
+    }
+
+    private var addFood: some View {
+        Button("Add Food", systemImage: "plus") { actions.present(.addToEmptyMeal(meal)) }
+            .accessibilityIdentifier("empty-meal-add-\(meal.mealType.name)")
+    }
+
+    private var header: some View {
+        HStack {
+            if meal.followsClock {
+                // Today's empty meals show the current minute.
+                TimelineView(.everyMinute) { context in
+                    title(at: context.date)
+                }
+            } else {
+                title(at: .now)
+            }
+            Spacer()
+            Text(energyUnit.format(kilocalories: 0))
+                // The title already says nothing is logged.
+                .accessibilityHidden(true)
+            Menu("Meal Actions", systemImage: "ellipsis.circle") {
+                Button("Edit Meal…") { actions.present(.editEmptyMeal(meal)) }
+            }
+            .labelStyle(.iconOnly)
+            .fixedSize()
+            .accessibilityIdentifier("empty-meal-actions-\(meal.mealType.name)")
         }
     }
 
@@ -513,6 +780,16 @@ private struct EmptyMealSection: View {
         return Text("\(meal.mealType.name) · \(time)")
             .accessibilityLabel("\(meal.mealType.name), nothing logged, \(time)")
             .accessibilityIdentifier("empty-meal-\(meal.mealType.name)")
+    }
+}
+
+private extension View {
+    /// Styles a meal's header row, the first row of its section where meals
+    /// are selectable, like a section header.
+    func mealHeaderRow() -> some View {
+        font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
