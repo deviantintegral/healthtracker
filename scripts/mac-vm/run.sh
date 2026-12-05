@@ -61,6 +61,13 @@ if [ -z "$chosen" ]; then
   echo "mac-vm: every guest is busy; waiting up to ${wait_seconds}s for $chosen" >&2
 fi
 
+# Mark the checkout as used before syncing, so another job's cleanup on
+# the guest doesn't remove it mid-sync (see guest-run.sh).
+# shellcheck disable=SC2029 # expanded here on purpose
+if ! ssh "${ssh_opts[@]}" "$chosen" "mkdir -p $remote_dir && touch $remote_dir/.last-used"; then
+  echo "mac-vm: couldn't reach $chosen; nothing was run. Fall back to pushing for CI." >&2
+  exit "$unavailable"
+fi
 echo "mac-vm: syncing $root to $chosen:$remote_dir" >&2
 # Ignored files (.build, the generated project, Config/Local.xcconfig, ...)
 # are neither sent nor deleted on the guest, so its caches survive. Deleting

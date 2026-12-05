@@ -56,7 +56,7 @@ Renamed tests and the rename list.
 | ReminderTests.testSettingsDarkAndLargeText | evidence | Existence checks that `testSettingsStates` makes in light |
 | ScanFlowTests.testEachSlotTakesItsOwnPhotoLight | gate | Only macOS test of the per-slot Take Photo route and the review it feeds |
 | ScanFlowTests.testEachSlotTakesItsOwnPhotoDark | evidence | Same flow as the light test |
-| ScanFlowTests.testCameraUnavailableStates | evidence | Screenshots of the none and denied states; asserts only that the stub state view shows |
+| ScanFlowTests.testCameraUnavailableStates | split | Review: it is the only check of the scan camera's none and denied states, so the light half stays a gate test and the dark half is evidence. Launched dark, not switched: on iOS the scan sheet is open when the camera opens, and an open sheet keeps its scheme |
 | RecipeTests.testPhotoAndRatingWithLargerText | evidence | Same assertions as `testRecipePhotoAndRating`, at larger text |
 | RecipeTests.testStaleIngredientDarkModeScreenshots | evidence | Same flag assertion as `testStaleIngredientIsFlaggedUntilFixed` |
 | DeveloperSettingsUITests.testSampleDataScreensInDarkMode | gate | Only test that cancelling the fill takes no safety copy |
@@ -70,7 +70,7 @@ Renamed tests and the rename list.
 - SiriTests: `testShortNameDark` to `testEvidenceShortNameDark`. iOS: `testLongNameLight` to `testEvidenceLongNameLight`, `testLongNameAndDarkAppearance` to `testEvidenceLongNameAndDarkAppearance` (dark also has larger text, so its own launch). macOS: `testLongNameLight` and `testLongNameAndDarkAppearance` merged into `testEvidenceLongNameLightAndDark` (one launch, `setAppearance("dark")`)
 - TrendsTests: `testTrendsWithSampleDataDark` to `testEvidenceTrendsWithSampleDataDark` (not merged: the light twin is a gate test and stays unchanged)
 - ReminderTests: `testSettingsDarkAndLargeText` to `testEvidenceSettingsDarkAndLargeText`. No merge: its three launches differ in permission stub or text size.
-- ScanFlowTests: `testEachSlotTakesItsOwnPhotoDark` to `testEvidenceEachSlotTakesItsOwnPhotoDark` (no merge: light twin is gate); `testCameraUnavailableStates` to `testEvidenceCameraUnavailableStates` (4 launches became 2: per state, light then `setAppearance("dark")` and the camera presented again; macOS only)
+- ScanFlowTests: `testEachSlotTakesItsOwnPhotoDark` to `testEvidenceEachSlotTakesItsOwnPhotoDark` (no merge: light twin is gate); `testCameraUnavailableStates` split: it stays a gate test for light (2 launches), and the dark screenshots move to new `testEvidenceCameraUnavailableStatesDark` (2 launches)
 
 Gate tests, unchanged: EmptyMeals, QuickLogging and ReferenceFoods `testDarkModeScreenshots`, Trends light and empty, `ReminderTests.testSettingsStates`, `ScanFlowTests.testEachSlotTakesItsOwnPhotoLight`, `DeveloperSettingsUITests.testSampleDataScreensInDarkMode`.
 

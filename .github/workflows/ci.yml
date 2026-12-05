@@ -97,7 +97,11 @@ jobs:
             fi
             # Read when the job runs, not from the event, so adding the
             # label and re-running the workflow picks it up.
-            if gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name' | grep -qx 'ui-evidence'; then
+            if ! labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name'); then
+              echo "Couldn't read the PR's labels; running every UI test."
+              labels="ui-evidence"
+            fi
+            if printf '%s\n' "$labels" | grep -qx 'ui-evidence'; then
               echo "The ui-evidence label is on: every evidence test and the full iPad set."
               selection=all
             else
@@ -154,7 +158,8 @@ jobs:
         run: |
           iphone='{"device":"iPhone","platform":"ios"}'
           ipad='{"device":"iPad","platform":"ipad"}'
-          if [ -n "$(.github/scripts/ui-test-selection.sh ipad "$SELECTION")" ]; then
+          ipad_tests=$(.github/scripts/ui-test-selection.sh ipad "$SELECTION")
+          if [ -n "$ipad_tests" ]; then
             echo "simulators=[$iphone,$ipad]" >> "$GITHUB_OUTPUT"
           else
             echo "No iPad test selected; no iPad job."
@@ -277,9 +282,11 @@ jobs:
         env:
           SELECTION: ${{ needs.changes.outputs.selection }}
         run: |
+          arguments=$(.github/scripts/ui-test-selection.sh macos "$SELECTION") || exit 1
           selection=()
-          while IFS= read -r argument; do selection+=("$argument"); done \
-            < <(.github/scripts/ui-test-selection.sh macos "$SELECTION")
+          while IFS= read -r argument; do
+            [ -n "$argument" ] && selection+=("$argument")
+          done <<< "$arguments"
           set -o pipefail
           mkdir -p build
           : > build/macos-test.log
@@ -448,9 +455,11 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           SELECTION: ${{ needs.changes.outputs.selection }}
         run: |
+          arguments=$(.github/scripts/ui-test-selection.sh "$PLATFORM" "$SELECTION") || exit 1
           selection=()
-          while IFS= read -r argument; do selection+=("$argument"); done \
-            < <(.github/scripts/ui-test-selection.sh "$PLATFORM" "$SELECTION")
+          while IFS= read -r argument; do
+            [ -n "$argument" ] && selection+=("$argument")
+          done <<< "$arguments"
           set -o pipefail
           mkdir -p build
           status=0
@@ -550,8 +559,9 @@ jobs:
   # Scheduled and manual runs only: when the run failed, open an issue, or
   # comment on the open one, with the run's link and the failing jobs. Only
   # this job can write issues, so pull request and push runs never can. It
-  # is a job of its own, so a failure here can't change the run's result.
-  # Whoever fixes the failure closes the issue.
+  # is a job of its own, so a failure here doesn't touch the required check.
+  # A manual run on another branch reports to the same issue, with the
+  # branch in its comment. Whoever fixes the failure closes the issue.
   report:
     name: Report full run failure
     needs: [linux, apple]
