@@ -315,6 +315,7 @@ jobs:
               -only-testing:HealthTrackerUITests/ReferenceFoodsTests
               -only-testing:HealthTrackerUITests/EmptyMealsTests
               -only-testing:HealthTrackerUITests/ReminderTests
+              -only-testing:HealthTrackerUITests/TodayTests/testSummaryStates
             )
           fi
           set -o pipefail

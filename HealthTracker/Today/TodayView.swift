@@ -3,20 +3,20 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
-/// Today's calories and nutrients.
+/// Today's calories and nutrients, with Add Food for each of today's meals.
 struct TodayView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
-    // These queries aren't read directly: they make the view refresh when
-    // today's meals, entries, goals or activity change.
+    // `meals` is the Meals section's input. The other queries aren't read
+    // directly: they make the view refresh when today's entries, goals or
+    // activity change.
     @Query private var meals: [Meal]
     @Query private var entries: [FoodEntry]
     @Query(CalorieGoal.history) private var goals: [CalorieGoal]
     @Query private var activities: [DailyActivity]
-    #if os(iOS)
-    @State private var settingsShown = false
-    #endif
+    @State private var sheet: TodaySheet?
 
     private let day: LoggedDay
 
@@ -31,28 +31,38 @@ struct TodayView: View {
     var body: some View {
         let summary = refreshedSummary
         List {
+            // The most important figures first, with no header: side by
+            // side, or stacked when that doesn't fit (large text, narrow
+            // windows).
+            Section {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 24) {
+                        remainingFigure(summary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        activeEnergyFigure(summary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    VStack(alignment: .leading, spacing: 16) {
+                        remainingFigure(summary)
+                        activeEnergyFigure(summary)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section("Meals") {
+                ForEach(MealTypeEnergy.rows(for: todaysMeals)) { row in
+                    MealTypeRow(row: row, energyUnit: energyUnit) {
+                        sheet = .addFood(.slot(row.mealType, on: day))
+                    }
+                }
+            }
+
             Section("Calories") {
                 LabeledContent("Goal", value: summary?.goalKilocalories.map(format) ?? String(localized: "No goal set"))
                 LabeledContent("Food") {
                     Text(format(summary?.eatenKilocalories ?? 0))
                         .accessibilityIdentifier("today-food")
-                }
-                LabeledContent("Active Energy", value: summary?.activeKilocalories.map(format) ?? String(localized: "No activity data"))
-                #if os(iOS)
-                if summary?.activeKilocalories == nil {
-                    ConnectHealthPrompt()
-                }
-                #endif
-                LabeledContent {
-                    if case .kilocalories(let value) = summary?.remaining {
-                        Text(format(value))
-                            .font(.headline)
-                            .accessibilityIdentifier("today-remaining")
-                    } else {
-                        setGoalButton
-                    }
-                } label: {
-                    Text("Remaining").font(.headline)
                 }
             }
 
@@ -79,6 +89,23 @@ struct TodayView: View {
             }
         }
         .navigationTitle(AppSection.today.title)
+        // Today's only sheet: rows ask for theirs through `sheet`, because
+        // nested sheet modifiers don't reliably present on macOS.
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .addFood(let meal):
+                // Into today's latest meal of the type, or a new one saved
+                // with the food: the rule the Log's empty meals use.
+                EntryForm(emptyMeal: meal, undoManager: undoManager)
+            #if os(iOS)
+            case .settings:
+                SettingsView()
+                    .preferredColorScheme(UITestSeed.colorScheme)
+            #endif
+            }
+        }
+        // Buttons set `sheet`; see `observes(_:)`.
+        .observes(sheet == nil)
     }
 
     private var refreshedSummary: DaySummary? {
@@ -86,8 +113,54 @@ struct TodayView: View {
         return try? DaySummary.load(day: day, in: modelContext)
     }
 
+    /// The day's saved meals. `meals` is a widened window around the day.
+    private var todaysMeals: [MealTypeEnergy.LoggedMeal] {
+        meals
+            .filter { $0.loggedDay == day }
+            .map { MealTypeEnergy.LoggedMeal(mealType: $0.mealType, entries: ($0.entries ?? []).map(\.loggedNutrition)) }
+    }
+
     private func format(_ kilocalories: Double) -> String {
         energyUnit.format(kilocalories: kilocalories)
+    }
+
+    /// Calories Remaining, or Calories Over once the day is past its goal.
+    /// With no goal, Set a Goal takes the number's place.
+    @ViewBuilder
+    private func remainingFigure(_ summary: DaySummary?) -> some View {
+        switch summary?.remaining.display ?? .noGoal {
+        case .noGoal:
+            SummaryFigure(title: String(localized: "Calories Remaining"), value: nil, identifier: "today-remaining", prominence: .primary) {
+                setGoalButton
+            }
+        case .remaining(let value):
+            SummaryFigure(title: String(localized: "Calories Remaining"), value: format(value), identifier: "today-remaining", prominence: .primary) {
+                EmptyView()
+            }
+        case .over(let value):
+            SummaryFigure(title: String(localized: "Calories Over"), value: format(value), identifier: "today-remaining", prominence: .primary) {
+                EmptyView()
+            }
+        }
+    }
+
+    /// Active Energy, or a note that there's none (with Connect Apple
+    /// Health on iOS, when Health is available but not connected).
+    private func activeEnergyFigure(_ summary: DaySummary?) -> some View {
+        SummaryFigure(
+            title: String(localized: "Active Energy"),
+            value: summary?.activeKilocalories.map(format),
+            identifier: "today-active-energy",
+            prominence: .secondary
+        ) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("No activity data")
+                    .foregroundStyle(.secondary)
+                #if os(iOS)
+                ConnectHealthPrompt()
+                #endif
+            }
+        }
     }
 
     /// Opens Settings, where the goal is set, with the gear the Settings
@@ -98,13 +171,116 @@ struct TodayView: View {
         SettingsLink { Label("Set a Goal", systemImage: "gearshape") }
             .accessibilityIdentifier("today-set-goal")
         #else
-        Button("Set a Goal", systemImage: "gearshape") { settingsShown = true }
+        // Borderless, so a tap on the summary row presses only this
+        // button, not Connect Apple Health beside it.
+        Button("Set a Goal", systemImage: "gearshape") { sheet = .settings }
+            .buttonStyle(.borderless)
             .accessibilityIdentifier("today-set-goal")
-            .sheet(isPresented: $settingsShown) {
-                SettingsView()
-                    .preferredColorScheme(UITestSeed.colorScheme)
-            }
         #endif
+    }
+}
+
+/// The forms Today presents from its one `.sheet(item:)`.
+private enum TodaySheet: Identifiable {
+    /// Add Food for today's meal of a type (`EmptyMeal.slot`).
+    case addFood(EmptyMeal)
+    #if os(iOS)
+    /// Settings, from Set a Goal. On macOS, Set a Goal opens the Settings
+    /// window instead.
+    case settings
+    #endif
+
+    enum ID: Hashable {
+        case addFood(EmptyMeal.ID)
+        #if os(iOS)
+        case settings
+        #endif
+    }
+
+    var id: ID {
+        switch self {
+        case .addFood(let meal): .addFood(meal.id)
+        #if os(iOS)
+        case .settings: .settings
+        #endif
+        }
+    }
+}
+
+/// One of the summary's large figures: a caption above a number, read by
+/// VoiceOver as one element (caption, then value). Without a value the
+/// caption stays and `fallback` takes the number's place.
+private struct SummaryFigure<Fallback: View>: View {
+    enum Prominence {
+        /// Calories Remaining: the largest figure on Today.
+        case primary
+        case secondary
+    }
+
+    let title: String
+    let value: String?
+    let identifier: String
+    let prominence: Prominence
+    @ViewBuilder let fallback: Fallback
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(value != nil)
+            if let value {
+                // The value keeps the identifier, so UI tests read "1,850
+                // kcal" from it; VoiceOver reads the caption as its label.
+                Text(value)
+                    .font(prominence == .primary ? .largeTitle : .title)
+                    .fontWeight(.bold)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .accessibilityLabel(title)
+                    .accessibilityValue(value)
+                    .accessibilityIdentifier(identifier)
+            } else {
+                fallback
+            }
+        }
+    }
+}
+
+/// A meal type's energy today, with Add Food for today's meal of the type.
+private struct MealTypeRow: View {
+    let row: MealTypeEnergy
+    let energyUnit: EnergyUnit
+    let addFood: () -> Void
+
+    var body: some View {
+        // The button keeps to the trailing edge, clear of the value, even
+        // when large text stacks the name above the energy.
+        HStack(spacing: 12) {
+            LabeledContent(row.mealType.name, value: energy)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("today-meal-\(row.mealType.name)")
+            Button(action: addFood) {
+                Label("Add Food", systemImage: "plus.circle")
+                    .labelStyle(.iconOnly)
+            }
+            .buttonStyle(.borderless)
+            .help("Add Food to \(row.mealType.name)")
+            .accessibilityLabel("Add Food to \(row.mealType.name)")
+            .accessibilityIdentifier("today-add-\(row.mealType.name)")
+        }
+    }
+
+    /// The type's energy, "≥" when some foods don't list it, as Today's
+    /// nutrients show it.
+    private var energy: String {
+        switch row.energy {
+        case .nothingLogged: String(localized: "Nothing logged")
+        case .unknown: String(localized: "Energy not listed")
+        case .kilocalories(let value, let atLeast): (atLeast ? "≥ " : "") + energyUnit.format(kilocalories: value)
+        }
     }
 }
 
@@ -120,6 +296,7 @@ private struct ConnectHealthPrompt: View {
             Button("Connect Apple Health", systemImage: "heart") {
                 Task { await healthSync.connect() }
             }
+            .buttonStyle(.borderless)
             .accessibilityIdentifier("today-connect-health")
         }
     }
