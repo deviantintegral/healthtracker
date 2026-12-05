@@ -246,3 +246,37 @@ The three fixes are independent and can be separate tasks in one PR. #46 touches
 
 - 2026-12-04: Created and refined without the user (autonomous batch). The approval gate was skipped. Open questions are marked "Open — needs user" in Plan Clarifications, and the plan follows each recommended default.
 - 2026-12-04: Refined (autonomous). Added how the allowed-types set starts after the upgrade, the app-origin weight limitation for #47, and the fake gateway's read-access control. Tightened Self Validation step 3.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Deterministic migrated sync IDs] --> 003[Task 003: SchemaV8 sync state]
+    002[Task 002: HealthCore leftover and full-import rules] --> 003
+    002 --> 004[Task 004: Engine and gateways]
+    003 --> 004
+```
+
+### Phase 1: Migration and HealthCore Rules
+**Parallel Tasks:**
+- Task 001: Deterministic sync identifiers in the V2→V3 migration
+- Task 002: HealthCore rules for food leftovers and full weight import
+
+### Phase 2: Schema
+**Parallel Tasks:**
+- Task 003: SchemaV8 with remembered dietary types and leftovers (depends on: 001, 002)
+
+### Phase 3: Engine
+**Parallel Tasks:**
+- Task 004: Engine and gateways, with fake-gateway tests and README (depends on: 002, 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4

@@ -135,16 +135,6 @@ public enum HealthGatewayError: Error, Equatable, Sendable {
     case unknownType(String)
 }
 
-/// The sync identifiers of the quantity samples inside a food correlation.
-/// Each sample needs its own identifier, or Health would treat the
-/// correlation's samples as versions of one another.
-public enum FoodSampleSyncIdentifier {
-    /// `"<correlation sync identifier>/<HealthKit type identifier>"`.
-    public static func make(correlation: String, healthKitIdentifier: String) -> String {
-        correlation + "/" + healthKitIdentifier
-    }
-}
-
 /// The HealthKit calls the sync engine makes. `HealthKitGateway` is the real
 /// implementation; `FakeHealthGateway` keeps samples in memory for tests.
 ///
