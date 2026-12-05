@@ -27,19 +27,17 @@ final class LoggingFlowTests: XCTestCase {
         _ = element("food-row-Test Oats", in: app)
         attachScreenshot(named: "Foods", app: app)
 
-        // Log one serving in a meal now.
+        // Log one serving into today's empty Lunch, which saves the meal
+        // with it.
         select(section: "log", title: "Log", in: app)
-        press("add-meal", in: app)
-        press("meal-save", in: app)
-        // `launchApp` sets the app's clock to around noon, so a new meal
-        // defaults to lunch.
-        let header = displayedText("meal-header", in: app)
-        XCTAssertTrue(header.hasPrefix("Lunch ·"), "The new meal isn't lunch, so the app's time zone wasn't set: \(header)")
-        press("add-entry", in: app)
+        press("empty-meal-add-Lunch", in: app)
         press("entry-food-Test Oats", in: app)
         _ = element("entry-amount", in: app)
         press("entry-save", in: app)
         _ = element("entry-row-Test Oats", in: app)
+        let header = displayedText("meal-header", in: app)
+        XCTAssertTrue(header.hasPrefix("Lunch ·"), "The saved meal isn't lunch: \(header)")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "empty-meal-Lunch").firstMatch.exists, "The empty Lunch is still shown")
         attachScreenshot(named: "Log", app: app)
 
         // Today: 2000 − 150 + 0 active.

@@ -3,13 +3,35 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
+/// Where `EntryForm` puts the food it adds.
+enum EntryDestination {
+    /// An existing meal.
+    case meal(Meal)
+    /// A meal that isn't stored yet (`EmptyMeal`). It's inserted together
+    /// with its first food, in one undoable edit, so cancelling leaves no
+    /// empty meal behind.
+    case emptyMeal(EmptyMeal)
+}
+
 /// Adds a food to a meal: pick a food, then an amount.
 struct EntryForm: View {
-    let meal: Meal
-    /// The presenting window's undo manager, which records the new entry.
-    /// A sheet's own may not be its window's on macOS, so ⌘Z there after
-    /// the sheet closes wouldn't undo it.
-    var undoManager: UndoManager?
+    let destination: EntryDestination
+    /// The presenting window's undo manager, which records the add. A
+    /// sheet's own may not be its window's on macOS.
+    private let undoManager: UndoManager?
+    /// Called after the food is logged.
+    private var onLogged: () -> Void = {}
+
+    init(meal: Meal, undoManager: UndoManager?) {
+        destination = .meal(meal)
+        self.undoManager = undoManager
+    }
+
+    init(emptyMeal: EmptyMeal, undoManager: UndoManager?, onLogged: @escaping () -> Void = {}) {
+        destination = .emptyMeal(emptyMeal)
+        self.undoManager = undoManager
+        self.onLogged = onLogged
+    }
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -186,24 +208,53 @@ struct EntryForm: View {
     }
 
     private func add(_ food: Food, amount: EntryAmount) {
-        modelContext.edit(undoManager: undoManager) {
-            guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return }
-            modelContext.insert(entry)
-            entry.meal = meal
-        }
-        dismiss()
+        log(amount: amount) { food }
     }
 
     /// Copies the reference food (or reuses its copy) and logs it, as one
     /// undoable change, so one Undo removes both.
     private func add(_ reference: ReferenceFood, amount: EntryAmount) {
-        modelContext.edit(undoManager: undoManager) {
-            let food = ReferenceFoodStore.food(for: reference, in: modelContext)
-            guard let entry = try? FoodEntry.make(food: food, amount: amount) else { return }
+        log(amount: amount) { ReferenceFoodStore.food(for: reference, in: modelContext) }
+    }
+
+    /// Logs `amount` of `food()` into the destination meal, in one undoable
+    /// edit. An empty meal is inserted along with it, so one Undo removes
+    /// the meal, the entry and any food copied for it.
+    private func log(amount: EntryAmount, food: () -> Food) {
+        let logged = modelContext.edit(undoManager: undoManager) { () -> Bool in
+            guard let entry = try? FoodEntry.make(food: food(), amount: amount) else { return false }
+            let meal: Meal
+            switch destination {
+            case .meal(let saved):
+                meal = saved
+            case .emptyMeal(let empty):
+                if let saved = savedMeal(standingInFor: empty) {
+                    meal = saved
+                } else {
+                    // Today the meal takes the minute its first food is
+                    // added.
+                    meal = Meal(timestamp: empty.time(), timeZone: .current, mealType: empty.mealType, note: empty.note)
+                    modelContext.insert(meal)
+                }
+            }
             modelContext.insert(entry)
             entry.meal = meal
+            return true
         }
+        if logged { onLogged() }
         dismiss()
+    }
+
+    /// For the empty meal standing in for a missing type: a meal of that
+    /// type saved since it was shown (another window, iCloud), so the day
+    /// doesn't get a second one. A meal added with + is always its own.
+    private func savedMeal(standingInFor empty: EmptyMeal) -> Meal? {
+        guard case .slot = empty.id, let meals = try? Meal.on(empty.day, in: modelContext) else { return nil }
+        let id = EmptyMeals.savedMeal(
+            for: empty.mealType,
+            among: meals.map { (id: $0.persistentModelID, type: $0.mealType, time: $0.timestamp) }
+        )
+        return meals.first { $0.persistentModelID == id }
     }
 }
 

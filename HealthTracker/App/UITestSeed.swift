@@ -14,6 +14,9 @@ enum UITestSeed {
     /// hand-typed Dole juice that the stubbed scan matches, two Greek
     /// yogurts to merge (each logged once today), and a 2,000 kcal goal.
     static let duplicateFoodsArgument = "-seed-duplicate-foods"
+    /// `-seed-empty-meals YES`: today's breakfast and lunch logged, and a
+    /// dinner food to log into the empty Dinner.
+    static let emptyMealsArgument = "-seed-empty-meals"
     /// `-ui-appearance dark` (or `light`) forces the colour scheme.
     static let appearanceKey = "ui-appearance"
 
@@ -48,6 +51,9 @@ enum UITestSeed {
         }
         if arguments.contains(duplicateFoodsArgument) {
             seedDuplicateFoods(in: context)
+        }
+        if arguments.contains(emptyMealsArgument) {
+            seedEmptyMeals(in: context)
         }
         try? context.save()
     }
@@ -124,6 +130,28 @@ enum UITestSeed {
         meal(.snack, hour: 15, day: today, in: context, [(zero, .grams(175))])
         meal(.lunch, hour: 12.5, day: LoggedDay.today.adding(days: -1).start(in: .current), in: context, [(juice, .milliliters(340))])
         _ = try? CalorieGoal.set(kilocalories: 2000, from: .today, in: context)
+    }
+
+    @MainActor
+    private static func seedEmptyMeals(in context: ModelContext) {
+        func food(_ name: String, serving: String, grams: Double, _ nutrients: [Nutrient: Double]) -> Food {
+            let food = Food(
+                name: name,
+                labelBasis: .serving(ServingSize(name: serving, grams: grams)),
+                nutrients: NutrientValues(nutrients)
+            )
+            context.insert(food)
+            return food
+        }
+
+        let yogurt = food("Greek Yogurt", serving: "¾ cup (175 g)", grams: 175, [.energy: 146, .protein: 17, .totalCarbohydrate: 7, .totalFat: 3.5])
+        let salad = food("Chicken Caesar Salad", serving: "1 bowl (310 g)", grams: 310, [.energy: 470, .protein: 34, .totalCarbohydrate: 18, .totalFat: 29])
+        _ = food("Salmon with Rice", serving: "1 plate (400 g)", grams: 400, [.energy: 620, .protein: 38, .totalCarbohydrate: 62, .totalFat: 22])
+
+        // UI tests run between 12:00 and 13:00, so both are already past.
+        let today = LoggedDay.today.start(in: .current)
+        meal(.breakfast, hour: 8, day: today, in: context, [(yogurt, .grams(175))])
+        meal(.lunch, hour: 12, day: today, in: context, [(salad, .servings(1, servingName: "1 bowl (310 g)"))])
     }
 
     /// A meal `hour` hours into `day`, its entries a minute apart.
