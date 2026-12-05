@@ -181,8 +181,6 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             DEVELOPMENT_TEAM="" \
             -enableCodeCoverage NO \
-            -only-testing:HealthTrackerUITests/ReferenceFoodsTests \
-            -test-iterations 12 -run-tests-until-failure \
             COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build/macos-test.log || status=$?
           kill "$watchdog" 2>/dev/null || true
           exit "$status"
