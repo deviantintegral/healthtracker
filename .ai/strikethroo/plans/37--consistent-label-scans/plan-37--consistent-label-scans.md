@@ -28,15 +28,18 @@ The issue attaches `soup.json`, a backup of the three foods those scans saved (s
 | Does Rescan still help once scans repeat? | Assumption: yes. Rescan exists for failed scans and scans taken on another device (README, Barcodes). With greedy sampling, rescanning the same photos with the same model gives the same draft, so it no longer gives "another try" at a misread. A misread is fixed in the review form, as it is now. |
 | Should a name in the wrong language be flagged? | User (2026-12-05): no check for now; measure first. Greedy sampling and the clearer prompt may still give a French name on some labels, now every time; the repeat evaluation shows whether that happens. A flag in the review form, or replacing the name with a front line in the app's language, was considered and not chosen. |
 | Should this plan also fix what the scans got wrong? | User (2026-12-05): no, consistency only. The three scans also disagreed on the brand ("Family Recipe" or "JUST"; the label says Just Soup) and read Calories only once (as 52, not 50), and none read trans fat or sugars. Greedy sampling makes these consistent, but not right. Accuracy work goes to the follow-up issue #175, filed from `soup.json`; the implementer posts the repeat evaluation's report there as a comment (Self Validation). |
-| Does this overlap other plans or PRs? | Auto-resolved, see Notes: PR #144 (plan 19, recipe import) edits the same LabelScanning files; PR #156 changes how a barcode label check is applied, which uses the same scanner. No required order. |
+| Does the brand follow the app's language too? (refinement after answers) | Auto-resolved from the front photo and the user's answers: yes, when the brand itself is printed in two languages ("Just Soup" and "Juste de la Soupe"), the instructions ask for the app language's form. That is the language preference the user asked for. Whether "Family Recipe" is the brand at all is accuracy, so it goes to #175, not here. |
+| What counts as "the same photos"? (refinement after answers) | Auto-resolved from `ImageImport` and `ScanPhotoData`: the same image data. Scan Label reads photos decoded in memory at up to 4096 px, while a barcode scan read in the background, and its Rescan, read the stored 2048 px JPEGs. A new photo of the same package is different data too. So the same product can still read differently along two paths, or from two photos. That is expected, and not in scope. The evaluation loads the fixture files the same way every run. |
+| What must the report record for #175? (refinement after answers) | Auto-resolved from #175's to-do list, which asks for the report to judge which errors remain: the accuracy table it already has, plus the macOS version and model tier. Greedy output is only repeatable for one model version, so a later run on a newer OS needs to be told apart. |
+| Does this overlap other plans or PRs? | Auto-resolved, see Notes: PR #144 (plan 19, recipe import) edits the same LabelScanning files; PR #156 changes how a barcode label check is applied, which uses the same scanner. Plans 36 to 41 were checked after the answers came in: none changes the scanner, the reader or the evaluation (see Notes). No required order. |
 
 ## Executive Summary
 
 Scanning the same two photos three times gave three different foods: different names (one in French), different brands, and Calories present only once. The cause is in the model call: the label reader lets Apple's model sample its answer at random. This plan turns that off with greedy sampling, so the same photos and the same model give the same draft every time.
 
-It also tells the model which language to answer in: the app's language, read from the app bundle (English today, as the app isn't localized). The instructions name that language for the product name and the per-serving text, and OCR lists that language first. Only the label reader, the OCR request and the evaluation change; normalisation, checks, the review form and stored data don't.
+It also tells the model which language to answer in: the app's language, read from the app bundle (English today, as the app isn't localized). The instructions name that language for the product name, a brand printed in two languages, and the basis text, and OCR lists that language first. Only the label reader, the OCR request and the evaluation change; normalisation, checks, the review form and stored data don't.
 
-Success is measured by scanning each fixture several times with the real model and checking the results match. That needs Apple Intelligence on a real Mac, which neither CI nor the Mac VMs have, so it stays **unverified** until the user runs the evaluation. CI checks the deterministic parts: the language choice and that the code builds.
+Success is measured by scanning each fixture 3 times with the real model and checking the results match. That needs Apple Intelligence on a real Mac, which neither CI nor the Mac VMs have, so it stays **unverified** until the user runs the evaluation. Its report goes on #175, the accuracy follow-up, which starts from it. CI checks the deterministic parts: the language choice, the report's comparison, and that the code builds. Per the user's answers, the plan doesn't change accuracy or check the name's language.
 
 ## Context
 
@@ -56,6 +59,7 @@ Success is measured by scanning each fixture several times with the real model a
 - `LabelScanner` runs OCR, then each model tier in turn (PCC first when built in, then on-device) through `FoundationModelLabelReader`, then HealthCore's `LabelDraftBuilder`. The same scanner serves Scan Label, barcode scans of new foods, and barcode label checks.
 - Plan 5 (archived) built this pipeline. Its evaluation (`EvaluationTests`) runs only with `LABEL_SCANNING_EVALUATION=1` on a Mac with Apple Intelligence, and no run has been recorded ("scanning accuracy is **not measured**", fixtures README).
 - Apple documents greedy sampling as always picking the most likely token, so the same prompt gives the same output from the same model. A model update in an OS release can still change the output.
+- Repeatable means the same image data in, the same draft out. Scan Label and background barcode scans feed the scanner different encodings of a photo (see Plan Clarifications), and plans 38 and 39 don't change that: plan 38 keeps pending scans at 2048 px, and plan 39's Mac barcode camera only adds another way to take the photos.
 
 ## Architectural Approach
 
@@ -89,7 +93,7 @@ flowchart LR
 
 **Objective**: Prefer the app's language for the name (the user's request).
 
-- The reader's instructions name the scan language: give the product name in it, choose that language's text when the front prints the name in two languages, and give the basis as printed in it. Nutrient rows keep "use the English name", because HealthCore's matcher accepts English and French either way.
+- The reader's instructions name the scan language: give the product name in it, choose that language's text when the front prints the name or the brand in two languages, and give the basis as printed in it. Nutrient rows keep "use the English name", because HealthCore's matcher accepts English and French either way.
 - The `name` guide's fixed "English if the label is bilingual" changes to point at the language the instructions name.
 - No HealthCore normalisation changes, and no check of the name's language afterwards (user's answer: measure first).
 
@@ -99,6 +103,7 @@ flowchart LR
 
 - The evaluation scans each fixture 3 times with the same scanner. `LabelScanner` doesn't return its OCR text, so the evaluation also reads each photo with `DocumentReader` on every run. It keeps its accuracy table for the first run, and adds per product: whether the OCR text matched across runs, whether the drafts were identical, the strategy of each run, and for a mismatch which fields differed and their values.
 - The summary adds "Products with identical drafts across runs: N/M".
+- The report's header adds the macOS version, next to the model tier it already names, so #175 can tell runs on different model versions apart.
 - The time limit grows to fit three runs of every fixture.
 - The comparison is written so the stubbed `LabelScannerTests` can check it with a stub reader that answers differently on each call, so CI covers the reporting even though it can't run the real model.
 
@@ -134,7 +139,7 @@ flowchart LR
 2. The instructions name the app's language for the product name, and OCR lists that language first; with today's app that is English.
 3. HealthCore tests for the scan language pass on Linux, and the LabelScanning tests (including the stubbed repeat-report test) pass on CI.
 4. Run by the user on an Apple Intelligence Mac, the evaluation shows identical drafts across 3 runs for every fixture, and an English name for `just-soup-broccoli-cheese`. **Unverified** until then; the PR says so.
-5. The repeat evaluation's report is posted as a comment on #175.
+5. #175 has a comment with the repeat evaluation's report, including the macOS version. Until someone has run it on a real Mac, #175 has a comment asking the user to run it, with the exact command, and the PR says the report is still to come.
 
 ## Self Validation
 
@@ -144,7 +149,7 @@ flowchart LR
 4. Read the generated instructions for "en" and "fr" (from a unit test or the stub) and confirm they name English and French.
 5. Push and confirm CI passes.
 6. Post the repeat evaluation's report (`LabelScanningEvaluation/latest-report.md`, from `LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation`) as a comment on #175, the accuracy follow-up. Only a real Apple Intelligence Mac can produce it, so if no one has run it yet, comment there asking the user to run that command and paste the report, and say so in the PR. Link #175 from the PR with `Refs:`.
-7. In the PR, list as unverified: real-model consistency, the French-name fix, OCR determinism, and PCC.
+7. In the PR, list as unverified: real-model consistency, the French-name fix, OCR determinism, and PCC. Say that scans of the same product along different paths (Scan Label and a background barcode scan) can still differ, because their image data differs.
 
 ## Documentation
 
@@ -173,6 +178,10 @@ The change stays inside the scan pipeline: HealthCore gains the scan-language ty
 - **No required order (whichever lands second rebases):**
   - plan 19 / PR #144 (recipe import): adds `recipeReader` to `ScanModel` and a `FoundationModelRecipeReader` with the same random sampling. This plan doesn't change the recipe reader; plan 19 may adopt greedy sampling too, but that is its call.
   - PR #156 (keep nutrients a label check didn't read): changes how a check is applied, in `LabelCorrection` and `PendingScans`, not the scanner. Label checks become repeatable once this plan lands.
+  - plan 38 (full-size photos and kept nutrition panels): changes `LabelImage.thumbnailLongestSide` and the default JPEG quality in `LabelImage.swift`, which this plan doesn't touch, and keeps pending scans at 2048 px, so the scanner's input doesn't change. The panel it keeps on a food isn't read again by the scanner.
+  - plan 39 (Mac barcode camera): changes `MacCamera` and `BarcodeCaptureSheet` in the app. The photos it takes go through the same scanner.
+  - plan 41 (bundled data out of the watch app): restructures HealthCore's `Package.swift`. The scan-language type is plain HealthCore code with no resources, so it stays in `HealthCore`, and the watch can link it at no cost.
+- **Not affected:** plans 36 (zip backups) and 40 (sharing recipes). This plan stores nothing new.
 
 ### Out of Scope
 
@@ -183,3 +192,4 @@ Accuracy changes to the prompt beyond the language (user's answer; #175), a chec
 - 2026-12-05: Created from issue #163 and its `soup.json`.
 - 2026-12-05: Refinement review. Narrowed "the app's language" to the app bundle's preferred localization (English today) and recorded why not the device language; made the scan language a parameter passed to the scanner so HealthCore tests it on Linux; separated OCR agreement from draft agreement in the evaluation, so a remaining variation points at its source; added a stubbed CI test for the repeat report; recorded the Rescan consequence and the transcribe-first fallback as a second source of variation; listed PR #144's file overlap; noted that the evaluation reads OCR itself, as the scanner doesn't return it.
 - 2026-12-05: Recorded the user's answers: no name-language check for now (measure first), and consistency only, with accuracy work in follow-up #175. Self Validation and Success Criteria now post the repeat evaluation's report to that issue; dropped the B/C contingencies (plan 24 ordering, flag UI) and the separate "run the evaluation" issue. No Open rows remain.
+- 2026-12-05 (refinement after answers): Lined the brand up across the sections: the Current/Target table asked for a bilingual brand in the app's language, but the design didn't, so the design now does and "Family Recipe" stays with #175. Defined "the same photos" as the same image data, since Scan Label and background barcode scans encode photos differently. Added the macOS version to the report for #175. Let Success Criterion 5 be met before a real-Mac run by asking for the run on #175, as Self Validation already did. Checked plans 36 to 41: no file or behaviour conflicts, now listed in Ordering. The user's decisions are unchanged, and no Open rows were added.
