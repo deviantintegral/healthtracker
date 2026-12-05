@@ -18,14 +18,14 @@ The screenshot (downloaded and viewed while writing this plan) is the macOS Add 
 
 ## Plan Clarifications
 
-The user was not available. These were resolved autonomously, as the batch brief allows. Rows marked **Open — needs user** are product or UX decisions the plan follows with a recommended default. The approval gate was skipped.
+The user was not available. These were resolved autonomously, as the batch brief allows. Rows marked **Open — needs user** are product or UX decisions the plan follows with a recommended default. The approval gate was skipped. **Update 2026-12-04:** the user has since answered every open question in conversation; those rows are now marked **User**.
 
 | Question | Answer |
 | --- | --- |
 | Why is Scan Label drawn as the dialog's default button? | Auto-resolved from `HealthTracker/Log/EntryForm.swift`: the toolbar puts `Button("Scan Label", systemImage: "text.viewfinder")` in `ToolbarItem(placement: .primaryAction)` next to Cancel in `.cancellationAction`. In a macOS sheet, SwiftUI draws those as the sheet's bottom bar, with the primary action as the prominent default button. On iOS the same item is a trailing navigation bar icon. |
 | What is the dialog's main action? | Auto-resolved from `EntryForm`: choosing a food. Tapping a row (`chosenFood` / `chosenReference`) pushes `AmountForm`, whose Save (`.confirmationAction`, `entry-save`) is the real commit. The list step has no commit of its own, so it should have no default button. |
-| Where does Scan Label go? | **Open — needs user**: recommended default, two places. (1) It stays in the toolbar as an ordinary, non-prominent button: on macOS it is no longer the default button, and on iOS it stays a trailing icon. (2) It is offered as an action where the list has nothing to pick: the "No Foods" state and the no-results state of a search. That is the moment a scan is the natural next step. |
-| Should Add Food also offer New Food (typing a label by hand)? | **Open — needs user**: recommended default, no. The issue asks only about the primary action. New Food stays in Foods, as today. The empty state's text points there, as it does now. |
+| Where does Scan Label go? | **User** (2026-12-04): chose the recommended default: two places. (1) It stays in the toolbar as an ordinary, non-prominent button: on macOS it is no longer the default button, and on iOS it stays a trailing icon. (2) It is offered as an action where the list has nothing to pick: the "No Foods" state and the no-results state of a search. That is the moment a scan is the natural next step. |
+| Should Add Food also offer New Food (typing a label by hand)? | **User** (2026-12-04): chose the recommended default: no. The issue asks only about the primary action. New Food stays in Foods, as today. The empty state's text points there, as it does now. |
 | Should Return in the search field pick the first result? | Assumption: no. That would be a new keyboard feature the issue didn't ask for. The plan only makes sure Return no longer starts a scan. |
 | Does Return in the search field start a scan today? (refinement) | Assumption: likely, because macOS sends Return to a sheet's default button. It can't be checked in the Linux VM. The plan adds a macOS UI test that presses Return in the search field and checks the scan sheet stays closed, so the result is verified either way. |
 | Does the Foods screen's Scan Label need the same change? | Auto-resolved: no. In `FoodsView` it's one of several `.primaryAction` buttons in the main window's toolbar, not a sheet, so it isn't drawn as a default button. |
@@ -185,3 +185,4 @@ The change stays inside `EntryForm`. Every place that presents Add Food (the Log
 
 - 2026-12-04: Plan created from issue #86 with autonomous clarification (user not available; approval gate skipped). Two rows are **Open — needs user**: where Scan Label goes, and whether Add Food offers New Food.
 - 2026-12-04: Refined autonomously. Added the Return-key check (macOS default buttons respond to Return), kept the existing `entry-scan-label` identifier for current tests, tied the no-results action to the existing `isCurrent(for:)` guard, noted iPad toolbar overflow, and recorded overlaps with plans 12, 21, 22 and 24.
+- 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.

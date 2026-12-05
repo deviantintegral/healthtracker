@@ -18,7 +18,7 @@ created: 2026-12-04
 
 ## Plan Clarifications
 
-The user was not available. This plan was written and refined autonomously at their request, so the approval gate was skipped. Each row gives its source. "Open — needs user" rows are decisions only the user can make. The plan follows the recommended default until they answer.
+The user was not available. This plan was written and refined autonomously at their request, so the approval gate was skipped. Each row gives its source. "Open — needs user" rows are decisions only the user can make. The plan follows the recommended default until they answer. **Update 2026-12-04:** the user has since answered every open question in conversation; those rows are now marked **User**.
 
 | Question | Answer |
 | --- | --- |
@@ -26,7 +26,7 @@ The user was not available. This plan was written and refined autonomously at th
 | Which buttons does each slot get? | Assumption: Choose File…, Choose from Photos… and Take Photo… (the camera, #81). Each picks one photo. With a photo in place, the slot shows Replace and Remove instead. |
 | Why does choosing files do nothing today? | **Unresolved until reproduced.** It can't be reproduced in the Linux VM. Leading hypothesis, from the code: the sheet's `.fileImporter` sits under `RootView`'s `backupFlow`, which has its own `.fileImporter`, and SwiftUI has a history of one file importer in a hierarchy shadowing another. Others: the `choosesFiles` path opening the panel while the sheet is still presenting, and the completion's image loading failing silently. The first step of execution reproduces the bug on the Mac VM and records the cause. The fix must address that cause, not just the new layout. |
 | Do drag and drop, paste and File > Import from iPhone stay? | Auto-resolved, from `ImageImport.importsImages`. Yes, unchanged on the whole sheet, including assigning two dropped photos by guessing which is the panel. Swap Front and Panel stays. |
-| What is the "remote camera feature"? | **Open — needs user**: recommended default is Continuity Camera as a webcam: an iPhone near the Mac shows up as a camera, so it appears in the Take Photo… camera list next to the built-in and USB cameras. The other Continuity Camera feature, File > Import from iPhone or iPad > Take Photo, already works through `ImportFromDevicesCommands` and stays as it is. |
+| What is the "remote camera feature"? | **User** (2026-12-04): chose the recommended default: Continuity Camera as a webcam: an iPhone near the Mac shows up as a camera, so it appears in the Take Photo… camera list next to the built-in and USB cameras. The other Continuity Camera feature, File > Import from iPhone or iPad > Take Photo, already works through `ImportFromDevicesCommands` and stays as it is. |
 | Which camera opens first? | Assumption: the system's preferred camera (`AVCaptureDevice.systemPreferredCamera`), which macOS sets to a nearby iPhone with Continuity Camera when it's available. A camera menu in the camera sheet switches to any other camera. |
 | Is the captured photo mirrored like the preview? | Assumption: the preview may be mirrored for front-facing cameras, as Photo Booth does, but the saved photo never is, so label text reads correctly. |
 | Does iOS change? | Assumption: no. iOS already has a guided Front, then Panel flow with Take Photo and Choose from Library per step (`CaptureSheet`, plan 5 and #57). Only shared code moves where the Mac needs it (the stub camera). |
@@ -196,3 +196,4 @@ Existing app target and packages. AVFoundation (system framework). The Mac VMs f
 
 - 2026-12-04: Created (st-create-plan) autonomously.
 - 2026-12-04: Refinement (st-refine-plan, autonomous clarification). Settled what File > New Food from Photos… opens with single-file panels, how the camera's empty and denied states are screenshotted on CI (a stub-only launch argument), and that unreadable Photos items get the same slot message as files. The user was unavailable and had authorized subagent operation, so the approval gate was skipped and open decisions are marked "Open — needs user" with recommended defaults.
+- 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.

@@ -14,13 +14,13 @@ created: 2026-12-04
 
 ## Plan Clarifications
 
-The user authorized this plan to be written without questions (a batch of plans run by subagents). Every row says where its answer came from. The approval gate was skipped.
+The user authorized this plan to be written without questions (a batch of plans run by subagents). Every row says where its answer came from. The approval gate was skipped. **Update 2026-12-04:** the user has since answered every open question in conversation; those rows are now marked **User**.
 
 | Question | Answer |
 | --- | --- |
 | Which settings exist, and which are synced already? | Auto-resolved. The app's own preferences are `PreferenceKey.bodyWeightUnit` and `PreferenceKey.energyUnit` (`HealthTracker/Shared/Units.swift`), read through `@AppStorage` in about 20 views and through `BodyWeightUnit.current` and `EnergyUnit.current` (Siri). The calorie goal is a SwiftData `CalorieGoal`, so it already syncs with the store. Other `UserDefaults` keys are internal (`SpotlightIndexer.versionKey`) or test-only (`UITestSeed`'s appearance key). |
-| Which settings does this plan sync? | **Open — needs user**: recommended default is the two unit preferences only. Apple Health connection and permissions are per device by nature. Plan 12's reminders are device-local by the user's decision (PR #67). The plan follows this default. |
-| How are they synced? | **Open — needs user**: recommended default is iCloud key-value storage (`NSUbiquitousKeyValueStore`), Apple's store for small preferences. The alternative, a settings model in the SwiftData store, needs a schema version, an additive CloudKit schema change and a rule for merging two devices' singleton rows. That's more than two strings warrant. Plan 3 kept units out of SwiftData for the same reason. The plan follows this default. |
+| Which settings does this plan sync? | **User** (2026-12-04): chose the recommended default: the two unit preferences only. Apple Health connection and permissions are per device by nature. Plan 12's reminders are device-local by the user's decision (PR #67). |
+| How are they synced? | **User** (2026-12-04): chose the recommended default: iCloud key-value storage (`NSUbiquitousKeyValueStore`), Apple's store for small preferences. The alternative, a settings model in the SwiftData store, needs a schema version, an additive CloudKit schema change and a rule for merging two devices' singleton rows. That's more than two strings warrant. Plan 3 kept units out of SwiftData for the same reason. |
 | Do free (non-iCloud) builds sync settings? | Auto-resolved: no. iCloud key-value storage needs an iCloud entitlement, which needs a paid account, like CloudKit (`Config/HealthTracker.xcconfig`, README "Turning on iCloud sync"). Settings sync is on exactly when `HEALTHTRACKER_CLOUDKIT` is on: the key-value entitlement is added to the four CloudKit entitlements files. Free builds keep today's per-device behaviour. |
 | What wins when two devices differ? | Assumption: the most recent explicit change, which is iCloud key-value storage's own last-writer-wins behaviour. |
 | What happens on first launch on a new device, or the first iCloud build on an existing one? | Assumption: a value already in iCloud wins and is copied to this device. If iCloud has none and this device has an explicit choice, the device's choice is uploaded. If neither has one, the device keeps its locale default and nothing is uploaded, so a US iPhone and an Australian iPad each keep their own default until the user picks a unit. |
@@ -184,3 +184,4 @@ Tests cover each case, including equal values (no write, so no echo loop) and un
 
 - 2026-12-04: Created and refined without the user (autonomous batch). The approval gate was skipped. Open questions are marked "Open — needs user" in Plan Clarifications, and the plan follows each recommended default.
 - 2026-12-04: Refined (autonomous). Settled how the mirror notices local changes and recorded why no screenshots are needed.
+- 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
