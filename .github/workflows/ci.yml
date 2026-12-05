@@ -19,17 +19,26 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels that PR's older run. Each push to
-# main gets its own group, so every merge is tested: with one group for
-# main, the next merge cancelled the run (a main run takes about an hour
-# with queueing), and four merges in a row had no finished run on main.
+# A new push to a pull request cancels that PR's older run.
+#
+# Main shares one group but never cancels a run in progress. A main run
+# always finishes, and while it runs GitHub keeps only the newest waiting
+# push, so a burst of merges tests the first and the latest commits and
+# skips the ones in between. Every PR was already tested before merging,
+# so the skipped commits cost little, and the macOS runners (about five
+# Apple jobs at once, shared with every PR) aren't spent on them.
+#
+# History: with one group and cancel-in-progress, each merge cancelled the
+# run in progress and four merges in a row had no finished main run. A
+# group per commit fixed that but tested every merge, and a burst of
+# merges queued hours of main jobs ahead of the PRs.
 #
 # Scheduled and manual runs have a group of their own per branch, so a
 # nightly run never cancels a main push run on the same commit, or the
 # other way round.
 concurrency:
-  group: ci-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('full-{0}', github.ref) || github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: true
+  group: ci-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('full-{0}', github.ref) || github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Decides whether the test jobs are needed. Pull requests and pushes to main
@@ -52,6 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
@@ -73,7 +83,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
-          BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
         run: |
           # Paths that can't affect the app build or tests.
@@ -97,25 +106,32 @@ jobs:
             fi
             echo "UI test selection: $selection"
             echo "selection=$selection" >> "$GITHUB_OUTPUT"
-          elif [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+          elif [ "$EVENT" = "push" ]; then
             echo "selection=none" >> "$GITHUB_OUTPUT"
+            # Main skips the commits that merged while a run was going (see
+            # `concurrency`), so compare with the newest main run that
+            # passed, not the previous commit. Otherwise a docs-only merge
+            # could hide app changes in the skipped commits.
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // empty') || base=""
+            if [ -z "$base" ]; then
+              echo "No passing main run to compare with; running every job."
+              echo "app=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Comparing with $base, the newest main run that passed."
             # The compare API lists at most 300 files, so a longer list may
             # be incomplete and every job runs.
-            if ! files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$SHA" --jq '.files[].filename') \
+            if ! files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$base...$SHA" --jq '.files[].filename') \
               || [ -z "$files" ] || [ "$(printf '%s\n' "$files" | wc -l)" -ge 300 ]; then
               echo "Couldn't list the push's changed files; running every job."
               echo "app=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           else
-            # Scheduled and manual runs, and a push with no previous
-            # commit, run every job.
+            # Scheduled and manual runs run every job and every UI test.
             echo "app=true" >> "$GITHUB_OUTPUT"
-            if [ "$EVENT" = "push" ]; then
-              echo "selection=none" >> "$GITHUB_OUTPUT"
-            else
-              echo "selection=all" >> "$GITHUB_OUTPUT"
-            fi
+            echo "selection=all" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s\n' "$files"
