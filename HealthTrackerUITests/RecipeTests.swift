@@ -46,16 +46,18 @@ final class RecipeTests: XCTestCase {
 
         // A recipe that kept a deleted ingredient.
         openForEditing("Taco seasoning", app: app)
-        _ = element("recipe-ingredient-Ground cumin", in: app)
+        _ = scrolled(to: "recipe-ingredient-Ground cumin", in: app)
         attachScreenshot(named: "Recipes 02 Recipe with a deleted ingredient", app: app)
         cancelSheet(app)
 
         // 1. Lentil sauce: 1 cup of lentils and ½ cup of tomatoes, 2
         // servings, so (230 + 50) ÷ 2 = 140 kcal per serving.
         openNewRecipe(app, viaShortcut: true)
-        _ = element("recipe-empty", in: app)
+        _ = scrolled(to: "recipe-empty", in: app)
         attachScreenshot(named: "Recipes 03 New recipe", app: app)
-        type("2", into: "recipe-servings", in: app)
+        // The photo section comes first, so on a short iPad sheet the
+        // details may be above the empty ingredients.
+        type("2", into: scrolled(to: "recipe-servings", in: app).identifier, in: app)
         typeName(sauce, app: app)
         addIngredient("Lentils, cooked", app: app, screenshot: "Recipes 04 Ingredient picker")
         addIngredient("Crushed tomatoes", app: app)
@@ -67,7 +69,7 @@ final class RecipeTests: XCTestCase {
         // 2. Lentil spaghetti: a cup of spaghetti and a serving of the sauce,
         // 1 serving: 220 + 140 = 360 kcal.
         openNewRecipe(app, viaShortcut: false)
-        type("1", into: "recipe-servings", in: app)
+        type("1", into: scrolled(to: "recipe-servings", in: app).identifier, in: app)
         typeName(pasta, app: app)
         addIngredient("Spaghetti, cooked", app: app)
         addIngredient(sauce, app: app)
@@ -80,7 +82,7 @@ final class RecipeTests: XCTestCase {
         // itself. Adding olive oil makes it (230 + 50 + 120) ÷ 2 = 200, and
         // the spaghetti 220 + 200 = 420.
         openForEditing(sauce, app: app)
-        press("recipe-add-ingredient", in: app)
+        press(scrolled(to: "recipe-add-ingredient", in: app))
         _ = element("ingredient-food-Olive oil", in: app)
         XCTAssertFalse(app.descendants(matching: .any)["ingredient-food-\(pasta)"].exists, "the picker offers a recipe that contains this one")
         XCTAssertFalse(app.descendants(matching: .any)["ingredient-food-\(sauce)"].exists, "the picker offers the recipe itself")
@@ -231,14 +233,14 @@ final class RecipeTests: XCTestCase {
         openForEditing("Taco seasoning", app: app)
         _ = element(emptyPhotoID, in: app)
         attachScreenshot(named: "Dark recipe without a photo", app: app)
-        _ = element("recipe-ingredient-Ground cumin", in: app)
+        _ = scrolled(to: "recipe-ingredient-Ground cumin", in: app)
         attachScreenshot(named: "Dark recipe with a deleted ingredient", app: app)
         cancelSheet(app)
 
         openNewRecipe(app, viaShortcut: false)
-        _ = element("recipe-empty", in: app)
+        _ = scrolled(to: "recipe-empty", in: app)
         attachScreenshot(named: "Dark new recipe", app: app)
-        press("recipe-add-ingredient", in: app)
+        press(scrolled(to: "recipe-add-ingredient", in: app))
         _ = element("ingredient-food-Olive oil", in: app)
         attachScreenshot(named: "Dark ingredient picker", app: app)
         press("ingredient-food-Olive oil", in: app)
