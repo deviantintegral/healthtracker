@@ -51,6 +51,52 @@ struct SourceMapperTests {
         #expect(legacy[1].portions == [ServingSize(name: "1 cup", grams: 200)])
     }
 
+    @Test("FNDDS: food codes, WWEIA categories, household portions in order")
+    func fndds() throws {
+        // Rows from the 2024-10-31 Survey Foods file, trimmed to the
+        // nutrients the mapping reads plus water (255), which it doesn't.
+        let rows = try FNDDSMapper.decode(Data(contentsOf: Self.fixture("fdc/survey.json")))
+        #expect(rows.map(\.foodCode) == ["27146350", "92101900", "11000000"])
+        let foods = try rows.compactMap(FNDDSMapper.map)
+
+        // "Milk, human" has no nutrients: left out.
+        #expect(foods.map(\.id) == ["fndds:27146350", "fndds:92101900"])
+
+        // A mixed dish: its portions in FNDDS's order, without "Quantity
+        // not specified" (a default amount for when none was reported).
+        let chicken = foods[0]
+        #expect(chicken.dataset == .fdcSurvey)
+        #expect(chicken.source == .fdc)
+        #expect(chicken.name == "Orange chicken")
+        #expect(chicken.group == "Stir-fry and soy-based sauce mixtures")
+        #expect(chicken.nutrients == NutrientValues([
+            .energy: 262, .protein: 14.5, .totalFat: 12.7, .totalCarbohydrate: 22.5, .totalSugars: 13.6, .dietaryFiber: 0.8,
+            .sodium: 553, .potassium: 209, .cholesterol: 61, .saturatedFat: 2.42, .monounsaturatedFat: 3.47,
+            .polyunsaturatedFat: 6.09, .calcium: 14, .iron: 0.94, .vitaminA: 75, .vitaminC: 0.9, .vitaminD: 0.1,
+        ]))
+        #expect(chicken.portions == [
+            ServingSize(name: "1 cup", grams: 252),
+            ServingSize(name: "1/2 chicken breast with sauce", grams: 134),
+            ServingSize(name: "1 chicken thigh with sauce", grams: 85),
+            ServingSize(name: "1 chicken leg with sauce", grams: 156),
+            ServingSize(name: "1 chicken drumstick with sauce", grams: 71),
+            ServingSize(name: "1 chicken wing with sauce", grams: 47),
+        ])
+
+        // A drink: fluid measures are in grams too, and 0 fibre is a value.
+        let latte = foods[1]
+        #expect(latte.name == "Coffee, Latte")
+        #expect(latte.group == "Coffee")
+        #expect(latte.nutrients[.energy] == 43)
+        #expect(latte.nutrients[.dietaryFiber] == 0)
+        #expect(latte.portions.map(\.name) == ["1 fl oz", "1 cup (8 fl oz)", "1 small", "1 medium", "1 large"])
+        #expect(latte.portions[1].grams == 240)
+
+        // The ID takes the food code, not the release's FDC ID.
+        #expect(ReferenceFood.source(ofID: "fndds:92101900") == .fdc)
+        #expect(ReferenceFood.sourceCode(ofID: "fndds:92101900") == "92101900")
+    }
+
     @Test("CNF: values as published, measures without refuse, every row")
     func cnf() throws {
         let foods = try CNFMapper.map(CNFMapper.Tables(directory: Self.fixture("cnf")))

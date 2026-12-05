@@ -22,10 +22,11 @@ final class ScanFlowTests: XCTestCase {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
 
         select(section: "foods", title: "Foods", in: app)
-        _ = element("scan-label", in: app)
         attachScreenshot(named: "Foods with Scan Label", app: app)
 
-        press("scan-label", in: app)
+        // Scan Barcode sits beside it, so on narrow toolbars it can be in
+        // the More menu.
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
         _ = element("capture-use-sample", in: app)
         attachScreenshot(named: "Scan Label sheet", app: app)
         press("capture-use-sample", in: app)
@@ -205,21 +206,6 @@ final class ScanFlowTests: XCTestCase {
                 app.terminate()
             }
         }
-    }
-
-    /// Picks `url` in the open panel: Go to Folder (⇧⌘G) with its path,
-    /// then Open.
-    @MainActor
-    private func choose(_ url: URL, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let open = app.buttons.matching(identifier: "OKButton").firstMatch
-        XCTAssertTrue(open.waitToExist(timeout: 30), "The open panel didn't open", file: file, line: line)
-        app.typeKey("g", modifierFlags: [.command, .shift])
-        app.typeText(url.path + "\r")
-        let enabled = NSPredicate(format: "isEnabled == true")
-        expectation(for: enabled, evaluatedWith: open)
-        waitForExpectations(timeout: 10)
-        open.click()
-        XCTAssertTrue(open.waitToDisappear(timeout: 10), "The open panel didn't close", file: file, line: line)
     }
 
     /// Two readable photos and a file named like one that isn't.

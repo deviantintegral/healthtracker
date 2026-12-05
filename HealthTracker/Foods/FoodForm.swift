@@ -74,6 +74,10 @@ struct FoodForm: View {
                     ReferenceSourceSection(referenceID: referenceID)
                 }
 
+                if let barcode = draft.barcode.flatMap({ GTIN($0) }) {
+                    BarcodeSourceSection(barcode: barcode, name: draft.name)
+                }
+
                 Section {
                     Picker("Values Are", selection: $draft.basisKind) {
                         ForEach(FoodDraft.BasisKind.allCases) { Text($0.title).tag($0) }
@@ -81,7 +85,7 @@ struct FoodForm: View {
                     FlagNotes(flags: flags(for: .basis), field: .basis)
                     if draft.basisKind == .serving {
                         TextField("Serving Name", text: $draft.servingName)
-                        amountField("Serving Weight", value: $draft.servingGrams, unit: "g")
+                        amountField("Serving Weight", value: $draft.servingGrams, unit: "g", identifier: "food-serving-grams")
                         amountField("Serving Volume", value: $draft.servingMilliliters, unit: "ml")
                         FlagNotes(flags: flags(for: .servingWeight), field: .servingWeight)
                     }
@@ -185,10 +189,11 @@ struct FoodForm: View {
         }
     }
 
-    private func amountField(_ label: LocalizedStringKey, value: Binding<Double?>, unit: String) -> some View {
+    private func amountField(_ label: LocalizedStringKey, value: Binding<Double?>, unit: String, identifier: String = "") -> some View {
         LabeledContent(label) {
             HStack {
                 NumberField(title: label, value: value)
+                    .accessibilityIdentifier(identifier)
                 Text(unit).foregroundStyle(.secondary)
             }
         }
@@ -219,7 +224,7 @@ struct FoodForm: View {
     }
 }
 
-private extension View {
+extension View {
     /// Shows the scan's photos beside the form while `isPresented`.
     ///
     /// iOS uses an inspector. On macOS, an inspector inside a sheet's

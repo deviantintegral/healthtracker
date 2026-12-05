@@ -36,6 +36,10 @@ struct FoodDraft: Equatable {
     /// The reference food this food was copied from. Read-only: the form
     /// shows it as the Source row, and `apply(to:)` never changes it.
     private(set) var referenceID: String?
+    /// The product barcode (GTIN-14), for a food saved from a barcode scan
+    /// or a scan's draft. Read-only: the form shows it as the Barcode row,
+    /// and `apply(to:)` never changes it (pending scans set it).
+    var barcode: String?
 
     init() {}
 
@@ -52,6 +56,7 @@ struct FoodDraft: Equatable {
         notes = food.notes ?? ""
         isFavorite = food.isFavorite
         referenceID = food.referenceID
+        barcode = food.barcode
     }
 
     var labelBasis: LabelBasis {

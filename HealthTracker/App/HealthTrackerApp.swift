@@ -28,6 +28,8 @@ struct HealthTrackerApp: App {
     /// The notification center keeps only a weak reference to its
     /// delegate, so the app holds it.
     private let notificationDelegate: ReminderNotificationDelegate
+    /// The Apple Watch app's link to this store. iPhone only: `nil` on iPad.
+    private let watchLink: WatchLink?
     @Environment(\.scenePhase) private var scenePhase
     #endif
 
@@ -42,8 +44,11 @@ struct HealthTrackerApp: App {
         let container = AppStore.makeContainer()
         UITestSeed.seedIfRequested(container)
         UITestSeed.seedTrendsIfRequested(container)
+        UITestSeed.seedPendingScansIfRequested(container)
         self.container = container
         AppStore.prepareForUITesting(container)
+        // Runs label scans queued on this device in the background.
+        PendingScanRunner.start(container: container)
         spotlightIndexer = SiriSetup.start(container: container)
         #if os(iOS)
         healthSync = HealthSyncCoordinator.make(container: container)
@@ -59,6 +64,8 @@ struct HealthTrackerApp: App {
         self.reminderRouter = reminderRouter
         notificationDelegate = ReminderNotificationDelegate(router: reminderRouter)
         UNUserNotificationCenter.current().delegate = notificationDelegate
+        watchLink = WatchLink.make(container: container)
+        watchLink?.start()
         #endif
     }
 
@@ -104,6 +111,10 @@ struct HealthTrackerApp: App {
             if phase == .active {
                 healthSync.sceneDidBecomeActive()
                 reminders.sceneDidBecomeActive()
+                watchLink?.sceneDidBecomeActive()
+                PendingScanRunner.shared?.sceneDidBecomeActive()
+            } else if phase == .background {
+                PendingScanRunner.shared?.sceneDidEnterBackground()
             }
         }
         #endif

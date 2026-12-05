@@ -11,6 +11,7 @@ struct FoodsView: View {
     @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query(Food.byName) private var foods: [Food]
+    @Query(PendingScan.newestFirst) private var pendingScans: [PendingScan]
     @Binding var newItem: NewItem?
     /// A name Siri asked to open New Food with.
     @Binding var newFoodName: String?
@@ -43,8 +44,37 @@ struct FoodsView: View {
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
 
+    /// To Review hides while searching or showing favourites.
+    private var shownScans: [PendingScan] {
+        favoritesOnly || isSearching ? [] : pendingScans
+    }
+
+    private var selectedScans: [PendingScan] {
+        pendingScans.filter { selection.contains(.pendingScan($0.persistentModelID)) }
+    }
+
+    /// Selected scans that can be read again here, for Food > Rescan.
+    private var rescannable: [PendingScan] {
+        let scans = selectedScans
+        return !scans.isEmpty && scans.allSatisfy({ PendingScanStatus($0).canRescan }) ? scans : []
+    }
+
+    /// The first scan ready for the user, for Food > Review Scan.
+    private var firstReviewableScan: PendingScan? {
+        pendingScans.reversed().first { scan in
+            let status = PendingScanStatus(scan)
+            return status.canReview && !status.isWorking
+        }
+    }
+
     var body: some View {
         List(selection: $selection) {
+            PendingScansSection(scans: shownScans) { scans in
+                PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
+            } row: { scan in
+                PendingScanRow(scan: scan)
+                    .tag(FoodListItem.pendingScan(scan.persistentModelID))
+            }
             ForEach(filteredFoods) { food in
                 FoodRow(food: food, energyUnit: energyUnit)
                     .tag(FoodListItem.food(food.persistentModelID))
@@ -73,7 +103,19 @@ struct FoodsView: View {
         .contextMenu(forSelectionType: FoodListItem.self) { items in
             let chosen = items.compactMap(food(for:))
             let references = items.compactMap(reference(for:))
-            if references.isEmpty {
+            let scans = items.compactMap(scan(for:))
+            if !scans.isEmpty {
+                Button("Review…") { review(scans.first) }
+                    .disabled(scans.count != 1 || !PendingScanStatus(scans[0]).canReview)
+                Button("Rescan", systemImage: "arrow.clockwise") {
+                    for scan in scans { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
+                }
+                .disabled(!scans.allSatisfy { PendingScanStatus($0).canRescan })
+                Button("Dismiss", role: .destructive) {
+                    PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
+                    selection.removeAll()
+                }
+            } else if references.isEmpty {
                 Button("Edit…") { sheet = chosen.first.map(FoodSheet.edit(_:)) }
                     .disabled(items.count != 1)
             } else {
@@ -99,7 +141,9 @@ struct FoodsView: View {
             }
         } primaryAction: { items in
             guard items.count == 1, let item = items.first else { return }
-            if let food = food(for: item) {
+            if let scan = scan(for: item) {
+                review(scan)
+            } else if let food = food(for: item) {
                 sheet = .edit(food)
             } else if let reference = reference(for: item) {
                 sheet = .reference(reference)
@@ -112,7 +156,16 @@ struct FoodsView: View {
             if !Task.isCancelled { referenceResults = results }
         }
         #if os(macOS)
-        .onDeleteCommand { delete(selection.compactMap(food(for:))) }
+        .onDeleteCommand {
+            // One undo step for scans and foods together.
+            let scans = selection.compactMap(scan(for:))
+            let chosen = selection.compactMap(food(for:))
+            modelContext.edit(undoManager: undoManager) {
+                for scan in scans { scan.dismiss(in: modelContext) }
+                RecipeStore.delete(chosen, in: modelContext)
+            }
+            selection.removeAll()
+        }
         // Photos dropped, pasted or imported from an iPhone start a scan.
         .importsImages { images in
             if !images.isEmpty { sheet = .scan(ScanStart(images: images)) }
@@ -120,7 +173,7 @@ struct FoodsView: View {
         #endif
         .searchable(text: $searchText, prompt: "Search Foods")
         .overlay {
-            if foods.isEmpty && !isSearching {
+            if foods.isEmpty && pendingScans.isEmpty && !isSearching {
                 ContentUnavailableView {
                     Label("No Foods", systemImage: AppSection.foods.systemImage)
                 } description: {
@@ -132,7 +185,7 @@ struct FoodsView: View {
                     && (favoritesOnly || referenceResults.isCurrent(for: searchText)) {
                     ContentUnavailableView.search(text: searchText)
                 }
-            } else if filteredFoods.isEmpty {
+            } else if favoritesOnly && filteredFoods.isEmpty {
                 ContentUnavailableView {
                     Label("No Favourites", systemImage: "star")
                 } description: {
@@ -154,6 +207,10 @@ struct FoodsView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("New Food", systemImage: "plus") { sheet = .new(FoodDraft()) }
                     .accessibilityIdentifier("add-food")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Scan Barcode", systemImage: "barcode.viewfinder") { sheet = .barcode(ScanStart()) }
+                    .accessibilityIdentifier("scan-barcode")
             }
             ToolbarItem(placement: .primaryAction) {
                 Button("Scan Label", systemImage: "text.viewfinder") { sheet = .scan(ScanStart()) }
@@ -200,13 +257,23 @@ struct FoodsView: View {
                     }
                 }
             case .newRecipe:
-                RecipeEditor(recipe: nil)
+                RecipeEditor(recipe: nil, undoManager: undoManager)
             case .editRecipe(let recipe):
-                RecipeEditor(recipe: recipe)
+                RecipeEditor(recipe: recipe, undoManager: undoManager)
             case .scan(let start):
                 CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles, undoManager: undoManager) { food in
                     // Close the sheet here too: on macOS, the review's own
                     // dismiss can leave it open once the selection changes.
+                    self.sheet = nil
+                    select(food)
+                }
+            case .barcode(let start):
+                BarcodeCaptureSheet(undoManager: undoManager, choosesFiles: start.choosesFiles) { food in
+                    self.sheet = nil
+                    select(food)
+                }
+            case .reviewScan(let scan):
+                PendingScanReview(scan: scan, undoManager: undoManager) { food in
                     self.sheet = nil
                     select(food)
                 }
@@ -238,6 +305,24 @@ struct FoodsView: View {
                 self.sheet = nil
             }
         }
+        // The same for scans dismissed or reviewed in another window. A scan
+        // that comes back (undo, redo, a restore) is run again if it's this
+        // device's.
+        .onChange(of: pendingScans.map(\.persistentModelID)) { _, ids in
+            PendingScanRunner.shared?.runWaitingScans()
+            let live = Set(ids)
+            selection = selection.filter { item in
+                guard case .pendingScan(let id) = item else { return true }
+                return live.contains(id)
+            }
+            if case .reviewScan(let scan) = sheet, scan.isDeleted || !live.contains(scan.persistentModelID) {
+                self.sheet = nil
+            }
+        }
+        .focusedSceneValue(\.reviewScan, sheet == nil ? firstReviewableScan.map { scan in ReviewScanAction { review(scan) } } : nil)
+        .focusedSceneValue(\.rescanScans, rescannable.isEmpty ? nil : RescanScansAction {
+            for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
+        })
         .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
         .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
@@ -245,6 +330,16 @@ struct FoodsView: View {
         })
         .onNewItem(.food, request: $newItem) { sheet = .new(FoodDraft()) }
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
+        // The Mac reads the barcode from a photo, so the command opens the
+        // file panel (not in stub mode: UI tests can't drive it). iPad
+        // opens the live scanner.
+        .onNewItem(.foodFromBarcode, request: $newItem) {
+            #if os(macOS)
+            sheet = .barcode(ScanStart(choosesFiles: !LabelScanService.isStubbed))
+            #else
+            sheet = .barcode(ScanStart())
+            #endif
+        }
         // Siri found no food with a name and the user chose to add it: only
         // the name is filled in, nothing is estimated.
         .task(id: newFoodName) {
@@ -255,7 +350,8 @@ struct FoodsView: View {
             sheet = .new(draft)
         }
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: true)) }
-        // The toolbar buttons (New Food, Scan Label, New Recipe, Merge) set
+        // The toolbar buttons (New Food, Scan Barcode, Scan Label, New
+        // Recipe, Merge) set
         // `sheet`; see `observes(_:)`.
         .observes(sheet == nil)
     }
@@ -263,6 +359,16 @@ struct FoodsView: View {
     private func food(for item: FoodListItem) -> Food? {
         guard case .food(let id) = item else { return nil }
         return foods.first { $0.persistentModelID == id }
+    }
+
+    private func scan(for item: FoodListItem) -> PendingScan? {
+        guard case .pendingScan(let id) = item else { return nil }
+        return pendingScans.first { $0.persistentModelID == id }
+    }
+
+    private func review(_ scan: PendingScan?) {
+        guard let scan, PendingScanStatus(scan).canReview else { return }
+        sheet = .reviewScan(scan)
     }
 
     private func reference(for item: FoodListItem) -> ReferenceFood? {
@@ -309,6 +415,8 @@ private enum FoodSheet: Identifiable {
     case new(FoodDraft)
     case editFood(Food)
     case scan(ScanStart)
+    case barcode(ScanStart)
+    case reviewScan(PendingScan)
     case newRecipe
     case editRecipe(Food)
     case merge([Food])
@@ -324,7 +432,8 @@ private enum FoodSheet: Identifiable {
         switch self {
         case .new(let draft): AnyHashable("new-\(draft.name)")
         case .editFood(let food), .editRecipe(let food): AnyHashable(food.persistentModelID)
-        case .scan(let start): AnyHashable(start.id)
+        case .scan(let start), .barcode(let start): AnyHashable(start.id)
+        case .reviewScan(let scan): AnyHashable(scan.persistentModelID)
         case .newRecipe: AnyHashable("newRecipe")
         case .merge(let foods): AnyHashable(foods.map(\.persistentModelID))
         case .reference(let food): AnyHashable("reference-\(food.id)")
@@ -334,18 +443,20 @@ private enum FoodSheet: Identifiable {
     /// The existing foods the sheet shows.
     var foods: [Food] {
         switch self {
-        case .new, .scan, .newRecipe, .reference: []
+        case .new, .scan, .barcode, .reviewScan, .newRecipe, .reference: []
         case .editFood(let food), .editRecipe(let food): [food]
         case .merge(let foods): foods
         }
     }
 }
 
-/// A row in the Foods list: one of the user's foods, or a reference food
-/// shown while searching.
+/// A row in the Foods list: one of the user's foods, a reference food
+/// shown while searching, or a scan to review.
 private enum FoodListItem: Hashable {
     case food(PersistentIdentifier)
     case reference(String)
+    /// A scan in To Review.
+    case pendingScan(PersistentIdentifier)
 }
 
 /// How a scan starts: empty, with photos, or with the file picker open.
@@ -378,7 +489,7 @@ private struct FoodRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if let thumbnail = food.thumbnailData {
-                FoodThumbnail(data: thumbnail, name: food.name)
+                FoodThumbnail(data: thumbnail, name: food.name, label: food.isRecipe ? "Recipe photo" : "Product photo")
             }
             details
             if food.isFavorite {
@@ -405,9 +516,14 @@ private struct FoodRow: View {
                     Text(verbatim: "·")
                 }
                 Text(food.energySummary(in: energyUnit))
+                if food.isRecipe, let rating = RecipeRating.normalized(food.rating) {
+                    Text(verbatim: "· ★ \(rating)")
+                        .accessibilityLabel("Rated \(rating) of 5")
+                }
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            StaleIngredientsWarning(recipe: food)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("food-row-\(food.name)")
@@ -441,10 +557,13 @@ extension Food {
     }
 }
 
-/// The product photo kept from a label scan, decoded off the row's body.
+/// The product photo kept from a label scan, or a recipe's photo, decoded
+/// off the row's body.
 struct FoodThumbnail: View {
     let data: Data
     let name: String
+    /// What VoiceOver calls the photo: a recipe's is a dish, not a product.
+    var label: LocalizedStringKey = "Product photo"
     /// Prefixes the accessibility identifier, so another list (the scan
     /// review's duplicates) doesn't reuse the Foods list's identifiers.
     var identifierPrefix = "food-thumbnail"
@@ -463,7 +582,7 @@ struct FoodThumbnail: View {
         .frame(width: 40, height: 40)
         .clipShape(.rect(cornerRadius: 6))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Product photo")
+        .accessibilityLabel(label)
         .accessibilityIdentifier("\(identifierPrefix)-\(name)")
         .task(id: data) {
             image = LabelImage.load(data: data, maxPixelSize: 120)

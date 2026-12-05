@@ -93,10 +93,10 @@ struct RecipeStoreTests {
             for food in [lentils, sauce, spaghetti] {
                 context.insert(food)
             }
-            lentilSauce = try RecipeStore.save(nil, name: "Lentil sauce", servings: 2, cookedWeightGrams: 650, ingredients: [one(lentils, 2), one(sauce, 2)], in: context)
+            lentilSauce = try RecipeStore.save(nil, name: "Lentil sauce", servings: 2, cookedWeightGrams: 650, photo: nil, rating: nil, ingredients: [one(lentils, 2), one(sauce, 2)], in: context)
             pasta = try RecipeStore.save(
                 nil, name: "Lentil pasta", servings: 1, cookedWeightGrams: nil,
-                ingredients: [one(spaghetti), RecipeIngredientDraft(food: lentilSauce, amount: recipeServing())],
+                photo: nil, rating: nil, ingredients: [one(spaghetti), RecipeIngredientDraft(food: lentilSauce, amount: recipeServing())],
                 in: context
             )
         }
@@ -117,7 +117,7 @@ struct RecipeStoreTests {
         let duplicate = duplicateLentils()
         try edit {
             context.insert(duplicate)
-            try RecipeStore.save(nil, name: "Lentil salad", servings: 1, cookedWeightGrams: nil, ingredients: [one(duplicate)], in: context)
+            try RecipeStore.save(nil, name: "Lentil salad", servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [one(duplicate)], in: context)
         }
         #expect(approximately(try energy("Lentil salad"), 300))
 
@@ -234,7 +234,7 @@ struct RecipeStoreTests {
         try edit {
             try RecipeStore.save(
                 recipes.lentilSauce, name: "Red lentil sauce", servings: 2, cookedWeightGrams: 650,
-                ingredients: recipes.lentilSauce.sortedIngredients.map(RecipeIngredientDraft.init), in: context
+                photo: nil, rating: nil, ingredients: recipes.lentilSauce.sortedIngredients.map(RecipeIngredientDraft.init), in: context
             )
         }
         #expect(try stored("Lentil pasta").sortedIngredients.map(\.snapshot.name) == ["Spaghetti, cooked", "Red lentil sauce"])
@@ -265,7 +265,7 @@ struct RecipeStoreTests {
         try edit {
             try RecipeStore.save(
                 recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: nil,
-                ingredients: [one(recipes.lentils, 3)], in: context
+                photo: nil, rating: nil, ingredients: [one(recipes.lentils, 3)], in: context
             )
         }
         #expect(approximately(try energy("Lentil sauce"), 345))
@@ -279,6 +279,43 @@ struct RecipeStoreTests {
         #expect(sauce.recipeCookedWeightGrams == 650)
         #expect(approximately(sauce.nutrients[.energy], 280))
         #expect(approximately(try energy("Lentil pasta"), 500))
+    }
+
+    @Test func aRecipesPhotoAndRatingSaveWithItAndUndoAsOneChange() throws {
+        let recipes = try makeNestedRecipes()
+        let photo = Data([0xFF, 0xD8, 0xFF, 0xD9])
+        let drafts = recipes.lentilSauce.sortedIngredients.map(RecipeIngredientDraft.init)
+        func save(photo: Data?, rating: Int?) throws {
+            try RecipeStore.save(
+                recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: 650,
+                photo: photo, rating: rating, ingredients: drafts, in: context
+            )
+        }
+
+        try edit { try save(photo: photo, rating: 4) }
+        #expect(try stored("Lentil sauce").thumbnailData == photo)
+        #expect(try stored("Lentil sauce").rating == 4)
+        // Only the photo and rating changed: the nutrition is as it was.
+        #expect(approximately(try energy("Lentil sauce"), 280))
+
+        // Saving the same values writes nothing, so the photo isn't
+        // uploaded to iCloud again.
+        try save(photo: photo, rating: 4)
+        #expect(!recipes.lentilSauce.hasChanges)
+        #expect(!context.hasChanges)
+
+        // A rating outside 1-5 saves as unrated; no photo removes it.
+        try edit { try save(photo: nil, rating: 9) }
+        #expect(try stored("Lentil sauce").thumbnailData == nil)
+        #expect(try stored("Lentil sauce").rating == nil)
+
+        // Each save is one undoable change.
+        undoManager.undo()
+        #expect(try stored("Lentil sauce").thumbnailData == photo)
+        #expect(try stored("Lentil sauce").rating == 4)
+        undoManager.undo()
+        #expect(try stored("Lentil sauce").thumbnailData == nil)
+        #expect(try stored("Lentil sauce").rating == nil)
     }
 
     @Test func deletingAnIngredientKeepsTheRecipesNutritionThroughItsSnapshot() throws {
@@ -333,13 +370,13 @@ struct RecipeStoreTests {
         #expect(throws: RecipeSaveError.loop) {
             try RecipeStore.save(
                 recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: nil,
-                ingredients: [one(recipes.lentils), RecipeIngredientDraft(food: recipes.pasta, amount: recipeServing())], in: context
+                photo: nil, rating: nil, ingredients: [one(recipes.lentils), RecipeIngredientDraft(food: recipes.pasta, amount: recipeServing())], in: context
             )
         }
         #expect(throws: RecipeSaveError.loop) {
             try RecipeStore.save(
                 recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: nil,
-                ingredients: [RecipeIngredientDraft(food: recipes.lentilSauce, amount: recipeServing())], in: context
+                photo: nil, rating: nil, ingredients: [RecipeIngredientDraft(food: recipes.lentilSauce, amount: recipeServing())], in: context
             )
         }
         let candidates = try RecipeStore.candidates(for: recipes.lentilSauce, in: context).map(\.name)
@@ -348,10 +385,10 @@ struct RecipeStoreTests {
 
         // Invalid recipes are refused too, and nothing is written.
         #expect(throws: RecipeSaveError.emptyName) {
-            try RecipeStore.save(nil, name: " ", servings: 2, cookedWeightGrams: nil, ingredients: [one(recipes.lentils)], in: context)
+            try RecipeStore.save(nil, name: " ", servings: 2, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [one(recipes.lentils)], in: context)
         }
         #expect(throws: RecipeSaveError.invalid([.unscalableIngredient(index: 0)])) {
-            try RecipeStore.save(nil, name: "Odd", servings: 2, cookedWeightGrams: nil, ingredients: [RecipeIngredientDraft(food: recipes.pasta, amount: .grams(10))], in: context)
+            try RecipeStore.save(nil, name: "Odd", servings: 2, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [RecipeIngredientDraft(food: recipes.pasta, amount: .grams(10))], in: context)
         }
         #expect(try context.fetchCount(FetchDescriptor<Food>()) == 5)
     }
@@ -366,7 +403,7 @@ struct RecipeStoreTests {
         #expect(drafts.map(\.isDeleted) == [false, true])
         #expect(drafts.last?.label.name == "Tomato sauce")
         try edit {
-            try RecipeStore.save(recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: 650, ingredients: drafts, in: context)
+            try RecipeStore.save(recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: 650, photo: nil, rating: nil, ingredients: drafts, in: context)
         }
         let rows = try stored("Lentil sauce").sortedIngredients
         #expect(rows.map { $0.food == nil } == [false, true])
@@ -376,7 +413,7 @@ struct RecipeStoreTests {
         // Saving a recipe deleted elsewhere is refused.
         edit { RecipeStore.delete([recipes.pasta], in: context) }
         #expect(throws: RecipeSaveError.recipeDeleted) {
-            try RecipeStore.save(recipes.pasta, name: "Lentil pasta", servings: 1, cookedWeightGrams: nil, ingredients: [one(recipes.spaghetti)], in: context)
+            try RecipeStore.save(recipes.pasta, name: "Lentil pasta", servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [one(recipes.spaghetti)], in: context)
         }
     }
 
@@ -393,7 +430,7 @@ struct RecipeStoreTests {
         #expect(throws: RecipeGraphError.loop) { try RecipeStore.candidates(for: recipes.lentilSauce, in: context) }
         // A third recipe uses the lentils outside the loop.
         try edit {
-            try RecipeStore.save(nil, name: "Lentil salad", servings: 1, cookedWeightGrams: nil, ingredients: [one(recipes.lentils)], in: context)
+            try RecipeStore.save(nil, name: "Lentil salad", servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [one(recipes.lentils)], in: context)
         }
         // Editing an ingredient leaves the looped recipes as they were, but
         // still recalculates the salad.
@@ -408,7 +445,7 @@ struct RecipeStoreTests {
         try edit {
             try RecipeStore.save(
                 recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: nil,
-                ingredients: [one(recipes.lentils, 2), one(recipes.sauce, 2)], in: context
+                photo: nil, rating: nil, ingredients: [one(recipes.lentils, 2), one(recipes.sauce, 2)], in: context
             )
         }
         #expect(!RecipeStore.containsLoop(recipes.lentilSauce, in: context))
@@ -427,13 +464,13 @@ struct RecipeStoreTests {
 
         // A refused save copies nothing.
         #expect(throws: RecipeSaveError.emptyName) {
-            try edit { try RecipeStore.save(nil, name: " ", servings: 4, cookedWeightGrams: nil, ingredients: [draft], in: context) }
+            try edit { try RecipeStore.save(nil, name: " ", servings: 4, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [draft], in: context) }
         }
         #expect(try copies().isEmpty)
 
         // Saving copies it in the same edit and links the row to the copy.
         try edit {
-            try RecipeStore.save(nil, name: "Pancakes", servings: 4, cookedWeightGrams: nil, ingredients: [draft], in: context)
+            try RecipeStore.save(nil, name: "Pancakes", servings: 4, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [draft], in: context)
         }
         let copy = try #require(try copies().first)
         #expect(try copies().count == 1)
@@ -453,7 +490,7 @@ struct RecipeStoreTests {
         try edit {
             try RecipeStore.save(
                 nil, name: "Flatbread", servings: 2, cookedWeightGrams: nil,
-                ingredients: [RecipeIngredientDraft(reference: flour, amount: .grams(200))], in: context
+                photo: nil, rating: nil, ingredients: [RecipeIngredientDraft(reference: flour, amount: .grams(200))], in: context
             )
         }
         #expect(try copies().count == 1)
@@ -473,7 +510,7 @@ struct RecipeStoreTests {
             ReferenceFoodStore.food(for: flour, in: context).nutrients = NutrientValues([.energy: 400])
         }
         try edit {
-            try RecipeStore.save(nil, name: "Pancakes", servings: 1, cookedWeightGrams: nil, ingredients: [draft], in: context)
+            try RecipeStore.save(nil, name: "Pancakes", servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [draft], in: context)
         }
         #expect(try copies().count == 1)
         #expect(approximately(try stored("Pancakes").nutrients[.energy], 400))
@@ -493,10 +530,73 @@ struct RecipeStoreTests {
             try edit {
                 try RecipeStore.save(
                     nil, name: "Porridge", servings: 1, cookedWeightGrams: nil,
-                    ingredients: [RecipeIngredientDraft(reference: flour, amount: .grams(10)), cup], in: context
+                    photo: nil, rating: nil, ingredients: [RecipeIngredientDraft(reference: flour, amount: .grams(10)), cup], in: context
                 )
             }
         }
         #expect(try copies().count == 2)
+    }
+
+    // MARK: Stale ingredients
+
+    @Test func anAmountTheIngredientsNewLabelCantConvertIsStaleUntilFixed() throws {
+        let oats = Food(
+            name: "Rolled oats",
+            labelBasis: .serving(ServingSize(name: "1 packet", grams: 40)),
+            nutrients: NutrientValues([.energy: 150, .protein: 5])
+        )
+        let milk = Food(name: "Milk", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50, .protein: 3.4]))
+        let sauce = tomatoSauce()
+        var recipe: Food!
+        try edit {
+            for food in [oats, milk, sauce] {
+                context.insert(food)
+            }
+            recipe = try RecipeStore.save(
+                nil, name: "Overnight oats", servings: 1, cookedWeightGrams: nil,
+                photo: nil, rating: nil, ingredients: [
+                    RecipeIngredientDraft(food: oats, amount: .grams(80)),
+                    RecipeIngredientDraft(food: milk, amount: .milliliters(200)),
+                    one(sauce),
+                ],
+                in: context
+            )
+        }
+        #expect(RecipeStore.staleIngredients(of: recipe).isEmpty)
+        // 300 + 100 + 50.
+        #expect(approximately(try energy("Overnight oats"), 450))
+
+        // A deleted ingredient keeps its snapshot and isn't stale.
+        edit { RecipeStore.delete([sauce], in: context) }
+        #expect(RecipeStore.staleIngredients(of: recipe).isEmpty)
+
+        // The oats' serving loses its weight, so 80 g no longer converts:
+        // the row keeps its old values and is reported, by its live food.
+        edit {
+            oats.labelBasis = .serving(ServingSize(name: "1 packet"))
+            oats.nutrients = NutrientValues([.energy: 160, .protein: 5])
+            RecipeStore.foodDidChange(oats, in: context)
+        }
+        #expect(RecipeStore.staleIngredients(of: recipe).map { $0.food?.name } == ["Rolled oats"])
+        #expect(approximately(try energy("Overnight oats"), 450))
+        // Only recipes have ingredients.
+        #expect(RecipeStore.staleIngredients(of: oats).isEmpty)
+        #expect(RecipeStore.staleIngredients(of: milk).isEmpty)
+
+        // Undoing the label change clears it.
+        undoManager.undo()
+        #expect(RecipeStore.staleIngredients(of: recipe).isEmpty)
+        undoManager.redo()
+        #expect(RecipeStore.staleIngredients(of: recipe).count == 1)
+
+        // Saving the recipe with an amount the new label converts clears
+        // it, and the recipe uses the new label: 2 × 160 + 100 + 50.
+        try edit {
+            var drafts = recipe.sortedIngredients.map(RecipeIngredientDraft.init)
+            drafts[0].amount = .servings(2, servingName: "1 packet")
+            try RecipeStore.save(recipe, name: "Overnight oats", servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: drafts, in: context)
+        }
+        #expect(RecipeStore.staleIngredients(of: recipe).isEmpty)
+        #expect(approximately(try energy("Overnight oats"), 470))
     }
 }

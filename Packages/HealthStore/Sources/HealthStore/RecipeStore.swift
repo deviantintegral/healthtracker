@@ -179,12 +179,21 @@ public enum RecipeStore {
     /// ingredients are copied into the user's foods (or their existing
     /// copies reused) with `ReferenceFoodStore`, in the same edit, and the
     /// rows link to the copies. Changes nothing if it throws.
+    ///
+    /// - Parameters:
+    ///   - photo: The recipe's photo, a JPEG already reduced to thumbnail
+    ///     size (`LabelImage.thumbnailJPEG`), or `nil` for none. Written only
+    ///     when it differs, so an unchanged photo isn't uploaded again.
+    ///   - rating: Whole stars from 1 to 5, or `nil` for unrated. Values
+    ///     outside the range save as unrated (`RecipeRating`).
     @discardableResult
     public static func save(
         _ recipe: Food?,
         name: String,
         servings: Double?,
         cookedWeightGrams: Double?,
+        photo: Data?,
+        rating: Int?,
         ingredients: [RecipeIngredientDraft],
         in context: ModelContext
     ) throws(RecipeSaveError) -> Food {
@@ -234,6 +243,8 @@ public enum RecipeStore {
         update(target, \.name, to: name)
         update(target, \.recipeServings, to: servings)
         update(target, \.recipeCookedWeightGrams, to: cookedWeightGrams)
+        update(target, \.thumbnailData, to: photo)
+        update(target, \.rating, to: RecipeRating.normalized(rating))
 
         let rows = target.sortedIngredients
         for (position, draft) in ingredients.enumerated() {
@@ -269,6 +280,20 @@ public enum RecipeStore {
     /// shows the problem); every other containing recipe is recalculated.
     public static func foodDidChange(_ food: Food, in context: ModelContext) {
         recalculateRecipes(containing: food, in: context)
+    }
+
+    /// `recipe`'s ingredient rows, in the recipe's order, whose food's
+    /// current label can't convert the row's amount (HealthCore's
+    /// `StaleIngredients`). Recalculation keeps those rows' previous
+    /// snapshots, so the recipe's nutrition is based on an old label until
+    /// the amount is fixed in the recipe editor. Rows whose food was
+    /// deleted aren't stale. Derived each time, never stored, so a label
+    /// change from any path (an edit, a scan, a merge, iCloud) shows.
+    public static func staleIngredients(of recipe: Food) -> [RecipeIngredient] {
+        guard recipe.isRecipe else { return [] }
+        return recipe.sortedIngredients.filter { row in
+            isStale(row, against: currentLabel(of: row))
+        }
     }
 
     /// Deletes foods and recipes. A recipe's ingredient rows go with it.
@@ -358,15 +383,13 @@ public enum RecipeStore {
     /// Refreshes `recipe`'s ingredient snapshots from their foods and
     /// recalculates it. An ingredient whose food's new label can't scale
     /// its amount keeps its previous snapshot, so the recipe never silently
-    /// loses an ingredient; the editor flags it.
+    /// loses an ingredient; Foods (`staleIngredients(of:)`) and the editor
+    /// flag it.
     private static func recalculate(_ recipe: Food) {
         let rows = recipe.sortedIngredients
         for row in rows {
-            guard let food = row.food else { continue }
-            let fresh = IngredientSnapshot(food: food)
-            if ServingScaler.canScale(row.amount, basis: fresh.basis, servings: fresh.servingSizes) {
-                update(row, \.snapshot, to: fresh)
-            }
+            guard let fresh = currentLabel(of: row), !isStale(row, against: fresh) else { continue }
+            update(row, \.snapshot, to: fresh)
         }
         let calculation = RecipeCalculator.calculate(
             ingredients: rows.map { $0.snapshot.values(amount: $0.amount) },
@@ -375,6 +398,19 @@ public enum RecipeStore {
         )
         guard !calculation.problems.contains(.invalidServings), !calculation.problems.contains(.invalidCookedWeight) else { return }
         apply(calculation, to: recipe)
+    }
+
+    /// The row's food's current name and label, or `nil` when the food was
+    /// deleted.
+    private static func currentLabel(of row: RecipeIngredient) -> IngredientSnapshot? {
+        guard let food = row.food, food.modelContext != nil, !food.isDeleted else { return nil }
+        return IngredientSnapshot(food: food)
+    }
+
+    /// The one rule for whether a row keeps its snapshot on recalculation
+    /// and is flagged in Foods.
+    private static func isStale(_ row: RecipeIngredient, against label: IngredientSnapshot?) -> Bool {
+        StaleIngredients.isStale(row.amount, basis: label?.basis, servings: label?.servingSizes ?? [])
     }
 
     /// Writes a calculation's per-serving values into the recipe's label.

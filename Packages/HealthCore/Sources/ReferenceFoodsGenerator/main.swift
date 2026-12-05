@@ -7,6 +7,9 @@
 // whose SHA-256 doesn't match, unzips it with the system `unzip`, maps it
 // with ReferenceFoodSources and writes the catalogue. Not part of the app
 // build or CI; the app never downloads anything.
+//
+// `swift run ReferenceFoodsGenerator --barcodes [--region US]` regenerates a
+// bundled barcode file instead; see BarcodeGenerator.swift.
 
 import Foundation
 #if canImport(FoundationNetworking)
@@ -14,6 +17,12 @@ import FoundationNetworking
 #endif
 import HealthCore
 import ReferenceFoodSources
+
+// `--barcodes` regenerates a barcode file instead (BarcodeGenerator.swift).
+if CommandLine.arguments.contains("--barcodes") {
+    try BarcodeGenerator.main(arguments: CommandLine.arguments)
+    exit(0)
+}
 
 struct GeneratorError: Error, CustomStringConvertible {
     let description: String
@@ -98,6 +107,10 @@ for pinned in [PinnedSources.fdcFoundation, PinnedSources.fdcSRLegacy] {
         if let mapped = try FDCMapper.map(food, dataset: pinned.dataset) { foods.append(mapped) }
     }
 }
+
+let survey = try await FNDDSMapper.decode(Data(contentsOf: firstFile(in: unzip(fetch(PinnedSources.fdcSurvey)), withExtension: "json")))
+sourceRows[.fdcSurvey] = survey.map { ("\(ReferenceDataset.fdcSurvey.idPrefix):\($0.foodCode)", $0.description) }
+foods += try survey.compactMap(FNDDSMapper.map)
 
 let cnfTables = try await CNFMapper.Tables(directory: unzip(fetch(PinnedSources.cnf)))
 let cnfCode = try cnfTables.foodName.column("Food_Code")
