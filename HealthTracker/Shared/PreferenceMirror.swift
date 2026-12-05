@@ -57,7 +57,7 @@ final class PreferenceMirror {
 
     /// The app's mirror, between `UserDefaults.standard` and the iCloud
     /// key-value store, started.
-    static func start() -> PreferenceMirror {
+    static func startShared() -> PreferenceMirror {
         let mirror = PreferenceMirror(local: UserDefaults.standard, cloud: NSUbiquitousKeyValueStore.default)
         mirror.start()
         return mirror
@@ -75,8 +75,9 @@ final class PreferenceMirror {
         })
         observers.append(NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: cloud, queue: nil) { [weak self] notification in
             let keys = notification.userInfo?[NSUbiquitousKeyValueStoreChangedKeysKey] as? [String]
+            let reason = notification.userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int
             let mirror = self
-            PreferenceMirror.onMain { mirror?.cloudDidChange(keys: keys) }
+            PreferenceMirror.onMain { mirror?.cloudDidChange(keys: keys, reason: reason) }
         })
         // Uploads startup writes and asks iCloud for changes made elsewhere.
         cloud.synchronize()
@@ -91,7 +92,19 @@ final class PreferenceMirror {
 
     /// Applies the iCloud-change rule to the changed keys (every key when
     /// iCloud doesn't say).
-    func cloudDidChange(keys: [String]?) {
+    ///
+    /// After this device's first download or an iCloud account change, it
+    /// applies the startup rule to every key instead: iCloud discards writes
+    /// made before its first download, and a new account has none of this
+    /// device's choices, so an explicit choice is uploaded again when iCloud
+    /// has no value.
+    func cloudDidChange(keys: [String]?, reason: Int? = nil) {
+        if reason == NSUbiquitousKeyValueStoreInitialSyncChange || reason == NSUbiquitousKeyValueStoreAccountChange {
+            for key in preferences.keys.sorted() {
+                apply(.startup, key: key)
+            }
+            return
+        }
         for key in (keys ?? Array(preferences.keys)).sorted() where preferences[key] != nil {
             apply(.cloudChange, key: key)
         }

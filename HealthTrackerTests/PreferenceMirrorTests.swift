@@ -22,14 +22,28 @@ private final class FakeCloudStore: CloudPreferenceStore {
     }
 
     /// A change from another device, as iCloud delivers it.
-    func receive(_ value: String?, forKey key: String) {
+    func receive(_ value: String?, forKey key: String, reason: Int = NSUbiquitousKeyValueStoreServerChange) {
         values[key] = value
         NotificationCenter.default.post(
             name: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
             object: self,
             userInfo: [
-                NSUbiquitousKeyValueStoreChangeReasonKey: NSUbiquitousKeyValueStoreServerChange,
+                NSUbiquitousKeyValueStoreChangeReasonKey: reason,
                 NSUbiquitousKeyValueStoreChangedKeysKey: [key],
+            ]
+        )
+    }
+
+    /// iCloud's first download on this device, which drops writes made
+    /// before it.
+    func finishInitialSync(with remote: [String: String]) {
+        values = remote
+        NotificationCenter.default.post(
+            name: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
+            object: self,
+            userInfo: [
+                NSUbiquitousKeyValueStoreChangeReasonKey: NSUbiquitousKeyValueStoreInitialSyncChange,
+                NSUbiquitousKeyValueStoreChangedKeysKey: Array(remote.keys),
             ]
         )
     }
@@ -39,9 +53,18 @@ private final class FakeCloudStore: CloudPreferenceStore {
 /// iCloud store. Real iCloud sync between devices is checked by hand (README
 /// "Two-device sync checklist").
 @MainActor
-struct PreferenceMirrorTests {
-    private let defaults = UserDefaults(suiteName: UUID().uuidString)!
+final class PreferenceMirrorTests {
+    private let suiteName = UUID().uuidString
+    private let defaults: UserDefaults
     private let cloud = FakeCloudStore()
+
+    init() {
+        defaults = UserDefaults(suiteName: suiteName)!
+    }
+
+    deinit {
+        UserDefaults.standard.removePersistentDomain(forName: suiteName)
+    }
 
     private func startMirror() -> PreferenceMirror {
         let mirror = PreferenceMirror(local: defaults, cloud: cloud)
@@ -101,6 +124,27 @@ struct PreferenceMirrorTests {
         cloud.receive("Cal", forKey: PreferenceKey.energyUnit)
 
         #expect(defaults.string(forKey: PreferenceKey.energyUnit) == "kcal")
+        withExtendedLifetime(mirror) {}
+    }
+
+    @Test func afterTheFirstDownloadAnExplicitChoiceIsUploadedAgainIfICloudHasNone() {
+        defaults.set("lb", forKey: PreferenceKey.bodyWeightUnit)
+        let mirror = startMirror()
+
+        // iCloud dropped the startup upload and found nothing.
+        cloud.finishInitialSync(with: [:])
+
+        #expect(cloud.values == [PreferenceKey.bodyWeightUnit: "lb"])
+        withExtendedLifetime(mirror) {}
+    }
+
+    @Test func theFirstDownloadWinsOverThisDevice() {
+        defaults.set("lb", forKey: PreferenceKey.bodyWeightUnit)
+        let mirror = startMirror()
+
+        cloud.finishInitialSync(with: [PreferenceKey.bodyWeightUnit: "kg"])
+
+        #expect(defaults.string(forKey: PreferenceKey.bodyWeightUnit) == "kg")
         withExtendedLifetime(mirror) {}
     }
 

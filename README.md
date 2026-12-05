@@ -162,7 +162,7 @@ Remaining calories = goal − eaten + active energy. With no goal, Today asks yo
 
 Display units are preferences in `UserDefaults` (`PreferenceKey`): body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
 
-With iCloud sync on, the two units sync between devices through iCloud key-value storage (`NSUbiquitousKeyValueStore`). `PreferenceMirror` copies a change in `UserDefaults` up to iCloud and a change from iCloud down to `UserDefaults`, and the screens update on their own. HealthCore's `PreferenceSyncRule` decides which value wins: a unit already in iCloud wins at launch, a device's explicit choice is uploaded when iCloud has none, and a locale default is never uploaded. Later changes are last-writer-wins. Reminder settings stay on each device. Free builds have no iCloud, so their units stay per device.
+With iCloud sync on, the two units sync between devices through iCloud key-value storage (`NSUbiquitousKeyValueStore`). `PreferenceMirror` copies a change in `UserDefaults` up to iCloud and a change from iCloud down to `UserDefaults`, and the screens update on their own. HealthCore's `PreferenceSyncRule` decides which value wins: at launch, after iCloud's first download and after an iCloud account change, a unit already in iCloud wins and a device's explicit choice is uploaded when iCloud has none. A locale default is never uploaded. Later changes are last-writer-wins. Reminder settings stay on each device. Free builds have no iCloud, so their units stay per device.
 
 ### Trends
 
