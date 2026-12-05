@@ -252,9 +252,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: Scan with Camera… and Scan Label's photo slots in the Mac barcode sheet (depends on: 001)
 
-### Phase 3: Documentation
+### ✅ Phase 3: Documentation
 **Parallel Tasks:**
-- Task 003: README: the Mac barcode camera (depends on: 002)
+- ✔️ Task 003: README: the Mac barcode camera (depends on: 002)
 
 ### Post-phase Actions
 
