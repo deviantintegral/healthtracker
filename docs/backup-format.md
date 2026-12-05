@@ -15,6 +15,7 @@ A HealthTracker backup is one UTF-8 JSON file holding every synced record. It is
 | `weights` | array | yes | Weights. |
 | `calorieGoals` | array | yes | Calorie goals. |
 | `dailyActivity` | array | yes | Daily Active Energy. |
+| `pendingScans` | array | no | Label scans waiting for review, with their photos. Absent when there are none, and in files from before barcode scanning. |
 
 Keys are written in sorted order and pretty-printed, so two backups diff cleanly.
 
@@ -41,8 +42,9 @@ Every record field is optional when read, so one odd value never makes the whole
 | Weight | `origin` of `app`, `timestamp`, `kilograms` (above zero) |
 | Calorie goal | `effectiveFrom`, `kilocalories` |
 | Daily activity | `day`, `activeKilocalories` |
+| Pending scan | `frontPhoto`, `panelPhoto` or `result`; for a correction, a `foodID` of a restored food |
 
-**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (a small JPEG of the product front from a label scan, base64; absent in files from before label scanning), `isFavorite` (`true` when starred; absent in files from before favourites, which restore as not favourite), and for recipes `recipeServings`, `recipeCookedWeightGrams`, `incompleteNutrients` and `ingredients` (all absent in files from before recipes, which restore as plain foods), and `referenceID` (the bundled reference food it was copied from, such as `cnf:1696`; absent for other foods and in files from before reference foods).
+**Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (a small JPEG of the product front from a label scan, base64; absent in files from before label scanning), `isFavorite` (`true` when starred; absent in files from before favourites, which restore as not favourite), and for recipes `recipeServings`, `recipeCookedWeightGrams`, `incompleteNutrients` and `ingredients` (all absent in files from before recipes, which restore as plain foods), and `referenceID` (the bundled reference food it was copied from, such as `cnf:1696`; absent for other foods and in files from before reference foods), and `barcode` (the product's 14-digit GTIN, such as `00055577102145`, for a food saved from a barcode scan; absent for other foods and in files from before barcodes).
 
 A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one serving named `serving` (with the cooked weight divided by the servings as its grams, when `recipeCookedWeightGrams` is known), and its `nutrients` are per serving, calculated from the ingredients. A restore keeps those values as they are; the app recalculates a recipe only when it or one of its ingredients is edited. `incompleteNutrients` lists `Nutrient` raw values whose amounts are partial sums because some ingredients don't state them (absent when none are); a restore ignores names it doesn't know.
 
@@ -57,6 +59,8 @@ A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one servin
 **Calorie goal**: `effectiveFrom` (start of the first day, in `timeZone`), `timeZone`, `kilocalories`, `createdAt`. The goal for a day is the latest one starting on or before it.
 
 **Daily activity**: `day` (start of the day, in `timeZone`), `timeZone`, `activeKilocalories`, `updatedAt`.
+
+**Pending scan**: a label scan running in the background or waiting for the user's review. `createdAt`, `modifiedAt`, `deviceID` (the installation that took the photos and runs the scan), `barcode` (the scanned GTIN, if any), `isCorrection` (`true` when it checks an existing food rather than drafting a new one), `foodID` (for a correction, the food's `id`), `frontPhoto` and `panelPhoto` (JPEGs, base64), `state` (`waiting`, `scanning`, `ready` or `failed`) and `result` (once read: `{"draft": {"_0": {"label": …, "flags": […]}}}` with the scanned label in the app's value types and the fields to check, `{"unavailable": {"message": …, "canOpenSettings": …}}` or `{"failed": {"message": …}}`). The result is AI output that the user hasn't reviewed: a restore brings the scan back for review, and never applies it. Pending scans aren't in the CSV export.
 
 Not included: display unit preferences (per device), Health sync state such as query anchors and written versions (per device), and pending Health deletions (sync bookkeeping).
 

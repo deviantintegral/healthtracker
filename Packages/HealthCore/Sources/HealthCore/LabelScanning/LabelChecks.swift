@@ -84,7 +84,7 @@ public struct LabelFlag: Hashable, Sendable {
 }
 
 /// A scanned food ready for review: its values and the fields to check.
-public struct LabelDraft: Equatable, Sendable {
+public struct LabelDraft: Equatable, Codable, Sendable {
     public var label: NormalizedLabel
     public var flags: [LabelFlag]
 

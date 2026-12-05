@@ -218,3 +218,62 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04 (refinement): Defined when Fresh Start is enabled (adds a `DailyActivity` check), how the confirmation learns the Health connection, and why it is an alert; confirmed from `HealthSyncEngine` that Restore Previous Data rewrites Health samples and added a HealthSync fake-gateway test for it; removed the duplicated undo-clearing step (the existing notification does it); added a progress fallback for large stores.
 - 2026-12-04 (user answers): Recorded the user's answers. What Fresh Start removes is unchanged. Apple Health is now the user's choice: a toggle, off by default, shown only on iOS with Health connected; off leaves no tombstones and Health unchanged. Switched the confirmation from an alert to `FreshStartSheet`; added a tombstone flag to the shared removal; added keep-mode HealthStore and HealthSync tests (no deletes, writes or re-imports, including after a full weight re-read); recorded that plan 25 uses keep mode and updated plan 25 to match.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Fresh Start erase in HealthStore] --> 002[Task 002: HealthSync tests for both modes]
+    001 --> 003[Task 003: Fresh Start action, sheet, row and menu]
+    003 --> 004[Task 004: UI tests, screenshots and README]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: HealthStore
+**Parallel Tasks:**
+- ✔️ Task 001: Fresh Start erase in HealthStore
+
+### ✅ Phase 2: Sync tests and UI
+**Parallel Tasks:**
+- ✔️ Task 002: HealthSync tests for both modes (depends on: 001)
+- ✔️ Task 003: Fresh Start action, confirmation sheet, Settings row and menu (depends on: 001)
+
+### ✅ Phase 3: Evidence
+**Parallel Tasks:**
+- ✔️ Task 004: UI tests, screenshots and README (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+Fresh Start is in Settings > Data (iOS and Mac) and File > Fresh Start… (Mac, no shortcut). `BackupService.freshStart(removingHealthSamples:)` writes a safety copy, then `BackupRestorer.eraseAll(removingHealthSamples:in:)` empties the store with the restore's shared removal (now with a tombstone flag) plus every Active Energy day, in one save. Apple Health is kept by default: `FreshStartSheet` offers "Also remove from Apple Health", off each time, only on iOS with Health connected. Restore Previous Data undoes it.
+
+Verified on the UTM Mac VMs: HealthStore (100 tests) and HealthSync (28) packages, and `BackupUITests` on macOS (3) and the iPhone simulator (4), all passing. HealthCore `swift test` passes on Linux (183). No schema, backup format or Health sync change. CLAUDE.md records Fresh Start under the no-shortcut exception, as the coordinator asked (the plan said no CLAUDE.md change).
+
+### Noteworthy Events
+- Tasks 001 and 003 were first built on the plan's earlier defaults (always tombstone, an alert). The user then answered the open questions (keep Health by default, opt-in toggle, a sheet); main's final plan was merged and the code, tests and task files were reworked to match.
+- Tasks were executed directly by the orchestrating agent rather than by dispatched sub-agents.
+- The iOS UI test first failed to find `data-fresh-start` after Restore Previous Data: restoring the calorie goal regrows the Settings sections above the Data rows, scrolling the row out of the accessibility tree. The test now scrolls back to the row after each data change.
+- Code review gate result (verbatim):
+
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command because writing a file with output redirection needs your approval in this session, even inside the workspace. I haven't tried another way around that check.\n\nThis is the command:\n\n```bash\nprintf 'strikethroo-readiness:b3f4273f-1b4e-4e9f-a838-8406d4a8aa3c\\n' > strikethroo-readiness.txt\n```\n\nIf you approve it when asked, or allow shell writes in this workspace, I'll run it and then check that the file holds exactly those bytes, ending in one newline. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command because writing a file with output redirection needs your approval in this session, even inside the workspace. I haven't tried another way around that check. This is the command: ```bash printf 'strikethroo-readiness:b3f4273f-1b4e-4e9f-a838-8406d4a8aa3c\\n' > strikethroo-readiness.txt ``` If you approve it when asked, or allow shell writes in this workspace, I'll run it and then check that the file holds exactly those bytes, ending in one newline. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+
+- Independent review (fresh subagent on `git diff origin/main...HEAD`), no correctness bugs found. Acted on: an unused `erase` constant that would warn on macOS UI tests; Fresh Start's tombstones now trigger `syncNow()` in remove mode (the service's context isn't watched by the coordinator); README notes that another iCloud iPhone re-reads only recent Active Energy; the row detail now mentions Active Energy and "the weights you entered"; UI tests wait for sheets to close before the next press. Not acted on: a possible race where a sync pass running during Fresh Start re-sets the last sync date (restores share it; recorded as a follow-up); the CLAUDE.md edit (kept, at the coordinator's request).
+
+- After plans 15 (SchemaV8, Health sync fixes) and 20 landed, main was merged again. The only conflict was the README on-device checklist (renumbered: Fresh Start is now steps 16 and 17). Plan 15's new `HealthSyncState` bookkeeping (`allowedDietaryTypes`, `foodLeftovers`) is kept by Fresh Start in both modes, as the restore keeps it: leftovers point at samples still in Health, and after Restore Previous Data the engine deletes the stale sample and rewrites the entry. The HealthStore test now pins that.
+
+### Necessary follow-ups
+- A Health sync pass that overlaps Fresh Start or a restore can save `lastSyncDate` after the reset clears it, so older Active Energy days aren't re-read until the next reset. Consider pausing sync or skipping the date update when it was cleared mid-pass.
+- Real-device checks of both Health modes and CloudKit behaviour (README on-device checklist steps 16 and 17) remain unverified.

@@ -82,6 +82,42 @@ struct ReferenceCatalogueTests {
         #expect(catalogue.search("flour", region: "CA").map(\.id) == ["fdc:4", "fdc:3", "cnf:2", "cnf:1"])
     }
 
+    @Test("Ranks USDA's survey foods after its other datasets' foods of the same quality")
+    func surveyAfterUSDAsOtherDatasets() {
+        let foods = [Self.food("fndds:63101000", .fdcSurvey, "Apple, raw")]
+            + (0..<60).map { Self.food("fdc:\($0)", .fdcSRLegacy, String(format: "Apples, canned, %02d", $0)) }
+            + [Self.food("cnf:1480", .cnf, "Apple, raw, with skin")]
+        let catalogue = ReferenceCatalogue(file: ReferenceCatalogueFile(sources: [], foods: foods))
+        // FNDDS's "Apple, raw" sorts first by name, but SR Legacy's apples
+        // come first; FNDDS adds foods without displacing them.
+        let results = catalogue.search("apple", region: "US").map(\.id)
+        #expect(results.prefix(2) == ["fdc:0", "fdc:1"])
+        #expect(!results.contains("fndds:63101000"))
+        #expect(results.last == "cnf:1480")
+        let few = ReferenceCatalogue(file: ReferenceCatalogueFile(sources: [], foods: Array(foods.prefix(3))))
+        #expect(few.search("apple", region: "US").map(\.id) == ["fdc:0", "fdc:1", "fndds:63101000"])
+    }
+
+    @Test("Searches FNDDS categories after names, so a dish is found by its kind")
+    func categoryWords() {
+        func dish(_ id: String, _ name: String, _ group: String, _ dataset: ReferenceDataset = .fdcSurvey) -> ReferenceFood {
+            ReferenceFood(id: id, dataset: dataset, name: name, group: group, nutrients: NutrientValues([.energy: 100]))
+        }
+        let catalogue = ReferenceCatalogue(file: ReferenceCatalogueFile(sources: [], foods: [
+            dish("fndds:27146350", "Orange chicken", "Stir-fry and soy-based sauce mixtures"),
+            dish("fndds:27445150", "General Tso chicken", "Stir-fry and soy-based sauce mixtures"),
+            dish("fndds:27510155", "Cheeseburger, NFS", "Burgers"),
+            dish("cnf:6770", "Stir fry with chicken", "Mixed Dishes", .cnf),
+            // Other datasets' groups aren't searched: CoFID's are codes, and
+            // CNF's and SR Legacy's ("Poultry Products") add only noise.
+            dish("fdc:171477", "Chicken, broilers or fryers, breast, meat only, raw", "Poultry Products", .fdcSRLegacy),
+        ]))
+        #expect(catalogue.search("chicken stir fry", region: "US").map(\.id) == ["cnf:6770", "fndds:27445150", "fndds:27146350"])
+        #expect(catalogue.search("burger", region: "US").map(\.id) == ["fndds:27510155"])
+        #expect(catalogue.search("poultry", region: "US").isEmpty)
+        #expect(catalogue.search("mixed dishes", region: "US").isEmpty)
+    }
+
     @Test("Round-trips through the compact file format")
     func fileFormat() throws {
         var apple = Self.food("cnf:1480", .cnf, "Apple, raw, with skin")

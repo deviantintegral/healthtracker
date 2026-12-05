@@ -30,6 +30,8 @@ extension Food: UndoableModel {
         /// The reference food it was copied from, so undoing a delete keeps
         /// it reused as that food's copy.
         var referenceID: String?
+        /// The product barcode, so undoing a delete keeps scans finding it.
+        var barcode: String?
         /// Deleting a food nullifies its entries' link to it; re-creating
         /// it links them again.
         var entryIDs: [PersistentIdentifier]
@@ -49,6 +51,7 @@ extension Food: UndoableModel {
             recipeServings: recipeServings, recipeCookedWeightGrams: recipeCookedWeightGrams,
             incompleteNutrientsData: incompleteNutrientsData,
             referenceID: referenceID,
+            barcode: barcode,
             entryIDs: (entries ?? []).map(\.persistentModelID),
             usedInIDs: (usedIn ?? []).map(\.persistentModelID)
         )
@@ -69,6 +72,7 @@ extension Food: UndoableModel {
         recipeCookedWeightGrams = values.recipeCookedWeightGrams
         incompleteNutrientsData = values.incompleteNutrientsData
         referenceID = values.referenceID
+        barcode = values.barcode
         for entry in resolver.models(values.entryIDs, as: FoodEntry.self) where entry.food == nil {
             entry.food = self
         }
@@ -85,12 +89,14 @@ extension Food: UndoableModel {
         [
             "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt",
             "thumbnailData", "isFavorite", "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData",
-            "referenceID", "entries", "ingredients", "usedIn",
+            "referenceID", "barcode", "entries", "ingredients", "usedIn", "pendingScans",
         ]
     }
 
-    /// A recipe's ingredient rows are deleted with it (cascade).
-    public var undoCascade: [any UndoableModel] { ingredients ?? [] }
+    /// A recipe's ingredient rows, and the label scans offering it a
+    /// correction, are deleted with it (cascade). Both are restored from
+    /// their own side (`RecipeIngredient.recipe`, `PendingScan.food`).
+    public var undoCascade: [any UndoableModel] { (ingredients ?? []) + (pendingScans ?? []) }
 }
 
 extension RecipeIngredient: UndoableModel {
@@ -308,6 +314,54 @@ extension CalorieGoal: UndoableModel {
 
     public static var undoPropertyNames: Set<String> {
         ["effectiveFrom", "timeZoneIdentifier", "kilocalories", "createdAt"]
+    }
+}
+
+extension PendingScan: UndoableModel {
+    public struct UndoValues {
+        var createdAt: Date
+        var modifiedAt: Date
+        var deviceID: String?
+        var barcode: String?
+        var isCorrection: Bool
+        var foodID: PersistentIdentifier?
+        /// The photos, so undoing a review brings the scan back whole.
+        var frontPhotoData: Data?
+        var panelPhotoData: Data?
+        var stateRaw: String
+        var resultData: Data?
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(
+            createdAt: createdAt, modifiedAt: modifiedAt, deviceID: deviceID, barcode: barcode, isCorrection: isCorrection,
+            foodID: food?.persistentModelID, frontPhotoData: frontPhotoData, panelPhotoData: panelPhotoData,
+            stateRaw: stateRaw, resultData: resultData
+        )
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        createdAt = values.createdAt
+        modifiedAt = values.modifiedAt
+        deviceID = values.deviceID
+        barcode = values.barcode
+        isCorrection = values.isCorrection
+        food = resolver.model(values.foodID, as: Food.self)
+        frontPhotoData = values.frontPhotoData
+        panelPhotoData = values.panelPhotoData
+        stateRaw = values.stateRaw
+        resultData = values.resultData
+    }
+
+    public static func makeForUndo() -> PendingScan {
+        PendingScan(deviceID: nil, barcode: nil, frontPhotoData: nil, panelPhotoData: nil)
+    }
+
+    public static var undoPropertyNames: Set<String> {
+        [
+            "createdAt", "modifiedAt", "deviceID", "barcode", "isCorrection", "food",
+            "frontPhotoData", "panelPhotoData", "stateRaw", "resultData",
+        ]
     }
 }
 

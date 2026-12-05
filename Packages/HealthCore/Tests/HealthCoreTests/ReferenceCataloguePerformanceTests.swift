@@ -12,15 +12,16 @@ struct ReferenceCataloguePerformanceTests {
     /// few whole words.
     static let queries = ["p", "pi", "piz", "pizza", "apple", "milk", "flour", "chicken", "rice", "sugar", "chicken breast raw"]
 
-    /// Measured with 17,012 foods (December 2026), in seconds: Linux debug
-    /// build 2.9–3.5 (CI runs HealthCore's tests there), Mac VM debug 1.2,
-    /// Mac VM release 0.85. The staples-only catalogue of 10,530 foods took
-    /// 2.0–2.4, 0.73 and 0.47.
+    /// Measured with 22,443 foods, FNDDS included (December 2026), in
+    /// seconds: Linux debug build 4.1–4.3 (CI runs HealthCore's tests
+    /// there), Mac VM release 0.93–1.0. Without FNDDS's 5,431 foods the
+    /// Mac VM release build took 0.74; the earlier staples-only catalogue
+    /// of 10,530 foods took 2.0–2.4 and 0.47.
     static let loadBudget = 15.0
 
     /// The slowest of `queries` ("p", which matches the most names), in
-    /// seconds: Linux debug 0.08–0.16, Mac VM debug 0.05, Mac VM release
-    /// 0.006. It was 0.05, 0.03 and 0.003 with 10,530 foods.
+    /// seconds: Linux debug 0.13–0.16, Mac VM release 0.007. It was 0.005
+    /// on the Mac VM without FNDDS, and 0.003 with 10,530 foods.
     static let searchBudget = 0.75
 
     static func seconds(_ duration: Duration) -> Double {

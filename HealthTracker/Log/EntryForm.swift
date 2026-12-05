@@ -43,7 +43,7 @@ struct EntryForm: View {
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
-    @State private var scanning = false
+    @State private var scanning: EntryScan?
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
 
@@ -128,18 +128,38 @@ struct EntryForm: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+                #if os(macOS)
+                // One item: a macOS sheet shows only one primary toolbar
+                // item in its button row, so two separate items would hide
+                // Scan Label.
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Scan Label", systemImage: "text.viewfinder") { scanning = true }
-                        .accessibilityIdentifier("entry-scan-label")
+                    HStack {
+                        scanBarcodeButton
+                        scanLabelButton
+                    }
                 }
+                #else
+                ToolbarItem(placement: .primaryAction) { scanBarcodeButton }
+                ToolbarItem(placement: .primaryAction) { scanLabelButton }
+                #endif
             }
             // The scan's food (new, or an existing one used or updated
-            // instead) goes straight to choosing its amount.
-            .sheet(isPresented: $scanning) {
-                CaptureSheet(undoManager: undoManager) { food in chosenFood = food }
+            // instead, or the one a barcode found) goes straight to
+            // choosing its amount. One sheet modifier: two on one view don't
+            // reliably present on macOS.
+            .sheet(item: $scanning) { scan in
+                switch scan {
+                case .label:
+                    CaptureSheet(undoManager: undoManager) { food in chosenFood = food }
+                case .barcode:
+                    BarcodeCaptureSheet(undoManager: undoManager) { food in
+                        scanning = nil
+                        chosenFood = food
+                    }
+                }
             }
-            // The Scan Label toolbar button sets `scanning`; see `observes(_:)`.
-            .observes(scanning)
+            // The Scan toolbar buttons set `scanning`; see `observes(_:)`.
+            .observes(scanning == nil)
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
@@ -409,8 +429,13 @@ struct AmountForm: View {
 
     private var amount: EntryAmount? { options.amount(choice, quantity) }
 
+    /// Starts from `initial`, or from one of the first offered unit when
+    /// there is no initial amount or the label can no longer convert it (a
+    /// recipe ingredient whose food's label changed), so the picker never
+    /// shows a unit it doesn't offer.
     private func setInitialValues() {
         guard choice == nil else { return }
+        let initial = initial.flatMap { ServingScaler.canScale($0, basis: basis, servings: servings) ? $0 : nil }
         if let initial {
             (choice, quantity) = AmountChoice.values(for: initial)
         } else {
@@ -452,4 +477,24 @@ struct EntryAmountEditor: View {
         .frame(minWidth: 380, minHeight: 260)
         #endif
     }
+}
+
+extension EntryForm {
+    fileprivate var scanBarcodeButton: some View {
+        Button("Scan Barcode", systemImage: "barcode.viewfinder") { scanning = .barcode }
+            .accessibilityIdentifier("entry-scan-barcode")
+    }
+
+    fileprivate var scanLabelButton: some View {
+        Button("Scan Label", systemImage: "text.viewfinder") { scanning = .label }
+            .accessibilityIdentifier("entry-scan-label")
+    }
+}
+
+/// Which scan Add Food's toolbar started.
+private enum EntryScan: Identifiable {
+    case label
+    case barcode
+
+    var id: Self { self }
 }

@@ -8,6 +8,9 @@ enum NewItem: Hashable, Identifiable {
     case food
     /// A food scanned from photos (File > New Food from Photos…).
     case foodFromPhotos
+    /// A food found by its barcode: File > New Food from Barcode Photo… on
+    /// the Mac, Scan Barcode on iPad.
+    case foodFromBarcode
     case recipe
     case weight
     /// Add Food for today's meal of this type, or for a new meal of this
@@ -20,7 +23,7 @@ enum NewItem: Hashable, Identifiable {
     var section: AppSection {
         switch self {
         case .meal, .addFood: .log
-        case .food, .foodFromPhotos, .recipe: .foods
+        case .food, .foodFromPhotos, .foodFromBarcode, .recipe: .foods
         case .weight: .weight
         }
     }
@@ -45,10 +48,20 @@ extension FocusedValues {
 }
 
 /// File menu: New Meal takes ⌘N as the primary action (as New Message does
-/// in Mail), so New Window moves to ⌥⌘N. New Recipe takes ⇧⌘N.
+/// in Mail), so New Window moves to ⌥⌘N. New Recipe takes ⇧⌘N. New Food
+/// from Photos takes ⇧⌘O and its barcode variant ⌥⌘O.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @Environment(\.openWindow) private var openWindow
+
+    /// The Mac reads the barcode from a photo; iPad scans it with the camera.
+    private static var barcodeTitle: LocalizedStringKey {
+        #if os(macOS)
+        "New Food from Barcode Photo…"
+        #else
+        "Scan Barcode…"
+        #endif
+    }
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -59,6 +72,9 @@ struct NewItemCommands: Commands {
                 .disabled(newItem == nil)
             Button("New Food from Photos…") { newItem?.wrappedValue = .foodFromPhotos }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
+                .disabled(newItem == nil)
+            Button(Self.barcodeTitle) { newItem?.wrappedValue = .foodFromBarcode }
+                .keyboardShortcut("o", modifiers: [.command, .option])
                 .disabled(newItem == nil)
             Button("New Recipe") { newItem?.wrappedValue = .recipe }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
