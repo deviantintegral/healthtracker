@@ -56,14 +56,11 @@ final class HealthUITests: XCTestCase {
     }
 
     #if os(iOS)
-    /// Swipes the frontmost list up until `identifier` is on screen. Form
-    /// rows below the fold aren't in the accessibility tree until shown.
+    /// Scrolls the frontmost list until `identifier` is on screen (see
+    /// `scroll(to:in:)`).
     @MainActor
     private func scrollTo(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        for _ in 0..<8 where !(target.exists && target.isHittable) {
-            app.swipeUp()
-        }
+        scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: app)
         return element(identifier, in: app, file: file, line: line)
     }
 

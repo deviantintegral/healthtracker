@@ -41,6 +41,33 @@ export HOMEBREW_NO_AUTO_UPDATE=1
 
 xcode_flags_common="-enableCodeCoverage NO COMPILER_INDEX_STORE_ENABLE=NO"
 
+# A system alert left on the guest's screen breaks every later UI test
+# run, from any branch. UserNotificationCenter draws crash reports ("... quit
+# unexpectedly", for example from a simulator torn down mid-run) and privacy
+# prompts at the top centre of the screen, over the app window's toolbar.
+# XCTest sees the alert but has no handler for it, so it clicks anyway and
+# the click lands on the alert: on macOS the Foods toolbar's Favourites
+# filter and New Food buttons stopped responding. Ask for no crash report
+# dialogs (reports are still written to ~/Library/Logs/DiagnosticReports;
+# something on the guest sets it back to "server" during test runs, so
+# it may not stop every dialog) and close any alert still open before the job starts.
+# Closing an alert dismisses it without an answer. An alert's sender
+# can show it again as soon as it is closed, so check a few times.
+clear_system_alerts() {
+  local attempt
+  defaults write com.apple.CrashReporter DialogType -string none
+  for attempt in 1 2 3 4 5; do
+    pgrep -x UserNotificationCenter >/dev/null || return 0
+    echo "guest-run: closing a system alert left on screen (UserNotificationCenter, attempt $attempt)" >&2
+    pkill -x UserNotificationCenter || true
+    sleep 2
+  done
+  pgrep -x UserNotificationCenter >/dev/null &&
+    echo "guest-run: warning: a system alert keeps reopening; macOS UI tests that click near the top of the window may fail" >&2
+  return 0
+}
+clear_system_alerts
+
 generate() {
   xcodegen generate --quiet
 }
@@ -50,6 +77,7 @@ packages() {
   swift test --package-path Packages/HealthStore || status=1
   swift test --package-path Packages/HealthSync || status=1
   swift test --package-path Packages/LabelScanning || status=1
+  swift test --package-path Packages/HealthIntents || status=1
   return "$status"
 }
 

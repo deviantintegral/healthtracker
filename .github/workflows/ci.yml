@@ -121,9 +121,26 @@ jobs:
       - name: Test LabelScanning
         run: swift test --package-path Packages/LabelScanning
 
+      # Siri's actions, entities and Spotlight indexing against an in-memory
+      # store. Live Siri can't run here.
+      - name: Test HealthIntents
+        run: swift test --package-path Packages/HealthIntents
+
       # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
       # test bundles. No Apple account or secrets are needed.
+      #
+      # The step normally takes 10-19 minutes. The time limit stops a hung
+      # runner VM early instead of letting it run for over an hour. In runs
+      # 47429831929 and 47431272032, WindowServer hung inside the VM's
+      # paravirtual GPU driver (AppleParavirtWorkQueue::addCommandLocked).
+      # Every AppKit call then blocked, including the app's NSApplication
+      # init and XCTest's own screen queries. The tests failed with
+      # "Application ... does not have a process ID" or sat idle for 45-73
+      # minutes. Both VMs recovered at the same moment, 00:00:03 UTC, so the
+      # cause is outside this repository. Rerun the job if this step times
+      # out.
       - name: Test (macOS)
+        timeout-minutes: 35
         run: |
           xcodebuild test \
             -project HealthTracker.xcodeproj \
@@ -159,7 +176,7 @@ jobs:
   # Unsigned, so the HealthKit entitlement isn't applied and HealthKit
   # authorization can't run in the simulator here. The iPad run takes only
   # the screenshots of iPad-relevant screens (quick logging, the backup
-  # flow's export, restore and result, trends, duplicate foods and
+  # flow's export, restore and result, Siri's prefilled New Food, and
   # reminders) for the PR's demo evidence.
   simulator:
     name: iOS Simulator (${{ matrix.device }})
@@ -263,6 +280,7 @@ jobs:
               -only-testing:HealthTrackerUITests/TrendsTests
               -only-testing:HealthTrackerUITests/DuplicateFoodTests
               -only-testing:HealthTrackerUITests/RecipeTests
+              -only-testing:HealthTrackerUITests/SiriTests
               -only-testing:HealthTrackerUITests/ReferenceFoodsTests
               -only-testing:HealthTrackerUITests/EmptyMealsTests
               -only-testing:HealthTrackerUITests/ReminderTests

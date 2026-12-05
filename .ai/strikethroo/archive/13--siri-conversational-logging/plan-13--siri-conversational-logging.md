@@ -247,3 +247,71 @@ The package sits beside `LabelScanning` and `HealthSync`. It depends on HealthCo
 ### Change Log
 
 - 2026-12-04: Refinement. One request can now log several foods in one save. Every intent requires an unlocked device, including questions. Added the `.needsAmount` match result for amounts that fit no serving. Recorded the Mac menu-command exception. Noted that Siri writes don't join the undo stack. Extended the UI evidence to iPad, with realistic and long-name sample data.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: SpokenFoodMatcher] --> 003[Task 3: HealthIntents entities and index]
+    001 --> 004[Task 4: Intents and shortcuts]
+    002[Task 2: SpokenLogTarget and SiriAnswers] --> 004
+    003 --> 004
+    004 --> 005[Task 5: App integration and UI test]
+    005 --> 006[Task 6: Documentation]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: HealthCore rules
+**Parallel Tasks:**
+- ✔️ Task 1: SpokenFoodMatcher
+- ✔️ Task 2: SpokenLogTarget and SiriAnswers
+
+### ✅ Phase 2: HealthIntents package
+**Parallel Tasks:**
+- ✔️ Task 3: Entities, queries, write helpers and Spotlight indexing (depends on: 1)
+
+### ✅ Phase 3: Intents
+**Parallel Tasks:**
+- ✔️ Task 4: Siri intents, App Shortcuts and package tests (depends on: 1, 2, 3)
+
+### ✅ Phase 4: App
+**Parallel Tasks:**
+- ✔️ Task 5: App integration, CI and the prefilled New Food UI test (depends on: 4)
+
+### ✅ Phase 5: Documentation
+**Parallel Tasks:**
+- ✔️ Task 6: README and CLAUDE.md (depends on: 5)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-04
+
+### Results
+Siri and Shortcuts can log foods and weights, change and delete entries, and answer questions about today and trends, on iOS 27 and macOS 27. Spoken matching, log targets and answer wording live in HealthCore (Linux-tested). HealthStore gained `FoodEntry.log`, `FoodEntry.move` and `WeightEntry.log`. The new `Packages/HealthIntents` holds the intents, entities, Spotlight indexing and `SiriActions`, which writes only through HealthStore helpers inside `edit(undoManager: nil)`. The app registers the intents, annotates Log and Weight rows, and opens New Food with only the spoken name when a food isn't found. No schema or backup change and no new dependencies. Recipes (plan 10, merged during this plan) are logged like any food; "a portion" means a serving.
+
+### Noteworthy Events
+- Code review gate (verbatim):
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command before it ran because it asks for approval before a command writes a file in this workspace, and no approval was given.\n\nThis is the command I tried to run:\n\n```bash\nprintf 'strikethroo-readiness:86317ce5-df17-41f4-a7a2-f5e7d7e4dcd7\\n' > strikethroo-readiness.txt\n```\n\n`printf` writes the string exactly as given, ending in one newline. I didn't try other commands like `tee` to get around the check. If you approve that command, or allow shell writes in this directory, I'll run it and check the file's bytes with `od -c`. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command before it ran because it asks for approval before a command writes a file in this workspace, and no approval was given. This is the command I tried to run: ```bash printf 'strikethroo-readiness:86317ce5-df17-41f4-a7a2-f5e7d7e4dcd7\\n' > strikethroo-readiness.txt ``` `printf` writes the string exactly as given, ending in one newline. I didn't try other commands like `tee` to get around the check. If you approve that command, or allow shell writes in this directory, I'll run it and check the file's bytes with `od -c`. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+  The gate was run twice, only to capture its output; both runs skipped the same way.
+- Independent review (fresh subagent over `git diff origin/main...HEAD`). Fixed: spoken times now keep the meal's own day; "two eggs and toast" in one item no longer drops the eggs; an empty food list logs nothing; "1 1/2" parses; a combined amount-and-meal change says both; the Spotlight indexer's comment no longer claims iCloud imports are covered. Ignored: a spoken time is not applied when moving into an existing meal (the answer stays accurate, and moving that meal would move its other entries), and Spotlight can lag for changes from other devices (a stale result resolves to nothing).
+- The App Intents API names from the WWDC26 notes were checked against the Xcode 27.2 SDK through a scratch-branch probe (deleted afterwards): `needsToContinueInForegroundError` with a continuation is deprecated, so `LogFoodIntent` uses `supportedModes` with `.foreground(.dynamic)` and `continueInForeground`; `openAppWhenRun` and `requestConfirmation(result:)` were replaced.
+- CI found three real bugs: `FoodEntry.log` left an entry behind when a later amount didn't scale (linking to a food inserts the entry); `EntityID` encoded the same identifier with different key orders, so Spotlight updates and deletions missed (now sorted keys); the Spotlight test caught it.
+- UI test harness: the spoken name moved from a launch argument to `launchEnvironment`, since the simulator splits arguments like a shell and an apostrophe swallowed the rest. Swipe-then-tap scrolling failed on iPad once #71 made waits fast (a tap on a decelerating scroll view only stops it), so a shared slow-drag `scroll(to:in:)` helper replaced every `swipeUp`/`swipeDown` in the UI tests.
+- Merges from main: recipes (SchemaV6) moved the Siri helpers onto the current model typealiases.
+- Deviations: New Food opens in the Foods section; Today has no entry rows to annotate; `AskTrendIntent` takes fixed ranges only; an optional nil parameter means "not mentioned".
+
+### Necessary follow-ups
+- On macOS, food form sheets opened scrolled with the name row under the title bar (scan and Siri both); #75 fixed it on main, and the Mac screenshots after merging it open at the top.
+- Live Siri, Spotlight semantic results and a Siri-logged weight reaching Apple Health need checking on a device.
+- Reference foods aren't matched by Siri yet.

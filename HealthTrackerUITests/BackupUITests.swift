@@ -91,10 +91,7 @@ final class BackupUITests: XCTestCase {
         // Scroll the Settings form itself: on iPad it's a form sheet, and a
         // swipe outside it would scroll the view behind.
         let form = element("settings-form", in: app)
-        let target = app.descendants(matching: .any)["data-restore-previous"].firstMatch
-        for _ in 0..<10 where !(target.exists && target.isHittable) {
-            form.swipeUp()
-        }
+        scroll(to: app.descendants(matching: .any)["data-restore-previous"].firstMatch, in: form)
         _ = element("data-export-backup", in: app)
         #endif
     }

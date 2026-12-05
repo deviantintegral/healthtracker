@@ -114,7 +114,7 @@ final class TrendsTests: XCTestCase {
         scrollIntoView(target, in: app)
         target.hover()
         #else
-        if !target.isHittable { app.swipeUp() }
+        scroll(to: target, in: app, maxDrags: 3)
         target.tap()
         #endif
         _ = element(label, in: app)
@@ -126,9 +126,7 @@ final class TrendsTests: XCTestCase {
         #if os(macOS)
         scrollIntoView(picker, in: app)
         #else
-        for _ in 0..<4 where !(picker.exists && picker.isHittable) {
-            app.swipeDown()
-        }
+        scroll(to: picker, in: app, direction: .up, maxDrags: 6)
         #endif
     }
 

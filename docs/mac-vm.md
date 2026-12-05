@@ -130,7 +130,7 @@ guest. The guests' tunnel daemons reconnect on their own.
 From the checkout on the Linux VM:
 
 ```sh
-scripts/mac-vm/run.sh packages      # swift test: HealthStore, HealthSync, LabelScanning
+scripts/mac-vm/run.sh packages      # swift test: HealthStore, HealthSync, LabelScanning, HealthIntents
 scripts/mac-vm/run.sh macos         # xcodebuild test on macOS
 scripts/mac-vm/run.sh ios           # xcodebuild test on an iPhone simulator
 scripts/mac-vm/run.sh ipad          # ... on an iPad simulator
@@ -170,6 +170,16 @@ busy guest, in seconds (default 1800).
   `/tmp/healthtracker-tunnel.log`.
 - **UI tests hang or fail to launch the app:** check that the guest is
   logged in to its desktop (automatic login) and awake.
+- **macOS UI tests fail on one guest but pass on CI, with clicks on the
+  toolbar doing nothing** (for example "filter still shows non-favourites"
+  or "food-name not found" after New Food): a system alert is probably
+  covering the top of the app window. The test log shows `Found 1
+  interrupting element: Dialog ... from Application
+  'com.apple.UserNotificationCenter'`. `guest-run.sh` closes such alerts
+  and turns off crash report dialogs before each job, but an alert that
+  appears during a job still fails it; run the job again. Don't run
+  `osascript` or other commands that ask for privacy approval on a guest:
+  the approval prompt is one of these alerts.
 - **A stuck job holds the lock:** if the Linux side was killed mid-job, the
   guest's job may still be running. `ssh utm-mac-1 pkill xcodebuild` frees
   it.
