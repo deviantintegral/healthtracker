@@ -198,3 +198,57 @@ Plan 35 adds a second barcode file and the region ordering through the same look
 ## Notes
 
 The 2026-12-04 dumps and the analysis scripts used for the figures above are in `~/data/healthtracker-food-dumps/` in the development VM, which isn't committed.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: Barcode rules in HealthCore] --> 002[Task 2: Open Food Facts generator]
+    001 --> 003[Task 3: Schema, PendingScan, BarcodeFoodStore]
+    003 --> 004[Task 4: Backup]
+    002 --> 005[Task 5: Barcode capture and entry points]
+    003 --> 005
+    003 --> 006[Task 6: Background scan runner]
+    003 --> 007[Task 7: To Review list]
+    006 --> 007
+    005 --> 008[Task 8: UI tests and evidence]
+    006 --> 008
+    007 --> 008
+    002 --> 009[Task 9: Docs and credits]
+    003 --> 009
+```
+
+### ✅ Phase 1: HealthCore rules
+**Parallel Tasks:**
+- ✔️ Task 1: Barcode rules in HealthCore
+
+### Phase 2: Data and persistence
+**Parallel Tasks:**
+- Task 2: Open Food Facts Canada generator and bundled file (depends on: 1)
+- Task 3: Schema: Food.barcode, PendingScan and BarcodeFoodStore (depends on: 1)
+
+### Phase 3: Backup, capture, runner and docs
+**Parallel Tasks:**
+- Task 4: Backup: barcode and pending scans (depends on: 3)
+- Task 5: Barcode capture and entry points (depends on: 2, 3)
+- Task 6: Background scan runner (depends on: 3)
+- Task 9: CLAUDE.md, README and Food Data Sources credit (depends on: 2, 3)
+
+### Phase 4: Review list
+**Parallel Tasks:**
+- Task 7: To Review list and correction view (depends on: 3, 6)
+
+### Phase 5: Evidence
+**Parallel Tasks:**
+- Task 8: UI tests and screenshots (depends on: 5, 6, 7)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 9
