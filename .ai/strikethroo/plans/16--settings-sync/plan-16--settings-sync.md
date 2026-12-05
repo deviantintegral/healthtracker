@@ -215,9 +215,9 @@ graph TD
 - ✔️ Task 001: PreferenceSyncRule in HealthCore, with Linux tests
 - ✔️ Task 003: README: settings sync
 
-### Phase 2: App Mirror
+### ✅ Phase 2: App Mirror
 **Parallel Tasks:**
-- Task 002: PreferenceMirror, iCloud key-value adapter and entitlements (depends on: 001)
+- ✔️ Task 002: PreferenceMirror, iCloud key-value adapter and entitlements (depends on: 001)
 
 ### Post-phase Actions
 

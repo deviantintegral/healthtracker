@@ -14,6 +14,8 @@ struct HealthTrackerApp: App {
     /// Keeps Foods and logged foods in the on-device Spotlight index, for
     /// Siri. Siri's intents use the same container.
     private let spotlightIndexer: SpotlightIndexer
+    /// Syncs the unit preferences through iCloud. iCloud builds only.
+    private let preferenceMirror: PreferenceMirror?
 
     #if os(iOS)
     /// Health sync, shared by every window. iPhone and iPad only: the Mac
@@ -30,9 +32,13 @@ struct HealthTrackerApp: App {
     #endif
 
     init() {
-        if ProcessInfo.processInfo.arguments.contains(AppStore.uiTestingArgument) {
+        let isUITesting = ProcessInfo.processInfo.arguments.contains(AppStore.uiTestingArgument)
+        if isUITesting {
             PreferenceKey.resetForUITesting()
         }
+        // iCloud key-value storage needs the iCloud entitlement, which only
+        // iCloud builds have. UI tests never touch iCloud.
+        preferenceMirror = AppStore.isCloudKitBuild && !isUITesting ? PreferenceMirror.start() : nil
         let container = AppStore.makeContainer()
         UITestSeed.seedIfRequested(container)
         UITestSeed.seedTrendsIfRequested(container)
