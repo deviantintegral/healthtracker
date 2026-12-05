@@ -132,9 +132,11 @@ From the checkout on the Linux VM:
 
 ```sh
 scripts/mac-vm/run.sh packages      # swift test: HealthStore, HealthSync, LabelScanning, HealthIntents
-scripts/mac-vm/run.sh macos         # xcodebuild test on macOS
-scripts/mac-vm/run.sh ios           # xcodebuild test on an iPhone simulator
-scripts/mac-vm/run.sh ipad          # ... on an iPad simulator
+scripts/mac-vm/run.sh build         # build for macOS and iPhone, and CI's warnings check; no tests
+scripts/mac-vm/run.sh macos         # build, warnings check, gate tests on macOS
+scripts/mac-vm/run.sh macos --evidence  # ... and every evidence test
+scripts/mac-vm/run.sh ios           # the same on an iPhone simulator (also takes --evidence)
+scripts/mac-vm/run.sh ipad          # ... on an iPad simulator, CI's full iPad list
 scripts/mac-vm/run.sh all           # packages, macos and ios
 scripts/mac-vm/run.sh ios -only-testing:HealthTrackerUITests/TrendsTests
 scripts/mac-vm/run.sh sh xcodebuild -version
@@ -144,19 +146,54 @@ scripts/mac-vm/run.sh sh xcodebuild -version
 as CI's package steps do, so a warning fails it here before it fails CI. The
 first run with the flag rebuilds the packages from scratch.
 
+`build` runs `build-for-testing` for macOS and for the iPhone simulator, then
+CI's `.github/scripts/check-build-warnings.sh` on each result bundle. It
+fails on a compile error or any warning, naming the file and line, and runs
+no tests: run it before pushing an app change. `macos`, `ios` and `ipad`
+run the same build and check first, and stop there on a warning, as CI does.
+
+The test presets choose tests as CI does (README "UI test selection"):
+`macos` and `ios` run the gate tests, `--evidence` adds every evidence test
+(`testEvidence…`), and `ipad` runs CI's full iPad list. Explicit
+`-only-testing:` arguments replace that choice. Each test has CI's execution
+time allowance (5 minutes, 10 at most), so a hung test fails as it does in CI.
+
 Measured on `utm-mac-1` (6 cores, 16 GB) in December 2026:
 
 | Preset | Time | Where it goes |
 | --- | --- | --- |
 | `packages` | about 40 s | Mostly compiling; the tests take about 2 s |
-| `macos` | about 15 min | Almost all UI tests (18 of them); the build and unit tests take under 30 s |
-| `ios` | about 13 min | Almost all UI tests (15 of them) |
+| `macos` | about 15 min (measured with 18 UI tests; there are now 43, gate and evidence) | Almost all UI tests; the build and unit tests take under 30 s |
+| `ios` | about 13 min (measured with 15 UI tests; now 44) | Almost all UI tests |
 
 So for a fast loop, run the package tests, and only the UI tests a change
 touches with `-only-testing:`. Leave the full UI suites to CI.
 
 The flags match CI (`.github/workflows/ci.yml`). Result bundles stay on the
-guest in `~/healthtracker-jobs/<worktree>/build/results/`.
+guest in `~/healthtracker-jobs/<worktree>/build/results/`, and the build's in
+`build/build-<platform>.xcresult`.
+
+### Cleanup
+
+Before each job, once it holds the guest's lock, `guest-run.sh` removes what
+the guest would otherwise keep for ever, and prints what it removed and the
+free space left. A cleanup error never fails the job.
+
+- Checkouts in `~/healthtracker-jobs` not used for 3 days. `run.sh` marks a
+  checkout (`.last-used`) when it syncs it, and the job marks it again.
+- While the guest has under 25 GiB free, more checkouts, least recently used
+  first. It never removes the running job's checkout or one used in the last
+  hour (a synced checkout may be waiting for the lock), and warns when the
+  floor can't be reached without one.
+- DerivedData whose project no longer exists (Xcode records each folder's
+  project in its `info.plist`), so a removed checkout's goes with it.
+- Unavailable simulators, and the data of shut-down simulators other than
+  the two the presets use (iPhone 17 and iPad Pro 13-inch (M5)) once it
+  passes 500 MB. In December 2026 the iPhone 18 Pro and iPad mini on
+  `utm-mac-1` held 2–3 GB each. The two in use keep their data (5–10 GB),
+  which saves a cold boot on the next job.
+
+A removed checkout costs one cold build the next time it is synced.
 
 | Exit status | Meaning |
 | --- | --- |

@@ -2,7 +2,7 @@
 id: 5
 group: "mac-vm"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - bash
