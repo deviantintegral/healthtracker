@@ -225,19 +225,19 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Foundations
+### ✅ Phase 1: Foundations
 **Parallel Tasks:**
-- Task 1: Slot assignment rules in HealthCore
-- Task 2: Reproduce and fix the Mac file import bug (#80)
-- Task 3: Mac camera sheet with camera menu
+- ✔️ Task 1: Slot assignment rules in HealthCore
+- ✔️ Task 2: Reproduce and fix the Mac file import bug (#80)
+- ✔️ Task 3: Mac camera sheet with camera menu
 
-### Phase 2: Sheet Layout
+### ✅ Phase 2: Sheet Layout
 **Parallel Tasks:**
-- Task 4: Per-slot buttons in the Mac Scan Label sheet (depends on: 1, 2, 3)
+- ✔️ Task 4: Per-slot buttons in the Mac Scan Label sheet (depends on: 1, 2, 3)
 
-### Phase 3: Verification
+### ✅ Phase 3: Verification
 **Parallel Tasks:**
-- Task 5: macOS UI tests, screenshots and README (depends on: 4)
+- ✔️ Task 5: macOS UI tests, screenshots and README (depends on: 4)
 
 ### Post-phase Actions
 

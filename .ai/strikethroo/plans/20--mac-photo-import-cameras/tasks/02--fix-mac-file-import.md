@@ -2,7 +2,7 @@
 id: 2
 group: "file-import"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swiftui-macos

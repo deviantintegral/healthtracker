@@ -2,7 +2,7 @@
 id: 3
 group: "mac-camera"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - avfoundation

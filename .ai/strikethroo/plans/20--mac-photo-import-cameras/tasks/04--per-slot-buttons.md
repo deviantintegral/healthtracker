@@ -2,7 +2,7 @@
 id: 4
 group: "capture-sheet"
 dependencies: [1, 2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swiftui-macos
