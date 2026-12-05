@@ -545,7 +545,8 @@ public enum SchemaV9: VersionedSchema {
     @Model
     public final class HealthSyncState {
         /// Archived HealthKit query anchors as JSON, keyed by the HealthKit
-        /// type identifier's raw value.
+        /// type identifier's raw value. It also holds the imported weight
+        /// samples under a reserved key (`importedWeightSamples`).
         var anchorsData: Data?
         /// The version this device last wrote to Health for each record, as
         /// JSON keyed by Health sync identifier. It lives here rather than on

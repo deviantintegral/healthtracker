@@ -359,13 +359,16 @@ public actor HealthSyncEngine: ModelActor {
         } catch HealthGatewayError.invalidAnchor {
             // Start over from all current samples. Upserts are keyed by
             // sample UUID, so nothing is duplicated. Deletions made since
-            // the old anchor never arrive, so imported weights whose sample
-            // is gone are pruned. Never on a first pass (no anchor): a new
-            // device's Health may lack samples another device imported.
+            // the old anchor never arrive, so weights this device imported
+            // whose sample is gone are pruned; weights other devices
+            // imported are left alone, since this device's Health may never
+            // have had them. Never on a first pass (no anchor), for the same
+            // reason.
             changes = try await gateway.changes(for: .bodyMass, since: nil)
             actions = WeightReconciler.reconcileFullImport(
                 current: changes.added,
-                appEntries: snapshots(of: entries, in: state)
+                appEntries: snapshots(of: entries, in: state),
+                importedHere: state.importedWeightSamples
             )
         }
 
@@ -406,6 +409,7 @@ public actor HealthSyncEngine: ModelActor {
             }
             progress?(SyncProgress(phase: .weights, completed: index + 1, total: actions.count))
         }
+        state.importedWeightSamples = WeightReconciler.importedSamples(state.importedWeightSamples, after: actions)
         state.setAnchor(changes.anchor, for: key)
         try modelContext.save()
     }

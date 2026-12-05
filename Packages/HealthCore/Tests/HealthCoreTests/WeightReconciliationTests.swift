@@ -194,8 +194,9 @@ struct WeightOutgoingReconciliationTests {
     }
 }
 
-/// After HealthKit rejected the stored anchor: Health-origin weights whose
-/// samples are gone are pruned, with a guard for unreadable weights.
+/// After HealthKit rejected the stored anchor: Health-origin weights this
+/// device imported whose samples are gone are pruned, with a guard for
+/// unreadable weights.
 struct WeightFullImportReconciliationTests {
     @Test func fullImportPrunesImportedWeightsGoneFromHealth() {
         let own = sample(5, syncIdentifier: HealthSyncIdentifier.make(kind: .weight, id: uuid(20)))
@@ -209,7 +210,8 @@ struct WeightFullImportReconciliationTests {
                 healthWeight(14, sample: 4), healthWeight(13, sample: 3),
                 // App-origin weights are never pruned, written or not.
                 appWeight(20, lastWritten: 1), appWeight(21),
-            ]
+            ],
+            importedHere: [uuid(1), uuid(2), uuid(3), uuid(4)]
         )
         #expect(actions == [
             .mergeDuplicates(keep: uuid(10), remove: [uuid(11)]),
@@ -225,7 +227,34 @@ struct WeightFullImportReconciliationTests {
         // (or none), which can't be told apart from every weight deleted.
         let own = sample(5, syncIdentifier: HealthSyncIdentifier.make(kind: .weight, id: uuid(20)))
         let entries = [healthWeight(10, sample: 1), healthWeight(11, sample: 2), appWeight(20, lastWritten: 1)]
-        #expect(WeightReconciler.reconcileFullImport(current: [own], appEntries: entries).isEmpty)
-        #expect(WeightReconciler.reconcileFullImport(current: [], appEntries: entries).isEmpty)
+        let importedHere: Set<UUID> = [uuid(1), uuid(2)]
+        #expect(WeightReconciler.reconcileFullImport(current: [own], appEntries: entries, importedHere: importedHere).isEmpty)
+        #expect(WeightReconciler.reconcileFullImport(current: [], appEntries: entries, importedHere: importedHere).isEmpty)
+    }
+
+    @Test func fullImportKeepsWeightsThisDeviceDidNotImport() {
+        // Sample 3 was imported on another device and synced here through
+        // iCloud; this device's Health never had it. Sample 4 was imported
+        // before this device kept a record. Neither is pruned; sample 2,
+        // imported here and gone from Health, is.
+        let actions = WeightReconciler.reconcileFullImport(
+            current: [sample(1)],
+            appEntries: [healthWeight(10, sample: 1), healthWeight(12, sample: 2), healthWeight(13, sample: 3), healthWeight(14, sample: 4)],
+            importedHere: [uuid(1), uuid(2), uuid(9)]
+        )
+        #expect(actions == [.upsertFromHealth(sample(1)), .deleteImported(sampleUUID: uuid(2))])
+    }
+
+    @Test func importedSamplesFollowUpsertsAndDeletedImports() {
+        let actions: [WeightAction] = [
+            .mergeDuplicates(keep: uuid(10), remove: [uuid(11)]),
+            .upsertFromHealth(sample(1)),
+            .upsertFromHealth(sample(2)),
+            .deleteImported(sampleUUID: uuid(3)),
+            .deleteImported(sampleUUID: uuid(8)),
+            .deleteAppEntry(id: uuid(20)),
+        ]
+        #expect(WeightReconciler.importedSamples([uuid(1), uuid(3), uuid(4)], after: actions) == [uuid(1), uuid(2), uuid(4)])
+        #expect(WeightReconciler.importedSamples([uuid(5)], after: []) == [uuid(5)])
     }
 }

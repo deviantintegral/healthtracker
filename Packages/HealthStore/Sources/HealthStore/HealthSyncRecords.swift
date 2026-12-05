@@ -246,3 +246,29 @@ extension PendingHealthDeletion {
         }
     }
 }
+
+extension HealthSyncState {
+    /// The key the imported weight samples are kept under, beside the query
+    /// anchors. It can't clash with a HealthKit type identifier.
+    static let importedWeightSamplesKey = "ca.furrypaws.healthtracker.importedWeightSamples"
+
+    /// The Health samples this device imported as weights (HealthCore's
+    /// `WeightReconciler.importedSamples(_:after:)`). After an invalid
+    /// anchor, only these are pruned, never weights another device imported
+    /// and synced here through iCloud. Weights imported before this was kept
+    /// aren't in it, so they are never pruned.
+    ///
+    /// It shares the device-local anchors' storage under a reserved key, so
+    /// it needs no schema change, never syncs, isn't backed up, and is saved
+    /// together with the weight anchor.
+    public var importedWeightSamples: Set<UUID> {
+        get {
+            StoredJSON.decode([UUID].self, from: anchor(for: Self.importedWeightSamplesKey)).map(Set.init) ?? []
+        }
+        set {
+            guard newValue != importedWeightSamples else { return }
+            let sorted = newValue.sorted { $0.uuidString < $1.uuidString }
+            setAnchor(newValue.isEmpty ? nil : StoredJSON.encode(sorted), for: Self.importedWeightSamplesKey)
+        }
+    }
+}
