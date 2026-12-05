@@ -41,24 +41,6 @@ struct BundledCatalogueTests {
         #expect(Set(catalogue.foods.map(\.dataset)) == Set(ReferenceDataset.allCases))
     }
 
-    @Test("Only the generic subset ships")
-    func subset() {
-        for food in catalogue.foods {
-            switch food.dataset {
-            case .fdcFoundation, .fdcSRLegacy:
-                #expect(SubsetRules.fdcCategories.contains(food.group), "\(food.id) \(food.group)")
-                #expect(!SubsetRules.hasFDCBrand(food.name), "\(food.id) \(food.name)")
-            case .cnf:
-                #expect(!["Babyfoods", "Fast Foods", "Mixed Dishes", "Snacks", "Breakfast cereals", "Baked Products", "Soups, Sauces and Gravies", "Sausages and Luncheon meats"].contains(food.group), "\(food.id) \(food.group)")
-            case .cofid:
-                #expect(SubsetRules.cofidGroups.contains(food.group), "\(food.id) \(food.group)")
-                #expect(!SubsetRules.isCoFIDExcludedName(food.name), "\(food.id) \(food.name)")
-            }
-            #expect(!SubsetRules.isDenyListed(food.name), "\(food.id) \(food.name)")
-            #expect(!SubsetRules.isAlcoholic(food.name), "\(food.id) \(food.name)")
-        }
-    }
-
     @Test("Expected staples are found", arguments: [
         "apple raw", "banana raw", "carrot raw", "potato", "wheat flour white", "whole wheat flour",
         "sugars granulated", "sugar brown", "butter", "egg whole raw", "milk", "rice white", "oats", "chicken breast",

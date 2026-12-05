@@ -133,3 +133,38 @@ The existing pinned downloads. No new dependency.
 ## Integration Strategy
 
 Plan 34 (FNDDS) adds a source to the same generator and should be implemented after this plan to avoid conflicting edits. Plan 32 doesn't touch this catalogue.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: Remove the row rules] --> 002[Task 2: Regenerate and test the catalogue]
+    002 --> 003[Task 3: Keep staples first in search]
+    002 --> 004[Task 4: UI test screenshots]
+    002 --> 005[Task 5: Update the docs]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Row rules
+**Parallel Tasks:**
+- ✔️ Task 1: Remove the row subset rules
+
+### Phase 2: Catalogue
+**Parallel Tasks:**
+- Task 2: Regenerate the catalogue and update its tests (depends on: 1)
+
+### Phase 3: Search, UI test and docs
+**Parallel Tasks:**
+- Task 3: Keep staples first in search (depends on: 2)
+- Task 4: Screenshot a search for a previously excluded food (depends on: 2)
+- Task 5: Update the README and CLAUDE.md (depends on: 2)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 5

@@ -30,11 +30,15 @@ public enum CoFIDMapper {
                   let name = row["B"]?.trimmingCharacters(in: .whitespaces), !name.isEmpty
             else { return nil }
             let group = row["D"]?.trimmingCharacters(in: .whitespaces) ?? ""
-            guard SubsetRules.includesCoFID(name: name, group: group),
-                  let values = nutrients[code], values[.energy] != nil
+            guard let values = nutrients[code], values[.energy] != nil
             else { return nil }
             return ReferenceFood(id: "cofid:\(code)", dataset: .cofid, name: name, group: group, nutrients: values)
         }
+    }
+
+    /// How many foods a sheet lists: its rows after the headers.
+    public static func foodRows(in rows: [[String: String]]) -> Int {
+        max(rows.count - headerRows, 0)
     }
 
     /// The mapped nutrients in one sheet, by food code.
