@@ -1,11 +1,17 @@
 import XCTest
+#if os(macOS)
+import CoreGraphics
+import ImageIO
+import UniformTypeIdentifiers
+#endif
 
 /// Recipes with seeded foods (`-seed-recipes`): lentils, crushed tomatoes,
 /// spaghetti and olive oil, a tomato lentil soup logged for yesterday's
 /// dinner, and a taco seasoning whose cumin was deleted. Builds a recipe,
 /// nests it in a second one, checks the loop rule, logs the outer recipe,
 /// then edits an ingredient: the recipes change and Today doesn't. On macOS
-/// it uses File > New Recipe, ⇧⌘N and undo.
+/// it uses File > New Recipe, ⇧⌘N and undo. The soup has a dish photo and
+/// 4 stars; another flow adds, rates, clears and removes a photo.
 ///
 /// XCTest has no screen recording under `xcodebuild test`; the PR's flow
 /// video is made from these screenshots in order.
@@ -110,6 +116,78 @@ final class RecipeTests: XCTestCase {
         #endif
     }
 
+    /// A recipe's photo and rating: add a photo (the stub camera on iPhone
+    /// and iPad, a file on the Mac), rate it, save, and see both in Foods.
+    /// Undo takes the save back on the Mac. Then clear the rating and remove
+    /// the photo.
+    @MainActor
+    func testRecipePhotoAndRating() throws {
+        #if os(macOS)
+        let photoFile = try writePhotoFixture()
+        #endif
+        let app = launchApp(arguments: ["-seed-recipes", "YES", "-stub-label-scanner", "YES", "-ui-appearance", "light"])
+        select(section: "foods", title: "Foods", in: app)
+        // The seeded soup has a photo and 4 stars.
+        XCTAssertTrue(displayedText("food-row-Tomato lentil soup", in: app).contains("Rated 4 of 5"))
+        let soupPhoto = element("food-thumbnail-Tomato lentil soup", in: app)
+        XCTAssertEqual(soupPhoto.label, "Recipe photo")
+
+        let seasoning = "Taco seasoning"
+        openForEditing(seasoning, app: app)
+        _ = element("recipe-photo-empty", in: app)
+        assertRating(app, "Not rated")
+        attachScreenshot(named: "Recipes 12 Recipe without a photo", app: app)
+
+        #if os(macOS)
+        press("recipe-photo-file", in: app)
+        choose(photoFile, in: app)
+        #else
+        press("recipe-photo-camera", in: app)
+        press("camera-use-photo", in: app)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "camera-use-photo").firstMatch.waitToDisappear(timeout: 30),
+            "the camera didn't close"
+        )
+        #endif
+        _ = element("recipe-photo", in: app)
+
+        // Tapping a star rates; tapping it again clears the rating.
+        tapStar(4, app: app)
+        assertRating(app, "4 of 5 stars")
+        tapStar(4, app: app)
+        assertRating(app, "Not rated")
+        tapStar(3, app: app)
+        assertRating(app, "3 of 5 stars")
+        attachScreenshot(named: "Recipes 13 Recipe with photo and rating", app: app)
+
+        press("recipe-save", in: app)
+        XCTAssertTrue(waitForText("Rated 3 of 5", in: "food-row-\(seasoning)", app: app), "the row doesn't show the rating")
+        _ = element("food-thumbnail-\(seasoning)", in: app)
+        attachScreenshot(named: "Recipes 14 Foods with a rated recipe", app: app)
+
+        #if os(macOS)
+        // One undo takes back the photo and the rating together.
+        app.typeKey("z", modifierFlags: .command)
+        let thumbnail = app.descendants(matching: .any).matching(identifier: "food-thumbnail-\(seasoning)").firstMatch
+        XCTAssertTrue(thumbnail.waitToDisappear(timeout: 10), "undo didn't remove the photo")
+        XCTAssertFalse(displayedText("food-row-\(seasoning)", in: app).contains("Rated"), "undo didn't clear the rating")
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertTrue(waitForText("Rated 3 of 5", in: "food-row-\(seasoning)", app: app), "redo didn't restore the rating")
+        _ = element("food-thumbnail-\(seasoning)", in: app)
+        #endif
+
+        // Clear the rating and remove the photo.
+        openForEditing(seasoning, app: app)
+        assertRating(app, "3 of 5 stars")
+        tapStar(3, app: app)
+        press("recipe-photo-remove", in: app)
+        _ = element("recipe-photo-empty", in: app)
+        press("recipe-save", in: app)
+        let gone = app.descendants(matching: .any).matching(identifier: "food-thumbnail-\(seasoning)").firstMatch
+        XCTAssertTrue(gone.waitToDisappear(timeout: 10), "the photo wasn't removed")
+        XCTAssertFalse(displayedText("food-row-\(seasoning)", in: app).contains("Rated"), "the rating wasn't cleared")
+    }
+
     /// The recipe screens in dark mode, for the PR's evidence.
     @MainActor
     func testDarkModeScreenshots() {
@@ -119,11 +197,15 @@ final class RecipeTests: XCTestCase {
         attachScreenshot(named: "Dark Foods with recipes", app: app)
 
         openForEditing("Tomato lentil soup", app: app)
+        _ = element("recipe-photo", in: app)
+        attachScreenshot(named: "Dark recipe with photo and rating", app: app)
         _ = scrolled(to: "recipe-energy-per-serving", in: app)
         attachScreenshot(named: "Dark recipe editor", app: app)
         cancelSheet(app)
 
         openForEditing("Taco seasoning", app: app)
+        _ = element("recipe-photo-empty", in: app)
+        attachScreenshot(named: "Dark recipe without a photo", app: app)
         _ = element("recipe-ingredient-Ground cumin", in: app)
         attachScreenshot(named: "Dark recipe with a deleted ingredient", app: app)
         cancelSheet(app)
@@ -146,6 +228,68 @@ final class RecipeTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// Taps the editor's star for `stars`. The rating is one accessibility
+    /// element (adjustable for VoiceOver), so its stars are tapped by
+    /// position: five equal stars across its frame.
+    @MainActor
+    private func tapStar(_ stars: Int, app: XCUIApplication) {
+        let rating = element("recipe-rating", in: app)
+        waitUntilSettled(rating)
+        let star = rating.coordinate(withNormalizedOffset: CGVector(dx: (Double(stars) - 0.5) / 5, dy: 0.5))
+        #if os(macOS)
+        star.click()
+        #else
+        star.tap()
+        #endif
+    }
+
+    /// What VoiceOver reads for the editor's rating. Checked on iPhone and
+    /// iPad only: macOS doesn't give XCUITest the value of a SwiftUI
+    /// element that isn't a control, so the Mac checks the saved rating in
+    /// Foods instead.
+    @MainActor
+    private func assertRating(_ app: XCUIApplication, _ expected: String, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(iOS)
+        XCTAssertEqual(displayedText("recipe-rating", in: app), expected, file: file, line: line)
+        #endif
+    }
+
+    #if os(macOS)
+    /// Picks `url` in the open panel: Go to Folder (⇧⌘G) with its path,
+    /// then Open.
+    @MainActor
+    private func choose(_ url: URL, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let open = app.buttons.matching(identifier: "OKButton").firstMatch
+        XCTAssertTrue(open.waitToExist(timeout: 30), "The open panel didn't open", file: file, line: line)
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        app.typeText(url.path + "\r")
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: open)
+        waitForExpectations(timeout: 10)
+        open.click()
+        XCTAssertTrue(open.waitToDisappear(timeout: 10), "The open panel didn't close", file: file, line: line)
+    }
+
+    /// A PNG to choose as the recipe's photo.
+    private func writePhotoFixture() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("recipe-photo-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent("dish.png")
+        let context = try XCTUnwrap(CGContext(
+            data: nil, width: 320, height: 240, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(red: 0.62, green: 0.42, blue: 0.26, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 320, height: 240))
+        context.setFillColor(red: 0.85, green: 0.35, blue: 0.15, alpha: 1)
+        context.fillEllipse(in: CGRect(x: 70, y: 30, width: 180, height: 180))
+        let image = try XCTUnwrap(context.makeImage())
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        return url
+    }
+    #endif
 
     /// ⇧⌘N or File > New Recipe on macOS; the Foods toolbar on iOS.
     @MainActor

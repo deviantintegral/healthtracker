@@ -1,6 +1,7 @@
 import Foundation
 import HealthCore
 import HealthStore
+import LabelScanning
 import SwiftData
 import SwiftUI
 
@@ -35,7 +36,8 @@ enum UITestSeed {
     }
 
     /// `-seed-recipes YES`: foods to cook with, a lentil soup logged for
-    /// yesterday's dinner, and a spice mix whose cumin was deleted.
+    /// yesterday's dinner (with a dish photo and 4 stars), and a spice mix
+    /// whose cumin was deleted.
     static let recipesArgument = "-seed-recipes"
 
     @MainActor
@@ -195,7 +197,7 @@ enum UITestSeed {
 
         let soup = try? RecipeStore.save(
             nil, name: "Tomato lentil soup", servings: 3, cookedWeightGrams: 900,
-            photo: nil, rating: nil, ingredients: [ingredient(lentils), ingredient(tomatoes, 2), ingredient(oil)], in: context
+            photo: SampleDishPhoto.make().flatMap { LabelImage.thumbnailJPEG(from: $0) }, rating: 4, ingredients: [ingredient(lentils), ingredient(tomatoes, 2), ingredient(oil)], in: context
         )
         _ = try? RecipeStore.save(
             nil, name: "Taco seasoning", servings: 6, cookedWeightGrams: nil,
