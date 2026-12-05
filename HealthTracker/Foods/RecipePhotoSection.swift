@@ -12,9 +12,13 @@ enum RecipePhotoSource {
     case file
 }
 
-/// The recipe editor's first section: the dish's photo and the recipe's
+/// The recipe editor's first sections: the dish's photo and the recipe's
 /// rating. The editor presents the camera, photo picker and file panel
 /// itself, outside the form (issue #56), and holds the values until Save.
+///
+/// On the Mac the photo is plan 20's `PhotoSlotSection` (Choose File…,
+/// Choose from Photos…, Take Photo…, Replace and Remove), as in Scan Label;
+/// the editor's form takes drops and pastes.
 struct RecipePhotoSection: View {
     /// The photo as stored: a JPEG thumbnail.
     let photo: Data?
@@ -25,11 +29,44 @@ struct RecipePhotoSection: View {
     @Binding var rating: Int?
     let choose: (RecipePhotoSource) -> Void
     let remove: () -> Void
-    #if os(macOS)
-    /// Dropped or pasted images.
-    let add: ([CGImage]) -> Void
-    #endif
 
+    #if os(macOS)
+    /// The stored JPEG, decoded for the slot.
+    @State private var image: CGImage?
+
+    var body: some View {
+        PhotoSlotSection(
+            title: "Photo",
+            accessibilityName: String(localized: "recipe photo"),
+            identifier: "recipe-photo",
+            image: photo == nil ? nil : image,
+            message: message,
+            canTakePhoto: canTakePhoto,
+            choose: { source in
+                switch source {
+                case .file: choose(.file)
+                case .photos: choose(.library)
+                case .camera: choose(.camera)
+                }
+            },
+            remove: remove
+        )
+        .task(id: photo) {
+            image = photo.flatMap { LabelImage.load(data: $0, maxPixelSize: LabelImage.thumbnailLongestSide) }
+        }
+        Section("Rating") {
+            // Not LabeledContent, which would merge the stars into the row's
+            // label for VoiceOver; the stars are their own element.
+            HStack {
+                Text("How much you like this recipe")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Spacer()
+                RatingControl(rating: $rating)
+            }
+        }
+    }
+    #else
     var body: some View {
         Section {
             if let photo {
@@ -37,99 +74,38 @@ struct RecipePhotoSection: View {
                     .contextMenu {
                         Button("Remove Photo", systemImage: "trash", role: .destructive, action: remove)
                     }
-                    #if os(macOS)
-                    // Delete or Backspace removes the focused photo, as it
-                    // removes a focused ingredient.
-                    .focusable()
-                    .onDeleteCommand(perform: remove)
-                    .importsImages(add)
-                    #endif
             } else {
-                emptyPhoto
+                Label("No photo", systemImage: "photo")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 60)
+                    .accessibilityIdentifier("recipe-photo-empty")
             }
-            sourceButtons
+            if canTakePhoto {
+                Button(photo == nil ? "Take Photo" : "Retake Photo", systemImage: "camera") { choose(.camera) }
+                    .accessibilityIdentifier("recipe-photo-camera")
+            }
+            Button(photo == nil ? "Choose from Library" : "Replace from Library", systemImage: "photo.on.rectangle") { choose(.library) }
+                .accessibilityIdentifier("recipe-photo-library")
+            if photo != nil {
+                Button("Remove Photo", systemImage: "trash", role: .destructive, action: remove)
+                    .accessibilityIdentifier("recipe-photo-remove")
+            }
             if let message {
                 Label(message, systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.red)
                     .accessibilityIdentifier("recipe-photo-message")
             }
-            #if os(iOS)
             // Five large targets across the row, like rating an app. The
             // section header names it.
             RatingControl(rating: $rating, fillsWidth: true)
-            #else
-            // Not LabeledContent, which would merge the stars into the row's
-            // label for VoiceOver; the stars are their own element.
-            HStack {
-                Text("Rating")
-                    .accessibilityHidden(true)
-                Spacer()
-                RatingControl(rating: $rating, fillsWidth: false)
-            }
-            #endif
         } header: {
             Text("Photo and Rating")
         }
     }
-
-    private var emptyPhoto: some View {
-        Label {
-            #if os(macOS)
-            Text("No photo. Drop or paste one here, or choose one below.")
-            #else
-            Text("No photo")
-            #endif
-        } icon: {
-            Image(systemName: "photo")
-        }
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, minHeight: 60)
-        .contentShape(Rectangle())
-        .accessibilityIdentifier("recipe-photo-empty")
-        #if os(macOS)
-        // Focusable, so ⌘V can paste into it.
-        .focusable()
-        .importsImages(add)
-        #endif
-    }
-
-    /// Take Photo and Choose from Library on iPhone and iPad; Choose File…
-    /// and Choose from Photos… on the Mac. With a photo they replace it, and
-    /// Remove Photo follows.
-    @ViewBuilder
-    private var sourceButtons: some View {
-        let replacing = photo != nil
-        #if os(iOS)
-        if canTakePhoto {
-            Button(replacing ? "Retake Photo" : "Take Photo", systemImage: "camera") { choose(.camera) }
-                .accessibilityIdentifier("recipe-photo-camera")
-        }
-        Button(replacing ? "Replace from Library" : "Choose from Library", systemImage: "photo.on.rectangle") { choose(.library) }
-            .accessibilityIdentifier("recipe-photo-library")
-        if replacing {
-            Button("Remove Photo", systemImage: "trash", role: .destructive, action: remove)
-                .accessibilityIdentifier("recipe-photo-remove")
-        }
-        #else
-        HStack {
-            Button(replacing ? "Replace with File…" : "Choose File…") { choose(.file) }
-                .accessibilityIdentifier("recipe-photo-file")
-            Button(replacing ? "Replace from Photos…" : "Choose from Photos…") { choose(.library) }
-                .accessibilityIdentifier("recipe-photo-library")
-            if canTakePhoto {
-                Button(replacing ? "Retake Photo…" : "Take Photo…") { choose(.camera) }
-                    .accessibilityIdentifier("recipe-photo-camera")
-            }
-            if replacing {
-                Spacer()
-                Button("Remove Photo", role: .destructive, action: remove)
-                    .accessibilityIdentifier("recipe-photo-remove")
-            }
-        }
-        #endif
-    }
+    #endif
 }
 
+#if os(iOS)
 /// The recipe's photo in the editor, decoded off the body. The stored
 /// thumbnail is 512 px on its longest side, so it is shown no larger.
 private struct RecipePhoto: View {
@@ -158,6 +134,8 @@ private struct RecipePhoto: View {
         }
     }
 }
+
+#endif
 
 /// Five stars. Tapping a star sets that rating, and tapping the current one
 /// clears it. VoiceOver reads it as one adjustable element ("Rating, 4 of 5

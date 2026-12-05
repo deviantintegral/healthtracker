@@ -18,6 +18,15 @@ import UniformTypeIdentifiers
 final class RecipeTests: XCTestCase {
     private let sauce = "Lentil sauce"
     private let pasta = "Lentil spaghetti"
+    #if os(macOS)
+    /// The Mac editor's photo slot (`PhotoSlotSection`): its image, and the
+    /// Choose File… button it shows only while empty.
+    private let photoID = "recipe-photo-photo"
+    private let emptyPhotoID = "recipe-photo-choose-file"
+    #else
+    private let photoID = "recipe-photo"
+    private let emptyPhotoID = "recipe-photo-empty"
+    #endif
 
     override func setUp() {
         continueAfterFailure = false
@@ -134,12 +143,12 @@ final class RecipeTests: XCTestCase {
 
         let seasoning = "Taco seasoning"
         openForEditing(seasoning, app: app)
-        _ = element("recipe-photo-empty", in: app)
+        _ = element(emptyPhotoID, in: app)
         assertRating(app, "Not rated")
         attachScreenshot(named: "Recipes 12 Recipe without a photo", app: app)
 
         #if os(macOS)
-        press("recipe-photo-file", in: app)
+        press("recipe-photo-choose-file", in: app)
         choose(photoFile, in: app)
         #else
         press("recipe-photo-camera", in: app)
@@ -149,7 +158,7 @@ final class RecipeTests: XCTestCase {
             "the camera didn't close"
         )
         #endif
-        _ = element("recipe-photo", in: app)
+        _ = element(photoID, in: app)
 
         // Tapping a star rates; tapping it again clears the rating.
         tapStar(4, app: app)
@@ -181,7 +190,7 @@ final class RecipeTests: XCTestCase {
         assertRating(app, "3 of 5 stars")
         tapStar(3, app: app)
         press("recipe-photo-remove", in: app)
-        _ = element("recipe-photo-empty", in: app)
+        _ = element(emptyPhotoID, in: app)
         press("recipe-save", in: app)
         let gone = app.descendants(matching: .any).matching(identifier: "food-thumbnail-\(seasoning)").firstMatch
         XCTAssertTrue(gone.waitToDisappear(timeout: 10), "the photo wasn't removed")
@@ -198,7 +207,7 @@ final class RecipeTests: XCTestCase {
         XCTAssertTrue(displayedText("food-row-Tomato lentil soup", in: app).contains("Rated 4 of 5"))
         attachScreenshot(named: "Recipes 15 Foods with a rated recipe, larger text", app: app)
         openForEditing("Tomato lentil soup", app: app)
-        _ = element("recipe-photo", in: app)
+        _ = element(photoID, in: app)
         assertRating(app, "4 of 5 stars")
         attachScreenshot(named: "Recipes 16 Recipe with photo and rating, larger text", app: app)
     }
@@ -213,14 +222,14 @@ final class RecipeTests: XCTestCase {
         attachScreenshot(named: "Dark Foods with recipes", app: app)
 
         openForEditing("Tomato lentil soup", app: app)
-        _ = element("recipe-photo", in: app)
+        _ = element(photoID, in: app)
         attachScreenshot(named: "Dark recipe with photo and rating", app: app)
         _ = scrolled(to: "recipe-energy-per-serving", in: app)
         attachScreenshot(named: "Dark recipe editor", app: app)
         cancelSheet(app)
 
         openForEditing("Taco seasoning", app: app)
-        _ = element("recipe-photo-empty", in: app)
+        _ = element(emptyPhotoID, in: app)
         attachScreenshot(named: "Dark recipe without a photo", app: app)
         _ = element("recipe-ingredient-Ground cumin", in: app)
         attachScreenshot(named: "Dark recipe with a deleted ingredient", app: app)
@@ -272,20 +281,6 @@ final class RecipeTests: XCTestCase {
     }
 
     #if os(macOS)
-    /// Picks `url` in the open panel: Go to Folder (⇧⌘G) with its path,
-    /// then Open.
-    @MainActor
-    private func choose(_ url: URL, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        let open = app.buttons.matching(identifier: "OKButton").firstMatch
-        XCTAssertTrue(open.waitToExist(timeout: 30), "The open panel didn't open", file: file, line: line)
-        app.typeKey("g", modifierFlags: [.command, .shift])
-        app.typeText(url.path + "\r")
-        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: open)
-        waitForExpectations(timeout: 10)
-        open.click()
-        XCTAssertTrue(open.waitToDisappear(timeout: 10), "The open panel didn't close", file: file, line: line)
-    }
-
     /// A PNG to choose as the recipe's photo.
     private func writePhotoFixture() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("recipe-photo-\(UUID().uuidString)")

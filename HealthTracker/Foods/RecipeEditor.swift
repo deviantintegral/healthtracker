@@ -35,6 +35,12 @@ struct RecipeEditor: View {
     @State private var rating: Int?
     @State private var photoMessage: String?
     @State private var cameraShown = false
+    /// Whether Take Photo is offered: a camera is available, or stub mode.
+    #if os(iOS)
+    @State private var canTakePhoto = UIImagePickerController.isSourceTypeAvailable(.camera) || LabelScanService.isStubbed
+    #else
+    @State private var canTakePhoto = LabelScanService.isStubbed
+    #endif
     /// The camera's photo, held until the camera has finished closing.
     @State private var capturedPhoto: CGImage?
     @State private var photosPickerShown = false
@@ -74,6 +80,11 @@ struct RecipeEditor: View {
                 nutritionSection
             }
             .formStyle(.grouped)
+            #if os(macOS)
+            // Photos dropped, pasted or imported from an iPhone become the
+            // recipe's photo, as in Scan Label.
+            .importsImages { images in setPhoto(images.first) }
+            #endif
             .navigationTitle(recipe == nil ? String(localized: "New Recipe") : String(localized: "Edit Recipe"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -95,6 +106,10 @@ struct RecipeEditor: View {
             // photo is added only once the camera has closed.
             #if os(iOS)
             .fullScreenCover(isPresented: $cameraShown, onDismiss: addCapturedPhoto) {
+                camera
+            }
+            #else
+            .sheet(isPresented: $cameraShown, onDismiss: addCapturedPhoto) {
                 camera
             }
             #endif
@@ -125,6 +140,11 @@ struct RecipeEditor: View {
             if let recipe {
                 containsLoop = RecipeStore.containsLoop(recipe, in: modelContext)
             }
+            #if os(macOS)
+            if !LabelScanService.isStubbed {
+                canTakePhoto = MacCamera.hasCamera
+            }
+            #endif
         }
         #if os(macOS)
         // Short enough that the sheet's button bar stays above the Dock on
@@ -136,26 +156,14 @@ struct RecipeEditor: View {
     // MARK: Sections
 
     private var photoSection: some View {
-        #if os(iOS)
         RecipePhotoSection(
             photo: photo,
             message: photoMessage,
-            canTakePhoto: UIImagePickerController.isSourceTypeAvailable(.camera) || LabelScanService.isStubbed,
+            canTakePhoto: canTakePhoto,
             rating: $rating,
             choose: choosePhoto,
             remove: removePhoto
         )
-        #else
-        RecipePhotoSection(
-            photo: photo,
-            message: photoMessage,
-            canTakePhoto: false,
-            rating: $rating,
-            choose: choosePhoto,
-            remove: removePhoto,
-            add: { images in setPhoto(images.first) }
-        )
-        #endif
     }
 
     private var detailsSection: some View {
@@ -334,7 +342,6 @@ struct RecipeEditor: View {
 
     // MARK: Photo
 
-    #if os(iOS)
     /// The system camera, or in stub mode (UI tests; the Simulator has no
     /// camera) a stand-in that returns a drawn dish.
     @ViewBuilder
@@ -342,8 +349,12 @@ struct RecipeEditor: View {
         if LabelScanService.isStubbed {
             StubCamera(photo: SampleDishPhoto.make(), onFinish: finishCapture)
         } else {
+            #if os(iOS)
             CameraPicker(onFinish: finishCapture)
                 .ignoresSafeArea()
+            #else
+            MacCamera(onFinish: finishCapture)
+            #endif
         }
     }
 
@@ -359,7 +370,6 @@ struct RecipeEditor: View {
         self.capturedPhoto = nil
         setPhoto(capturedPhoto)
     }
-    #endif
 
     private func choosePhoto(_ source: RecipePhotoSource) {
         switch source {
