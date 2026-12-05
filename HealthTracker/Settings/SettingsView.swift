@@ -30,6 +30,9 @@ struct SettingsView: View {
                     .formStyle(.grouped)
                     .backupFlow(request: $dataAction)
             }
+            Tab("Food Data", systemImage: "leaf") {
+                FoodDataSourcesView()
+            }
         }
         .frame(width: 480, height: 520)
         #else
@@ -60,6 +63,13 @@ struct GeneralSettingsSection: View {
         UnitsSettingsSection()
         Section("About") {
             LabeledContent("Version", value: Bundle.main.marketingVersion)
+            #if os(iOS)
+            // On the Mac it has its own Settings tab and Help menu item.
+            NavigationLink("Food Data Sources") {
+                FoodDataSourcesView()
+            }
+            .accessibilityIdentifier("settings-food-data-sources")
+            #endif
         }
     }
 }

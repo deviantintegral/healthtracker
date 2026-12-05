@@ -22,16 +22,16 @@ public enum HealthStoreContainer {
     public static let cloudKitContainerIdentifier = "iCloud.ca.furrypaws.healthtracker"
 
     /// The current schema. Change this when a new `VersionedSchema` is added.
-    public static var schema: Schema { Schema(versionedSchema: SchemaV6.self) }
+    public static var schema: Schema { Schema(versionedSchema: SchemaV7.self) }
 
     /// The main store's models: everything except device-local state.
     static var mainSchema: Schema {
-        Schema(SchemaV6.mainStoreModels, version: SchemaV6.versionIdentifier)
+        Schema(SchemaV7.mainStoreModels, version: SchemaV7.versionIdentifier)
     }
 
     /// The device-local store's models.
     static var syncStateSchema: Schema {
-        Schema(SchemaV6.deviceLocalModels, version: SchemaV6.versionIdentifier)
+        Schema(SchemaV7.deviceLocalModels, version: SchemaV7.versionIdentifier)
     }
 
     /// Name of the device-local configuration. With SwiftData's default

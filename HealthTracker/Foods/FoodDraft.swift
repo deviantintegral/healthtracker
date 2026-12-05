@@ -33,6 +33,9 @@ struct FoodDraft: Equatable {
     /// Label values in canonical units (energy in kcal).
     var nutrients = NutrientValues()
     var isFavorite = false
+    /// The reference food this food was copied from. Read-only: the form
+    /// shows it as the Source row, and `apply(to:)` never changes it.
+    private(set) var referenceID: String?
 
     init() {}
 
@@ -48,6 +51,7 @@ struct FoodDraft: Equatable {
         self.init(name: food.name, brand: food.brand, labelBasis: food.labelBasis, servingSizes: food.servingSizes, nutrients: food.nutrients)
         notes = food.notes ?? ""
         isFavorite = food.isFavorite
+        referenceID = food.referenceID
     }
 
     var labelBasis: LabelBasis {

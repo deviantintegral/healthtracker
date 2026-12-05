@@ -123,7 +123,9 @@ extension Food {
     /// food's other values are unchanged. Recipe ingredients that used a
     /// merged food use the kept one, and their recipes are recalculated.
     /// A merge that would make a recipe contain itself (`createsLoop`)
-    /// changes nothing.
+    /// changes nothing. The kept food keeps its own `referenceID`: a
+    /// merged reference copy's isn't moved, because the kept food's values
+    /// didn't come from that reference food.
     ///
     /// Wrap the call in one `ModelContext.edit(undoManager:_:)` so the merge
     /// is a single undo step.

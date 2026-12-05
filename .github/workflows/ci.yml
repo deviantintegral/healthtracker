@@ -269,6 +269,7 @@ jobs:
               -only-testing:HealthTrackerUITests/DuplicateFoodTests
               -only-testing:HealthTrackerUITests/RecipeTests
               -only-testing:HealthTrackerUITests/SiriTests
+              -only-testing:HealthTrackerUITests/ReferenceFoodsTests
             )
           fi
           set -o pipefail

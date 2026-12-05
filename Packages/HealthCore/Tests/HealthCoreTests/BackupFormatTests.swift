@@ -29,7 +29,7 @@ struct BackupFormatTests {
                 ),
                 HealthBackup.Food(
                     id: "food-2", name: "Milk, 2%", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50]),
-                    thumbnail: Data([0xFF, 0xD8, 0xFF, 0xD9]), isFavorite: true
+                    thumbnail: Data([0xFF, 0xD8, 0xFF, 0xD9]), isFavorite: true, referenceID: "cnf:61"
                 ),
                 HealthBackup.Food(
                     id: "food-3", name: "Porridge", labelBasis: .serving(ServingSize(name: "serving", grams: 300)),
@@ -94,6 +94,9 @@ struct BackupFormatTests {
         // A recipe's ingredients sit inside its food, in order.
         #expect(text.contains("\"recipeServings\" : 2"))
         #expect(decoded.backup.foods.last?.ingredients?.map(\.name) == ["Large Flake Oats", "Old honey"])
+        // A reference food's copy keeps the reference's ID.
+        #expect(text.contains("\"referenceID\" : \"cnf:61\""))
+        #expect(decoded.backup.foods.map(\.referenceID) == [nil, "cnf:61", nil])
     }
 
     @Test func theCommittedVersion1FixtureStillDecodes() throws {
@@ -119,6 +122,8 @@ struct BackupFormatTests {
         #expect(backup.foods.allSatisfy { $0.recipeServings == nil && $0.recipeCookedWeightGrams == nil && $0.incompleteNutrients == nil && $0.ingredients == nil })
         #expect(entry.incompleteNutrients == nil)
         #expect(backup.summary.recipeIngredients == 0)
+        // And before reference foods: no food is a reference copy.
+        #expect(backup.foods.allSatisfy { $0.referenceID == nil })
     }
 
     @Test func missingAndUnreadableFieldsFallBackWithoutFailingTheFile() throws {

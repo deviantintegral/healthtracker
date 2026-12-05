@@ -107,6 +107,7 @@ public enum BackupRestorer {
             food.recipeServings = record.recipeServings
             food.recipeCookedWeightGrams = record.recipeCookedWeightGrams
             food.incompleteNutrients = Set(backupValue: record.incompleteNutrients)
+            food.referenceID = record.referenceID
             context.insert(food)
             if let id = record.id, foodsByID[id] == nil {
                 foodsByID[id] = food

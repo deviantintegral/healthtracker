@@ -30,6 +30,15 @@ Build a dish from foods you already have and log a portion of it like any other 
 - **Log.** A recipe logs in servings, and in grams too when it has a cooked weight. An ingredient that doesn't list a nutrient others do makes that nutrient incomplete ("≥") in the recipe and on Today after a portion is logged.
 - **Delete.** Deleting a food keeps it in the recipes that used it as "Name (deleted)", with unchanged nutrition. Deleting a recipe keeps its logged portions.
 
+### Reference foods
+
+The app ships a read-only catalogue of 10,530 generic foods (`ReferenceFoods.json` in HealthCore, about 4.8 MB) from the Canadian Nutrient File, USDA FoodData Central and the UK's CoFID (see [Data sources and licences](#data-sources-and-licences)). It makes no network request for them.
+
+- **What's included.** Staples: fruit and juices, vegetables, grains, flours and pasta, dairy and eggs, fats and oils, nuts and seeds, legumes, meat, poultry and game, fish and shellfish, spices and herbs, sugars and preserves, and non-alcoholic drinks. Left out: baby foods, fast and restaurant foods, mixed dishes and recipes, snacks, breakfast cereals, baked products, soups and sauces, sausages and luncheon meats, alcoholic drinks, branded rows, and CoFID rows weighed with inedible parts. Values are kept exactly as published. CoFID's trace ("Tr") becomes 0 and "N" becomes unknown; its carbohydrate excludes fibre, so UK foods show "UK figures exclude fibre."
+- **Search.** Searching Foods, Add Food or Add Ingredient shows a Reference Foods section after your own foods: up to 50 matches, each tagged Canada, USDA Foundation, USDA SR Legacy or UK, best matches first and then your region's source first. When the best matches don't all fit, the places are shared between the sources, so each source's closest match is shown. Values are never merged across sources.
+- **Copy on first use.** Logging a reference food, adding it as an ingredient, starring it, or Add to My Foods (⌥⌘K on the Mac) copies it into an ordinary Food that remembers its source (`Food.referenceID`). Later uses reuse that copy, and its Food form shows a read-only Source row. Edit the copy like any other food. Merging a copy into another food keeps the kept food's own source (none, for a food you typed), so the reference food shows in search again.
+- **Credits.** Settings > About > Food Data Sources on iOS, and Settings > Food Data or Help > Food Data Sources on the Mac (whose About panel also names the sources), show each source's citation, licence, attribution and no-endorsement statement.
+
 ## Where things run
 
 | Where | What runs | Status |
@@ -80,7 +89,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV6`, migrated from `SchemaV2` through `SchemaV5` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV7`, migrated from `SchemaV2` through `SchemaV6` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -111,12 +120,13 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 8. With Apple Health connected on the iPhone, restore an older backup on the Mac. On the iPhone, weights from Health and past days of Active Energy are unchanged.
 9. On device A, star a food in Foods. On device B it shows the star and appears under Favourites in Add Food.
 10. On device A, build a recipe from two foods, and a second recipe that contains the first. On device B both arrive intact: the same ingredients, amounts and nutrition per serving, and the outer recipe still lists the inner one. Edit an ingredient food on device A; on device B both recipes show the recalculated values.
+11. On device A, copy a reference food (Add to My Foods, or log it). On device B the same Food appears in Foods, and using that reference food there reuses it instead of adding a second copy.
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV6`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV7`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
-- `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label, and whether it is a favourite. Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
+- `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label, whether it is a favourite, and the reference food it was copied from (`referenceID`, such as `cnf:1696`). Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
 - Recipes: a recipe is a `Food` with a servings count, an optional cooked weight and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. Write recipes, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
 - `Meal`: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack, defaulted from the hour) and the time zone it was logged in. Deleting a meal deletes its entries.
 - `FoodEntry`: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. Deleting a food leaves its entries in place.
@@ -336,6 +346,30 @@ Packages/HealthIntents/    Apple-only Siri and Shortcuts package (App Intents, S
 .ai/strikethroo/           Strikethroo plans and config
 .claude/skills/            Strikethroo skills
 ```
+
+## Data sources and licences
+
+The reference foods are data, not code, and stay under their own licences, separate from the GPL licence below. Each allows commercial use and asks only for attribution, with no share-alike, so they are compatible with GPLv3 and the App Store permission. No logos are used, and no source endorses the app.
+
+| Source | Citation | Licence |
+| --- | --- | --- |
+| [Canadian Nutrient File 2026](https://open.canada.ca/data/en/dataset/1b6139bd-ed7e-4043-bc28-ff00e10f3109) | Canadian Nutrient File, Health Canada, 2026 | [Open Government Licence – Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) and Health Canada's terms: values may not be modified (only re-expressed per serving); not an official version or endorsed by Health Canada; provided as is; a reference, not medical advice. Contains information licensed under the Open Government Licence – Canada. |
+| [USDA FoodData Central](https://fdc.nal.usda.gov/): Foundation Foods (October 2026) and SR Legacy (April 2018) | U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. Available from https://fdc.nal.usda.gov/. | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain); USDA asks to be cited. |
+| [CoFID 2021](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid) (McCance and Widdowson's) | Public Health England (2021). McCance and Widdowson's The Composition of Foods Integrated Dataset 2021. | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. |
+
+The app shows the same credits on its Food Data Sources screen. They are defined, with the pinned downloads, in `Packages/HealthCore/Sources/ReferenceFoodSources/PinnedSources.swift`.
+
+### Regenerating the reference foods
+
+`ReferenceFoods.json` is generated, never edited by hand. The generator isn't part of the app build or CI. To regenerate it (on Linux or a Mac, with `unzip` and `sha256sum` or `shasum` installed):
+
+```sh
+cd Packages/HealthCore
+swift run -c release ReferenceFoodsGenerator
+git diff --exit-code Sources/HealthCore/Resources/ReferenceFoods.json
+```
+
+It downloads about 40 MB of pinned files (cached in `--cache DIR`, or the temporary directory, so a re-run skips the download), checks their SHA-256 hashes, applies the subset rules in `SubsetRules.swift` and the mappers, and rewrites the file in about a minute. The output is reproducible byte for byte, so `git diff --exit-code` passes unless the pins or rules changed. To move to a new release, update its URL and hash in `PinnedSources.swift`, regenerate, and review the diff.
 
 ## License
 

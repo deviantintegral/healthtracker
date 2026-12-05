@@ -1,0 +1,29 @@
+{"FoundationFoods": [
+{"foodClass":"FinalFood","description":"Apples, fuji, with skin, raw","fdcId":1750340,"dataType":"Foundation","foodCategory":{"description":"Fruits and Fruit Juices"},
+ "foodNutrients":[
+  {"type":"FoodNutrient","nutrient":{"id":1003,"number":"203","name":"Protein","unitName":"g"},"amount":0.148},
+  {"type":"FoodNutrient","nutrient":{"id":1004,"number":"204","name":"Total lipid (fat)","unitName":"g"},"amount":0.162},
+  {"type":"FoodNutrient","nutrient":{"id":1005,"number":"205","name":"Carbohydrate, by difference","unitName":"g"},"amount":15.7},
+  {"type":"FoodNutrient","nutrient":{"id":2047,"number":"957","name":"Energy (Atwater General Factors)","unitName":"kcal"},"amount":64.7},
+  {"type":"FoodNutrient","nutrient":{"id":2048,"number":"958","name":"Energy (Atwater Specific Factors)","unitName":"kcal"},"amount":58.2},
+  {"type":"FoodNutrient","nutrient":{"id":1063,"number":"269.3","name":"Sugars, Total","unitName":"g"},"amount":13.3},
+  {"type":"FoodNutrient","nutrient":{"id":1093,"number":"307","name":"Sodium, Na","unitName":"mg"},"amount":1.01}
+ ],
+ "foodPortions":[
+  {"id":1,"value":1.0,"measureUnit":{"id":1121,"name":"RACC","abbreviation":"RACC"},"gramWeight":140.0,"amount":1.0},
+  {"id":2,"value":1.0,"measureUnit":{"id":1000,"name":"cup","abbreviation":"cup"},"modifier":"sliced","gramWeight":109.0,"amount":1.0}
+ ]},
+{"foodClass":"FinalFood","description":"Lentils, dry","fdcId":2000001,"dataType":"Foundation","foodCategory":{"description":"Legumes and Legume Products"},
+ "foodNutrients":[
+  {"type":"FoodNutrient","nutrient":{"id":2047,"number":"957","name":"Energy (Atwater General Factors)","unitName":"kcal"},"amount":360},
+  {"type":"FoodNutrient","nutrient":{"id":1162,"number":"401","name":"Vitamin C, total ascorbic acid","unitName":"g"},"amount":0.0045}
+ ],
+ "foodPortions":[
+  {"id":3,"value":2.0,"measureUnit":{"id":1001,"name":"tablespoon","abbreviation":"tbsp"},"modifier":"","gramWeight":24.0,"amount":2.0},
+  {"id":4,"value":100.0,"measureUnit":{"id":1059,"name":"g","abbreviation":"g"},"gramWeight":100.0,"amount":100.0}
+ ]},
+{"foodClass":"FinalFood","description":"Water, tap","fdcId":2000002,"dataType":"Foundation","foodCategory":{"description":"Beverages"},
+ "foodNutrients":[
+  {"type":"FoodNutrient","nutrient":{"id":1093,"number":"307","name":"Sodium, Na","unitName":"mg"},"amount":4}
+ ]}
+]}

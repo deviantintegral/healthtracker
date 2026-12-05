@@ -211,6 +211,8 @@ struct RecipeEditor: View {
         case .addIngredient:
             IngredientPicker(recipe: recipe) { food in
                 path.append(.newAmount(food))
+            } onChooseReference: { reference in
+                path.append(.newReferenceAmount(reference))
             }
         case .newAmount(let food):
             AmountForm(
@@ -220,6 +222,17 @@ struct RecipeEditor: View {
                 labelNutrients: food.nutrients
             ) { amount in
                 ingredients.append(RecipeIngredientDraft(food: food, amount: amount))
+                path.removeAll()
+            }
+        case .newReferenceAmount(let reference):
+            // Save copies the reference food, in the recipe's undoable edit.
+            AmountForm(
+                title: reference.name,
+                basis: reference.labelBasis,
+                servings: reference.portions,
+                labelNutrients: reference.nutrients
+            ) { amount in
+                ingredients.append(RecipeIngredientDraft(reference: reference, amount: amount))
                 path.removeAll()
             }
         case .editAmount(let id):
@@ -280,6 +293,7 @@ struct RecipeEditor: View {
 enum RecipeRoute: Hashable {
     case addIngredient
     case newAmount(Food)
+    case newReferenceAmount(ReferenceFood)
     case editAmount(UUID)
 }
 
@@ -356,35 +370,40 @@ private struct IngredientRow: View {
 struct IngredientPicker: View {
     let recipe: Food?
     let onChoose: (Food) -> Void
+    /// A reference food, copied when the recipe is saved.
+    let onChooseReference: (ReferenceFood) -> Void
 
     @Environment(\.modelContext) private var modelContext
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
-    // Not read directly: it refreshes the list when foods change.
+    // Refreshes the list when foods change, and finds reference copies.
     @Query(Food.byName) private var foods: [Food]
     @State private var searchText = ""
     @State private var addingFood = false
+    @State private var referenceResults = ReferenceResults()
+
+    private var isSearching: Bool { !searchText.trimmed.isEmpty }
 
     var body: some View {
         let candidates = loadCandidates()
         let shown = (candidates ?? []).filter { $0.matches(searchText) }
-        List(shown) { food in
-            Button {
-                onChoose(food)
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(food.name)
-                        Text(food.energySummary(in: energyUnit))
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                }
-                .contentShape(Rectangle())
+        let references = candidates != nil && isSearching ? referenceResults.foods : []
+        List {
+            ForEach(shown) { food in
+                foodRow(food)
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("ingredient-food-\(food.name)")
+            ReferenceFoodsSection(results: references) { reference in
+                Button {
+                    onChooseReference(reference)
+                } label: {
+                    HStack {
+                        ReferenceFoodRow(food: reference, energyUnit: energyUnit)
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("ingredient-reference-\(reference.id)")
+            }
         }
         .overlay {
             if candidates == nil {
@@ -393,24 +412,50 @@ struct IngredientPicker: View {
                 } description: {
                     Text("This recipe contains itself through another recipe. Remove that recipe from its ingredients first.")
                 }
-            } else if foods.isEmpty {
+            } else if foods.isEmpty && !isSearching {
                 ContentUnavailableView {
                     Label("No Foods", systemImage: AppSection.foods.systemImage)
                 } description: {
-                    Text("Recipes are made from your foods. Add one from its nutrition label first.")
+                    Text("Recipes are made from your foods. Add one from its nutrition label, or search for common foods such as flour.")
                 } actions: {
                     Button("New Food") { addingFood = true }
                         .accessibilityIdentifier("ingredient-new-food")
                 }
-            } else if shown.isEmpty && !searchText.trimmed.isEmpty {
+            } else if shown.isEmpty && references.isEmpty && isSearching && referenceResults.isCurrent(for: searchText) {
                 ContentUnavailableView.search(text: searchText)
             }
+        }
+        // Searches the reference foods off the main thread, again whenever
+        // the text or the user's copies change.
+        .task(id: ReferenceQuery(text: searchText, copied: ReferenceSearch.copiedIDs(foods))) {
+            let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
+            if !Task.isCancelled { referenceResults = results }
         }
         .searchable(text: $searchText, prompt: "Search Foods")
         .navigationTitle("Add Ingredient")
         .sheet(isPresented: $addingFood) {
             NewFoodSheet()
         }
+    }
+
+    private func foodRow(_ food: Food) -> some View {
+        Button {
+            onChoose(food)
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(food.name)
+                    Text(food.energySummary(in: energyUnit))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("ingredient-food-\(food.name)")
     }
 
     /// `nil` when the recipe already contains itself.

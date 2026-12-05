@@ -261,6 +261,74 @@ struct MigrationTests {
         #expect(recipe.nutrients == NutrientValues([.energy: 150, .totalFat: 2.5]))
     }
 
+    @Test func v6StoreMigratesToV7WithNoReferenceCopies() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV7MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let syncID: UUID
+
+        // A store written by the V6 app: main store plus device-local state.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV6.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV6.mainStoreModels, version: SchemaV6.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV6.deviceLocalModels, version: SchemaV6.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            let apple = SchemaV6.Food(
+                name: "Apple",
+                labelBasis: .per100Grams,
+                servingSizes: [ServingSize(name: "1 medium", grams: 182)],
+                nutrients: NutrientValues([.energy: 52, .totalCarbohydrate: 14])
+            )
+            apple.isFavorite = true
+            context.insert(apple)
+            let meal = SchemaV6.Meal(mealType: .snack)
+            context.insert(meal)
+            let entry = try SchemaV6.FoodEntry.make(food: apple, amount: .grams(200))
+            context.insert(entry)
+            entry.meal = meal
+            syncID = entry.syncID
+            try SchemaV6.HealthSyncState.current(in: context).isConnected = true
+            try context.save()
+        }
+
+        // The current container migrates it. The food isn't a reference
+        // copy, and everything else is unchanged.
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            let apple = try #require(try context.fetch(Food.byName).first)
+            #expect(apple.name == "Apple")
+            #expect(apple.referenceID == nil)
+            #expect(apple.isFavorite)
+            #expect(apple.servingSizes == [ServingSize(name: "1 medium", grams: 182)])
+            let entry = try #require(apple.entries?.first)
+            #expect(entry.syncID == syncID)
+            #expect(entry.nutrients == NutrientValues([.energy: 104, .totalCarbohydrate: 28]))
+            #expect(try HealthSyncState.current(in: context).isConnected)
+
+            // The new field can be set and is saved.
+            apple.referenceID = "cnf:1696"
+            try context.save()
+        }
+
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        #expect(try reopened.fetch(Food.byName).map(\.referenceID) == ["cnf:1696"])
+    }
+
     @Test func newRowsGetTheirOwnSyncIDs() throws {
         let context = ModelContext(try HealthStoreContainer.make(.inMemory))
         let first = WeightEntry(kilograms: 80)
