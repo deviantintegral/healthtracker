@@ -297,3 +297,100 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: Applied the user's answers (st-refine-plan). Link entry is by pasting, as recommended. Changed from the default: recipes now keep their method and source link, so the plan adds a schema version (number decided at implementation time, after plans 15 and 18), two optional `Food` fields, optional backup fields, `RecipeStore.save` parameters, undo and merge support, a method splitter and link helper in HealthCore, `recipeInstructions` reading, and Method and Source sections in `RecipeEditor` for every recipe. Updated the summary, architecture, risks, success criteria, Self Validation, UI evidence and documentation to match. Recorded the new decisions as assumptions.
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: HealthCore recipe import parsing] --> 002[Task 2: Ingredient matcher]
+    001 --> 004[Task 4: LabelScanning recipe reader]
+    002 --> 005[Task 5: Import sheet, loader, entry points]
+    004 --> 005
+    003[Task 3: Store method and source link] --> 006[Task 6: Editor review, Method and Source]
+    005 --> 006
+    006 --> 007[Task 7: UI tests, screenshots, README]
+```
+
+### ✅ Phase 1: Foundations
+**Parallel Tasks:**
+- ✔️ Task 1: HealthCore recipe import parsing
+- ✔️ Task 3: Store a recipe's method and source link
+
+### ✅ Phase 2: Matching and model reading
+**Parallel Tasks:**
+- ✔️ Task 2: HealthCore ingredient matcher (depends on: 1)
+- ✔️ Task 4: Recipe reader and import pipeline in LabelScanning (depends on: 1)
+
+### ✅ Phase 3: Import flow
+**Parallel Tasks:**
+- Task 5: Import Recipe sheet, page loader and entry points (depends on: 2, 4)
+
+### ✅ Phase 4: Editor review
+**Parallel Tasks:**
+- Task 6: Editor review, Method and Source sections (depends on: 3, 5)
+
+### ✅ Phase 5: UI evidence and docs
+**Parallel Tasks:**
+- Task 7: UI tests, screenshots and README (depends on: 6)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 7
+
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+Recipe import from a pasted link or photos, on iPhone, iPad and Mac (PR #144):
+- **HealthCore** (Linux-tested), all Foundation-only: schema.org Recipe block reader, page text cleanup, method splitter, link and yield helpers, ingredient line parser, and the ingredient matcher.
+- **SchemaV10** (renumbered from V9 after plan 32 took V9): adds `Food.recipeMethod` and `Food.recipeSourceURL` with a lightweight V9→V10 stage. Both fields go through undo, Merge Duplicates and the backup.
+- **LabelScanning**: a Foundation Models recipe reader and `RecipeScanner` behind `ScanModel`. They make no network calls.
+- **App**:
+  - Import Recipe… (Foods toolbar; File menu ⌥⇧⌘N on the Mac).
+  - A page download over an ephemeral, https-only session with a 5 MB cap.
+  - Photo input reusing plan 20's per-slot import and Mac camera.
+  - Review in the recipe editor. Unmatched lines block Save until the user chooses a food or removes them.
+  - Method and Source sections in the editor.
+- **UI tests**: `RecipeImportTests` (4) on macOS, iOS and iPad CI, with screenshots. README "Recipe import" and `docs/backup-format.md` are updated.
+
+### Noteworthy Events
+- The task 3 store work ran in a parallel worktree subagent and was merged back.
+- Compile and isolation fixes:
+  - main-actor isolation on the sample drawing and on the stub flag (`isStubbed` is now `nonisolated`);
+  - missing HealthStore and SwiftData imports in new app files.
+- An iPhone UI test failed because a resolved row was off-screen. Fixed with `scroll(to:in:)`.
+- The three `ModelContext` warnings in FoodForm, MealForm and WeightForm predate this plan (seen in baseline VM logs). I left them alone.
+- Self Validation 3: a real BBC Good Food recipe page (saved to /tmp, not committed) gave the right name, yield (4), all 10 ingredient lines and the method.
+- Code review gate JSON line (verbatim):
+
+```
+{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command because it writes a file in the workspace, and that needs your approval.\n\nThe command was:\n\n```bash\nprintf 'strikethroo-readiness:e478cd1d-752b-4b6c-b90c-9c227ff10ff1\\n' > strikethroo-readiness.txt\n```\n\nThat writes the exact text with a single trailing newline. I didn't try another way to write the file, since that would just get around the approval check. If you approve the command, or add a Bash permission that allows writes in this workspace, I'll run it again and check the file's bytes. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command because it writes a file in the workspace, and that needs your approval. The command was: ```bash printf 'strikethroo-readiness:e478cd1d-752b-4b6c-b90c-9c227ff10ff1\\n' > strikethroo-readiness.txt ``` That writes the exact text with a single trailing newline. I didn't try another way to write the file, since that would just get around the approval check. If you approve the command, or add a Bash permission that allows writes in this workspace, I'll run it again and check the file's bytes. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+```
+
+- The gate skipped (no harness passed the readiness check), so an independent general-purpose subagent reviewed `git diff origin/main...HEAD`.
+- Findings acted on, in commit "fix(recipes): address review findings":
+  1. A CRLF index overrun in `RecipePageText.modelText`.
+  2. "1,000 g" parsed as 1 g.
+  3. A bare count resolving against a weighed serving.
+  4. The model being called with nothing to read, which would invent a recipe.
+  5. Uncertain-only lines from the model being dropped.
+  6. HTML parsing on the main actor.
+  7. `<meta charset>` being ignored.
+- Ignored:
+  - 8, redirect hardening: App Transport Security already blocks redirects to http, and URLSession caps redirect loops.
+  - 9, a notice for dropped header-like lines: low value, and lines are dropped only when they have no food words or are section headers.
+
+### Necessary follow-ups
+- On-device model extraction (Apple Intelligence) is unverified. The VM and CI can't run it.
+- Real pages that build their recipe with JavaScript are only read as far as their static HTML.
+- `SpokenText` singularises "cookies" to "cooky". It's a pre-existing rule that affects matching for "-ies" words.

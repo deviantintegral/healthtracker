@@ -221,6 +221,11 @@ struct FoodsView: View {
                     .help("New Recipe")
                     .accessibilityIdentifier("add-recipe")
             }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Import Recipe", systemImage: "square.and.arrow.down") { sheet = .importRecipe }
+                    .help("Import Recipe from a Link or Photos")
+                    .accessibilityIdentifier("import-recipe")
+            }
             #if os(iOS)
             ToolbarItem(placement: .topBarLeading) {
                 EditButton()
@@ -258,6 +263,8 @@ struct FoodsView: View {
                 }
             case .newRecipe:
                 RecipeEditor(recipe: nil)
+            case .importRecipe:
+                RecipeImportSheet()
             case .editRecipe(let recipe):
                 RecipeEditor(recipe: recipe)
             case .scan(let start):
@@ -330,6 +337,7 @@ struct FoodsView: View {
         })
         .onNewItem(.food, request: $newItem) { sheet = .new(FoodDraft()) }
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
+        .onNewItem(.importRecipe, request: $newItem) { sheet = .importRecipe }
         // The Mac reads the barcode from a photo, so the command opens the
         // file panel (not in stub mode: UI tests can't drive it). iPad
         // opens the live scanner.
@@ -351,7 +359,7 @@ struct FoodsView: View {
         }
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: true)) }
         // The toolbar buttons (New Food, Scan Barcode, Scan Label, New
-        // Recipe, Merge) set
+        // Recipe, Import Recipe, Merge) set
         // `sheet`; see `observes(_:)`.
         .observes(sheet == nil)
     }
@@ -418,6 +426,7 @@ private enum FoodSheet: Identifiable {
     case barcode(ScanStart)
     case reviewScan(PendingScan)
     case newRecipe
+    case importRecipe
     case editRecipe(Food)
     case merge([Food])
     case reference(ReferenceFood)
@@ -435,6 +444,7 @@ private enum FoodSheet: Identifiable {
         case .scan(let start), .barcode(let start): AnyHashable(start.id)
         case .reviewScan(let scan): AnyHashable(scan.persistentModelID)
         case .newRecipe: AnyHashable("newRecipe")
+        case .importRecipe: AnyHashable("importRecipe")
         case .merge(let foods): AnyHashable(foods.map(\.persistentModelID))
         case .reference(let food): AnyHashable("reference-\(food.id)")
         }
@@ -443,7 +453,7 @@ private enum FoodSheet: Identifiable {
     /// The existing foods the sheet shows.
     var foods: [Food] {
         switch self {
-        case .new, .scan, .barcode, .reviewScan, .newRecipe, .reference: []
+        case .new, .scan, .barcode, .reviewScan, .newRecipe, .importRecipe, .reference: []
         case .editFood(let food), .editRecipe(let food): [food]
         case .merge(let foods): foods
         }

@@ -42,7 +42,8 @@ struct BackupFormatTests {
                             createdAt: date("2026-11-01T12:00:00Z")
                         ),
                         HealthBackup.RecipeIngredient(name: "Old honey", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 300])),
-                    ]
+                    ],
+                    recipeMethod: "Simmer the oats.\n\nStir in the honey.", recipeSourceURL: "https://example.com/porridge"
                 ),
             ],
             meals: [
@@ -97,6 +98,9 @@ struct BackupFormatTests {
         // A reference food's copy keeps the reference's ID.
         #expect(text.contains("\"referenceID\" : \"cnf:61\""))
         #expect(decoded.backup.foods.map(\.referenceID) == [nil, "cnf:61", nil])
+        // A recipe keeps its method and source link.
+        #expect(text.contains("\"recipeSourceURL\" : \"https://example.com/porridge\""))
+        #expect(decoded.backup.foods.map(\.recipeMethod) == [nil, nil, "Simmer the oats.\n\nStir in the honey."])
     }
 
     @Test func theCommittedVersion1FixtureStillDecodes() throws {
@@ -124,6 +128,8 @@ struct BackupFormatTests {
         #expect(backup.summary.recipeIngredients == 0)
         // And before reference foods: no food is a reference copy.
         #expect(backup.foods.allSatisfy { $0.referenceID == nil })
+        // And before recipe methods and source links.
+        #expect(backup.foods.allSatisfy { $0.recipeMethod == nil && $0.recipeSourceURL == nil })
     }
 
     @Test func missingAndUnreadableFieldsFallBackWithoutFailingTheFile() throws {
