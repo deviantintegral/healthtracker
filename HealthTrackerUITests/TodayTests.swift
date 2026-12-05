@@ -77,7 +77,8 @@ final class TodayTests: XCTestCase {
         #if os(macOS)
         // One undo removes the meal and its food.
         app.typeKey("z", modifierFlags: .command)
-        XCTAssertTrue(element("entry-row-\(dinnerFood)", in: app).waitToDisappear(timeout: 10), "Undo left the dinner entry")
+        let entry = app.descendants(matching: .any).matching(identifier: "entry-row-\(dinnerFood)").firstMatch
+        XCTAssertTrue(entry.waitToDisappear(timeout: 10), "Undo left the dinner entry")
         _ = element("empty-meal-Dinner", in: app)
         XCTAssertFalse(exists("meal-actions-Dinner", in: app), "Undo left the Dinner meal behind")
         #endif
@@ -91,7 +92,8 @@ final class TodayTests: XCTestCase {
         _ = element("entry-food-\(dinnerFood)", in: app)
         attachScreenshot(named: "Add Food from Today's Lunch", app: app)
         #if os(macOS)
-        app.typeKey(.escape, modifierFlags: [])
+        // Escape only leaves the search field, so press Cancel.
+        press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
         XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "Add Food didn't close")
         #else
         press(app.navigationBars.buttons["Cancel"].firstMatch)

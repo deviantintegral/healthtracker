@@ -2,7 +2,7 @@
 id: 2
 group: "today-ui"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-04
 skills:
   - swiftui

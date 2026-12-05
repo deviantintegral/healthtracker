@@ -215,16 +215,46 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Energy per meal type and remaining-or-over wording in HealthCore, with Linux tests
 
-### Phase 2: Today UI
+### ✅ Phase 2: Today UI
 **Parallel Tasks:**
-- Task 002: Today's summary and Meals section, with Add Food (depends on: 001)
+- ✔️ Task 002: Today's summary and Meals section, with Add Food (depends on: 001)
 
-### Phase 3: Verification
+### ✅ Phase 3: Verification
 **Parallel Tasks:**
-- Task 003: UI tests, screenshots and README for Today (depends on: 002)
+- ✔️ Task 003: UI tests, screenshots and README for Today (depends on: 002)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 3
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- HealthCore: `MealTypeEnergy.rows(for:)` (per-type energy through `DailyNutrition`, with nothing logged, unknown and "≥" lower bounds) and `RemainingCalories.display` (remaining or over; anything under half a kcal over reads as 0 remaining). `swift test` passes all 188 tests.
+- `TodayView`: a headerless summary (Calories Remaining or Over, and Active Energy, in `ViewThatFits`), a Meals section with Add Food through `EntryForm(emptyMeal: .slot(type, on: day))` (plan 14's `EntryDestination.emptyMeal`), one `.sheet(item:)` with `.observes`, and a Calories section with Goal and Food only.
+- UI tests: the new `TodayTests` (summary states, logging Dinner from Today with undo on macOS, cancelling, and iPhone large text and dark mode), with the `-seed-today-goal` and `-seed-today-active` seeds. The iPad CI job runs `testSummaryStates`. README updated.
+- Mac VM: `TodayTests`, `LoggingFlowTests` and `SmokeTests` pass on macOS, and `TodayTests` and `LoggingFlowTests` pass on iOS. The changed files build without warnings. PR #141.
+
+### Noteworthy Events
+- Code review gate JSON line (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command because it asks for approval before a shell command creates or changes files in the workspace, even inside `/tmp/strikethroo-harness-probe-sA7um0`.\n\nThis is the command I tried:\n\n```\nprintf 'strikethroo-readiness:360fc981-b45e-4614-ab1a-3ec35efaf877\\n' > strikethroo-readiness.txt\n```\n\nTo go ahead, approve that command when Claude Code prompts for it, or allow shell writes in this workspace. Then tell me to retry. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command because it asks for approval before a shell command creates or changes files in the workspace, even inside `/tmp/strikethroo-harness-probe-sA7um0`. This is the command I tried: ``` printf 'strikethroo-readiness:360fc981-b45e-4614-ab1a-3ec35efaf877\\n' > strikethroo-readiness.txt ``` To go ahead, approve that command when Claude Code prompts for it, or allow shell writes in this workspace. Then tell me to retry. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- Independent review (a general-purpose subagent on the branch diff against main):
+  - Acted on:
+    - Set a Goal and Connect Apple Health now share an iOS row, so both are borderless and one tap can't fire both.
+    - "0 kcal over" can no longer appear.
+    - The macOS wait in the new test is longer.
+  - Ignored:
+    - No menu command for Add Food from Today. The plan keeps ⌘N unchanged; this is listed for the user in the PR.
+    - The macOS minimum-width screenshot. It's listed as unverified.
+    - `today-food` sitting lower on the screen. Existing tests still pass on iOS.
+- The first Mac VM run found two test bugs, both fixed:
+  - Escape only leaves the Add Food search field, so the test now presses Cancel.
+  - The undo check asserted that the entry existed before waiting for it to disappear.
+- The user answered the open questions mid-run, all with the recommended defaults. Main was merged in to pick up the final plan.
+
+### Necessary follow-ups
+- Plan 29 tags the summary figures and Meals rows for the Today inspector.
