@@ -7,8 +7,9 @@
 #   Presets: packages, macos, ios, ipad, all, sh CMD... (see guest-run.sh)
 #
 # Exit status:
-#   75  No Mac VM was reachable (or none freed up in time). Nothing was
-#       tested: fall back to pushing and let CI test it.
+#   75  No Mac VM was reachable (or none freed up in time, or, for macos
+#       and all, none had a working display). Nothing was tested: fall
+#       back to pushing and let CI test it.
 #   *   The job's own status.
 #
 # Environment:
@@ -35,18 +36,38 @@ name=$(basename "$root" | tr -c 'A-Za-z0-9._\n-' '_')
 remote_dir="healthtracker-jobs/$name"
 ssh_opts=(-o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=30 -o ServerAliveCountMax=3)
 
+# macOS UI tests need the guest's display. When the host Mac turns its
+# displays off and on, UTM reconfigures each guest's display at the same
+# moment (WindowServer logs a temporary virtual display), and macOS in the
+# guest sometimes comes back with no main display: CGMainDisplayID() is 0
+# and the only screen sits above the origin. XCTest then reports every
+# element as "not hittable" or clicks nothing. Such a guest is skipped for
+# jobs that run macOS UI tests; a restart of the guest fixes it.
+needs_display=""
+case "$1" in macos | all) needs_display=1 ;; esac
+display_check=''
+if [ -n "$needs_display" ]; then
+  # shellcheck disable=SC2016 # expanded on the guest
+  display_check='
+     main=$(sudo -n launchctl asuser "$(id -u)" osascript -l JavaScript -e "ObjC.import(\"CoreGraphics\"); var m = \$.CGMainDisplayID(); (m != 0 && \$.CGDisplayIsActive(m) == 1) ? \"ok\" : \"bad\"" 2>/dev/null)
+     [ "$main" = ok ] || { echo nodisplay; exit 0; }'
+fi
+
 # Find a guest that is up and provisioned, preferring one whose lock is
 # free. If all are busy, wait on the first one that is up.
 up=()
 chosen=""
 for host in "${hosts[@]}"; do
+  # shellcheck disable=SC2029 # $display_check is expanded here on purpose
   state=$(ssh "${ssh_opts[@]}" "$host" \
-    'test -f healthtracker-jobs/.ready || { echo unprovisioned; exit 0; }
-     if lockf -t 0 healthtracker-jobs/.lock true; then echo free; else echo busy; fi' 2>/dev/null)
+    "test -f healthtracker-jobs/.ready || { echo unprovisioned; exit 0; }
+     $display_check
+     if lockf -t 0 healthtracker-jobs/.lock true; then echo free; else echo busy; fi" 2>/dev/null)
   case "$state" in
     free) chosen="$host"; break ;;
     busy) up+=("$host"); echo "mac-vm: $host is busy" >&2 ;;
     unprovisioned) echo "mac-vm: $host is up but not provisioned (run provision.sh)" >&2 ;;
+    nodisplay) echo "mac-vm: $host has no working main display, so it can't run macOS UI tests (restart that VM; see docs/mac-vm.md)" >&2 ;;
     *) echo "mac-vm: $host is unreachable" >&2 ;;
   esac
 done
