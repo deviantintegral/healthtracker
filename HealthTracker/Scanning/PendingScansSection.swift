@@ -100,7 +100,7 @@ struct PendingScanStatus {
                     let count = correction.nutrients.count + correction.newServings.count
                     text = if correction.isEmpty {
                         String(localized: "The label matches")
-                    } else if count == 0 {
+                    } else if count == 0 || !correction.canApply {
                         // Incomparable: the label has no weight or volume.
                         String(localized: "Check the label")
                     } else if count == 1 {
@@ -258,7 +258,7 @@ private struct CorrectionReview: View {
                     } footer: {
                         Text(correction.isEmpty
                             ? "The scanned label agrees with the saved values."
-                            : "The scanned label differs from the saved values. Apply replaces the food's label with the scanned one; logged entries keep the values they were logged with.")
+                            : "The scanned label differs from the saved values. Apply updates the values the scan read and keeps the rest; logged entries keep the values they were logged with.")
                     }
                     if !correction.nutrients.isEmpty {
                         Section {
@@ -267,6 +267,17 @@ private struct CorrectionReview: View {
                             }
                         } header: {
                             Text(comparedPer(correction))
+                        }
+                    }
+                    if !correction.unread.isEmpty, !correction.isEmpty {
+                        Section {
+                            ForEach(correction.unread, id: \.nutrient) { kept in
+                                keptRow(kept)
+                            }
+                        } header: {
+                            Text(keptHeader(correction))
+                        } footer: {
+                            Text("The scan didn't read these. Apply keeps the saved values.")
                         }
                     }
                     if !correction.newServings.isEmpty {
@@ -282,6 +293,12 @@ private struct CorrectionReview: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    if !correction.isEmpty, correction.applied == nil {
+                        Section {
+                            Text("Apply isn't available: the scan didn't read every value, and the saved values can't be converted to the label's serving. Edit the food instead.")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 } else {
                     Section {
                         Text("This scan can't be compared with the food.")
@@ -290,6 +307,7 @@ private struct CorrectionReview: View {
                 }
             }
             .formStyle(.grouped)
+            .accessibilityIdentifier("correction-form")
             .navigationTitle("Check Label")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -309,7 +327,7 @@ private struct CorrectionReview: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Apply") { confirmingApply = true }
-                        .disabled(scan.correction.map { $0.isEmpty } ?? true)
+                        .disabled(!(scan.correction?.canApply ?? false))
                         .accessibilityIdentifier("correction-apply")
                 }
             }
@@ -317,7 +335,7 @@ private struct CorrectionReview: View {
                 Button("Apply Scanned Label") { apply() }
                     .accessibilityIdentifier("correction-confirm-apply")
             } message: {
-                Text("The food's label is replaced with the scanned one. Recipes using it are recalculated; logged entries don't change.")
+                Text("The food takes the scanned values and serving, and keeps the values the scan didn't read. Recipes using it are recalculated; logged entries don't change.")
             }
             .scanPhotos(photos, isPresented: $photosShown)
             // The toolbar buttons set `confirmingApply` and `photosShown`;
@@ -339,6 +357,24 @@ private struct CorrectionReview: View {
         case .milliliters?: String(localized: "Per 100 ml: Saved → Scanned")
         default: String(localized: "Saved → Scanned")
         }
+    }
+
+    private func keptHeader(_ correction: LabelCorrection) -> String {
+        switch correction.comparedPer {
+        case .grams?: String(localized: "Per 100 g: Not Read, Kept")
+        case .milliliters?: String(localized: "Per 100 ml: Not Read, Kept")
+        default: String(localized: "Not Read, Kept")
+        }
+    }
+
+    private func keptRow(_ kept: LabelCorrection.NutrientDifference) -> some View {
+        LabeledContent {
+            Text(verbatim: value(kept.current, kept.nutrient))
+                .monospacedDigit()
+        } label: {
+            Text(kept.nutrient.name)
+        }
+        .accessibilityIdentifier("correction-kept-\(kept.nutrient.rawValue)")
     }
 
     private func differenceRow(_ difference: LabelCorrection.NutrientDifference) -> some View {

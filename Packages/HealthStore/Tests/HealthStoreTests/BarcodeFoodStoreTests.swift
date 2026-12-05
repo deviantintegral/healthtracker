@@ -167,6 +167,55 @@ struct BarcodeFoodStoreTests {
         #expect(scanBack.draft == scannedLabel)
     }
 
+    @Test func applyingAPartialScanKeepsUnreadNutrientsAndRecalculatesRecipes() throws {
+        guard case .created(let food, _, _) = lookUp(cheerios.gtin) else { throw CancellationError() }
+        // A recipe of 100 g of Cheerios: 480 mg sodium, 370 kcal.
+        _ = try RecipeStore.save(
+            nil, name: "Cereal bowl", servings: 1, cookedWeightGrams: nil,
+            ingredients: [RecipeIngredientDraft(food: food, amount: .grams(100))], in: context
+        )
+        // The label read energy and sugars per 1 cup (30 g), and nothing else.
+        let partial = LabelDraft(
+            label: NormalizedLabel(
+                name: "Cheerios", brand: "General Mills",
+                basis: .serving(ServingSize(name: "1 cup (30 g)", grams: 30)),
+                nutrients: NutrientValues([.energy: 150, .totalSugars: 3])
+            ),
+            flags: []
+        )
+        let scan = PendingScan.queue(deviceID: "phone", barcode: cheerios.gtin, food: food, frontPhotoData: nil, panelPhotoData: Data([9]), in: context)
+        scan.finish(with: .draft(partial))
+        try context.save()
+        let correction = try #require(scan.correction)
+        #expect(correction.nutrients.map(\.nutrient) == [.energy, .totalSugars])
+        #expect(Set(correction.unread.map(\.nutrient)) == [.totalFat, .sodium, .totalCarbohydrate, .protein])
+
+        let undoManager = try undoably {
+            #expect(scan.applyCorrection(thumbnailData: nil, in: context) === food)
+        }
+        let corrected = try #require(try stored(Food.self).first { $0.name == "Cheerios" })
+        #expect(corrected.labelBasis == .serving(ServingSize(name: "1 cup (30 g)", grams: 30)))
+        #expect(corrected.nutrients[.energy] == 150)
+        #expect(corrected.nutrients[.totalSugars] == 3)
+        // Unread values are kept, per 30 g: 480 mg per 100 g is 144 mg.
+        #expect(abs((corrected.nutrients[.sodium] ?? 0) - 144) < 0.0001)
+        #expect(abs((corrected.nutrients[.protein] ?? 0) - 3.3) < 0.0001)
+        #expect(corrected.servingSizes.contains(ServingSize(name: "1 cup (27 g)", grams: 27)))
+        #expect(corrected.servingSizes.contains(ServingSize(name: "570 g", grams: 570)))
+        // The recipe is recalculated in the same edit: 100 g is now 500 kcal,
+        // with the same sodium.
+        let bowl = try #require(try stored(Food.self).first { $0.name == "Cereal bowl" })
+        #expect(abs((bowl.nutrients[.energy] ?? 0) - 500) < 0.001)
+        #expect(abs((bowl.nutrients[.sodium] ?? 0) - 480) < 0.001)
+
+        undoManager.undo()
+        let restored = try #require(try stored(Food.self).first { $0.name == "Cheerios" })
+        #expect(restored.nutrients == cheerios.nutrients)
+        let bowlBack = try #require(try stored(Food.self).first { $0.name == "Cereal bowl" })
+        #expect(abs((bowlBack.nutrients[.energy] ?? 0) - 370) < 0.001)
+        #expect(try stored(PendingScan.self).count == 1)
+    }
+
     @Test func aDraftsFoodTakesItsBarcodeAndAFailedScanCanRunAgain() throws {
         let gtin = GTIN("4006381333931")!
         let scan = PendingScan.queue(deviceID: "phone", barcode: gtin, frontPhotoData: Data([1]), panelPhotoData: Data([2]), in: context)
