@@ -193,3 +193,40 @@ Accuracy changes to the prompt beyond the language (user's answer; #175), a chec
 - 2026-12-05: Refinement review. Narrowed "the app's language" to the app bundle's preferred localization (English today) and recorded why not the device language; made the scan language a parameter passed to the scanner so HealthCore tests it on Linux; separated OCR agreement from draft agreement in the evaluation, so a remaining variation points at its source; added a stubbed CI test for the repeat report; recorded the Rescan consequence and the transcribe-first fallback as a second source of variation; listed PR #144's file overlap; noted that the evaluation reads OCR itself, as the scanner doesn't return it.
 - 2026-12-05: Recorded the user's answers: no name-language check for now (measure first), and consistency only, with accuracy work in follow-up #175. Self Validation and Success Criteria now post the repeat evaluation's report to that issue; dropped the B/C contingencies (plan 24 ordering, flag UI) and the separate "run the evaluation" issue. No Open rows remain.
 - 2026-12-05 (refinement after answers): Lined the brand up across the sections: the Current/Target table asked for a bilingual brand in the app's language, but the design didn't, so the design now does and "Family Recipe" stays with #175. Defined "the same photos" as the same image data, since Scan Label and background barcode scans encode photos differently. Added the macOS version to the report for #175. Let Success Criterion 5 be met before a real-Mac run by asking for the run on #175, as Self Validation already did. Checked plans 36 to 41: no file or behaviour conflicts, now listed in Ordering. The user's decisions are unchanged, and no Open rows were added.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: Scan language in HealthCore] --> 002[Task 002: Greedy sampling and the app's language]
+    002 --> 003[Task 003: Repeat evaluation]
+    002 --> 004[Task 004: Documentation]
+    003 --> 004
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Scan Language
+**Parallel Tasks:**
+- ✔️ Task 001: Scan language in HealthCore
+
+### Phase 2: Scanner
+**Parallel Tasks:**
+- Task 002: Greedy sampling and the app's language in the scanner (depends on: 001)
+
+### Phase 3: Evaluation
+**Parallel Tasks:**
+- Task 003: Repeat evaluation (depends on: 002)
+
+### Phase 4: Documentation
+**Parallel Tasks:**
+- Task 004: Documentation (depends on: 002, 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 4
