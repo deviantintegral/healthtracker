@@ -19,6 +19,12 @@ public final class ReferenceCatalogue: Sendable {
         /// How many leading words make up its first two segments, such as
         /// 2 for "Apples, raw, with skin".
         var twoSegmentCount: Int
+        /// The group's words, when its dataset's groups are searched
+        /// (`ReferenceDataset.searchesGroup`); otherwise empty.
+        var groupWords: [String]
+        /// 1 when the dataset comes after its source's others
+        /// (`ReferenceDataset.searchesAfterItsSource`); otherwise 0.
+        var datasetOrder: Int
         var sortName: String
     }
 
@@ -35,6 +41,8 @@ public final class ReferenceCatalogue: Sendable {
                 words: SearchText.words(in: food.name),
                 firstSegmentCount: segments.first ?? 0,
                 twoSegmentCount: segments.prefix(2).reduce(0, +),
+                groupWords: food.dataset.searchesGroup ? SearchText.words(in: food.group) : [],
+                datasetOrder: food.dataset.searchesAfterItsSource ? 1 : 0,
                 sortName: SearchText.normalize(food.name)
             )
         }
@@ -64,7 +72,10 @@ public final class ReferenceCatalogue: Sendable {
 
     /// Reference foods whose names contain every word of `query` (as a word
     /// prefix, ignoring case, accents and word order), best first: by match
-    /// quality, then the region's own source, then name.
+    /// quality, then the region's own source, then name. Within a source,
+    /// FNDDS's foods as eaten come after USDA's other datasets' foods.
+    /// FNDDS foods also match by their category's words ("stir fry" for
+    /// "Stir-fry and soy-based sauce mixtures"), after every name match.
     ///
     /// Better matches always come first. When the matches of one quality
     /// don't all fit in what's left of `limit`, the places are shared
@@ -88,6 +99,8 @@ public final class ReferenceCatalogue: Sendable {
         matches.sort { lhs, rhs in
             if lhs.quality != rhs.quality { return lhs.quality < rhs.quality }
             if lhs.source != rhs.source { return lhs.source < rhs.source }
+            let lhsOrder = entries[lhs.index].datasetOrder, rhsOrder = entries[rhs.index].datasetOrder
+            if lhsOrder != rhsOrder { return lhsOrder < rhsOrder }
             let lhsName = entries[lhs.index].sortName, rhsName = entries[rhs.index].sortName
             if lhsName != rhsName { return lhsName < rhsName }
             return foods[lhs.index].id < foods[rhs.index].id
@@ -122,22 +135,29 @@ public final class ReferenceCatalogue: Sendable {
         return kept.sorted().map { foods[matches[$0].index] }
     }
 
-    /// `nil` when some query word matches no name word. Otherwise 0 when
-    /// every word of the name's first comma segment is matched ("apple"
-    /// for "Apples, raw"), 1 when some word of it is ("flour" for "Wheat
-    /// flour, white"), 2 when a word of the second segment is ("flour" for
-    /// "Grains, wheat flour"), and 3 for a match further on ("flour" for
-    /// "Chicken, back, flour coated").
+    /// `nil` when some query word matches no name word (or searched group
+    /// word). Otherwise 0 when every word of the name's first comma segment
+    /// is matched ("apple" for "Apples, raw"), 1 when some word of it is
+    /// ("flour" for "Wheat flour, white"), 2 when a word of the second
+    /// segment is ("flour" for "Grains, wheat flour"), 3 for a match
+    /// further on ("flour" for "Chicken, back, flour coated"), and 4 when
+    /// some query word matches only the group ("stir" for "Orange chicken"
+    /// in "Stir-fry and soy-based sauce mixtures").
     private static func quality(of entry: Entry, for queryWords: [String]) -> Int? {
         var matched = Array(repeating: false, count: entry.words.count)
+        var groupOnly = false
         for queryWord in queryWords {
             var found = false
             for (position, word) in entry.words.enumerated() where word.hasPrefix(queryWord) {
                 matched[position] = true
                 found = true
             }
-            if !found { return nil }
+            if !found {
+                guard entry.groupWords.contains(where: { $0.hasPrefix(queryWord) }) else { return nil }
+                groupOnly = true
+            }
         }
+        if groupOnly { return 4 }
         let first = matched.prefix(entry.firstSegmentCount)
         if !first.isEmpty, first.allSatisfy({ $0 }) { return 0 }
         if first.contains(true) { return 1 }

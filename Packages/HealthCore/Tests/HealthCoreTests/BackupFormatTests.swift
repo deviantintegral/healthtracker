@@ -148,7 +148,7 @@ struct BackupFormatTests {
     @Test func unknownFieldsAreIgnored() throws {
         let decoded = try HealthBackupCodec.decode(json("""
         {"format": "healthtracker-backup", "formatVersion": 1, "newTopLevel": {"a": 1},
-         "foods": [{"id": "f", "name": "Pear", "barcode": "0123456789012", "rating": 5}],
+         "foods": [{"id": "f", "name": "Pear", "aisle": "Produce", "rating": 5}],
          "meals": [], "weights": [{"kilograms": 70, "bodyFat": 0.2}], "calorieGoals": [], "dailyActivity": [], "recipes": []}
         """))
         #expect(decoded.formatVersion == 1)
