@@ -342,8 +342,13 @@ struct AmountForm: View {
         }
     }
 
+    /// Starts from `initial`, or from one of the first offered unit when
+    /// there is no initial amount or the label can no longer convert it (a
+    /// recipe ingredient whose food's label changed), so the picker never
+    /// shows a unit it doesn't offer.
     private func setInitialValues() {
         guard choice == nil else { return }
+        let initial = initial.flatMap { ServingScaler.canScale($0, basis: basis, servings: servings) ? $0 : nil }
         switch initial {
         case .servings(let count, let name):
             choice = .serving(name)

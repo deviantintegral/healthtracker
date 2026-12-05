@@ -499,4 +499,67 @@ struct RecipeStoreTests {
         }
         #expect(try copies().count == 2)
     }
+
+    // MARK: Stale ingredients
+
+    @Test func anAmountTheIngredientsNewLabelCantConvertIsStaleUntilFixed() throws {
+        let oats = Food(
+            name: "Rolled oats",
+            labelBasis: .serving(ServingSize(name: "1 packet", grams: 40)),
+            nutrients: NutrientValues([.energy: 150, .protein: 5])
+        )
+        let milk = Food(name: "Milk", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50, .protein: 3.4]))
+        let sauce = tomatoSauce()
+        var recipe: Food!
+        try edit {
+            for food in [oats, milk, sauce] {
+                context.insert(food)
+            }
+            recipe = try RecipeStore.save(
+                nil, name: "Overnight oats", servings: 1, cookedWeightGrams: nil,
+                ingredients: [
+                    RecipeIngredientDraft(food: oats, amount: .grams(80)),
+                    RecipeIngredientDraft(food: milk, amount: .milliliters(200)),
+                    one(sauce),
+                ],
+                in: context
+            )
+        }
+        #expect(RecipeStore.staleIngredients(of: recipe).isEmpty)
+        // 300 + 100 + 50.
+        #expect(approximately(try energy("Overnight oats"), 450))
+
+        // A deleted ingredient keeps its snapshot and isn't stale.
+        edit { RecipeStore.delete([sauce], in: context) }
+        #expect(RecipeStore.staleIngredients(of: recipe).isEmpty)
+
+        // The oats' serving loses its weight, so 80 g no longer converts:
+        // the row keeps its old values and is reported, by its live food.
+        edit {
+            oats.labelBasis = .serving(ServingSize(name: "1 packet"))
+            oats.nutrients = NutrientValues([.energy: 160, .protein: 5])
+            RecipeStore.foodDidChange(oats, in: context)
+        }
+        #expect(RecipeStore.staleIngredients(of: recipe).map { $0.food?.name } == ["Rolled oats"])
+        #expect(approximately(try energy("Overnight oats"), 450))
+        // Only recipes have ingredients.
+        #expect(RecipeStore.staleIngredients(of: oats).isEmpty)
+        #expect(RecipeStore.staleIngredients(of: milk).isEmpty)
+
+        // Undoing the label change clears it.
+        undoManager.undo()
+        #expect(RecipeStore.staleIngredients(of: recipe).isEmpty)
+        undoManager.redo()
+        #expect(RecipeStore.staleIngredients(of: recipe).count == 1)
+
+        // Saving the recipe with an amount the new label converts clears
+        // it, and the recipe uses the new label: 2 × 160 + 100 + 50.
+        try edit {
+            var drafts = recipe.sortedIngredients.map(RecipeIngredientDraft.init)
+            drafts[0].amount = .servings(2, servingName: "1 packet")
+            try RecipeStore.save(recipe, name: "Overnight oats", servings: 1, cookedWeightGrams: nil, ingredients: drafts, in: context)
+        }
+        #expect(RecipeStore.staleIngredients(of: recipe).isEmpty)
+        #expect(approximately(try energy("Overnight oats"), 470))
+    }
 }
