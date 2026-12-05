@@ -2,13 +2,18 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before recipe ratings. Frozen: it is kept only
+/// so `HealthStoreMigrationPlan` can migrate older stores to `SchemaV10`.
 ///
-/// SchemaV9 adds `Food.rating`, a recipe's optional 1-5 star rating. It is
-/// additive: SchemaV8 stores migrate with a lightweight stage, and every
-/// recipe starts unrated. The rest is as in SchemaV8, including the
-/// device-local `HealthSyncState`, which is stored in its own configuration
-/// that never mirrors to CloudKit (see `HealthStoreContainer`).
+/// SchemaV9 adds barcodes and background label scans: `Food.barcode`, the
+/// GTIN-14 of the packaged product a Food was saved from, and the
+/// `PendingScan` model, a label scan waiting for the user's review (with
+/// its photos) that syncs so any device can review it. It is additive:
+/// SchemaV8 stores migrate with a lightweight stage, no existing food has a
+/// barcode, and there are no pending scans. The rest is as in SchemaV8,
+/// including the device-local `HealthSyncState`, which is stored in its own
+/// configuration that never mirrors to CloudKit (see
+/// `HealthStoreContainer`).
 ///
 /// Every model follows the CloudKit mirroring rules: no unique attributes,
 /// every stored property optional or defaulted, every relationship optional
@@ -22,7 +27,7 @@ public enum SchemaV9: VersionedSchema {
 
     /// Models in the main store, which mirrors to CloudKit when sync is on.
     static var mainStoreModels: [any PersistentModel.Type] {
-        [Food.self, RecipeIngredient.self, Meal.self, FoodEntry.self, WeightEntry.self, CalorieGoal.self, DailyActivity.self, PendingHealthDeletion.self]
+        [Food.self, RecipeIngredient.self, Meal.self, FoodEntry.self, WeightEntry.self, CalorieGoal.self, DailyActivity.self, PendingHealthDeletion.self, PendingScan.self]
     }
 
     /// Models in the device-local store, which never mirrors to CloudKit.
@@ -62,10 +67,11 @@ public enum SchemaV9: VersionedSchema {
         /// `ReferenceFoodStore`, so the next use of that reference food
         /// reuses this copy.
         public internal(set) var referenceID: String?
-        /// How much the user likes the recipe: whole stars from 1 to 5
-        /// (`RecipeRating`), or `nil` when unrated. Set only on recipes, by
-        /// `RecipeStore.save` and a backup restore.
-        public internal(set) var rating: Int?
+        /// The 14-digit GTIN of the packaged product this food was saved
+        /// from (scanned, or saved from a scan's draft), so scanning it
+        /// again finds this food. `nil` for foods without a barcode. Find
+        /// foods by barcode with `BarcodeFoodStore`.
+        public var barcode: String?
 
         /// Deleting a food keeps its logged entries (they hold snapshots).
         @Relationship(deleteRule: .nullify, inverse: \FoodEntry.food)
@@ -80,6 +86,10 @@ public enum SchemaV9: VersionedSchema {
         /// them (and so the recipes' nutrition) through their snapshots.
         @Relationship(deleteRule: .nullify, inverse: \RecipeIngredient.food)
         public var usedIn: [RecipeIngredient]? = []
+
+        /// Label scans offering a correction to this food, deleted with it.
+        @Relationship(deleteRule: .cascade, inverse: \PendingScan.food)
+        public var pendingScans: [PendingScan]? = []
 
         public init(
             name: String,
@@ -458,6 +468,72 @@ public enum SchemaV9: VersionedSchema {
         }
     }
 
+    /// A label scan waiting for the user: a scan queued or running in the
+    /// background, or its finished result waiting for review. It syncs
+    /// with its photos, so a scan taken on one device can be reviewed on
+    /// another; the photos are deleted with it once the user reviews it.
+    ///
+    /// Only the device that took the photos (`deviceID`) runs it; others
+    /// show it as scanning on another device until the result syncs. AI
+    /// output in `resultData` is never saved on its own: a correction is
+    /// applied, or a draft saved, only when the user chooses. Write it only
+    /// through the helpers in `PendingScans.swift`.
+    @Model
+    public final class PendingScan {
+        public enum State: String, Sendable, CaseIterable {
+            /// Queued on the capturing device.
+            case waiting
+            /// Being read on the capturing device.
+            case scanning
+            /// Read; `result` holds the draft or the reason it couldn't be.
+            case ready
+            /// The scan failed; it can be scanned again.
+            case failed
+        }
+
+        public var createdAt: Date = Date.now
+        public var modifiedAt: Date = Date.now
+        /// The installation that took the photos and runs the scan.
+        public var deviceID: String?
+        /// The scanned barcode's GTIN-14, if any. A draft saved from this
+        /// scan keeps it as the food's barcode.
+        public var barcode: String?
+        /// Whether this scan checks an existing food (`food`) rather than
+        /// making a new one. Stored, so a correction whose food hasn't
+        /// synced yet doesn't read as a draft.
+        public var isCorrection: Bool = false
+        /// The food a correction is for.
+        public var food: Food?
+        /// The product front, as a JPEG. Stored outside the database file
+        /// (a CloudKit asset when sync is on).
+        @Attribute(.externalStorage) public var frontPhotoData: Data?
+        /// The nutrition panel, as a JPEG.
+        @Attribute(.externalStorage) public var panelPhotoData: Data?
+        var stateRaw: String = State.waiting.rawValue
+        /// The scan's `PendingScanResult` as JSON, once it has run.
+        var resultData: Data?
+
+        public init(deviceID: String?, barcode: String?, food: Food? = nil, frontPhotoData: Data?, panelPhotoData: Data?) {
+            self.deviceID = deviceID
+            self.barcode = barcode
+            self.isCorrection = food != nil
+            self.food = food
+            self.frontPhotoData = frontPhotoData
+            self.panelPhotoData = panelPhotoData
+        }
+
+        public var state: State {
+            get { State(rawValue: stateRaw) ?? .waiting }
+            set { stateRaw = newValue.rawValue }
+        }
+
+        /// The finished scan's result; `nil` until it has run.
+        public var result: PendingScanResult? {
+            get { PendingScanResult.decode(resultData) }
+            set { resultData = newValue?.encoded() }
+        }
+    }
+
     /// Device-local Health sync state: HealthKit query anchors, the version
     /// last written to Health for each record, whether the user connected
     /// Apple Health, when sync last ran, the dietary types this device has
@@ -567,13 +643,3 @@ public enum SchemaV9: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV9.Food
-public typealias RecipeIngredient = SchemaV9.RecipeIngredient
-public typealias Meal = SchemaV9.Meal
-public typealias FoodEntry = SchemaV9.FoodEntry
-public typealias WeightEntry = SchemaV9.WeightEntry
-public typealias CalorieGoal = SchemaV9.CalorieGoal
-public typealias DailyActivity = SchemaV9.DailyActivity
-public typealias PendingHealthDeletion = SchemaV9.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV9.HealthSyncState

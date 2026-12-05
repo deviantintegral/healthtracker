@@ -131,7 +131,10 @@ extension Food {
     /// A merge that would make a recipe contain itself (`createsLoop`)
     /// changes nothing. The kept food keeps its own `referenceID`: a
     /// merged reference copy's isn't moved, because the kept food's values
-    /// didn't come from that reference food.
+    /// didn't come from that reference food. A barcode is different: it
+    /// names the product, so the kept food takes a merged food's barcode
+    /// when it has none, and pending label scans for the merged foods move
+    /// to it.
     ///
     /// Wrap the call in one `ModelContext.edit(undoManager:_:)` so the merge
     /// is a single undo step.
@@ -160,6 +163,14 @@ extension Food {
             // Copy first: setting the link removes the entry from `entries`.
             for entry in Array(food.entries ?? []) {
                 entry.food = kept
+            }
+            // Pending corrections now check the kept food, and its barcode
+            // keeps finding it.
+            for scan in Array(food.pendingScans ?? []) {
+                scan.food = kept
+            }
+            if kept.barcode == nil, let barcode = food.barcode {
+                kept.barcode = barcode
             }
             context.delete(food)
         }

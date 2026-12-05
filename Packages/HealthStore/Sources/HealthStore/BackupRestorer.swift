@@ -77,6 +77,9 @@ public enum BackupRestorer {
             context.delete(entry)
         }
         for record in try context.fetch(FetchDescriptor<Meal>()) { context.delete(record) }
+        // A food's delete cascades to its pending corrections; this also
+        // removes drafts, which have no food.
+        for record in try context.fetch(FetchDescriptor<PendingScan>()) { context.delete(record) }
         // A food's delete cascades to its recipe rows; this also catches
         // rows whose recipe sync never delivered.
         for record in try context.fetch(FetchDescriptor<RecipeIngredient>()) { context.delete(record) }
@@ -108,6 +111,7 @@ public enum BackupRestorer {
             food.recipeCookedWeightGrams = record.recipeCookedWeightGrams
             food.incompleteNutrients = Set(backupValue: record.incompleteNutrients)
             food.referenceID = record.referenceID
+            food.barcode = record.barcode
             // Only recipes are rated; a value out of range reads as unrated.
             food.rating = record.recipeServings == nil ? nil : RecipeRating.normalized(record.rating)
             context.insert(food)
@@ -168,6 +172,24 @@ public enum BackupRestorer {
                 entry.meal = meal
                 entry.food = entryRecord.foodID.flatMap { foodsByID[$0] }
             }
+        }
+
+        // The plan has dropped corrections whose food isn't restored.
+        for record in backup.pendingScans ?? [] {
+            let food = record.foodID.flatMap { foodsByID[$0] }
+            if record.isCorrection == true, food == nil { continue }
+            let scan = PendingScan(
+                deviceID: record.deviceID,
+                barcode: record.barcode,
+                food: food,
+                frontPhotoData: record.frontPhoto,
+                panelPhotoData: record.panelPhoto
+            )
+            scan.createdAt = record.createdAt ?? now
+            scan.modifiedAt = record.modifiedAt ?? scan.createdAt
+            scan.state = record.state.flatMap(PendingScan.State.init(rawValue:)) ?? (record.result == nil ? .waiting : .ready)
+            scan.result = record.result
+            context.insert(scan)
         }
 
         for record in backup.weights {

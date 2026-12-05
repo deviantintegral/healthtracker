@@ -2,9 +2,8 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's data model before recipe ratings. Frozen: it is kept
-/// only so `HealthStoreMigrationPlan` can migrate older stores to
-/// `SchemaV9`.
+/// HealthTracker's data model before barcodes. Frozen: it is kept only so
+/// `HealthStoreMigrationPlan` can migrate older stores to `SchemaV9`.
 ///
 /// SchemaV8 adds two optional columns to the device-local `HealthSyncState`:
 /// the dietary types this device has been allowed to write to Health, and

@@ -30,6 +30,11 @@ public struct BackupRestorePlan: Equatable, Sendable {
         records.weights = appWeights.filter(\.isRestorable)
         records.calorieGoals = backup.calorieGoals.filter(\.isRestorable)
         records.dailyActivity = backup.dailyActivity.filter(\.isRestorable)
+        // A correction for a food that isn't restored has nothing to check.
+        let foodIDs = Set(records.foods.compactMap(\.id))
+        records.pendingScans = backup.pendingScans.map { scans in
+            scans.filter { $0.isRestorable(foodIDs: foodIDs) }
+        }
         self.records = records
         healthWeights = backup.weights.count - appWeights.count
         unreadable = backup.summary.recordCount - records.summary.recordCount - healthWeights
@@ -48,7 +53,7 @@ extension HealthBackup {
 extension HealthBackup.Summary {
     /// Every record, food entries included.
     var recordCount: Int {
-        foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients
+        foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients + pendingScans
     }
 }
 
@@ -121,5 +126,17 @@ private extension HealthBackup.CalorieGoal {
 private extension HealthBackup.DailyActivity {
     var isRestorable: Bool {
         day != nil && activeKilocalories?.isPlausibleAmount == true
+    }
+}
+
+private extension HealthBackup.PendingScan {
+    /// A scan needs its photos or its result to be reviewed, and a
+    /// correction needs its food.
+    func isRestorable(foodIDs: Set<String>) -> Bool {
+        guard frontPhoto != nil || panelPhoto != nil || result != nil else { return false }
+        if isCorrection == true {
+            guard let foodID, foodIDs.contains(foodID) else { return false }
+        }
+        return true
     }
 }

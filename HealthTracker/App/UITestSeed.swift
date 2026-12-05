@@ -39,6 +39,9 @@ enum UITestSeed {
     /// yesterday's dinner (with a dish photo and 4 stars), and a spice mix
     /// whose cumin was deleted.
     static let recipesArgument = "-seed-recipes"
+    /// `-seed-stale-recipe YES`: overnight oats whose oats' amount no
+    /// longer converts after the oats' label changed, and chia seeds.
+    static let staleRecipeArgument = "-seed-stale-recipe"
 
     @MainActor
     static func seedIfRequested(_ container: ModelContainer) {
@@ -47,6 +50,9 @@ enum UITestSeed {
         let context = container.mainContext
         if arguments.contains(recipesArgument) {
             seedRecipes(context)
+        }
+        if arguments.contains(staleRecipeArgument) {
+            seedStaleRecipe(context)
         }
         if arguments.contains(quickLoggingArgument) {
             seedQuickLogging(in: context)
@@ -214,6 +220,34 @@ enum UITestSeed {
             entry.meal = dinner
             entry.createdAt = dinner.timestamp
         }
+        try? context.save()
+    }
+
+    @MainActor
+    private static func seedStaleRecipe(_ context: ModelContext) {
+        func food(_ name: String, serving: String, grams: Double, _ nutrients: [Nutrient: Double]) -> Food {
+            let food = Food(
+                name: name,
+                labelBasis: .serving(ServingSize(name: serving, grams: grams)),
+                nutrients: NutrientValues(nutrients)
+            )
+            context.insert(food)
+            return food
+        }
+        // Overnight oats uses 80 g of oats. The oats' label is then
+        // re-entered from a box of single packets with no weight stated,
+        // so 80 g no longer converts: the recipe keeps the oats' old
+        // values and Foods flags it.
+        let oats = food("Rolled oats", serving: "½ cup (40 g)", grams: 40, [.energy: 150, .protein: 5, .totalCarbohydrate: 27, .dietaryFiber: 4, .totalFat: 2.5])
+        let chia = food("Chia seeds", serving: "1 tbsp (12 g)", grams: 12, [.energy: 58, .protein: 2, .totalCarbohydrate: 5, .dietaryFiber: 4, .totalFat: 3.7])
+        _ = try? RecipeStore.save(
+            nil, name: "Overnight oats", servings: 2, cookedWeightGrams: nil,
+            photo: nil, rating: nil, ingredients: [RecipeIngredientDraft(food: oats, amount: .grams(80)), RecipeIngredientDraft(food: chia, amount: .grams(24))],
+            in: context
+        )
+        oats.labelBasis = .serving(ServingSize(name: "1 packet"))
+        oats.nutrients = NutrientValues([.energy: 160, .protein: 6, .totalCarbohydrate: 28, .dietaryFiber: 4, .totalFat: 3])
+        RecipeStore.foodDidChange(oats, in: context)
         try? context.save()
     }
 }

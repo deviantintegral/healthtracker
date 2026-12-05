@@ -31,6 +31,9 @@ public struct HealthBackup: Codable, Equatable, Sendable {
     public var weights: [Weight]
     public var calorieGoals: [CalorieGoal]
     public var dailyActivity: [DailyActivity]
+    /// Label scans waiting for review, with their photos. Optional: files
+    /// from before barcode scanning have none.
+    public var pendingScans: [PendingScan]?
 
     public init(
         exportedAt: Date? = nil,
@@ -39,7 +42,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         meals: [Meal] = [],
         weights: [Weight] = [],
         calorieGoals: [CalorieGoal] = [],
-        dailyActivity: [DailyActivity] = []
+        dailyActivity: [DailyActivity] = [],
+        pendingScans: [PendingScan]? = nil
     ) {
         self.format = Self.formatMarker
         self.formatVersion = Self.currentFormatVersion
@@ -50,6 +54,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         self.weights = weights
         self.calorieGoals = calorieGoals
         self.dailyActivity = dailyActivity
+        self.pendingScans = pendingScans
     }
 
     /// A reusable food and its label.
@@ -86,6 +91,9 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         /// `cnf:1696`. Absent for other foods and in files from before
         /// reference foods.
         public var referenceID: String?
+        /// The product's 14-digit GTIN, for a food saved from a barcode scan.
+        /// Absent for other foods and in files from before barcodes.
+        public var barcode: String?
         /// A recipe's rating, whole stars from 1 to 5. Absent when unrated,
         /// for other foods, and in files from before ratings.
         public var rating: Int?
@@ -96,7 +104,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             createdAt: Date? = nil, modifiedAt: Date? = nil, thumbnail: Data? = nil, isFavorite: Bool? = nil,
             recipeServings: Double? = nil, recipeCookedWeightGrams: Double? = nil,
             incompleteNutrients: [String]? = nil, ingredients: [RecipeIngredient]? = nil,
-            referenceID: String? = nil, rating: Int? = nil
+            referenceID: String? = nil, barcode: String? = nil, rating: Int? = nil
         ) {
             self.id = id
             self.name = name
@@ -114,6 +122,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.incompleteNutrients = incompleteNutrients
             self.ingredients = ingredients
             self.referenceID = referenceID
+            self.barcode = barcode
             self.rating = rating
         }
 
@@ -135,6 +144,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             incompleteNutrients = c.lenient([String].self, .incompleteNutrients)
             ingredients = c.lenient([RecipeIngredient].self, .ingredients)
             referenceID = c.lenient(String.self, .referenceID)
+            barcode = c.lenient(String.self, .barcode)
             rating = c.lenient(Int.self, .rating)
         }
     }
@@ -361,6 +371,60 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         }
     }
 
+    /// A label scan waiting in the background or for review: a draft for a
+    /// new food, or a correction for an existing one (`foodID`).
+    public struct PendingScan: Codable, Equatable, Sendable {
+        public var createdAt: Date?
+        public var modifiedAt: Date?
+        /// The installation that took the photos and runs the scan.
+        public var deviceID: String?
+        /// The scanned barcode's 14-digit GTIN, if any.
+        public var barcode: String?
+        /// Whether the scan checks an existing food rather than drafting one.
+        public var isCorrection: Bool?
+        /// For a correction, the food's `Food.id`.
+        public var foodID: String?
+        /// The product front, a JPEG (base64 in the JSON).
+        public var frontPhoto: Data?
+        /// The nutrition panel, a JPEG (base64 in the JSON).
+        public var panelPhoto: Data?
+        /// `waiting`, `scanning`, `ready` or `failed`.
+        public var state: String?
+        /// The scan's outcome, once it has run.
+        public var result: PendingScanResult?
+
+        public init(
+            createdAt: Date? = nil, modifiedAt: Date? = nil, deviceID: String? = nil, barcode: String? = nil,
+            isCorrection: Bool? = nil, foodID: String? = nil, frontPhoto: Data? = nil, panelPhoto: Data? = nil,
+            state: String? = nil, result: PendingScanResult? = nil
+        ) {
+            self.createdAt = createdAt
+            self.modifiedAt = modifiedAt
+            self.deviceID = deviceID
+            self.barcode = barcode
+            self.isCorrection = isCorrection
+            self.foodID = foodID
+            self.frontPhoto = frontPhoto
+            self.panelPhoto = panelPhoto
+            self.state = state
+            self.result = result
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            createdAt = c.lenient(Date.self, .createdAt)
+            modifiedAt = c.lenient(Date.self, .modifiedAt)
+            deviceID = c.lenient(String.self, .deviceID)
+            barcode = c.lenient(String.self, .barcode)
+            isCorrection = c.lenient(Bool.self, .isCorrection)
+            foodID = c.lenient(String.self, .foodID)
+            frontPhoto = c.lenient(Data.self, .frontPhoto)
+            panelPhoto = c.lenient(Data.self, .panelPhoto)
+            state = c.lenient(String.self, .state)
+            result = c.lenient(PendingScanResult.self, .result)
+        }
+    }
+
     /// What the restore confirmation shows.
     public var summary: Summary {
         Summary(
@@ -372,7 +436,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             weights: weights.count,
             calorieGoals: calorieGoals.count,
             activityDays: dailyActivity.count,
-            recipeIngredients: foods.reduce(0) { $0 + ($1.ingredients?.count ?? 0) }
+            recipeIngredients: foods.reduce(0) { $0 + ($1.ingredients?.count ?? 0) },
+            pendingScans: pendingScans?.count ?? 0
         )
     }
 
@@ -387,10 +452,12 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var activityDays: Int
         /// Ingredients across every recipe in `foods`.
         public var recipeIngredients: Int
+        /// Label scans waiting for review.
+        public var pendingScans: Int
 
         public init(
             exportedAt: Date?, appVersion: String?, foods: Int, meals: Int, foodEntries: Int, weights: Int,
-            calorieGoals: Int, activityDays: Int, recipeIngredients: Int = 0
+            calorieGoals: Int, activityDays: Int, recipeIngredients: Int = 0, pendingScans: Int = 0
         ) {
             self.exportedAt = exportedAt
             self.appVersion = appVersion
@@ -401,11 +468,12 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.calorieGoals = calorieGoals
             self.activityDays = activityDays
             self.recipeIngredients = recipeIngredients
+            self.pendingScans = pendingScans
         }
 
         /// Whether the backup holds no records at all.
         public var isEmpty: Bool {
-            foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients == 0
+            foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients + pendingScans == 0
         }
     }
 }

@@ -26,21 +26,42 @@ public enum ReferenceSource: String, Codable, CaseIterable, Sendable {
     }
 }
 
-/// One dataset within a source. USDA publishes two that overlap, so a
+/// One dataset within a source. USDA publishes three that overlap, so a
 /// reference food records which one it came from.
 public enum ReferenceDataset: String, Codable, CaseIterable, Sendable {
     case cnf
     case fdcFoundation
     case fdcSRLegacy
+    /// FNDDS, USDA's survey foods: food as eaten, such as mixed dishes.
+    case fdcSurvey
     case cofid
 
     public var source: ReferenceSource {
         switch self {
         case .cnf: .cnf
-        case .fdcFoundation, .fdcSRLegacy: .fdc
+        case .fdcFoundation, .fdcSRLegacy, .fdcSurvey: .fdc
         case .cofid: .cofid
         }
     }
+
+    /// What its foods' IDs start with: the source's name, except for FNDDS.
+    /// FNDDS foods are identified by their food code (`fndds:27146350`),
+    /// which stays the same across releases, unlike their FDC IDs.
+    public var idPrefix: String {
+        self == .fdcSurvey ? "fndds" : source.rawValue
+    }
+
+    /// Whether search places it after its source's other datasets, among
+    /// matches of the same quality. FNDDS describes food as eaten and
+    /// repeats many staples ("Rice, brown, cooked, fat added"); it adds
+    /// dishes without pushing USDA's ingredients out of the list.
+    var searchesAfterItsSource: Bool { self == .fdcSurvey }
+
+    /// Whether search also matches its foods' groups, after their names.
+    /// FNDDS's groups are What We Eat in America categories that name the
+    /// dish ("Stir-fry and soy-based sauce mixtures", "Burgers"). CoFID's
+    /// are codes, and the others' ("Poultry Products") would only add noise.
+    var searchesGroup: Bool { self == .fdcSurvey }
 
     /// A short English tag, for the generator's counts. The app shows
     /// its own localized tags.
@@ -49,6 +70,7 @@ public enum ReferenceDataset: String, Codable, CaseIterable, Sendable {
         case .cnf: "Canada"
         case .fdcFoundation: "USDA Foundation"
         case .fdcSRLegacy: "USDA SR Legacy"
+        case .fdcSurvey: "USDA Survey"
         case .cofid: "UK"
         }
     }
@@ -61,8 +83,9 @@ public enum ReferenceDataset: String, Codable, CaseIterable, Sendable {
 /// Values are per 100 g, exactly as the source publishes them. A nutrient
 /// the source doesn't report is unknown, never zero.
 public struct ReferenceFood: Identifiable, Hashable, Sendable {
-    /// Stable across catalogue updates: the source prefix and the source's
-    /// own code, such as `cnf:1696`, `fdc:171688` or `cofid:14-319`.
+    /// Stable across catalogue updates: the dataset's prefix and the
+    /// source's own code, such as `cnf:1696`, `fdc:171688`, `fndds:27146350`
+    /// or `cofid:14-319`.
     public var id: String
     public var dataset: ReferenceDataset
     /// The English name as published.
@@ -104,7 +127,8 @@ public struct ReferenceFood: Identifiable, Hashable, Sendable {
     /// The source a reference ID belongs to, from its prefix.
     public static func source(ofID id: String) -> ReferenceSource? {
         guard let colon = id.firstIndex(of: ":") else { return nil }
-        return ReferenceSource(rawValue: String(id[..<colon]))
+        let prefix = id[..<colon]
+        return ReferenceDataset.allCases.first { $0.idPrefix == prefix }?.source
     }
 
     public static func == (lhs: ReferenceFood, rhs: ReferenceFood) -> Bool { lhs.id == rhs.id }

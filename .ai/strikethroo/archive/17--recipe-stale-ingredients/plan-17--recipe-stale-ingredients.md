@@ -186,3 +186,59 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Stale ingredient rule in HealthCore] --> 002[Task 002: RecipeStore stale-ingredient helper]
+    002 --> 003[Task 003: Foods row warning, seed, UI test, README]
+```
+
+### ✅ Phase 1: HealthCore rule
+**Parallel Tasks:**
+- ✔️ Task 001: Stale ingredient rule in HealthCore
+
+### ✅ Phase 2: HealthStore helper
+**Parallel Tasks:**
+- ✔️ Task 002: RecipeStore stale-ingredient helper (depends on: 001)
+
+### ✅ Phase 3: App
+**Parallel Tasks:**
+- ✔️ Task 003: Foods row warning, seed data, UI test and README (depends on: 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 3
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- HealthCore: `StaleIngredients.isStale(_:basis:servings:)`, the one rule for when an ingredient's stored amount no longer converts against its live food's label (deleted foods never are). Linux tests cover a lost serving weight, a renamed or removed serving, a basis switch and a deleted food.
+- HealthStore: `RecipeStore.staleIngredients(of:)` lists a recipe's stale rows in order; `recalculate` keeps a row's snapshot through the same predicate. `RecipeStoreTests` covers stale, convertible, deleted and non-recipe cases, undo, and the fix by saving a serving amount.
+- App: `StaleIngredientsWarning` (its own file, reusable by plan 31's inspector) adds "Check amount: <name>" with an orange warning icon under a flagged recipe's Foods row; `FoodRow` gains one line. `AmountForm` now starts from the first offered unit when the label can't convert the initial amount. The food form's serving weight field got an accessibility identifier for the UI test. README documents the flag.
+- Tests: a `-seed-stale-recipe` seed, `testStaleIngredientIsFlaggedUntilFixed` (flag, editor, fix, Edit Food re-flag, macOS ⌘Z) and `testStaleIngredientDarkModeScreenshots`. All `RecipeTests` pass on the Mac VM on macOS and the iPhone 17 simulator with no Swift warnings; HealthStore `RecipeStoreTests` pass with `-warnings-as-errors`; HealthCore `swift test` passes on Linux.
+- No schema, backup or sync change.
+
+### Noteworthy Events
+- Code review gate. The first call passed the wrong harness name (`claude-code`) and got a usage error; with `claude` it skipped, as expected in this environment, and a second identical call (made to capture the line) skipped the same way. Its JSON line:
+
+{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. The shell command was blocked before it ran: Claude Code requires your approval before a shell command writes files in this workspace, even through output redirection.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:0cc5c9d7-cbe7-4ab8-b3bd-c5731f69ffbd\\n' > strikethroo-readiness.txt\n```\n\nIt writes exactly that string plus one trailing newline (`\\n`). To proceed, approve the command when I re-run it, or add a Bash permission rule for writes in this directory. I can also check the file's bytes with `od -c` once it's created. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. The shell command was blocked before it ran: Claude Code requires your approval before a shell command writes files in this workspace, even through output redirection. This is the command I tried: ```bash printf 'strikethroo-readiness:0cc5c9d7-cbe7-4ab8-b3bd-c5731f69ffbd\\n' > strikethroo-readiness.txt ``` It writes exactly that string plus one trailing newline (`\\n`). To proceed, approve the command when I re-run it, or add a Bash permission rule for writes in this directory. I can also check the file's bytes with `od -c` once it's created. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+
+- Code Review: Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. The shell command was blocked before it ran: Claude Code requires your approval before a shell command writes files in this workspace, even through output redirection. This is the command I tried: ```bash printf 'strikethroo-readiness:0cc5c9d7-cbe7-4ab8-b3bd-c5731f69ffbd\n' > strikethroo-readiness.txt ``` It writes exactly that string plus one trailing newline (`\n`). To proceed, approve the command when I re-run it, or add a Bash permission rule for writes in this directory. I can also check the file's bytes with `od -c` once it's created. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.
+- Independent review (a fresh subagent on the cumulative diff) found no correctness bugs or CLAUDE.md violations. Acted on: (1) the predicted iPhone failure, confirmed on the Mac VM: seeding the stale recipe into `-seed-recipes` pushed "Tomato lentil soup" below the fold, so the stale recipe got its own `-seed-stale-recipe` seed; (2) the `food-attention-…` identifier is hidden by the row's combined accessibility element, so a comment now says it is for uncombined uses (plan 31's inspector), and the UI tests read the row's combined label. Ignored: (3) the `.accessibilityIdentifier("")` default on the other amount fields; harmless, and a conditional modifier would add view branching for no gain.
+- Deviations from the plan: the warning's wording lives in the app, not HealthCore, because HealthCore has no user-facing strings. The stale recipe has its own seed rather than extending `seedRecipes`. "A deleted ingredient isn't flagged" and "a convertible recipe isn't flagged" are covered by `RecipeStoreTests` rather than the UI test.
+- Tasks were executed directly by the plan agent rather than dispatched to sub-agents.
+
+### Necessary follow-ups
+- Plan 31 (Foods inspector) can show `StaleIngredientsWarning(recipe:)` for a selected recipe.
