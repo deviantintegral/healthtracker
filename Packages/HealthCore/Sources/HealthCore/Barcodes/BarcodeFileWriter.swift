@@ -8,18 +8,59 @@ import Foundation
 public enum BarcodeFileWriter {
     /// - Throws: when two products share a GTIN.
     public static func write(region: String, source: BarcodeSourceInfo, products: [BarcodeProduct]) throws -> Data {
-        let sorted = products.sorted { $0.gtin < $1.gtin }
-        for (previous, next) in zip(sorted, sorted.dropFirst()) where previous.gtin == next.gtin {
-            throw DuplicateGTIN(gtin: next.gtin)
-        }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        let sorted = try sortedUnique(products)
         let header = BarcodeFileHeader(formatVersion: BarcodeCatalogue.formatVersion, region: region, source: source, count: sorted.count)
-        var text = String(decoding: try encoder.encode(header), as: UTF8.self) + "\n"
+        var text = String(decoding: try headerLine(header), as: UTF8.self)
         for product in sorted {
             text += line(for: product) + "\n"
         }
         return Data(text.utf8)
+    }
+
+    /// How many products each compressed block holds: about 85 KB of lines,
+    /// which decompress in a few milliseconds. Larger blocks compress only
+    /// slightly better (measured on FDC Branded: 20.8 MB at 256, 20.2 MB
+    /// at 512, 19.6 MB as one stream).
+    public static let productsPerBlock = 256
+
+    /// The same products as `write`, in `BarcodeCatalogue`'s format 2: the
+    /// header, the block index, then each block of `productsPerBlock` lines
+    /// compressed with `Deflate`. For a file too large to ship as plain
+    /// lines.
+    ///
+    /// - Throws: when two products share a GTIN.
+    public static func writeBlocks(
+        region: String, source: BarcodeSourceInfo, products: [BarcodeProduct], productsPerBlock: Int = productsPerBlock
+    ) throws -> Data {
+        let sorted = try sortedUnique(products)
+        let chunks = stride(from: 0, to: sorted.count, by: productsPerBlock).map { sorted[$0..<min($0 + productsPerBlock, sorted.count)] }
+        let header = BarcodeFileHeader(
+            formatVersion: BarcodeCatalogue.blockedFormatVersion, region: region, source: source, count: sorted.count, blocks: chunks.count
+        )
+        var index = Data()
+        var blocks = Data()
+        for chunk in chunks {
+            let offset = UInt32(blocks.count)
+            index += Data(chunk[chunk.startIndex].gtin.digits.utf8)
+            index += Data([UInt8(offset >> 24), UInt8(offset >> 16 & 0xFF), UInt8(offset >> 8 & 0xFF), UInt8(offset & 0xFF)])
+            let lines = chunk.map { line(for: $0) + "\n" }.joined()
+            blocks += Deflate.compress(Array(lines.utf8))
+        }
+        return try headerLine(header) + index + blocks
+    }
+
+    private static func sortedUnique(_ products: [BarcodeProduct]) throws -> [BarcodeProduct] {
+        let sorted = products.sorted { $0.gtin < $1.gtin }
+        for (previous, next) in zip(sorted, sorted.dropFirst()) where previous.gtin == next.gtin {
+            throw DuplicateGTIN(gtin: next.gtin)
+        }
+        return sorted
+    }
+
+    private static func headerLine(_ header: BarcodeFileHeader) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        return try encoder.encode(header) + Data("\n".utf8)
     }
 
     public struct DuplicateGTIN: Error, Equatable {

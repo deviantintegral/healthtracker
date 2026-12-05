@@ -309,8 +309,14 @@ CI runs the LabelScanning tests with a stubbed model (no Apple Intelligence on t
 Scan Barcode (Foods toolbar, and the Log's Add Food picker) is the fast path for packaged foods. The barcode is matched, in order, against:
 
 1. **Your own foods.** A food that already has the barcode opens straight away (from Add Food, at its amount). Your edits always win over bundled data.
-2. **The bundled Canadian barcode file.** `Barcodes-CA.jsonl` in HealthCore (about 7.6 MB, 25,000 products) holds the products sold in Canada that were scanned most on [Open Food Facts](https://world.openfoodfacts.org), with name, brand, serving and package size and nutrition per 100 g or 100 ml. In the pinned snapshot, those products account for about 74% of scans of Canadian products. A hit shows the product: **Save** adds it as a food at once, and with a photo of the Nutrition Facts panel, **Check Label** saves it and checks it. The panel is read in the background and compared with the saved values. Any difference (or a new serving size) waits in To Review, where **Apply** replaces the food's nutrition with the scanned label's after confirming and adds its new serving sizes (logged entries keep their values, recipes are recalculated) and **Dismiss** drops it. Open Food Facts values are entered by volunteers and can be wrong; the panel check is how they get corrected.
+2. **The bundled barcode files**, the device region's own first:
+   - **Canada:** `Barcodes-CA.jsonl` in HealthCore (about 7.6 MB, 25,000 products) holds the products sold in Canada that were scanned most on [Open Food Facts](https://world.openfoodfacts.org). In the pinned snapshot, those products account for about 74% of scans of Canadian products.
+   - **United States:** `Barcodes-US.bin` (about 21.6 MB, 423,079 products) holds every product in USDA [FoodData Central](https://fdc.nal.usda.gov/)'s Branded Foods with a valid UPC or EAN: one row per barcode, the most recently published. Measured against Open Food Facts' most-scanned US products, about 46% of them are in it, so about half of US scans hit; the rest go to step 3.
+
+   Both files hold name, brand, serving and package size and nutrition per 100 g or 100 ml, and every device searches both. A device in the US searches the US file first, and every other region (Canada included) the Canadian file first. When both files have a barcode, the first file's product is used whole; values are never merged between files. A hit shows the product and its source: **Save** adds it as a food at once, and with a photo of the Nutrition Facts panel, **Check Label** saves it and checks it. The panel is read in the background and compared with the saved values. Any difference (or a new serving size) waits in To Review, where **Apply** replaces the food's nutrition with the scanned label's after confirming and adds its new serving sizes (logged entries keep their values, recipes are recalculated) and **Dismiss** drops it. Open Food Facts values are entered by volunteers, and Branded Foods values by manufacturers, and either can be wrong or out of date; the panel check is how they get corrected.
 3. **Neither.** Take the product front and panel photos and carry on. The label is read in the background, and the new food's draft waits in To Review, with Possible Duplicate as in Scan Label. The barcode is saved on the food, so the next scan finds it.
+
+The US file is too large to ship as plain lines, so it is stored as 1,653 DEFLATE-compressed blocks of 256 products with an index: a lookup decompresses one block (about 85 KB) and never the whole file.
 
 The app never looks a barcode up over the network: everything is in the app. Codes for in-store items (variable-weight and coupon prefixes 02, 04 and 2x) are never looked up. UPC-A, UPC-E, EAN-8 and EAN-13 are normalised to 14-digit GTINs. A food's form shows its barcode, and the bundled source when the values came from it.
 
@@ -408,6 +414,7 @@ The reference foods and barcode data are data, not code, and stay under their ow
 | [Canadian Nutrient File 2026](https://open.canada.ca/data/en/dataset/1b6139bd-ed7e-4043-bc28-ff00e10f3109) | Canadian Nutrient File, Health Canada, 2026 | [Open Government Licence – Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) and Health Canada's terms: values may not be modified (only re-expressed per serving); not an official version or endorsed by Health Canada; provided as is; a reference, not medical advice. Contains information licensed under the Open Government Licence – Canada. |
 | [USDA FoodData Central](https://fdc.nal.usda.gov/): Foundation Foods (October 2026), SR Legacy (April 2018) and Survey Foods (FNDDS 2021–2023, October 2024 release) | U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. Available from https://fdc.nal.usda.gov/. | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain); USDA asks to be cited. |
 | [CoFID 2021](https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid) (McCance and Widdowson's) | Public Health England (2021). McCance and Widdowson's The Composition of Foods Integrated Dataset 2021. | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. |
+| [USDA FoodData Central](https://fdc.nal.usda.gov/): Branded Foods (barcodes; October 2026) | U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. Available from https://fdc.nal.usda.gov/. | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain); USDA asks to be cited. FoodData Central's licensing statement covers Branded Foods with no further terms, although its values come from food industry data providers. Not endorsed by the USDA. |
 | [Open Food Facts](https://world.openfoodfacts.org) (barcodes; snapshot of 2026-12-04) | Open Food Facts contributors | Database: [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/); contents: [Database Contents License (DbCL) 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). Contains information from Open Food Facts, made available under the ODbL 1.0. Not endorsed by Open Food Facts. |
 
 **Open Food Facts and the ODbL.** The bundled `Barcodes-CA.jsonl` is a derivative database of Open Food Facts, so it is offered under the ODbL 1.0 itself, as a separate file in this public repository; the app's code stays under the GPL. The ODbL asks for attribution (the credit above and on the Food Data Sources screen), for the derivative database to be shared under the ODbL (it is published here, and the generator and pin reproduce it), and that it not be wrapped in technical restrictions without also offering an unrestricted copy (the repository copy is that). App Store distribution with FairPlay therefore relies on the public copy. Product photos (CC BY-SA) are never bundled, and values are never merged with other sources, so the file can be removed cleanly. Values the user changes on their own device, such as an applied correction, are their data and aren't published. This is a reading of the licence, not legal advice; recheck it against the ODbL text and Open Food Facts' licence page before each release.
@@ -426,9 +433,11 @@ git diff --exit-code Sources/HealthCore/Resources/ReferenceFoods.json
 
 It downloads about 40 MB of pinned files (cached in `--cache DIR`, or the temporary directory, so a re-run skips the download), checks their SHA-256 hashes, maps every row with the mappers, and rewrites the file in about a minute. It prints each source's counts and lists the rows it skipped (no energy value, no name, or a code two foods share). The output is reproducible byte for byte, so `git diff --exit-code` passes unless the pins or mappers changed. To move to a new release, update its URL and hash in `PinnedSources.swift`, regenerate, and review the diff.
 
-### Regenerating the barcode file
+### Regenerating the barcode files
 
-`Barcodes-CA.jsonl` is generated, never edited by hand, the same way. The generator downloads Open Food Facts' pinned Parquet dump from Hugging Face (about 7.8 GB, cached like the others), checks its SHA-256, and extracts the Canadian rows with DuckDB, which it runs through [`uv`](https://docs.astral.sh/uv/) (`Scripts/extract-openfoodfacts.py`; DuckDB is a generator-only tool, MIT licensed, and isn't in the app). It needs `uv` and `curl`:
+`Barcodes-CA.jsonl` and `Barcodes-US.bin` are generated, never edited by hand, the same way.
+
+`Barcodes-CA.jsonl`: The generator downloads Open Food Facts' pinned Parquet dump from Hugging Face (about 7.8 GB, cached like the others), checks its SHA-256, and extracts the Canadian rows with DuckDB, which it runs through [`uv`](https://docs.astral.sh/uv/) (`Scripts/extract-openfoodfacts.py`; DuckDB is a generator-only tool, MIT licensed, and isn't in the app). It needs `uv` and `curl`:
 
 ```sh
 cd Packages/HealthCore
@@ -437,6 +446,16 @@ git diff --exit-code Sources/HealthCore/Resources/Barcodes-CA.jsonl
 ```
 
 It keeps products sold in Canada that aren't obsolete, with a barcode that isn't an in-store code, a name, energy in kcal and no Open Food Facts data-quality errors, ranks them by unique scans, and writes the top 25,000 sorted by GTIN. Open Food Facts publishes a moving dump, so the pin is a dated snapshot: to move to a newer one, follow the comment on `openFoodFactsCanada` in `PinnedSources.swift`, regenerate, and review the diff.
+
+`Barcodes-US.bin` comes from FoodData Central's pinned Branded Foods CSV download (about 450 MB, cached like the others, or given with `--zip FILE`). It needs `curl` and `unzip`; the 3 GB of CSV files are streamed out of the zip, never unpacked to disk:
+
+```sh
+cd Packages/HealthCore
+swift run -c release ReferenceFoodsGenerator --barcodes --region US
+git diff --exit-code Sources/HealthCore/Resources/Barcodes-US.bin
+```
+
+It keeps one row per barcode (the latest `available_date`, then the highest `fdc_id`), with a valid GTIN that isn't an in-store code, a name and energy, maps nutrients through the same numbers as the reference foods (values as published; vitamins A and D reported only in IU are left out), and takes the per-100 ml basis when the serving is in ml. It reads the file back and checks every product before it finishes, in about three minutes. The output is reproducible byte for byte: the compressor is HealthCore's own (`Deflate`), so it doesn't depend on a system zlib. The file is committed directly rather than with Git LFS, because CI clones the repository on every run. To move to a new release, update `fdcBrandedFile` in `PinnedSources.swift`, regenerate, and review the counts it prints.
 
 ## License
 

@@ -72,6 +72,31 @@ public enum PinnedSources {
         files: [openFoodFactsCanada]
     )
 
+    /// FoodData Central's Branded Foods CSV download, for the bundled US
+    /// barcode file (`Barcodes-US.bin`).
+    public static let fdcBrandedFile = BarcodeSourceInfo.File(
+        version: "October 2026",
+        url: "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-10-29.zip",
+        sha256: "8083c1ee3d64d34b2ce5339bfca691b5c46cc675e51a938a64cb7c7eb9eab5e5"
+    )
+
+    /// The credit for the bundled US barcode file. FoodData Central's
+    /// licensing statement covers Branded Foods with the rest: public
+    /// domain, CC0 1.0, with a request to be listed as the source.
+    public static let fdcBranded = BarcodeSourceInfo(
+        id: "fdcBranded",
+        name: "FoodData Central Branded Foods",
+        publisher: "U.S. Department of Agriculture, Agricultural Research Service",
+        version: fdcBrandedFile.version,
+        homepage: "https://fdc.nal.usda.gov/",
+        licenceName: "CC0 1.0 Universal (public domain)",
+        licenceURL: "https://creativecommons.org/publicdomain/zero/1.0/",
+        attribution: "Source: USDA FoodData Central: Branded Foods. U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. Available from https://fdc.nal.usda.gov/.",
+        endorsement: "Not endorsed by the U.S. Department of Agriculture. Values come from food manufacturers' labels and may be incomplete or out of date.",
+        terms: "The app bundles every Branded Foods product with a valid UPC or EAN barcode: one row per barcode, the most recently published.",
+        files: [fdcBrandedFile]
+    )
+
     /// The credits, in the order the app lists them: the Canadian Nutrient
     /// File first, then USDA, then CoFID.
     public static let sources: [ReferenceSourceInfo] = [

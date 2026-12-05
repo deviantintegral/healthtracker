@@ -78,11 +78,14 @@ struct BarcodeTests {
         )
     }
 
-    private func file(region: String, products: [BarcodeProduct]) throws -> Data {
+    private func file(region: String, products: [BarcodeProduct], productsPerBlock: Int? = nil) throws -> Data {
         let source = BarcodeSourceInfo(
             id: "test", name: "Test", publisher: "Tests", version: "1", homepage: "https://example.com",
             licenceName: "Test", licenceURL: "https://example.com", attribution: "Test", endorsement: "None", files: []
         )
+        if let productsPerBlock {
+            return try BarcodeFileWriter.writeBlocks(region: region, source: source, products: products, productsPerBlock: productsPerBlock)
+        }
         return try BarcodeFileWriter.write(region: region, source: source, products: products)
     }
 
@@ -113,18 +116,87 @@ struct BarcodeTests {
             #expect(catalogue.product(for: product.gtin) == product)
         }
         #expect(catalogue.product(for: GTIN("5901234123457")!) == nil)
-        #expect(catalogue.allProducts().map(\.name) == ["C", "A", "E", "D", "B"])
+        #expect(try catalogue.allProducts().map(\.name) == ["C", "A", "E", "D", "B"])
     }
 
-    @Test func aLookupPrefersTheRegionsOwnFile() throws {
-        let code = "036000291452"
-        let canada = try BarcodeCatalogue(data: file(region: "CA", products: [product(code, name: "Canadian")]))
-        let usa = try BarcodeCatalogue(data: file(region: "US", products: [product(code, name: "American"), product("4006381333931", name: "Only US")]))
-        let gtin = GTIN(code)!
-        #expect(BarcodeCatalogue.product(for: gtin, region: "US", in: [canada, usa])?.product.name == "American")
-        #expect(BarcodeCatalogue.product(for: gtin, region: "ca", in: [usa, canada])?.product.name == "Canadian")
-        #expect(BarcodeCatalogue.product(for: gtin, region: "FR", in: [canada, usa])?.product.name == "Canadian")
-        #expect(BarcodeCatalogue.product(for: GTIN("4006381333931")!, region: "CA", in: [canada, usa])?.catalogue.region == "US")
+    /// The device region's file first; a region without a file uses the
+    /// Canadian file first. A code in both files resolves to the first
+    /// file searched, one in either file resolves to it, and one in neither
+    /// to nothing.
+    @Test func aLookupSearchesTheRegionsOwnFileFirst() throws {
+        let both = "016000163621"
+        let canada = try BarcodeCatalogue(data: file(region: "CA", products: [product(both, name: "Canadian"), product("068100084665", name: "Only CA")]))
+        let usa = try BarcodeCatalogue(
+            data: file(region: "US", products: [product(both, name: "American"), product("4006381333931", name: "Only US")], productsPerBlock: 1)
+        )
+        for catalogues in [[canada, usa], [usa, canada]] {
+            #expect(BarcodeCatalogue.searchOrder(region: "US", in: catalogues).map(\.region) == ["US", "CA"])
+            #expect(BarcodeCatalogue.searchOrder(region: "ca", in: catalogues).map(\.region) == ["CA", "US"])
+            #expect(BarcodeCatalogue.searchOrder(region: "FR", in: catalogues).map(\.region) == ["CA", "US"])
+            #expect(BarcodeCatalogue.searchOrder(region: nil, in: catalogues).map(\.region) == ["CA", "US"])
+
+            let gtin = GTIN(both)!
+            #expect(BarcodeCatalogue.product(for: gtin, region: "US", in: catalogues)?.product.name == "American")
+            #expect(BarcodeCatalogue.product(for: gtin, region: "CA", in: catalogues)?.product.name == "Canadian")
+            #expect(BarcodeCatalogue.product(for: gtin, region: "FR", in: catalogues)?.product.name == "Canadian")
+            #expect(BarcodeCatalogue.products(for: gtin, region: "US", in: catalogues).map(\.product.name) == ["American", "Canadian"])
+
+            // A food saved from the US file, viewed on a Canadian device,
+            // is still credited to the US file; a renamed one falls back
+            // to the search order.
+            #expect(BarcodeCatalogue.origin(of: gtin, named: "American", region: "CA", in: catalogues)?.catalogue.region == "US")
+            #expect(BarcodeCatalogue.origin(of: gtin, named: "Canadian", region: "US", in: catalogues)?.catalogue.region == "CA")
+            #expect(BarcodeCatalogue.origin(of: gtin, named: "My cereal", region: "CA", in: catalogues)?.catalogue.region == "CA")
+            for region in ["US", "CA", "FR"] {
+                #expect(BarcodeCatalogue.product(for: GTIN("4006381333931")!, region: region, in: catalogues)?.catalogue.region == "US")
+                #expect(BarcodeCatalogue.product(for: GTIN("068100084665")!, region: region, in: catalogues)?.catalogue.region == "CA")
+                #expect(BarcodeCatalogue.product(for: GTIN("5901234123457")!, region: region, in: catalogues) == nil)
+            }
+        }
+    }
+
+    /// A GTIN-14 from a 13-digit payload, with its check digit.
+    private func code(_ payload: String) -> String {
+        payload + "\(GTIN.checkDigit(for: payload)!)"
+    }
+
+    /// Format 2: compressed blocks with an index. Every product is found,
+    /// whichever block holds it, and codes before, between and after the
+    /// blocks are misses.
+    @Test(arguments: [1, 2, 3, 256])
+    func aBlockedFileFindsEveryProduct(productsPerBlock: Int) throws {
+        let products = (0..<40).map { index in
+            product(code("0123456" + String(1_000_100 + index * 7).dropFirst()), name: "Product \(index)")
+        }
+        let data = try file(region: "US", products: products.reversed(), productsPerBlock: productsPerBlock)
+        #expect(try file(region: "US", products: products, productsPerBlock: productsPerBlock) == data, "not deterministic")
+        let catalogue = try BarcodeCatalogue(data: data)
+        #expect(catalogue.header.formatVersion == 2)
+        #expect(catalogue.header.blocks == (40 + productsPerBlock - 1) / productsPerBlock)
+        #expect(catalogue.count == 40)
+        #expect(catalogue.blockFirstGTINs.count == catalogue.header.blocks)
+        for product in products {
+            #expect(catalogue.product(for: product.gtin) == product)
+        }
+        // Before the first, between two, and after the last.
+        for payload in ["0123456000000", "0123456000101", "0123456999999"] {
+            let gtin = try #require(GTIN(code(payload)))
+            #expect(catalogue.product(for: gtin) == nil, "\(gtin)")
+        }
+        #expect(try catalogue.allProducts() == products)
+    }
+
+    @Test func anEmptyOrDamagedBlockedFile() throws {
+        let empty = try BarcodeCatalogue(data: file(region: "US", products: [], productsPerBlock: 256))
+        #expect(empty.count == 0)
+        #expect(empty.product(for: GTIN("4006381333931")!) == nil)
+
+        let data = try file(region: "US", products: [product("4006381333931", name: "B")], productsPerBlock: 256)
+        let damaged = try BarcodeCatalogue(data: data.prefix(data.count - 4))
+        #expect(damaged.product(for: GTIN("4006381333931")!) == nil)
+        #expect(throws: BarcodeCatalogueError.badIndex) {
+            try BarcodeCatalogue(data: data.prefix(data.firstIndex(of: 0x0A)! + 5))
+        }
     }
 
     @Test func aFileWithTheWrongCountIsRejected() throws {
