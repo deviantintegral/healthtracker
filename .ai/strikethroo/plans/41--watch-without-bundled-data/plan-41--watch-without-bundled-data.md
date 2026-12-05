@@ -201,3 +201,36 @@ A single PR, after PR #148. The change is a move: no schema, backup, Health sync
 
 - 2026-12-05: Plan written from issue #152 in autonomous mode, with `Barcodes-US.bin` (plan 35) added to the data to move.
 - 2026-12-05: Refined (autonomous). Baseline review found: the CI check named exact file counts and names that PR #161's rename would break, and didn't say where the macOS job builds; the XcodeGen syntax for linking two products of one package was unstated; the Food Data Sources URL change wasn't covered as a UI question. Fixed all three: the check matches `Barcodes-*` and runs after the macOS test step, the `products:` list is named, and a clarification row records that only the URL changes (no screenshots).
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: Split the bundled data into HealthCoreReferenceData] --> 002[Task 002: Link the data product from HealthStore and the app]
+    002 --> 003[Task 003: CI check of what the built apps carry]
+    001 --> 004[Task 004: Update CLAUDE.md and README]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: Package split
+**Parallel Tasks:**
+- Task 001: Split the bundled data into HealthCoreReferenceData
+
+### Phase 2: Linking and docs
+**Parallel Tasks:**
+- Task 002: Link HealthCoreReferenceData from HealthStore and the app (depends on: 001)
+- Task 004: Update CLAUDE.md and README for the new paths (depends on: 001)
+
+### Phase 3: CI check
+**Parallel Tasks:**
+- Task 003: CI check of what the built apps carry (depends on: 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4

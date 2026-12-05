@@ -32,7 +32,10 @@ targets:
         excludes:
           - Info.plist
     dependencies:
+      # The bundled reference food and barcode files come only with
+      # HealthCoreReferenceData, which the watch app doesn't link.
       - package: HealthCore
+        products: [HealthCore, HealthCoreReferenceData]
       - package: HealthStore
       - package: LabelScanning
       # Siri, Shortcuts and Spotlight (App Intents), on iOS and macOS.
@@ -71,8 +74,9 @@ targets:
 
   # The Apple Watch companion: today's calories, one-tap logging of
   # favourite and recent foods, and logging a weight, all through the iPhone
-  # over WatchConnectivity. It links HealthCore only and has no store and no
-  # entitlements.
+  # over WatchConnectivity. It links HealthCore only (never HealthStore or
+  # HealthCoreReferenceData, so it carries no data files) and has no store
+  # and no entitlements.
   HealthTrackerWatch:
     type: application
     platform: watchOS

@@ -192,6 +192,12 @@ jobs:
         if: ${{ !cancelled() && hashFiles('build/results/macos.xcresult/Info.plist') != '' }}
         run: .github/scripts/check-build-warnings.sh build/results/macos.xcresult macOS
 
+      # The Mac app must carry the bundled reference food and barcode files
+      # in HealthCoreReferenceData's bundle (issue #152).
+      - name: Check app bundle contents
+        if: ${{ !cancelled() && hashFiles('build/results/macos.xcresult/Info.plist') != '' }}
+        run: .github/scripts/check-app-bundles.sh macos
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -291,6 +297,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
+
+      # The iOS app must carry the bundled data files, and its embedded
+      # Apple Watch app must carry none of them (issue #152): the watch
+      # links HealthCore only, never HealthCoreReferenceData.
+      - name: Check app bundle contents
+        if: steps.sim.outputs.destination != ''
+        run: .github/scripts/check-app-bundles.sh ios
 
       # Boot the simulator and wait for it here, in the foreground, rather
       # than letting xcodebuild boot it. A cold boot takes 1-4 minutes on
