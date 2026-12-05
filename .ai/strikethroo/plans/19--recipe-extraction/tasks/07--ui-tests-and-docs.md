@@ -2,7 +2,7 @@
 id: 7
 group: "app"
 dependencies: [6]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - xcuitest

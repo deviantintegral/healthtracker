@@ -2,7 +2,7 @@
 id: 4
 group: "labelscanning"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-05
 skills:
   - foundation-models
