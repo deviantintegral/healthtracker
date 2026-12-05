@@ -18,8 +18,8 @@ final class RecipeTests: XCTestCase {
     }
 
     @MainActor
-    private func launch(appearance: String) -> XCUIApplication {
-        launchApp(arguments: ["-seed-recipes", "YES", "-ui-appearance", appearance])
+    private func launch(appearance: String, seed: String = "-seed-recipes") -> XCUIApplication {
+        launchApp(arguments: [seed, "YES", "-ui-appearance", appearance])
     }
 
     @MainActor
@@ -108,6 +108,61 @@ final class RecipeTests: XCTestCase {
         XCTAssertTrue(waitForText("420 kcal per serving", in: "food-row-\(pasta)", app: app), "undo didn't revert the recalculation")
         XCTAssertTrue(displayedText("food-row-\(sauce)", in: app).contains("200 kcal per serving"))
         #endif
+    }
+
+    /// Overnight oats (`-seed-stale-recipe`) keeps 80 g of oats whose new
+    /// label has no weight, so Foods names the oats until the amount is
+    /// fixed in the recipe editor. Removing the chia seeds' serving weight
+    /// in Edit Food flags the recipe again without a relaunch; on macOS
+    /// undo clears it. A separate seed keeps the other recipe tests' Foods
+    /// list short enough to fit an iPhone screen.
+    @MainActor
+    func testStaleIngredientIsFlaggedUntilFixed() {
+        let oats = "food-row-Overnight oats"
+        let app = launch(appearance: "light", seed: "-seed-stale-recipe")
+        select(section: "foods", title: "Foods", in: app)
+        XCTAssertTrue(waitForText("Check amount: Rolled oats", in: oats, app: app), "the stale ingredient isn't flagged")
+        attachScreenshot(named: "Recipes 10 Foods with a stale ingredient", app: app)
+
+        // The editor marks the same ingredient. Its amount form starts from
+        // the one unit the new label offers: 1 packet.
+        openForEditing("Overnight oats", app: app)
+        XCTAssertTrue(displayedText("recipe-ingredient-Rolled oats", in: app).contains("can't be converted"))
+        attachScreenshot(named: "Recipes 11 Stale ingredient in the editor", app: app)
+        press("recipe-ingredient-Rolled oats", in: app)
+        _ = element("entry-amount", in: app)
+        press("entry-save", in: app)
+        XCTAssertTrue(waitForText("1 packet", in: "recipe-ingredient-Rolled oats", app: app), "the amount didn't change")
+        attachScreenshot(named: "Recipes 12 Stale ingredient fixed in the editor", app: app)
+        press("recipe-save", in: app)
+        XCTAssertTrue(waitForText("Check amount", in: oats, app: app, absent: true), "fixing the amount didn't clear the flag")
+        attachScreenshot(named: "Recipes 13 Foods after the fix", app: app)
+
+        // The chia seeds' serving loses its weight, so the recipe's 24 g
+        // of chia no longer converts.
+        openForEditing("Chia seeds", app: app)
+        clearText(in: "food-serving-grams", app: app)
+        press("food-save", in: app)
+        XCTAssertTrue(waitForText("Check amount: Chia seeds", in: oats, app: app), "a label edit didn't flag the recipe")
+        attachScreenshot(named: "Recipes 14 Flagged after a label edit", app: app)
+
+        #if os(macOS)
+        // Undo restores the weight, and the flag goes.
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(waitForText("Check amount", in: oats, app: app, absent: true), "undo didn't clear the flag")
+        #endif
+    }
+
+    /// The flagged recipe in dark mode, for the PR's evidence.
+    @MainActor
+    func testStaleIngredientDarkModeScreenshots() {
+        let app = launch(appearance: "dark", seed: "-seed-stale-recipe")
+        select(section: "foods", title: "Foods", in: app)
+        XCTAssertTrue(waitForText("Check amount: Rolled oats", in: "food-row-Overnight oats", app: app))
+        attachScreenshot(named: "Dark Foods with a stale ingredient", app: app)
+        openForEditing("Overnight oats", app: app)
+        _ = element("recipe-ingredient-Rolled oats", in: app)
+        attachScreenshot(named: "Dark stale ingredient in the editor", app: app)
     }
 
     /// The recipe screens in dark mode, for the PR's evidence.
@@ -287,12 +342,32 @@ final class RecipeTests: XCTestCase {
         #endif
     }
 
-    /// Waits until the element's text contains `text`.
+    /// Clears a number field in the food form.
     @MainActor
-    private func waitForText(_ text: String, in identifier: String, app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
+    private func clearText(in identifier: String, app: XCUIApplication) {
+        let field = scrolled(to: identifier, in: app, save: "food-save")
+        press(field)
+        let original = field.value as? String
+        #if os(macOS)
+        app.typeKey("a", modifierFlags: .command)
+        field.typeKey(.delete, modifierFlags: [])
+        #else
+        // Select the number with a double tap and delete it, until it's gone.
+        for _ in 0..<3 where (field.value as? String) == original {
+            field.doubleTap()
+            field.typeText(XCUIKeyboardKey.delete.rawValue)
+        }
+        #endif
+        XCTAssertNotEqual(field.value as? String, original, "couldn't clear \(identifier)")
+    }
+
+    /// Waits until the element's text contains `text`, or with `absent`,
+    /// until it doesn't.
+    @MainActor
+    private func waitForText(_ text: String, in identifier: String, app: XCUIApplication, timeout: TimeInterval = 10, absent: Bool = false) -> Bool {
         let deadline = Date.now.addingTimeInterval(timeout)
         repeat {
-            if displayedText(identifier, in: app).contains(text) { return true }
+            if displayedText(identifier, in: app).contains(text) != absent { return true }
             RunLoop.current.run(until: .now.addingTimeInterval(0.25))
         } while Date.now < deadline
         return false

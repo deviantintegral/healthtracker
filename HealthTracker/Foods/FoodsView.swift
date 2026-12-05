@@ -408,6 +408,7 @@ private struct FoodRow: View {
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            StaleIngredientsWarning(recipe: food)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("food-row-\(food.name)")

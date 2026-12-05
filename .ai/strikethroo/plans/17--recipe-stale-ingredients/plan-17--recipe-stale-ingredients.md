@@ -208,9 +208,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: RecipeStore stale-ingredient helper (depends on: 001)
 
-### Phase 3: App
+### ✅ Phase 3: App
 **Parallel Tasks:**
-- Task 003: Foods row warning, seed data, UI test and README (depends on: 002)
+- ✔️ Task 003: Foods row warning, seed data, UI test and README (depends on: 002)
 
 ### Post-phase Actions
 
