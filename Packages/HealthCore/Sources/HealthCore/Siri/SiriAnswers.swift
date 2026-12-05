@@ -8,7 +8,7 @@ import Foundation
 /// Day phrases are "today", "yesterday" or "on <date>" (see `dayPhrase`).
 /// Answers about a day other than today are worded in the past tense.
 public enum SiriAnswers {
-    public enum WeightUnit: String, Sendable, CaseIterable {
+    public enum WeightUnit: String, Codable, Sendable, CaseIterable {
         case kilograms
         case pounds
     }

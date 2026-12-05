@@ -212,3 +212,76 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - Change Log: 2026-12-04, refinement: named the food ID (`EntityID`), moved request handling into a HealthStore helper so CI tests it without a watch simulator, kept applied request IDs in `UserDefaults`, used `Food.suggestedAmount` for the tap amount, and corrected the release-please note (a line marker, not a config change).
 - Change Log: 2026-12-04, created and refined in autonomous mode by a subagent; the approval gate was skipped because the user was unavailable. Open questions are marked in Plan Clarifications.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore watch messages] --> 002[Task 002: HealthStore watch helpers]
+    001 --> 004[Task 004: Watch app target]
+    002 --> 003[Task 003: iPhone WatchLink]
+    003 --> 005[Task 005: Docs and verification]
+    004 --> 005
+```
+
+### ✅ Phase 1: Shared rules
+**Parallel Tasks:**
+- ✔️ Task 001: HealthCore watch messages and rules
+
+### ✅ Phase 2: Both ends' foundations
+**Parallel Tasks:**
+- ✔️ Task 002: HealthStore watch helpers (depends on: 001)
+- ✔️ Task 004: Watch app target (depends on: 001)
+
+### ✅ Phase 3: iPhone link
+**Parallel Tasks:**
+- ✔️ Task 003: iPhone WatchLink (depends on: 002)
+
+### ✅ Phase 4: Docs and verification
+**Parallel Tasks:**
+- ✔️ Task 005: Docs, Mac VM verification and media (depends on: 003, 004)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- HealthCore (`Watch/`): `WatchSnapshot`, `WatchLogRequest`, `WatchLogReply`, `WatchRequestLedger` (the last 100 applied IDs, plus the latest 20 outcomes), the food-list, staleness and weight-picker rules, and glance wording. It now declares `.watchOS("26.0")`, and `SiriAnswers.WeightUnit` is `Codable`. There are 16 new Linux tests, including a round-trip check of every 0.1 lb step.
+- HealthStore (`WatchLogging.swift`): `WatchSnapshotStore.snapshot` and `WatchLogRequest.apply`, which reuse `SpokenLogTarget`, `FoodEntry.log` and `WeightEntry.log`. There are 6 tests (macOS job).
+- App: `HealthTracker/Watch/WatchLink.swift` is iOS only and wired into `HealthTrackerApp`.
+- Watch app: `HealthTrackerWatch/` has the Today, Log and Weight screens. The `project.yml` target is embedded in the iOS app only. The watch's `MARKETING_VERSION` line carries the release-please marker.
+- README and CLAUDE.md are updated. There is no CI workflow change: the iPhone job's build compiles the watch app.
+- Mac VM results:
+  - All package tests pass (`run.sh packages`).
+  - The iOS app's unit tests pass, with "iPhone build: no warnings" from `check-build-warnings.sh`.
+  - A `generic/platform=iOS Simulator` build contains `HealthTracker.app/Watch/HealthTrackerWatch.app` with `MinimumOSVersion` 26.0, `WKApplication` true and `WKCompanionAppBundleIdentifier` `ca.furrypaws.healthtracker` (14 MB).
+  - The macOS app has no `Watch` folder.
+  - Neither VM has a watchOS simulator runtime, and the build still succeeds without one.
+
+### Noteworthy Events
+- The tasks were executed directly by the orchestrating agent rather than dispatched to sub-agents. They were small and tightly coupled, and every build check had to go through the shared Mac VMs.
+- XcodeGen embedded the single-target watchOS app into "Embed Watch Content" through `destinationFilters: [iOS]`, so the copy-files fallback wasn't needed.
+- Neither Mac VM has a watchOS simulator runtime (`xcrun simctl runtime list` on both: iOS 27.2 only). Per the coordinator's instruction, none was installed. So the watch screenshots, the weight video and Self Validation steps 3 to 6 (paired simulators, tapping a food, the unit change, the Health check, the empty states) were not done, and the PR lists them as unverified.
+- Code review gate result, verbatim: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. ..."}` (the stderr/stdout detail is trimmed here; the harness asked for permission to write the readiness file).
+- Independent review (a fresh general-purpose subagent on `git diff origin/main...HEAD`) found:
+  - **Fixed:** (1) Watch requests made before activation, or failed `transferUserInfo` transfers, could be lost, and a queued request's outcome was never shown. Requests are now held until activation, transfer errors are reported, and the snapshot carries the latest outcomes, which resolve queued rows.
+  - **Fixed:** (2) `edit(undoManager: nil)` swallows save errors, so a failed save was reported as logged and recorded as applied. `WatchLink` now saves again to surface the error, rolls back, and replies `notSaved` without recording the ID.
+  - **Fixed:** (4) `sentUnits` was set before the send succeeded.
+  - **Not fixed, left to the user:** (3) Linking HealthCore bundles its 7.6 MB `ReferenceFoods.json` into the watch app. Splitting the resource into its own target is a wider HealthCore change than this plan covers.
+
+### Necessary follow-ups
+- Watch screenshots, the weight video and the paired-simulator checks, which need a watchOS 26 simulator runtime on a Mac VM, if the user wants them.
+- Installing on a real Series 7 with personal-team signing.
+- Optionally, keep `ReferenceFoods.json` out of the watch app.

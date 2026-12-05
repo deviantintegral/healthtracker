@@ -61,7 +61,11 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   - One job runs per VM at a time; when both are busy, others wait up to 30 minutes.
   - A pass on the VM doesn't replace CI. Still wait for CI before merging.
   - Vision OCR and Apple Intelligence don't work in a VM, as on CI.
-- Deployment targets: iOS 27.0 and macOS 27.0. Bundle ID: `ca.furrypaws.healthtracker`.
+- Deployment targets: iOS 27.0 and macOS 27.0, and watchOS 26.0 for the Apple Watch app. Bundle ID: `ca.furrypaws.healthtracker` (the watch app's is `ca.furrypaws.healthtracker.watchkitapp`).
+- Apple Watch (README "Apple Watch"): `HealthTrackerWatch/` links HealthCore only and keeps no store. It is embedded in the iOS app (`destinationFilters: [iOS]`), never the Mac app.
+  - The message formats and their rules (`WatchSnapshot`, `WatchLogRequest`, the weight picker) live in HealthCore's `Watch/` folder. The iPhone's side is HealthStore's `WatchLogging.swift` (snapshot and logging, tested in the macOS job) and the app's iOS-only `HealthTracker/Watch/WatchLink.swift` (WatchConnectivity only).
+  - The watch never writes data itself: every log goes to the iPhone as a request and is written there through `WatchLogRequest.apply`, inside `edit(undoManager: nil)`.
+  - CI builds the watch app as part of the iPhone build and runs no watch simulator. Don't add a watch CI job or watch UI tests without asking.
 - There is no paid Apple Developer account. CI does no real signing (no TestFlight, no secrets).
 - CI (`.github/workflows/ci.yml`) runs on every push and PR at https://github.com/deviantintegral/healthtracker. Lint workflow changes with `actionlint`.
 - CI fails on any build warning (app, tests and packages; README "Build warnings"). Write warning-free code; there's no escape hatch.
