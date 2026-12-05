@@ -86,6 +86,65 @@ struct FoodReconciliationTests {
     }
 }
 
+struct FoodLeftoverTests {
+    private let energy = "HKQuantityTypeIdentifierDietaryEnergyConsumed"
+    private let protein = "HKQuantityTypeIdentifierDietaryProtein"
+    private let sodium = "HKQuantityTypeIdentifierDietarySodium"
+
+    @Test func onlyTypesAllowedBeforeAndDeniedNowAreRevoked() {
+        // Sodium was never allowed: it has no samples to leave behind.
+        let remembered = FoodReconciler.rememberedTypes(remembered: [], allowed: [energy, protein])
+        #expect(FoodReconciler.revokedTypes(remembered: remembered, allowed: [energy]) == [protein])
+        #expect(FoodReconciler.revokedTypes(remembered: remembered, allowed: [energy, protein, sodium]).isEmpty)
+        // A type turned off stays remembered, so it is still revoked next pass.
+        let next = FoodReconciler.rememberedTypes(remembered: remembered, allowed: [energy])
+        #expect(next == [energy, protein])
+        #expect(FoodReconciler.revokedTypes(remembered: next, allowed: [energy]) == [protein])
+    }
+
+    @Test func leftoversMergeAndAreDueOnlyOnceTheirTypeIsAllowedAgain() throws {
+        let toast = HealthSyncIdentifier.make(kind: .food, id: uuid(1))
+        let soup = HealthSyncIdentifier.make(kind: .food, id: uuid(2))
+        var leftovers = FoodLeftovers()
+        leftovers.record(syncIdentifier: soup, revoked: [sodium])
+        leftovers.record(syncIdentifier: toast, revoked: [protein])
+        leftovers.record(syncIdentifier: toast, revoked: [sodium])
+        leftovers.record(syncIdentifier: toast, revoked: [])
+        #expect(leftovers.types == [toast: [protein, sodium], soup: [sodium]])
+
+        // Nothing is due while every recorded type is still off.
+        #expect(leftovers.due(allowed: [energy]).isEmpty)
+
+        // Sodium is back: its samples are due, by sync identifier then type.
+        let due = leftovers.due(allowed: [energy, sodium])
+        #expect(due == [
+            FoodSampleDeletion(syncIdentifier: toast, healthKitIdentifier: sodium),
+            FoodSampleDeletion(syncIdentifier: soup, healthKitIdentifier: sodium),
+        ])
+        #expect(due.first?.sampleSyncIdentifier == toast + "/" + sodium)
+
+        // Applied deletions are forgotten; the rest stay for a later pass.
+        for deletion in due { leftovers.remove(deletion) }
+        #expect(leftovers.types == [toast: [protein]])
+        leftovers.remove(FoodSampleDeletion(syncIdentifier: toast, healthKitIdentifier: protein))
+        #expect(leftovers.isEmpty)
+
+        // They survive the JSON they are stored as.
+        leftovers.record(syncIdentifier: toast, revoked: [protein, sodium])
+        let decoded = try JSONDecoder().decode(FoodLeftovers.self, from: JSONEncoder().encode(leftovers))
+        #expect(decoded == leftovers)
+    }
+
+    @Test func aRewriteAfterADeletedLeftoverGoesAboveHealthsVersion() {
+        // Health holds version 2: write 3.
+        #expect(HealthSyncVersion.forcingRewrite(version: 2, lastWritten: 2) == 3)
+        // Already due to be written (edited, never written, or undone): unchanged.
+        #expect(HealthSyncVersion.forcingRewrite(version: 3, lastWritten: 2) == 3)
+        #expect(HealthSyncVersion.forcingRewrite(version: 1, lastWritten: nil) == 1)
+        #expect(HealthSyncVersion.forcingRewrite(version: 1, lastWritten: 2) == 1)
+    }
+}
+
 struct ActivityReconciliationTests {
     @Test func dailyStatisticsUpsertOnePerDayAcrossDSTTransitions() throws {
         let toronto = try #require(TimeZone(identifier: "America/Toronto"))

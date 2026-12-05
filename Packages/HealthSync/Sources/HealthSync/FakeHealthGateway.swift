@@ -11,6 +11,10 @@ import HealthCore
 ///   anchor taken after it was added;
 /// - writes need write authorization, and a food correlation fails as a whole
 ///   if any of its sample types isn't authorized;
+/// - a food correlation's nutrient samples are kept by their own sync
+///   identifiers, so a sample of a type left out of a later version stays;
+///   deleting a food deletes its nutrient samples only of the types the app
+///   may still write, and deleting one type's sample needs write access;
 /// - unreadable types look empty except for the app's own samples.
 public actor FakeHealthGateway: HealthGateway {
     /// The source name of samples the app saves through the gateway.
@@ -36,6 +40,18 @@ public actor FakeHealthGateway: HealthGateway {
         }
     }
 
+    /// One dietary sample inside a food correlation, kept by its own sync
+    /// identifier as HealthKit keeps it.
+    public struct NutrientSample: Sendable, Equatable {
+        /// `FoodSampleSyncIdentifier.make(correlation:healthKitIdentifier:)`.
+        public let syncIdentifier: String
+        /// The food correlation's sync identifier.
+        public let correlation: String
+        public let healthKitIdentifier: String
+        public let syncVersion: Int
+        public let amount: Double
+    }
+
     /// Thrown by writes once the `failAfter(writes:)` budget is used up.
     public struct SimulatedFailure: Error, Equatable {}
 
@@ -54,12 +70,13 @@ public actor FakeHealthGateway: HealthGateway {
 
     private let available: Bool
     private var deniedShareTypes: Set<HealthDataType>
-    private let unreadableTypes: Set<HealthDataType>
+    private var unreadableTypes: Set<HealthDataType>
     private var shareStatus: [HealthDataType: HealthWriteAuthorization] = [:]
     private var authorizeEverything: Bool
 
     private var sequence = 0
     private var stored: [HealthAnchoredType: [Stored]] = [:]
+    private var storedNutrientSamples: [NutrientSample] = []
     private var deletions: [HealthAnchoredType: [Deletion]] = [:]
     private var activeEnergy: [DailyEnergy] = []
 
@@ -96,9 +113,24 @@ public actor FakeHealthGateway: HealthGateway {
     /// Food correlations currently in the store, in insertion order.
     public var foods: [Sample] { stored[.food, default: []].map(\.sample) }
 
+    /// The dietary samples of food correlations currently in the store, in
+    /// insertion order. A sample can outlive its correlation.
+    public var nutrientSamples: [NutrientSample] { storedNutrientSamples }
+
     /// Sets the share types the user turns off on the next authorization request.
     public func setDeniedShareTypes(_ types: Set<HealthDataType>) {
         deniedShareTypes = types
+    }
+
+    /// Changes whether the app may write a type, as the user does later in
+    /// the Health app's settings.
+    public func setWriteAccess(_ status: HealthWriteAuthorization, for type: HealthDataType) {
+        shareStatus[type] = status
+    }
+
+    /// Replaces the read types the user turns off.
+    public func setUnreadableTypes(_ types: Set<HealthDataType>) {
+        unreadableTypes = types
     }
 
     /// Makes writes throw `SimulatedFailure` after `writes` more successful
@@ -107,9 +139,10 @@ public actor FakeHealthGateway: HealthGateway {
         writeBudget = writes
     }
 
-    /// Makes `deleteObjects` throw `SimulatedFailure` for these sync
-    /// identifiers (as HealthKit does when a sample's type can't be deleted);
-    /// an empty set lifts it.
+    /// Makes `deleteObjects` (by record sync identifier) and
+    /// `deleteFoodSample` (by the sample's own sync identifier) throw
+    /// `SimulatedFailure` for these identifiers (as HealthKit does when a
+    /// sample's type can't be deleted); an empty set lifts it.
     public func failDeletions(of syncIdentifiers: Set<String>) {
         failingDeletions = syncIdentifiers
     }
@@ -211,6 +244,17 @@ public actor FakeHealthGateway: HealthGateway {
             uuid: UUID(), syncIdentifier: food.syncIdentifier, syncVersion: food.version,
             date: food.date, value: energy, sourceName: Self.appSourceName, food: food
         ), into: .food)
+        // Each nutrient sample follows the same rule by its own identifier,
+        // so a type left out of this version keeps its older sample.
+        for sample in food.samples {
+            saveNutrient(NutrientSample(
+                syncIdentifier: FoodSampleSyncIdentifier.make(correlation: food.syncIdentifier, healthKitIdentifier: sample.healthKitIdentifier),
+                correlation: food.syncIdentifier,
+                healthKitIdentifier: sample.healthKitIdentifier,
+                syncVersion: food.version,
+                amount: sample.amount
+            ))
+        }
     }
 
     public func deleteObjects(syncIdentifier: String, kind: HealthSyncKind) throws {
@@ -223,6 +267,21 @@ public actor FakeHealthGateway: HealthGateway {
         }
         // HealthKit only lets an app delete its own samples.
         remove(where: { $0.syncIdentifier == syncIdentifier && $0.sourceName == Self.appSourceName }, from: type)
+        if kind == .food {
+            // As `HealthKitGateway` does: the nutrient samples of types the
+            // app may no longer write stay in Health.
+            storedNutrientSamples.removeAll {
+                $0.correlation == syncIdentifier && authorizationStatus(for: .dietary($0.healthKitIdentifier)) == .authorized
+            }
+        }
+    }
+
+    public func deleteFoodSample(_ deletion: FoodSampleDeletion) throws {
+        try requireAvailable()
+        guard !failingDeletions.contains(deletion.sampleSyncIdentifier) else { throw SimulatedFailure() }
+        try requireWriteAuthorization(.dietary(deletion.healthKitIdentifier))
+        try spendWrite()
+        storedNutrientSamples.removeAll { $0.syncIdentifier == deletion.sampleSyncIdentifier }
     }
 
     public func enableBackgroundDelivery() throws {
@@ -279,6 +338,15 @@ public actor FakeHealthGateway: HealthGateway {
             remove(where: { $0.uuid == existing.sample.uuid }, from: type)
         }
         insert(sample, into: type)
+    }
+
+    /// Saves a nutrient sample with the same sync identifier rules.
+    private func saveNutrient(_ sample: NutrientSample) {
+        if let index = storedNutrientSamples.firstIndex(where: { $0.syncIdentifier == sample.syncIdentifier }) {
+            guard sample.syncVersion > storedNutrientSamples[index].syncVersion else { return }
+            storedNutrientSamples.remove(at: index)
+        }
+        storedNutrientSamples.append(sample)
     }
 
     private func insert(_ sample: Sample, into type: HealthAnchoredType) {

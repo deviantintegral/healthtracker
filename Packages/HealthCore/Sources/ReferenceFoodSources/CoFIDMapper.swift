@@ -24,17 +24,21 @@ public enum CoFIDMapper {
         }
         // A code used by two foods (CoFID 2021 has one) can't be joined
         // across sheets reliably, so neither ships.
-        let codeCounts = Dictionary(proximates.dropFirst(headerRows).compactMap { $0["A"]?.trimmingCharacters(in: .whitespaces) }.map { ($0, 1) }, uniquingKeysWith: +)
-        return proximates.dropFirst(headerRows).compactMap { row in
+        let codeCounts = Dictionary(foodRows(in: proximates).compactMap { $0["A"]?.trimmingCharacters(in: .whitespaces) }.map { ($0, 1) }, uniquingKeysWith: +)
+        return foodRows(in: proximates).compactMap { row in
             guard let code = row["A"]?.trimmingCharacters(in: .whitespaces), !code.isEmpty, codeCounts[code] == 1,
                   let name = row["B"]?.trimmingCharacters(in: .whitespaces), !name.isEmpty
             else { return nil }
             let group = row["D"]?.trimmingCharacters(in: .whitespaces) ?? ""
-            guard SubsetRules.includesCoFID(name: name, group: group),
-                  let values = nutrients[code], values[.energy] != nil
+            guard let values = nutrients[code], values[.energy] != nil
             else { return nil }
             return ReferenceFood(id: "cofid:\(code)", dataset: .cofid, name: name, group: group, nutrients: values)
         }
+    }
+
+    /// A sheet's food rows: every row after the headers.
+    public static func foodRows(in rows: [[String: String]]) -> ArraySlice<[String: String]> {
+        rows.dropFirst(headerRows)
     }
 
     /// The mapped nutrients in one sheet, by food code.

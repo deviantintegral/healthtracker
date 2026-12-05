@@ -193,3 +193,39 @@ struct WeightOutgoingReconciliationTests {
         #expect(healthWeight(10, sample: 1).syncMetadata == nil)
     }
 }
+
+/// After HealthKit rejected the stored anchor: Health-origin weights whose
+/// samples are gone are pruned, with a guard for unreadable weights.
+struct WeightFullImportReconciliationTests {
+    @Test func fullImportPrunesImportedWeightsGoneFromHealth() {
+        let own = sample(5, syncIdentifier: HealthSyncIdentifier.make(kind: .weight, id: uuid(20)))
+        let actions = WeightReconciler.reconcileFullImport(
+            current: [sample(1), sample(2, kilograms: 79), own],
+            appEntries: [
+                // Sample 1 was imported twice (two devices at once): merged, not pruned.
+                healthWeight(11, sample: 1), healthWeight(10, sample: 1),
+                healthWeight(12, sample: 2),
+                // Samples 3 and 4 were deleted in Health while the anchor was unusable.
+                healthWeight(14, sample: 4), healthWeight(13, sample: 3),
+                // App-origin weights are never pruned, written or not.
+                appWeight(20, lastWritten: 1), appWeight(21),
+            ]
+        )
+        #expect(actions == [
+            .mergeDuplicates(keep: uuid(10), remove: [uuid(11)]),
+            .upsertFromHealth(sample(1)),
+            .upsertFromHealth(sample(2, kilograms: 79)),
+            .deleteImported(sampleUUID: uuid(3)),
+            .deleteImported(sampleUUID: uuid(4)),
+        ])
+    }
+
+    @Test func fullImportPrunesNothingWithoutOtherSourcesSamples() {
+        // Weight reading is off: Health returns only the app's own samples
+        // (or none), which can't be told apart from every weight deleted.
+        let own = sample(5, syncIdentifier: HealthSyncIdentifier.make(kind: .weight, id: uuid(20)))
+        let entries = [healthWeight(10, sample: 1), healthWeight(11, sample: 2), appWeight(20, lastWritten: 1)]
+        #expect(WeightReconciler.reconcileFullImport(current: [own], appEntries: entries).isEmpty)
+        #expect(WeightReconciler.reconcileFullImport(current: [], appEntries: entries).isEmpty)
+    }
+}
