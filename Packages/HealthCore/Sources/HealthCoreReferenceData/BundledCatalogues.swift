@@ -31,5 +31,5 @@ extension BarcodeCatalogue {
     }
 
     /// The bundled files' resource names and extensions.
-    static let bundledResources = [("Barcodes-CA", "jsonl"), ("Barcodes-US", "bin")]
+    static let bundledResources = [("Barcodes-CA", "bin"), ("Barcodes-US", "bin")]
 }

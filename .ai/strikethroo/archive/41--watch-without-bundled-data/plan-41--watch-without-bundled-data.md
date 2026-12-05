@@ -249,6 +249,7 @@ graph TD
 
 ### Noteworthy Events
 - The plan expected every data file to keep its bytes, but the Open Food Facts terms text, which holds the ODbL copy's GitHub URL, is written into `Barcodes-CA.jsonl`'s header, and `BundledBarcodeFileTests` compares that header with `PinnedSources.openFoodFacts`. Changing the URL therefore needed the file regenerated: `ReferenceFoodsGenerator --barcodes` was run from the pinned 7.8 GB Parquet dump (SHA-256 matched). Only the header line changed; all 25,000 product lines are identical. The US barcode file was not regenerated (unchanged, rename only).
+- PR #161 merged to main mid-review and replaced `Barcodes-CA.jsonl` with `Barcodes-CA.bin`. Merging main moved the `.bin` file to `Sources/HealthCoreReferenceData/Resources/` and regenerated it from the same pinned dump so its header carries the new URL; it differs from main's file only in that path (checked by comparing the bytes after the header and the header with the path swapped).
 - Tasks were executed directly by the plan agent rather than by dispatched sub-agents: the change was one tightly coupled move whose parts don't compile apart.
 - The review gate was run a second time only to capture its JSON line to a file; both runs skipped the same way. Review gate result (verbatim):
 

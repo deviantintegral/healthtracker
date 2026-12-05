@@ -170,6 +170,8 @@ struct BackupFormatTests {
             let twice = try HealthBackupCodec.decode(HealthBackupCodec.encode(once)).backup
             #expect(twice.exportedAt == once.exportedAt)
             #expect(abs(try #require(once.exportedAt).timeIntervalSince(date)) <= 0.0005)
+            // The sort key the exporter uses survives the trip too.
+            #expect(HealthBackupCodec.milliseconds(try #require(once.exportedAt)) == HealthBackupCodec.milliseconds(date))
         }
         #expect(HealthBackupCodec.millisecondString(Date(timeIntervalSince1970: 1_796_000_000.9996)) == "2026-11-30T00:53:21.000Z")
         #expect(HealthBackupCodec.millisecondString(Date(timeIntervalSince1970: -0.25)) == "1969-12-31T23:59:59.750Z")
