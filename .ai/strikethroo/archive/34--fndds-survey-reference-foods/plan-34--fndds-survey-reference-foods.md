@@ -151,13 +151,76 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 2: Regenerate the catalogue and check dish searches (depends on: 1)
 
-### Phase 3: UI test and docs
+### ✅ Phase 3: UI test and docs
 **Parallel Tasks:**
-- Task 3: Screenshot a dish search and an FNDDS Source row (depends on: 2)
-- Task 4: Update the README (depends on: 2)
+- ✔️ Task 3: Screenshot a dish search and an FNDDS Source row (depends on: 2)
+- ✔️ Task 4: Update the README (depends on: 2)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+
+- `ReferenceDataset.fdcSurvey` (tag "USDA Survey", Source row "USDA FoodData Central, Survey (FNDDS) · food code N") sits under the `.fdc` source. Its IDs are `fndds:<foodCode>`, because food codes stay the same across FNDDS releases and FDC IDs don't. `ReferenceFood.source(ofID:)` resolves the prefix through `ReferenceDataset.idPrefix`.
+- `PinnedSources.fdcSurvey` pins `FoodData_Central_survey_food_json_2024-10-31.zip` (SHA-256 `dfb06ae7…77f3eb`). The FDC credit lists it in its version, attribution and files.
+- `FNDDSMapper` reuses the FDC nutrient mapping. It names portions by `portionDescription` in FNDDS's `sequenceNumber` order, drops "Quantity not specified" and zero-gram portions, and keeps the WWEIA category as the group.
+- `ReferenceFoods.json`:
+
+  | | Foods | Bytes | Gzipped |
+  | --- | --- | --- | --- |
+  | Before | 17,012 | 7,577,253 | 1,121,385 |
+  | After | 22,443 | 10,199,690 | 1,415,410 |
+
+  - FNDDS adds 5,431 of its 5,432 rows; "Milk, human" has no nutrients.
+  - Every FNDDS food keeps at least one portion.
+  - All 17,012 earlier foods are byte-identical.
+  - A re-run gives the same SHA-256 (`c41eec54…`).
+  - Three FNDDS rows were compared by a script against `surveyDownload.json`, and their values and portions match.
+- Search changes in `ReferenceCatalogue`:
+  - Within a match quality and a source, FNDDS rows come after USDA's other datasets. Without that, FNDDS's many "Rice, brown, cooked, …" rows pushed USDA's white rice and plain apple out of the 50 results.
+  - FNDDS category words are matched at a new lowest quality, 4. No FNDDS name says "stir fry"; its category "Stir-fry and soy-based sauce mixtures" does.
+- Timings:
+
+  | Build | Load, before → after | Slowest search ("p"), before → after |
+  | --- | --- | --- |
+  | Mac VM release | 0.74 s → 0.93–1.0 s | 5 ms → 7 ms |
+  | Linux debug | (plan 33: 2.9–3.5 s) → 4.1–4.3 s | → 0.13–0.16 s |
+
+  Both stay within the 15 s and 0.75 s budgets.
+- Tests:
+  - Mapper fixture test: a mixed dish, a drink, and "Milk, human".
+  - Unit tests for the two search rules.
+  - `BundledCatalogueTests` checks the FNDDS count and spot rows, and dish searches in the US and Canada ("chicken stir fry", "cheeseburger", "latte").
+  - The UI test searches "chicken stir fry" and copies an FNDDS stir-fry, checking its Source row (screenshots Reference 13–15).
+- README credits FNDDS and describes the tag and the search rules.
+
+### Noteworthy Events
+
+- Tasks were executed inline by the orchestrator, not by sub-agents, because each phase changed the same few files in sequence.
+- Ranking: with the "after its source" rule, plan 33's staple queries are unchanged in Canada, the US and the UK.
+  - Top 10s are identical for apple, milk, flour, chicken, rice, egg, bread and salad.
+  - "sugar" keeps plan 33's top 3 (`fdc:170674`, `fdc:168833`, `fdc:169655`). FNDDS's sugars ("Sugar, white, granulated or lump") follow at 7 to 11.
+  - "cheeseburger" and "burrito" now lead with FNDDS rows.
+  - "latte" went from 3 results to 27.
+  - "chicken stir fry" went from 1 result (CNF's) to 18.
+  - In the US, "coffee" leads with FNDDS, because SR Legacy names coffee "Beverages, coffee".
+  - The cost: FNDDS's plain staples ("Apple, raw", "Milk, whole") rarely make a generic query's 50 results, because USDA's other rows fill USDA's share.
+- Code review gate JSON line, verbatim:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code needs your approval before a shell command can write files in this workspace, and the command was stopped before it ran.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:4215be83-1099-4caf-bf02-b828ac5eb099\\n' > strikethroo-readiness.txt\n```\n\n`printf` writes exactly that string plus one trailing newline (`\\n`), with no other bytes, so the file content would match what you specified.\n\nTo go ahead, approve the write when Claude Code asks and I'll run it again, or run it yourself. If you want Bash to write files here without asking each time, the `update-config` skill can add a permission rule for that. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code needs your approval before a shell command can write files in this workspace, and the command was stopped before it ran. This is the command I tried: ```bash printf 'strikethroo-readiness:4215be83-1099-4caf-bf02-b828ac5eb099\\n' > strikethroo-readiness.txt ``` `printf` writes exactly that string plus one trailing newline (`\\n`), with no other bytes, so the file content would match what you specified. To go ahead, approve the write when Claude Code asks and I'll run it again, or run it yourself. If you want Bash to write files here without asking each time, the `update-config` skill can add a permission rule for that. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- An independent reviewer sub-agent reviewed `git diff origin/main...HEAD`. It found no correctness bugs and no CLAUDE.md violations, re-implemented the search in Python against the committed catalogue, and confirmed the UI test's expected rows.
+  - Not acted on: drop the "Guideline amount …" portions (in 192 foods). They're the only household amounts for 18 foods, such as 30 g of avocado on a regular sandwich, and they state a typical amount. They're kept, and this is listed as a decision for the user.
+  - Noted only: category matching also matches filler words such as "and". It only adds quality-4 rows after every name match.
+- Merged origin/main (#134, the build warnings gate) before the first push. The Mac VM `packages` preset (warnings as errors) passed. The macOS and iOS `ReferenceFoodsTests` passed on the Mac VMs with no compiler warnings.
+
+### Necessary follow-ups
+
+- If US users want FNDDS's plain staples ahead of SR Legacy's in the US, give the region a dataset preference. That's a product decision.
+- Plan 35 (FDC Branded) also edits the FDC credit in `PinnedSources.swift`. Whichever lands second merges it.
