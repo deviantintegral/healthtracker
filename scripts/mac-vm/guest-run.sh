@@ -41,6 +41,24 @@ export HOMEBREW_NO_AUTO_UPDATE=1
 
 xcode_flags_common="-enableCodeCoverage NO COMPILER_INDEX_STORE_ENABLE=NO"
 
+# A system alert left on the guest's screen breaks every later UI test
+# run, from any branch. UserNotificationCenter draws crash reports ("... quit
+# unexpectedly", for example from a simulator torn down mid-run) and privacy
+# prompts at the top centre of the screen, over the app window's toolbar.
+# XCTest sees the alert but has no handler for it, so it clicks anyway and
+# the click lands on the alert: on macOS the Foods toolbar's Favourites
+# filter and New Food buttons stopped responding. Turn off crash report
+# dialogs (reports are still written to ~/Library/Logs/DiagnosticReports)
+# and close any alert still open before the job starts.
+clear_system_alerts() {
+  defaults write com.apple.CrashReporter DialogType -string none
+  if pgrep -x UserNotificationCenter >/dev/null; then
+    echo "guest-run: closing a system alert left on screen (UserNotificationCenter)" >&2
+    pkill -x UserNotificationCenter || true
+  fi
+}
+clear_system_alerts
+
 generate() {
   xcodegen generate --quiet
 }
