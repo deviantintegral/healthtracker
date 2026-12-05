@@ -33,12 +33,10 @@ final class ReferenceFoodsTests: XCTestCase {
     func testSearchAddLogAndCredits() {
         let app = launch(appearance: "light")
 
-        // 1. Add Food finds USDA flour; 1 cup (125 g) at 364 kcal per 100 g
-        // logs 455 kcal.
+        // 1. Add Food in today's empty Lunch finds USDA flour; 1 cup
+        // (125 g) at 364 kcal per 100 g logs 455 kcal.
         select(section: "log", title: "Log", in: app)
-        openNewMeal(app)
-        press("meal-save", in: app)
-        press("add-entry", in: app)
+        press("empty-meal-add-Lunch", in: app)
         search("all-purpose flour bleached enriched", in: app)
         attachScreenshot(named: "Reference 05 Add Food search", app: app)
         press("entry-reference-\(usdaFlour)", in: app)
@@ -239,9 +237,8 @@ final class ReferenceFoodsTests: XCTestCase {
     private func scrolledTo(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         #if !os(macOS)
         let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        for _ in 0..<8 where !(target.waitToExist(timeout: 1) && target.isHittable) {
-            app.swipeUp()
-        }
+        _ = target.waitToExist(timeout: 1)
+        scroll(to: target, in: app, maxDrags: 8)
         #endif
         return element(identifier, in: app, file: file, line: line)
     }
@@ -276,20 +273,6 @@ final class ReferenceFoodsTests: XCTestCase {
         #endif
     }
 
-    /// File > New Meal on macOS (the toolbar button sometimes doesn't
-    /// present its sheet there, issue #34); the toolbar on iOS.
-    @MainActor
-    private func openNewMeal(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.menuBars.menuBarItems["File"].click()
-        let item = app.menuBars.menuItems["New Meal"]
-        XCTAssertTrue(item.waitToExist(timeout: 10), "File > New Meal missing")
-        item.click()
-        #else
-        press("add-meal", in: app)
-        #endif
-    }
-
     /// Help > Food Data Sources on macOS; Settings > About on iOS.
     @MainActor
     private func openFoodDataSources(_ app: XCUIApplication) {
@@ -305,9 +288,7 @@ final class ReferenceFoodsTests: XCTestCase {
         press("open-settings", in: app)
         let form = element("settings-form", in: app)
         let link = app.descendants(matching: .any)["settings-food-data-sources"].firstMatch
-        for _ in 0..<10 where !(link.exists && link.isHittable) {
-            form.swipeUp()
-        }
+        scroll(to: link, in: form, maxDrags: 10)
         press("settings-food-data-sources", in: app)
         #endif
     }

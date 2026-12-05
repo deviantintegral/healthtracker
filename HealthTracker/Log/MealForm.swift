@@ -4,11 +4,22 @@ import SwiftUI
 
 /// Add or edit a meal. A new meal's type follows its time until the user
 /// picks one.
+///
+/// A saved meal is edited in the store. A new meal, or an empty one in the
+/// Log, isn't stored: Save hands the values back (`onSave`), and the meal
+/// is saved with its first food.
 struct MealForm: View {
-    private let meal: Meal?
+    private enum Mode {
+        case saved(Meal)
+        case unsaved(isNew: Bool, day: LoggedDay, onSave: (MealDraft) -> Void)
+    }
+
+    private let mode: Mode
+    /// The presenting window's undo manager, for edits to a saved meal. A
+    /// sheet's own may not be its window's on macOS.
+    private var undoManager: UndoManager?
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
 
     @State private var timestamp: Date
@@ -16,18 +27,28 @@ struct MealForm: View {
     @State private var note: String
     @State private var typeChosen: Bool
 
-    /// A new meal on `day`: now if it's today, otherwise noon.
-    init(day: LoggedDay) {
+    /// A new, unsaved meal on `day`: now if it's today, otherwise noon.
+    init(day: LoggedDay, onSave: @escaping (MealDraft) -> Void) {
         let timestamp = day == .today ? Date.now : day.start(in: .current).addingTimeInterval(12 * 3600)
-        meal = nil
+        mode = .unsaved(isNew: true, day: day, onSave: onSave)
         _timestamp = State(initialValue: timestamp)
         _mealType = State(initialValue: MealType.default(forHour: Calendar.current.component(.hour, from: timestamp)))
         _note = State(initialValue: "")
         _typeChosen = State(initialValue: false)
     }
 
-    init(meal: Meal) {
-        self.meal = meal
+    /// An empty meal in the Log, starting from the time it shows.
+    init(emptyMeal: EmptyMeal, onSave: @escaping (MealDraft) -> Void) {
+        mode = .unsaved(isNew: false, day: emptyMeal.day, onSave: onSave)
+        _timestamp = State(initialValue: emptyMeal.time())
+        _mealType = State(initialValue: emptyMeal.mealType)
+        _note = State(initialValue: emptyMeal.note ?? "")
+        _typeChosen = State(initialValue: true)
+    }
+
+    init(meal: Meal, undoManager: UndoManager?) {
+        mode = .saved(meal)
+        self.undoManager = undoManager
         _timestamp = State(initialValue: meal.timestamp)
         _mealType = State(initialValue: meal.mealType)
         _note = State(initialValue: meal.note ?? "")
@@ -37,14 +58,16 @@ struct MealForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                DatePicker("Time", selection: $timestamp)
+                timePicker
                 Picker("Meal", selection: typeSelection) {
                     ForEach(MealType.allCases) { Text($0.name).tag($0) }
                 }
+                .accessibilityIdentifier("meal-type")
                 TextField("Note", text: $note, axis: .vertical)
+                    .accessibilityIdentifier("meal-note")
             }
             .formStyle(.grouped)
-            .navigationTitle(meal == nil ? "New Meal" : "Edit Meal")
+            .navigationTitle(title)
             .onChange(of: timestamp) { _, newValue in
                 if !typeChosen {
                     mealType = MealType.default(forHour: Calendar.current.component(.hour, from: newValue))
@@ -65,22 +88,45 @@ struct MealForm: View {
         #endif
     }
 
+    private var title: LocalizedStringKey {
+        switch mode {
+        case .unsaved(true, _, _): "New Meal"
+        default: "Edit Meal"
+        }
+    }
+
+    /// An unsaved meal stays on the day it's shown on: the Log keeps it
+    /// only for that day.
+    @ViewBuilder
+    private var timePicker: some View {
+        if case .unsaved(_, let day, _) = mode {
+            let start = day.start(in: .current)
+            let end = day.adding(days: 1).start(in: .current).addingTimeInterval(-60)
+            DatePicker("Time", selection: $timestamp, in: start...end)
+        } else {
+            DatePicker("Time", selection: $timestamp)
+        }
+    }
+
     private var typeSelection: Binding<MealType> {
         Binding(get: { mealType }, set: { mealType = $0; typeChosen = true })
     }
 
     private func save() {
         let note = note.trimmed.isEmpty ? nil : note.trimmed
-        modelContext.edit(undoManager: undoManager) {
-            if let meal {
+        switch mode {
+        case .saved(let meal):
+            modelContext.edit(undoManager: undoManager) {
                 // Bumps the entries' Health sync versions, since Health
                 // stores the meal time on each entry's samples.
                 meal.setTimestamp(timestamp)
                 meal.mealType = mealType
                 meal.note = note
-            } else {
-                modelContext.insert(Meal(timestamp: timestamp, timeZone: .current, mealType: mealType, note: note))
             }
+        case .unsaved(_, _, let onSave):
+            // Nothing is stored until the meal's first food is added, so
+            // there is nothing to undo.
+            onSave(MealDraft(timestamp: timestamp, mealType: mealType, note: note))
         }
         dismiss()
     }

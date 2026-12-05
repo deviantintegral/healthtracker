@@ -52,9 +52,7 @@ final class ScanFlowTests: XCTestCase {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
 
         select(section: "log", title: "Log", in: app)
-        press("add-meal", in: app)
-        press("meal-save", in: app)
-        press("add-entry", in: app)
+        press("empty-meal-add-Lunch", in: app)
         press("entry-scan-label", in: app)
 
         // Step 1: the front.
