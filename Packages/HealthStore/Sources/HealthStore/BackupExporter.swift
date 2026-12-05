@@ -76,7 +76,8 @@ public enum BackupExporter {
                         }
                         : nil,
                     referenceID: food.referenceID,
-                    barcode: food.barcode
+                    barcode: food.barcode,
+                    rating: food.rating
                 )
             },
             meals: meals.map { meal in

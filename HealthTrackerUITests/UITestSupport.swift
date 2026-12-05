@@ -220,6 +220,23 @@ extension XCTestCase {
         }
     }
 
+    #if os(macOS)
+    /// Picks `url` in the open panel: Go to Folder (⇧⌘G) with its path,
+    /// then Open.
+    @MainActor
+    func choose(_ url: URL, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let open = app.buttons.matching(identifier: "OKButton").firstMatch
+        XCTAssertTrue(open.waitToExist(timeout: 30), "The open panel didn't open", file: file, line: line)
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        app.typeText(url.path + "\r")
+        let enabled = NSPredicate(format: "isEnabled == true")
+        expectation(for: enabled, evaluatedWith: open)
+        waitForExpectations(timeout: 10)
+        open.click()
+        XCTAssertTrue(open.waitToDisappear(timeout: 10), "The open panel didn't close", file: file, line: line)
+    }
+    #endif
+
     func attachScreenshot(named name: String, app: XCUIApplication) {
         #if os(macOS)
         let screenshot = app.windows.firstMatch.screenshot()

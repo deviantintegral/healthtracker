@@ -1,6 +1,7 @@
 import Foundation
 import HealthCore
 import HealthStore
+import LabelScanning
 import SwiftData
 import SwiftUI
 
@@ -35,7 +36,8 @@ enum UITestSeed {
     }
 
     /// `-seed-recipes YES`: foods to cook with, a lentil soup logged for
-    /// yesterday's dinner, and a spice mix whose cumin was deleted.
+    /// yesterday's dinner (with a dish photo and 4 stars), and a spice mix
+    /// whose cumin was deleted.
     static let recipesArgument = "-seed-recipes"
     /// `-seed-stale-recipe YES`: overnight oats whose oats' amount no
     /// longer converts after the oats' label changed, and chia seeds.
@@ -201,11 +203,11 @@ enum UITestSeed {
 
         let soup = try? RecipeStore.save(
             nil, name: "Tomato lentil soup", servings: 3, cookedWeightGrams: 900,
-            ingredients: [ingredient(lentils), ingredient(tomatoes, 2), ingredient(oil)], in: context
+            photo: SampleDishPhoto.make().flatMap { LabelImage.thumbnailJPEG(from: $0) }, rating: 4, ingredients: [ingredient(lentils), ingredient(tomatoes, 2), ingredient(oil)], in: context
         )
         _ = try? RecipeStore.save(
             nil, name: "Taco seasoning", servings: 6, cookedWeightGrams: nil,
-            ingredients: [ingredient(chili, 2), ingredient(cumin)], in: context
+            photo: nil, rating: nil, ingredients: [ingredient(chili, 2), ingredient(cumin)], in: context
         )
         // The seasoning keeps the cumin as a deleted ingredient.
         RecipeStore.delete([cumin], in: context)
@@ -240,7 +242,7 @@ enum UITestSeed {
         let chia = food("Chia seeds", serving: "1 tbsp (12 g)", grams: 12, [.energy: 58, .protein: 2, .totalCarbohydrate: 5, .dietaryFiber: 4, .totalFat: 3.7])
         _ = try? RecipeStore.save(
             nil, name: "Overnight oats", servings: 2, cookedWeightGrams: nil,
-            ingredients: [RecipeIngredientDraft(food: oats, amount: .grams(80)), RecipeIngredientDraft(food: chia, amount: .grams(24))],
+            photo: nil, rating: nil, ingredients: [RecipeIngredientDraft(food: oats, amount: .grams(80)), RecipeIngredientDraft(food: chia, amount: .grams(24))],
             in: context
         )
         oats.labelBasis = .serving(ServingSize(name: "1 packet"))
