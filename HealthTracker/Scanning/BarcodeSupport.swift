@@ -19,9 +19,20 @@ enum ScanDevice {
     }
 }
 
-/// The user's region, for searching their own country's barcode file first.
+/// The user's region, for searching their own country's barcode file first
+/// (the order is HealthCore's `BarcodeCatalogue.searchOrder`).
 enum BarcodeRegion {
-    static var current: String? { Locale.current.region?.identifier }
+    /// `-barcode-region US`: UI tests pin the region, since a simulator's
+    /// follows the host. Honoured only with `AppStore.uiTestingArgument`.
+    static let argument = "-barcode-region"
+
+    static var current: String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains(AppStore.uiTestingArgument), let index = arguments.firstIndex(of: argument), arguments.indices.contains(index + 1) {
+            return arguments[index + 1]
+        }
+        return Locale.current.region?.identifier
+    }
 }
 
 /// Reads product barcodes from still photos with Vision: on the Mac from

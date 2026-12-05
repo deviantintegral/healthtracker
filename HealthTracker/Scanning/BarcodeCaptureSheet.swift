@@ -48,6 +48,8 @@ struct BarcodeCaptureSheet: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var pickerSlot: Slot?
     @State private var scannedGTIN: GTIN?
+    /// The barcode file a found product came from.
+    @State private var foundSource: BarcodeSourceInfo?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -213,6 +215,13 @@ struct BarcodeCaptureSheet: View {
             LabeledContent("Barcode") {
                 Text(verbatim: product.gtin.displayCode).monospacedDigit()
             }
+            if let foundSource {
+                LabeledContent("Source") {
+                    Text(verbatim: foundSource.name)
+                        .multilineTextAlignment(.trailing)
+                }
+                .accessibilityIdentifier("barcode-found-source")
+            }
         } header: {
             Text("Found")
         } footer: {
@@ -324,7 +333,8 @@ struct BarcodeCaptureSheet: View {
         if let food = BarcodeFoodStore.existingFood(for: gtin, in: modelContext) {
             onChoose?(food)
             dismiss()
-        } else if let (product, _) = BarcodeFoodStore.bundledProduct(for: gtin, region: BarcodeRegion.current) {
+        } else if let (product, source) = BarcodeFoodStore.bundledProduct(for: gtin, region: BarcodeRegion.current) {
+            foundSource = source
             step = .found(product)
         } else {
             step = .photos(gtin)
