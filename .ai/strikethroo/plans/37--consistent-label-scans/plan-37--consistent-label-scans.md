@@ -1,0 +1,184 @@
+---
+id: 37
+summary: "Make label scans of the same photos give the same result, with the name in the app's language, and measure it by scanning each fixture several times"
+created: 2026-12-05
+---
+
+# Plan: Consistent Label Scans
+
+## Original Work Order
+
+From issue #163, "Inconsistent scan results with the same photos":
+
+> I ran the Broccoli & Cheese Fixture scan 3 times, and got different results, including one in French. Anything we can do about that? At the least, prioritize matching the language the app itself is in?
+
+The issue attaches `soup.json`, a backup of the three foods those scans saved (see Background).
+
+## Plan Clarifications
+
+| Question | Answer |
+| --- | --- |
+| Which language should a scan prefer? | User (issue #163): the language the app itself is in. Auto-resolved from the code: the app has no localizations (no `.xcstrings` or `.lproj`), so that is English today. The scanner reads it from the app bundle's preferred localization instead of hard-coding English, so a future French localization switches it with no further change. The device's language isn't used, because the user asked for the app's. |
+| What makes the same photos read differently? | Auto-resolved from the code: `FoundationModelLabelReader` calls `LanguageModelSession.respond` without `GenerationOptions`, so the model samples its output at random on every scan. The prompt and photos are the same each time: `PromptBudget` is deterministic, and Vision OCR is assumed to be (the repeat evaluation checks this). A second, smaller source: when the request with photos throws, the reader falls back to transcribing first, which can read differently. |
+| How should the output be made repeatable? | Auto-resolved: greedy sampling (`GenerationOptions(sampling: .greedy)`) on every model request the label reader makes. Copying a label has one right answer, so random sampling adds nothing, and greedy needs no seed to store. A seeded random mode would also repeat, but adds a value to choose and keep. |
+| Does the same apply to Private Cloud Compute? | Assumption: yes, the same options go to the PCC model, because it uses the same reader. Whether Apple's server honours greedy sampling repeatably is unverified: the default build has no PCC, and PCC needs a paid account. |
+| What about the OCR languages? | Auto-resolved: `DocumentReader` already recognises English and French (bilingual Canadian labels need both, for rows like "Lipides"). The app's language moves to the front of `recognitionLanguages`, and the other of English and French follows. Automatic language detection stays on, as plan 5 tested it on the fixtures. |
+| How is success measured, and where? | Auto-resolved from `docs/mac-vm.md` and `DocumentReaderTests`: Foundation Models doesn't run in a VM, and Vision OCR throws on virtual Macs, so neither CI nor the UTM Mac VMs can scan a real photo. The opt-in evaluation (`LABEL_SCANNING_EVALUATION=1`) gains a repeat check: it scans each fixture 3 times, the number the user tried, and reports whether the OCR text and the drafts were identical. Only a real Apple silicon Mac with Apple Intelligence can run it, so the result is **unverified** until the user runs it. |
+| Is backwards compatibility needed? | Auto-resolved: no. Nothing stored changes: no schema, backup format or saved food changes, and foods already saved keep their names. A scan after this change may read differently from one before it. |
+| Does Rescan still help once scans repeat? | Assumption: yes. Rescan exists for failed scans and scans taken on another device (README, Barcodes). With greedy sampling, rescanning the same photos with the same model gives the same draft, so it no longer gives "another try" at a misread. A misread is fixed in the review form, as it is now. |
+| Should a name in the wrong language be flagged? (open) | **Open — needs user.** Greedy sampling and the clearer prompt may still give a French name on some labels, now every time. Options: **A** (recommended) no check: measure with the repeat evaluation first, and add one only if French names remain; **B** flag the name in the review form when Apple's NaturalLanguage framework says it isn't in the app's language, so the user's eye goes to it (new flag text, a UI change with screenshots); **C** also replace it with a front line in the app's language when OCR found one (more logic, and can pick the wrong line). |
+| Should this plan also fix what the scans got wrong? (open) | **Open — needs user.** The three scans also disagreed on the brand ("Family Recipe" or "JUST"; the label says Just Soup) and read Calories only once (as 52, not 50), and none read trans fat or sugars. Greedy sampling makes these consistent, but not right. Options: **A** (recommended) consistency and language only; the repeat evaluation's report goes in a follow-up issue for accuracy work; **B** also add prompt hints for the brand and for the Calories line above the table, measured by the same evaluation before and after. |
+| Does this overlap other plans or PRs? | Auto-resolved, see Notes: PR #144 (plan 19, recipe import) edits the same LabelScanning files; PR #156 changes how a barcode label check is applied, which uses the same scanner. No required order. |
+
+## Executive Summary
+
+Scanning the same two photos three times gave three different foods: different names (one in French), different brands, and Calories present only once. The cause is in the model call: the label reader lets Apple's model sample its answer at random. This plan turns that off with greedy sampling, so the same photos and the same model give the same draft every time.
+
+It also tells the model which language to answer in: the app's language, read from the app bundle (English today, as the app isn't localized). The instructions name that language for the product name and the per-serving text, and OCR lists that language first. Only the label reader, the OCR request and the evaluation change; normalisation, checks, the review form and stored data don't.
+
+Success is measured by scanning each fixture several times with the real model and checking the results match. That needs Apple Intelligence on a real Mac, which neither CI nor the Mac VMs have, so it stays **unverified** until the user runs the evaluation. CI checks the deterministic parts: the language choice and that the code builds.
+
+## Context
+
+### Current State vs Target State
+
+| Current State | Target State | Why? |
+| --- | --- | --- |
+| Every model request uses default, random sampling. | Every label-reading request uses greedy sampling. | The same photos give the same draft (#163). |
+| The instructions and the name's guide say "English if the label is bilingual". | The instructions name the app's language for the name, the brand when it is printed in two languages, and the basis text. | The user asked for the app's language. English today, the app's localization later. |
+| OCR lists English then French. | OCR lists the app's language first, then the other of English and French. | Matches the language preference. |
+| The evaluation scans each fixture once and reports accuracy. | It scans each fixture 3 times and also reports whether the OCR text and the drafts matched across runs. | A repeatable success measure. |
+
+### Background
+
+- `soup.json` (issue #163) holds three foods from scanning the `just-soup-broccoli-cheese` fixture: names "Broccoli & Cheese", "BROCCOLI ET FROMAGE" and "BROCCOLI & CHEESE"; brands "Family Recipe", "JUST" and "JUST"; energy 52 kcal in one and missing in two. All three agree on serving (1 cup, 250 mL) and the other nutrients, and none have trans fat or sugars. The fixture's `expected.json` (still `draft`) says "Creamy Broccoli & Cheese", "Just Soup", 50 kcal.
+- The front photo prints "CREAMY BROCCOLI & CHEESE" and "CRÈME DE BROCOLI ET FROMAGE" in similar type, and "Family Recipe / Recette Familiale" above them. OCR passes the front's 10 largest lines to the model, both languages included.
+- `LabelScanner` runs OCR, then each model tier in turn (PCC first when built in, then on-device) through `FoundationModelLabelReader`, then HealthCore's `LabelDraftBuilder`. The same scanner serves Scan Label, barcode scans of new foods, and barcode label checks.
+- Plan 5 (archived) built this pipeline. Its evaluation (`EvaluationTests`) runs only with `LABEL_SCANNING_EVALUATION=1` on a Mac with Apple Intelligence, and no run has been recorded ("scanning accuracy is **not measured**", fixtures README).
+- Apple documents greedy sampling as always picking the most likely token, so the same prompt gives the same output from the same model. A model update in an OS release can still change the output.
+
+## Architectural Approach
+
+```mermaid
+flowchart LR
+    App["LabelScanService<br/>app language from Bundle"] --> Lang["HealthCore: ScanLanguage<br/>OCR order, language name"]
+    Lang --> OCR["DocumentReader<br/>app language first"]
+    Lang --> Reader["FoundationModelLabelReader<br/>instructions name the language<br/>greedy sampling"]
+    OCR --> Reader
+    Reader --> Core["HealthCore normalisation and checks<br/>(unchanged)"]
+    Eval["EvaluationTests<br/>each fixture × 3, agreement report"] -.-> App
+```
+
+### The Scan Language
+
+**Objective**: Decide, in Linux-testable code, which language a scan prefers and how OCR orders its languages.
+
+- A small HealthCore type takes a language identifier (such as "en" or "fr-CA") and gives the language's English name for the prompt ("English", "French") and the OCR language order: that language first, then whichever of English and French isn't it. A language other than English or French still comes first, followed by English and French.
+- `LabelScanner` (and `DocumentReader`) take this language as a parameter. `LabelScanService` passes the app bundle's first preferred localization; the evaluation passes English. Passing it in keeps the package free of app assumptions and makes it testable.
+- HealthCore tests cover English, French, a regional French identifier and an unrelated language.
+
+### Repeatable Model Output
+
+**Objective**: The same photos and model give the same draft (#163).
+
+- Every `respond` call in `FoundationModelLabelReader` passes greedy `GenerationOptions`: the request with photos, and both requests of the transcribe-first fallback. The text-only path does too.
+- The fallback stays as it is. The evaluation records which strategy each run used, so a run that fell back is visible.
+- `ScanModel.onDevice()` and the PCC model in `LabelScanService` use the same reader, so both get the options without other changes.
+
+### The App's Language in the Prompt
+
+**Objective**: Prefer the app's language for the name (the user's request).
+
+- The reader's instructions name the scan language: give the product name in it, choose that language's text when the front prints the name in two languages, and give the basis as printed in it. Nutrient rows keep "use the English name", because HealthCore's matcher accepts English and French either way.
+- The `name` guide's fixed "English if the label is bilingual" changes to point at the language the instructions name.
+- No HealthCore normalisation changes. Whether to check the name's language afterwards is the open question above; this plan does not add one unless the user picks B or C.
+
+### The Repeat Evaluation
+
+**Objective**: A repeatable measure of consistency, run where Apple Intelligence exists.
+
+- The evaluation scans each fixture 3 times with the same scanner. `LabelScanner` doesn't return its OCR text, so the evaluation also reads each photo with `DocumentReader` on every run. It keeps its accuracy table for the first run, and adds per product: whether the OCR text matched across runs, whether the drafts were identical, the strategy of each run, and for a mismatch which fields differed and their values.
+- The summary adds "Products with identical drafts across runs: N/M".
+- The time limit grows to fit three runs of every fixture.
+- The comparison is written so the stubbed `LabelScannerTests` can check it with a stub reader that answers differently on each call, so CI covers the reporting even though it can't run the real model.
+
+## Risk Considerations and Mitigation Strategies
+
+<details>
+<summary>Technical Risks</summary>
+
+- **Greedy is consistent, not correct**: a misread now repeats on every scan instead of sometimes.
+    - **Mitigation**: the user still reviews every draft, and the checks still flag suspect values. The repeat evaluation reports accuracy alongside agreement, so a drop in accuracy shows. The second open question covers accuracy work.
+- **Greedy output can loop or truncate** in free text (the transcribe-first fallback's first step).
+    - **Mitigation**: guided generation bounds the structured requests. The evaluation records the strategy, so a fallback that misbehaves shows in the report.
+- **OCR may not be deterministic**, which would leave some variation.
+    - **Mitigation**: the evaluation reports OCR agreement separately from draft agreement, so the source is clear.
+- **PCC may not honour greedy sampling repeatably**.
+    - **Mitigation**: recorded as unverified; the default build has no PCC.
+</details>
+
+<details>
+<summary>Implementation Risks</summary>
+
+- **Nothing here can be run end to end in CI or the Mac VMs**.
+    - **Mitigation**: the language choice is tested on Linux, the reporting with stubs on CI, and the PR says plainly that the real scan is unverified. Per the project's practice, an issue asks the user to run the evaluation on an Apple Intelligence Mac and paste the report.
+- **Overlap with PR #144** (recipe import) in `FoundationModelLabelReader.swift`, `LabelScanner.swift` and `ModelSelection.swift`.
+    - **Mitigation**: the changes are small and in different lines; whichever lands second rebases.
+</details>
+
+## Success Criteria
+
+### Primary Success Criteria
+
+1. Every model request the label reader makes uses greedy sampling.
+2. The instructions name the app's language for the product name, and OCR lists that language first; with today's app that is English.
+3. HealthCore tests for the scan language pass on Linux, and the LabelScanning tests (including the stubbed repeat-report test) pass on CI.
+4. Run by the user on an Apple Intelligence Mac, the evaluation shows identical drafts across 3 runs for every fixture, and an English name for `just-soup-broccoli-cheese`. **Unverified** until then; the PR and a follow-up issue say so.
+
+## Self Validation
+
+1. Run `swift test` in `Packages/HealthCore` and confirm the new scan-language tests and all others pass.
+2. Run `scripts/mac-vm/run.sh packages` (or wait for CI) and confirm the LabelScanning tests pass, including the stubbed test where a stub reader returns different drafts and the report lists the differing fields. Confirm the evaluation suite is skipped, as expected without the environment variable.
+3. Search `FoundationModelLabelReader.swift` and confirm every `respond(` call passes the greedy options, and that no hard-coded "English if the label is bilingual" remains outside the nutrient-row instruction.
+4. Read the generated instructions for "en" and "fr" (from a unit test or the stub) and confirm they name English and French.
+5. Push and confirm CI passes.
+6. Open an issue asking the user to run `LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation` on an Apple Intelligence Mac and attach `latest-report.md`, and link it from the PR with `Refs:`.
+7. In the PR, list as unverified: real-model consistency, the French-name fix, OCR determinism, and PCC.
+
+## Documentation
+
+- README, Label scanning: one sentence that the same photos give the same draft, and that the name is read in the app's language when a label is bilingual.
+- `LabelScanningEvaluation/Fixtures/README.md`, Running the evaluation: the evaluation scans each product 3 times and reports whether the results matched.
+- No AGENTS.md exists. CLAUDE.md needs no change.
+
+## Resource Requirements
+
+### Development Skills
+
+Foundation Models (`GenerationOptions`, sampling modes, guided generation); Vision text recognition options; Swift Testing.
+
+### Technical Infrastructure
+
+Xcode with the iOS and macOS 27 SDKs (CI or the `utm-mac-1` VM) for LabelScanning; Linux for HealthCore. A real Apple silicon Mac with Apple Intelligence for the evaluation (the user's). No new dependencies.
+
+## Integration Strategy
+
+The change stays inside the scan pipeline: HealthCore gains the scan-language type, LabelScanning's reader, OCR request and evaluation change, and `LabelScanService` passes the app's language. No schema, backup, sync, UI or stored-data change, so Scan Label, barcode scans and label checks all benefit without other edits.
+
+## Notes
+
+### Ordering With Other Plans
+
+- **No required order (whichever lands second rebases):**
+  - plan 19 / PR #144 (recipe import): adds `recipeReader` to `ScanModel` and a `FoundationModelRecipeReader` with the same random sampling. This plan doesn't change the recipe reader; plan 19 may adopt greedy sampling too, but that is its call.
+  - PR #156 (keep nutrients a label check didn't read): changes how a check is applied, in `LabelCorrection` and `PendingScans`, not the scanner. Label checks become repeatable once this plan lands.
+- **Lands before:** plan 24 (UI text review), only if the first open question picks B or C, which adds flag text.
+
+### Out of Scope
+
+Accuracy changes to the prompt beyond the language (unless the second open question picks B), the recipe reader, any UI change (unless the first open question picks B or C), running the evaluation in CI, and an app-hosted evaluation on iPhone.
+
+### Change Log
+
+- 2026-12-05: Created from issue #163 and its `soup.json`.
+- 2026-12-05: Refinement review. Narrowed "the app's language" to the app bundle's preferred localization (English today) and recorded why not the device language; made the scan language a parameter passed to the scanner so HealthCore tests it on Linux; separated OCR agreement from draft agreement in the evaluation, so a remaining variation points at its source; added a stubbed CI test for the repeat report; recorded the Rescan consequence and the transcribe-first fallback as a second source of variation; listed PR #144's file overlap; noted that the evaluation reads OCR itself, as the scanner doesn't return it.
