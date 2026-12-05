@@ -149,7 +149,15 @@ The existing runners, Xcode 27.2, XcodeGen, the Mac VM for local checks. No new 
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:** nothing.
+- **Lands before:** every other plan from 15 to 31 (recommended), because once this CI gate is in, every later PR must build without warnings. Landing it first means each later plan fixes only its own warnings.
+
 - Out of scope: runtime log warnings from tests, CI's own `::warning::` annotations, Release builds, SwiftLint or other linters.
 - Overlap with other plans in this batch: every plan that touches code (15–27) must build warning-free once this merges; plan 27 (watchOS app) adds a target and its PR's iPhone build is gated. Merging this first gives the others a clear rule.
 - Change Log: 2026-12-04, created and refined in autonomous mode by a subagent; the approval gate was skipped because the user was unavailable. Refinement added the Mac VM preset parity, the "result bundle outside `build/results`" detail, the deliberate-warning proof, and the #77 overlap. Open questions are marked in Plan Clarifications.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

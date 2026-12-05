@@ -270,6 +270,18 @@ The import produces `RecipeIngredientDraft`s, a method and a link, and opens the
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 20 (Mac photo import and cameras), recommended. Recipe photo import reuses plan 20's per-slot import and Mac camera.
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:** nothing.
+- **No required order (whichever lands second rebases):**
+  - plan 15 (health sync fixes) and plan 18 (recipe photo and rating): Each adds a SwiftData schema version: the first to land takes V8 and the others take the next free number.
+  - plan 17 (stale recipe ingredients) and plan 18 (recipe photo and rating) and plan 31 (Foods and Weight inspectors): The recipe editor and the Foods list; if plan 17 or 18 lands before plan 31, the Foods inspector shows what it adds, otherwise plan 31 adds it.
+
 - **Overlaps and ordering with other plans in this batch**
   - **Plan 20 (mac-photo-import-cameras, #80/#81)** fixes photo import on the Mac and adds Mac cameras in `CaptureSheet`/`ImageImport`. This plan's photo input reuses those helpers. Recommended order: plan 20 first, then this plan reuses its fixed import and camera code.
   - **Plans 17 (recipe-stale-ingredients, #74) and 18 (recipe-photo-rating, #90)** also change `RecipeEditor`. Plan 18 may add a recipe photo, and a later follow-up could keep an imported photo as that photo. Not in this plan. Plan 18 also adds a schema version and parameters to `RecipeStore.save`; see the schema clash risk.
@@ -284,3 +296,4 @@ The import produces `RecipeIngredientDraft`s, a method and a link, and opens the
 - 2026-12-04: Refinement (st-refine-plan, autonomous clarification). Settled the UI test stub (reuse `-stub-label-scanner`), the handling of lines the model was unsure of, the reference food region, and `IngredientPicker`'s new starting search. Made test fixtures hand-written because the repository is public, and named the iPad screenshot route. Checked that ⌥⇧⌘N is free in `NewItemCommands`. The user was unavailable and had authorized subagent operation, so the approval gate was skipped and open decisions are marked "Open — needs user" with recommended defaults.
 - 2026-12-04: Applied the user's answers (st-refine-plan). Link entry is by pasting, as recommended. Changed from the default: recipes now keep their method and source link, so the plan adds a schema version (number decided at implementation time, after plans 15 and 18), two optional `Food` fields, optional backup fields, `RecipeStore.save` parameters, undo and merge support, a method splitter and link helper in HealthCore, `recipeInstructions` reading, and Method and Source sections in `RecipeEditor` for every recipe. Updated the summary, architecture, risks, success criteria, Self Validation, UI evidence and documentation to match. Recorded the new decisions as assumptions.
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

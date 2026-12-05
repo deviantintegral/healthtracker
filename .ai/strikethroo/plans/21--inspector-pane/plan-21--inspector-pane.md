@@ -182,6 +182,21 @@ The change is confined to the app target. No schema, backup, Health sync or Siri
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:**
+  - plan 24 (UI text review), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+  - plan 29 (Today inspector), required. It builds on plan 21's shared inspector.
+  - plan 30 (Trends inspector), required. It builds on plan 21's shared inspector.
+  - plan 31 (Foods and Weight inspectors), required. It builds on plan 21's shared inspector and save rule.
+- **No required order (whichever lands second rebases):**
+  - plan 20 (Mac photo import and cameras): How sheets and editors appear on the Mac.
+- **Plan 12 (logging reminders, PR #67, in progress):** no required order; it also changes `RootView.swift` and `LogView.swift`.
+
 - **Split (2026-12-04)**: plans 29 (`today-inspector`, #87), 30 (`trends-inspector`, #92) and 31 (`foods-weight-inspectors`) hold the rest of the original plan and depend on this one. Land this plan first.
 - **Plan 23 (add-food-dialog, #86)** changes `EntryForm`'s toolbar and overlays. This plan only extracts `AmountForm`'s body from its Save toolbar, in the same file, so the conflict is small. Rebase whichever merges second.
 - **PR #67 (plan 12, logging reminders)** changes `RootView.swift` (routing) and `LogView.swift`. Rebase on it if it merges first.
@@ -195,3 +210,4 @@ The change is confined to the app target. No schema, backup, Health sync or Siri
 - 2026-12-04: Refined autonomously (st-refine-plan): named what `DaySummary` must add (goal start day, activity `updatedAt`), fixed the Active Energy wording for the Mac (synced from the iPhone), noted that restored windows keep their stored inspector state, trimmed the multi-selection total (YAGNI), and made the README update specific.
 - 2026-12-04: Applied the user's answers (st-refine-plan): platforms (Mac and regular-width iPad) and the shown-by-default inspector confirmed; scope widened so the Log inspector also edits meals (selectable meal headers, a `LogSelection` enum, Edit Meal… opens the inspector in regular width) and Foods (details, Edit… keeps the sheet) and Weight (edit in place, Health weights read-only) get inspectors. Added a shared save rule, the new clarifications, risks, success criteria, screenshots and overlaps with plans 17, 18, 19 and 23.
 - 2026-12-04: Split at the user's request so each part lands as one PR. This plan keeps the shared inspector shell and the Log (#85). Today (#87) moved to plan 29, Trends (#92) to plan 30, and Foods and Weight to plan 31, with their clarifications, risks, criteria, screenshots and overlaps. Added the split rows and the empty state for sections whose plans haven't landed, and quoted #85 verbatim.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

@@ -195,8 +195,20 @@ The watch reuses HealthStore's logging and summary helpers on the iPhone side, s
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:** nothing.
+- **No required order (whichever lands second rebases):**
+  - plan 16 (settings sync): The watch snapshot carries the unit settings that plan 16 syncs.
+  - plan 22 (Today summary and logging): The watch glance shows the same numbers as Today.
+
 - Out of scope (confirmed by the user's answers): complications or Smart Stack widgets, food search, a watch store. Also out unless asked: Siri on the watch, HealthKit on the watch, CloudKit on the watch, weight history or trends on the watch, editing a weight's time or note from the watch.
 - Overlap with other plans in this batch: plan 22 (Today summary) affects the numbers the snapshot carries; plan 16 (settings sync) syncs the unit preferences into `UserDefaults` in iCloud builds, which the snapshot reads and watches; plan 28 (build warnings CI gate) will make watch-target warnings fail CI too, so whichever lands second must leave the watch target warning-free. Plan 25 (generated demo data) could replace `-seed-quick-logging` for the screenshots.
 - Change Log: 2026-12-04, user's answers applied: added weight logging from the watch (a crown picker in the iPhone's unit, timestamped now, saved on the iPhone through `WeightEntry.log` so Health sync picks it up); the snapshot now carries the energy and weight units and the last weight, and is resent when a unit changes; confirmed WatchConnectivity with no watch store and Mac VM screenshots; added the Weight screen's states, a weight-flow video and a Health check to validation.
 - Change Log: 2026-12-04, refinement: named the food ID (`EntityID`), moved request handling into a HealthStore helper so CI tests it without a watch simulator, kept applied request IDs in `UserDefaults`, used `Food.suggestedAmount` for the tap amount, and corrected the release-please note (a line marker, not a config change).
 - Change Log: 2026-12-04, created and refined in autonomous mode by a subagent; the approval gate was skipped because the user was unavailable. Open questions are marked in Plan Clarifications.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

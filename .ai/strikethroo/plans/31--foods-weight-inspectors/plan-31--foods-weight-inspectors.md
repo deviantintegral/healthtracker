@@ -153,6 +153,19 @@ The change is confined to the app target. No schema, backup, Health sync or Siri
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 21 (inspector pane: shared inspector and Log), required. It builds on plan 21's shared inspector and save rule.
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:**
+  - plan 24 (UI text review), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+- **No required order (whichever lands second rebases):**
+  - plan 17 (stale recipe ingredients) and plan 18 (recipe photo and rating) and plan 19 (recipe import): The recipe editor and the Foods list; if plan 17 or 18 lands before plan 31, the Foods inspector shows what it adds, otherwise plan 31 adds it.
+  - plan 23 (Add Food dialog): How foods are added and listed.
+
 - **Depends on plan 21** (shared inspector shell, save rule and Log). Land it first.
 - **Plans 17 (stale recipe ingredients, #74) and 18 (recipe photo and rating, #90)** change `FoodRow` and the recipe editor. This plan doesn't change either. Plan 17's Notes leave "the inspector for a flagged recipe should show the same warning" to plan 21 (now this plan), and plan 18's leave the photo and rating in the inspector: whichever of them has landed, the Foods inspector shows its addition; whichever lands later adds it to the inspector itself.
 - **Plan 19 (recipe extraction, #89)** may change the recipe editor; the Foods inspector only opens it.
@@ -163,3 +176,4 @@ The change is confined to the app target. No schema, backup, Health sync or Siri
 ## Change Log
 
 - 2026-12-04: Split out of plan 21 at the user's request so the Foods and Weight inspectors land as their own PR. Their clarifications, design, risks, criteria, screenshots and the overlaps with plans 17, 18, 19 and 23 moved here unchanged; nothing was re-decided.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

@@ -129,6 +129,19 @@ The change is confined to the app target, one HealthCore file plus tests, and `D
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 21 (inspector pane: shared inspector and Log), required. It builds on plan 21's shared inspector.
+  - plan 22 (Today summary and logging), recommended. Both change `TodayView`, and plan 29 tags plan 22's new rows for selection.
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:**
+  - plan 24 (UI text review), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+- **No required order (whichever lands second rebases):**
+  - plan 30 (Trends inspector): Both change `TodayView`; plan 30 extracts a shared day-summary view from it.
+
 - **Depends on plan 21** (shared inspector shell and Log). Land it first.
 - **Plan 22 (today-summary-logging, #88 and #84)** also changes `TodayView`. Land this plan after plan 22: its larger top section replaces the Calories section's top rows, and this plan's Today row tags should cover whatever Calories rows remain plus the new summary values (Calories Remaining and Active Energy explain themselves the same way). If plan 22 adds meals to Today, selecting a logged entry there should use the Log's entry inspector (plan 21), not a second design.
 - **Plan 30 (trends-inspector)** extracts a shared day-summary view from `TodayView` for the Trends day inspector. Rebase whichever lands second.
@@ -137,3 +150,4 @@ The change is confined to the app target, one HealthCore file plus tests, and `D
 ## Change Log
 
 - 2026-12-04: Split out of plan 21 at the user's request so the Today inspector (#87) lands as its own PR. Its clarifications, design, risks, criteria, screenshots and the plan 22 overlap moved here unchanged; nothing was re-decided.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

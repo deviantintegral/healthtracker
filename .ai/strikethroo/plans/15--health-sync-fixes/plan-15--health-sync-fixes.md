@@ -220,7 +220,19 @@ The three fixes are independent and can be separate tasks in one PR. #46 touches
 
 ## Notes
 
-### Ordering and Overlap With Other Plans
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:** nothing.
+- **No required order (whichever lands second rebases):**
+  - plan 18 (recipe photo and rating) and plan 19 (recipe import): Each adds a SwiftData schema version: the first to land takes V8 and the others take the next free number.
+  - plan 26 (Fresh Start reset): Both touch `HealthSyncState`; Fresh Start keeps the sync bookkeeping, including plan 15's new columns.
+- **CloudKit:** plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+### Overlap Details
 
 - **#46 before CloudKit.** Nothing in the current plan list turns CloudKit on. When a plan or release does, this plan, or at least its #46 part, must be merged first.
 - **Plan 16 (settings sync, #83)**: if it syncs settings through a new SwiftData model, it also needs a schema bump. Whichever lands second takes the next schema number and rebases. If plan 16 uses iCloud key-value storage instead, there's no conflict.
@@ -247,3 +259,4 @@ The three fixes are independent and can be separate tasks in one PR. #46 touches
 - 2026-12-04: Created and refined without the user (autonomous batch). The approval gate was skipped. Open questions are marked "Open — needs user" in Plan Clarifications, and the plan follows each recommended default.
 - 2026-12-04: Refined (autonomous). Added how the allowed-types set starts after the upgrade, the app-origin weight limitation for #47, and the fake gateway's read-access control. Tightened Self Validation step 3.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged. Schema numbering: plans 15, 18 and 19 each add a SwiftData schema version; the first to land takes V8 and the others take the next free number, so read "SchemaV8" here as "the next schema version".
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

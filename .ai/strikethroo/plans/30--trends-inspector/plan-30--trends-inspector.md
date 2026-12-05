@@ -122,6 +122,19 @@ The change is confined to the app target. It reads the existing `DaySummary` and
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 21 (inspector pane: shared inspector and Log), required. It builds on plan 21's shared inspector.
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:**
+  - plan 24 (UI text review), user decision. Plan 24 reviews the text on the screens this plan adds or changes.
+- **No required order (whichever lands second rebases):**
+  - plan 22 (Today summary and logging): Both change `TodayView`; plan 30 extracts a shared day-summary view from it.
+  - plan 29 (Today inspector): Both change `TodayView`; plan 30 extracts a shared day-summary view from it.
+
 - **Depends on plan 21** (shared inspector shell and Log). Land it first.
 - **Plans 22 and 29** change `TodayView`, from which this plan extracts the shared day-summary view. Rebase whichever lands second.
 - **Plan 24 (ui-text-review, #82)** may reword the inspector's strings. Write them plainly and in the existing style.
@@ -130,3 +143,4 @@ The change is confined to the app target. It reads the existing `DaySummary` and
 ## Change Log
 
 - 2026-12-04: Split out of plan 21 at the user's request so the Trends inspector (#92) lands as its own PR. Its clarifications, design, risk, criteria and screenshots moved here unchanged; nothing was re-decided. Added the `TodayView` overlap created by the split.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

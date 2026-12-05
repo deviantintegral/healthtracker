@@ -194,6 +194,18 @@ Fresh Start is one more `DataAction`, so it inherits the backup flow's window ha
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:**
+  - plan 25 (generated demo data), required. Sample data runs plan 26's Fresh Start, in keep-Health mode.
+- **No required order (whichever lands second rebases):**
+  - plan 15 (health sync fixes): Both touch `HealthSyncState`; Fresh Start keeps the sync bookkeeping, including plan 15's new columns.
+  - plan 24 (UI text review): The Fresh Start sheet's text: reviewed by plan 24 if it lands first, otherwise it follows `docs/ui-text.md`.
+
 - **Plan 25 (generated demo data, #91)** depends on this plan's HealthStore function to empty the store before generating, in keep-Health mode, and on Active Energy being removed, so generated Active Energy can be cleared later. Implement this plan first.
 - **Plan 15 (health sync fixes, #45–#47)** changes `HealthSyncEngine` and weight reconciliation; Fresh Start only adds tombstones (in remove mode) and clears the last sync date, and keep mode relies on the app's own weight samples never being imported; plan 15 must keep all of that working. #47 is why Health-imported weights are kept.
 - **Plan 16 (settings sync, #83)**: if preferences sync, Fresh Start still leaves them alone.
@@ -205,3 +217,4 @@ Fresh Start is one more `DataAction`, so it inherits the backup flow's window ha
 - 2026-12-04: Created by `/st-create-plan` and refined by `/st-refine-plan` in an autonomous subagent run. The user was not available; the approval gate was skipped. Open questions are marked "Open — needs user" with the default the plan follows.
 - 2026-12-04 (refinement): Defined when Fresh Start is enabled (adds a `DailyActivity` check), how the confirmation learns the Health connection, and why it is an alert; confirmed from `HealthSyncEngine` that Restore Previous Data rewrites Health samples and added a HealthSync fake-gateway test for it; removed the duplicated undo-clearing step (the existing notification does it); added a progress fallback for large stores.
 - 2026-12-04 (user answers): Recorded the user's answers. What Fresh Start removes is unchanged. Apple Health is now the user's choice: a toggle, off by default, shown only on iOS with Health connected; off leaves no tombstones and Health unchanged. Switched the confirmation from an alert to `FreshStartSheet`; added a tombstone flag to the shared removal; added keep-mode HealthStore and HealthSync tests (no deletes, writes or re-imports, including after a full weight re-read); recorded that plan 25 uses keep mode and updated plan 25 to match.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.

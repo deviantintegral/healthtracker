@@ -164,6 +164,17 @@ The helper is added beside `RecipeStore.recalculate` and used by it, so behaviou
 
 ## Notes
 
+### Ordering With Other Plans
+
+Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 23, 26 and 27 in any order; then plan 19 (after 20), 25 (after 26), 29 (after 21 and 22), 30 and 31 (after 21); plan 24 last. Separately, plan 15 (at least its #46 part) must land before CloudKit sync is turned on.
+
+- **Lands after:**
+  - plan 28 (build warnings CI gate), recommended. Once plan 28's CI gate is in, every later PR must build without warnings.
+- **Lands before:** nothing.
+- **No required order (whichever lands second rebases):**
+  - plan 18 (recipe photo and rating): Both change `FoodRow`.
+  - plan 18 (recipe photo and rating) and plan 19 (recipe import) and plan 31 (Foods and Weight inspectors): The recipe editor and the Foods list; if plan 17 or 18 lands before plan 31, the Foods inspector shows what it adds, otherwise plan 31 adds it.
+
 - **Plan 18 (recipe photo and rating, #90)** also changes `FoodRow` (and the recipe editor). Neither depends on the other; whichever lands second rebases the row.
 - **Plan 19 (recipe extraction, #89)** and **plan 31 (Foods and Weight inspectors, built on plan 21)** may change the recipe editor or show recipe details in a Mac inspector. If plan 31 lands first, the inspector for a flagged recipe should show the same warning; that is left to plan 31 or a follow-up, not added here.
 - **Plan 23 (Add Food dialog, #86)** reworks the food picker. If the user answers yes to warning before logging, that work belongs with plan 23's picker.
@@ -174,3 +185,4 @@ The helper is added beside `RecipeStore.recalculate` and used by it, so behaviou
 - 2026-12-04: Created with st-create-plan, then refined with st-refine-plan, both in autonomous mode: the user was unavailable, so the approval gate was skipped and every clarification is marked Auto-resolved, Assumption or Open — needs user. Refinement listed which label edits make an amount stale (weight removed, serving renamed, basis switched), chose the live food's name for the warning, added the redraw-and-undo risk with a UI-test check, and dropped the helper's "or names" ambiguity.
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
+- 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
