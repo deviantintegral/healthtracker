@@ -244,9 +244,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: SharedRecipe format, codec and validation in HealthCore
 
-### Phase 2: Exporter
+### ✅ Phase 2: Exporter
 **Parallel Tasks:**
-- Task 2: RecipeShareExporter in HealthStore (depends on: 1)
+- ✔️ Task 2: RecipeShareExporter in HealthStore (depends on: 1)
 
 ### Phase 3: Importer and Share UI
 **Parallel Tasks:**
