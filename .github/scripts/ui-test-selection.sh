@@ -66,6 +66,7 @@ SiriTests
 ReferenceFoodsTests
 EmptyMealsTests
 InspectorTests
+FoodsWeightInspectorTests
 ReminderTests
 TodayTests/testSummaryStates
 "
