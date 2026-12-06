@@ -255,4 +255,32 @@ struct DuplicateFoodTests {
         #expect(try stored(Food.self).map(\.name) == ["Plain Greek Yogurt"])
         #expect(try stored(FoodEntry.self).allSatisfy { $0.food?.name == "Plain Greek Yogurt" })
     }
+
+    /// A merged recipe's method and link fill the kept recipe's blanks, so
+    /// merging never silently drops a method. A plain food never gets them:
+    /// only the recipe editor shows them.
+    @Test func mergeFillsARecipesMethodAndLinkFromADonor() throws {
+        let lentils = yogurt("Lentils", energy: 230)
+        var kept: Food!
+        var donor: Food!
+        try edit {
+            context.insert(lentils)
+            let ingredients = [RecipeIngredientDraft(food: lentils, amount: .servings(2, servingName: "¾ cup (175 g)"))]
+            kept = try RecipeStore.save(nil, name: "Lentil soup", servings: 4, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: ingredients, in: context)
+            donor = try RecipeStore.save(
+                nil, name: "Lentil Soup", servings: 4, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: ingredients,
+                method: "Simmer the lentils.", sourceURL: "https://example.com/lentil-soup", in: context
+            )
+        }
+
+        let merge = FoodMerge(keeping: kept, merging: [donor])
+        #expect(merge.filled.map { $0.field } == [.recipeMethod, .recipeSourceURL])
+        #expect(merge.filled.map { $0.from.name } == ["Lentil Soup", "Lentil Soup"])
+        #expect(FoodMerge(keeping: lentils, merging: [donor]).filled.isEmpty)
+
+        edit { Food.merge(merge, in: context) }
+        let survivor = try #require(try stored(Food.self).first { $0.name == "Lentil soup" })
+        #expect(survivor.recipeMethod == "Simmer the lentils.")
+        #expect(survivor.recipeSourceURL == "https://example.com/lentil-soup")
+    }
 }

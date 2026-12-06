@@ -136,7 +136,7 @@ final class BarcodeTests: XCTestCase {
     /// To Review, the correction and a found product in dark mode, with
     /// larger text on iOS.
     @MainActor
-    func testDarkAppearanceScreenshots() {
+    func testEvidenceDarkAppearanceScreenshots() {
         #if os(macOS)
         let dark = ["-ui-appearance", "dark"]
         #else

@@ -37,6 +37,18 @@ Build a dish from foods you already have and log a portion of it like any other 
 - **Recalculate.** Saving a recipe, or editing any food in it, recalculates every recipe that contains it, nested ones included, in one undoable change. Logged portions don't change: each entry is a snapshot. If a food's new label can't convert an ingredient's amount (for example 80 g, after the serving loses its weight), that ingredient keeps its previous values and the recipe's row in Foods says "Check amount: <ingredient>" until the amount is fixed in the recipe editor or the label is changed back.
 - **Log.** A recipe logs in servings, and in grams too when it has a cooked weight. An ingredient that doesn't list a nutrient others do makes that nutrient incomplete ("≥") in the recipe and on Today after a portion is logged.
 - **Delete.** Deleting a food keeps it in the recipes that used it as "Name (deleted)", with unchanged nutrition. Deleting a recipe keeps its logged portions.
+- **Method and source.** Every recipe has a Method (plain text steps) and a Source link in the recipe editor, after its nutrition. A valid link shows Open Link, which opens it in the browser; the app never downloads a stored link by itself. A link that isn't a web link disables Save. Both sync, back up and undo with the rest of the recipe, and Merge Foods fills them from a merged recipe when the kept one has none.
+
+### Recipe import
+
+Start a recipe from a recipe web page or from photos of one, instead of adding each ingredient by hand: Import Recipe in the Foods toolbar, or File > Import Recipe… (⌥⇧⌘N) on the Mac.
+
+- **From a link.** Paste the page's link (there's a Paste button; on the Mac you can also drop or paste a link on the sheet). The app downloads that one page itself, over https, with no cookies kept: there's no server, account or fee. Most recipe sites include a schema.org recipe block for search engines, and it is read directly, with no AI. A page without one is read from its text by the on-device model. Pages built only with JavaScript may show "No recipe found".
+- **From photos.** Take or choose photos (a cookbook's ingredients and method pages, in order), from the camera, Photos or files; on the Mac also drop or paste them, or use Continuity Camera. Vision reads their text and the on-device Foundation Models model picks out the title, yield and ingredient lines, as for label scanning. Photos are never kept.
+- **Review.** The recipe editor opens pre-filled with the name, servings, ingredients, method and (for a link) the source link. Each line is matched to one of your foods or a reference food only when there's a single exact match whose serving sizes fit the amount (no guessed densities; cups and spoons are metric, 250, 15 and 5 mL). A matched ingredient shows the line it came from. Other lines stay under Needs a Food: choose one from the picker (which starts with the line's food words and fills in its amount when it fits), or remove the line. Save stays off until every line has a food. Nothing is saved until you tap Save.
+- **Without Apple Intelligence.** Link imports with a recipe block work fully. Otherwise only lines that start with an amount are read, and the editor says so.
+
+Parsing, matching, the recipe block reader and the method splitter are deterministic code in HealthCore, tested on Linux. UI tests use `-stub-label-scanner YES`, which also stubs the page download with a sample page.
 
 ### Reference foods
 
@@ -119,7 +131,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV10`, migrated from `SchemaV2` through `SchemaV9` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV11`, migrated from `SchemaV2` through `SchemaV10` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -155,10 +167,10 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV10`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV11`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
 - `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label, whether it is a favourite, and the reference food it was copied from (`referenceID`, such as `cnf:1696`). Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
-- Recipes: a recipe is a `Food` with a servings count, an optional cooked weight and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. A recipe can have a photo (in the Food's thumbnail) and a rating (`rating`, 1 to 5 stars or none; HealthCore's `RecipeRating` holds the range). Write recipes, their photos and ratings included, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
+- Recipes: a recipe is a `Food` with a servings count, an optional cooked weight, an optional method (plain text) and source link, and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. A recipe can have a photo (in the Food's thumbnail) and a rating (`rating`, 1 to 5 stars or none; HealthCore's `RecipeRating` holds the range). Write recipes, their photos and ratings included, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
 - `Meal`: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack, defaulted from the hour) and the time zone it was logged in. Deleting a meal deletes its entries.
 - `FoodEntry`: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. Deleting a food leaves its entries in place.
 - `WeightEntry`: body weight in kilograms. Its origin is the app or Apple Health (with the Health source name and sample UUID).
@@ -173,7 +185,7 @@ Models live in `Packages/HealthStore` (`SchemaV10`). Nutrition maths lives in `P
 
 Daily totals are never stored. `DaySummary.load(day:in:)` computes them from the day's entries each time, and marks a nutrient total incomplete when some entries don't record it.
 
-Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings.
+Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings. Today shows Calories Remaining (or Calories Over, once you pass the goal) and Active Energy at the top in large type. Its Meals section shows each of today's meal types with its energy, and Add Food logs into today's meal of that type, using the same rule as the Log's empty meals: the latest meal of the type, or a new one saved with the food.
 
 Display units are preferences in `UserDefaults` (`PreferenceKey`): body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
 
@@ -290,7 +302,7 @@ A Food can be created from two photos, the product front and its Nutrition Facts
 How it works, on iPhone and on Apple silicon Macs:
 
 1. Vision's document recognition reads the photos' text and the panel's table, on the device.
-2. Apple's on-device Foundation Models model reads the photos plus that text and fills in a structured draft: name, brand, label basis, serving sizes and nutrient rows as printed. It first asks for structured output with the photos attached. If that fails, it transcribes the photos to text and then structures the text. Photos are scaled down or dropped until the prompt fits the model's context window.
+2. Apple's on-device Foundation Models model reads the photos plus that text and fills in a structured draft: name, brand, label basis, serving sizes and nutrient rows as printed. It first asks for structured output with the photos attached. If that fails, it transcribes the photos to text and then structures the text. Photos are scaled down or dropped until the prompt fits the model's context window. The model picks its most likely answer rather than sampling one (greedy sampling), so the same photos give the same draft with the same model, and when a label prints the name or brand in two languages it uses the app's language (English today).
 3. HealthCore turns the rows into app values (English and French names, decimal commas, kJ to kcal, salt to sodium) and checks them: energy against 4/4/9 kcal per gram of carbohydrate, protein and fat, parts larger than the nutrient they belong to, impossible amounts per 100 g, a missing serving weight, unrecognised rows, and fields the model wasn't sure about.
 4. The usual food form opens pre-filled, with suspect fields marked and the photos alongside. Nothing is saved until you tap Save. Saving keeps a thumbnail of the front photo on the food, shown in the Foods list.
 
@@ -354,7 +366,7 @@ HealthTracker works with Siri on iPhone and iPad, and with whatever Siri, Shortc
 - "What did I have for breakfast yesterday?", "What's my weight trend this month?"
 - "Change that to two servings", "Move the banana to lunch", "Delete the last thing I logged"
 
-The App Shortcuts phrases name the app ("Log food in HealthTracker", "Calories left in HealthTracker") and work before Siri has learned it. Every action is also in the Shortcuts app.
+The App Shortcuts phrases name the app ("Log food in HealthTracker", "Calories left in HealthTracker") and work before Siri has learned it. Say the name as two words, "Health Tracker": the app lists that as an alternative name, so Siri matches it to the installed app rather than an App Store app with that name. Every action is also in the Shortcuts app.
 
 **What Siri does and doesn't do.**
 
@@ -374,16 +386,35 @@ Live Siri can't run in CI. The HealthIntents package tests cover the actions aga
 
 ## CI
 
-Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
+Workflow: `.github/workflows/ci.yml`, run on pull requests, on pushes to `main`, nightly at 04:00 UTC, and by hand (`gh workflow run ci.yml --ref <branch>`). No secrets and no signing identity are used.
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test -Xswiftc -warnings-as-errors` in `Packages/HealthCore`.
 - The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
-  - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` and `Packages/HealthIntents` in their own steps, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
-  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). Its build also compiles the embedded Apple Watch app for the watchOS Simulator SDK, so a watch compile error or warning fails CI; no watchOS simulator runtime is needed, and no job runs the watch app. On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests`, `EmptyMealsTests`, `SiriTests` and `ReminderTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
-  - Build warnings fail the build: see [Build warnings](#build-warnings) below.
+  - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` and `Packages/HealthIntents` in their own steps, then builds the `HealthTracker` scheme with `build-for-testing`, checks build warnings, and runs `test-without-building` (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
+  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). Its build also compiles the embedded Apple Watch app for the watchOS Simulator SDK, so a watch compile error or warning fails CI; no watchOS simulator runtime is needed, and no job runs the watch app. It also runs on an iPad simulator, only for the screenshot classes in the iPad list (see UI test selection below). Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, checks build warnings, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
+  - Build warnings fail the job before a simulator boots or a test runs: see [Build warnings](#build-warnings) below.
+  - Time limits: every job has `timeout-minutes` (macOS 50, the simulators 60), the macOS test step 35 minutes, and each test an XCTest execution time allowance of 5 minutes (10 at most, for a test that sets a longer `executionTimeAllowance`). A test past its allowance fails with a spindump attached.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
   UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-recipes YES` for sample recipes, `-seed-empty-meals YES` for a breakfast and lunch logged today, `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy, `-seed-reminders YES` for Breakfast and Weight reminders on, `-reminder-permission granted|denied|revoked` to answer the notification permission from a stub instead of the system alert, and `-open-reminder breakfast|lunch|dinner|weight` to deliver a reminder tap at launch.
+
+### UI test selection
+
+A UI test is a **gate test** or an **evidence test**. An evidence test exists only to take screenshots of an appearance or a state (dark mode, larger text, an empty or denied state) and asserts nothing a gate test or a package test doesn't. Its name starts with `testEvidence`. Everything else is a gate test, so a test without the prefix always runs. `.github/scripts/ui-test-selection.sh` turns the rule into `xcodebuild` arguments, for CI and the Mac VM presets alike, and holds the iPad list.
+
+| Run | macOS and iPhone | iPad |
+| --- | --- | --- |
+| Pull request | Gate tests, plus the evidence tests of the UI test classes the PR changes | Only if the PR changes a class in the iPad list; those classes |
+| Pull request with the `ui-evidence` label | Everything | The full iPad list |
+| Push to `main` | Gate tests | Not run |
+| Nightly, or a manual run | Everything | The full iPad list |
+
+- A changed class is a changed `HealthTrackerUITests/<Class>.swift` file, counted over the whole PR. Shared files such as `UITestSupport.swift` select nothing.
+- Add the `ui-evidence` label when a PR changes a screen without changing its test class, then re-run the workflow (adding a label doesn't start a run). The label is read when the run starts.
+- A skipped iPad job counts as passed. When evidence tests or the iPad job run, their failures fail the required check. An iPad job given classes that ran no test fails.
+- The nightly and manual runs have their own concurrency group, so they never cancel a `main` run. When one fails, the `report` job opens a "Full CI run failed" issue, or comments on the open one. Whoever fixes it closes the issue.
+- Evidence tests launch once per seed and switch the colour scheme in place with `setAppearance(_:in:)` (`UITestSupport.swift`). Larger text keeps its `-UIPreferredContentSizeCategoryName` launch argument, because SwiftUI can't change what UIKit draws. On iOS a sheet that is already open keeps its scheme, so switch before presenting it, or present it again.
+
 - On pull requests, the `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. Pushes to `main` always run them.
 
 ### Build warnings
@@ -391,10 +422,10 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
 CI fails on any build warning, so new code must build warning-free:
 
 - The package steps (HealthCore on Linux; HealthStore, HealthSync, LabelScanning and HealthIntents on macOS) pass `-Xswiftc -warnings-as-errors`, so a warning is a compile error in the log, with its file and line.
-- The `macos` and `simulator` jobs read the warnings from their build's result bundle (`.github/scripts/check-build-warnings.sh`, using `xcrun xcresulttool get build-results`, the list Xcode's Issue navigator shows). Each warning is shown as an annotation on its file and line, on the PR's Files tab and the run's summary, and the "Check build warnings" step fails. It runs after the tests, so one run reports both.
+- The `macos` and `simulator` jobs read the warnings from their build's result bundle (`.github/scripts/check-build-warnings.sh`, using `xcrun xcresulttool get build-results`, the list Xcode's Issue navigator shows). Each warning is shown as an annotation on its file and line, on the PR's Files tab and the run's summary, and the "Check build warnings" step fails. It runs straight after the build, so a run with warnings stops there and reports no test results.
 - Runtime log lines such as `CoreData: warning: …`, and the `::warning::` lines CI writes itself (retried tests), don't count.
 
-Locally, warnings stay warnings: Xcode and `swift build` don't fail on them. To see them as CI does, build clean (warnings only show when a file is recompiled) and check Xcode's Issue navigator, or run `swift build --build-tests -Xswiftc -warnings-as-errors` in a package, or `scripts/mac-vm/run.sh packages` (see `docs/mac-vm.md`).
+Locally, warnings stay warnings: Xcode and `swift build` don't fail on them. To see them as CI does, build clean (warnings only show when a file is recompiled) and check Xcode's Issue navigator, or run `swift build --build-tests -Xswiftc -warnings-as-errors` in a package, or `scripts/mac-vm/run.sh packages` and `scripts/mac-vm/run.sh build`, which runs CI's check on a macOS and an iPhone build (see `docs/mac-vm.md`).
 
 Other workflows:
 

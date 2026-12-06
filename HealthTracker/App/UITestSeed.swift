@@ -18,6 +18,10 @@ enum UITestSeed {
     /// `-seed-empty-meals YES`: today's breakfast and lunch logged, and a
     /// dinner food to log into the empty Dinner.
     static let emptyMealsArgument = "-seed-empty-meals"
+    /// `-seed-today-goal 2000`: today's calorie goal, in kcal.
+    static let todayGoalKey = "seed-today-goal"
+    /// `-seed-today-active 350`: today's Active Energy, in kcal.
+    static let todayActiveKey = "seed-today-active"
     /// `-ui-appearance dark` (or `light`) forces the colour scheme.
     static let appearanceKey = "ui-appearance"
 
@@ -25,15 +29,14 @@ enum UITestSeed {
         ProcessInfo.processInfo.arguments.contains(AppStore.uiTestingArgument)
     }
 
-    /// The forced colour scheme, or `nil` to follow the system.
+    /// The forced colour scheme, or `nil` to follow the system. A view
+    /// that reads it in its `body` re-renders when a UI test changes it.
+    /// Apply it with `uiTestColorScheme()`.
+    @MainActor
     static var colorScheme: ColorScheme? {
-        guard isUITesting else { return nil }
-        switch UserDefaults.standard.string(forKey: appearanceKey) {
-        case "dark": return .dark
-        case "light": return .light
-        default: return nil
-        }
+        UITestAppearance.shared.colorScheme
     }
+
 
     /// `-seed-recipes YES`: foods to cook with, a lentil soup logged for
     /// yesterday's dinner (with a dish photo and 4 stars), and a spice mix
@@ -63,6 +66,7 @@ enum UITestSeed {
         if arguments.contains(emptyMealsArgument) {
             seedEmptyMeals(in: context)
         }
+        seedTodayFigures(in: context)
         try? context.save()
     }
 
@@ -160,6 +164,19 @@ enum UITestSeed {
         let today = LoggedDay.today.start(in: .current)
         meal(.breakfast, hour: 8, day: today, in: context, [(yogurt, .grams(175))])
         meal(.lunch, hour: 12, day: today, in: context, [(salad, .servings(1, servingName: "1 bowl (310 g)"))])
+    }
+
+    /// Today's goal and Active Energy, when their launch arguments are
+    /// given, through the helpers the app writes them with.
+    @MainActor
+    private static func seedTodayFigures(in context: ModelContext) {
+        let defaults = UserDefaults.standard
+        if let goal = defaults.string(forKey: todayGoalKey).flatMap(Double.init) {
+            _ = try? CalorieGoal.set(kilocalories: goal, from: .today, in: context)
+        }
+        if let active = defaults.string(forKey: todayActiveKey).flatMap(Double.init) {
+            _ = try? DailyActivityStore.upsert(day: .today, timeZone: .current, activeKilocalories: active, in: context)
+        }
     }
 
     /// A meal `hour` hours into `day`, its entries a minute apart.

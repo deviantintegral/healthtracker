@@ -31,9 +31,9 @@ final class HealthUITests: XCTestCase {
 
         // The first sync has finished once Last Sync has a date.
         let lastSync = scrollTo("health-last-sync", in: app)
-        wait(for: lastSync, toMatch: "NOT (label CONTAINS 'Never') AND NOT (value CONTAINS 'Never')")
+        wait(for: lastSync, showing: "Never", false)
         // "Connected", not "Not connected" or "Syncing…".
-        wait(for: element("health-status", in: app), toMatch: "label CONTAINS 'Connected' OR value CONTAINS 'Connected'")
+        wait(for: element("health-status", in: app), showing: "Connected")
         _ = scrollTo("health-sync-now", in: app)
         attachScreenshot(named: "Apple Health", app: app)
         press(app.navigationBars.buttons["Done"].firstMatch)
@@ -64,12 +64,14 @@ final class HealthUITests: XCTestCase {
         return element(identifier, in: app, file: file, line: line)
     }
 
-    /// Waits up to 30 seconds for `element` to match `format`.
+    /// Waits up to 30 seconds until `element` shows `text` (or, with
+    /// `shown` false, doesn't).
     @MainActor
-    private func wait(for element: XCUIElement, toMatch format: String, file: StaticString = #filePath, line: UInt = #line) {
-        let matched = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
-        let result = XCTWaiter().wait(for: [matched], timeout: 30)
-        XCTAssertEqual(result, .completed, "\(element.identifier) never matched \(format): \(element.label)", file: file, line: line)
+    private func wait(for element: XCUIElement, showing text: String, _ shown: Bool = true, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(
+            element.wait(for: \.[showing: text], toEqual: shown, timeout: 30),
+            "\(element.identifier) \(shown ? "never showed" : "still shows") \(text): \(element.label)", file: file, line: line
+        )
     }
     #endif
 }

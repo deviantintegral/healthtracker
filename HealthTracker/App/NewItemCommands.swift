@@ -12,6 +12,8 @@ enum NewItem: Hashable, Identifiable {
     /// the Mac, Scan Barcode on iPad.
     case foodFromBarcode
     case recipe
+    /// A recipe imported from a link or photos (File > Import Recipe…).
+    case importRecipe
     case weight
     /// Add Food for today's meal of this type, or for a new meal of this
     /// type when there's none yet. Requested by a meal reminder.
@@ -23,7 +25,7 @@ enum NewItem: Hashable, Identifiable {
     var section: AppSection {
         switch self {
         case .meal, .addFood: .log
-        case .food, .foodFromPhotos, .foodFromBarcode, .recipe: .foods
+        case .food, .foodFromPhotos, .foodFromBarcode, .recipe, .importRecipe: .foods
         case .weight: .weight
         }
     }
@@ -48,8 +50,9 @@ extension FocusedValues {
 }
 
 /// File menu: New Meal takes ⌘N as the primary action (as New Message does
-/// in Mail), so New Window moves to ⌥⌘N. New Recipe takes ⇧⌘N. New Food
-/// from Photos takes ⇧⌘O and its barcode variant ⌥⌘O.
+/// in Mail), so New Window moves to ⌥⌘N. New Recipe takes ⇧⌘N, and Import
+/// Recipe… ⌥⇧⌘N. New Food from Photos takes ⇧⌘O and its barcode variant
+/// ⌥⌘O.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @Environment(\.openWindow) private var openWindow
@@ -78,6 +81,9 @@ struct NewItemCommands: Commands {
                 .disabled(newItem == nil)
             Button("New Recipe") { newItem?.wrappedValue = .recipe }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+                .disabled(newItem == nil)
+            Button("Import Recipe…") { newItem?.wrappedValue = .importRecipe }
+                .keyboardShortcut("n", modifiers: [.command, .shift, .option])
                 .disabled(newItem == nil)
             Button("New Weight Entry") { newItem?.wrappedValue = .weight }
                 .disabled(newItem == nil)

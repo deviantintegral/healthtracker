@@ -4,7 +4,9 @@
 # runs guest-run.sh there. Output streams back as the job runs.
 #
 # Usage: scripts/mac-vm/run.sh PRESET [ARGS...]
-#   Presets: packages, macos, ios, ipad, all, sh CMD... (see guest-run.sh)
+#   Presets: packages, build, macos, ios, ipad, all, sh CMD... (see
+#   guest-run.sh). macos and ios run the gate tests; add --evidence for
+#   every evidence test too.
 #
 # Exit status:
 #   75  No Mac VM was reachable (or none freed up in time, or, for macos
@@ -28,7 +30,7 @@ read -r -a hosts <<< "${HEALTHTRACKER_MAC_HOSTS:-$default_hosts}"
 wait_seconds="${HEALTHTRACKER_MAC_WAIT:-1800}"
 unavailable=75
 
-[ $# -gt 0 ] || { sed -n '6,7p' "$0" >&2; exit 2; }
+[ $# -gt 0 ] || { sed -n '6,9p' "$0" >&2; exit 2; }
 
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) || exit 1
 # One directory per checkout, so worktrees keep their own build caches.
@@ -80,6 +82,13 @@ if [ -z "$chosen" ]; then
   echo "mac-vm: every guest is busy; waiting up to ${wait_seconds}s for $chosen" >&2
 fi
 
+# Mark the checkout as used before syncing, so another job's cleanup on
+# the guest doesn't remove it mid-sync (see guest-run.sh).
+# shellcheck disable=SC2029 # expanded here on purpose
+if ! ssh "${ssh_opts[@]}" "$chosen" "mkdir -p $remote_dir && touch $remote_dir/.last-used"; then
+  echo "mac-vm: couldn't reach $chosen; nothing was run. Fall back to pushing for CI." >&2
+  exit "$unavailable"
+fi
 echo "mac-vm: syncing $root to $chosen:$remote_dir" >&2
 # Ignored files (.build, the generated project, Config/Local.xcconfig, ...)
 # are neither sent nor deleted on the guest, so its caches survive. Deleting
@@ -89,7 +98,7 @@ echo "mac-vm: syncing $root to $chosen:$remote_dir" >&2
 if ! rsync -az --delete-after \
     -e "ssh ${ssh_opts[*]}" \
     --rsync-path=/opt/homebrew/bin/rsync \
-    --exclude=/.git --exclude=/.claude/worktrees \
+    --exclude=/.git --exclude=/.claude/worktrees --exclude=/.last-used \
     --filter=':- .gitignore' \
     "$root/" "$chosen:$remote_dir/"; then
   echo "mac-vm: sync to $chosen failed; nothing was run. Fall back to pushing for CI." >&2
@@ -97,9 +106,11 @@ if ! rsync -az --delete-after \
 fi
 
 printf -v job '%q ' "$@"
+# The .last-used mark tells the guest's cleanup this checkout is in use,
+# also while the job waits for the lock (see guest-run.sh).
 # shellcheck disable=SC2029 # expanded here on purpose; $job is quoted
 ssh "${ssh_opts[@]}" "$chosen" \
-  "exec /bin/bash $remote_dir/scripts/mac-vm/guest-run.sh --wait $wait_seconds $job"
+  "touch $remote_dir/.last-used && exec /bin/bash $remote_dir/scripts/mac-vm/guest-run.sh --wait $wait_seconds $job"
 status=$?
 if [ "$status" -eq 255 ]; then
   echo "mac-vm: lost the connection to $chosen; the job's result is unknown. Fall back to pushing for CI." >&2
