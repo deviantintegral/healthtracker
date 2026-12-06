@@ -40,21 +40,52 @@ struct DayNavigationBar: View {
     }
 }
 
-/// View menu commands to move the focused window's Log by a day.
+/// View menu commands to move the focused window's Log by a day, or its
+/// Trends inspector by a day or week (Previous Week and Next Week on the
+/// weekly ranges; Go to Today shows the latest).
 struct DayCommands: Commands {
     @FocusedValue(\.logDay) private var day
+    @FocusedValue(\.trendInspected) private var inspected
+    @FocusedValue(\.trendSteps) private var steps
 
     var body: some Commands {
         CommandGroup(after: .sidebar) {
-            Button("Previous Day") { day?.wrappedValue = day!.wrappedValue.adding(days: -1) }
-                .keyboardShortcut("[", modifiers: .command)
-                .disabled(day == nil)
-            Button("Next Day") { day?.wrappedValue = day!.wrappedValue.adding(days: 1) }
-                .keyboardShortcut("]", modifiers: .command)
-                .disabled(day == nil)
-            Button("Go to Today") { day?.wrappedValue = .today }
-                .keyboardShortcut("t", modifiers: [.command, .shift])
-                .disabled(day == nil)
+            Button {
+                if let day {
+                    day.wrappedValue = day.wrappedValue.adding(days: -1)
+                } else if let previous = steps?.previous {
+                    inspected?.wrappedValue = previous
+                }
+            } label: {
+                Text(byWeek ? "Previous Week" : "Previous Day")
+            }
+            .keyboardShortcut("[", modifiers: .command)
+            .disabled(day == nil && (inspected == nil || steps?.previous == nil))
+            Button {
+                if let day {
+                    day.wrappedValue = day.wrappedValue.adding(days: 1)
+                } else if let next = steps?.next {
+                    inspected?.wrappedValue = next
+                }
+            } label: {
+                Text(byWeek ? "Next Week" : "Next Day")
+            }
+            .keyboardShortcut("]", modifiers: .command)
+            .disabled(day == nil && (inspected == nil || steps?.next == nil))
+            Button("Go to Today") {
+                if let day {
+                    day.wrappedValue = .today
+                } else {
+                    inspected?.wrappedValue = nil
+                }
+            }
+            .keyboardShortcut("t", modifiers: [.command, .shift])
+            .disabled(day == nil && inspected == nil)
         }
+    }
+
+    /// Trends' weekly ranges step by week.
+    private var byWeek: Bool {
+        day == nil && steps?.isWeekly == true
     }
 }

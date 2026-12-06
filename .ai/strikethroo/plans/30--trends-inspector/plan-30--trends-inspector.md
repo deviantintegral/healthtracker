@@ -164,9 +164,9 @@ graph TD
 - ✔️ Task 001: TrendReport inspection helpers
 - ✔️ Task 002: Extract the shared day-summary sections from TodayView
 
-### Phase 2: Trends Inspector
+### ✅ Phase 2: Trends Inspector
 **Parallel Tasks:**
-- Task 003: Trends inspector UI (depends on: 001, 002)
+- ✔️ Task 003: Trends inspector UI (depends on: 001, 002)
 
 ### Phase 3: UI Tests and Evidence
 **Parallel Tasks:**
