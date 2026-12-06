@@ -262,6 +262,11 @@ jobs:
         if: ${{ !cancelled() && hashFiles('build/build.xcresult/Info.plist') != '' }}
         run: .github/scripts/check-build-warnings.sh build/build.xcresult macOS
 
+      # The Mac app must carry the bundled reference food and barcode files
+      # in HealthCoreReferenceData's bundle (issue #152).
+      - name: Check app bundle contents
+        run: .github/scripts/check-app-bundles.sh macos
+
       # Gate tests, plus the evidence tests `changes` selected.
       #
       # The step normally takes 10-19 minutes. The time limit stops a hung
@@ -410,6 +415,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
+
+      # The iOS app must carry the bundled data files, and its embedded
+      # Apple Watch app must carry none of them (issue #152): the watch
+      # links HealthCore only, never HealthCoreReferenceData.
+      - name: Check app bundle contents
+        if: steps.sim.outputs.destination != ''
+        run: .github/scripts/check-app-bundles.sh ios
 
       # Fails the job on any warning from the build step, with an annotation
       # on each, before the simulator boots. It also runs when the build

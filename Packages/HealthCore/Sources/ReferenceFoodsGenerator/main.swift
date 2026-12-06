@@ -36,7 +36,7 @@ func argument(_ name: String) -> String? {
 
 let packageDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 let output = argument("--output").map { URL(fileURLWithPath: $0) }
-    ?? packageDirectory.appendingPathComponent("Sources/HealthCore/Resources/ReferenceFoods.json")
+    ?? packageDirectory.appendingPathComponent("Sources/HealthCoreReferenceData/Resources/ReferenceFoods.json")
 let cache = URL(fileURLWithPath: argument("--cache") ?? NSTemporaryDirectory()).appendingPathComponent("ReferenceFoodsGenerator", isDirectory: true)
 try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
 
