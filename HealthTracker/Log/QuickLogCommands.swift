@@ -16,10 +16,10 @@ final class MealClipboard {
 }
 
 /// What the Food menu's Log Again and Save Meal as Recipe items do with the
-/// focused window's Log selection. `logAgain` is `nil` when no entries are
-/// selected (only a meal), `logMealAgain` when the selection spans meals or
-/// its meal is on today, and `saveAsRecipe` when it spans meals or has no
-/// foods.
+/// focused window's Log selection (`nil` when nothing is selected).
+/// `logAgain` is `nil` when no entries are selected (only a meal),
+/// `logMealAgain` when the selection spans meals or its meal is on today,
+/// and `saveAsRecipe` when it spans meals or has no foods.
 struct LogSelectionActions {
     let logAgain: (() -> Void)?
     let logMealAgain: (() -> Void)?

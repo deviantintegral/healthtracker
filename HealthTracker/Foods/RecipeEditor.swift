@@ -62,6 +62,10 @@ struct RecipeEditor: View {
     /// replaces it.
     @State private var nameSelection: TextSelection?
     @FocusState private var nameFocused: Bool
+    /// Whether the meal's name suggestion was asked for. The editor's task
+    /// runs again when the view reappears (after the camera on iOS); the
+    /// model is asked once.
+    @State private var nameSuggestionAsked = false
 
     /// - Parameters:
     ///   - imported: a recipe imported from a link or photos, to start a
@@ -213,6 +217,16 @@ struct RecipeEditor: View {
         Section {
             TextField("Name", text: $name, selection: $nameSelection)
                 .focused($nameFocused)
+                .onChange(of: nameFocused) { _, focused in
+                    // A field placing its caret as it takes focus replaces
+                    // a selection set before, so select the meal's default
+                    // name again once focus has arrived.
+                    guard focused, let start, name == start.name else { return }
+                    Task { @MainActor in
+                        await Task.yield()
+                        selectName()
+                    }
+                }
                 .accessibilityIdentifier("recipe-name")
             LabeledContent("Servings") {
                 NumberField(title: "Servings", value: $servings)
@@ -480,17 +494,20 @@ struct RecipeEditor: View {
     /// default only if the user hasn't changed it. Cancelled when the
     /// editor closes; a failure leaves the default without a message.
     private func startFromMeal() async {
-        guard let start, recipe == nil else { return }
+        guard let start, recipe == nil, !nameSuggestionAsked else { return }
+        nameSuggestionAsked = true
+        nameFocused = true
         selectName()
         guard let suggestion = await start.suggestedName(), !Task.isCancelled,
               let replacement = RecipeNameSuggestion.replacement(for: suggestion, current: name, defaultName: start.name)
         else { return }
         name = replacement
-        selectName()
+        // Never takes focus back from another field: the user may be
+        // typing there.
+        if nameFocused { selectName() }
     }
 
     private func selectName() {
-        nameFocused = true
         nameSelection = TextSelection(range: name.startIndex..<name.endIndex)
     }
 

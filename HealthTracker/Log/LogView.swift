@@ -478,6 +478,10 @@ private enum MealRecipeSelection {
     var isAvailable: Bool {
         if case .foods = self { true } else { false }
     }
+
+    var isNothing: Bool {
+        if case .nothing = self { true } else { false }
+    }
 }
 
 /// A selectable row in the Log, where the inspector is available: an entry,
@@ -485,6 +489,10 @@ private enum MealRecipeSelection {
 private enum LogSelection: Hashable {
     case entry(PersistentIdentifier)
     case meal(LogMeal.ID)
+
+    var isMeal: Bool {
+        if case .meal = self { true } else { false }
+    }
 }
 
 /// A form the Log screen can show.
@@ -672,9 +680,13 @@ private struct DayMealsList: View {
             saveAsRecipeButton(recipe)
             Divider()
             Button("Delete", role: .destructive) { actions.delete(chosen) }
-        } else if items.count == 1, let item = items.first, case .meal = item {
-            Button("Edit Meal…") { actions.inspect(item) }
-            if recipe.isAvailable {
+        } else if items.allSatisfy(\.isMeal) {
+            if items.count == 1, let item = items.first {
+                Button("Edit Meal…") { actions.inspect(item) }
+            }
+            // Disabled for headers of several meals; absent for an empty
+            // meal, which has no foods.
+            if !recipe.isNothing {
                 saveAsRecipeButton(recipe)
             }
         }

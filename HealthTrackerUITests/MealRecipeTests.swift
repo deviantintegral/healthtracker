@@ -48,7 +48,10 @@ final class MealRecipeTests: XCTestCase {
         attachScreenshot(named: "Meal Recipe 03 Editor pre-filled from the meal", app: app)
 
         press("recipe-save", in: app)
-        XCTAssertTrue(element("recipe-save", in: app).waitToDisappear(timeout: 30), "the editor didn't close")
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "recipe-save").firstMatch.waitToDisappear(timeout: 30),
+            "the editor didn't close"
+        )
         // The meal is unchanged.
         for food in [bread, peanutButter, coffee] {
             _ = element("entry-row-\(food)", in: app)
@@ -70,7 +73,7 @@ final class MealRecipeTests: XCTestCase {
     /// saves nothing.
     @MainActor
     func testTypedNameWinsDeletedFoodStaysAndCancelSavesNothing() {
-        let app = launch(nameDelay: 3)
+        let app = launch(nameDelay: 4)
         select(section: "log", title: "Log", in: app)
         previousDay(app)
         _ = element("entry-row-Homemade granola", in: app)
@@ -78,11 +81,14 @@ final class MealRecipeTests: XCTestCase {
         saveAsRecipe("Dinner", app: app)
         let name = element("recipe-name", in: app)
         XCTAssertTrue((name.value as? String ?? "").hasPrefix("Dinner, "), "default name was \(String(describing: name.value))")
-        // The default is selected, so typing replaces it.
+        // The default is focused and selected, so typing replaces it.
+        #if os(iOS)
+        XCTAssertTrue(app.keyboards.firstMatch.waitToExist(timeout: 10), "the name field didn't take focus")
+        #endif
         name.typeText("Granola bowl")
         XCTAssertTrue(name.wait(for: \.[showing: "Granola bowl"], toEqual: true, timeout: 10))
-        // Past the stub's 3-second delay, the typed name stays.
-        XCTAssertFalse(name.wait(for: \.[showing: suggested], toEqual: true, timeout: 6), "the suggestion overwrote the typed name")
+        // Past the stub's 4-second delay (under the 5-second timeout), the typed name stays.
+        XCTAssertFalse(name.wait(for: \.[showing: suggested], toEqual: true, timeout: 10), "the suggestion overwrote the typed name")
         XCTAssertEqual(name.value as? String, "Granola bowl")
 
         let granola = scrolled(to: "recipe-ingredient-Homemade granola", in: app)

@@ -53,16 +53,34 @@ public enum RecipeNamer {
               let suggester = models.first(where: { $0.tier == .onDevice && $0.availability == .available && $0.recipeNameSuggester != nil })?
                 .recipeNameSuggester
         else { return nil }
-        let answer = await withTaskGroup(of: String?.self) { group in
-            group.addTask { try? await suggester.suggestName(for: foods) }
-            group.addTask {
+        // Whichever finishes first resumes: the timeout doesn't wait for a
+        // model that ignores cancellation.
+        let answer = await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+            let first = FirstAnswer(continuation)
+            let request = Task { first.resume(try? await suggester.suggestName(for: foods)) }
+            Task {
                 try? await Task.sleep(for: timeout)
-                return nil
+                first.resume(nil)
+                request.cancel()
             }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
         }
         return RecipeNameSuggestion.clean(answer)
+    }
+}
+
+/// Resumes a continuation once, with the first answer it's given.
+private final class FirstAnswer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<String?, Never>?
+
+    init(_ continuation: CheckedContinuation<String?, Never>) {
+        self.continuation = continuation
+    }
+
+    func resume(_ answer: String?) {
+        lock.withLock {
+            continuation?.resume(returning: answer)
+            continuation = nil
+        }
     }
 }
