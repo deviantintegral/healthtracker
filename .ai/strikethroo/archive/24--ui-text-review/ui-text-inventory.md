@@ -1316,9 +1316,9 @@ Add Food strings live under Log (`EntryForm`), Foods (`ReferenceFoods`, `FoodFor
 
 ### Issues to file: logging and food screens (task 3)
 
-- Rule 14: `RecipeImportService.swift:215-229` builds one sentence from fragments (`"This device doesn't support Apple Intelligence, so \(partial)"`, where `partial` is another localized string). Needs whole sentences per case, a code change, not words.
-- Rule 6: fallback errors show raw `localizedDescription` (`RecipePageLoader.swift:32`, `LabelScanner.swift:144`, `RecipeScanner.swift:116`, `RecipeImportSheet` error label). Needs a mapping of known system errors to plain messages.
-- Rule 7: the scanning instructions run past two sentences (`BarcodeCaptureSheet.swift:187`, `:228`, `:260`; `CaptureSheet.swift:273-274`). Shortening them loses platform-specific import hints (File > Import from iPhone), so the detail should move to a help popover or footer, a UI change. (`PendingScansSection.swift:294` was shortened here; `:261` is two sentences and stays.)
+- Rule 14: `RecipeImportService.swift:215-229` builds one sentence from fragments (`"This device doesn't support Apple Intelligence, so \(partial)"`, where `partial` is another localized string). Needs whole sentences per case, a code change, not words. Filed as #208.
+- Rule 6: fallback errors show raw `localizedDescription` (`RecipePageLoader.swift:32`, `LabelScanner.swift:144`, `RecipeScanner.swift:116`, `RecipeImportSheet` error label). Needs a mapping of known system errors to plain messages. Filed as #209.
+- Rule 7: the scanning instructions run past two sentences (`BarcodeCaptureSheet.swift:187`, `:228`, `:260`; `CaptureSheet.swift:273-274`). Shortening them loses platform-specific import hints (File > Import from iPhone), so the detail should move to a help popover or footer, a UI change. (`PendingScansSection.swift:294` was shortened here; `:261` is two sentences and stays.) Filed as #210.
 - Glossary "Food, not Product": scanning screens say "product" for the package ("photo of the product's front", "product database", VoiceOver "Product photo"). Left as is, because it names the physical package, not a food. Decide whether the glossary allows it.
 
 ### Cross-area: logging and food screens (task 3)
@@ -1327,7 +1327,7 @@ Add Food strings live under Log (`EntryForm`), Foods (`ReferenceFoods`, `FoodFor
 
 ### Issues to file: settings, trends, menus, Siri and HealthCore text (task 4)
 
-- Rule 11: `LabelChecks.swift:69` types "kcal" into the energy-mismatch message, which the review form shows even when the user's energy unit is kJ. Fixing it needs the unit passed into `LabelFlag.message` (a signature change, and `LabelCheckTests` pins the text), so it's left as is.
+- Rule 11: `LabelChecks.swift:69` types "kcal" into the energy-mismatch message, which the review form shows even when the user's energy unit is kJ. Fixing it needs the unit passed into `LabelFlag.message` (a signature change, and `LabelCheckTests` pins the text), so it's left as is. Filed as #211.
 - Rule 13: `SiriAnswers.energy` speaks the unit symbol ("450 kcal"). It comes from the formatter and the user's unit setting (rule 11), so it stays. Worth checking how Siri reads it on a device.
 
 ### Cross-area: settings, trends, menus, Siri and HealthCore text (task 4)
