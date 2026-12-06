@@ -178,12 +178,32 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 003: Selectable Today rows and the inspector (depends on: 002)
 
-### Phase 4: UI tests
+### ✅ Phase 4: UI tests
 **Parallel Tasks:**
-- Task 004: Today inspector UI tests and screenshots (depends on: 003)
+- ✔️ Task 004: Today inspector UI tests and screenshots (depends on: 003)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+- HealthCore: `DayEntry` and `NutrientBreakdown` (`Daily/NutrientBreakdown.swift`) explain a day's nutrient total: contributions largest first with shares, grouped by meal in time order, the foods that don't list it, and an optional meal-type filter. 10 Linux tests; the total and "≥" rule match `DailyNutrition`.
+- HealthStore: `DaySummary` keeps the day's entries as `DayEntry` values (in a stable order), the goal's start day and Active Energy's `updatedAt`, plus `breakdown(of:mealType:)`. One new test in `QueryTests`; `BackupTests` pins `DailyActivity.updatedAt` to whole seconds, since summaries now compare it.
+- App: on the Mac and regular-width iPad, Today's Goal, Food, meal-type and nutrient rows are selectable, and the Calories Remaining and Active Energy figures select on click or tap (and by a VoiceOver action). `TodayInspector` explains each. iPhone and compact iPad keep a plain list.
+- UI tests: `TodayInspectorTests` (a gate test, an evidence test, an iPhone check), a `-seed-today-inspector` seed, and the class in the iPad list. README mentions the Today inspector.
+- Mac VM: package tests, macOS, iPad and iPhone builds (no warnings), and `TodayInspectorTests` plus `TodayTests` all pass.
+
+### Noteworthy Events
+- Code review gate JSON line (verbatim, long reviewer stderr elided by the gate's own output): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. …","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. …"}`
+- An independent review subagent reviewed the diff instead. Fixed: a nutrient no food lists showed "≥ 0" (now "Not listed", and `isIncomplete` follows `DailyNutrition`); a stale nutrient selection after its row disappears (now the empty state); meal-type filtering moved into HealthCore; "Nothing logged today." for an empty meal type; Remaining's Food term lacked "≥"; the figures had no VoiceOver action; the Mac footer claimed iCloud sync, which the default build lacks. Not changed: separately rounded Remaining terms can differ from the result by 1 (the result matches Today's own figure); arrow keys don't reach the two figures on the Mac, since they share one list row (click or VoiceOver selects them).
+- Task 4 found that an identifier on the Food row's `LabeledContent` hid `today-food` on macOS, which other UI tests read; the row identifier was dropped.
+
+### Necessary follow-ups
+- Plan 30 also changes `TodayView` (this plan moved the list into `rows(_:)`); whichever lands second merges.
