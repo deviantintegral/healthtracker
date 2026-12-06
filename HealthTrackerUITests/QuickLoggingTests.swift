@@ -3,8 +3,9 @@ import XCTest
 /// Quick logging with seeded sample data (`-seed-quick-logging`): everyday
 /// foods, yesterday's breakfast and lunch, and Greek yogurt as a favourite.
 /// Covers the Add Food picker's Favourites and Recent sections with a
-/// prefilled amount, Log Again, Copy and Paste of a meal, and favourites in
-/// Foods. On macOS it drives the menu bar and keyboard shortcuts.
+/// prefilled amount, Log Again, Copy, Cut and Paste of meals and foods, and
+/// favourites in Foods. On macOS it drives the menu bar and keyboard
+/// shortcuts.
 ///
 /// XCTest has no screen recording under `xcodebuild test`; the PR's flow
 /// video is made from these screenshots in order.
@@ -60,18 +61,27 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertFalse(mealMenuHas("Breakfast", item: "Log Meal Again Today", app: app))
         attachScreenshot(named: "06 Today with a second banana", app: app)
 
-        // 3. Copy yesterday's lunch and paste it two days ago; undo removes it.
+        // 3. Copy yesterday's lunch and paste it into yesterday's empty
+        // dinner: lunch keeps its foods. Undo removes the pasted dinner.
         previousDay(app)
         copyMeal("Lunch", entry: peanutButter, app: app)
-        previousDay(app)
-        XCTAssertFalse(app.descendants(matching: .any)["entry-row-\(peanutButter)"].exists)
-        pasteMeal(app)
-        _ = element("entry-row-\(peanutButter)", in: app)
-        attachScreenshot(named: "07 Lunch pasted onto an earlier day", app: app)
+        pasteIntoEmptyMeal("Dinner", app: app)
+        XCTAssertTrue(waitForCount(2, of: "entry-row-\(peanutButter)", in: app), "Lunch wasn't pasted into Dinner")
+        XCTAssertTrue(waitForCount(0, of: "empty-meal-Dinner", in: app), "Dinner is still empty")
+        attachScreenshot(named: "07 Lunch pasted into Dinner", app: app)
         #if os(macOS)
         app.typeKey("z", modifierFlags: .command)
-        XCTAssertTrue(waitForCount(0, of: "entry-row-\(peanutButter)", in: app), "Undo didn't remove the pasted meal")
+        XCTAssertTrue(waitForCount(1, of: "entry-row-\(peanutButter)", in: app), "Undo didn't remove the pasted dinner")
         #endif
+
+        // A copied food pastes from another food's menu into that food's
+        // meal, as often as wanted.
+        entryAction("Banana", item: "Copy", app: app)
+        entryAction("Rolled oats", item: "Paste", app: app)
+        XCTAssertTrue(waitForCount(2, of: "entry-row-Banana", in: app), "Banana wasn't pasted")
+        entryAction("Rolled oats", item: "Paste", app: app)
+        XCTAssertTrue(waitForCount(3, of: "entry-row-Banana", in: app), "Banana wasn't pasted again")
+        attachScreenshot(named: "08 Banana pasted twice", app: app)
 
         // 4. Favourites in Foods, with the filter and its empty state.
         select(section: "foods", title: "Foods", in: app)
@@ -80,13 +90,53 @@ final class QuickLoggingTests: XCTestCase {
         _ = element("food-favorite-Apple", in: app)
         press("foods-favorites-filter", in: app)
         XCTAssertTrue(waitForCount(0, of: "food-row-Banana", in: app), "filter still shows non-favourites")
-        attachScreenshot(named: "08 Foods filtered to favourites", app: app)
+        attachScreenshot(named: "09 Foods filtered to favourites", app: app)
         toggleFavorite("Apple", app: app)
         toggleFavorite(yogurt, app: app)
         _ = element("foods-no-favorites", in: app)
-        attachScreenshot(named: "09 No favourites", app: app)
+        attachScreenshot(named: "10 No favourites", app: app)
         press("foods-favorites-filter", in: app)
         _ = element("food-row-Banana", in: app)
+    }
+
+    /// Cut marks a food; Paste on another day moves it there, and Today's
+    /// total follows although the food keeps its logged time from
+    /// yesterday.
+    @MainActor
+    func testCutAndPasteMovesAFoodToAnotherDay() {
+        let coffee = "Coffee with 2% milk"
+        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-seed-today-goal", "2000", "-ui-appearance", "light"])
+        // Today is shown first, so its view is live while the Log changes.
+        select(section: "today", title: "Today", in: app)
+        XCTAssertEqual(displayedText("today-remaining", in: app), "2,000 kcal")
+
+        select(section: "log", title: "Log", in: app)
+        previousDay(app)
+        // Nothing is on the clipboard yet.
+        let paste = entryMenuItem(coffee, item: "Paste", app: app)
+        XCTAssertTrue(paste.waitToExist(timeout: 10), "Paste missing from the food menu")
+        XCTAssertFalse(paste.isEnabled, "Paste is enabled with nothing copied")
+        dismissMenu(app)
+        entryAction(coffee, item: "Cut", app: app)
+        // Cut changes nothing until pasted.
+        XCTAssertTrue(waitForCount(1, of: "entry-row-\(coffee)", in: app), "Cut removed the food")
+
+        nextDay(app)
+        pasteIntoEmptyMeal("Breakfast", app: app)
+        _ = element("entry-row-\(coffee)", in: app)
+        previousDay(app)
+        _ = element("entry-row-\(peanutButter)", in: app)
+        XCTAssertTrue(waitForCount(0, of: "entry-row-\(coffee)", in: app), "The cut food stayed on yesterday")
+
+        select(section: "today", title: "Today", in: app)
+        XCTAssertTrue(element("today-remaining", in: app).wait(for: \.[showing: "1,955 kcal"], toEqual: true, timeout: 10), "Today's total didn't include the moved coffee")
+
+        // Pasted once, the cut food leaves the clipboard.
+        select(section: "log", title: "Log", in: app)
+        let again = entryMenuItem(peanutButter, item: "Paste", app: app)
+        XCTAssertTrue(again.waitToExist(timeout: 10))
+        XCTAssertFalse(again.isEnabled, "Cut foods can be pasted twice")
+        dismissMenu(app)
     }
 
     /// The new screens in dark mode, for the PR's evidence.
@@ -123,10 +173,50 @@ final class QuickLoggingTests: XCTestCase {
         attachScreenshot(named: "Dark No favourites", app: app)
     }
 
+    /// Copy, Cut and Paste in the food and meal menus, a dimmed cut food and
+    /// (on the Mac) the Edit menu, in light and dark mode, for the PR's
+    /// evidence.
+    @MainActor
+    func testEvidenceClipboardMenus() {
+        let coffee = "Coffee with 2% milk"
+        let app = launch(appearance: "light")
+        select(section: "log", title: "Log", in: app)
+        previousDay(app)
+        _ = element("entry-row-Rolled oats", in: app)
+        for appearance in ["light", "dark"] {
+            setAppearance(appearance, in: app)
+            let name = appearance == "dark" ? "Dark" : "Light"
+            entryAction(peanutButter, item: "Copy", app: app)
+
+            _ = entryMenuItem(bread, item: "Paste", app: app).waitToExist(timeout: 10)
+            attachFullScreenshot(named: "\(name) food menu with Copy, Cut and Paste")
+            dismissMenu(app)
+
+            _ = mealMenuItem("Lunch", item: "Paste", app: app).waitToExist(timeout: 10)
+            attachFullScreenshot(named: "\(name) meal menu with Paste")
+            dismissMenu(app)
+
+            _ = emptyMealMenuItem("Dinner", item: "Paste", app: app).waitToExist(timeout: 10)
+            attachFullScreenshot(named: "\(name) empty meal menu with Paste")
+            dismissMenu(app)
+
+            entryAction(coffee, item: "Cut", app: app)
+            attachScreenshot(named: "\(name) cut food dimmed", app: app)
+
+            #if os(macOS)
+            press("entry-row-Rolled oats", in: app)
+            app.menuBars.menuBarItems["Edit"].click()
+            _ = app.menuBars.menuItems["Paste into Breakfast"].waitToExist(timeout: 10)
+            attachFullScreenshot(named: "\(name) Edit menu")
+            app.typeKey(.escape, modifierFlags: [])
+            #endif
+        }
+    }
+
     #if os(macOS)
     /// The Food menu's shortcuts act on the Log and Foods selection and
-    /// undo; ⌘C and ⌘V copy a meal in the Log but still copy and paste
-    /// text in the Foods search field.
+    /// undo; ⌘C, ⌘X and ⌘V copy, cut and paste foods in the Log but still
+    /// edit text in the Foods search field.
     @MainActor
     func testMacMenuCommandsAndShortcuts() {
         let app = launch(appearance: "light")
@@ -141,7 +231,7 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertTrue(logAgainItem.isEnabled)
         XCTAssertTrue(app.menuBars.menuItems["Log Meal Again Today"].isEnabled)
         XCTAssertTrue(app.menuBars.menuItems["Add to Favourites"].exists)
-        attachScreen(named: "10 Food menu")
+        attachScreen(named: "11 Food menu")
         app.typeKey(.escape, modifierFlags: [])
 
         // ⇧⌘D logs the selected entry's whole meal again; ⌘Z undoes it.
@@ -162,16 +252,43 @@ final class QuickLoggingTests: XCTestCase {
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(waitForCount(1, of: "entry-row-Banana", in: app), "Undo didn't remove one banana")
 
-        // ⌘C copies the selected entry's meal; ⌘V pastes it onto the day
-        // shown.
+        // ⌘C copies the selected food (not its whole meal); ⌘V pastes it
+        // into the selected food's meal.
         app.typeKey("[", modifierFlags: .command)
         press("entry-row-\(peanutButter)", in: app)
         app.typeKey("c", modifierFlags: .command)
-        XCTAssertTrue(element("log-paste-meal", in: app).isEnabled, "⌘C didn't copy the meal")
-        app.typeKey("[", modifierFlags: .command)
+        press("entry-row-\(bread)", in: app)
         app.typeKey("v", modifierFlags: .command)
+        XCTAssertTrue(waitForCount(2, of: "entry-row-\(peanutButter)", in: app), "⌘V didn't paste the copied food")
+        XCTAssertTrue(waitForCount(1, of: "entry-row-\(bread)", in: app), "⌘C copied more than the selected food")
+        attachScreenshot(named: "12 Pasted with Command-V", app: app)
+
+        // ⌘X cuts the selected food; ⌘V with a breakfast food selected
+        // moves it into Breakfast, once.
+        press("entry-row-Coffee with 2% milk", in: app)
+        app.typeKey("x", modifierFlags: .command)
+        press("entry-row-Rolled oats", in: app)
+        app.menuBars.menuBarItems["Edit"].click()
+        let pasteItem = app.menuBars.menuItems["Paste into Breakfast"]
+        XCTAssertTrue(pasteItem.waitToExist(timeout: 10), "Edit > Paste into Breakfast missing")
+        XCTAssertTrue(pasteItem.isEnabled)
+        XCTAssertTrue(app.menuBars.menuItems["Cut Food"].isEnabled)
+        XCTAssertTrue(app.menuBars.menuItems["Copy Food"].isEnabled)
+        attachScreen(named: "13 Edit menu")
+        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey("v", modifierFlags: .command)
+        XCTAssertTrue(waitForCount(1, of: "entry-row-Coffee with 2% milk", in: app), "⌘V copied the cut food")
+        XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "The cut food can be pasted again")
+
+        // With nothing selected (a day change clears the selection), Copy,
+        // Cut and Paste are disabled.
+        press("entry-row-\(peanutButter)", in: app)
+        app.typeKey("c", modifierFlags: .command)
+        app.typeKey("]", modifierFlags: .command)
+        app.typeKey("[", modifierFlags: .command)
         _ = element("entry-row-\(peanutButter)", in: app)
-        attachScreenshot(named: "11 Pasted with Command-V", app: app)
+        XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "⌘V is enabled with nothing selected")
+        XCTAssertFalse(editMenuItemIsEnabled("Copy Food", app: app), "⌘C is enabled with nothing selected")
 
         // ⇧⌘L favourites the selected entry's food, and undoes.
         press("entry-row-\(peanutButter)", in: app)
@@ -184,7 +301,7 @@ final class QuickLoggingTests: XCTestCase {
         app.typeKey("z", modifierFlags: .command)
         _ = element("food-favorite-\(peanutButter)", in: app)
 
-        // Text copy and paste in the search field still work.
+        // Text cut, copy and paste in the search field still work.
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitToExist(timeout: 10))
         search.click()
@@ -194,6 +311,23 @@ final class QuickLoggingTests: XCTestCase {
         app.typeKey(.delete, modifierFlags: [])
         app.typeKey("v", modifierFlags: .command)
         XCTAssertEqual(search.value as? String, "oats")
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey("x", modifierFlags: .command)
+        XCTAssertTrue(search.wait(for: \.stringValue, toEqual: "", timeout: 10), "⌘X didn't cut the search text")
+        app.typeKey("v", modifierFlags: .command)
+        XCTAssertEqual(search.value as? String, "oats")
+    }
+
+    /// Whether the Edit menu's item titled `title` is enabled; closes the
+    /// menu again.
+    @MainActor
+    private func editMenuItemIsEnabled(_ title: String, app: XCUIApplication) -> Bool {
+        app.menuBars.menuBarItems["Edit"].click()
+        let item = app.menuBars.menuItems[title]
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Edit > \(title) missing")
+        let enabled = item.isEnabled
+        app.typeKey(.escape, modifierFlags: [])
+        return enabled
     }
     #endif
 
@@ -267,11 +401,66 @@ final class QuickLoggingTests: XCTestCase {
         press(item)
     }
 
+    /// Paste in an empty meal's header menu.
     @MainActor
-    private func pasteMeal(_ app: XCUIApplication) {
-        let paste = element("log-paste-meal", in: app)
-        XCTAssertTrue(paste.isEnabled, "Paste Meal is disabled")
-        press(paste)
+    private func pasteIntoEmptyMeal(_ meal: String, app: XCUIApplication) {
+        let item = emptyMealMenuItem(meal, item: "Paste", app: app)
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Paste missing for the empty \(meal)")
+        XCTAssertTrue(item.isEnabled, "Paste is disabled for the empty \(meal)")
+        press(item)
+    }
+
+    /// Opens an empty meal's header menu and returns the item with
+    /// `title`. On iPhone the meal can be below the fold.
+    @MainActor
+    private func emptyMealMenuItem(_ meal: String, item title: String, app: XCUIApplication) -> XCUIElement {
+        let button = app.descendants(matching: .any).matching(identifier: "empty-meal-actions-\(meal)").firstMatch
+        #if os(iOS)
+        scroll(to: button, in: app)
+        #endif
+        press(button)
+        #if os(macOS)
+        return visibleMenuItem(title, in: app)
+        #else
+        return app.buttons[title].firstMatch
+        #endif
+    }
+
+    /// Opens a logged food's context menu and returns the item with
+    /// `title`. On iPhone the food can be above the fold.
+    @MainActor
+    private func entryMenuItem(_ name: String, item title: String, app: XCUIApplication) -> XCUIElement {
+        let row = app.descendants(matching: .any).matching(identifier: "entry-row-\(name)").firstMatch
+        #if os(iOS)
+        if !(row.exists && row.isHittable) {
+            scroll(to: row, in: app, direction: .up)
+        }
+        #endif
+        XCTAssertTrue(row.waitToExist(timeout: 10), "\(name) not found")
+        openContextMenu(of: row)
+        #if os(macOS)
+        return visibleMenuItem(title, in: app)
+        #else
+        return app.buttons[title].firstMatch
+        #endif
+    }
+
+    /// Presses an item in a logged food's context menu.
+    @MainActor
+    private func entryAction(_ name: String, item title: String, app: XCUIApplication) {
+        let item = entryMenuItem(name, item: title, app: app)
+        XCTAssertTrue(item.waitToExist(timeout: 10), "\(title) missing for \(name)")
+        XCTAssertTrue(item.isEnabled, "\(title) is disabled for \(name)")
+        press(item)
+    }
+
+    @MainActor
+    private func nextDay(_ app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey("]", modifierFlags: .command)
+        #else
+        press(app.buttons["Next Day"].firstMatch)
+        #endif
     }
 
     /// Log Again Today from an entry's context menu.
