@@ -16,27 +16,31 @@ created: 2026-12-06
 
 ## Plan Clarifications
 
-The plan was written and refined in autonomous mode while the user was away. Rows marked **Open — needs user** wait on the user; every other row says where its answer came from.
+The plan was written in autonomous mode, then refined with the user on 2026-12-06. Rows marked **User (2026-12-06)** are the user's answers. Every other row says where its answer came from.
 
 | Question | Answer |
 | --- | --- |
-| What does the picker's search look through? | **Open — needs user.** Recommended (A): the user's own foods (not the bundled reference catalogue), searched on the iPhone through a new WatchConnectivity request with a reply while the iPhone is reachable; when it isn't, search filters only the recent and favourite foods already on the watch, and says so. (B) also search the reference catalogue on the iPhone (the iPhone copies a chosen reference food through `ReferenceFoodStore` when logging). (C) no iPhone round trip: send a larger list of the user's foods (for example 200) in the snapshot and search only that. The watch can't hold the catalogue (CLAUDE.md: it never links `HealthCoreReferenceData`). Until answered, the plan assumes (A). |
-| What does Today show for each meal? | Assumption, from "show today's logged meals": each of today's saved meals, in time order, with its type, time and energy, and under it its foods (name and energy). Read-only: no editing, deleting or moving on the watch (not asked for). Empty meals (the iPhone Log's UI-only meals) aren't shown. The calorie figures stay at the top. |
-| How many foods does Today carry? | Assumption, following `WatchSnapshot.maximumFoods`: at most 30 entries across the day, so the application context stays small; a meal cut short ends with "and N more". |
+| What does the picker's search look through? | **User (2026-12-06).** The user's own foods and recipes (not the bundled reference catalogue), searched on the iPhone through a new WatchConnectivity request with a reply while the iPhone is reachable. When it isn't, search filters only the favourite and recent foods already on the watch, and the picker says so. The watch can't hold the catalogue (CLAUDE.md: it never links `HealthCoreReferenceData`). |
+| Does picking a food log it straight away, or open an amount or meal step? | **User (2026-12-06).** It logs on tap, as the watch's Log list does today: the amount shown, into the current meal. There's no amount or meal step on the watch. |
+| Does the picker close after logging? | **User (2026-12-06).** Yes. A tap sends the log and closes the picker, and the Log page shows the last log's state (`LogStateLabel`). |
+| What does Today show for each meal? | **User (2026-12-06).** Each of today's saved meals, in time order, with its type, time and energy, and its foods (name and energy) listed under it. Read-only: no editing, deleting or moving on the watch. Empty meals (the iPhone Log's UI-only meals) aren't shown. The calorie figures stay at the top. |
+| How many favourite and recent foods does the picker list? | **User (2026-12-06).** Unchanged: up to `WatchSnapshot.maximumFoods` (20), built by `WatchFoodList.build`. Search covers the rest. |
+| How many entries does Today carry? | Assumption: at most 30 entries across the day, set by a new constant (`WatchSnapshot.maximumMealEntries = 30`, separate from `maximumFoods`) so the application context stays small. A meal cut short ends with "and N more". |
 | What does the Log screen show now? | From the work order ("dedicated to logging a new entry, with a plus button"): a + Log Food button and, under it, the state of the last log (`LogStateLabel`). The food list moves into the picker. |
-| What is in the picker? | From the work order ("recently logged foods (sorted) plus some kind of search"): a search field at the top, then the existing list (favourites, then recents, most recently logged first, as `WatchFoodList.build` already orders them), then search results while searching. A tap logs the food with the amount shown, into the current meal, exactly as a tap in today's Log list does, and closes the picker. |
-| What amount does a food found by search log? | Auto-resolved from CLAUDE.md ("Rules for recents, prefilled amounts and target meals live in HealthCore's `QuickLogging`"): the same prefilled amount the iPhone's quick logging uses (the last logged amount, else the food's default serving). A result with no amount to suggest is shown but disabled, with "Log on iPhone". |
-| Does the snapshot format change? | Auto-resolved from `WatchSnapshot` ("a snapshot with another format version is rejected rather than migrated"): yes. It gains today's meals, and `currentFormatVersion` becomes 2. The search request and reply are new message types in HealthCore's `Watch/` folder with their own version. |
-| Where does the iPhone side live? | Auto-resolved from CLAUDE.md's Apple Watch rules: building the meals and answering a search in HealthStore's `WatchLogging.swift` (tested in the macOS job); WatchConnectivity plumbing only in `HealthTracker/Watch/WatchLink.swift`. The watch still writes nothing itself: a picked food is a `WatchLogRequest`. |
+| What is in the picker? | From the work order ("recently logged foods (sorted) plus some kind of search"): a search field at the top, then the existing list (favourites, then recents, most recently logged first, as `WatchFoodList.build` already orders them), replaced by search results while searching. |
+| What amount does a food found by search log, and into which meal? | Auto-resolved from `WatchSnapshotStore.snapshot` and `WatchLogRequest.apply` (`WatchLogging.swift`): the amount is `Food.suggestedAmount`, the same rule the snapshot's list uses. The meal is picked on the iPhone by `SpokenLogTarget` when the request is applied, unchanged. |
+| What about a search result with no amount to suggest? | Auto-resolved from `WatchFoodList.build` and README "Apple Watch" (such foods "aren't listed"): it's left out of search results too. |
+| Does the snapshot format change? | Auto-resolved from `WatchSnapshot` ("a snapshot with another format version is rejected rather than migrated"): yes. It gains today's meals, and `currentFormatVersion` becomes 2. The search request and reply are new message types in HealthCore's `Watch/` folder with their own format version, and new `WatchMessageKey` keys. |
+| Where does the iPhone side live? | Auto-resolved from CLAUDE.md's Apple Watch rules: building the meals and answering a search in HealthStore's `WatchLogging.swift` (`WatchSnapshotStore`, tested in the macOS job); WatchConnectivity plumbing only in `HealthTracker/Watch/WatchLink.swift`. The watch still writes nothing itself: a picked food is a `WatchLogRequest`. |
 | How is it verified, given no watch UI tests? | Auto-resolved from CLAUDE.md ("Don't add a watch CI job or watch UI tests without asking") and plan 27's precedent: HealthCore tests on Linux, HealthStore tests in CI, and screenshots and a video from a watchOS simulator on a Mac VM (`xcrun simctl io`). |
 | Is backwards compatibility needed? | Auto-resolved: the watch and iPhone ship in one bundle; an older watch app rejects the version 2 snapshot and shows "Open HealthTracker on your iPhone" until it updates, as designed. No stored data changes. |
-| What does Today show when nothing is logged? (refinement) | Assumption: the calorie figures as today, then "Nothing logged yet today." in place of the meals. |
+| What does Today show when nothing is logged? | Assumption: the calorie figures as today, then "Nothing logged yet today." in place of the meals. |
 
 ## Executive Summary
 
-The watch's Today screen shows only three numbers, and its Log screen is a long list of foods. This plan makes Today also list what was eaten today (each meal with its time, energy and foods) and makes Log a single + button that opens a picker: recent and favourite foods, plus search.
+The watch's Today screen shows only three numbers, and its Log screen is a long list of foods. This plan makes Today also list what was eaten today (each meal with its time, energy and foods) and makes Log a single + button that opens a picker: the same favourite and recent foods as now (up to 20), plus search. A tap logs the food with the amount shown into the current meal and closes the picker.
 
-Search runs on the iPhone, which holds the foods, while it's reachable (pending the open question); the watch still keeps no data and writes nothing itself. The snapshot gains today's meals and its format version moves to 2. The rules (meal summaries, trimming, search matching and amounts) are HealthCore code tested on Linux; the iPhone side is HealthStore code tested in CI; the watch screens are SwiftUI, checked with simulator screenshots on a Mac VM.
+Search looks through the user's own foods and recipes on the iPhone while it's reachable; otherwise it filters the foods already on the watch and says so. The watch still keeps no data and writes nothing itself. The snapshot gains today's meals and its format version moves to 2. The rules (meal summaries, trimming, search matching) are HealthCore code tested on Linux; the iPhone side is HealthStore code tested in CI; the watch screens are SwiftUI, checked with simulator screenshots on a Mac VM.
 
 ## Context
 
@@ -45,49 +49,52 @@ Search runs on the iPhone, which holds the foods, while it's reachable (pending 
 | Current State | Target State | Why? |
 | --- | --- | --- |
 | Today shows remaining, eaten and goal. | It also lists today's meals with their foods. | #179. |
-| Log is the list of up to 20 favourite and recent foods. | Log is a + Log Food button; the list moves into a picker sheet. | #179: Log is "dedicated to logging a new entry". |
-| No search on the watch. | The picker has a search field (scope: Open row). | #179: "some kind of search". |
+| Log is the list of up to 20 favourite and recent foods. | Log is a + Log Food button; the same list moves into a picker sheet that closes after a tap. | #179: Log is "dedicated to logging a new entry". |
+| No search on the watch. | The picker searches the user's foods and recipes on the iPhone, or the watch's list when the iPhone isn't reachable. | #179: "some kind of search"; scope from the user. |
 | `WatchSnapshot` format version 1. | Version 2 with today's meals. | The meals have to reach the watch. |
 
 ### Background
 
-- `WatchSnapshot`, `WatchFoodList`, `WatchLogRequest` and `WatchWeightPicker` are in `Packages/HealthCore/Sources/HealthCore/Watch/`; the watch screens are `HealthTrackerWatch/TodayGlance.swift`, `FoodLogList.swift`, `WeightLogView.swift`, with `WatchSession.swift` for WatchConnectivity.
-- `DaySummary` in HealthStore already maps a day's meals to rows (`DayEntry`) for the iPhone's Today; the watch meals reuse it.
+- `WatchSnapshot`, `WatchFoodList`, `WatchLogRequest` (with `WatchMessageKey`) and `WatchWeightPicker` are in `Packages/HealthCore/Sources/HealthCore/Watch/`. The watch screens are `HealthTrackerWatch/TodayGlance.swift`, `FoodLogList.swift` and `WeightLogView.swift`, with `WatchSession.swift` for WatchConnectivity.
+- The iPhone builds the snapshot in `WatchSnapshotStore.snapshot` (HealthStore's `WatchLogging.swift`), and applies requests with `WatchLogRequest.apply` in the same file.
+- `DaySummary.entries` is a flat list of `DayEntry` (meal type and time, no meal identity), so two meals of the same type and time can't be told apart there. The watch's meals are built from `Meal.on(day, in:)` directly.
 - README "Apple Watch" says "No complications, food search, new foods or editing on the watch"; this plan removes "food search" from that list.
 
 ## Architectural Approach
 
 ```mermaid
 flowchart LR
-    P[iPhone: WatchLogging.snapshot] -->|snapshot v2: totals, meals, foods| W[Watch Today: totals + meals]
-    W2[Watch Log: + Log Food] --> K[Picker sheet: search + recents]
-    K -->|search text, reachable| S[iPhone: WatchLogging.search]
-    S -->|results with amounts| K
-    K -->|tap| R[WatchLogRequest] --> A[iPhone: WatchLogRequest.apply]
+    P[iPhone: WatchSnapshotStore.snapshot] -->|snapshot v2: totals, meals, foods| W[Watch Today: totals + meals]
+    W2[Watch Log: + Log Food] --> K[Picker sheet: search + favourites and recents]
+    K -->|search text, iPhone reachable| S[iPhone: WatchSnapshotStore.search]
+    S -->|matching foods with amounts| K
+    K -->|not reachable or timed out| F[Offline filter over snapshot foods]
+    F --> K
+    K -->|tap: log and close| R[WatchLogRequest] --> A[iPhone: WatchLogRequest.apply]
 ```
 
 ### Snapshot and Message Formats (HealthCore)
 
 **Objective**: carry the meals and the search, tested on Linux.
 
-- `WatchSnapshot` gains `meals: [Meal]` (type, time, kilocalories, entries with name and kilocalories), built and trimmed to the entry limit by a HealthCore function, and `currentFormatVersion = 2`.
-- `WatchSearchRequest` (text, request ID) and `WatchSearchReply` (results as `WatchSnapshot.Food`), versioned and coded like `WatchLogRequest`.
-- The offline filter over the snapshot's foods (case- and diacritic-insensitive name and brand match) is a HealthCore function, so the watch and its tests share it.
+- `WatchSnapshot` gains `meals: [Meal]` (type, time, kilocalories, entries with name and kilocalories, and a count of entries left out) and `currentFormatVersion = 2`. A HealthCore function builds the list in time order and trims it to a new `maximumMealEntries = 30` across the day, separate from `maximumFoods` (20, unchanged).
+- `WatchSearchRequest` (text, request ID) and `WatchSearchReply` (request ID, results as `WatchSnapshot.Food`), versioned and coded like `WatchLogRequest`, with new `WatchMessageKey` keys for them.
+- The offline filter over the snapshot's foods (case- and diacritic-insensitive match on name and brand) is a HealthCore function, so the watch and its tests share it.
 
 ### iPhone Side (HealthStore and App)
 
 **Objective**: answer from the iPhone's data.
 
-- `WatchLogging.snapshot` adds today's meals from `DaySummary`.
-- A `WatchLogging` search function that matches the user's own foods by name and brand, ranks recents first, and sets each result's amount with QuickLogging's prefill rule; recipes included, as in the Log's picker.
-- `WatchLink` answers the search message with a reply; it adds no logic.
+- `WatchSnapshotStore.snapshot` adds today's meals, built from `Meal.on(day, in:)` (each meal's energy summed from its entries' `loggedNutrition`), not from `DaySummary.entries`.
+- `WatchSnapshotStore.search` matches the user's own foods and recipes by name and brand (no reference catalogue), ranks recents first, and gives each result `Food.suggestedAmount`, as the snapshot's list does. Foods with no amount to suggest are left out, as `WatchFoodList.build` does.
+- `WatchLink` answers the search message with a reply; it adds no logic. Logging is unchanged: `WatchLogRequest.apply` picks the meal with `SpokenLogTarget`.
 
 ### Watch Screens (Watch App)
 
 **Objective**: the two screens the issue asks for.
 
-- `TodayGlance`: the figures, then a section per meal with its foods, and the empty state.
-- `FoodLogList` becomes the Log page with a + Log Food button and the last log's state; the existing list becomes a picker sheet with `.searchable`, sending search requests while reachable (debounced) and falling back to the offline filter with a "Showing recent foods only" note.
+- `TodayGlance`: the figures, then a section per meal with its foods ("and N more" when trimmed), and "Nothing logged yet today." when there are none.
+- `FoodLogList` becomes the Log page with a + Log Food button and the last log's state. The existing list becomes a picker sheet with `.searchable`. While the iPhone is reachable it sends debounced search requests; otherwise, or after a timeout, it uses the offline filter with a "Showing recent foods only" note. A tap logs the food and closes the sheet.
 
 ## Risk Considerations and Mitigation Strategies
 
@@ -95,16 +102,16 @@ flowchart LR
 <summary>Technical Risks</summary>
 
 - **Application context size**: meals add to every snapshot.
-    - **Mitigation**: the entry cap with "and N more", and a HealthCore test that a full snapshot encodes under 16 KB.
+    - **Mitigation**: the 30-entry cap with "and N more", and a HealthCore test that a full snapshot encodes under 16 KB. That figure is this plan's own budget, not a documented WatchConnectivity limit.
 - **Search over WatchConnectivity is slow or unreachable**: replies need the iPhone reachable.
-    - **Mitigation**: the offline filter, a spinner while waiting, and a timeout that falls back to it.
+    - **Mitigation**: the offline filter, a spinner while waiting, and a timeout that falls back to it. Replies are matched by request ID, so a late reply for older text is ignored.
+- **Meals of the same type and time**: grouping by type and time would merge them.
+    - **Mitigation**: build meals from `Meal` records, not `DayEntry`.
 </details>
 
 <details>
 <summary>Implementation Risks</summary>
 
-- **Open search scope**: (B) adds reference foods and a copy step on the iPhone; (C) changes the snapshot instead of adding messages.
-    - **Mitigation**: don't execute until the Open row is answered.
 - **Overlap with #178 (edit weight on the watch) and #177 (complications)**: both touch the watch's screens or snapshot.
     - **Mitigation**: whichever lands second rebases; only one plan bumps the snapshot version per release (Notes).
 </details>
@@ -113,26 +120,26 @@ flowchart LR
 
 ### Primary Success Criteria
 
-1. The watch's Today screen lists today's saved meals in time order with type, time, energy and foods, below the calorie figures, and "Nothing logged yet today." when there are none.
-2. The Log screen is a + Log Food button; it opens a picker with the favourite and recent foods and a search field; a tap logs the food into the current meal on the iPhone and closes the picker.
-3. Search returns the user's matching foods from the iPhone when reachable (per the Open row), and filters the watch's list otherwise, saying so.
+1. The watch's Today screen lists today's saved meals in time order with type, time, energy and foods, below the calorie figures; "and N more" when trimmed; and "Nothing logged yet today." when there are none.
+2. The Log screen is a + Log Food button. It opens a picker with the favourite and recent foods (up to 20) and a search field. A tap logs the food with the amount shown into the current meal on the iPhone and closes the picker.
+3. With the iPhone reachable, search returns the user's matching foods and recipes from the iPhone, without reference foods or foods that have no amount to suggest. Otherwise it filters the watch's list and shows the offline note.
 4. A logged food appears on Today after the next snapshot.
-5. `swift test` passes in `Packages/HealthCore` with tests for meal summaries, trimming, the v2 round trip and v1 rejection, search messages and the offline filter; HealthStore tests pass in CI; CI's iPhone build compiles the watch app without warnings.
-6. Simulator screenshots of Today (with meals, and empty), the Log page, the picker (recents, a search with results, the offline note), (watchOS has one appearance), and a video of searching and logging a food, are in the PR and meet Demo Readiness.
+5. `swift test` passes in `Packages/HealthCore` with tests for meal summaries, trimming to 30 entries, the v2 round trip and v1 rejection, search messages and the offline filter. HealthStore tests pass in CI. CI's iPhone build compiles the watch app without warnings.
+6. Simulator screenshots of Today (with meals, trimmed, and empty), the Log page, and the picker (favourites and recents, a search with results, the offline note), and a video of searching and logging a food, are in the PR and meet Demo Readiness. watchOS has one appearance, so there are no dark-mode variants.
 
 ## Self Validation
 
 1. Run `swift test` in `Packages/HealthCore` and confirm the new watch tests pass, including the encoded-size check.
-2. Run the HealthStore tests (CI, or `scripts/mac-vm/run.sh packages`): snapshot meals from a seeded day, search ranking and amounts, a food with no suggested amount.
+2. Run the HealthStore tests (CI, or `scripts/mac-vm/run.sh packages`): snapshot meals from a seeded day (including two meals of the same type and time), search ranking and amounts, a recipe match, no reference foods, and a food with no suggested amount left out.
 3. Run `scripts/mac-vm/run.sh build` and confirm no warnings.
-4. On a Mac VM with a watchOS 26 simulator paired to an iPhone simulator (plan 27's steps), install the iOS app with `-seed-quick-logging YES`, open the watch app, and capture with `xcrun simctl io <watch> screenshot` each screen listed in Success Criteria 6; record the search-and-log flow with `recordVideo` and confirm the entry on the iPhone's Log.
-5. Turn off the iPhone simulator's app (unreachable) and confirm the picker's offline note and filtering; capture it.
-6. Check each capture against Demo Readiness: long food names wrap or truncate cleanly on a 41 mm watch, energy uses the iPhone's unit.
+4. On a Mac VM with a watchOS 26 simulator paired to an iPhone simulator (plan 27's steps), install the iOS app with `-seed-quick-logging YES`, open the watch app, and capture each screen listed in Success Criteria 6 with `xcrun simctl io <watch> screenshot`. Record the search-and-log flow with `recordVideo`, confirm the picker closes, and confirm the entry on the iPhone's Log.
+5. Make the iPhone app unreachable (quit it on the iPhone simulator), confirm the picker's offline note and filtering, and capture it.
+6. Check each capture against Demo Readiness: long food names wrap or truncate cleanly on a 41 mm watch, and energy uses the iPhone's unit.
 
 ## Documentation
 
-- README.md, "Apple Watch": Today lists today's meals; Log is a + button with a picker and search (and its scope); remove "food search" from the "No …" sentence.
-- CLAUDE.md, Apple Watch rules: the search request and reply live in HealthCore's `Watch/` folder, answered by HealthStore's `WatchLogging`.
+- README.md, "Apple Watch": Today lists today's meals with their foods. Log is a + button that opens a picker with the favourite and recent foods and a search of your foods and recipes on the iPhone (recent foods only when the iPhone isn't nearby). A tap logs and closes the picker. Remove "food search" from the "No …" sentence.
+- CLAUDE.md, Apple Watch rules: the search request and reply live in HealthCore's `Watch/` folder, answered by `WatchSnapshotStore` in HealthStore's `WatchLogging.swift`.
 
 ## Resource Requirements
 
@@ -144,6 +151,10 @@ SwiftUI for watchOS (`searchable`, sheets, vertical page TabView), WatchConnecti
 
 Xcode with the watchOS SDK, a Mac VM with a watchOS 26 simulator runtime for screenshots, Swift on Linux for HealthCore. No new dependencies.
 
+## Integration Strategy
+
+The HealthCore formats land first (tested on Linux), then the HealthStore snapshot and search, then `WatchLink` and the watch screens. The watch and iPhone apps ship together, so the version 2 snapshot needs no migration. One PR.
+
 ## Notes
 
 ### Ordering With Other Plans
@@ -152,9 +163,10 @@ Xcode with the watchOS SDK, a Mac VM with a watchOS 26 simulator runtime for scr
 
 ### Out of Scope
 
-Editing or deleting foods or meals on the watch, choosing a meal or amount on the watch, new foods on the watch, and searching the reference catalogue (unless the Open row picks B).
+Editing or deleting foods or meals on the watch, choosing a meal or amount on the watch, new foods on the watch, searching the reference catalogue, and more than 20 foods in the picker's list.
 
 ## Change Log
 
 - 2026-12-06: Created in autonomous mode from #179. One Open row (search scope).
 - 2026-12-06: Refined (autonomous baseline review). Added Today's empty state, the encoded-size test, a search timeout with offline fallback, and the README sentence that lists "food search" as missing.
+- 2026-12-06: Refined with the user's answers (interactive): search covers the user's own foods and recipes on the iPhone, with an offline fallback; log on tap with no amount or meal step; the picker closes after logging; Today lists meals with their foods; the list stays at 20. Fixed facts: a new 30-entry constant instead of `maximumFoods`; `WatchSnapshotStore` instead of a `WatchLogging` type; meals built from `Meal` records, not `DaySummary`; amounts from `Food.suggestedAmount` and meals from `SpokenLogTarget`; foods with no amount left out of search results; new `WatchMessageKey` keys; 16 KB described as the plan's own budget. Added Integration Strategy.
