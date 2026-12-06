@@ -1,5 +1,7 @@
 import Foundation
 import HealthCore
+import HealthStore
+import SwiftData
 
 /// A meal the Log shows but hasn't stored: the empty meal for a type the
 /// day hasn't logged, or an extra one added with +. It's UI state only. A
@@ -44,6 +46,21 @@ struct EmptyMeal: Identifiable, Hashable {
     /// saved meal gets.
     func time(now: Date = .now) -> Date {
         EmptyMeals.time(for: mealType, on: day, now: now, timeZone: .current, fixed: fixedTime)
+    }
+}
+
+extension EmptyMeal {
+    /// For the empty meal standing in for a missing type: a meal of that
+    /// type saved since it was shown (another window, iCloud), so the day
+    /// doesn't get a second one. Food added or pasted into this empty meal
+    /// goes there instead. A meal added with + is always its own.
+    func savedMeal(in context: ModelContext) -> Meal? {
+        guard case .slot = id, let meals = try? Meal.on(day, in: context) else { return nil }
+        let id = EmptyMeals.savedMeal(
+            for: mealType,
+            among: meals.map { (id: $0.persistentModelID, type: $0.mealType, time: $0.timestamp) }
+        )
+        return meals.first { $0.persistentModelID == id }
     }
 }
 

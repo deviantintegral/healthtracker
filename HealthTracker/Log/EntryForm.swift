@@ -276,7 +276,7 @@ struct EntryForm: View {
             case .meal(let saved):
                 meal = saved
             case .emptyMeal(let empty):
-                if let saved = savedMeal(standingInFor: empty) {
+                if let saved = empty.savedMeal(in: modelContext) {
                     meal = saved
                 } else {
                     // Today the meal takes the minute its first food is
@@ -291,18 +291,6 @@ struct EntryForm: View {
         }
         if logged { onLogged() }
         dismiss()
-    }
-
-    /// For the empty meal standing in for a missing type: a meal of that
-    /// type saved since it was shown (another window, iCloud), so the day
-    /// doesn't get a second one. A meal added with + is always its own.
-    private func savedMeal(standingInFor empty: EmptyMeal) -> Meal? {
-        guard case .slot = empty.id, let meals = try? Meal.on(empty.day, in: modelContext) else { return nil }
-        let id = EmptyMeals.savedMeal(
-            for: empty.mealType,
-            among: meals.map { (id: $0.persistentModelID, type: $0.mealType, time: $0.timestamp) }
-        )
-        return meals.first { $0.persistentModelID == id }
     }
 }
 

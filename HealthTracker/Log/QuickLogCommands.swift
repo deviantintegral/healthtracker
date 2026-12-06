@@ -1,16 +1,18 @@
+import HealthCore
 import Observation
 import SwiftData
 import SwiftUI
 
-/// The copied meal, shared by every window. It holds only the meal's
-/// identifier, in memory: it never touches the system pasteboard, so iOS
-/// never asks to allow pasting and meals can't be pasted into other apps.
+/// The Log's clipboard: a copied meal, or copied or cut foods, shared by
+/// every window. It holds only identifiers, in memory: it never touches the
+/// system pasteboard, so iOS never asks to allow pasting and foods can't be
+/// pasted into other apps. The rules are HealthCore's `LogClipboardContent`.
 @MainActor
 @Observable
-final class MealClipboard {
-    static let shared = MealClipboard()
+final class LogClipboard {
+    static let shared = LogClipboard()
 
-    var mealID: PersistentIdentifier?
+    var content: LogClipboardContent<PersistentIdentifier>?
 
     private init() {}
 }
@@ -24,26 +26,39 @@ struct LogSelectionActions {
     let logMealAgain: (() -> Void)?
 }
 
-/// Copy and Paste of meals in the focused window's Log. `nil` actions are
+/// Copy, Cut and Paste in the focused window's Log. A `nil` item is
 /// disabled.
-struct MealPasteboardActions {
-    let copy: (() -> Void)?
-    let paste: (() -> Void)?
+struct LogPasteboardActions {
+    struct Item {
+        let title: String
+        let perform: () -> Void
+    }
+
+    /// The selected foods, or else the selected meal.
+    let copy: Item?
+    /// The selected foods.
+    let cut: Item?
+    /// Into the one meal the selection is in.
+    let paste: Item?
 }
 
 extension FocusedValues {
     /// The focused window's Log selection, if it has one.
     @Entry var logSelectionActions: LogSelectionActions?
     /// Set while a Log is shown with no sheet open.
-    @Entry var mealPasteboard: MealPasteboardActions?
+    @Entry var logPasteboard: LogPasteboardActions?
 }
 
-/// Edit > Copy Meal (⌘C) and Paste Meal (⌘V), enabled only while the focused
-/// window shows a Log with no sheet open and no inspector field focused
-/// (Copy Meal also needs a meal, or entries in one meal, selected).
-/// Anywhere else they are disabled and the system's
-/// Copy and Paste handle ⌘C and ⌘V, so text fields in Foods, Settings,
-/// sheets and inspectors copy and paste text as usual.
+/// Edit > Copy (⌘C), Cut (⌘X) and Paste (⌘V) for the Log, enabled only
+/// while the focused window shows a Log with no sheet open and no inspector
+/// field focused, and the selection gives them something to act on: Copy
+/// and Cut need selected foods (Copy also takes a selected meal), and Paste
+/// needs a selection in one meal and something on the clipboard. Anywhere
+/// else they are disabled and the system's Cut, Copy and Paste handle ⌘X,
+/// ⌘C and ⌘V, so text fields in Foods, Settings, sheets and inspectors
+/// edit text as usual. Their titles say what they act on ("Copy 2 Foods",
+/// "Paste into Lunch"), which also keeps them apart from the system's items
+/// just below.
 ///
 /// The menu bar sends a shortcut to the first item that has it, even a
 /// disabled one, which then swallows it. So the items come before the
@@ -52,21 +67,22 @@ extension FocusedValues {
 /// it took ⌘C and ⌘V from text fields). A view-scoped focused value on the
 /// Log list was tried first, but a clicked row doesn't give the list
 /// keyboard focus, so the items stayed disabled.
-struct MealPasteboardCommands: Commands {
-    @FocusedValue(\.mealPasteboard) private var pasteboard
+struct LogPasteboardCommands: Commands {
+    @FocusedValue(\.logPasteboard) private var pasteboard
 
     var body: some Commands {
         CommandGroup(before: .pasteboard) {
-            item("Copy Meal", key: "c", action: pasteboard?.copy)
-            item("Paste Meal", key: "v", action: pasteboard?.paste)
+            item(pasteboard?.cut, placeholder: String(localized: "Cut Food"), key: "x")
+            item(pasteboard?.copy, placeholder: String(localized: "Copy Food"), key: "c")
+            item(pasteboard?.paste, placeholder: String(localized: "Paste into Meal"), key: "v")
             Divider()
         }
     }
 
-    private func item(_ title: LocalizedStringKey, key: KeyEquivalent, action: (() -> Void)?) -> some View {
-        Button(title) { action?() }
-            .keyboardShortcut(action == nil ? nil : KeyboardShortcut(key, modifiers: .command))
-            .disabled(action == nil)
+    private func item(_ item: LogPasteboardActions.Item?, placeholder: String, key: KeyEquivalent) -> some View {
+        Button(item?.title ?? placeholder) { item?.perform() }
+            .keyboardShortcut(item == nil ? nil : KeyboardShortcut(key, modifiers: .command))
+            .disabled(item == nil)
     }
 }
 

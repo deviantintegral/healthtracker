@@ -82,12 +82,6 @@ struct LogView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("Paste Meal", systemImage: "doc.on.clipboard", action: paste)
-                        .disabled(copiedMeal == nil)
-                        .help("Paste the copied meal onto this day")
-                        .accessibilityIdentifier("log-paste-meal")
-                }
-                ToolbarItem(placement: .primaryAction) {
                     Button("New Meal", systemImage: "plus") { sheet = .newMeal }
                         .accessibilityIdentifier("add-meal")
                 }
@@ -96,9 +90,9 @@ struct LogView: View {
             .focusedSceneValue(\.logDay, $day)
             .focusedSceneValue(\.logSelectionActions, selectionActions)
             // Withheld while a sheet is open or an inspector field has
-            // focus, so ⌘C and ⌘V in text fields stay with the system's
-            // Copy and Paste.
-            .focusedSceneValue(\.mealPasteboard, sheet == nil && !isEditingInInspector ? mealPasteboard : nil)
+            // focus, so ⌘X, ⌘C and ⌘V in text fields stay with the
+            // system's Cut, Copy and Paste.
+            .focusedSceneValue(\.logPasteboard, sheet == nil && !isEditingInInspector ? logPasteboard : nil)
             .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
             .onChange(of: day) {
                 if followingSelectedMeal {
@@ -168,7 +162,12 @@ struct LogView: View {
             inspect: inspect,
             logAgain: logAgain,
             logMealAgain: logMealAgain,
-            copy: { MealClipboard.shared.mealID = $0.persistentModelID },
+            copyMeal: copy,
+            copy: copy,
+            cut: cut,
+            paste: paste,
+            canPaste: { !clipboardEntries.isEmpty },
+            isCut: { LogClipboard.shared.content?.isCut($0.persistentModelID) ?? false },
             delete: delete
         )
     }
@@ -192,11 +191,6 @@ struct LogView: View {
         case .entry: pendingFocus = .amount
         case .meal: pendingFocus = .mealTime
         }
-    }
-
-    /// The copied meal, if it still exists.
-    private var copiedMeal: Meal? {
-        MealClipboard.shared.mealID.flatMap { Meal.withID($0, in: modelContext) }
     }
 
     private func logAgain(_ entries: [FoodEntry]) {
@@ -225,12 +219,87 @@ struct LogView: View {
         AccessibilityNotification.Announcement(confirmation.message).post()
     }
 
-    private func paste() {
-        guard let meal = copiedMeal else { return }
-        modelContext.edit(undoManager: undoManager) {
-            _ = meal.paste(onto: day, in: modelContext)
+    // MARK: Clipboard
+
+    private func copy(_ meal: Meal) {
+        LogClipboard.shared.content = .copying(meal: meal.persistentModelID)
+    }
+
+    private func copy(_ entries: [FoodEntry]) {
+        LogClipboard.shared.content = .copying(entries: Self.logOrder(entries))
+    }
+
+    /// Only marks the entries: Paste moves them.
+    private func cut(_ entries: [FoodEntry]) {
+        LogClipboard.shared.content = .cutting(entries: Self.logOrder(entries))
+    }
+
+    private static func logOrder(_ entries: [FoodEntry]) -> [PersistentIdentifier] {
+        LogClipboardRule.logOrder(entries.compactMap { entry in
+            entry.meal.map {
+                LogClipboardEntry(id: entry.persistentModelID, mealType: $0.mealType, mealTimestamp: $0.timestamp, createdAt: entry.createdAt)
+            }
+        })
+    }
+
+    /// The entries Paste would use now: the copied meal's, or the copied or
+    /// cut entries that still exist. Empty disables Paste.
+    private var clipboardEntries: [FoodEntry] {
+        guard let content = LogClipboard.shared.content else { return [] }
+        var resolved: [PersistentIdentifier: FoodEntry] = [:]
+        let ids = content.entriesToPaste(
+            mealEntries: { id in
+                guard let meal = Meal.withID(id, in: modelContext) else { return nil }
+                return meal.sortedEntries.map { entry in
+                    resolved[entry.persistentModelID] = entry
+                    return entry.persistentModelID
+                }
+            },
+            exists: { id in
+                guard let entry = FoodEntry.withID(id, in: modelContext), entry.meal != nil else { return false }
+                resolved[id] = entry
+                return true
+            }
+        )
+        return ids.compactMap { resolved[$0] }
+    }
+
+    /// Paste into `meal`, in one undoable change: copies are re-logged
+    /// after its foods, cut foods are moved there (keeping their logged
+    /// time) and leave the clipboard. An empty meal is stored together
+    /// with its first pasted food.
+    private func paste(into meal: LogMeal) {
+        guard let content = LogClipboard.shared.content else { return }
+        let entries = clipboardEntries
+        guard !entries.isEmpty else { return }
+        let moving = content.mode == .cut
+        func put(into target: Meal) {
+            if moving {
+                target.moveIn(entries, in: modelContext)
+            } else {
+                target.paste(entries, in: modelContext)
+            }
         }
-        undoManager?.setActionName(String(localized: "Paste Meal"))
+        modelContext.edit(undoManager: undoManager) {
+            switch meal {
+            case .saved(let saved):
+                put(into: saved)
+            case .empty(let empty):
+                if let saved = empty.savedMeal(in: modelContext) {
+                    put(into: saved)
+                } else {
+                    Meal.paste(entries, moving: moving, intoNewMealAt: empty.time(), mealType: empty.mealType, note: empty.note, in: modelContext)
+                }
+            }
+        }
+        undoManager?.setActionName(moving ? String(localized: "Move") : String(localized: "Paste"))
+        if content.clearsAfterPaste {
+            LogClipboard.shared.content = nil
+        }
+        if case .empty(let empty) = meal {
+            // Now stored, it fills its type's slot itself.
+            addedMeals.removeAll { $0.id == empty.id }
+        }
     }
 
     /// Edit Meal… on an empty meal. The day's empty meal for a type becomes
@@ -401,13 +470,51 @@ struct LogView: View {
         )
     }
 
-    /// Edit > Copy Meal and Paste Meal (⌘C, ⌘V) for the focused window.
-    private var mealPasteboard: MealPasteboardActions {
-        var copy: (() -> Void)?
-        if let meal = selectedMeal {
-            copy = { MealClipboard.shared.mealID = meal.persistentModelID }
+    /// The meal the selection pastes into: the one meal (saved or empty)
+    /// that every selected header and food is in.
+    private var selectedPasteTarget: LogMeal? {
+        let meals = selection.compactMap { item -> LogMeal.ID? in
+            switch item {
+            case .meal(let id):
+                return id
+            case .entry(let id):
+                guard let entry = FoodEntry.withID(id, in: modelContext), let meal = entry.meal else { return nil }
+                return .saved(meal.persistentModelID)
+            }
         }
-        return MealPasteboardActions(copy: copy, paste: copiedMeal == nil ? nil : { paste() })
+        switch LogClipboardRule.pasteTarget(meals) {
+        case .saved(let id)?: return Meal.withID(id, in: modelContext).map(LogMeal.saved)
+        case .empty(let id)?: return emptyMeal(id).map(LogMeal.empty)
+        case nil: return nil
+        }
+    }
+
+    /// Edit > Cut, Copy and Paste (⌘X, ⌘C, ⌘V) for the focused window:
+    /// Copy and Cut act on the selected foods (Copy on a selected meal when
+    /// no foods are selected), and Paste pastes into the selection's meal.
+    private var logPasteboard: LogPasteboardActions {
+        let entries = selectedEntries
+        let meal = entries.isEmpty ? selectedMeal : nil
+        var copy: LogPasteboardActions.Item?
+        switch LogClipboardRule.copySubject(selectedEntries: entries.count, mealSelected: meal != nil) {
+        case .meal?:
+            if let meal {
+                copy = .init(title: String(localized: "Copy Meal")) { self.copy(meal) }
+            }
+        case .foods(let count)?:
+            copy = .init(title: count == 1 ? String(localized: "Copy Food") : String(localized: "Copy \(count) Foods")) { self.copy(entries) }
+        case nil:
+            break
+        }
+        var cut: LogPasteboardActions.Item?
+        if case .foods(let count)? = LogClipboardRule.cutSubject(selectedEntries: entries.count) {
+            cut = .init(title: count == 1 ? String(localized: "Cut Food") : String(localized: "Cut \(count) Foods")) { self.cut(entries) }
+        }
+        var paste: LogPasteboardActions.Item?
+        if let target = selectedPasteTarget, !clipboardEntries.isEmpty {
+            paste = .init(title: String(localized: "Paste into \(target.mealType.name)")) { self.paste(into: target) }
+        }
+        return LogPasteboardActions(copy: copy, cut: cut, paste: paste)
     }
 }
 
@@ -420,7 +527,17 @@ private struct LogActions {
     let inspect: (LogSelection) -> Void
     let logAgain: ([FoodEntry]) -> Void
     let logMealAgain: (Meal) -> Void
-    let copy: (Meal) -> Void
+    let copyMeal: (Meal) -> Void
+    let copy: ([FoodEntry]) -> Void
+    /// Marks foods as cut; Paste moves them.
+    let cut: ([FoodEntry]) -> Void
+    /// Pastes the clipboard into a meal.
+    let paste: (LogMeal) -> Void
+    /// Whether the clipboard has anything to paste. Reads the clipboard,
+    /// so a view calling it in its body follows clipboard changes.
+    let canPaste: () -> Bool
+    /// Whether an entry is cut and not yet pasted, so it shows dimmed.
+    let isCut: (FoodEntry) -> Bool
     let delete: ([FoodEntry]) -> Void
 }
 
@@ -610,10 +727,23 @@ private struct DayMealsList: View {
             Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain(chosen) }
                 .accessibilityIdentifier("entry-log-again")
             Divider()
+            EntryClipboardItems(entries: chosen, target: pasteTarget(for: chosen), actions: actions)
+            Divider()
             Button("Delete", role: .destructive) { actions.delete(chosen) }
-        } else if items.count == 1, let item = items.first, case .meal = item {
+        } else if items.count == 1, let item = items.first, case .meal(let id) = item {
             Button("Edit Meal…") { actions.inspect(item) }
+            if let meal = meals.first(where: { $0.id == id }) {
+                LogPasteButton(target: meal, actions: actions)
+            }
         }
+    }
+
+    /// The meal the chosen entries paste into: theirs, when they share one.
+    private func pasteTarget(for entries: [FoodEntry]) -> LogMeal? {
+        let meals = entries.compactMap(\.meal)
+        guard meals.count == entries.count else { return nil }
+        let id = LogClipboardRule.pasteTarget(meals.map(\.persistentModelID))
+        return meals.first { $0.persistentModelID == id }.map(LogMeal.saved)
     }
 
     private func entries(for items: Set<LogSelection>) -> [FoodEntry] {
@@ -691,8 +821,9 @@ private struct MealSection: View {
                     Button("Log Meal Again Today", systemImage: "arrow.uturn.forward") { actions.logMealAgain(meal) }
                         .accessibilityIdentifier("meal-log-again")
                 }
-                Button("Copy Meal", systemImage: "doc.on.doc") { actions.copy(meal) }
+                Button("Copy Meal", systemImage: "doc.on.doc") { actions.copyMeal(meal) }
                     .accessibilityIdentifier("meal-copy")
+                LogPasteButton(target: .saved(meal), actions: actions)
                 Divider()
                 Button("Delete Meal…", role: .destructive) { confirmingDelete = true }
             }
@@ -707,7 +838,7 @@ private struct MealSection: View {
         if selectable {
             // Selectable; the list's context menu and double-click act on
             // the selection.
-            EntryRow(entry: entry, energyUnit: energyUnit)
+            EntryRow(entry: entry, energyUnit: energyUnit, isCut: actions.isCut(entry))
                 .accessibilityIdentifier("entry-row-\(entry.name)")
                 .siriEntity(entry)
                 .tag(LogSelection.entry(entry.persistentModelID))
@@ -715,7 +846,7 @@ private struct MealSection: View {
             Button {
                 actions.present(.editEntry(entry))
             } label: {
-                EntryRow(entry: entry, energyUnit: energyUnit)
+                EntryRow(entry: entry, energyUnit: energyUnit, isCut: actions.isCut(entry))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("entry-row-\(entry.name)")
@@ -724,15 +855,51 @@ private struct MealSection: View {
                 Button("Edit Amount…") { actions.present(.editEntry(entry)) }
                 Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }
                     .accessibilityIdentifier("entry-log-again")
+                Divider()
+                EntryClipboardItems(entries: [entry], target: .saved(meal), actions: actions)
+                Divider()
                 Button("Delete", role: .destructive) { actions.delete([entry]) }
             }
         }
     }
 }
 
-/// An empty meal: Add Food saves it with its first food. It has no
-/// entries to select, copy, log again or delete, so its menu has only Edit
-/// Meal….
+/// Copy, Cut and Paste in a logged food's context menu. Copy and Cut act
+/// on `entries`; Paste pastes into `target`, their meal, and is disabled
+/// without one (chosen entries in several meals) or with nothing to paste.
+private struct EntryClipboardItems: View {
+    let entries: [FoodEntry]
+    let target: LogMeal?
+    let actions: LogActions
+
+    var body: some View {
+        Button("Copy", systemImage: "doc.on.doc") { actions.copy(entries) }
+            .accessibilityIdentifier("entry-copy")
+        Button("Cut", systemImage: "scissors") { actions.cut(entries) }
+            .accessibilityIdentifier("entry-cut")
+        Button("Paste", systemImage: "doc.on.clipboard") {
+            if let target { actions.paste(target) }
+        }
+        .disabled(target == nil || !actions.canPaste())
+        .accessibilityIdentifier("entry-paste")
+    }
+}
+
+/// Paste in a meal's menu: adds the clipboard's foods to `target`.
+private struct LogPasteButton: View {
+    let target: LogMeal
+    let actions: LogActions
+
+    var body: some View {
+        Button("Paste", systemImage: "doc.on.clipboard") { actions.paste(target) }
+            .disabled(!actions.canPaste())
+            .accessibilityIdentifier("meal-paste")
+    }
+}
+
+/// An empty meal: Add Food saves it with its first food, and so does
+/// Paste. It has no entries to select, copy, log again or delete, so its
+/// menu has only Edit Meal… and Paste.
 private struct EmptyMealSection: View {
     let meal: EmptyMeal
     let selectable: Bool
@@ -778,6 +945,7 @@ private struct EmptyMealSection: View {
                 .accessibilityHidden(true)
             Menu("Meal Actions", systemImage: "ellipsis.circle") {
                 Button("Edit Meal…") { actions.present(.editEmptyMeal(meal)) }
+                LogPasteButton(target: .empty(meal), actions: actions)
             }
             .labelStyle(.iconOnly)
             .fixedSize()
@@ -806,8 +974,20 @@ private extension View {
 private struct EntryRow: View {
     let entry: FoodEntry
     let energyUnit: EnergyUnit
+    /// Cut and not yet pasted: dimmed, and VoiceOver says "Cut".
+    var isCut = false
 
     var body: some View {
+        if isCut {
+            content
+                .opacity(0.5)
+                .accessibilityValue(Text("Cut"))
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)
