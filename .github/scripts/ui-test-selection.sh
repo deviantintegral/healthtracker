@@ -159,6 +159,7 @@ HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health
 HealthTracker/Reminders/ ReminderTests
 HealthTracker/Scanning/ $scan
+HealthTracker/Photos/ $foods $scan $recipes
 HealthTracker/RecipeImport/ RecipeImportTests RecipeTests
 HealthTracker/Siri/ SiriTests $log $foods
 EOF
