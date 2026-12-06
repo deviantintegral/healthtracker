@@ -277,6 +277,9 @@ jobs:
       #
       # A watchdog writes system-wide spindumps to build/hang-diagnostics
       # if the test output stops for 90 seconds; they are uploaded below.
+      # If WindowServer also stops answering a screenshot, twice a minute
+      # apart, the watchdog annotates the step and stops xcodebuild, so
+      # this hang fails in about 5 minutes instead of 35.
       - name: Test (macOS)
         timeout-minutes: 35
         env:
@@ -454,7 +457,8 @@ jobs:
       # hours). It stays under the job's 60-minute limit, so the upload
       # steps below still run after it. The macOS step's watchdog also runs here: if the test output
       # stops for 90 seconds it writes system-wide spindumps, which include
-      # the simulator's processes, to build/hang-diagnostics.
+      # the simulator's processes, to build/hang-diagnostics, and it stops
+      # the run if WindowServer stops answering too.
       #
       # stop-on-critical-crash.sh ends the run when XCTest reports a crash
       # of a critical simulator process such as SpringBoard. The simulator
