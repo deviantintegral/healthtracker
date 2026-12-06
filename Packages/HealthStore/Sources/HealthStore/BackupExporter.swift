@@ -83,7 +83,8 @@ public enum BackupExporter {
                     barcode: food.barcode,
                     rating: food.rating,
                     recipeMethod: food.recipeMethod,
-                    recipeSourceURL: food.recipeSourceURL
+                    recipeSourceURL: food.recipeSourceURL,
+                    panelPhoto: food.panelPhotoData
                 )
             },
             meals: meals.map { meal in

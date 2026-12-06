@@ -29,6 +29,8 @@ struct RecipePhotoSection: View {
     @Binding var rating: Int?
     let choose: (RecipePhotoSource) -> Void
     let remove: () -> Void
+    /// Opens the stored photo full size.
+    let show: () -> Void
 
     #if os(macOS)
     /// The stored JPEG, decoded for the slot.
@@ -49,7 +51,8 @@ struct RecipePhotoSection: View {
                 case .camera: choose(.camera)
                 }
             },
-            remove: remove
+            remove: remove,
+            show: show
         )
         .task(id: photo) {
             image = photo.flatMap { LabelImage.load(data: $0, maxPixelSize: LabelImage.thumbnailLongestSide) }
@@ -71,6 +74,9 @@ struct RecipePhotoSection: View {
         Section {
             if let photo {
                 RecipePhoto(data: photo)
+                    .onTapGesture(perform: show)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Shows the photo full size")
                     .contextMenu {
                         Button("Remove Photo", systemImage: "trash", role: .destructive, action: remove)
                     }

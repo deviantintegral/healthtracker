@@ -146,12 +146,13 @@ struct BarcodeFoodStoreTests {
     @Test func applyingACorrectionReplacesTheLabelAndUndoBringsTheScanBack() throws {
         let (food, scan) = try correctionScan()
         let undoManager = try undoably {
-            #expect(scan.applyCorrection(thumbnailData: Data([7]), in: context) === food)
+            #expect(scan.applyCorrection(thumbnailData: Data([7]), panelPhotoData: Data([8]), in: context) === food)
         }
         let corrected = try #require(try stored(Food.self).first)
         #expect(corrected.labelBasis == .serving(ServingSize(name: "1 cup (27 g)", grams: 27)))
         #expect(corrected.nutrients[.totalSugars] == 3)
         #expect(corrected.thumbnailData == Data([7]))
+        #expect(corrected.panelPhotoData == Data([8]))
         #expect(corrected.barcode == "00065633073296")
         // The package size from the bundled data stays.
         #expect(corrected.servingSizes.contains(ServingSize(name: "570 g", grams: 570)))

@@ -96,6 +96,8 @@ struct HealthTrackerApp: App {
             DayCommands()
             FoodCommands()
             MergeFoodsCommands()
+            // File > Quick Look Photo (⌘Y).
+            PhotoPreviewCommands()
             #if os(macOS)
             // On iPad, Copy Meal and Paste Meal are in the meal menu and the
             // Log toolbar; ⌘C and ⌘V stay with text editing.

@@ -72,9 +72,10 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var nutrients: NutrientValues?
         public var createdAt: Date?
         public var modifiedAt: Date?
-        /// A small JPEG of the product front, from a label scan. An archive
-        /// path in the JSON (base64 in version 1). Files from before label
-        /// scanning have none.
+        /// A JPEG of the product front, from a label scan, or a recipe's
+        /// photo: up to 1024 px for photos saved since foods kept their
+        /// panel, smaller before. An archive path in the JSON (base64 in
+        /// version 1). Files from before label scanning have none.
         public var thumbnail: Data?
         /// Starred by the user. Files from before favourites have none, which
         /// restores as not favourite.
@@ -107,6 +108,11 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         /// Absent for foods without one and in files from before recipe
         /// source links.
         public var recipeSourceURL: String?
+        /// A JPEG of the scanned nutrition panel, kept next to `thumbnail`.
+        /// An archive path in the JSON (base64 in version 1). Absent for
+        /// recipes, for foods saved before foods kept their panel, and in
+        /// older files.
+        public var panelPhoto: Data?
 
         public init(
             id: String? = nil, name: String? = nil, brand: String? = nil, notes: String? = nil,
@@ -115,7 +121,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             recipeServings: Double? = nil, recipeCookedWeightGrams: Double? = nil,
             incompleteNutrients: [String]? = nil, ingredients: [RecipeIngredient]? = nil,
             referenceID: String? = nil, barcode: String? = nil, rating: Int? = nil,
-            recipeMethod: String? = nil, recipeSourceURL: String? = nil
+            recipeMethod: String? = nil, recipeSourceURL: String? = nil, panelPhoto: Data? = nil
         ) {
             self.id = id
             self.name = name
@@ -137,6 +143,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.rating = rating
             self.recipeMethod = recipeMethod
             self.recipeSourceURL = recipeSourceURL
+            self.panelPhoto = panelPhoto
         }
 
         public init(from decoder: any Decoder) throws {
@@ -161,6 +168,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             rating = c.lenient(Int.self, .rating)
             recipeMethod = c.lenient(String.self, .recipeMethod)
             recipeSourceURL = c.lenient(String.self, .recipeSourceURL)
+            panelPhoto = c.lenient(Data.self, .panelPhoto)
         }
     }
 

@@ -133,6 +133,45 @@ final class BarcodeTests: XCTestCase {
         #endif
     }
 
+    /// A pending scan's photos open in Quick Look from To Review's context
+    /// menu (and, on the Mac, with Space), and from the photos pane of its
+    /// review, over the form.
+    @MainActor
+    func testPendingScanOpensItsPhotosInQuickLook() {
+        let app = launchApp(arguments: stub + ["-seed-pending-scans", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        let row = element("pending-scan-\(juice)", in: app)
+
+        openContextMenu(of: row)
+        press(showPhotosItem(in: app))
+        let front = quickLook(titleContaining: "Front", in: app)
+        expectQuickLook(front, "Quick Look didn't open on the pending scan's front photo")
+        attachFullScreenshot(named: "Photos 6 Pending scan in Quick Look")
+        closeQuickLook(front, in: app)
+        #if os(iOS)
+        // closeQuickLook relaunched the app.
+        select(section: "foods", title: "Foods", in: app)
+        #endif
+
+        #if os(macOS)
+        // Space previews the selected row, as in Finder.
+        row.click()
+        app.typeKey(.space, modifierFlags: [])
+        let spaced = quickLook(titleContaining: "Front", in: app)
+        expectQuickLook(spaced, "Space didn't open Quick Look")
+        closeQuickLook(spaced, in: app)
+        #endif
+
+        // The review's photos pane: tapping the panel opens it on the panel.
+        open(row)
+        _ = element("food-name", in: app)
+        pressToolbarButton("scan-photos", label: "Show Photos", in: app)
+        press("scan-photo-panel", in: app)
+        let panel = quickLook(titleContaining: "Nutrition Panel", in: app)
+        expectQuickLook(panel, "Tapping the panel photo didn't open Quick Look on it")
+        attachFullScreenshot(named: "Photos 7 Review photo in Quick Look over the form")
+    }
+
     /// To Review, the correction and a found product in dark mode, with
     /// larger text on iOS.
     @MainActor
@@ -149,6 +188,12 @@ final class BarcodeTests: XCTestCase {
         open(element("pending-scan-\(peanutButter)", in: app))
         _ = element("correction-apply", in: app)
         attachScreenshot(named: "Barcode 13 Correction, dark", app: app)
+        // The photo preview in dark mode, last, so it needn't be closed.
+        press("correction-close", in: app)
+        openContextMenu(of: element("pending-scan-\(juice)", in: app))
+        press(showPhotosItem(in: app))
+        expectQuickLook(quickLook(titleContaining: "Front", in: app), "Quick Look didn't open")
+        attachFullScreenshot(named: "Photos 8 Quick Look, dark")
     }
 
     /// The barcode files' credits in Food Data Sources: Open Food Facts and

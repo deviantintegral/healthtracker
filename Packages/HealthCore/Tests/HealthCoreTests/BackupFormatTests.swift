@@ -75,7 +75,8 @@ struct BackupFormatTests {
                 ),
                 HealthBackup.Food(
                     id: "food-2", name: "Milk, 2%", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50]),
-                    thumbnail: Data([0xFF, 0xD8, 0xFF, 0xD9]), isFavorite: true, referenceID: "cnf:61"
+                    thumbnail: Data([0xFF, 0xD8, 0xFF, 0xD9]), isFavorite: true, referenceID: "cnf:61",
+                    panelPhoto: Data([0xFF, 0xD8, 0x01, 0xFF, 0xD9])
                 ),
                 HealthBackup.Food(
                     id: "food-3", name: "Porridge", labelBasis: .serving(ServingSize(name: "serving", grams: 300)),
@@ -130,15 +131,20 @@ struct BackupFormatTests {
 
         // backup.json first, then the photos in record order.
         let entries = try ZipArchive.read(data)
-        #expect(entries.keys.sorted() == ["backup.json", "photos/food-2.jpg", "photos/scan-1-front.jpg", "photos/scan-1-panel.jpg"])
+        #expect(entries.keys.sorted() == [
+            "backup.json", "photos/food-2-panel.jpg", "photos/food-2.jpg", "photos/scan-1-front.jpg", "photos/scan-1-panel.jpg",
+        ])
         #expect(data[30..<41].elementsEqual(Data("backup.json".utf8)))
         #expect(entries["photos/food-2.jpg"] == Data([0xFF, 0xD8, 0xFF, 0xD9]))
+        #expect(entries["photos/food-2-panel.jpg"] == Data([0xFF, 0xD8, 0x01, 0xFF, 0xD9]))
         #expect(entries["photos/scan-1-panel.jpg"] == Self.blue)
 
         let text = try #require(String(data: try document(data), encoding: .utf8))
         #expect(text.contains("\"formatVersion\" : 2"))
         // A photo is its path in the archive.
         #expect(text.contains("\"thumbnail\" : \"photos/food-2.jpg\""))
+        #expect(text.contains("\"panelPhoto\" : \"photos/food-2-panel.jpg\""))
+        #expect(decoded.backup.foods.map(\.panelPhoto) == [nil, Data([0xFF, 0xD8, 0x01, 0xFF, 0xD9]), nil])
         #expect(text.contains("\"frontPhoto\" : \"photos/scan-1-front.jpg\""))
         #expect(backup.summary.pendingScans == 1)
         backup.pendingScans = nil
@@ -183,7 +189,7 @@ struct BackupFormatTests {
         #expect(backup.dailyActivity.first?.activeKilocalories == 412.5)
         #expect(backup.summary.foodEntries == 1)
         // Written before label scanning and favourites.
-        #expect(backup.foods.allSatisfy { $0.thumbnail == nil && $0.isFavorite == nil })
+        #expect(backup.foods.allSatisfy { $0.thumbnail == nil && $0.isFavorite == nil && $0.panelPhoto == nil })
         // And before recipes: no food is a recipe and nothing is incomplete.
         #expect(backup.foods.allSatisfy { $0.recipeServings == nil && $0.recipeCookedWeightGrams == nil && $0.incompleteNutrients == nil && $0.ingredients == nil })
         #expect(entry.incompleteNutrients == nil)
@@ -215,6 +221,8 @@ struct BackupFormatTests {
         let backup = decoded.backup
         #expect(backup.exportedAt == date("2026-12-05T15:00:00Z").addingTimeInterval(0.5))
         #expect(backup.foods.map(\.thumbnail) == [Self.red, nil])
+        // Written before foods kept their panel photo.
+        #expect(backup.foods.allSatisfy { $0.panelPhoto == nil })
         #expect(backup.meals.first?.entries?.first?.nutrientsEaten?[.energy] == 152)
         #expect(backup.weights.first?.kilograms == 72.4)
         #expect(backup.pendingScans?.first?.frontPhoto == Self.green)
@@ -285,11 +293,20 @@ struct BackupFormatTests {
             HealthBackup.Food(thumbnail: Self.red),
             HealthBackup.Food(id: "4", thumbnail: Self.red),
             HealthBackup.Food(id: "no-photo"),
+            // A panel without a thumbnail still gets the food's name.
+            HealthBackup.Food(id: "panel-only", panelPhoto: Self.blue),
+            HealthBackup.Food(id: "a", thumbnail: Self.green, panelPhoto: Self.blue),
+            // `food-b-panel.jpg` is food b's panel, so this id can't have it.
+            HealthBackup.Food(id: "b", panelPhoto: Self.blue),
+            HealthBackup.Food(id: "b-panel", thumbnail: Self.green),
         ]
         let entries = try ZipArchive.read(try HealthBackupCodec.encode(HealthBackup(foods: foods)))
         #expect(entries.keys.sorted() == [
-            "backup.json", "photos/food-2.jpg", "photos/food-3.jpg", "photos/food-4-2.jpg", "photos/food-4.jpg", "photos/food-a.jpg",
+            "backup.json", "photos/food-10.jpg", "photos/food-2.jpg", "photos/food-3.jpg", "photos/food-4-2.jpg", "photos/food-4.jpg",
+            "photos/food-8-panel.jpg", "photos/food-8.jpg", "photos/food-a.jpg", "photos/food-b-panel.jpg", "photos/food-panel-only-panel.jpg",
         ])
+        #expect(entries["photos/food-8-panel.jpg"] == Self.blue)
+        #expect(entries["photos/food-10.jpg"] == Self.green)
         let decoded = try HealthBackupCodec.decode(try HealthBackupCodec.encode(HealthBackup(foods: foods))).backup
         #expect(decoded.foods == foods)
     }
@@ -344,7 +361,8 @@ struct BackupFormatTests {
     @Test func missingAndUnreadableFieldsFallBackWithoutFailingTheFile() throws {
         let decoded = try HealthBackupCodec.decode(json("""
         {"format": "healthtracker-backup", "formatVersion": 1,
-         "foods": [{"name": "Apple", "labelBasis": {"perServingOfSomethingNew": {}}, "createdAt": "yesterday"}],
+         "foods": [{"name": "Apple", "labelBasis": {"perServingOfSomethingNew": {}}, "createdAt": "yesterday", "panelPhoto": 12},
+                   {"name": "Pear", "panelPhoto": "/9j/2Q=="}],
          "meals": [{"timestamp": "2026-11-02T12:30:00Z", "entries": [{"name": "Apple", "amount": 3}]}],
          "weights": [{"kilograms": "heavy"}], "calorieGoals": [], "dailyActivity": []}
         """))
@@ -352,6 +370,9 @@ struct BackupFormatTests {
         #expect(food.name == "Apple")
         #expect(food.labelBasis == nil)
         #expect(food.createdAt == nil)
+        #expect(food.panelPhoto == nil)
+        // Version 1 carries a panel photo as base64.
+        #expect(decoded.backup.foods.last?.panelPhoto == Data([0xFF, 0xD8, 0xFF, 0xD9]))
         #expect(food.id == nil)
         // Whole seconds are accepted, as a person might type them.
         #expect(decoded.backup.meals.first?.timestamp == date("2026-11-02T12:30:00Z"))

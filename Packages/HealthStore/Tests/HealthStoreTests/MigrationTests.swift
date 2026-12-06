@@ -641,6 +641,58 @@ struct MigrationTests {
         #expect(soup.recipeSourceURL == "https://example.com/soup")
     }
 
+    @Test func v11StoreMigratesToV12WithPhotosKeptAndNoPanel() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV12MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let front = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 0xFF, 0xD9])
+
+        // A store written by the V11 app, with a scanned food's front photo.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV11.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV11.mainStoreModels, version: SchemaV11.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV11.deviceLocalModels, version: SchemaV11.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            let cheerios = SchemaV11.Food(name: "Cheerios", nutrients: NutrientValues([.energy: 100]))
+            cheerios.thumbnailData = front
+            context.insert(cheerios)
+            try context.save()
+        }
+
+        // The current container migrates it. The front photo is intact and
+        // the food has no panel.
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            let cheerios = try #require(try context.fetch(Food.byName).first)
+            #expect(cheerios.thumbnailData == front)
+            #expect(cheerios.panelPhotoData == nil)
+
+            // The new field can be set and is saved.
+            cheerios.panelPhotoData = Data([9, 9])
+            try context.save()
+        }
+
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        let cheerios = try #require(try reopened.fetch(Food.byName).first)
+        #expect(cheerios.thumbnailData == front)
+        #expect(cheerios.panelPhotoData == Data([9, 9]))
+    }
+
     @Test func newRowsGetTheirOwnSyncIDs() throws {
         let context = ModelContext(try HealthStoreContainer.make(.inMemory))
         let first = WeightEntry(kilograms: 80)

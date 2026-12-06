@@ -23,6 +23,8 @@ extension Food: UndoableModel {
         var modifiedAt: Date
         /// The scanned front's JPEG thumbnail, so undoing a delete restores it.
         var thumbnailData: Data?
+        /// The scanned nutrition panel's JPEG, so undoing a delete restores it.
+        var panelPhotoData: Data?
         var isFavorite: Bool
         var recipeServings: Double?
         var recipeCookedWeightGrams: Double?
@@ -52,6 +54,7 @@ extension Food: UndoableModel {
             labelBasisData: labelBasisData, servingSizesData: servingSizesData, nutrientsData: nutrientsData,
             createdAt: createdAt, modifiedAt: modifiedAt,
             thumbnailData: thumbnailData,
+            panelPhotoData: panelPhotoData,
             isFavorite: isFavorite,
             recipeServings: recipeServings, recipeCookedWeightGrams: recipeCookedWeightGrams,
             incompleteNutrientsData: incompleteNutrientsData,
@@ -74,6 +77,7 @@ extension Food: UndoableModel {
         createdAt = values.createdAt
         modifiedAt = values.modifiedAt
         thumbnailData = values.thumbnailData
+        panelPhotoData = values.panelPhotoData
         isFavorite = values.isFavorite
         recipeServings = values.recipeServings
         recipeCookedWeightGrams = values.recipeCookedWeightGrams
@@ -98,7 +102,7 @@ extension Food: UndoableModel {
     public static var undoPropertyNames: Set<String> {
         [
             "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt",
-            "thumbnailData", "isFavorite", "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData",
+            "thumbnailData", "panelPhotoData", "isFavorite", "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData",
             "referenceID", "barcode", "rating", "recipeMethod", "recipeSourceURL", "entries", "ingredients", "usedIn", "pendingScans",
         ]
     }

@@ -55,15 +55,18 @@ public enum LabelImage {
         return context.makeImage() ?? image
     }
 
-    /// The longest side of a Food's stored thumbnail, in pixels.
-    public static let thumbnailLongestSide = 512
+    /// The longest side of a Food's stored photos (the front in
+    /// `thumbnailData`, the panel in `panelPhotoData`, and a recipe's
+    /// photo), in pixels: large enough to read a label's small print.
+    public static let thumbnailLongestSide = 1024
 
     /// A JPEG of `image` scaled down to `longestSide`, for storing as a
-    /// Food's thumbnail. `nil` if encoding fails.
+    /// Food's photo. Quality 0.8 keeps JPEG artefacts from blurring small
+    /// print. `nil` if encoding fails.
     public static func thumbnailJPEG(
         from image: CGImage,
         longestSide: Int = thumbnailLongestSide,
-        quality: Double = 0.7
+        quality: Double = 0.8
     ) -> Data? {
         let small = downscaled(image, longestSide: longestSide)
         let data = NSMutableData()
