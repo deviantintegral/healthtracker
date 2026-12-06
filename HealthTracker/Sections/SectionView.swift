@@ -8,6 +8,8 @@ struct SectionView: View {
     @Binding var newItem: NewItem?
     /// A name Siri asked to open New Food with, handled by Foods.
     @Binding var newFoodName: String?
+    /// A recipe file to review for import, handled by Foods.
+    @Binding var openedRecipe: URL?
     /// The window's Show/Hide Inspector choice. Each section adds its own
     /// inspector (see `sectionInspector`).
     @Binding var inspectorShown: Bool
@@ -30,7 +32,7 @@ struct SectionView: View {
         case .log:
             LogView(newItem: $newItem, inspectorShown: $inspectorShown)
         case .foods:
-            FoodsView(newItem: $newItem, newFoodName: $newFoodName, inspectorShown: $inspectorShown)
+            FoodsView(newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
         case .weight:
             WeightView(newItem: $newItem, inspectorShown: $inspectorShown)
         case .trends:

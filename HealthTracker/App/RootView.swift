@@ -30,6 +30,9 @@ struct RootView: View {
     /// A backup opened from Finder or Files; `backupFlow` shows its
     /// restore confirmation in this window.
     @State private var openedBackup: URL?
+    /// A recipe file opened from Finder or Files; Foods shows its import
+    /// review and clears it.
+    @State private var openedRecipe: URL?
     @Environment(\.modelContext) private var modelContext
     /// A name Siri asked to open New Food with. Foods shows the form and
     /// clears it.
@@ -77,6 +80,13 @@ struct RootView: View {
     private func route(_ url: URL) {
         switch OpenedFile(url: url) {
         case .backup(let url): openedBackup = url
+        case .recipe(let url):
+            selection = .foods
+            // Held from now, so the iOS Inbox sweep can't delete it while it
+            // waits for Foods; a file it replaces before Foods took it is let go.
+            if let waiting = openedRecipe, waiting != url { OpenedFiles.release(waiting) }
+            OpenedFiles.retain(url)
+            openedRecipe = url
         case nil: break
         }
     }
@@ -131,7 +141,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, inspectorShown: $inspectorShown)
+                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
             }
         }
         // One Show/Hide Inspector button per window, here rather than in
@@ -167,7 +177,7 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, inspectorShown: $inspectorShown)
+                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
                             .toolbar {
                                 if section == .today {
                                     ToolbarItem {

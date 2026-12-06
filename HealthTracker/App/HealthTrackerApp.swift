@@ -91,6 +91,10 @@ struct HealthTrackerApp: App {
             InspectorCommands()
             NewItemCommands()
             DataCommands()
+            #if os(macOS)
+            // File > Share Recipe… (a share menu, so no shortcut).
+            ShareRecipeCommands()
+            #endif
             SectionCommands()
             TrendRangeCommands()
             DayCommands()

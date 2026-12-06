@@ -88,6 +88,7 @@ TrendsTests
 DuplicateFoodTests
 RecipeTests
 RecipeImportTests
+RecipeSharingTests/testEvidenceSharingFlow
 SiriTests
 ReferenceFoodsTests
 EmptyMealsTests
