@@ -406,19 +406,11 @@ public final class BarcodeCatalogue: Sendable {
         return try? JSONDecoder().decode(BarcodeProduct.self, from: Data(bytes[start..<end]))
     }
 
-    // MARK: Bundled files and lookup order
+    // MARK: Lookup order
 
-    /// Every bundled barcode file, loaded on first use. A missing or
-    /// corrupt file is left out.
-    public static let bundled: [BarcodeCatalogue] = bundledResources.compactMap { name, pathExtension in
-        guard let url = Bundle.module.url(forResource: name, withExtension: pathExtension),
-              let data = try? Data(contentsOf: url, options: .alwaysMapped)
-        else { return nil }
-        return try? BarcodeCatalogue(data: data)
-    }
-
-    /// The bundled files' resource names and extensions.
-    static let bundledResources = [("Barcodes-CA", "bin"), ("Barcodes-US", "bin")]
+    // The bundled files and their loader (`bundled`) live in
+    // HealthCoreReferenceData, so apps that link only HealthCore (the
+    // watch) carry no data files.
 
     /// The region whose file is searched first when the device's region
     /// has no file of its own: Canada, the app's home market.
@@ -440,7 +432,7 @@ public final class BarcodeCatalogue: Sendable {
     public static func product(
         for gtin: GTIN,
         region: String?,
-        in catalogues: [BarcodeCatalogue] = bundled
+        in catalogues: [BarcodeCatalogue]
     ) -> (product: BarcodeProduct, catalogue: BarcodeCatalogue)? {
         products(for: gtin, region: region, in: catalogues).first
     }
@@ -449,7 +441,7 @@ public final class BarcodeCatalogue: Sendable {
     public static func products(
         for gtin: GTIN,
         region: String?,
-        in catalogues: [BarcodeCatalogue] = bundled
+        in catalogues: [BarcodeCatalogue]
     ) -> [(product: BarcodeProduct, catalogue: BarcodeCatalogue)] {
         guard !gtin.isRestrictedCirculation else { return [] }
         return searchOrder(region: region, in: catalogues).compactMap { catalogue in
@@ -467,7 +459,7 @@ public final class BarcodeCatalogue: Sendable {
         of gtin: GTIN,
         named name: String,
         region: String?,
-        in catalogues: [BarcodeCatalogue] = bundled
+        in catalogues: [BarcodeCatalogue]
     ) -> (product: BarcodeProduct, catalogue: BarcodeCatalogue)? {
         let matches = products(for: gtin, region: region, in: catalogues)
         return matches.first { $0.product.name == name } ?? matches.first

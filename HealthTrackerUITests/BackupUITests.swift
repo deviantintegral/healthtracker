@@ -28,6 +28,8 @@ final class BackupUITests: XCTestCase {
 
         openDataSettings(app)
         press("data-export-backup", in: app)
+        XCTAssertTrue(text(containing: ".htbackup", in: app).waitToExist(timeout: 30), "The export confirmation doesn't name a .htbackup file")
+        attachScreenshot(named: "Export confirmation, .htbackup file", app: app)
         dismissMessage(titled: "Backup Exported", in: app)
 
         // Restore the backup just exported.
@@ -163,6 +165,42 @@ final class BackupUITests: XCTestCase {
         openFreshStartSheet(in: app)
         attachScreenshot(named: "Fresh Start confirmation, dark", app: app)
         press("fresh-start-cancel", in: app)
+    }
+
+    /// A `.htbackup` opened from Finder or Files shows the usual restore
+    /// confirmation, naming the file, and restores only after Restore.
+    /// `-open-backup sample` hands the app a backup of its sample data
+    /// through the same handler as `onOpenURL`: XCUITest can't double-click
+    /// in Finder or tap in Files.
+    @MainActor
+    func testOpeningABackupFileShowsTheRestoreConfirmation() {
+        let app = launchApp(arguments: Self.arguments + ["-open-backup", "sample"])
+
+        _ = element("restore-replace-warning", in: app)
+        XCTAssertTrue(text(containing: ".htbackup", in: app).exists, "The confirmation doesn't name the opened file")
+        attachScreenshot(named: "Opened backup, restore confirmation", app: app)
+        press("restore-confirm", in: app)
+        _ = element("restore-result", in: app)
+        attachScreenshot(named: "Opened backup, restored", app: app)
+        press("restore-done", in: app)
+        waitForSheetToClose("restore-result", in: app)
+    }
+
+    /// A file named `.htbackup` that isn't a backup gets the
+    /// not-a-backup message, naming the file, and nothing else happens.
+    @MainActor
+    func testOpeningAFileThatIsNotABackupShowsAMessage() {
+        let app = launchApp(arguments: Self.arguments + ["-open-backup", "not-a-backup"])
+
+        XCTAssertTrue(text(containing: "Not a HealthTracker Backup", in: app).waitToExist(timeout: 30), "No not-a-backup message")
+        XCTAssertTrue(text(containing: "Shopping List.htbackup", in: app).exists, "The message doesn't name the opened file")
+        XCTAssertTrue(text(containing: "a .htbackup file", in: app).exists, "The message doesn't describe a backup file")
+        attachScreenshot(named: "Opened file, not a backup", app: app)
+        dismissMessage(titled: "Not a HealthTracker Backup", in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "restore-summary").firstMatch.exists,
+            "A restore confirmation appeared for a file that isn't a backup"
+        )
     }
 
     // MARK: Helpers

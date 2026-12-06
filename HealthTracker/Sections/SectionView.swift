@@ -31,8 +31,7 @@ struct SectionView: View {
         case .log:
             LogView(newItem: $newItem, inspectorShown: $inspectorShown)
         case .foods:
-            FoodsView(newItem: $newItem, newFoodName: $newFoodName)
-                .sectionInspector(isPresented: $inspectorShown) { InspectorEmptyState() }
+            FoodsView(newItem: $newItem, newFoodName: $newFoodName, inspectorShown: $inspectorShown)
         case .weight:
             WeightView(newItem: $newItem, inspectorShown: $inspectorShown)
         case .trends:
