@@ -72,7 +72,7 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
     }
 
     /// The latest weight, of any origin (`WeightEntry.newestFirst`).
-    public struct LatestWeight: Codable, Hashable, Sendable {
+    public struct LatestWeight: Codable, Hashable, Sendable, Identifiable {
         /// Opaque to the watch: the iPhone's identifier for the weight,
         /// which an edit request names.
         public var id: String

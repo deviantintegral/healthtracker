@@ -39,9 +39,11 @@ struct OpenOnIPhoneView: View {
     }
 }
 
-/// A logged food's or the weight's Log button's outcome.
+/// The outcome of a logged food, the weight's Log button or a weight edit.
 struct LogStateLabel: View {
     let state: WatchSession.LogState?
+    /// What a success says: "Logged", or "Saved" for an edit.
+    var successText = "Logged"
 
     var body: some View {
         switch state {
@@ -49,7 +51,7 @@ struct LogStateLabel: View {
             ProgressView()
                 .accessibilityLabel("Sending")
         case .logged:
-            Label("Logged", systemImage: "checkmark.circle.fill")
+            Label(successText, systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         case .queued:
             Text("Sent, will log when your iPhone is nearby")

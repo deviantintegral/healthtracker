@@ -14,7 +14,8 @@ import SwiftData
 public enum WatchSnapshotStore {
     /// Today's snapshot from the store: the day's calories and saved
     /// meals, the favourite and recent foods with the amount a tap logs
-    /// (`Food.suggestedAmount`), and the latest weight. `identifier` turns
+    /// (`Food.suggestedAmount`), and the latest weight of any origin, which
+    /// the watch may edit only if it was entered in HealthTracker. `identifier` turns
     /// a model's identifier into the string the watch sends back;
     /// `amountText` describes an amount. `requestOutcomes` passes on what
     /// happened to the latest requests.
@@ -47,8 +48,16 @@ public enum WatchSnapshotStore {
                 entries: entries
             )
         })
-        var latestWeight = WeightEntry.newestFirst
-        latestWeight.fetchLimit = 1
+        var newestWeight = WeightEntry.newestFirst
+        newestWeight.fetchLimit = 1
+        let latestWeight = try context.fetch(newestWeight).first.map { weight in
+            WatchSnapshot.LatestWeight(
+                id: identifier(weight.persistentModelID),
+                kilograms: weight.kilograms,
+                timestamp: weight.timestamp,
+                isEditable: weight.origin == .app
+            )
+        }
         return WatchSnapshot(
             day: day,
             eatenKilocalories: summary.eatenKilocalories,
@@ -57,7 +66,7 @@ public enum WatchSnapshotStore {
             createdAt: now,
             energyUnit: energyUnit,
             weightUnit: weightUnit,
-            latestWeightKilograms: try context.fetch(latestWeight).first?.kilograms,
+            latestWeight: latestWeight,
             meals: meals,
             foods: foods,
             requestOutcomes: requestOutcomes
@@ -98,11 +107,19 @@ public enum WatchSnapshotStore {
 extension WatchLogRequest {
     /// Logs the request at its tap time: a food into the meal Siri would
     /// pick for that time (`SpokenLogTarget`), or an app-origin weight,
-    /// which the next Health sync writes to Apple Health. `food` is the
-    /// payload's food identifier, already decoded by the caller (`nil` if
-    /// it couldn't be). Returns why nothing was logged, or `nil`.
+    /// which the next Health sync writes to Apple Health. An `updateWeight`
+    /// changes only that weight's value, through `WeightEntry.update`, so
+    /// its Health sync version goes up; whatever value it has now is
+    /// overwritten. `food` and `weight` are the payload's identifiers,
+    /// already decoded by the caller (`nil` if they couldn't be, or the
+    /// payload has none). Returns why nothing was logged, or `nil`.
     @discardableResult
-    public func apply(food foodID: PersistentIdentifier?, timeZone: TimeZone = .current, in context: ModelContext) -> WatchLogFailure? {
+    public func apply(
+        food foodID: PersistentIdentifier?,
+        weight weightID: PersistentIdentifier? = nil,
+        timeZone: TimeZone = .current,
+        in context: ModelContext
+    ) -> WatchLogFailure? {
         if let failure = validationFailure { return failure }
         switch payload {
         case .food(_, let amount):
@@ -119,6 +136,15 @@ extension WatchLogRequest {
             }
         case .weight(let kilograms):
             WeightEntry.log(kilograms: kilograms, at: tappedAt, in: context)
+        case .updateWeight(_, let kilograms):
+            guard let weightID, let weight = WeightEntry.withID(weightID, in: context) else { return .weightNotFound }
+            do {
+                try weight.update(kilograms: kilograms)
+            } catch HealthRecordError.readOnly {
+                return .weightNotEditable
+            } catch {
+                return .notSaved
+            }
         }
         return nil
     }
