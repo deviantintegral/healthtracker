@@ -151,6 +151,7 @@ HealthTracker/Inspector/ all
 HealthTracker/Settings/ all
 HealthTracker/Log/ $log
 HealthTracker/Foods/ $foods
+HealthTracker/Photos/ $foods
 HealthTracker/Today/ all
 HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests
 HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests
