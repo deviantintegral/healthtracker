@@ -22,12 +22,18 @@
 #   - chronod renders every system widget's timeline after the first boot
 #     (Health, Fitness, Calendar, Safari, News and more). The app has no
 #     widgets.
+#   - siriactionsd (Shortcuts) runs BackgroundShortcutRunner and
+#     intents_helper after a first boot. On CI they were still the top CPU
+#     users 30 minutes later, while a launch failed (run 47638645969).
+#     Stopping it too took the 10 minutes after boot to 521 s.
 #   - The rest are Apple Intelligence, Spotlight-suggestion, Siri
 #     suggestion, App Store engagement, iCloud Mail and photo/media
 #     analysis daemons that start work after a first boot.
 # The app's tests use none of these: it only uses local notifications
-# (push needs the CloudKit build), and its Siri and Spotlight paths are
-# driven by launch arguments and package tests.
+# (push needs the CloudKit build). SiriTests drive Siri's in-app route with
+# the SIRI_NEW_FOOD environment variable, and the intents and Spotlight
+# indexing are tested in the HealthIntents package; no UI test runs a
+# shortcut or searches Spotlight.
 # The lock-screen poster extensions (PosterBoard, launched by SpringBoard)
 # still render once after a first boot, for about 2 minutes on a Mac VM.
 
@@ -45,6 +51,7 @@ jobs=(
   com.apple.spotlightknowledged.updater
   com.apple.suggestd
   com.apple.textunderstandingd
+  com.apple.siriactionsd
 )
 
 ready=0
