@@ -31,6 +31,10 @@ neither sent nor deleted, so build caches persist), and runs a preset under
 a lock so each guest runs one job at a time. If every guest is busy it waits
 (30 minutes by default) for the first one.
 
+`run.sh` also passes the host's commit (with `-dirty` when there are
+uncommitted changes) to the build as `HEALTHTRACKER_GIT_COMMIT`, so Debug
+builds on the VM show it.
+
 ## Sizing
 
 Apple's macOS licence allows at most two macOS VMs per Mac. On an M2 Max

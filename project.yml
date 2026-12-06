@@ -49,6 +49,12 @@ targets:
       # folder). The Mac app doesn't build or carry it.
       - target: HealthTrackerWatch
         destinationFilters: [iOS]
+    postBuildScripts:
+      - name: Stamp Git Commit
+        # Debug builds only: writes the short commit hash (and -dirty) into the built Info.plist as HTGitCommit (plan 50).
+        script: '"$SRCROOT/scripts/stamp-git-commit.sh"'
+        basedOnDependencyAnalysis: false
+        showEnvVars: false
     # Entitlements and the iCloud sync switch live in the xcconfig.
     configFiles:
       Debug: Config/HealthTracker.xcconfig
@@ -69,6 +75,8 @@ targets:
         MARKETING_VERSION: "0.1.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
+        # The stamp script runs git over the whole working tree to detect uncommitted changes, which no fixed input list can cover.
+        ENABLE_USER_SCRIPT_SANDBOXING: "NO"
     scheme:
       testTargets:
         - HealthTrackerTests

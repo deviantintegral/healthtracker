@@ -172,3 +172,31 @@ A hash in the watch app or in backups, build numbers from commit counts, and cha
 - 2026-12-06: Created in autonomous mode from #158. No Open rows.
 - 2026-12-06: Refined (autonomous baseline review). Added the warning-free script settings, script sandboxing, signing order, and the no-git fallback, each with a check.
 - 2026-12-06: Refined with the user's answers (interactive). Confirmed Debug-only, the "0.1.0 (a1b2c3d)" format and both places it is shown. Added the `-dirty` marker (removed from Out of Scope). Mac VM builds get the value from `run.sh` through `HEALTHTRACKER_GIT_COMMIT`. Fixed worktree handling (git resolves the repository and the script hard-codes no `.git` paths). CI passes the PR head SHA instead of the merge commit. Sandboxing is now explicitly off for the target. The formatter moved to HealthCore and ignores empty or malformed values. Recorded the About no-shortcut exception for CLAUDE.md. Corrected the Info.plist background line. Added a new `AboutVersionTests` UI test class (no existing test covered the Version row), the regex accepting `-dirty`, and Integration Strategy.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: BuildVersion formatter] --> 003[Task 003: Settings row, About command, UI tests, docs]
+    002[Task 002: Stamp script and feeds] --> 003
+```
+
+### ✅ Phase 1: Formatter and Build Stamp
+**Parallel Tasks:**
+- ✔️ Task 001: BuildVersion formatter in HealthCore
+- ✔️ Task 002: Debug-only stamp script, project.yml phase, run.sh and CI feed
+
+### Phase 2: Display and Tests
+**Parallel Tasks:**
+- Task 003: Settings Version row, Mac About command, AboutVersionTests and docs (depends on: 001, 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 3
