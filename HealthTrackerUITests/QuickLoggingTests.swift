@@ -130,15 +130,14 @@ final class QuickLoggingTests: XCTestCase {
         _ = element("entry-row-\(peanutButter)", in: app)
         XCTAssertTrue(waitForCount(0, of: "entry-row-\(coffee)", in: app), "The cut food stayed on yesterday")
 
-        select(section: "today", title: "Today", in: app)
-        XCTAssertTrue(element("today-remaining", in: app).wait(for: \.[showing: "1,955 kcal"], toEqual: true, timeout: 10), "Today's total didn't include the moved coffee")
-
         // Pasted once, the cut food leaves the clipboard.
-        select(section: "log", title: "Log", in: app)
         let again = entryMenuItem(peanutButter, item: "Paste", app: app)
         XCTAssertTrue(again.waitToExist(timeout: 10))
         XCTAssertFalse(again.isEnabled, "Cut foods can be pasted twice")
         dismissMenu(app)
+
+        select(section: "today", title: "Today", in: app)
+        XCTAssertTrue(element("today-remaining", in: app).wait(for: \.[showing: "1,955 kcal"], toEqual: true, timeout: 10), "Today's total didn't include the moved coffee")
     }
 
     /// The new screens in dark mode, for the PR's evidence.
@@ -436,6 +435,14 @@ final class QuickLoggingTests: XCTestCase {
         #if os(iOS)
         if !(row.exists && row.isHittable) {
             scroll(to: row, in: app, direction: .up)
+            // That stops as soon as the row is hittable, which can be
+            // under the day bar at the top, where a long press opens no
+            // menu. One more slow drag brings it clear (at the top of the
+            // list it changes nothing).
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+            waitUntilSettled(row)
         }
         #endif
         XCTAssertTrue(row.waitToExist(timeout: 10), "\(name) not found")
