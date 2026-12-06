@@ -43,6 +43,8 @@ struct TrendsInspector: View {
                 stepButtons(TrendSteps(report: report, inspected: bucket))
                 if bucket.isSingleDay {
                     TrendDayDetails(day: bucket.start, energyUnit: energyUnit)
+                        // Its queries are windowed on the day.
+                        .id(bucket.start)
                 } else {
                     weekDetails(bucket)
                 }
@@ -66,8 +68,8 @@ struct TrendsInspector: View {
         }
         // A week leaves today out until it's over, as the charts do.
         return bucket.contains(report.today)
-            ? String(localized: "Averages per logged day, not counting today")
-            : String(localized: "Averages per logged day")
+            ? String(localized: "Daily averages, not counting today")
+            : String(localized: "Daily averages")
     }
 
     private func stepButtons(_ steps: TrendSteps) -> some View {

@@ -80,7 +80,8 @@ struct DayCommands: Commands {
                 }
             }
             .keyboardShortcut("t", modifiers: [.command, .shift])
-            .disabled(day == nil && inspected == nil)
+            // Trends: already on the latest day or week.
+            .disabled(day == nil && (inspected == nil || steps?.next == nil))
         }
     }
 
