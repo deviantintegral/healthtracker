@@ -272,6 +272,19 @@ select_tests() {
   selection=$(.github/scripts/ui-test-selection.sh "$job" "$which" | tr '\n' ' ')
 }
 
+# CI starts every job on a fresh runner, so the app never finds data an
+# earlier job left. Here every checkout shares the guest's app container
+# and simulators, so a store written by another branch's newer schema
+# makes the app-hosted unit tests crash at launch ("Cannot use staged
+# migration with an unknown model version"). Remove the app's data before
+# each test run, as CI's runner would. It runs under the lock, so no other
+# job is using it.
+app_id=ca.furrypaws.healthtracker
+fresh_mac_app_data() {
+  rm -rf "$HOME/Library/Containers/$app_id" 2>/dev/null ||
+    echo "guest-run: couldn't remove the app's container; tests may see old data" >&2
+}
+
 macos() {
   local which=none
   if [ "${1:-}" = --evidence ]; then which=all; shift; fi
@@ -279,6 +292,7 @@ macos() {
   select_tests macos "$which" "$@"
   build_for_testing macOS 'platform=macOS' "$mac_signing" || return 1
   rm -rf build/results/macos.xcresult
+  fresh_mac_app_data
   # Ad-hoc signing, as in CI: macOS may refuse unsigned test bundles.
   # shellcheck disable=SC2086
   xcodebuild test-without-building \
@@ -336,6 +350,9 @@ simulator() {
   # stall window. It stays booted between jobs to save the next boot.
   xcrun simctl boot "$udid" 2>/dev/null || true
   xcrun simctl bootstatus "$udid" -b || return 1
+  # The simulator stays booted between jobs, so remove the app and its data
+  # (see fresh_mac_app_data). It's fine if it isn't installed.
+  xcrun simctl uninstall "$udid" "$app_id" 2>/dev/null || true
   rm -rf "build/results/$platform.xcresult"
   # shellcheck disable=SC2086
   xcodebuild test-without-building \
