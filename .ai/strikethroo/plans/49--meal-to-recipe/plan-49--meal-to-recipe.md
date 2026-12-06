@@ -209,3 +209,42 @@ Turning several meals or a whole day into one recipe, model suggestions beyond t
 - 2026-12-06: Refined (autonomous baseline review). Added deleted-food and nested-recipe handling from existing recipe rules, the changed-label note, and a check for the Mac shortcut.
 - 2026-12-06: Refined with the user's answers (interactive). The meal stays as logged; a selection of foods in one meal makes a recipe from only those; name from the note, else type and date, selected; 1 serving; deleted foods kept as "(deleted)" with their logged values; repeats kept separate. Fixed the type name (`RecipeIngredientDraft`), added `RecipeIngredientDraft(entry:)` from an entry's logged label, replaced the `imported:` reuse with a separate editor starting-content value, reused the Log's `selectedEntries`/`selectedMeal` and `LogSelectionActions` for the Food menu in `QuickLogCommands.swift`, limited iPhone (and iPad compact) to the meal's three-dot menu, aligned with refined plan 44's menus, and added Integration Strategy.
 - 2026-12-06: Added the user's decision to suggest the recipe name with the on-device Foundation Models model: default name shown at once, replaced by the suggestion only while untouched, fallback on unavailability, failure or timeout. Rules in HealthCore; a `RecipeNameSuggester` protocol and Foundation Models implementation in LabelScanning on `ScanModel` (on-device tier only), stubbed for tests; real-model check on an Apple Intelligence device.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore naming rules] --> 002[Task 002: LabelScanning name suggester]
+    001 --> 004[Task 004: App Save as Recipe]
+    002 --> 004
+    003[Task 003: HealthStore drafts from entries] --> 004
+    004 --> 005[Task 005: UI tests, evidence and docs]
+```
+
+### Phase 1: Rules and Drafts
+**Parallel Tasks:**
+- Task 001: HealthCore default name and name-suggestion rules
+- Task 003: HealthStore recipe ingredient drafts from logged entries
+
+### Phase 2: Name Suggester
+**Parallel Tasks:**
+- Task 002: LabelScanning on-device recipe name suggester (depends on: 001)
+
+### Phase 3: App
+**Parallel Tasks:**
+- Task 004: App Save as Recipe… with the pre-filled editor and name suggestion (depends on: 001, 002, 003)
+
+### Phase 4: Tests and Docs
+**Parallel Tasks:**
+- Task 005: UI tests, evidence screenshots and README (depends on: 004)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 5
