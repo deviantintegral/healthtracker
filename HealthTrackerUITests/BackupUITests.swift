@@ -126,10 +126,7 @@ final class BackupUITests: XCTestCase {
         let form = element("settings-form", in: app)
         press(scroll(to: app.descendants(matching: .any).matching(identifier: "health-connect").firstMatch, in: form))
         let status = element("health-status", in: app)
-        let connected = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label CONTAINS 'Connected' OR value CONTAINS 'Connected'"), object: status
-        )
-        XCTAssertEqual(XCTWaiter().wait(for: [connected], timeout: 30), .completed, "Apple Health didn't connect")
+        XCTAssertTrue(status.wait(for: \.[showing: "Connected"], toEqual: true, timeout: 30), "Apple Health didn't connect")
 
         press(scroll(to: app.descendants(matching: .any).matching(identifier: "data-fresh-start").firstMatch, in: form))
         openFreshStartSheet(in: app)
@@ -140,8 +137,7 @@ final class BackupUITests: XCTestCase {
 
         // Tap the switch itself, at the row's trailing edge.
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        let on = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: toggle)
-        XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 10), .completed, "The Apple Health option didn't turn on")
+        XCTAssertTrue(toggle.wait(for: \.stringValue, toEqual: "1", timeout: 10), "The Apple Health option didn't turn on")
         XCTAssertTrue(text(containing: "removed from Health too", in: app).waitToExist(timeout: 10), "The footer didn't follow the toggle")
         attachScreenshot(named: "Fresh Start, Apple Health option on", app: app)
         press("fresh-start-cancel", in: app)
@@ -151,7 +147,7 @@ final class BackupUITests: XCTestCase {
     /// The Data section, the restore summary and the Fresh Start sheet in
     /// dark mode.
     @MainActor
-    func testDataScreensInDarkMode() {
+    func testEvidenceDataScreensInDarkMode() {
         let app = launchApp(arguments: Self.arguments + ["-ui-appearance", "dark"])
 
         openDataSettings(app)
@@ -271,13 +267,11 @@ final class BackupUITests: XCTestCase {
 
     @MainActor
     private func waitUntilEnabled(_ element: XCUIElement) -> Bool {
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: element)
-        return XCTWaiter().wait(for: [enabled], timeout: 15) == .completed
+        element.wait(for: \.isEnabled, toEqual: true, timeout: 15)
     }
 
     @MainActor
     private func waitUntilDisabled(_ element: XCUIElement) -> Bool {
-        let disabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == false"), object: element)
-        return XCTWaiter().wait(for: [disabled], timeout: 15) == .completed
+        element.wait(for: \.isEnabled, toEqual: false, timeout: 15)
     }
 }

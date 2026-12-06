@@ -56,8 +56,10 @@ targets:
     settings:
       base:
         # Only UIBackgroundModes (remote-notification, for CloudKit pushes),
-        # the HealthKit usage strings and NSCameraUseContinuityCameraDeviceType
-        # (lists iPhones as Mac cameras); the rest of the Info.plist is
+        # the HealthKit usage strings, NSCameraUseContinuityCameraDeviceType
+        # (lists iPhones as Mac cameras) and INAlternativeAppNames ("Health
+        # Tracker", so Siri matches the spoken two-word name to this app
+        # rather than an App Store app); the rest of the Info.plist is
         # generated.
         INFOPLIST_FILE: HealthTracker/Info.plist
         PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker

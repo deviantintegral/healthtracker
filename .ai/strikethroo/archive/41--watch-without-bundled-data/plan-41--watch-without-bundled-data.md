@@ -243,7 +243,7 @@ graph TD
 ### Results
 - New `HealthCoreReferenceData` target and product owns `ReferenceFoods.json`, `Barcodes-CA.jsonl` and `Barcodes-US.bin` (moved with `git mv`) and the four loaders (`ReferenceCatalogue.bundled`, `loadBundled()`, `BarcodeCatalogue.bundled`, `bundledResources`), as public extensions. HealthCore has no resources and no `Bundle.module` use; `BarcodeCatalogue.product`, `products` and `origin` take `in catalogues:` explicitly.
 - HealthStore and the iOS and macOS app link the new product (`project.yml` lists `products: [HealthCore, HealthCoreReferenceData]`); the watch target links HealthCore only.
-- `.github/scripts/check-app-bundles.sh` runs after the iPhone and iPad `build-for-testing` and after the macOS test step.
+- `.github/scripts/check-app-bundles.sh` runs after the iPhone, iPad and macOS `build-for-testing` steps (after the macOS test step until plan 42 split the macOS build from its tests).
 - Measured on the `utm-mac-2` (before, origin/main) and `utm-mac-1` (after) Mac VMs, Debug iOS Simulator build: the watch app went from 46 MB (with `HealthCore_HealthCore.bundle` holding all three files) to 8.0 MB with no data; the iOS app from 124 MB to 86 MB. The Mac app has `HealthCore_HealthCoreReferenceData.bundle` with its files. Both builds had no warnings, and the check script passed for iOS and macOS. HealthStore (123 tests) and HealthIntents (16 tests) package tests passed on the VM.
 - Linux: `swift test -Xswiftc -warnings-as-errors` passed (251 HealthCore tests, 31 ReferenceFoodSources tests including the bundled catalogue and both bundled barcode file suites, and the performance suite). `ReferenceFoodsGenerator` reproduced `ReferenceFoods.json` byte for byte at the new path.
 

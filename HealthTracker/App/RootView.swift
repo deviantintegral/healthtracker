@@ -139,7 +139,7 @@ struct RootView: View {
                                         .accessibilityIdentifier("open-settings")
                                         .sheet(isPresented: $settingsShown) {
                                             SettingsView()
-                                                .preferredColorScheme(UITestSeed.colorScheme)
+                                                .uiTestColorScheme()
                                         }
                                     }
                                 }

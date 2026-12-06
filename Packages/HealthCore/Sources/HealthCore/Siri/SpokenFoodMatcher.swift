@@ -251,7 +251,7 @@ public enum SpokenFoodMatcher {
     /// The serving whose words contain every spoken unit word, preferring
     /// one whose words are exactly those, with its own leading quantity
     /// ("½ cup" is 0.5).
-    private static func matchingServing(_ unit: [String], in servings: [ServingSize]) -> (serving: ServingSize, quantity: Double)? {
+    static func matchingServing(_ unit: [String], in servings: [ServingSize]) -> (serving: ServingSize, quantity: Double)? {
         let parsed = servings.map { serving -> (ServingSize, Double, [String]) in
             let (quantity, rest) = SpokenText.leadingQuantity(SpokenText.words(withoutParentheses(serving.name)))
             return (serving, quantity ?? 1, rest.map(SpokenText.canonicalUnit))
@@ -262,7 +262,7 @@ public enum SpokenFoodMatcher {
         return (best.0, best.1)
     }
 
-    private static func withoutParentheses(_ name: String) -> String {
+    static func withoutParentheses(_ name: String) -> String {
         name.replacingOccurrences(of: #"\([^)]*\)"#, with: " ", options: .regularExpression)
     }
 }
@@ -272,8 +272,11 @@ public enum SpokenFoodMatcher {
 enum SpokenText {
     static let articles: Set<String> = ["a", "an", "the", "some", "my"]
 
-    private static let fractions: [Character: String] = [
+    /// Unicode vulgar fractions as decimals. Shared with the recipe
+    /// ingredient line parser.
+    static let fractions: [Character: String] = [
         "½": "0.5", "¼": "0.25", "¾": "0.75", "⅓": "0.333333", "⅔": "0.666667",
+        "⅛": "0.125", "⅜": "0.375", "⅝": "0.625", "⅞": "0.875", "⅕": "0.2", "⅙": "0.166667",
     ]
 
     private static let numberWords: [String: Double] = [
@@ -348,6 +351,7 @@ enum SpokenText {
     static func singular(_ word: String) -> String {
         guard word.count > 2, word.last == "s", word.first?.isLetter == true else { return word }
         if word.hasSuffix("ies") { return String(word.dropLast(3)) + "y" }
+        if word.hasSuffix("oes") { return String(word.dropLast(2)) }
         if ["ches", "shes", "xes", "sses"].contains(where: word.hasSuffix) { return String(word.dropLast(2)) }
         if word.hasSuffix("ss") { return word }
         return String(word.dropLast())
@@ -404,7 +408,8 @@ enum SpokenText {
         return (quantity, Array(rest))
     }
 
-    private static func number(_ word: String) -> Double? {
+    /// A number word ("two"), digits ("1.5") or a fraction ("1/2").
+    static func number(_ word: String) -> Double? {
         if let value = numberWords[word] { return value }
         if word.contains("/") {
             let parts = word.split(separator: "/")

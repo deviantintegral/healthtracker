@@ -193,3 +193,67 @@ Accuracy changes to the prompt beyond the language (user's answer; #175), a chec
 - 2026-12-05: Refinement review. Narrowed "the app's language" to the app bundle's preferred localization (English today) and recorded why not the device language; made the scan language a parameter passed to the scanner so HealthCore tests it on Linux; separated OCR agreement from draft agreement in the evaluation, so a remaining variation points at its source; added a stubbed CI test for the repeat report; recorded the Rescan consequence and the transcribe-first fallback as a second source of variation; listed PR #144's file overlap; noted that the evaluation reads OCR itself, as the scanner doesn't return it.
 - 2026-12-05: Recorded the user's answers: no name-language check for now (measure first), and consistency only, with accuracy work in follow-up #175. Self Validation and Success Criteria now post the repeat evaluation's report to that issue; dropped the B/C contingencies (plan 24 ordering, flag UI) and the separate "run the evaluation" issue. No Open rows remain.
 - 2026-12-05 (refinement after answers): Lined the brand up across the sections: the Current/Target table asked for a bilingual brand in the app's language, but the design didn't, so the design now does and "Family Recipe" stays with #175. Defined "the same photos" as the same image data, since Scan Label and background barcode scans encode photos differently. Added the macOS version to the report for #175. Let Success Criterion 5 be met before a real-Mac run by asking for the run on #175, as Self Validation already did. Checked plans 36 to 41: no file or behaviour conflicts, now listed in Ordering. The user's decisions are unchanged, and no Open rows were added.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: Scan language in HealthCore] --> 002[Task 002: Greedy sampling and the app's language]
+    002 --> 003[Task 003: Repeat evaluation]
+    002 --> 004[Task 004: Documentation]
+    003 --> 004
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Scan Language
+**Parallel Tasks:**
+- ✔️ Task 001: Scan language in HealthCore
+
+### ✅ Phase 2: Scanner
+**Parallel Tasks:**
+- ✔️ Task 002: Greedy sampling and the app's language in the scanner (depends on: 001)
+
+### ✅ Phase 3: Evaluation
+**Parallel Tasks:**
+- ✔️ Task 003: Repeat evaluation (depends on: 002)
+
+### ✅ Phase 4: Documentation
+**Parallel Tasks:**
+- ✔️ Task 004: Documentation (depends on: 002, 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- HealthCore `ScanLanguage`: the scan language's English name and OCR order (that language, then the other of English and French), with Linux tests.
+- `FoundationModelLabelReader`: greedy sampling (`GenerationOptions(samplingMode: .greedy)`) on all four `respond` calls; instructions name the scan language for the name, a bilingual name or brand, and the basis; the `name`, `brand` and `basis` guides point at it.
+- `LabelScanner(models:pageReader:language:)`, `DocumentReader(language:)` and `LabelReaderInput.language`; `LabelScanService.scanLanguage` reads the bundle's preferred localization (skipping `Base`).
+- Repeat evaluation: the `RepeatScans` test helper, `EvaluationTests` scanning each fixture 3 times with OCR and draft agreement, differing fields, the macOS version and a 90-minute limit; stubbed CI tests for the language hand-off, the instructions and the comparison.
+- README and fixtures README updated.
+
+### Noteworthy Events
+- The tasks were small and sequential, so they were implemented in this session rather than by dispatched sub-agents.
+- The macOS 27 SDK deprecates `GenerationOptions(sampling:)` in favour of `init(samplingMode:)`; the first VM build failed on that warning-as-error and was fixed.
+- Code review gate: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. [...] codex, cursor, gemini, copilot, opencode: harness executable not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}` (the claude harness was refused permission to write its readiness file; the other harnesses aren't installed).
+- Independent review (fresh subagent on `git diff origin/main...HEAD`):
+  - Fixed: Markdown cells in the repeat report now escape `|`.
+  - Ignored: "`samplingMode:` doesn't exist, use `sampling:`". The SDK has it, and `sampling:` is the deprecated form.
+  - Ignored: `ImageImport.looksLikePanel` still uses `DocumentReader()` with English. It only guesses which photo is the panel, and English matches today's app.
+  - Ignored: bare codes such as `zh` may need a script for Vision. The app has no localizations, so this can't happen yet.
+  - Ignored: a French basis depends on `LabelBasisParser` accepting "pour" and "par". It already does.
+
+### Necessary follow-ups
+- Run the repeat evaluation on an Apple Intelligence Mac and post its report on #175 (requested there).
+- If the app is localized beyond English and French, check Vision accepts the bare language code.

@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import FoundationModels
 import HealthCore
 import LabelScanning
 import Testing
@@ -106,6 +107,103 @@ struct LabelScannerTests {
             Issue.record("Expected failed without photos")
             return
         }
+    }
+}
+
+/// The app's language reaches the model, and repeat scans are compared.
+struct ScanLanguageAndRepeatTests {
+    /// Records the language each reading was asked for.
+    final class LanguageReader: LabelReader, @unchecked Sendable {
+        private let lock = NSLock()
+        private var languages: [ScanLanguage] = []
+
+        var seen: [ScanLanguage] { lock.withLock { languages } }
+
+        func read(_ input: LabelReaderInput) async throws -> LabelReading {
+            lock.withLock { languages.append(input.language) }
+            return LabelReading(scanned: LabelScannerTests.cannedLabel, strategy: .guidedWithImages)
+        }
+    }
+
+    /// Answers differently on each call, as random sampling did: on the
+    /// second scan the name is in French and Calories is missing.
+    final class VaryingReader: LabelReader, @unchecked Sendable {
+        private let lock = NSLock()
+        private var calls = 0
+
+        func read(_ input: LabelReaderInput) async throws -> LabelReading {
+            let call = lock.withLock {
+                calls += 1
+                return calls
+            }
+            var label = LabelScannerTests.cannedLabel
+            if call == 2 {
+                label.name = "Cocktail ananas passion mangue"
+                label.nutrients.removeAll { $0.name == "Calories" }
+            }
+            return LabelReading(scanned: label, strategy: .guidedWithImages)
+        }
+    }
+
+    @Test func theScannerPassesItsLanguageToTheReader() async {
+        let reader = LanguageReader()
+        let french = ScanLanguage(identifier: "fr-CA")
+        let model = ScanModel(tier: .onDevice, availability: .available, reader: reader)
+        _ = await LabelScanner(models: [model], pageReader: LabelScannerTests.StubPages(), language: french)
+            .scan(front: LabelScannerTests.photo, panel: LabelScannerTests.photo)
+        _ = await LabelScanner(models: [model], pageReader: LabelScannerTests.StubPages())
+            .scan(front: nil, panel: LabelScannerTests.photo)
+        #expect(reader.seen == [french, .english])
+    }
+
+    @Test func theInstructionsNameTheScanLanguage() {
+        typealias Reader = FoundationModelLabelReader<SystemLanguageModel>
+        let english = Reader.instructions(for: .english)
+        #expect(english.contains("Give the product name in English."))
+        #expect(english.contains("in two languages, use the English one."))
+        let french = Reader.instructions(for: ScanLanguage(identifier: "fr"))
+        #expect(french.contains("Give the product name in French."))
+        #expect(french.contains("Give the basis as printed in French."))
+        // Nutrient rows keep their English names whatever the language.
+        #expect(french.contains("give each nutrient once, using the English name"))
+    }
+
+    @Test func repeatScansListTheFieldsThatDiffered() async {
+        let scanner = LabelScanner(
+            models: [ScanModel(tier: .onDevice, availability: .available, reader: VaryingReader())],
+            pageReader: LabelScannerTests.StubPages()
+        )
+        let scans = await RepeatScans.scan(
+            times: 3, scanner: scanner, pageReader: LabelScannerTests.StubPages(),
+            front: LabelScannerTests.photo, panel: LabelScannerTests.photo
+        )
+        #expect(scans.runs.count == 3)
+        #expect(scans.ocrIdentical)
+        #expect(!scans.draftsIdentical)
+        let differences = scans.differences
+        #expect(differences.first { $0.field == "name" }?.values == [
+            "Pineapple Passion Mango Cocktail", "Cocktail ananas passion mangue", "Pineapple Passion Mango Cocktail",
+        ])
+        #expect(differences.first { $0.field == Nutrient.energy.rawValue }?.values == ["150.0", "–", "150.0"])
+        #expect(!differences.map(\.field).contains("brand"))
+        let report = scans.report.joined(separator: "\n")
+        #expect(report.contains("Drafts identical: no."))
+        #expect(report.contains("| name | Pineapple Passion Mango Cocktail | Cocktail ananas passion mangue | Pineapple Passion Mango Cocktail |"))
+    }
+
+    @Test func repeatScansOfAConstantReaderAreIdentical() async {
+        let scanner = LabelScanner(
+            models: [ScanModel(tier: .onDevice, availability: .available, reader: LabelScannerTests.StubReader(label: LabelScannerTests.cannedLabel))],
+            pageReader: LabelScannerTests.StubPages()
+        )
+        let scans = await RepeatScans.scan(
+            times: 3, scanner: scanner, pageReader: LabelScannerTests.StubPages(),
+            front: LabelScannerTests.photo, panel: LabelScannerTests.photo
+        )
+        #expect(scans.ocrIdentical)
+        #expect(scans.draftsIdentical)
+        #expect(scans.differences.isEmpty)
+        #expect(scans.report.joined(separator: "\n").contains("Drafts identical: yes."))
     }
 }
 

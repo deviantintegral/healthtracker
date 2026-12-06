@@ -34,9 +34,9 @@ struct ScanReview {
 enum LabelScanService {
     /// Launch argument UI tests pass to replace OCR and the model with a
     /// canned reading, so scans work on CI and the Simulator.
-    static let stubArgument = "-stub-label-scanner"
+    nonisolated static let stubArgument = "-stub-label-scanner"
 
-    static var isStubbed: Bool { ProcessInfo.processInfo.arguments.contains(stubArgument) }
+    nonisolated static var isStubbed: Bool { ProcessInfo.processInfo.arguments.contains(stubArgument) }
 
     static func review(of photos: ScanPhotos) async -> ScanReview {
         let outcome = await makeScanner().scan(front: photos.front.map(LabelPhoto.init), panel: photos.panel.map(LabelPhoto.init))
@@ -102,14 +102,25 @@ enum LabelScanService {
 
     private static func makeScanner() -> LabelScanner {
         if isStubbed {
-            return LabelScanner(models: scanModels(), pageReader: StubPageReader())
+            return LabelScanner(models: scanModels(), pageReader: StubPageReader(), language: scanLanguage)
         }
-        return LabelScanner(models: scanModels())
+        return LabelScanner(models: scanModels(), language: scanLanguage)
     }
 
-    private static func scanModels() -> [ScanModel] {
+    /// The app's own language, which a scan prefers for the product name:
+    /// the bundle's preferred localization, so English until the app is
+    /// localized. Not the device's language: the user asked for the app's
+    /// (#163).
+    static var scanLanguage: ScanLanguage {
+        ScanLanguage(identifier: Bundle.main.preferredLocalizations.first { $0 != "Base" })
+    }
+
+    /// The models label scanning and recipe import may use: the on-device
+    /// model, Private Cloud Compute first in builds with it, or canned
+    /// readers in stub mode.
+    static func scanModels() -> [ScanModel] {
         if isStubbed {
-            return [ScanModel(tier: .onDevice, availability: stubAvailability, reader: StubLabelReader())]
+            return [ScanModel(tier: .onDevice, availability: stubAvailability, reader: StubLabelReader(), recipeReader: RecipeImportSamples.StubRecipeReader())]
         }
         var models = [ScanModel.onDevice()]
         #if HEALTHTRACKER_PCC
@@ -131,7 +142,8 @@ enum LabelScanService {
         return ScanModel(
             tier: .privateCloudCompute,
             availability: availability,
-            reader: FoundationModelLabelReader(model: model, contextSize: model.contextSize, tokenCount: nil)
+            reader: FoundationModelLabelReader(model: model, contextSize: model.contextSize, tokenCount: nil),
+            recipeReader: FoundationModelRecipeReader(model: model, contextSize: model.contextSize, tokenCount: nil)
         )
     }
     #endif
@@ -183,7 +195,7 @@ enum LabelScanService {
         }
     }
 
-    private static func drawSample(width: Int, height: Int, _ draw: (CGContext) -> Void) -> CGImage? {
+    static func drawSample(width: Int, height: Int, _ draw: (CGContext) -> Void) -> CGImage? {
         guard let context = CGContext(
             data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
@@ -212,7 +224,7 @@ enum LabelScanService {
         CTLineDraw(line, context)
     }
 
-    private static func drawText(
+    static func drawText(
         _ text: String, size: CGFloat, bold: Bool, color: CGColor,
         leftAt x: CGFloat, baseline: CGFloat, in context: CGContext
     ) {

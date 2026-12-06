@@ -132,14 +132,22 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
             #endif
     }
 
+    /// The inspector's binding where it's unavailable. It stays false, and
+    /// writes to it never reach the window's choice.
+    @State private var hidden = false
+
     /// Shown only where available. Elsewhere (a compact iPad, which would
     /// show it as a sheet), changes are ignored, so the window's choice
     /// returns when it's wide again.
+    ///
+    /// Both are stored bindings, never `Binding(get:set:)`. SwiftUI
+    /// publishes this binding as a focused value (for Show/Hide Inspector),
+    /// and a computed binding is a new value on every update, so the
+    /// window's focused values never settled: each update re-rendered the
+    /// window, whose TabView reset its tabs and updated every tab again.
+    /// On iPad that could hang the app when switching tabs.
     private var shown: Binding<Bool> {
-        Binding(
-            get: { isAvailable && isPresented },
-            set: { if isAvailable { isPresented = $0 } }
-        )
+        isAvailable ? $isPresented : $hidden
     }
 }
 

@@ -57,7 +57,7 @@ final class RecipeTests: XCTestCase {
         attachScreenshot(named: "Recipes 03 New recipe", app: app)
         // The photo section comes first, so on a short iPad sheet the
         // details may be above the empty ingredients.
-        type("2", into: scrolled(to: "recipe-servings", in: app).identifier, in: app)
+        type("2", into: scrolled(to: "recipe-servings", in: app, above: true).identifier, in: app)
         typeName(sauce, app: app)
         addIngredient("Lentils, cooked", app: app, screenshot: "Recipes 04 Ingredient picker")
         addIngredient("Crushed tomatoes", app: app)
@@ -69,7 +69,7 @@ final class RecipeTests: XCTestCase {
         // 2. Lentil spaghetti: a cup of spaghetti and a serving of the sauce,
         // 1 serving: 220 + 140 = 360 kcal.
         openNewRecipe(app, viaShortcut: false)
-        type("1", into: scrolled(to: "recipe-servings", in: app).identifier, in: app)
+        type("1", into: scrolled(to: "recipe-servings", in: app, above: true).identifier, in: app)
         typeName(pasta, app: app)
         addIngredient("Spaghetti, cooked", app: app)
         addIngredient(sauce, app: app)
@@ -203,7 +203,7 @@ final class RecipeTests: XCTestCase {
     /// The photo, the stars and the Foods row at a larger Dynamic Type size,
     /// for the PR's evidence.
     @MainActor
-    func testPhotoAndRatingWithLargerText() {
+    func testEvidencePhotoAndRatingWithLargerText() {
         let app = launchApp(arguments: ["-seed-recipes", "YES", "-ui-appearance", "light", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL"])
         select(section: "foods", title: "Foods", in: app)
         XCTAssertTrue(displayedText("food-row-Tomato lentil soup", in: app).contains("Rated 4 of 5"))
@@ -260,7 +260,7 @@ final class RecipeTests: XCTestCase {
 
     /// The flagged recipe in dark mode, for the PR's evidence.
     @MainActor
-    func testStaleIngredientDarkModeScreenshots() {
+    func testEvidenceStaleIngredientDarkModeScreenshots() {
         let app = launch(appearance: "dark", seed: "-seed-stale-recipe")
         select(section: "foods", title: "Foods", in: app)
         XCTAssertTrue(waitForText("Check amount: Rolled oats", in: "food-row-Overnight oats", app: app))
@@ -272,7 +272,7 @@ final class RecipeTests: XCTestCase {
 
     /// The recipe screens in dark mode, for the PR's evidence.
     @MainActor
-    func testDarkModeScreenshots() {
+    func testEvidenceDarkModeScreenshots() {
         let app = launch(appearance: "dark")
         select(section: "foods", title: "Foods", in: app)
         _ = element("food-row-Tomato lentil soup", in: app)
@@ -435,28 +435,43 @@ final class RecipeTests: XCTestCase {
         return String(text[range.upperBound...])
     }
 
-    /// The element, after scrolling the sheet's form on iOS until it can
-    /// be tapped. A form loads its rows lazily, and an iPad sheet is short,
-    /// so lower rows aren't there until scrolled to. `save` is the sheet's
-    /// Save button. macOS scrolls in `press` (`reveal`).
+    /// The element, after scrolling the sheet's form on iOS until it's
+    /// below the sheet's navigation bar and can be tapped. A form loads its
+    /// rows lazily, and an iPad sheet is short, so rows aren't there until
+    /// scrolled to, and rows scrolled well past are unloaded again. A row
+    /// that isn't loaded can't say where it is, so pass `above` for one an
+    /// earlier scroll may have left above the sheet (the details, above
+    /// the ingredients). `save` is the sheet's Save button. macOS scrolls
+    /// in `press` (`reveal`).
     @MainActor
-    private func scrolled(to identifier: String, in app: XCUIApplication, save saveIdentifier: String = "recipe-save") -> XCUIElement {
+    private func scrolled(
+        to identifier: String,
+        in app: XCUIApplication,
+        save saveIdentifier: String = "recipe-save",
+        above: Bool = false
+    ) -> XCUIElement {
         #if os(iOS)
         let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        // Drag up from inside the form, below the sheet's Save button,
-        // which stays in the navigation bar.
+        // Drag from inside the form, below the sheet's Save button, which
+        // stays in the navigation bar. Rows scroll under that bar, where
+        // they're still hittable to XCUITest but a tap reaches the bar, so
+        // the row must be below it.
         let save = element(saveIdentifier, in: app)
+        let barBottom = save.frame.maxY + 16
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let lower = origin.withOffset(CGVector(dx: save.frame.minX - 150, dy: save.frame.maxY + 360))
         let upper = origin.withOffset(CGVector(dx: save.frame.minX - 150, dy: save.frame.maxY + 80))
-        for _ in 0..<8 where !(target.exists && target.isHittable) {
-            // Back down if an earlier scroll went past it; otherwise on.
-            if target.exists, target.frame.midY < save.frame.maxY {
-                upper.press(forDuration: 0.05, thenDragTo: lower)
+        for _ in 0..<8 where !(target.exists && target.isHittable && target.frame.minY >= barBottom) {
+            let up = target.exists ? target.frame.minY < barBottom : above
+            // Slow, held drags don't fling, so each moves the form by the
+            // drag's length and leaves it still.
+            if up {
+                upper.press(forDuration: 0.05, thenDragTo: lower, withVelocity: .slow, thenHoldForDuration: 0.2)
             } else {
-                lower.press(forDuration: 0.05, thenDragTo: upper)
+                lower.press(forDuration: 0.05, thenDragTo: upper, withVelocity: .slow, thenHoldForDuration: 0.2)
             }
         }
+        waitUntilSettled(target)
         #endif
         return element(identifier, in: app)
     }
