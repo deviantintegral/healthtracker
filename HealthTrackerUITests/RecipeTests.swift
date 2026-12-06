@@ -34,7 +34,7 @@ final class RecipeTests: XCTestCase {
 
     @MainActor
     private func launch(appearance: String, seed: String = "-seed-recipes") -> XCUIApplication {
-        launchApp(arguments: [seed, "YES", "-ui-appearance", appearance])
+        launchApp(arguments: [seed, "YES", "-stub-label-scanner", "YES", "-ui-appearance", appearance])
     }
 
     @MainActor

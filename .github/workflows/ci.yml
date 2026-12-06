@@ -159,7 +159,8 @@ jobs:
           iphone='{"device":"iPhone","platform":"ios"}'
           ipad='{"device":"iPad","platform":"ipad"}'
           ipad_tests=$(.github/scripts/ui-test-selection.sh ipad "$SELECTION")
-          if [ -n "$ipad_tests" ]; then
+          # DIAGNOSTIC BRANCH: iPhone only.
+          if false && [ -n "$ipad_tests" ]; then
             echo "simulators=[$iphone,$ipad]" >> "$GITHUB_OUTPUT"
           else
             echo "No iPad test selected; no iPad job."
@@ -169,7 +170,7 @@ jobs:
   linux:
     name: HealthCore (Linux)
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Official Swift image; 6.4 matches the Swift 6.4.3 toolchain used locally.
@@ -209,7 +210,7 @@ jobs:
   macos:
     name: macOS
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: false
     runs-on: xcode-27
     timeout-minutes: ${{ needs.changes.outputs.selection == 'all' && 70 || 50 }}
     steps:
@@ -513,11 +514,9 @@ jobs:
           SELECTION: ${{ needs.changes.outputs.selection }}
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
-          arguments=$(.github/scripts/ui-test-selection.sh "$PLATFORM" "$SELECTION") || exit 1
-          selection=()
-          while IFS= read -r argument; do
-            [ -n "$argument" ] && selection+=("$argument")
-          done <<< "$arguments"
+          # DIAGNOSTIC BRANCH: RecipeImportTests (without -stub-label-scanner)
+          # runs first, then RecipeTests (with it).
+          selection=(-only-testing:HealthTrackerUITests/RecipeImportTests -only-testing:HealthTrackerUITests/RecipeTests)
           set -o pipefail
           mkdir -p build
           : > "build/$PLATFORM-test.log"
@@ -538,7 +537,6 @@ jobs:
             -destination "$DESTINATION" \
             -resultBundlePath "build/results/$PLATFORM.xcresult" \
             "${selection[@]}" \
-            -retry-tests-on-failure -test-iterations 2 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600 \

@@ -18,7 +18,7 @@ final class RecipeImportTests: XCTestCase {
 
     @MainActor
     private func launch(appearance: String) -> XCUIApplication {
-        launchApp(arguments: ["-seed-recipes", "YES", "-stub-label-scanner", "YES", "-ui-appearance", appearance])
+        launchApp(arguments: ["-seed-recipes", "YES", "-ui-appearance", appearance])
     }
 
     /// Imports the sample page by link, resolves an unmatched line through
