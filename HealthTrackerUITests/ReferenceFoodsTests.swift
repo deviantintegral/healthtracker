@@ -1,9 +1,13 @@
 import XCTest
+#if os(iOS)
+import UIKit
+#endif
 
 /// Reference foods from the bundled catalogue, with the quick-logging seed
 /// (`-seed-quick-logging`) as the user's own foods. The locale is en_CA
 /// (`launchApp`), so the Canadian Nutrient File ranks first. Searches Foods,
-/// opens reference details (a CNF apple, and a CoFID apple with its fibre
+/// opens reference details (in the inspector on the Mac and iPad, a
+/// sheet on iPhone: a CNF apple, and a CoFID apple with its fibre
 /// note), adds one to My Foods and checks its Source row, logs USDA flour
 /// by the cup from Add Food, opens Food Data Sources, searches for a
 /// mixed dish (pizza), and finds and copies an FNDDS stir-fry ("USDA
@@ -87,8 +91,8 @@ final class ReferenceFoodsTests: XCTestCase {
         // 4. A CoFID apple's detail notes that UK carbohydrate excludes fibre.
         search("apples eating raw", in: app)
         open(element("reference-row-\(cofidApple)", in: app))
-        _ = element("reference-detail-name", in: app)
-        _ = scrolledTo("reference-excludes-fibre", in: app)
+        _ = element(detailName, in: app)
+        _ = scrolledTo("reference-excludes-fibre", in: app, x: detailX)
         attachScreenshot(named: "Reference 02 UK apple detail", app: app)
         closeDetail(app)
 
@@ -96,9 +100,9 @@ final class ReferenceFoodsTests: XCTestCase {
         // its Source row.
         search("apple raw with skin", in: app)
         open(element("reference-row-\(cnfApple)", in: app))
-        XCTAssertEqual(displayedText("reference-detail-name", in: app), cnfAppleName)
+        XCTAssertTrue(waitForDetail(cnfAppleName, app: app), "the detail doesn't show \(cnfAppleName)")
         attachScreenshot(named: "Reference 03 Canadian apple detail", app: app)
-        press("reference-add", in: app)
+        addShownReference(app)
         _ = scrolledTo("food-source", in: app)
         let source = displayedText("food-source", in: app)
         XCTAssertTrue(source.contains("Canadian Nutrient File, Health Canada, 2026 · food code 1696"), "Source row reads “\(source)”")
@@ -124,9 +128,9 @@ final class ReferenceFoodsTests: XCTestCase {
         // Foods credits FNDDS with the food code in the Source row.
         search("chicken turkey vegetables including carrots no potatoes soy", in: app)
         open(element("reference-row-\(fnddsStirFry)", in: app))
-        XCTAssertEqual(displayedText("reference-detail-name", in: app), fnddsStirFryName)
+        XCTAssertTrue(waitForDetail(fnddsStirFryName, app: app), "the detail doesn't show \(fnddsStirFryName)")
         attachScreenshot(named: "Reference 14 FNDDS stir-fry detail", app: app)
-        press("reference-add", in: app)
+        addShownReference(app)
         _ = scrolledTo("food-source", in: app)
         let surveySource = displayedText("food-source", in: app)
         XCTAssertTrue(
@@ -152,9 +156,9 @@ final class ReferenceFoodsTests: XCTestCase {
         attachScreenshot(named: "Dark Foods search for apple", app: app)
         search("apples eating raw", in: app)
         open(element("reference-row-\(cofidApple)", in: app))
-        _ = scrolledTo("reference-excludes-fibre", in: app)
+        _ = scrolledTo("reference-excludes-fibre", in: app, x: detailX)
         attachScreenshot(named: "Dark UK apple detail", app: app)
-        press("reference-add", in: app)
+        addShownReference(app)
         _ = scrolledTo("food-source-excludes-fibre", in: app)
         attachScreenshot(named: "Dark copied food with its Source row", app: app)
         cancelSheet(app)
@@ -234,11 +238,11 @@ final class ReferenceFoodsTests: XCTestCase {
     /// fold (such as Carbohydrate's fibre note) aren't in the accessibility
     /// tree until shown. macOS forms aren't lazy, so it only waits there.
     @MainActor
-    private func scrolledTo(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+    private func scrolledTo(_ identifier: String, in app: XCUIApplication, x: CGFloat = 0.5, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         #if !os(macOS)
         let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         _ = target.waitToExist(timeout: 1)
-        scroll(to: target, in: app, maxDrags: 8)
+        scroll(to: target, in: app, maxDrags: 8, x: x)
         #endif
         return element(identifier, in: app, file: file, line: line)
     }
@@ -253,8 +257,54 @@ final class ReferenceFoodsTests: XCTestCase {
         #endif
     }
 
+    /// Mac and iPad in regular width show a reference food's details in
+    /// the inspector; iPhone in a sheet.
+    @MainActor
+    private var hasInspector: Bool {
+        #if os(macOS)
+        true
+        #else
+        UIDevice.current.userInterfaceIdiom == .pad
+        #endif
+    }
+
+    /// The element naming the reference food whose details are shown.
+    @MainActor
+    private var detailName: String {
+        hasInspector ? "inspector-title" : "reference-detail-name"
+    }
+
+    /// Where to drag to scroll the details: the inspector column is on the
+    /// right.
+    @MainActor
+    private var detailX: CGFloat {
+        hasInspector ? 0.85 : 0.5
+    }
+
+    /// Waits until the details show `name`.
+    @MainActor
+    private func waitForDetail(_ name: String, app: XCUIApplication) -> Bool {
+        element(detailName, in: app).wait(for: \.[showing: name], toEqual: true, timeout: 10)
+    }
+
+    /// Add to My Foods from the details, then opens the copy's editor: the
+    /// sheet does that itself; the inspector selects the copy, whose Edit…
+    /// opens it.
+    @MainActor
+    private func addShownReference(_ app: XCUIApplication) {
+        if hasInspector {
+            press("inspector-reference-add", in: app)
+            press("inspector-food-edit", in: app)
+        } else {
+            press("reference-add", in: app)
+        }
+    }
+
+    /// Closes the reference details: the sheet's Done, or nothing for the
+    /// inspector, which stays.
     @MainActor
     private func closeDetail(_ app: XCUIApplication) {
+        guard !hasInspector else { return }
         #if os(macOS)
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "the detail didn't close")

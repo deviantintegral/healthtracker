@@ -18,6 +18,9 @@ struct FoodsView: View {
     @Binding var newFoodName: String?
     /// A recipe file opened from outside the app, for the import review.
     @Binding var openedRecipe: URL?
+    /// The window's Show/Hide Inspector choice.
+    @Binding var inspectorShown: Bool
+    @Environment(\.inspectorAvailable) private var usesInspector
 
     @State private var recipeFileImporterShown = false
     /// Why the last recipe file couldn't be imported.
@@ -115,58 +118,10 @@ struct FoodsView: View {
                     }
             }
         }
-        .contextMenu(forSelectionType: FoodListItem.self) { items in
-            let chosen = items.compactMap(food(for:))
-            let references = items.compactMap(reference(for:))
-            let scans = items.compactMap(scan(for:))
-            if !scans.isEmpty {
-                Button("Review…") { review(scans.first) }
-                    .disabled(scans.count != 1 || !PendingScanStatus(scans[0]).canReview)
-                Button("Rescan", systemImage: "arrow.clockwise") {
-                    for scan in scans { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
-                }
-                .disabled(!scans.allSatisfy { PendingScanStatus($0).canRescan })
-                Button("Dismiss", role: .destructive) {
-                    PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
-                    selection.removeAll()
-                }
-            } else if references.isEmpty {
-                Button("Edit…") { sheet = chosen.first.map(FoodSheet.edit(_:)) }
-                    .disabled(items.count != 1)
-            } else {
-                Button("Show Details…") { sheet = references.first.map(FoodSheet.reference) }
-                    .disabled(items.count != 1)
-                Button("Add to My Foods", systemImage: "plus") { _ = addToMyFoods(references) }
-            }
-            if !chosen.isEmpty {
-                Button(Favorites.title(for: chosen), systemImage: Favorites.systemImage(for: chosen)) {
-                    Favorites.toggle(chosen, in: modelContext, undoManager: undoManager)
-                }
-            } else if !references.isEmpty {
-                Button("Add to Favourites", systemImage: "star") {
-                    ReferenceFoodActions.favorite(references, in: modelContext, undoManager: undoManager)
-                }
-            }
-            if items.count == 1, let recipe = chosen.first, recipe.isRecipe {
-                ShareRecipeButton(recipe: recipe)
-            }
-            if chosen.count >= 2 {
-                Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(chosen) }
-                    .accessibilityIdentifier("merge-foods")
-            }
-            if !chosen.isEmpty {
-                Button("Delete", role: .destructive) { delete(chosen) }
-            }
-        } primaryAction: { items in
-            guard items.count == 1, let item = items.first else { return }
-            if let scan = scan(for: item) {
-                review(scan)
-            } else if let food = food(for: item) {
-                sheet = .edit(food)
-            } else if let reference = reference(for: item) {
-                sheet = .reference(reference)
-            }
-        }
+        // One modifier whether or not there's a primary action, so the list
+        // keeps its identity (and scroll position) when edit mode or the
+        // inspector's availability changes it.
+        .contextMenu(forSelectionType: FoodListItem.self, menu: menu, primaryAction: listPrimaryAction)
         // Searches the reference foods off the main thread, again whenever
         // the text or the user's copies change.
         .task(id: ReferenceQuery(text: searchText, copied: ReferenceSearch.copiedIDs(foods))) {
@@ -272,6 +227,9 @@ struct FoodsView: View {
         // The bottom bar replaces the tab bar while editing, as in Photos.
         .toolbar(editMode.isEditing ? .hidden : .automatic, for: .tabBar)
         #endif
+        // Applied before the sheet: a sheet inside the inspector may not
+        // present on macOS.
+        .sectionInspector(isPresented: $inspectorShown) { inspector }
         // One sheet per screen: separate sheet modifiers on one view, or on a
         // view and its ancestor, don't reliably present on macOS.
         .sheet(item: $sheet) { sheet in
@@ -331,6 +289,21 @@ struct FoodsView: View {
                 }
             }
         }
+        // A selection made where the inspector was available would otherwise
+        // stay behind the compact list.
+        .onChange(of: usesInspector) { _, available in
+            if !available { selection.removeAll() }
+        }
+        #if os(iOS)
+        // A tap selects where the list has no primary action, so a tapped
+        // scan opens its review from the selection.
+        .onChange(of: selection) { _, items in
+            guard usesInspector, !editMode.isEditing, items.count == 1,
+                  let item = items.first, let scan = scan(for: item) else { return }
+            review(scan)
+            selection.removeAll()
+        }
+        #endif
         // A merge or deletion, in this window or another, removes foods:
         // drop them from the selection, and close a sheet that shows one.
         .onChange(of: foods.map(\.persistentModelID)) { _, ids in
@@ -466,6 +439,115 @@ struct FoodsView: View {
         guard let failure = recipeFileFailure else { return }
         recipeFileFailure = nil
         OpenedFiles.release(failure.url)
+    }
+
+    /// The context menu for the clicked or selected rows.
+    @ViewBuilder
+    private func menu(_ items: Set<FoodListItem>) -> some View {
+        let chosen = items.compactMap(food(for:))
+        let references = items.compactMap(reference(for:))
+        let scans = items.compactMap(scan(for:))
+        if !scans.isEmpty {
+            Button("Review…") { review(scans.first) }
+                .disabled(scans.count != 1 || !PendingScanStatus(scans[0]).canReview)
+            Button("Rescan", systemImage: "arrow.clockwise") {
+                for scan in scans { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
+            }
+            .disabled(!scans.allSatisfy { PendingScanStatus($0).canRescan })
+            Button("Dismiss", role: .destructive) {
+                PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
+                selection.removeAll()
+            }
+        } else if references.isEmpty {
+            Button("Edit…") { sheet = chosen.first.map(FoodSheet.edit(_:)) }
+                .disabled(items.count != 1)
+        } else {
+            Button("Show Details…") { showDetails(references[0]) }
+                .disabled(items.count != 1)
+            Button("Add to My Foods", systemImage: "plus") { _ = addToMyFoods(references) }
+        }
+        if !chosen.isEmpty {
+            Button(Favorites.title(for: chosen), systemImage: Favorites.systemImage(for: chosen)) {
+                Favorites.toggle(chosen, in: modelContext, undoManager: undoManager)
+            }
+        } else if !references.isEmpty {
+            Button("Add to Favourites", systemImage: "star") {
+                ReferenceFoodActions.favorite(references, in: modelContext, undoManager: undoManager)
+            }
+        }
+        if items.count == 1, let recipe = chosen.first, recipe.isRecipe {
+            ShareRecipeButton(recipe: recipe)
+        }
+        if chosen.count >= 2 {
+            Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(chosen) }
+                .accessibilityIdentifier("merge-foods")
+        }
+        if !chosen.isEmpty {
+            Button("Delete", role: .destructive) { delete(chosen) }
+        }
+    }
+
+    /// Double-click or Return (and a tap where the list has a primary
+    /// action): a food opens its editor, a scan its review, and a
+    /// reference food its details.
+    private func openItem(_ items: Set<FoodListItem>) {
+        guard items.count == 1, let item = items.first else { return }
+        if let scan = scan(for: item) {
+            review(scan)
+        } else if let food = food(for: item) {
+            sheet = .edit(food)
+        } else if let reference = reference(for: item) {
+            showDetails(reference)
+        }
+    }
+
+    /// Where the inspector is available, a reference food's details show
+    /// there; otherwise they open in a sheet.
+    private func showDetails(_ reference: ReferenceFood) {
+        if usesInspector {
+            selection = [.reference(reference.id)]
+            inspectorShown = true
+        } else {
+            sheet = .reference(reference)
+        }
+    }
+
+    /// Whether the list has a primary action. On iOS with the inspector
+    /// and outside edit mode a tap selects the row instead (which also
+    /// keeps edit mode's multiple selection for Merge).
+    private var usesPrimaryAction: Bool {
+        #if os(iOS)
+        !(usesInspector && !editMode.isEditing)
+        #else
+        true
+        #endif
+    }
+
+    private var listPrimaryAction: ((Set<FoodListItem>) -> Void)? {
+        if !usesPrimaryAction { return nil }
+        return { items in openItem(items) }
+    }
+
+    /// The inspector's content for the selection.
+    @ViewBuilder
+    private var inspector: some View {
+        let chosen = selectedFoods
+        let references = selectedReferences
+        // Count what's shown: a reference food stays selected after the
+        // search changes, and scans hide while searching.
+        let shownCount = chosen.count + references.count
+            + shownScans.count(where: { selection.contains(.pendingScan($0.persistentModelID)) })
+        if shownCount > 1 {
+            InspectorMultipleSelection(count: shownCount)
+        } else if let food = chosen.first {
+            FoodInspector(food: food) { sheet = .edit(food) }
+                .id(food.persistentModelID)
+        } else if let reference = references.first {
+            ReferenceFoodInspector(food: reference) { _ = addToMyFoods([reference]) }
+                .id(reference.id)
+        } else {
+            InspectorEmptyState(hint: "Select a food to see its details.")
+        }
     }
 
     private func food(for item: FoodListItem) -> Food? {

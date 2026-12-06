@@ -195,6 +195,14 @@ free space left. A cleanup error never fails the job.
 
 A removed checkout costs one cold build the next time it is synced.
 
+Every checkout shares the guest's app data, which a CI runner never has: a
+store written by one branch's newer schema made another branch's
+app-hosted unit tests crash at launch ("Cannot use staged migration with an
+unknown model version"). So before testing, `macos` removes the app's
+container (`~/Library/Containers/ca.furrypaws.healthtracker`), and `ios` and
+`ipad` uninstall the app from the simulator, so each run starts empty, as on
+CI.
+
 | Exit status | Meaning |
 | --- | --- |
 | 0 | The job passed. |
