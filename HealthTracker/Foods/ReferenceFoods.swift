@@ -1,4 +1,5 @@
 import HealthCore
+import HealthCoreReferenceData
 import HealthStore
 import SwiftData
 import SwiftUI

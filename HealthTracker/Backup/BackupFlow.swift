@@ -8,8 +8,18 @@ extension View {
     /// Runs the backup actions requested through `request`: the save and
     /// open panels, the restore and Fresh Start confirmations and the result
     /// messages, all presented on this view's window.
-    func backupFlow(request: Binding<DataAction?>) -> some View {
-        modifier(BackupFlow(request: request))
+    ///
+    /// A backup opened from Finder or Files arrives through `openedFile`
+    /// and gets the same confirmation as Restore from Backup…. It waits
+    /// while `canPresentOpenedFile` is false (a sheet this flow can't see is
+    /// open) or while another of this flow's presentations is up, except
+    /// that it replaces a restore confirmation that hasn't started.
+    func backupFlow(
+        request: Binding<DataAction?>,
+        openedFile: Binding<URL?> = .constant(nil),
+        canPresentOpenedFile: Bool = true
+    ) -> some View {
+        modifier(BackupFlow(request: request, openedFile: openedFile, canPresentOpenedFile: canPresentOpenedFile))
     }
 }
 
@@ -52,6 +62,8 @@ struct BackupMessage: Identifiable {
 
 private struct BackupFlow: ViewModifier {
     @Binding var request: DataAction?
+    @Binding var openedFile: URL?
+    let canPresentOpenedFile: Bool
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
     #if os(iOS)
@@ -66,6 +78,15 @@ private struct BackupFlow: ViewModifier {
     @State private var pendingRestore: PendingRestore?
     @State private var freshStartShown = false
     @State private var message: BackupMessage?
+    /// An opened file waiting for this flow's other presentations, or a
+    /// sheet it can't see, to close.
+    @State private var waitingFile: URL?
+    /// The opened file whose confirmation or message is on screen. Released
+    /// (and its iOS Inbox copy deleted) when that closes.
+    @State private var shownFile: URL?
+    /// Whether the restore sheet on screen has started restoring: from then
+    /// on an opened file waits instead of replacing it.
+    @State private var restoreStarted = false
 
     private enum ImportKind {
         case backup
@@ -79,12 +100,26 @@ private struct BackupFlow: ViewModifier {
                 request = nil
                 Task { await perform(action) }
             }
+            .onAppear(perform: receiveOpenedFile)
+            .onChange(of: openedFile) { receiveOpenedFile() }
+            .onChange(of: pendingRestore?.id) { _, id in
+                if id == nil { restoreStarted = false }
+            }
+            // An opened file is shown once nothing else is: after a restore,
+            // Fresh Start, message or panel closes.
+            .onChange(of: isPresenting) { _, presenting in
+                guard !presenting else { return }
+                releaseShownFile()
+                presentWaitingFile()
+            }
+            .onChange(of: canPresentOpenedFile) { presentWaitingFile() }
             // Read the presentation state in the body: on macOS, state that
             // is only passed on as a binding may not re-render the view, so
             // the panel or sheet never appears (issue #34).
             .observes(exporterShown)
             .observes(pendingRestore?.id)
             .observes(freshStartShown)
+            .observes(message?.id)
             // A restore or Fresh Start replaces every record, so earlier undo steps would
             // act on data that no longer exists. Every window clears its own.
             .onReceive(NotificationCenter.default.publisher(for: .healthTrackerDataRestored)) { _ in
@@ -93,7 +128,7 @@ private struct BackupFlow: ViewModifier {
             .fileExporter(
                 isPresented: $exporterShown,
                 document: exportFile,
-                contentType: .json,
+                contentType: .healthTrackerBackup,
                 defaultFilename: exportFileName
             ) { result in
                 exportFile = nil
@@ -109,7 +144,7 @@ private struct BackupFlow: ViewModifier {
             }
             .fileImporter(
                 isPresented: Binding(get: { importKind != nil }, set: { if !$0 { importKind = nil } }),
-                allowedContentTypes: importKind == .csvFolder ? [.folder] : [.json]
+                allowedContentTypes: importKind == .csvFolder ? [.folder] : [.healthTrackerBackup, .json]
             ) { result in
                 let kind = importKind
                 importKind = nil
@@ -138,6 +173,60 @@ private struct BackupFlow: ViewModifier {
             } message: { message in
                 Text(message.message)
             }
+    }
+
+    // MARK: Opened files
+
+    /// Whether any of this flow's panels, sheets or messages is up.
+    private var isPresenting: Bool {
+        pendingRestore != nil || freshStartShown || message != nil || exporterShown || importKind != nil
+    }
+
+    /// Takes a file opened from Finder or Files. It replaces a restore
+    /// confirmation that hasn't started (the file opened last wins), and
+    /// otherwise waits until nothing else is presented.
+    private func receiveOpenedFile() {
+        guard let url = openedFile else { return }
+        openedFile = nil
+        OpenedFiles.retain(url)
+        if let previous = waitingFile, previous != url {
+            OpenedFiles.release(previous)
+        }
+        waitingFile = url
+        if pendingRestore != nil, !restoreStarted, message == nil {
+            replaceConfirmation()
+        } else {
+            presentWaitingFile()
+        }
+    }
+
+    /// Swaps the confirmation on screen for the waiting file's. A message
+    /// can't show over the sheet, so for an unreadable or non-backup file
+    /// the sheet closes and the message follows (`isPresenting`).
+    private func replaceConfirmation() {
+        guard let url = waitingFile else { return }
+        switch load(url) {
+        case .restore(let restore):
+            waitingFile = nil
+            releaseShownFile()
+            shownFile = url
+            pendingRestore = restore
+        case .message:
+            pendingRestore = nil
+        }
+    }
+
+    private func presentWaitingFile() {
+        guard canPresentOpenedFile, !isPresenting, let url = waitingFile else { return }
+        waitingFile = nil
+        shownFile = url
+        openBackup(at: url)
+    }
+
+    private func releaseShownFile() {
+        guard let url = shownFile else { return }
+        shownFile = nil
+        OpenedFiles.release(url)
     }
 
     // MARK: Actions
@@ -242,35 +331,48 @@ private struct BackupFlow: ViewModifier {
     }
 
     private func openBackup(at url: URL) {
+        switch load(url) {
+        case .restore(let restore): pendingRestore = restore
+        case .message(let opened): message = opened
+        }
+    }
+
+    private enum Loaded {
+        case restore(PendingRestore)
+        case message(BackupMessage)
+    }
+
+    /// Reads and decodes a backup file: its restore confirmation, or the
+    /// message saying why it can't be restored.
+    private func load(_ url: URL) -> Loaded {
         let name = url.lastPathComponent
         let data: Data
         do {
             data = try BackupFiles.read(url)
         } catch {
-            message = BackupMessage(
+            return .message(BackupMessage(
                 title: String(localized: "Couldn’t Open the File"),
                 message: String(localized: "HealthTracker couldn’t read “\(name)”. If it’s in iCloud Drive, make sure it has downloaded, then try again.")
-            )
-            return
+            ))
         }
         do {
             let decoded = try HealthBackupCodec.decode(data)
-            pendingRestore = PendingRestore(file: decoded.backup, name: name)
+            return .restore(PendingRestore(file: decoded.backup, name: name))
         } catch HealthBackupError.newerVersion {
-            message = BackupMessage(
+            return .message(BackupMessage(
                 title: String(localized: "Update HealthTracker First"),
                 message: String(localized: "“\(name)” was saved by a newer version of HealthTracker, in a format this version can’t read. Update HealthTracker, then restore it.")
-            )
+            ))
         } catch HealthBackupError.damaged {
-            message = BackupMessage(
+            return .message(BackupMessage(
                 title: String(localized: "Backup Is Damaged"),
                 message: String(localized: "“\(name)” is a HealthTracker backup, but parts of it are missing or damaged, so it can’t be restored. Try another backup.")
-            )
+            ))
         } catch {
-            message = BackupMessage(
+            return .message(BackupMessage(
                 title: String(localized: "Not a HealthTracker Backup"),
-                message: String(localized: "“\(name)” isn’t a HealthTracker backup. Choose a .json file saved with Export Backup.")
-            )
+                message: String(localized: "“\(name)” isn’t a HealthTracker backup. Choose a backup saved with Export Backup (a .htbackup file, or .json from an earlier version).")
+            ))
         }
     }
 
@@ -278,21 +380,16 @@ private struct BackupFlow: ViewModifier {
     /// pending edits first, and afterwards clears undo: a restore can't be
     /// undone with Edit > Undo, only with Restore Previous Data.
     private func restore(_ backup: HealthBackup) async throws -> HealthBackup.Summary {
+        // From here an opened file waits for this sheet to close.
+        restoreStarted = true
         try? modelContext.save()
         let summary = try await service().restore(backup)
         NotificationCenter.default.post(name: .healthTrackerDataRestored, object: nil)
         return summary
     }
 
-    /// A service for one operation, created off the main actor so its
-    /// context works off the main queue.
     private func service() async -> BackupService {
-        let container = modelContext.container
-        let safetyBackups = BackupFiles.safetyBackups
-        let appVersion = Bundle.main.marketingVersion
-        return await Task.detached {
-            BackupService(modelContainer: container, safetyBackups: safetyBackups, appVersion: appVersion)
-        }.value
+        await BackupFiles.service(container: modelContext.container)
     }
 
     private static var nothingToExport: BackupMessage {
