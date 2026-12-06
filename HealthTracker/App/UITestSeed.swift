@@ -18,6 +18,11 @@ enum UITestSeed {
     /// `-seed-empty-meals YES`: today's breakfast and lunch logged, and a
     /// dinner food to log into the empty Dinner.
     static let emptyMealsArgument = "-seed-empty-meals"
+    /// `-seed-today-inspector YES`: today's breakfast (yogurt, oats, apple)
+    /// and lunch (a bowl with a long name and a brand) for the Today
+    /// inspector. Protein is listed by every food. Fibre isn't listed by
+    /// the yogurt, so its total is "at least".
+    static let todayInspectorArgument = "-seed-today-inspector"
     /// `-seed-today-goal 2000`: today's calorie goal, in kcal.
     static let todayGoalKey = "seed-today-goal"
     /// `-seed-today-active 350`: today's Active Energy, in kcal.
@@ -65,6 +70,9 @@ enum UITestSeed {
         }
         if arguments.contains(emptyMealsArgument) {
             seedEmptyMeals(in: context)
+        }
+        if arguments.contains(todayInspectorArgument) {
+            seedTodayInspector(in: context)
         }
         seedTodayFigures(in: context)
         try? context.save()
@@ -164,6 +172,39 @@ enum UITestSeed {
         let today = LoggedDay.today.start(in: .current)
         meal(.breakfast, hour: 8, day: today, in: context, [(yogurt, .grams(175))])
         meal(.lunch, hour: 12, day: today, in: context, [(salad, .servings(1, servingName: "1 bowl (310 g)"))])
+    }
+
+    @MainActor
+    private static func seedTodayInspector(in context: ModelContext) {
+        func food(_ name: String, brand: String? = nil, serving: String, grams: Double, _ nutrients: [Nutrient: Double]) -> Food {
+            let food = Food(
+                name: name,
+                brand: brand,
+                labelBasis: .serving(ServingSize(name: serving, grams: grams)),
+                nutrients: NutrientValues(nutrients)
+            )
+            context.insert(food)
+            return food
+        }
+
+        let yogurt = food("Greek yogurt, plain 2%", serving: "¾ cup (175 g)", grams: 175, [.energy: 146, .protein: 17, .totalCarbohydrate: 7, .totalFat: 3.5])
+        let oats = food("Rolled oats", serving: "½ cup (40 g)", grams: 40, [.energy: 150, .protein: 5, .totalCarbohydrate: 27, .dietaryFiber: 4, .totalFat: 2.5])
+        let apple = food("Apple", serving: "1 medium (182 g)", grams: 182, [.energy: 95, .protein: 0.5, .totalCarbohydrate: 25, .dietaryFiber: 4.4, .totalFat: 0.3])
+        let bowl = food(
+            "Grilled chicken, quinoa and roasted vegetable power bowl with lemon tahini dressing",
+            brand: "Sunrise Kitchen",
+            serving: "1 bowl (420 g)", grams: 420,
+            [.energy: 610, .protein: 42, .totalCarbohydrate: 58, .dietaryFiber: 9, .totalFat: 24]
+        )
+
+        // UI tests run between 12:00 and 13:00, so both are already past.
+        let today = LoggedDay.today.start(in: .current)
+        meal(.breakfast, hour: 8, day: today, in: context, [
+            (yogurt, .servings(1, servingName: "¾ cup (175 g)")),
+            (oats, .servings(1, servingName: "½ cup (40 g)")),
+            (apple, .servings(1, servingName: "1 medium (182 g)")),
+        ])
+        meal(.lunch, hour: 12, day: today, in: context, [(bowl, .servings(1, servingName: "1 bowl (420 g)"))])
     }
 
     /// Today's goal and Active Energy, when their launch arguments are

@@ -68,6 +68,7 @@ EmptyMealsTests
 InspectorTests
 ReminderTests
 TodayTests/testSummaryStates
+TodayInspectorTests
 "
 
 # Word-split the selection on spaces and newlines.
