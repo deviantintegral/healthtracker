@@ -1,0 +1,62 @@
+# UI text rules
+
+Rules and a glossary for everything a person reads or hears from the app: SwiftUI text, menu commands, tooltips, VoiceOver labels, alerts, permission prompts, and Siri and Shortcuts text (including `SiriAnswers` and `LabelChecks` in HealthCore). Canadian English throughout. Examples are quoted from the app; a "Bad" example may be a string the review changes, or a plausible variant.
+
+## Rules
+
+1. **Say what it does.** Buttons and menu items are a verb and an object. Never "OK", "Submit" or "Yes".
+   Good: "Delete Meal", "Scan Label". Bad: "OK", "Yes" (as a confirmation button).
+2. **Case.** Title case for titles, buttons, menu items, section headers, and picker and toggle labels. Sentence case, with a full stop, for descriptions, footers and alert messages.
+   Good: "Log Meal Again Today"; "Star a food to keep it here and at the top of Add Food." Bad: "Log meal again today".
+3. **Ellipsis.** One "…" character, only when the command opens something that needs more input before it acts. Never "...".
+   Good: "Delete Meal…" (asks first), "Edit Meal…". Bad: "Delete Meal..." or "Edit Meal" for a command that opens a form.
+4. **One name per concept.** Use the glossary's term everywhere, Siri included.
+   Good: "Add to My Foods". Bad: calling the same foods "common foods" in one screen and "Reference Foods" in another.
+5. **Canadian English.** "Favourites", "millilitres", "colour".
+   Good: "Add to Favourites". Bad: "Add to Favorites".
+6. **Plain words.** No internal terms (store, snapshot, sync coordinator, catalogue, model, payload), no raw enum or error text.
+   Good: "Couldn’t read the barcode. Try a clearer photo." Bad: "Catalogue lookup failed".
+7. **Short.** A description is one or two sentences: what happens, then what to do. Detail most people don't need goes, or moves to a footer.
+   Good: "Enter values exactly as the label states them." Bad: a Settings footer that explains how Health permissions work in four sentences.
+8. **Next step.** Empty, error and permission-denied states say what's wrong and what to do about it, without blame.
+   Good: "Sync with Apple Health couldn’t be turned off, so nothing was changed. Try again." Bad: "Error".
+9. **Destructive actions name what's lost.** A confirmation's button repeats the action.
+   Good: "Delete this meal and its foods?" with "Delete Meal". Bad: "Are you sure?" with "Yes".
+10. **Device-neutral in shared code.** "Choose" or "select" rather than "tap" or "click". Platform words only in `#if os(...)` branches.
+    Good: "Choose from Photos…". Bad: "tap your profile" outside an iOS branch.
+11. **Numbers and units come from formatters** and the user's unit settings, not typed into prose.
+    Good: `energyUnit.format(kilocalories:)` ("110 kcal" or kJ). Bad: "Calories (kcal)" typed into a label that shows kJ.
+12. **VoiceOver.** Every icon-only control has a label. Labels don't repeat the role ("button") or the visible text.
+    Good: "Remove photo 2". Bad: "Remove photo button".
+13. **Siri reads it aloud.** Spoken text has no symbols or abbreviations a voice would stumble on, and reads as a sentence.
+    Good: "You have 450 calories left." Bad: "450 kcal remaining · 3 meals".
+14. **Localisable.** Whole sentences through `String(localized:)` or `LocalizedStringKey`, with interpolation. Never fragments joined together.
+    Good: `String(localized: "HealthTracker now holds \(foods) foods, \(meals) meals and \(weights) weights from the backup.")`. Bad: `String(localized: "All foods…") + " " + wayBack`.
+
+## Glossary
+
+| Term | Use for | Don't use |
+| --- | --- | --- |
+| Calories | The day's budget and totals: Today's and Trends' "Calories", "Calories Left" (Siri), "Calories Remaining". | "Energy" for a budget or total. |
+| Energy | The nutrient row on a food or amount, and the unit picker, where the unit may be kJ. | "Calories" on a row that can show kJ. |
+| Active Energy | Apple Health's name for burned energy. It never changes. | "Calories Burned", "Activity". |
+| Delete | Removing data: a meal, a logged food, a food, a weight. | "Remove" for data that is gone afterwards. |
+| Remove | Taking something out of a list or slot without deleting it: an ingredient, a photo, a favourite ("Remove from Favourites"). | "Delete" for these. |
+| Reference Foods | The bundled foods from published sources, in the Foods section and its title. In empty states: "Reference Foods, such as apples or flour". | "Common foods", "built-in foods", "database foods". |
+| My Foods | The user's own foods. "Add to My Foods" copies a Reference Food into them. | "Library", "Saved Foods". |
+| Log (verb) | Recording that you ate a food or weighed in: "Log Again Today", "Log a Meal". | "Add" for this. |
+| Add | Putting something into a list or form: "Add Ingredient", "Add to Favourites", "Add Serving Size". "Add Food" stays as the name of the logging dialog. | "Log" for these. |
+| Logged food | A food in a meal in the Log, in prose and counts ("Logged Foods"). | "Food Entry", "Item". |
+| Food | Any food or recipe the user can log. | "Item", "Product" (except a scanned "product" barcode, where the label says so). |
+| Weight | A weight the user records, as in "Log Weight". | "Body Weight", except where it must be told apart from food weight (the Units picker). |
+| Apple Health | The service, in labels and footers. "Health app" only where it names the iOS app to open. | A bare "Health" for the service. |
+
+## What never changes
+
+- Raw values (`MealType` and other enums), `UserDefaults` keys, accessibility identifiers, backup file names, CSV headers and JSON keys (`docs/backup-format.md`).
+- Siri invocation phrases (`HealthShortcuts`), unless one is wrong. Titles, prompts, dialogs and spoken answers follow the rules.
+- Apple Health's own names ("Active Energy") and Apple's permission names.
+
+## Out of scope
+
+Reference food names and attributions, `Credits.rtf`, UI test seed data (`UITestSeed*`), stub-only buttons, log messages, README and `docs/`, and identifiers.

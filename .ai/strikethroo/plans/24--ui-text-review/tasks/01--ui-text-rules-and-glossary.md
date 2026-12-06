@@ -2,7 +2,7 @@
 id: 1
 group: "rules"
 dependencies: []
-status: "in-progress"
+status: "completed"
 created: 2026-12-06
 skills:
   - technical-writing

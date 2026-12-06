@@ -245,10 +245,10 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Rules and inventory
+### ✅ Phase 1: Rules and inventory
 **Parallel Tasks:**
-- Task 001: Write the UI text rules and glossary
-- Task 002: Write the UI string inventory script and generate the inventory
+- ✔️ Task 001: Write the UI text rules and glossary
+- ✔️ Task 002: Write the UI string inventory script and generate the inventory
 
 ### Phase 2: Review and apply
 **Parallel Tasks:**
