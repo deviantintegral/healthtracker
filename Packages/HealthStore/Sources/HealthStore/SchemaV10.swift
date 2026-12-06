@@ -2,7 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before recipe methods and source links.
+/// Frozen: it is kept only so `HealthStoreMigrationPlan` can migrate older
+/// stores to `SchemaV11`.
 ///
 /// SchemaV10 adds `Food.rating`, a recipe's optional 1-5 star rating. It is
 /// additive: SchemaV9 stores migrate with a lightweight stage, and every
@@ -642,14 +644,3 @@ public enum SchemaV10: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV10.Food
-public typealias RecipeIngredient = SchemaV10.RecipeIngredient
-public typealias Meal = SchemaV10.Meal
-public typealias FoodEntry = SchemaV10.FoodEntry
-public typealias WeightEntry = SchemaV10.WeightEntry
-public typealias CalorieGoal = SchemaV10.CalorieGoal
-public typealias DailyActivity = SchemaV10.DailyActivity
-public typealias PendingHealthDeletion = SchemaV10.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV10.HealthSyncState
-public typealias PendingScan = SchemaV10.PendingScan
