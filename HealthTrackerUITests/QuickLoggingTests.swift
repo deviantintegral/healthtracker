@@ -61,13 +61,23 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertFalse(mealMenuHas("Breakfast", item: "Log Meal Again Today", app: app))
         attachScreenshot(named: "06 Today with a second banana", app: app)
 
-        // 3. Copy yesterday's lunch and paste it into yesterday's empty
-        // dinner: lunch keeps its foods. Undo removes the pasted dinner.
+        // 3. On yesterday, a copied food pastes from another food's menu
+        // into that food's meal, as often as wanted. (First, while
+        // Breakfast is at the top of the list on iPhone.)
         previousDay(app)
+        entryAction("Banana", item: "Copy", app: app)
+        entryAction("Rolled oats", item: "Paste", app: app)
+        XCTAssertTrue(waitForCount(2, of: "entry-row-Banana", in: app), "Banana wasn't pasted")
+        entryAction("Rolled oats", item: "Paste", app: app)
+        XCTAssertTrue(waitForCount(3, of: "entry-row-Banana", in: app), "Banana wasn't pasted again")
+        attachScreenshot(named: "07 Banana pasted twice", app: app)
+
+        // Copy yesterday's lunch and paste it into yesterday's empty
+        // dinner: lunch keeps its foods. Undo removes the pasted dinner.
         copyMeal("Lunch", entry: peanutButter, app: app)
         pasteIntoEmptyMeal("Dinner", app: app)
         XCTAssertTrue(waitForCount(0, of: "empty-meal-Dinner", in: app), "Dinner is still empty")
-        attachScreenshot(named: "07 Lunch pasted into Dinner", app: app)
+        attachScreenshot(named: "08 Lunch pasted into Dinner", app: app)
         #if os(macOS)
         // On iPhone, Lunch may have scrolled out of the list's
         // accessibility tree, so the rows are counted on the Mac.
@@ -75,15 +85,6 @@ final class QuickLoggingTests: XCTestCase {
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(waitForCount(1, of: "entry-row-\(peanutButter)", in: app), "Undo didn't remove the pasted dinner")
         #endif
-
-        // A copied food pastes from another food's menu into that food's
-        // meal, as often as wanted.
-        entryAction("Banana", item: "Copy", app: app)
-        entryAction("Rolled oats", item: "Paste", app: app)
-        XCTAssertTrue(waitForCount(2, of: "entry-row-Banana", in: app), "Banana wasn't pasted")
-        entryAction("Rolled oats", item: "Paste", app: app)
-        XCTAssertTrue(waitForCount(3, of: "entry-row-Banana", in: app), "Banana wasn't pasted again")
-        attachScreenshot(named: "08 Banana pasted twice", app: app)
 
         // 4. Favourites in Foods, with the filter and its empty state.
         select(section: "foods", title: "Foods", in: app)
@@ -346,6 +347,10 @@ final class QuickLoggingTests: XCTestCase {
     /// Opens a meal's header menu and returns the item with `title`.
     @MainActor
     private func mealMenuItem(_ meal: String, item title: String, app: XCUIApplication) -> XCUIElement {
+        #if os(iOS)
+        // Pasted foods can push the meal below the fold on iPhone.
+        scroll(to: app.descendants(matching: .any).matching(identifier: "meal-actions-\(meal)").firstMatch, in: app)
+        #endif
         press("meal-actions-\(meal)", in: app)
         #if os(macOS)
         return visibleMenuItem(title, in: app)
@@ -435,14 +440,6 @@ final class QuickLoggingTests: XCTestCase {
         #if os(iOS)
         if !(row.exists && row.isHittable) {
             scroll(to: row, in: app, direction: .up)
-            // That stops as soon as the row is hittable, which can be
-            // under the day bar at the top, where a long press opens no
-            // menu. One more slow drag brings it clear (at the top of the
-            // list it changes nothing).
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-            waitUntilSettled(row)
         }
         #endif
         XCTAssertTrue(row.waitToExist(timeout: 10), "\(name) not found")
