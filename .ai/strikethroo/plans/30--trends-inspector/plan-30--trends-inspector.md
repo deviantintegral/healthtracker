@@ -144,3 +144,36 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 
 - 2026-12-04: Split out of plan 21 at the user's request so the Trends inspector (#92) lands as its own PR. Its clarifications, design, risk, criteria and screenshots moved here unchanged; nothing was re-decided. Added the `TodayView` overlap created by the split.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: TrendReport inspection helpers] --> 003[Task 003: Trends inspector UI]
+    002[Task 002: Extract day-summary sections] --> 003
+    003 --> 004[Task 004: Trends inspector UI tests]
+```
+
+### ✅ Phase 1: Shared Pieces
+**Parallel Tasks:**
+- ✔️ Task 001: TrendReport inspection helpers
+- ✔️ Task 002: Extract the shared day-summary sections from TodayView
+
+### Phase 2: Trends Inspector
+**Parallel Tasks:**
+- Task 003: Trends inspector UI (depends on: 001, 002)
+
+### Phase 3: UI Tests and Evidence
+**Parallel Tasks:**
+- Task 004: Trends inspector UI tests (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4
