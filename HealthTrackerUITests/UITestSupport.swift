@@ -223,12 +223,17 @@ extension XCTestCase {
     /// `container` is what to drag: the app for a full-screen list, or a
     /// form sheet's form on iPad, where a drag outside it would scroll the
     /// view behind.
+    ///
+    /// `x` is where across the container to drag, as a fraction of its
+    /// width. A drag that starts in a multi-line text field scrolls the
+    /// field, not the form, so pass a small `x` (the form's margin, beside
+    /// its rows) when the form has one.
     @discardableResult
-    func scroll(to target: XCUIElement, in container: XCUIElement, direction: ScrollDirection = .down, maxDrags: Int = 12) -> XCUIElement {
+    func scroll(to target: XCUIElement, in container: XCUIElement, direction: ScrollDirection = .down, maxDrags: Int = 12, x: CGFloat = 0.5) -> XCUIElement {
         let (from, to): (CGFloat, CGFloat) = direction == .down ? (0.7, 0.4) : (0.3, 0.6)
         for _ in 0..<maxDrags where !(target.exists && target.isHittable) {
-            let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
-            let end = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to))
+            let start = container.coordinate(withNormalizedOffset: CGVector(dx: x, dy: from))
+            let end = container.coordinate(withNormalizedOffset: CGVector(dx: x, dy: to))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         waitUntilSettled(target)

@@ -359,6 +359,7 @@ jobs:
               -only-testing:HealthTrackerUITests/TrendsTests
               -only-testing:HealthTrackerUITests/DuplicateFoodTests
               -only-testing:HealthTrackerUITests/RecipeTests
+              -only-testing:HealthTrackerUITests/RecipeImportTests
               -only-testing:HealthTrackerUITests/SiriTests
               -only-testing:HealthTrackerUITests/ReferenceFoodsTests
               -only-testing:HealthTrackerUITests/EmptyMealsTests

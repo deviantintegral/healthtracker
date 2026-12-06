@@ -37,6 +37,18 @@ Build a dish from foods you already have and log a portion of it like any other 
 - **Recalculate.** Saving a recipe, or editing any food in it, recalculates every recipe that contains it, nested ones included, in one undoable change. Logged portions don't change: each entry is a snapshot. If a food's new label can't convert an ingredient's amount (for example 80 g, after the serving loses its weight), that ingredient keeps its previous values and the recipe's row in Foods says "Check amount: <ingredient>" until the amount is fixed in the recipe editor or the label is changed back.
 - **Log.** A recipe logs in servings, and in grams too when it has a cooked weight. An ingredient that doesn't list a nutrient others do makes that nutrient incomplete ("≥") in the recipe and on Today after a portion is logged.
 - **Delete.** Deleting a food keeps it in the recipes that used it as "Name (deleted)", with unchanged nutrition. Deleting a recipe keeps its logged portions.
+- **Method and source.** Every recipe has a Method (plain text steps) and a Source link in the recipe editor, after its nutrition. A valid link shows Open Link, which opens it in the browser; the app never downloads a stored link by itself. A link that isn't a web link disables Save. Both sync, back up and undo with the rest of the recipe, and Merge Foods fills them from a merged recipe when the kept one has none.
+
+### Recipe import
+
+Start a recipe from a recipe web page or from photos of one, instead of adding each ingredient by hand: Import Recipe in the Foods toolbar, or File > Import Recipe… (⌥⇧⌘N) on the Mac.
+
+- **From a link.** Paste the page's link (there's a Paste button; on the Mac you can also drop or paste a link on the sheet). The app downloads that one page itself, over https, with no cookies kept: there's no server, account or fee. Most recipe sites include a schema.org recipe block for search engines, and it is read directly, with no AI. A page without one is read from its text by the on-device model. Pages built only with JavaScript may show "No recipe found".
+- **From photos.** Take or choose photos (a cookbook's ingredients and method pages, in order), from the camera, Photos or files; on the Mac also drop or paste them, or use Continuity Camera. Vision reads their text and the on-device Foundation Models model picks out the title, yield and ingredient lines, as for label scanning. Photos are never kept.
+- **Review.** The recipe editor opens pre-filled with the name, servings, ingredients, method and (for a link) the source link. Each line is matched to one of your foods or a reference food only when there's a single exact match whose serving sizes fit the amount (no guessed densities; cups and spoons are metric, 250, 15 and 5 mL). A matched ingredient shows the line it came from. Other lines stay under Needs a Food: choose one from the picker (which starts with the line's food words and fills in its amount when it fits), or remove the line. Save stays off until every line has a food. Nothing is saved until you tap Save.
+- **Without Apple Intelligence.** Link imports with a recipe block work fully. Otherwise only lines that start with an amount are read, and the editor says so.
+
+Parsing, matching, the recipe block reader and the method splitter are deterministic code in HealthCore, tested on Linux. UI tests use `-stub-label-scanner YES`, which also stubs the page download with a sample page.
 
 ### Reference foods
 
@@ -119,7 +131,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV10`, migrated from `SchemaV2` through `SchemaV9` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV11`, migrated from `SchemaV2` through `SchemaV10` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -155,10 +167,10 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV10`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV11`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
 - `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label, whether it is a favourite, and the reference food it was copied from (`referenceID`, such as `cnf:1696`). Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
-- Recipes: a recipe is a `Food` with a servings count, an optional cooked weight and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. A recipe can have a photo (in the Food's thumbnail) and a rating (`rating`, 1 to 5 stars or none; HealthCore's `RecipeRating` holds the range). Write recipes, their photos and ratings included, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
+- Recipes: a recipe is a `Food` with a servings count, an optional cooked weight, an optional method (plain text) and source link, and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. A recipe can have a photo (in the Food's thumbnail) and a rating (`rating`, 1 to 5 stars or none; HealthCore's `RecipeRating` holds the range). Write recipes, their photos and ratings included, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
 - `Meal`: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack, defaulted from the hour) and the time zone it was logged in. Deleting a meal deletes its entries.
 - `FoodEntry`: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. Deleting a food leaves its entries in place.
 - `WeightEntry`: body weight in kilograms. Its origin is the app or Apple Health (with the Health source name and sample UUID).

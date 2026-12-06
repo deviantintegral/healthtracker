@@ -74,11 +74,15 @@ public struct ScanModel: Sendable {
     public var tier: ModelTier
     public var availability: ModelAvailability
     public var reader: any LabelReader
+    /// Reads recipes for recipe import, with the same model. `nil` when
+    /// this model doesn't import recipes.
+    public var recipeReader: (any RecipeReader)?
 
-    public init(tier: ModelTier, availability: ModelAvailability, reader: any LabelReader) {
+    public init(tier: ModelTier, availability: ModelAvailability, reader: any LabelReader, recipeReader: (any RecipeReader)? = nil) {
         self.tier = tier
         self.availability = availability
         self.reader = reader
+        self.recipeReader = recipeReader
     }
 }
 
