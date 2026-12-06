@@ -171,20 +171,16 @@ final class RecipeSharingTests: XCTestCase {
         press(item)
     }
 
-    /// Deletes a Foods row: ⌫ on the selected row on macOS (the context
-    /// menu's Delete is also in the Edit menu, so a title match finds that
-    /// one), the context menu on iOS.
+    /// Deletes a Foods row with its context menu's Delete. On macOS the Edit
+    /// menu also has a Delete (`delete:`), enabled only while the list is
+    /// first responder, so the match leaves that one out.
     @MainActor
     private func delete(_ name: String, app: XCUIApplication) {
         #if os(macOS)
-        // A click straight after a context menu closes can be taken by the
-        // menu, leaving the row unselected and ⌫ unheard: try once more.
-        let row = app.descendants(matching: .any).matching(identifier: "food-row-\(name)").firstMatch
-        for _ in 0..<2 where row.exists {
-            press("food-row-\(name)", in: app)
-            app.typeKey(.delete, modifierFlags: [])
-            if row.waitToDisappear(timeout: 5) { break }
-        }
+        element("food-row-\(name)", in: app).rightClick()
+        let item = app.menuItems.matching(NSPredicate(format: "title == %@ AND identifier != %@", "Delete", "delete:")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "Delete missing from the menu for \(name)")
+        press(item)
         #else
         chooseFromContextMenu("Delete", onRow: name, app: app)
         #endif
