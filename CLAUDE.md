@@ -69,7 +69,8 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   - Vision OCR and Apple Intelligence don't work in a VM, as on CI.
 - Deployment targets: iOS 27.0 and macOS 27.0, and watchOS 26.0 for the Apple Watch app. Bundle ID: `ca.furrypaws.healthtracker` (the watch app's is `ca.furrypaws.healthtracker.watchkitapp`).
 - Apple Watch (README "Apple Watch"): `HealthTrackerWatch/` links HealthCore only and keeps no store. It is embedded in the iOS app (`destinationFilters: [iOS]`), never the Mac app.
-  - The message formats and their rules (`WatchSnapshot`, `WatchLogRequest`, the weight picker) live in HealthCore's `Watch/` folder. The iPhone's side is HealthStore's `WatchLogging.swift` (snapshot and logging, tested in the macOS job) and the app's iOS-only `HealthTracker/Watch/WatchLink.swift` (WatchConnectivity only).
+  - The message formats and their rules (`WatchSnapshot` with today's meals, `WatchLogRequest`, `WatchSearchRequest` and `WatchSearchReply`, the weight picker) live in HealthCore's `Watch/` folder. The iPhone's side is HealthStore's `WatchLogging.swift` (snapshot, search through `WatchSnapshotStore.search`, and logging, tested in the macOS job) and the app's iOS-only `HealthTracker/Watch/WatchLink.swift` (WatchConnectivity only).
+  - The watch's search covers only the user's own foods and recipes on the iPhone, never the bundled reference catalogue; offline it filters the snapshot's foods (`WatchFoodSearch.filter`).
   - The watch never writes data itself: every log goes to the iPhone as a request and is written there through `WatchLogRequest.apply`, inside `edit(undoManager: nil)`.
   - CI builds the watch app as part of the iPhone build and runs no watch simulator. Don't add a watch CI job or watch UI tests without asking.
 - There is no paid Apple Developer account. CI does no real signing (no TestFlight, no secrets).
