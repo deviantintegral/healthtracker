@@ -225,31 +225,53 @@ struct FoodForm: View {
 }
 
 extension View {
-    /// Shows the scan's photos beside the form while `isPresented`.
+    /// Shows the scan's photos beside the form while `isPresented`. Tapping a
+    /// photo shows it full size in Quick Look, presented from this view.
     ///
     /// iOS uses an inspector. On macOS, an inspector inside a sheet's
     /// navigation stack drops the title bar's safe area from the form, so
     /// the form opens with its first row under the title bar. A plain
     /// column keeps the form's safe area.
-    @ViewBuilder
     func scanPhotos(_ photos: ScanPhotos?, isPresented: Binding<Bool>) -> some View {
+        modifier(ScanPhotosModifier(photos: photos, isPresented: isPresented))
+    }
+}
+
+private struct ScanPhotosModifier: ViewModifier {
+    let photos: ScanPhotos?
+    @Binding var isPresented: Bool
+    @State private var preview: PhotoPreviewRequest?
+
+    func body(content: Content) -> some View {
+        layout(content)
+            .photoPreview($preview)
+    }
+
+    @ViewBuilder
+    private func layout(_ content: Content) -> some View {
         #if os(macOS)
         HStack(spacing: 0) {
-            self
-            if let photos, isPresented.wrappedValue {
+            content
+            if let photos, isPresented {
                 Divider()
-                ScanPhotosView(photos: photos)
+                ScanPhotosView(photos: photos, show: show)
                     .frame(width: 320)
             }
         }
         #else
-        inspector(isPresented: isPresented) {
-            if let photos {
-                ScanPhotosView(photos: photos)
-                    .inspectorColumnWidth(min: 240, ideal: 320)
+        content
+            .inspector(isPresented: $isPresented) {
+                if let photos {
+                    ScanPhotosView(photos: photos, show: show)
+                        .inspectorColumnWidth(min: 240, ideal: 320)
+                }
             }
-        }
         #endif
+    }
+
+    private func show(_ photo: PhotoPreviewRequest.ScanPhoto) {
+        guard let photos else { return }
+        preview = .scan(front: photos.front, panel: photos.panel, initial: photo)
     }
 }
 
@@ -302,15 +324,17 @@ private struct ScanNoticeSection: View {
     }
 }
 
-/// The scan's photos, for comparing against the form.
+/// The scan's photos, for comparing against the form. Each is a button that
+/// opens it full size (`show`).
 struct ScanPhotosView: View {
     let photos: ScanPhotos
+    let show: (PhotoPreviewRequest.ScanPhoto) -> Void
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                photo(photos.panel, title: "Nutrition Panel")
-                photo(photos.front, title: "Front")
+                photo(photos.panel, title: "Nutrition Panel", which: .panel)
+                photo(photos.front, title: "Front", which: .front)
             }
             .padding()
         }
@@ -318,14 +342,21 @@ struct ScanPhotosView: View {
     }
 
     @ViewBuilder
-    private func photo(_ image: CGImage?, title: LocalizedStringKey) -> some View {
+    private func photo(_ image: CGImage?, title: LocalizedStringKey, which: PhotoPreviewRequest.ScanPhoto) -> some View {
         if let image {
             VStack(alignment: .leading) {
                 Text(title).font(.headline)
-                Image(decorative: image, scale: 1)
-                    .resizable()
-                    .scaledToFit()
-                    .clipShape(.rect(cornerRadius: 8))
+                Button {
+                    show(which)
+                } label: {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .scaledToFit()
+                        .clipShape(.rect(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(which == .front ? Text("Show the front photo") : Text("Show the nutrition panel photo"))
+                .accessibilityIdentifier(which == .front ? "scan-photo-front" : "scan-photo-panel")
             }
         }
     }

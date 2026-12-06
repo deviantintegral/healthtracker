@@ -29,6 +29,8 @@ struct PhotoSlotSection: View {
     var canTakePhoto: Bool
     let choose: (PhotoSource) -> Void
     let remove: () -> Void
+    /// Opens the photo full size; the photo is a button when set.
+    var show: (() -> Void)?
 
     var body: some View {
         Section(title) {
@@ -41,6 +43,9 @@ struct PhotoSlotSection: View {
                         .accessibilityElement()
                         .accessibilityLabel(Text(accessibilityName))
                         .accessibilityIdentifier("\(identifier)-photo")
+                        .onTapGesture { show?() }
+                        .accessibilityAddTraits(show == nil ? [] : .isButton)
+                        .accessibilityHint(show == nil ? Text("") : Text("Shows the photo full size"))
                     Spacer()
                     VStack(alignment: .trailing) {
                         Menu("Replace") { sourceButtons(prefix: "replace") }

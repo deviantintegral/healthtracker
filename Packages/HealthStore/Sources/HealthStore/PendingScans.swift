@@ -106,9 +106,12 @@ extension PendingScan {
     ///   didn't read; nothing changes then.
     @MainActor
     @discardableResult
-    public func applyCorrection(thumbnailData: Data?, in context: ModelContext) -> Food? {
+    public func applyCorrection(thumbnailData: Data?, panelPhotoData: Data? = nil, in context: ModelContext) -> Food? {
         guard let food, let applied = correction?.applied else { return nil }
-        food.replaceLabel(basis: applied.basis, servingSizes: applied.servingSizes, nutrients: applied.nutrients, thumbnailData: thumbnailData)
+        food.replaceLabel(
+            basis: applied.basis, servingSizes: applied.servingSizes, nutrients: applied.nutrients,
+            thumbnailData: thumbnailData, panelPhotoData: panelPhotoData
+        )
         if food.barcode == nil {
             food.barcode = barcode
         }

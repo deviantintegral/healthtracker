@@ -258,6 +258,13 @@ struct SharedRecipeTests {
         #expect(decoded.root?.name == Self.lentilSoup.root?.name)
     }
 
+    @Test func aLabelPhotoIsDropped() throws {
+        let withPanel = editing("food-3") { $0.panelPhoto = Data([0xFF, 0xD8, 0xFF, 1]) }
+        let decoded = try SharedRecipeCodec.decode(try SharedRecipeCodec.encode(withPanel))
+        #expect(decoded.foods.allSatisfy { $0.panelPhoto == nil })
+        #expect(decoded == Self.lentilSoup)
+    }
+
     @Test func aPlainFoodsIngredientsAreNotFollowed() {
         // Only recipes have ingredients; a plain food listing some doesn't
         // pull more foods into the import.

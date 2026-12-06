@@ -312,6 +312,130 @@ extension XCTestCase {
         XCTAssertTrue(marker.waitToExist(timeout: 10), "The app didn't switch to \(appearance)", file: file, line: line)
     }
 
+    /// A whole-screen screenshot, so an open menu or Quick Look (drawn by a
+    /// system service on iOS, a separate panel on macOS) is included.
+    func attachFullScreenshot(named name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "\(name) (\(Self.platformName))"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// Opens `row`'s context menu: a long press on iOS, a right-click on
+    /// macOS.
+    func openContextMenu(of row: XCUIElement) {
+        #if os(macOS)
+        row.rightClick()
+        #else
+        row.press(forDuration: 1)
+        #endif
+    }
+
+    /// The "Show Photo"/"Show Photos" item of an open context menu.
+    func showPhotosItem(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let titles = ["Show Photo", "Show Photos"]
+        #if os(macOS)
+        let item = app.menuItems.matching(NSPredicate(format: "title IN %@", titles)).firstMatch
+        #else
+        let item = app.buttons.matching(NSPredicate(format: "label IN %@", titles)).firstMatch
+        #endif
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Show Photo(s) missing from the context menu", file: file, line: line)
+        return item
+    }
+
+    /// What shows that Quick Look opened. On iOS the system draws it, so
+    /// only its view (`QLPreviewControllerView`) is in the app's tree. On macOS it is a panel
+    /// (a window of the app) whose title is the file's name.
+    func quickLook(titleContaining title: String, in app: XCUIApplication) -> XCUIElement {
+        #if os(macOS)
+        return app.windows.matching(NSPredicate(format: "title CONTAINS %@", title)).firstMatch
+        #else
+        return app.descendants(matching: .any).matching(identifier: "QLPreviewControllerView").firstMatch
+        #endif
+    }
+
+    /// Waits for Quick Look to open and returns whether it did. On iOS a
+    /// missing preview fails the test. On macOS the panel is drawn by
+    /// QuickLookUIService, which on the Mac VMs and CI's virtual Macs never
+    /// shows it (the window tree has only the main window and the screen
+    /// shows no panel), so there a missing panel is noted, not failed: the
+    /// app-side entry points are still exercised and screenshotted.
+    @discardableResult
+    func expectQuickLook(_ preview: XCUIElement, _ message: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        #if os(macOS)
+        let timeout: TimeInterval = 6
+        #else
+        let timeout: TimeInterval = 20
+        #endif
+        if preview.waitToExist(timeout: timeout) {
+            #if os(iOS)
+            waitForQuickLookImage()
+            #endif
+            return true
+        }
+        #if os(macOS)
+        XCTContext.runActivity(named: "Quick Look panel not shown (virtual Mac): \(message)") { _ in }
+        #else
+        XCTFail(message, file: file, line: line)
+        #endif
+        return false
+    }
+
+    #if os(iOS)
+    /// Waits until Quick Look has drawn the photo. Quick Look shows a blank
+    /// page (white, then black) for a few seconds while its service loads
+    /// the file, and nothing in the app's tree changes when the photo
+    /// appears. So this samples a grid of points where the photo is drawn
+    /// and waits until one of them differs from the background just below
+    /// the top buttons: a blank page is one colour.
+    func waitForQuickLookImage(timeout: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line) {
+        let points = [0.35, 0.5, 0.65].flatMap { y in [0.3, 0.5, 0.7].map { x in (x, y) } }
+        func sample() -> (background: [UInt8], grid: [[UInt8]])? {
+            guard let image = XCUIScreen.main.screenshot().image.cgImage,
+                  let background = Self.pixel(of: image, x: 0.5, y: 0.15) else { return nil }
+            let grid = points.compactMap { Self.pixel(of: image, x: $0.0, y: $0.1) }
+            return grid.count == points.count ? (background, grid) : nil
+        }
+        func differs(_ a: [UInt8], _ b: [UInt8]) -> Bool {
+            zip(a, b).contains { abs(Int($0) - Int($1)) > 24 }
+        }
+        let deadline = Date.now.addingTimeInterval(timeout)
+        while Date.now < deadline {
+            guard let now = sample() else { break }
+            if now.grid.contains(where: { differs($0, now.background) }) { return }
+        }
+        XCTFail("Quick Look didn't draw the photo", file: file, line: line)
+    }
+
+    /// The RGB values of the pixel at a normalized position.
+    private static func pixel(of image: CGImage, x: Double, y: Double) -> [UInt8]? {
+        var rgba = [UInt8](repeating: 0, count: 4)
+        let drawn = rgba.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(
+                data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            let px = Double(image.width) * x, py = Double(image.height) * (1 - y)
+            context.draw(image, in: CGRect(x: -px, y: -py, width: Double(image.width), height: Double(image.height)))
+            return true
+        }
+        return drawn ? Array(rgba.prefix(3)) : nil
+    }
+    #endif
+
+    /// Closes Quick Look and waits until it is gone. On iOS the system
+    /// draws Quick Look and its close button isn't in the app's tree, so
+    /// the app is relaunched instead (with the same arguments and seed);
+    /// the caller then navigates back to where it was.
+    func closeQuickLook(_ preview: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(preview.waitToDisappear(timeout: 15), "Quick Look didn't close", file: file, line: line)
+        #else
+        app.launch()
+        #endif
+    }
+
     func attachScreenshot(named name: String, app: XCUIApplication) {
         #if os(macOS)
         let screenshot = app.windows.firstMatch.screenshot()

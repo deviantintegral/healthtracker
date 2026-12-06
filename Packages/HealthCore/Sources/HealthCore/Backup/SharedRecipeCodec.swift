@@ -117,6 +117,8 @@ public enum SharedRecipeCodec {
             if let photo = food.thumbnail, !food.isRecipe || !isAcceptablePhoto(photo) {
                 recipe.foods[index].thumbnail = nil
             }
+            // A shared recipe never carries a label photo.
+            recipe.foods[index].panelPhoto = nil
         }
         return recipe
     }

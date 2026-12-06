@@ -48,6 +48,60 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "Foods after scan", app: app)
     }
 
+    /// A saved scan keeps its front and nutrition panel photos, and Show
+    /// Photos in the food's context menu opens them in Quick Look. On the
+    /// Mac, File > Quick Look Photo is disabled with nothing selected and
+    /// opens the same preview with a selection. The numbered screenshots
+    /// read as a sequence. (A pinch or ⌘+ zoom isn't driven: Quick Look is
+    /// drawn by a system service, and a zoom through it isn't reliable.)
+    @MainActor
+    func testSavedScanOpensItsPhotosInQuickLook() {
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
+        let juice = "Pineapple Passion Mango Cocktail"
+        select(section: "foods", title: "Foods", in: app)
+
+        #if os(macOS)
+        // Nothing is selected, so there is nothing to preview.
+        app.menuBars.menuBarItems["File"].click()
+        let command = app.menuBars.menuItems["Quick Look Photo"]
+        XCTAssertTrue(command.waitToExist(timeout: 10), "File > Quick Look Photo missing")
+        XCTAssertFalse(command.isEnabled, "Quick Look Photo is enabled with no selection")
+        app.typeKey(.escape, modifierFlags: [])
+        #endif
+
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        press("capture-use-sample", in: app)
+        _ = element("food-name", in: app)
+        press("food-save", in: app)
+        let row = element("food-row-\(juice)", in: app)
+        attachFullScreenshot(named: "Photos 1 Scanned food saved")
+
+        openContextMenu(of: row)
+        let item = showPhotosItem(in: app)
+        XCTAssertEqual(item.title.isEmpty ? item.label : item.title, "Show Photos", "a food with two photos offers Show Photos")
+        attachFullScreenshot(named: "Photos 2 Context menu with Show Photos")
+        press(item)
+
+        let front = quickLook(titleContaining: "Front", in: app)
+        expectQuickLook(front, "Quick Look didn't open on the front photo")
+        attachFullScreenshot(named: "Photos 3 Quick Look on the front photo")
+
+        #if os(macOS)
+        closeQuickLook(front, in: app)
+        // File > Quick Look Photo with the food selected.
+        row.click()
+        app.menuBars.menuBarItems["File"].click()
+        XCTAssertTrue(command.waitToExist(timeout: 10), "File > Quick Look Photo missing")
+        XCTAssertTrue(command.isEnabled, "Quick Look Photo is disabled with a food selected")
+        attachFullScreenshot(named: "Photos 4 File menu with Quick Look Photo")
+        command.click()
+        let panel = quickLook(titleContaining: "Front", in: app)
+        expectQuickLook(panel, "File > Quick Look Photo didn't open Quick Look")
+        attachFullScreenshot(named: "Photos 5 Quick Look from the File menu")
+        closeQuickLook(panel, in: app)
+        #endif
+    }
+
     #if os(iOS)
     /// Both photos through the camera, from Log > Add Food (issue #56). The
     /// stub camera goes through the same full-screen cover as the real one.

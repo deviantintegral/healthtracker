@@ -11,6 +11,8 @@ struct FoodInspector: View {
     let onEdit: () -> Void
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+    /// The food's photos being shown full size in Quick Look.
+    @State private var photoPreview: PhotoPreviewRequest?
 
     var body: some View {
         InspectorPane(title: food.name, summary: food.brand) {
@@ -22,7 +24,17 @@ struct FoodInspector: View {
             }
             if let data = food.thumbnailData {
                 Section {
-                    FoodInspectorPhoto(data: data, label: food.isRecipe ? "Recipe photo" : "Product photo")
+                    // Opens the photo (and a scanned food's nutrition
+                    // panel) full size in Quick Look.
+                    Button {
+                        photoPreview = .food(name: food.name, front: data, panel: food.panelPhotoData)
+                    } label: {
+                        FoodInspectorPhoto(data: data)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(food.isRecipe ? "Recipe photo" : "Product photo")
+                    .accessibilityHint("Shows the photo full size.")
+                    .accessibilityIdentifier("inspector-food-photo")
                 }
             }
             Section {
@@ -38,6 +50,7 @@ struct FoodInspector: View {
             }
             nutrients
         }
+        .photoPreview($photoPreview)
     }
 
     @ViewBuilder
@@ -143,7 +156,6 @@ struct FoodInspector: View {
 /// A food's photo at inspector size, decoded off the body.
 private struct FoodInspectorPhoto: View {
     let data: Data
-    let label: LocalizedStringKey
     @State private var image: CGImage?
 
     var body: some View {
@@ -161,9 +173,6 @@ private struct FoodInspectorPhoto: View {
                     .clipShape(.rect(cornerRadius: 8))
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier("inspector-food-photo")
         .task(id: data) {
             image = LabelImage.load(data: data, maxPixelSize: 600)
         }

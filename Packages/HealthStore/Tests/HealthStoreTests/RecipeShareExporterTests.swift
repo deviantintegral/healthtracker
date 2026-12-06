@@ -23,7 +23,7 @@ struct RecipeShareExporterTests {
         "recipeMethod", "recipeSourceURL",
         "thumbnail",  // a recipe's photo only
     ]
-    private static let privateFoodFields: Set<String> = ["notes", "createdAt", "modifiedAt", "isFavorite", "rating"]
+    private static let privateFoodFields: Set<String> = ["notes", "createdAt", "modifiedAt", "isFavorite", "rating", "panelPhoto"]
     private static let sharedIngredientFields: Set<String> = [
         "foodID", "amount", "name", "brand", "labelBasis", "servingSizes", "nutrients", "incompleteNutrients",
     ]

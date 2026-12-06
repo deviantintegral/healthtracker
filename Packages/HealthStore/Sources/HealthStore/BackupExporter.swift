@@ -187,7 +187,8 @@ extension BackupExporter {
             barcode: food.barcode,
             rating: food.rating,
             recipeMethod: food.recipeMethod,
-            recipeSourceURL: food.recipeSourceURL
+            recipeSourceURL: food.recipeSourceURL,
+            panelPhoto: food.panelPhotoData
         )
     }
 }

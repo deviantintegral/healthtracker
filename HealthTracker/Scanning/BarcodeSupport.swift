@@ -35,25 +35,52 @@ enum BarcodeRegion {
     }
 }
 
-/// Reads product barcodes from still photos with Vision: on the Mac from
-/// an opened, dropped, pasted or Continuity Camera photo, and on iOS from
-/// a photo chosen from the library.
+/// A barcode the camera read live, with the photo taken when it was found
+/// (the product's front photo).
+struct ScannedBarcode {
+    let gtin: GTIN
+    let photo: CGImage
+}
+
+/// Reads product barcodes with Vision: from still photos (on the Mac an
+/// opened, dropped, pasted or Continuity Camera photo, on iOS a photo
+/// chosen from the library) and from the Mac camera's live frames. Both
+/// accept exactly the same codes, through `gtin(payload:symbology:)`.
 enum BarcodeReader {
+    /// The barcodes a reader looks for: retail EAN and UPC codes (UPC-A
+    /// reads as EAN-13).
+    static let symbologies: [BarcodeSymbology] = [.ean13, .ean8, .upce]
+
+    /// `symbologies` as Vision's older type, for `VNDetectBarcodesRequest`.
+    static var visionSymbologies: [VNBarcodeSymbology] { [.ean13, .ean8, .upce] }
+
     /// The first retail barcode (UPC or EAN) in `image` with a valid check
     /// digit, or `nil`.
     @MainActor
     static func gtin(in image: CGImage) async -> GTIN? {
         if LabelScanService.isStubbed { return nil }
         var request = DetectBarcodesRequest()
-        request.symbologies = [.ean13, .ean8, .upce]
+        request.symbologies = symbologies
         guard let observations = try? await request.perform(on: image) else { return nil }
-        for observation in observations {
-            guard let payload = observation.payloadString else { continue }
-            if let gtin = GTIN(payload, symbology: symbology(observation.symbology)) {
-                return gtin
-            }
-        }
-        return nil
+        return gtin(in: observations)
+    }
+
+    /// The first observation that makes a valid GTIN (check digit
+    /// included), or `nil`.
+    static func gtin(in observations: [BarcodeObservation]) -> GTIN? {
+        observations.lazy.compactMap { gtin(payload: $0.payloadString, symbology: symbology($0.symbology)) }.first
+    }
+
+    /// The same for Vision's older observations, which the Mac camera's
+    /// live reader gets.
+    static func gtin(in observations: [VNBarcodeObservation]) -> GTIN? {
+        observations.lazy.compactMap { gtin(payload: $0.payloadStringValue, symbology: symbology($0.symbology)) }.first
+    }
+
+    /// The one rule every reader uses: a payload is a barcode when it makes
+    /// a valid GTIN for its symbology.
+    static func gtin(payload: String?, symbology: GTIN.Symbology) -> GTIN? {
+        payload.flatMap { GTIN($0, symbology: symbology) }
     }
 
     static func symbology(_ symbology: BarcodeSymbology) -> GTIN.Symbology {
@@ -65,8 +92,8 @@ enum BarcodeReader {
         }
     }
 
-    /// The same for VisionKit's live scanner, which reports Vision's older
-    /// symbology type.
+    /// The same for VisionKit's live scanner and `VNDetectBarcodesRequest`,
+    /// which report Vision's older symbology type.
     static func symbology(_ symbology: VNBarcodeSymbology) -> GTIN.Symbology {
         if symbology == .ean13 { return .ean13 }
         if symbology == .ean8 { return .ean8 }

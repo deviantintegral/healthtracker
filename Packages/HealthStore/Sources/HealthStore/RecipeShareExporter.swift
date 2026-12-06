@@ -76,6 +76,8 @@ public enum RecipeShareExporter {
         record.modifiedAt = nil
         record.rating = nil
         if !isRecipe { record.thumbnail = nil }
+        // The label's values travel in the record; the photo of it stays.
+        record.panelPhoto = nil
         record.ingredients = record.ingredients?.map { ingredient in
             var ingredient = ingredient
             ingredient.createdAt = nil

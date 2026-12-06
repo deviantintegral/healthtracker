@@ -28,6 +28,8 @@ struct FoodsView: View {
     @State private var searchText = ""
     @State private var selection = Set<FoodListItem>()
     @State private var sheet: FoodSheet?
+    /// The photos being shown full size in Quick Look.
+    @State private var photoPreview: PhotoPreviewRequest?
     @State private var referenceResults = ReferenceResults()
     @SceneStorage("foodsFavoritesOnly") private var favoritesOnly = false
     #if os(iOS)
@@ -128,7 +130,15 @@ struct FoodsView: View {
             let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
             if !Task.isCancelled { referenceResults = results }
         }
+        .photoPreview($photoPreview)
         #if os(macOS)
+        // Space previews the selected item's photos, as in Finder. Quick
+        // Look's own panel closes itself on Space.
+        .onKeyPress(.space) {
+            guard sheet == nil, let request = selectedPhotoRequest else { return .ignored }
+            photoPreview = request
+            return .handled
+        }
         .onDeleteCommand {
             // One undo step for scans and foods together.
             let scans = selection.compactMap(scan(for:))
@@ -338,6 +348,7 @@ struct FoodsView: View {
         #if os(macOS)
         .focusedSceneValue(\.shareableRecipe, shareableRecipe)
         #endif
+        .focusedSceneValue(\.quickLookPhoto, quickLookPhotoAction)
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
         .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
             _ = addToMyFoods(selectedReferences)
@@ -475,6 +486,15 @@ struct FoodsView: View {
                 ReferenceFoodActions.favorite(references, in: modelContext, undoManager: undoManager)
             }
         }
+        // Hidden with no photo; disabled for several items. Only the
+        // first item's photos are loaded, to keep the menu quick.
+        if let photos = previewRequest(for: items.first) {
+            Button(photos.photos.count > 1 || items.count > 1 ? String(localized: "Show Photos") : String(localized: "Show Photo"), systemImage: "photo") {
+                photoPreview = previewRequest(for: items.first)
+            }
+            .disabled(items.count != 1)
+            .accessibilityIdentifier("show-photos")
+        }
         if items.count == 1, let recipe = chosen.first, recipe.isRecipe {
             ShareRecipeButton(recipe: recipe)
         }
@@ -558,6 +578,31 @@ struct FoodsView: View {
     private func scan(for item: FoodListItem) -> PendingScan? {
         guard case .pendingScan(let id) = item else { return nil }
         return pendingScans.first { $0.persistentModelID == id }
+    }
+
+    /// The photos of a food, recipe or pending scan, or nil with none.
+    private func previewRequest(for item: FoodListItem?) -> PhotoPreviewRequest? {
+        guard let item else { return nil }
+        if let scan = scan(for: item) {
+            return .scan(front: scan.frontPhotoData, panel: scan.panelPhotoData)
+        }
+        if let food = food(for: item) {
+            return .food(name: food.name, front: food.thumbnailData, panel: food.panelPhotoData)
+        }
+        return nil
+    }
+
+    /// The photos of the one selected item, for Quick Look Photo and Space.
+    private var selectedPhotoRequest: PhotoPreviewRequest? {
+        selection.count == 1 ? previewRequest(for: selection.first) : nil
+    }
+
+    /// File > Quick Look Photo for the one selected item with a photo, while
+    /// no sheet is shown. It stays equal while the selection does.
+    private var quickLookPhotoAction: QuickLookPhotoAction? {
+        guard sheet == nil, selection.count == 1, let item = selection.first,
+              previewRequest(for: item) != nil else { return nil }
+        return QuickLookPhotoAction(id: item) { photoPreview = previewRequest(for: item) }
     }
 
     private func review(_ scan: PendingScan?) {
