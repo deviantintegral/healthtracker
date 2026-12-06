@@ -1,3 +1,4 @@
+// Scratch PR for plan 43: checks the narrow UI test selection. Never merged.
 import HealthCore
 import HealthStore
 import SwiftData
