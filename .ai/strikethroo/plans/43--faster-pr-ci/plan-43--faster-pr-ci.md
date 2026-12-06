@@ -269,11 +269,11 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: Gate test selection by changed files, with a check mode
 
-### Phase 2: Consumers and measurement
+### ✅ Phase 2: Consumers and measurement
 **Parallel Tasks:**
-- Task 2: CI workflow: changed-file selection, draft gating, main-push reporting (depends on: 1)
-- Task 3: Mac VM presets: select as a PR would (depends on: 1)
-- Task 5: Baseline measurement and history replay (depends on: 1)
+- ✔️ Task 2: CI workflow: changed-file selection, draft gating, main-push reporting (depends on: 1)
+- ✔️ Task 3: Mac VM presets: select as a PR would (depends on: 1)
+- ✔️ Task 5: Baseline measurement and history replay (depends on: 1)
 
 ### Phase 3: Documentation
 **Parallel Tasks:**

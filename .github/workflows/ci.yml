@@ -11,7 +11,12 @@ on:
   push:
     branches:
       - main
+  # A draft PR runs only `changes` and `linux`. Marking it ready for review
+  # (ready_for_review) starts the Apple run. Converting it back to a draft
+  # (converted_to_draft) starts a run in the same concurrency group, which
+  # cancels the Apple jobs in progress; that run itself skips them.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   schedule:
     - cron: '0 4 * * *'
   workflow_dispatch:
@@ -51,11 +56,17 @@ jobs:
   #
   # It also picks the UI tests (`selection`, read by
   # .github/scripts/ui-test-selection.sh):
-  #   pull request       the UI test files the PR changes (over the whole
-  #                      PR), or `all` with the ui-evidence label
+  #   pull request       every file the PR changes (over the whole PR, with
+  #                      a renamed file's old name too), or `all` with the
+  #                      ui-evidence label. The script maps the files to the
+  #                      gate test classes they reach, or falls back to
+  #                      every gate test
   #   push to main       `none`: gate tests only, and no iPad job
   #   schedule, manual   `all`
   # When a PR's files can't be listed, it's `all`.
+  #
+  # It also outputs `draft`, read together with the labels in one call so a
+  # re-run sees the current state: the Apple jobs skip a draft PR.
   changes:
     name: Detect app changes
     runs-on: ubuntu-latest
@@ -67,6 +78,7 @@ jobs:
     outputs:
       app: ${{ steps.filter.outputs.app }}
       selection: ${{ steps.filter.outputs.selection }}
+      draft: ${{ steps.filter.outputs.draft }}
       simulators: ${{ steps.simulators.outputs.simulators }}
     steps:
       # For the selection script, and to tell a deleted test file from a
@@ -77,40 +89,67 @@ jobs:
             .github/scripts
             HealthTrackerUITests
 
+      # The map and its fixture test, so a rename or a new folder can't leave
+      # the selection stale. Both need only the index (`git ls-files`, which
+      # lists every file in a sparse checkout) and the UI test sources. Together
+      # they take under a minute, so they run on every event, not only on PRs.
+      - name: Check the UI test map
+        run: |
+          .github/scripts/ui-test-selection.sh --check
+          bash .github/scripts/test-ui-test-selection.sh
+
       - name: Check changed files
         id: filter
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
+          EVENT_DRAFT: ${{ github.event.pull_request.draft }}
           SHA: ${{ github.sha }}
         run: |
+          draft=false
           # Paths that can't affect the app build or tests.
           skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
           if [ "$EVENT" = "pull_request" ]; then
-            if ! files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename') \
+            # A renamed file's old name is listed too: the old path's tests
+            # are affected as much as the new one's.
+            if ! files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
+              --jq '.[] | .filename, (.previous_filename // empty)') \
               || [ -z "$files" ]; then
               echo "Couldn't list the PR's changed files; running every job and every UI test."
-              echo "app=true" >> "$GITHUB_OUTPUT"
-              echo "selection=all" >> "$GITHUB_OUTPUT"
+              {
+                echo "app=true"
+                echo "selection=all"
+                echo "draft=$EVENT_DRAFT"
+              } >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            # Read when the job runs, not from the event, so adding the
-            # label and re-running the workflow picks it up.
-            if ! labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name'); then
-              echo "Couldn't read the PR's labels; running every UI test."
+            # Read when the job runs, not from the event, so marking the PR
+            # ready or adding the label and re-running the workflow picks it
+            # up. One call gives both. If it fails, the event's draft flag
+            # applies and the label is assumed.
+            if pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR") \
+              && draft=$(printf '%s' "$pr" | jq -r '.draft') \
+              && labels=$(printf '%s' "$pr" | jq -r '.labels[].name'); then
+              :
+            else
+              echo "Couldn't read the PR's draft state and labels; using the event's draft state and running every UI test."
+              draft="$EVENT_DRAFT"
               labels="ui-evidence"
             fi
+            echo "draft=$draft" >> "$GITHUB_OUTPUT"
             if printf '%s\n' "$labels" | grep -qx 'ui-evidence'; then
               echo "The ui-evidence label is on: every evidence test and the full iPad set."
               selection=all
             else
-              selection=$(printf '%s\n' "$files" | grep -E '^HealthTrackerUITests/[^/]+\.swift$' | tr '\n' ' ' || true)
-              selection="${selection:-none}"
+              # Every changed file, not only UI tests: the script maps
+              # source files to the gate tests that cover them.
+              selection=$(printf '%s\n' "$files" | tr '\n' ' ')
             fi
             echo "UI test selection: $selection"
             echo "selection=$selection" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = "push" ]; then
+            echo "draft=false" >> "$GITHUB_OUTPUT"
             echo "selection=none" >> "$GITHUB_OUTPUT"
             # Main skips the commits that merged while a run was going (see
             # `concurrency`), so compare with the newest main run that
@@ -134,8 +173,11 @@ jobs:
             fi
           else
             # Scheduled and manual runs run every job and every UI test.
-            echo "app=true" >> "$GITHUB_OUTPUT"
-            echo "selection=all" >> "$GITHUB_OUTPUT"
+            {
+              echo "app=true"
+              echo "draft=false"
+              echo "selection=all"
+            } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s\n' "$files"
@@ -145,6 +187,14 @@ jobs:
             echo "Only docs, plans or repository config changed; skipping the test jobs."
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
+
+      # Logs which rule chose the tests (the script's stderr line, "narrow:
+      # ..." or "every gate test: ..."), so a run's log shows why. The macOS
+      # and iPhone jobs pick the same tests, so one call covers both.
+      - name: Log the UI test selection rule
+        env:
+          SELECTION: ${{ steps.filter.outputs.selection }}
+        run: .github/scripts/ui-test-selection.sh ios "$SELECTION" > /dev/null
 
       # The iPad run only takes screenshots for the PR description, so it
       # runs only when the selection includes a class in the iPad list
@@ -204,12 +254,15 @@ jobs:
   # evidence tests together took over 50 minutes on iPhone (run
   # 47616139529, where every test ran 2-3 times slower than usual).
   #
+  # A draft PR skips the macOS and simulator jobs (`draft`, from `changes`);
+  # `linux` still runs. Mark the PR ready for review to run them.
+  #
   # Each test also has an execution time allowance (5 minutes by default,
   # 10 at most): a test that runs past it fails with a spindump attached. A test that needs longer sets `executionTimeAllowance`.
   macos:
     name: macOS
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
     timeout-minutes: ${{ needs.changes.outputs.selection == 'all' && 70 || 50 }}
     steps:
@@ -320,6 +373,13 @@ jobs:
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build/macos-test.log || status=$?
           kill "$watchdog" 2>/dev/null || true
+          # A narrow selection that ran no test passed nothing: SmokeTests
+          # always runs in one, so an empty log means a wrong test name.
+          if [ "$status" -eq 0 ] && printf '%s\n' "${selection[@]}" | grep -q '^-only-testing:' &&
+            ! grep -qE "^Test Case '.*' (passed|failed)" build/macos-test.log; then
+            echo "::error::The macOS job was given tests (${selection[*]}) and ran none. Check the test map in .github/scripts/ui-test-selection.sh."
+            status=1
+          fi
           exit "$status"
 
       - name: Upload test results
@@ -358,7 +418,7 @@ jobs:
   simulator:
     name: iOS Simulator (${{ matrix.device }})
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
     timeout-minutes: ${{ needs.changes.outputs.selection == 'all' && 90 || 60 }}
     strategy:
@@ -487,7 +547,8 @@ jobs:
       #
       # iPhone runs the gate tests plus the evidence tests `changes`
       # selected. iPad runs the iPad list's entries for the selected
-      # classes, and fails if they ran no test, so a wrong name can't pass.
+      # classes. A narrow run (iPad always, iPhone with -only-testing:) fails
+      # if it ran no test, so a wrong name can't pass.
       #
       # Passing runs take up to about 45 minutes (iPhone) and 40 (iPad), so
       # 50 minutes (80 in a full run) ends a hung run instead of letting it
@@ -551,9 +612,12 @@ jobs:
             while read -r test; do
               echo "::warning::$DEVICE test failed at least once (retried): $test"
             done
-          if [ "$PLATFORM" = ipad ] && [ "$status" -eq 0 ] &&
+          # The iPad job always runs a narrow list; iPhone only does for a
+          # narrow selection (-only-testing:, with SmokeTests always in it).
+          if { [ "$PLATFORM" = ipad ] || printf '%s\n' "${selection[@]}" | grep -q '^-only-testing:'; } &&
+            [ "$status" -eq 0 ] &&
             ! grep -qE "^Test Case '.*' (passed|failed)" "build/$PLATFORM-test.log"; then
-            echo "::error::The iPad job was given tests (${selection[*]}) and ran none. Check the iPad list in .github/scripts/ui-test-selection.sh."
+            echo "::error::The $DEVICE job was given tests (${selection[*]}) and ran none. Check the test map and the iPad list in .github/scripts/ui-test-selection.sh."
             status=1
           fi
           exit "$status"
@@ -590,7 +654,7 @@ jobs:
 
   # The required status check. It keeps the name the `main` ruleset
   # requires and passes only when every Apple job passed or was skipped
-  # (docs-only PRs). It also merges the per-job artifacts into the single
+  # (docs-only and draft PRs). It also merges the per-job artifacts into the single
   # `xcresults` and `ui-media` artifacts (folders macos/, ios/, ipad/), so
   # `gh run download <run-id> -n ui-media` still gets everything.
   apple:
@@ -601,7 +665,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Merge test results
-        if: needs.changes.outputs.app == 'true'
+        if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
         continue-on-error: true
         uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -611,7 +675,7 @@ jobs:
           delete-merged: true
 
       - name: Merge UI test media
-        if: needs.changes.outputs.app == 'true'
+        if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
         continue-on-error: true
         uses: actions/upload-artifact/merge@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -624,9 +688,15 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           MACOS: ${{ needs.macos.result }}
           SIMULATOR: ${{ needs.simulator.result }}
+          DRAFT: ${{ needs.changes.outputs.draft }}
         run: |
           echo "changes: $CHANGES, macos: $MACOS, simulator: $SIMULATOR"
           [ "$CHANGES" = "success" ] || exit 1
+          if [ "$DRAFT" = true ]; then
+            message="Apple jobs not run: draft PR. Mark the PR ready for review to run them."
+            echo "$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi
           for result in "$MACOS" "$SIMULATOR"; do
             case "$result" in
               success|skipped) ;;
@@ -634,16 +704,18 @@ jobs:
             esac
           done
 
-  # Scheduled and manual runs only: when the run failed, open an issue, or
-  # comment on the open one, with the run's link and the failing jobs. Only
-  # this job can write issues, so pull request and push runs never can. It
-  # is a job of its own, so a failure here doesn't touch the required check.
-  # A manual run on another branch reports to the same issue, with the
-  # branch in its comment. Whoever fixes the failure closes the issue.
+  # Scheduled, manual and main push runs only: when the run failed, open an
+  # issue, or comment on the open one, with the run's link and the failing
+  # jobs. Pushes only run for main, so a merge that breaks main is reported
+  # too, not only the nightly run. Only this job can write issues, and pull
+  # request runs never run it. It is a job of its own, so a failure here
+  # doesn't touch the required check. A manual run on another branch reports
+  # to the same issue, with the branch in its comment. Whoever fixes the
+  # failure closes the issue.
   report:
     name: Report full run failure
     needs: [linux, apple]
-    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -666,13 +738,13 @@ jobs:
           case "$LINUX" in success|skipped) ;; *) failed=1 ;; esac
           [ "$APPLE" = success ] || failed=1
           if [ -z "$failed" ]; then
-            echo "The full run passed."
+            echo "The run passed."
             exit 0
           fi
           jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
             --jq '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- \(.name): \(.conclusion)"')
           title="Full CI run failed"
-          body=$(printf 'The %s full CI run on %s (%s) failed: %s\n\n%s\n' \
+          body=$(printf 'The %s CI run on %s (%s) failed: %s\n\n%s\n' \
             "$EVENT" "$BRANCH" "$SHA" "$RUN_URL" "${jobs:-No failed job was listed; see the run.}")
           issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" \
             --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")

@@ -161,10 +161,11 @@ check "--check is quiet on the tree" "" "$("$script" --check 2>&1)"
 fake=$(mktemp -d)
 trap 'rm -rf "$fake"' EXIT
 mkdir -p "$fake/.github/scripts"
-while IFS= read -r file; do
-  mkdir -p "$fake/$(dirname "$file")"
-  : > "$fake/$file"
-done < <(git -C "$root" ls-files)
+(
+  cd "$fake"
+  git -C "$root" ls-files | sed -n 's#/[^/]*$##p' | sort -u | tr '\n' '\0' | xargs -0 mkdir -p
+  git -C "$root" ls-files | tr '\n' '\0' | xargs -0 touch
+)
 cp "$root"/HealthTrackerUITests/*.swift "$fake/HealthTrackerUITests/"
 git -C "$fake" init -q
 git -C "$fake" add -A

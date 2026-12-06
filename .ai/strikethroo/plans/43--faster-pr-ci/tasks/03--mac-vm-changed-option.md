@@ -2,7 +2,7 @@
 id: 3
 group: "mac-vm"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - bash-scripting

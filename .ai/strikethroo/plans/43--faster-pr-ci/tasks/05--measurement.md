@@ -2,7 +2,7 @@
 id: 5
 group: "measurement"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - github-api
