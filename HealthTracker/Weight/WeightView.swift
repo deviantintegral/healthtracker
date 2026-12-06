@@ -12,8 +12,11 @@ struct WeightView: View {
     /// The window's Show/Hide Inspector choice (see `sectionInspector`).
     @Binding var inspectorShown: Bool
 
+    @Environment(\.inspectorAvailable) private var usesInspector
+
     @State private var selection = Set<PersistentIdentifier>()
     @State private var sheet: WeightSheet?
+    @State private var pendingFocus: WeightInspectorField?
 
     var body: some View {
         List(selection: $selection) {
@@ -26,18 +29,9 @@ struct WeightView: View {
             }
             .onDelete { offsets in delete(offsets.map { weights[$0] }) }
         }
-        .contextMenu(forSelectionType: PersistentIdentifier.self) { ids in
-            let editable = editableWeights(ids)
-            // Only Health weights selected: no menu, as they're read-only.
-            if ids.isEmpty || !editable.isEmpty {
-                Button("Edit…") { sheet = editable.first.map(WeightSheet.edit) }
-                    .disabled(ids.count != 1 || editable.count != 1)
-                Button("Delete", role: .destructive) { delete(editable) }
-            }
-        } primaryAction: { ids in
-            guard ids.count == 1 else { return }
-            sheet = editableWeights(ids).first.map(WeightSheet.edit)
-        }
+        // On iPad with the inspector there is no primary action, so a tap
+        // selects (as in the Log) instead of opening an editor.
+        .contextMenu(forSelectionType: PersistentIdentifier.self, menu: menu, primaryAction: listPrimaryAction)
         #if os(macOS)
         // Edit > Delete and ⌫ skip Health weights, and are disabled when
         // only Health weights are selected.
@@ -55,7 +49,7 @@ struct WeightView: View {
         .navigationTitle(AppSection.weight.title)
         // Before the sheet: wrapping `.sheet` in the inspector kept File >
         // New Weight Entry's form from appearing on the Mac.
-        .sectionInspector(isPresented: $inspectorShown) { InspectorEmptyState() }
+        .sectionInspector(isPresented: $inspectorShown) { inspector }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("New Weight Entry", systemImage: "plus") { sheet = .new }
@@ -71,6 +65,65 @@ struct WeightView: View {
         .onNewItem(.weight, request: $newItem) { sheet = .new }
         // The toolbar button sets `sheet`; see `observes(_:)`.
         .observes(sheet == nil)
+        .onChange(of: usesInspector) { _, available in
+            if !available { selection.removeAll() }
+        }
+        // Undo of an insert, or sync, can remove a selected weight.
+        .onChange(of: weights.map(\.persistentModelID)) { _, ids in
+            let remaining = selection.intersection(ids)
+            if remaining != selection { selection = remaining }
+        }
+    }
+
+    /// The selected weight, or what to show for none or several.
+    @ViewBuilder
+    private var inspector: some View {
+        let selected = weights.filter { selection.contains($0.persistentModelID) }
+        if selected.count > 1 {
+            InspectorMultipleSelection(count: selected.count)
+        } else if let weight = selected.first {
+            WeightInspector(weight: weight, undoManager: undoManager, pendingFocus: $pendingFocus)
+                .id(weight.persistentModelID)
+        } else {
+            InspectorEmptyState(hint: "Select a weight to see or change it.")
+        }
+    }
+
+    @ViewBuilder
+    private func menu(_ ids: Set<PersistentIdentifier>) -> some View {
+        let editable = editableWeights(ids)
+        // Only Health weights selected: no menu, as they're read-only.
+        if ids.isEmpty || !editable.isEmpty {
+            Button("Edit…") { if let weight = editable.first { edit(weight) } }
+                .disabled(ids.count != 1 || editable.count != 1)
+            Button("Delete", role: .destructive) { delete(editable) }
+        }
+    }
+
+    private var listPrimaryAction: ((Set<PersistentIdentifier>) -> Void)? {
+        #if os(iOS)
+        if usesInspector { return nil }
+        #endif
+        return { ids in primaryAction(ids) }
+    }
+
+    /// Double-click and Return. A Health weight has no editor, so it is
+    /// only selected.
+    private func primaryAction(_ ids: Set<PersistentIdentifier>) {
+        guard ids.count == 1 else { return }
+        if let weight = editableWeights(ids).first { edit(weight) }
+    }
+
+    /// Opens the weight for editing: in the inspector, with focus on the
+    /// value, where there is one; otherwise in the form.
+    private func edit(_ weight: WeightEntry) {
+        if usesInspector {
+            selection = [weight.persistentModelID]
+            inspectorShown = true
+            pendingFocus = .value
+        } else {
+            sheet = .edit(weight)
+        }
     }
 
     /// The app-origin weights among `ids`; Health weights are read-only.
