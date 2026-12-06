@@ -526,6 +526,10 @@ git diff --exit-code Sources/HealthCoreReferenceData/Resources/Barcodes-US.bin
 
 It keeps one row per barcode (the latest `available_date`, then the highest `fdc_id`), with a valid GTIN that isn't an in-store code, a name and energy, maps nutrients through the same numbers as the reference foods (values as published; vitamins A and D reported only in IU are left out), and takes the per-100 ml basis when the serving is in ml. It reads the file back and checks every product before it finishes, in about three minutes. The output is reproducible byte for byte: the compressor is HealthCore's own (`Deflate`), so it doesn't depend on a system zlib. The file is committed directly rather than with Git LFS, because CI clones the repository on every run. To move to a new release, update `fdcBrandedFile` in `PinnedSources.swift`, regenerate, and review the counts it prints.
 
+## App icon
+
+The app icon is temporary. It is an original carrot, drawn for this project from a few flat shapes, and it is under the project's licence (see below). It is not from SF Symbols, whose terms don't allow symbols in app icons. The source is in `HealthTracker/Resources/AppIcon/`.
+
 ## License
 
 Copyright (C) 2026 Andrew Berry and HealthTracker contributors.
