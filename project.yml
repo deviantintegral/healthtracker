@@ -49,10 +49,14 @@ targets:
       # folder). The Mac app doesn't build or carry it.
       - target: HealthTrackerWatch
         destinationFilters: [iOS]
-    postBuildScripts:
+    preBuildScripts:
+      # Writes the short commit hash (and -dirty) for Debug builds into
+      # GitCommit.h, which preprocesses Info.plist into HTGitCommit (plan
+      # 50). Xcode then reprocesses the plist and re-signs the app itself.
       - name: Stamp Git Commit
-        # Debug builds only: writes the short commit hash (and -dirty) into the built Info.plist as HTGitCommit (plan 50).
         script: '"$SRCROOT/scripts/stamp-git-commit.sh"'
+        outputFiles:
+          - $(DERIVED_FILE_DIR)/GitCommit.h
         basedOnDependencyAnalysis: false
         showEnvVars: false
     # Entitlements and the iCloud sync switch live in the xcconfig.
@@ -77,6 +81,11 @@ targets:
         SWIFT_VERSION: "6.0"
         # The stamp script runs git over the whole working tree to detect uncommitted changes, which no fixed input list can cover.
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+        # HTGitCommit (see the Stamp Git Commit script). -traditional keeps
+        # the "//" in the plist's DOCTYPE from being read as a comment.
+        INFOPLIST_PREPROCESS: "YES"
+        INFOPLIST_PREFIX_HEADER: $(DERIVED_FILE_DIR)/GitCommit.h
+        INFOPLIST_OTHER_PREPROCESSOR_FLAGS: -traditional
     scheme:
       testTargets:
         - HealthTrackerTests

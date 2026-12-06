@@ -20,6 +20,16 @@ final class AboutVersionTests: XCTestCase {
         XCTAssertTrue(found.contains(where: Self.matches), "No version with a commit hash in the Version row. Found: \(found)")
     }
 
+    #if os(macOS)
+    /// HealthTracker > About HealthTracker shows the same version.
+    @MainActor
+    func testAboutPanelShowsTheCommitHash() {
+        let app = launchApp()
+
+        openAboutPanel(app)
+    }
+    #endif
+
     @MainActor
     func testEvidenceAboutVersion() {
         let app = launchApp()

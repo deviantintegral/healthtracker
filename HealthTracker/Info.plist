@@ -55,5 +55,7 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<key>HTGitCommit</key>
+	<string>HT_GIT_COMMIT</string>
 </dict>
 </plist>
