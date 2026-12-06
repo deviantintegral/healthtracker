@@ -1,5 +1,6 @@
 import Foundation
 @testable import HealthCore
+@testable import HealthCoreReferenceData
 import Testing
 
 /// Times loading and searching the bundled catalogue, so a slowdown from a

@@ -27,10 +27,4 @@ while sleep 5; do
 done
 
 echo "::error::XCTest reported \"$line\". The simulator doesn't recover from that, so the test run was stopped instead of waiting for the step timeout. Re-run the job."
-for signal in INT TERM KILL; do
-  pkill -"$signal" -x xcodebuild || exit 0
-  for _ in $(seq 12); do
-    sleep 5
-    pgrep -x xcodebuild >/dev/null || exit 0
-  done
-done
+exec "$(dirname "$0")/stop-xcodebuild.sh"
