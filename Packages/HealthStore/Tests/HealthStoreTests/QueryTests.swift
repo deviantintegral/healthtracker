@@ -103,4 +103,39 @@ struct QueryTests {
         summary = try DaySummary.load(day: march1, in: context)
         #expect(summary.remaining == .kilocalories(2115))
     }
+
+    @Test func daySummaryKeepsTheInputsOfTheBreakdown() throws {
+        let oats = Food(name: "Oats", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 380, .protein: 13]))
+        let apple = Food(name: "Apple", labelBasis: .serving(ServingSize(name: "1 apple")), nutrients: NutrientValues([.energy: 95]))
+        let breakfast = Meal(timestamp: date("2026-03-01T13:00:00Z"), timeZone: toronto, mealType: .breakfast)
+        let snack = Meal(timestamp: date("2026-03-01T20:00:00Z"), timeZone: toronto, mealType: .snack)
+        context.insert(oats)
+        context.insert(apple)
+        context.insert(breakfast)
+        context.insert(snack)
+        for (food, amount, meal) in [
+            (oats, EntryAmount.grams(50), breakfast),
+            (apple, .servings(1, servingName: "1 apple"), snack),
+        ] {
+            let entry = try FoodEntry.make(food: food, amount: amount)
+            context.insert(entry)
+            entry.meal = meal
+        }
+        try CalorieGoal.set(kilocalories: 2000, from: march1, timeZone: toronto, in: context)
+        try DailyActivityStore.upsert(day: march1, timeZone: toronto, activeKilocalories: 400, in: context)
+        try context.save()
+
+        let summary = try DaySummary.load(day: march1, in: context)
+        #expect(summary.entries.count == 2)
+        #expect(Set(summary.entries.map(\.mealType)) == [.breakfast, .snack])
+        #expect(DailyNutrition.total(logged: summary.entries.map(\.nutrition)) == summary.nutrition)
+        #expect(summary.breakdown(of: .energy).total == summary.eatenKilocalories)
+        // The apple doesn't list protein, so the total is a lower bound.
+        let protein = summary.breakdown(of: .protein)
+        #expect(protein.notListed.map(\.name) == ["Apple"])
+        #expect(protein.isIncomplete)
+        #expect(summary.goalEffectiveFrom == march1)
+        let updatedAt = try #require(try DailyActivityStore.activity(for: march1, in: context)?.updatedAt)
+        #expect(summary.activityUpdatedAt == updatedAt)
+    }
 }

@@ -84,6 +84,10 @@ struct BackupTests {
         try CalorieGoal.set(kilocalories: 1950, from: nov2.adding(days: -1), timeZone: toronto, in: context)
         try DailyActivityStore.upsert(day: nov2, timeZone: toronto, activeKilocalories: 412.5, in: context)
         try DailyActivityStore.upsert(day: nov2.adding(days: 1), timeZone: toronto, activeKilocalories: 230, in: context)
+        // Backups keep milliseconds, and the summaries now carry the update time.
+        for record in try context.fetch(FetchDescriptor<DailyActivity>()) {
+            record.updatedAt = date("2026-11-03T12:00:00Z")
+        }
 
         let state = try HealthSyncState.current(in: context)
         state.setAnchor(Data([1, 2, 3]), for: "HKQuantityTypeIdentifierBodyMass")
