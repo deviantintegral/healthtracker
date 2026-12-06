@@ -73,7 +73,7 @@ On iPhone and iPad, Settings > Reminders turns on a daily notification for Break
 
 A small companion app for watchOS 26 (Series 7 and later; it comes with the iPhone app). Swipe up and down between three screens:
 
-- **Today:** calories eaten, the goal, and what's left or over, in the iPhone's energy unit.
+- **Today:** calories eaten, the goal, and what's left or over, in the iPhone's energy unit. With no goal set, the Goal row has a Set a Goal button.
 - **Log:** the iPhone's favourite foods, then its recent ones (up to 20). One tap logs the food again, with the amount shown (the amount you logged last time), into the current meal, as Siri would. Favourites you've never logged, or whose last amount no longer fits the label, aren't listed.
 - **Weight:** turn the Digital Crown to set a weight in the iPhone's unit, in steps of 0.1, starting at your last weight, then tap Log to save it now. VoiceOver can adjust it with swipes.
 
@@ -185,7 +185,7 @@ Models live in `Packages/HealthStore` (`SchemaV12`). Nutrition maths lives in `P
 
 Daily totals are never stored. `DaySummary.load(day:in:)` computes them from the day's entries each time, and marks a nutrient total incomplete when some entries don't record it.
 
-Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings. Today shows Calories Remaining (or Calories Over, once you pass the goal) and Active Energy at the top in large type. Its Meals section shows each of today's meal types with its energy, and Add Food logs into today's meal of that type, using the same rule as the Log's empty meals: the latest meal of the type, or a new one saved with the food.
+Remaining calories = goal − eaten + active energy. With no goal, Calories Remaining shows "No goal" and the Goal row has Set a Goal, which opens Settings. The goal field there shows today's goal and saves when you finish editing it (leave the field, close Settings, or press Return on the Mac); there's no Save button, and an empty or unchanged value saves nothing. Today shows Calories Remaining (or Calories Over, once you pass the goal) and Active Energy at the top in large type. Its Meals section shows each of today's meal types with its energy, and Add Food logs into today's meal of that type, using the same rule as the Log's empty meals: the latest meal of the type, or a new one saved with the food.
 
 Display units are preferences in `UserDefaults` (`PreferenceKey`): body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
 

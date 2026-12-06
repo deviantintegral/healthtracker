@@ -11,10 +11,10 @@ final class LoggingFlowTests: XCTestCase {
     func testLogFoodAndSeeRemainingCaloriesInBothUnits() {
         let app = launchApp()
 
-        // Goal: 2000 kcal (en_CA defaults to kcal and kg).
+        // Goal: 2000 kcal (en_CA defaults to kcal and kg), saved when
+        // Settings closes.
         openSettings(app)
         type("2000", into: "goal-value", in: app)
-        press("goal-save", in: app)
         attachScreenshot(named: "Settings", app: app)
         closeSettings(app)
 

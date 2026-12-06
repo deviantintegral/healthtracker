@@ -95,6 +95,8 @@ InspectorTests
 FoodsWeightInspectorTests
 ReminderTests
 TodayTests/testSummaryStates
+TodayTests/testSetGoalFromTheGoalRow
+TodayTests/testEvidenceNoGoalScreenshots
 TodayInspectorTests
 "
 

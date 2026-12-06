@@ -5,7 +5,9 @@ import XCTest
 ///
 /// `-seed-empty-meals` logs today's breakfast (Greek Yogurt, 146 kcal) and
 /// lunch (Chicken Caesar Salad, 470 kcal). `-seed-today-goal` and
-/// `-seed-today-active` set today's goal and Active Energy.
+/// `-seed-today-active` set today's goal and Active Energy;
+/// `-seed-earlier-goal` sets a goal that started a week ago. The goal is
+/// set in Settings from the Goal row's Set a Goal.
 ///
 /// XCTest has no screen recording under `xcodebuild test`; the PR's flow
 /// video is made from the numbered screenshots in order.
@@ -38,15 +40,99 @@ final class TodayTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No activity data"].firstMatch.waitToExist(timeout: 10), "No activity data missing")
         attachScreenshot(named: "02 Today over the goal with no activity", app: app)
 
-        // Nothing at all: Set a Goal instead of Remaining, every meal empty.
+        // Nothing at all: "No goal" instead of Remaining, Set a Goal on the
+        // Goal row, every meal empty.
         app.terminate()
         app = launchApp(arguments: ["-ui-appearance", "light"])
         select(section: "today", title: "Today", in: app)
-        _ = element("today-set-goal", in: app)
+        _ = element("today-remaining-no-goal", in: app)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "today-remaining").firstMatch.exists)
+        _ = onScreen("today-set-goal", in: app)
         XCTAssertTrue(app.staticTexts["No activity data"].firstMatch.waitToExist(timeout: 10), "No activity data missing")
         XCTAssertTrue(mealRow("Snack", in: app).contains("Nothing logged"))
         attachScreenshot(named: "03 Empty day with no goal", app: app)
+    }
+
+    /// One press on the Goal row's Set a Goal opens Settings, also where
+    /// the row is selectable (Mac, iPad). Typing a goal and closing
+    /// Settings (Done, or closing the window) saves it, with no Save button.
+    @MainActor
+    func testSetGoalFromTheGoalRow() {
+        let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "light"])
+        select(section: "today", title: "Today", in: app)
+        _ = element("today-remaining-no-goal", in: app)
+        pressOnScreen("today-set-goal", in: app)
+        showGeneralSettings(in: app)
+        expectGoalField("", in: app)
+        XCTAssertFalse(exists("goal-save", in: app), "Settings still has Save Goal")
+
+        type("2000", into: "goal-value", in: app)
+        attachScreenshot(named: "09 Goal typed in Settings", app: app)
+        closeSettings(app)
+
+        // 2,000 − 616.
+        XCTAssertEqual(displayedText("today-remaining", in: app), "1,384 kcal")
+        XCTAssertFalse(exists("today-set-goal", in: app), "Set a Goal stays once there's a goal")
+        attachScreenshot(named: "10 Today after setting a goal", app: app)
+    }
+
+    /// The goal field shows today's goal and saves only a real change: in
+    /// kJ, the rounded goal isn't written back, and an empty field saves
+    /// nothing. On the Mac, Return saves and Undo Set Goal restores it.
+    /// `-seed-earlier-goal` starts the goal a week ago, so each save today
+    /// adds a Goal History row.
+    @MainActor
+    func testGoalSavesOnlyChanges() {
+        let app = launchApp(arguments: [
+            "-seed-empty-meals", "YES", "-ui-appearance", "light",
+            "-seed-earlier-goal", "2100", "-energyUnit", "kJ",
+        ])
+        select(section: "today", title: "Today", in: app)
+        _ = element("today-remaining", in: app)
+
+        // 2,100 kcal is 8,786.4 kJ, shown as 8786. Closing unchanged saves
+        // nothing.
+        openSettings(app)
+        expectGoalField("8786", in: app)
+        XCTAssertEqual(goalHistoryCount(in: app), 1)
+        attachScreenshot(named: "Goal pre-filled in kJ", app: app)
+        closeSettings(app)
+        openSettings(app)
+        expectGoalField("8786", in: app)
+        XCTAssertEqual(goalHistoryCount(in: app), 1, "Closing Settings saved the unchanged goal")
+
+        // Empty saves nothing; the field shows the goal again.
+        replaceGoal(with: "", in: app)
+        closeSettings(app)
+        openSettings(app)
+        expectGoalField("8786", in: app)
+        XCTAssertEqual(goalHistoryCount(in: app), 1, "An empty goal was saved")
+
+        #if os(macOS)
+        // Return saves at once; Undo Set Goal puts the earlier goal back.
+        replaceGoal(with: "8000", in: app)
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(goalHistoryRow(1, in: app).waitToExist(timeout: 10), "Return didn't save the goal")
+        // Out of the field, so Edit > Undo is the app's, not the field's.
+        app.typeKey(.tab, modifierFlags: [])
+        app.menuBars.menuBarItems["Edit"].click()
+        let undo = app.menuBars.menuItems["Undo Set Goal"]
+        XCTAssertTrue(undo.waitToExist(timeout: 10), "Edit has no Undo Set Goal")
+        undo.click()
+        XCTAssertTrue(goalHistoryRow(1, in: app).waitToDisappear(timeout: 10), "Undo didn't remove the new goal")
+        let field = element("goal-value", in: app)
+        XCTAssertTrue(field.wait(for: \.stringValue, toEqual: "8786", timeout: 10), "The field doesn't show the goal Undo restored")
+        #endif
+
+        // A new value saves when Settings closes.
+        replaceGoal(with: "8000", in: app)
+        closeSettings(app)
+        // 8,000 − 616 kcal (2,577.3 kJ).
+        XCTAssertEqual(displayedText("today-remaining", in: app), "5,423 kJ")
+        openSettings(app)
+        expectGoalField("8000", in: app)
+        XCTAssertEqual(goalHistoryCount(in: app), 2, "Closing Settings didn't save the new goal")
+        closeSettings(app)
     }
 
     /// Add Food on Today's Dinner saves a Dinner with the food, updates
@@ -106,25 +192,155 @@ final class TodayTests: XCTestCase {
     }
 
     #if os(iOS)
-    /// Today at an accessibility text size and in dark mode, for the PR.
+    /// Today in dark mode and at an accessibility text size, for the PR.
+    /// Dark mode switches in place; larger text needs its launch argument.
     @MainActor
     func testEvidenceLargeTextAndDarkModeScreenshots() {
-        var app = launchToday(goal: 2000, active: 350, extra: [
+        var app = launchToday(goal: 2000, active: 350)
+        setAppearance("dark", in: app)
+        _ = element("today-remaining", in: app)
+        attachScreenshot(named: "Today in dark mode", app: app)
+
+        app.terminate()
+        app = launchToday(goal: 2000, active: 350, extra: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
         ])
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
         attachScreenshot(named: "Today at an accessibility text size", app: app)
         _ = onScreen("today-add-Dinner", in: app)
         attachScreenshot(named: "Today's Meals at an accessibility text size", app: app)
-
-        app.terminate()
-        app = launchToday(goal: 2000, active: 350, appearance: "dark")
-        _ = element("today-remaining", in: app)
-        attachScreenshot(named: "Today in dark mode", app: app)
     }
     #endif
 
+    /// Without a goal, for the PR: Today's "No goal" and the Goal row's Set
+    /// a Goal, and the empty goal field, in light and dark; on iPhone also at
+    /// the largest accessibility text size. Then the field pre-filled.
+    @MainActor
+    func testEvidenceNoGoalScreenshots() {
+        var app = launchApp(arguments: ["-ui-appearance", "light"])
+        select(section: "today", title: "Today", in: app)
+        _ = element("today-remaining-no-goal", in: app)
+        attachScreenshot(named: "Today without a goal", app: app)
+        _ = onScreen("today-set-goal", in: app)
+        attachScreenshot(named: "Today's Goal row without a goal", app: app)
+        setAppearance("dark", in: app)
+        attachScreenshot(named: "Today's Goal row without a goal in dark mode", app: app)
+        _ = onScreen("today-remaining-no-goal", in: app)
+        attachScreenshot(named: "Today without a goal in dark mode", app: app)
+        openSettings(app)
+        expectGoalField("", in: app)
+        attachScreenshot(named: "Goal settings without a goal in dark mode", app: app)
+        setAppearance("light", in: app)
+        attachScreenshot(named: "Goal settings without a goal", app: app)
+        closeSettings(app)
+
+        #if os(iOS)
+        app.terminate()
+        app = launchApp(arguments: [
+            "-ui-appearance", "light",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        select(section: "today", title: "Today", in: app)
+        _ = element("today-remaining-no-goal", in: app)
+        attachScreenshot(named: "Today without a goal at the largest text size", app: app)
+        _ = onScreen("today-set-goal", in: app)
+        attachScreenshot(named: "Today's Goal row at the largest text size", app: app)
+        #endif
+
+        app.terminate()
+        app = launchToday(goal: 2000, active: 350)
+        openSettings(app)
+        expectGoalField("2000", in: app)
+        attachScreenshot(named: "Goal settings pre-filled", app: app)
+        setAppearance("dark", in: app)
+        attachScreenshot(named: "Goal settings pre-filled in dark mode", app: app)
+    }
+
     // MARK: Helpers
+
+    /// Opens Settings at the goal: Today's toolbar button on iPhone and
+    /// iPad, ⌘, on the Mac.
+    @MainActor
+    private func openSettings(_ app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(",", modifierFlags: .command)
+        #else
+        press("open-settings", in: app)
+        #endif
+        showGeneralSettings(in: app)
+    }
+
+    /// Waits for the goal field. On the Mac, Settings remembers its last
+    /// tab across launches, so choose General first.
+    @MainActor
+    private func showGeneralSettings(in app: XCUIApplication) {
+        #if os(macOS)
+        let general = app.toolbars.buttons["General"].firstMatch
+        if general.waitToExist(timeout: 30) { general.click() }
+        #endif
+        _ = element("goal-value", in: app)
+    }
+
+    /// Closes Settings: Done on iPhone and iPad, ⌘W on the Mac.
+    @MainActor
+    private func closeSettings(_ app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey("w", modifierFlags: .command)
+        #else
+        press(app.navigationBars.buttons["Done"].firstMatch)
+        #endif
+        let field = app.descendants(matching: .any).matching(identifier: "goal-value").firstMatch
+        XCTAssertTrue(field.waitToDisappear(timeout: 30), "Settings didn't close")
+    }
+
+    /// Waits for the goal field to show `text` ("" when empty, which iOS
+    /// reports as the placeholder).
+    @MainActor
+    private func expectGoalField(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(iOS)
+        let shown = text.isEmpty ? "Goal" : text
+        #else
+        let shown = text
+        #endif
+        let field = element("goal-value", in: app, file: file, line: line)
+        XCTAssertTrue(
+            field.wait(for: \.stringValue, toEqual: shown, timeout: 10),
+            "The goal field shows \(field.stringValue ?? "nothing"), not \(shown)",
+            file: file, line: line
+        )
+    }
+
+    /// Replaces the goal field's text with `text` (nothing, to clear it),
+    /// leaving the field focused.
+    @MainActor
+    private func replaceGoal(with text: String, in app: XCUIApplication) {
+        let field = element("goal-value", in: app)
+        press(field)
+        #if os(macOS)
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText(text.isEmpty ? XCUIKeyboardKey.delete.rawValue : text)
+        #else
+        // Put the cursor at the end of the right-aligned text and delete
+        // it all.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let current = field.stringValue ?? ""
+        let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2)
+        field.typeText(deletes + text)
+        #endif
+    }
+
+    /// The Goal History row at `index`, newest first.
+    @MainActor
+    private func goalHistoryRow(_ index: Int, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "goal-history-row").element(boundBy: index)
+    }
+
+    /// How many goals Goal History lists, once the first has appeared.
+    @MainActor
+    private func goalHistoryCount(in app: XCUIApplication) -> Int {
+        _ = element("goal-history-row", in: app)
+        return app.descendants(matching: .any).matching(identifier: "goal-history-row").count
+    }
 
     @MainActor
     private func launchToday(goal: Int, active: Int? = nil, appearance: String = "light", extra: [String] = []) -> XCUIApplication {

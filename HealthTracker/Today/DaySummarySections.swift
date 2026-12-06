@@ -16,14 +16,29 @@ struct DaySummarySections: View {
     /// Starts the Goal and nutrient rows' accessibility identifiers
     /// ("<prefix>-row-goal", "<prefix>-nutrient-protein").
     var rowIdentifierPrefix = "day"
+    /// Takes "No goal set"'s place in the Goal row when there's no goal:
+    /// Today's Set a Goal. The Trends inspector has none.
+    var setGoal: AnyView?
 
     // The rows carry `TodayRow` tags, which Today's selectable list uses
     // to select them. Elsewhere (the Trends inspector) they do nothing.
     var body: some View {
         Section("Calories") {
-            LabeledContent("Goal", value: summary?.goalKilocalories.map(energyUnit.format(kilocalories:)) ?? String(localized: "No goal set"))
+            if summary?.goalKilocalories == nil, let setGoal {
+                // The identifier is on the label, not the row: on macOS a
+                // row identifier would hide the button's.
+                LabeledContent {
+                    setGoal
+                } label: {
+                    Text("Goal")
+                        .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
+                }
                 .tag(TodayRow.goal)
-                .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
+            } else {
+                LabeledContent("Goal", value: summary?.goalKilocalories.map(energyUnit.format(kilocalories:)) ?? String(localized: "No goal set"))
+                    .tag(TodayRow.goal)
+                    .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
+            }
             // No identifier on the row: on macOS it would hide the value's.
             LabeledContent("Food") {
                 Text(energyUnit.format(kilocalories: summary?.eatenKilocalories ?? 0))

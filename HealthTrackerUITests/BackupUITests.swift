@@ -268,15 +268,15 @@ final class BackupUITests: XCTestCase {
         XCTAssertTrue(sheet.waitToDisappear(timeout: 10), "\(identifier) stayed open", file: file, line: line)
     }
 
-    /// Checks Today's Remaining row: a number with the sample goal, a Set a
-    /// Goal button without one. On iPhone and iPad, Settings covers Today, so
+    /// Checks Today's Remaining figure: a number with the sample goal, "No
+    /// goal" without one. On iPhone and iPad, Settings covers Today, so
     /// close it to look and open it again after.
     @MainActor
     private func checkToday(hasGoal: Bool, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         #if os(iOS)
         press(app.navigationBars.buttons["Done"].firstMatch)
         #endif
-        let identifier = hasGoal ? "today-remaining" : "today-set-goal"
+        let identifier = hasGoal ? "today-remaining" : "today-remaining-no-goal"
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: identifier).firstMatch.waitToExist(timeout: 30),
             hasGoal ? "Today has no goal after Restore Previous Data" : "Today still has a goal after Fresh Start",

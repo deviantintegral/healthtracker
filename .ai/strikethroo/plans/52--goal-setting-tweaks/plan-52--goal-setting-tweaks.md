@@ -184,3 +184,34 @@ Removing a goal, goal history editing, a goal button when a goal exists, and a k
     - converting `TodayTests`' dark-mode relaunch to `setAppearance(_:in:)`;
     - README lines 76 and 188;
     - an iPad check and an Integration Strategy section.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Set a Goal on Today's Goal row] --> 003[Task 003: Update and add goal UI tests]
+    002[Task 002: Save the goal without Save Goal] --> 003
+    001 --> 004[Task 004: Update the README]
+    002 --> 004
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: App changes
+**Parallel Tasks:**
+- Task 001: Move Set a Goal to Today's Goal row
+- Task 002: Save the goal without Save Goal
+
+### Phase 2: Tests and documentation
+**Parallel Tasks:**
+- Task 003: Update and add the goal UI tests (depends on: 001, 002)
+- Task 004: Update the README (depends on: 001, 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 4
