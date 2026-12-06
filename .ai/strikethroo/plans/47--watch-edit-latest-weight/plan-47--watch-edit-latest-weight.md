@@ -204,3 +204,40 @@ Editing older weights or a weight still queued on the watch, editing a weight's 
   - Success Criterion 2 asserts the unchanged `timestamp` and note.
   - Background notes that the snapshot's latest weight can be any origin.
   - Added Integration Strategy.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore formats] --> 002[Task 002: HealthStore snapshot and apply]
+    001 --> 003[Task 003: Watch edit sheet and WatchLink]
+    002 --> 003
+    003 --> 004[Task 004: README]
+```
+
+### ✅ Phase 1: HealthCore Formats
+**Parallel Tasks:**
+- ✔️ Task 001: Latest weight in the snapshot, the update request and its failures
+
+### Phase 2: iPhone Store
+**Parallel Tasks:**
+- Task 002: Fill the latest weight and apply updateWeight in HealthStore (depends on: 001)
+
+### Phase 3: Watch Screen and Link
+**Parallel Tasks:**
+- Task 003: Watch "Last" line, Edit sheet, and WatchLink decoding (depends on: 001, 002)
+
+### Phase 4: Documentation
+**Parallel Tasks:**
+- Task 004: README "Apple Watch" (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 4
