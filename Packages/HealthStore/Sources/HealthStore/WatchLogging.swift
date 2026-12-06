@@ -43,7 +43,7 @@ public enum WatchSnapshotStore {
                 id: identifier(meal.persistentModelID),
                 mealType: meal.mealType,
                 time: meal.timestamp,
-                kilocalories: entries.reduce(0) { $0 + $1.kilocalories },
+                kilocalories: meal.nutrients[.energy] ?? 0,
                 entries: entries
             )
         })
@@ -77,9 +77,11 @@ public enum WatchSnapshotStore {
     ) throws -> [WatchSnapshot.Food] {
         let matches = try Food.matching(text, in: context)
         let recents = try Food.recents(in: context, limit: FoodEntry.recentHistoryLimit)
+        let ranked = WatchFoodSearch.ranked(matches, id: { identifier($0.persistentModelID) }, recentIDs: recents.map { identifier($0.food.persistentModelID) })
+        // Lazy, so amounts (which read each food's entries) are worked out
+        // only for the foods the capped list reaches.
         return WatchFoodSearch.results(
-            matches: matches.map { candidate($0, identifier: identifier) },
-            recentIDs: recents.map { identifier($0.food.persistentModelID) },
+            ranked: ranked.lazy.map { candidate($0, identifier: identifier) },
             favoriteIDs: Set(matches.filter(\.isFavorite).map { identifier($0.persistentModelID) }),
             amountText: amountText
         )

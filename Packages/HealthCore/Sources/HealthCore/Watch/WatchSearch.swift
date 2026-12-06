@@ -60,27 +60,32 @@ public enum WatchFoodSearch {
     /// the watch's own list instead.
     public static let replyTimeout: Duration = .seconds(5)
 
-    /// The iPhone's search results: `matches` (by name) with recently
-    /// logged foods first, most recent first, then the rest in the order
-    /// given. Foods with no amount to log are left out, and the list stops
-    /// at `limit`.
-    public static func results(
-        matches: [WatchFoodCandidate],
-        recentIDs: [String],
-        favoriteIDs: Set<String>,
-        limit: Int = WatchSnapshot.maximumFoods,
-        amountText: (EntryAmount) -> String
-    ) -> [WatchSnapshot.Food] {
+    /// The order of the iPhone's search results: `matches` (by name) with
+    /// recently logged foods first, most recent first, then the rest in the
+    /// order given.
+    public static func ranked<Match>(_ matches: [Match], id: (Match) -> String, recentIDs: [String]) -> [Match] {
         let rank = Dictionary(recentIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
-        let ranked = matches.enumerated().sorted { lhs, rhs in
-            switch (rank[lhs.element.id], rank[rhs.element.id]) {
+        return matches.enumerated().sorted { lhs, rhs in
+            switch (rank[id(lhs.element)], rank[id(rhs.element)]) {
             case let (left?, right?): left < right
             case (.some, nil): true
             case (nil, .some): false
             case (nil, nil): lhs.offset < rhs.offset
             }
         }.map(\.element)
-        return WatchFoodList.list(ranked, favoriteIDs: favoriteIDs, limit: limit, amountText: amountText)
+    }
+
+    /// The search results from candidates already `ranked`: foods with no
+    /// amount to log are left out, and the list stops at `limit`. A lazy
+    /// sequence is read only as far as the list needs, so the iPhone works
+    /// out amounts for at most a few foods past `limit`.
+    public static func results(
+        ranked: some Sequence<WatchFoodCandidate>,
+        favoriteIDs: Set<String>,
+        limit: Int = WatchSnapshot.maximumFoods,
+        amountText: (EntryAmount) -> String
+    ) -> [WatchSnapshot.Food] {
+        WatchFoodList.list(ranked, favoriteIDs: favoriteIDs, limit: limit, amountText: amountText)
     }
 
     /// The watch's own search while the iPhone isn't reachable: the

@@ -289,11 +289,19 @@ struct WatchFoodSearchTests {
 
     @Test func resultsPutRecentFoodsFirstAndLeaveOutFoodsWithNoAmount() {
         let matches = [candidate("apple"), candidate("bagel"), candidate("cheese", amount: nil), candidate("dates"), candidate("eggs")]
-        let foods = WatchFoodSearch.results(matches: matches, recentIDs: ["eggs", "cheese", "bagel"], favoriteIDs: ["dates"]) { _ in "" }
+        let ranked = WatchFoodSearch.ranked(matches, id: \.id, recentIDs: ["eggs", "cheese", "bagel"])
+        #expect(ranked.map(\.id) == ["eggs", "cheese", "bagel", "apple", "dates"])
+        let foods = WatchFoodSearch.results(ranked: ranked, favoriteIDs: ["dates"]) { _ in "" }
         #expect(foods.map(\.id) == ["eggs", "bagel", "apple", "dates"])
         #expect(foods.map(\.isFavorite) == [false, false, false, true])
 
-        let capped = WatchFoodSearch.results(matches: (0..<30).map { candidate("f\($0)") }, recentIDs: [], favoriteIDs: []) { _ in "" }
+        // A lazy sequence is read only as far as the capped list needs.
+        var read = 0
+        let capped = WatchFoodSearch.results(ranked: (0..<100).lazy.map { index in
+            read += 1
+            return candidate("f\(index)")
+        }, favoriteIDs: []) { _ in "" }
         #expect(capped.count == WatchSnapshot.maximumFoods)
+        #expect(read <= WatchSnapshot.maximumFoods + 1)
     }
 }

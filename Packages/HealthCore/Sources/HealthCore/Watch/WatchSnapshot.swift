@@ -174,7 +174,7 @@ public enum WatchFoodList {
     /// `candidates` in order, without duplicates or foods with no amount
     /// to log, up to `limit`.
     static func list(
-        _ candidates: [WatchFoodCandidate],
+        _ candidates: some Sequence<WatchFoodCandidate>,
         favoriteIDs: Set<String>,
         limit: Int,
         amountText: (EntryAmount) -> String
@@ -207,8 +207,10 @@ public enum WatchMealList {
         var remaining = max(limit, 0)
         return meals
             .filter { !$0.entries.isEmpty }
-            .sorted { $0.time < $1.time }
-            .map { meal in
+            .enumerated()
+            // Meals at the same time keep the order given.
+            .sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }
+            .map { _, meal in
                 var trimmed = meal
                 let kept = min(remaining, meal.entries.count)
                 trimmed.entries = Array(meal.entries.prefix(kept))
