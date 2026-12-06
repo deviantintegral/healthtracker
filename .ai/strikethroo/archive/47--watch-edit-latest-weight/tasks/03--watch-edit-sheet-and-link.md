@@ -2,7 +2,7 @@
 id: 3
 group: "app"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - swiftui
@@ -19,9 +19,9 @@ execution_profile: "standard-implementation"
 swiftui, watchconnectivity
 
 ## Acceptance Criteria
-- [ ] No line when there's no weight; while a log is queued or sending, the line shows the previous snapshot's weight.
-- [ ] `scripts/mac-vm/run.sh build` passes with no warnings.
-- [ ] Simulator screenshots of the states in the plan's Success Criteria 5.
+- [x] No line when there's no weight; while a log is queued or sending, the line shows the previous snapshot's weight.
+- [x] `scripts/mac-vm/run.sh build` passes with no warnings.
+- [x] Simulator screenshots of the states in the plan's Success Criteria 5.
 
 Use your internal Todo tool to track these and keep on track.
 

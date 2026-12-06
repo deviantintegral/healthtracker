@@ -2,7 +2,7 @@
 id: 2
 group: "healthstore"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - swiftdata
@@ -19,9 +19,9 @@ execution_profile: "demanding"
 swiftdata, swift-testing
 
 ## Acceptance Criteria
-- [ ] `apply(food:weight:timeZone:in:)`: `updateWeight` returns `.weightNotFound` for a nil or missing weight, `.weightNotEditable` when `update` throws `HealthRecordError.readOnly`, and otherwise calls `WeightEntry.update(kilograms:)` only (timestamp and note unchanged, sync version bumped).
-- [ ] HealthStore tests cover the snapshot field (app and Health origin), apply, a missing weight, a Health-origin weight, an unchanged timestamp and note, and an idempotent repeat through the ledger.
-- [ ] `scripts/mac-vm/run.sh packages` passes (or CI's HealthStore job).
+- [x] `apply(food:weight:timeZone:in:)`: `updateWeight` returns `.weightNotFound` for a nil or missing weight, `.weightNotEditable` when `update` throws `HealthRecordError.readOnly`, and otherwise calls `WeightEntry.update(kilograms:)` only (timestamp and note unchanged, sync version bumped).
+- [x] HealthStore tests cover the snapshot field (app and Health origin), apply, a missing weight, a Health-origin weight, an unchanged timestamp and note, and an idempotent repeat through the ledger.
+- [x] `scripts/mac-vm/run.sh packages` passes (or CI's HealthStore job).
 
 Use your internal Todo tool to track these and keep on track.
 
