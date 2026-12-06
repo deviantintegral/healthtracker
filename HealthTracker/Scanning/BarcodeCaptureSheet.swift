@@ -248,16 +248,11 @@ struct BarcodeCaptureSheet: View {
                 ? "Scan the barcode with a camera or your iPhone, or add a photo of the product that shows its barcode: choose a file or a photo from Photos, drop or paste it here, or use File > Import from iPhone or iPad."
                 : "Add a photo of the product that shows its barcode: choose a file or a photo from Photos, drop or paste it here, or use File > Import from iPhone or iPad. To scan with a camera here, connect a camera or bring your iPhone close to this Mac, then open Scan Barcode again.")
                 .foregroundStyle(.secondary)
-            HStack {
-                Button("Choose File…") { choose(.file, for: nil) }
-                    .accessibilityIdentifier("barcode-choose")
-                Button("Choose from Photos…") { choose(.photos, for: nil) }
-                    .accessibilityIdentifier("barcode-choose-photos")
-                if canTakePhoto {
-                    Button("Scan with Camera…") { choose(.camera, for: nil) }
-                        .accessibilityLabel("Scan the barcode with a camera")
-                        .accessibilityIdentifier("barcode-scan-camera")
-                }
+            // One row when the buttons fit, else one each, so no title
+            // truncates in a narrow sheet.
+            ViewThatFits(in: .horizontal) {
+                HStack { barcodeSourceButtons }
+                VStack(alignment: .leading) { barcodeSourceButtons }
             }
             if barcodeUnreadable {
                 Label("This file isn't a photo HealthTracker can read.", systemImage: "exclamationmark.triangle")
@@ -504,6 +499,23 @@ struct BarcodeCaptureSheet: View {
     }
 
     #if os(macOS)
+    /// The barcode step's sources, shown at their full width.
+    @ViewBuilder
+    private var barcodeSourceButtons: some View {
+        Button("Choose File…") { choose(.file, for: nil) }
+            .fixedSize()
+            .accessibilityIdentifier("barcode-choose")
+        Button("Choose from Photos…") { choose(.photos, for: nil) }
+            .fixedSize()
+            .accessibilityIdentifier("barcode-choose-photos")
+        if canTakePhoto {
+            Button("Scan with Camera…") { choose(.camera, for: nil) }
+                .fixedSize()
+                .accessibilityLabel("Scan the barcode with a camera")
+                .accessibilityIdentifier("barcode-scan-camera")
+        }
+    }
+
     private func choose(_ source: PhotoSource, for slot: ScanSlot?) {
         target = slot
         switch source {

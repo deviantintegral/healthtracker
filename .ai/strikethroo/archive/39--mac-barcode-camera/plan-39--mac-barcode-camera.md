@@ -288,6 +288,8 @@ graph TD
   6. `pickerSlot` moved under `#if os(iOS)`.
   Ignored: the iOS file importer becoming single-selection (harmless; only the first file was ever used) and `set(_:_:)` being unreachable on macOS (shared with iOS's `add(_:to:)`, no warning).
 
+- Demo Readiness check on CI's screenshots: "Choose from Photos…" was truncated in the light barcode step. The step's buttons now stay on one row when they fit and stack otherwise (checked on the Mac VM).
+
 ### Necessary follow-ups
 - Real-Mac checks (no camera on CI or the VMs) are added to #136.
 - #166 (remove No Barcode) is separate and untouched.
