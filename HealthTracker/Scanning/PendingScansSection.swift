@@ -179,6 +179,7 @@ private struct PendingDraftReview: View {
                 ) { draft in
                     let food = draft.makeFood()
                     food.thumbnailData = thumbnail(of: review)
+                    food.panelPhotoData = panelPhoto(of: review)
                     modelContext.edit(undoManager: undoManager) {
                         modelContext.insert(food)
                         scan.resolve(with: food, in: modelContext)
@@ -202,9 +203,13 @@ private struct PendingDraftReview: View {
         review.photos.front.flatMap { LabelImage.thumbnailJPEG(from: $0) }
     }
 
+    private func panelPhoto(of review: ScanReview) -> Data? {
+        review.photos.panel.flatMap { LabelImage.thumbnailJPEG(from: $0) }
+    }
+
     private func duplicateActions(for review: ScanReview) -> DuplicateActions {
         DuplicateActions(
-            replacesPhoto: review.photos.front != nil,
+            replacesPhoto: review.photos.front != nil || review.photos.panel != nil,
             useExisting: { food in
                 modelContext.edit(undoManager: undoManager) {
                     scan.resolve(with: food, in: modelContext)
@@ -213,12 +218,14 @@ private struct PendingDraftReview: View {
             },
             updateExisting: { food, draft in
                 let photo = thumbnail(of: review)
+                let panel = panelPhoto(of: review)
                 modelContext.edit(undoManager: undoManager) {
                     food.replaceLabel(
                         basis: draft.labelBasis,
                         servingSizes: draft.namedServingSizes,
                         nutrients: draft.nutrients,
-                        thumbnailData: photo
+                        thumbnailData: photo,
+                        panelPhotoData: panel
                     )
                     if draft.isFavorite {
                         food.isFavorite = true
@@ -391,8 +398,9 @@ private struct CorrectionReview: View {
 
     private func apply() {
         let thumbnail = photos?.front.flatMap { LabelImage.thumbnailJPEG(from: $0) }
+        let panel = photos?.panel.flatMap { LabelImage.thumbnailJPEG(from: $0) }
         let food = modelContext.edit(undoManager: undoManager) {
-            scan.applyCorrection(thumbnailData: thumbnail, in: modelContext)
+            scan.applyCorrection(thumbnailData: thumbnail, panelPhotoData: panel, in: modelContext)
         }
         if let food { onChoose?(food) }
         dismiss()

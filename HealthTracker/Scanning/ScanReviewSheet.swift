@@ -34,6 +34,7 @@ struct ScanReviewSheet: View {
                 ) { draft in
                     let food = draft.makeFood()
                     food.thumbnailData = thumbnail(of: review)
+                    food.panelPhotoData = panelPhoto(of: review)
                     modelContext.edit(undoManager: undoManager) {
                         modelContext.insert(food)
                     }
@@ -61,27 +62,33 @@ struct ScanReviewSheet: View {
         }
     }
 
-    /// Only a small JPEG of the front is kept; the panel photo is dropped
-    /// with the sheet.
+    /// A 1024 px JPEG of the front is kept on the food, and of the nutrition
+    /// panel beside it.
     private func thumbnail(of review: ScanReview) -> Data? {
         review.photos.front.flatMap { LabelImage.thumbnailJPEG(from: $0) }
     }
 
+    private func panelPhoto(of review: ScanReview) -> Data? {
+        review.photos.panel.flatMap { LabelImage.thumbnailJPEG(from: $0) }
+    }
+
     private func duplicateActions(for review: ScanReview) -> DuplicateActions {
         DuplicateActions(
-            replacesPhoto: review.photos.front != nil,
+            replacesPhoto: review.photos.front != nil || review.photos.panel != nil,
             useExisting: { food in
                 // The scan's photos and draft are dropped with the sheet.
                 onChoose?(food)
             },
             updateExisting: { food, draft in
                 let photo = thumbnail(of: review)
+                let panel = panelPhoto(of: review)
                 modelContext.edit(undoManager: undoManager) {
                     food.replaceLabel(
                         basis: draft.labelBasis,
                         servingSizes: draft.namedServingSizes,
                         nutrients: draft.nutrients,
-                        thumbnailData: photo
+                        thumbnailData: photo,
+                        panelPhotoData: panel
                     )
                     // Starring the scan stars the food; an unstarred scan
                     // doesn't unstar it.

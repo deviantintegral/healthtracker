@@ -39,6 +39,8 @@ struct RecipeEditor: View {
     @State private var photo: Data?
     @State private var rating: Int?
     @State private var photoMessage: String?
+    /// The photo being shown full size in Quick Look.
+    @State private var photoPreview: PhotoPreviewRequest?
     @State private var cameraShown = false
     /// Whether Take Photo is offered: a camera is available, or stub mode.
     #if os(iOS)
@@ -104,6 +106,7 @@ struct RecipeEditor: View {
                 RecipeMethodSourceSections(method: $method, sourceLink: $sourceLink)
             }
             .formStyle(.grouped)
+            .photoPreview($photoPreview)
             // The form UI tests scroll, which on iPad isn't the first list on screen.
             .accessibilityIdentifier("recipe-form")
             #if os(macOS)
@@ -188,7 +191,8 @@ struct RecipeEditor: View {
             canTakePhoto: canTakePhoto,
             rating: $rating,
             choose: choosePhoto,
-            remove: removePhoto
+            remove: removePhoto,
+            show: { photoPreview = PhotoPreviewRequest.food(name: name, front: photo, panel: nil) }
         )
     }
 

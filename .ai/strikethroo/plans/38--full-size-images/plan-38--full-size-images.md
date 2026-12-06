@@ -248,11 +248,11 @@ graph TD
 - ✔️ Task 001: Store the panel photo (SchemaV12) and keep new food photos at 1024 px
 - ✔️ Task 004: Photo preview helper and Quick Look modifier
 
-### Phase 2: Backup, Scan Saves and Entry Points
+### ✅ Phase 2: Backup, Scan Saves and Entry Points
 **Parallel Tasks:**
-- Task 002: Back up the panel photo (depends on: 001)
-- Task 003: Save the panel photo from every scan path (depends on: 001)
-- Task 005: Open photos from the Foods list, Mac menu, Space and scan review (depends on: 001, 004)
+- ✔️ Task 002: Back up the panel photo (depends on: 001)
+- ✔️ Task 003: Save the panel photo from every scan path (depends on: 001)
+- ✔️ Task 005: Open photos from the Foods list, Mac menu, Space and scan review (depends on: 001, 004)
 
 ### Phase 3: Verification and Docs
 **Parallel Tasks:**

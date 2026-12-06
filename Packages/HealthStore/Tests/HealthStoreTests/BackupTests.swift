@@ -35,6 +35,7 @@ struct BackupTests {
         let milk = Food(name: "Milk, 2%", labelBasis: .per100Milliliters, nutrients: NutrientValues([.energy: 50, .calcium: 120]))
         let gone = Food(name: "Seasonal Muffin", labelBasis: .serving(ServingSize(name: "1 muffin")), nutrients: NutrientValues([.energy: 380]))
         oats.thumbnailData = Data((0..<2_000).map { UInt8($0 % 251) })
+        oats.panelPhotoData = Data((0..<3_000).map { UInt8($0 % 241) })
         oats.isFavorite = true
         // A copy of a bundled reference food.
         milk.referenceID = "cnf:61"
@@ -117,13 +118,18 @@ struct BackupTests {
         #expect(entries.map(\.foodID) == ["food-1", "food-2", nil])
         #expect(entries.first?.healthSyncVersion == 2)
         #expect(backup.foods.first?.thumbnail?.count == 2_000)
+        #expect(backup.foods.map { $0.panelPhoto?.count } == [3_000, nil])
         #expect(backup.foods.map(\.isFavorite) == [true, false])
         #expect(backup.foods.map(\.referenceID) == [nil, "cnf:61"])
 
         // Through the file format, as a real restore is, into a new store.
-        let decoded = try HealthBackupCodec.decode(try HealthBackupCodec.encode(backup)).backup
+        let archive = try HealthBackupCodec.encode(backup)
+        // The panel is its own photo in the archive, named after the food.
+        #expect(try ZipArchive.read(archive)["photos/food-1-panel.jpg"] == backup.foods.first?.panelPhoto)
+        let decoded = try HealthBackupCodec.decode(archive).backup
         let restored = try newContext()
         let summary = try BackupRestorer.replaceAll(with: decoded, in: restored)
+        #expect(try restored.fetch(Food.byName).map { $0.panelPhotoData?.count } == [3_000, nil])
 
         // Everything but Health's weight, which Health sync brings back.
         #expect(summary.weights == 1)
@@ -702,7 +708,7 @@ struct BackupTests {
     @Test func theBackupCoversEveryStoredProperty() {
         let mapped: [String: Set<String>] = [
             "Food": [
-                "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries",
+                "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "panelPhotoData", "isFavorite", "entries",
                 "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn", "referenceID", "barcode",
                 "pendingScans", "rating",
                 "recipeMethod", "recipeSourceURL",

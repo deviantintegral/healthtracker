@@ -2,7 +2,7 @@
 id: 2
 group: "storage"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - swift-codable
@@ -19,13 +19,13 @@ Carry `Food.panelPhotoData` in backups as `HealthBackup.Food.panelPhoto`, a JPEG
 Codable backup format in HealthCore (Linux-tested); SwiftData mapping in HealthStore.
 
 ## Acceptance Criteria
-- [ ] `HealthBackup.Food.panelPhoto: Data?` (init parameter defaulted to nil, decoded leniently like `thumbnail`) in `Packages/HealthCore/Sources/HealthCore/Backup/HealthBackup.swift`.
-- [ ] `HealthBackupCodec` writes a food's panel as `photos/<foodname>-panel.jpg` (e.g. `photos/food-12-panel.jpg`, using the same per-food name as its thumbnail, assigned for any food with a thumbnail *or* a panel) and reads it back. Version 1 JSON carries it as base64 like `thumbnail`.
-- [ ] `BackupExporter` maps `food.panelPhotoData` → `panelPhoto`; `BackupRestorer` maps it back (next to `thumbnail`, line ~161).
-- [ ] `BackupTests.theBackupCoversEveryStoredProperty` lists `panelPhotoData`; a round-trip test restores a food's panel from an archive.
-- [ ] HealthCore tests: panel present (archive entry name and round trip), absent in older files/fixtures, lenient on a bad value. Committed fixtures keep passing.
-- [ ] `docs/backup-format.md`: `panelPhoto` on the Food record (the scanned nutrition panel, a JPEG, absent for recipes, for foods saved before this change and in older files), the `photos/food-<n>-panel.jpg` entry, and that `thumbnail` is up to 1024 px for photos saved after this change.
-- [ ] Verification: `cd Packages/HealthCore && swift test` passes on Linux; HealthStore `BackupTests` pass on a Mac VM or CI.
+- [x] `HealthBackup.Food.panelPhoto: Data?` (init parameter defaulted to nil, decoded leniently like `thumbnail`) in `Packages/HealthCore/Sources/HealthCore/Backup/HealthBackup.swift`.
+- [x] `HealthBackupCodec` writes a food's panel as `photos/<foodname>-panel.jpg` (e.g. `photos/food-12-panel.jpg`, using the same per-food name as its thumbnail, assigned for any food with a thumbnail *or* a panel) and reads it back. Version 1 JSON carries it as base64 like `thumbnail`.
+- [x] `BackupExporter` maps `food.panelPhotoData` → `panelPhoto`; `BackupRestorer` maps it back (next to `thumbnail`, line ~161).
+- [x] `BackupTests.theBackupCoversEveryStoredProperty` lists `panelPhotoData`; a round-trip test restores a food's panel from an archive.
+- [x] HealthCore tests: panel present (archive entry name and round trip), absent in older files/fixtures, lenient on a bad value. Committed fixtures keep passing.
+- [x] `docs/backup-format.md`: `panelPhoto` on the Food record (the scanned nutrition panel, a JPEG, absent for recipes, for foods saved before this change and in older files), the `photos/food-<n>-panel.jpg` entry, and that `thumbnail` is up to 1024 px for photos saved after this change.
+- [x] Verification: `cd Packages/HealthCore && swift test` passes on Linux; HealthStore `BackupTests` pass on a Mac VM or CI.
 
 ## Technical Requirements
 Follow #180's code in `HealthBackupCodec.swift` (photo entry naming, `field:` paths like `foods/\(index)/panelPhoto`, the safe/duplicate name handling). Adding an optional field does not bump `currentFormatVersion`.

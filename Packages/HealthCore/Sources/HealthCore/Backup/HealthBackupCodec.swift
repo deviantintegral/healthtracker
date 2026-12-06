@@ -152,7 +152,8 @@ public enum HealthBackupCodec {
     }
 
     /// Every photo in a backup and its path in the archive, in record order:
-    /// each food's thumbnail, then each pending scan's front and panel.
+    /// each food's thumbnail and panel, then each pending scan's front and
+    /// panel.
     private struct PhotoFiles: Sendable {
         private(set) var files: [(path: String, data: Data)] = []
         /// Archive path by the photo field's JSON coding path, such as
@@ -162,8 +163,13 @@ public enum HealthBackupCodec {
         init(_ backup: HealthBackup) {
             let foodNames = Self.foodNames(backup.foods)
             for (index, food) in backup.foods.enumerated() {
-                guard let thumbnail = food.thumbnail, let name = foodNames[index] else { continue }
-                add("photos/\(name).jpg", thumbnail, field: "foods/\(index)/thumbnail")
+                guard let name = foodNames[index] else { continue }
+                if let thumbnail = food.thumbnail {
+                    add("photos/\(name).jpg", thumbnail, field: "foods/\(index)/thumbnail")
+                }
+                if let panel = food.panelPhoto {
+                    add("photos/\(name)-panel.jpg", panel, field: "foods/\(index)/panelPhoto")
+                }
             }
             for (index, scan) in (backup.pendingScans ?? []).enumerated() {
                 if let front = scan.frontPhoto {
@@ -184,32 +190,40 @@ public enum HealthBackupCodec {
             paths[field] = path
         }
 
-        /// The file name (without `.jpg`) for each food with a thumbnail, by
-        /// index: `food-` and its `id` (the exporter's ids already start with
-        /// `food-`) when that is safe in a file name and not already taken,
-        /// or else `food-` and its 1-based position (with a suffix if an id
-        /// took that).
+        /// The file name (without `.jpg`) for each food with a thumbnail or a
+        /// panel photo, by index: `food-` and its `id` (the exporter's ids
+        /// already start with `food-`) when that is safe in a file name and
+        /// not already taken, or else `food-` and its 1-based position (with
+        /// a suffix if an id took that). The panel is the name plus
+        /// `-panel`, so a name is taken when either of its files would clash
+        /// with another food's.
         private static func foodNames(_ foods: [HealthBackup.Food]) -> [Int: String] {
-            let indices = foods.indices.filter { foods[$0].thumbnail != nil }
+            let indices = foods.indices.filter { foods[$0].thumbnail != nil || foods[$0].panelPhoto != nil }
             var names: [Int: String] = [:]
             var taken: Set<String> = []
+            func isFree(_ name: String) -> Bool {
+                !taken.contains(name) && !taken.contains(name + "-panel")
+            }
+            func claim(_ name: String, for index: Int) {
+                names[index] = name
+                taken.insert(name)
+                taken.insert(name + "-panel")
+            }
             for index in indices {
                 guard let id = foods[index].id, isSafe(id) else { continue }
                 // The exporter's ids already read `food-12`.
                 let name = id.hasPrefix("food-") ? id : "food-\(id)"
-                guard !taken.contains(name) else { continue }
-                names[index] = name
-                taken.insert(name)
+                guard isFree(name) else { continue }
+                claim(name, for: index)
             }
             for index in indices where names[index] == nil {
                 var name = "food-\(index + 1)"
                 var suffix = 2
-                while taken.contains(name) {
+                while !isFree(name) {
                     name = "food-\(index + 1)-\(suffix)"
                     suffix += 1
                 }
-                names[index] = name
-                taken.insert(name)
+                claim(name, for: index)
             }
             return names
         }
