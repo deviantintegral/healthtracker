@@ -1,6 +1,6 @@
 ---
 id: 54
-summary: "Pin the Show/Hide Inspector button to the trailing edge of the toolbar in its own group, mirroring the sidebar button, and give the Foods favourites filter its own toolbar group apart from the add-food buttons"
+summary: "Put the Mac's Show/Hide Inspector button above the inspector column while it's open (as in Xcode) and last in the toolbar while it's hidden, pin the iPad's to the trailing edge, and give the Foods favourites filter its own toolbar group after the add-food buttons"
 created: 2026-12-06
 ---
 
@@ -20,24 +20,25 @@ created: 2026-12-06
 
 ## Plan Clarifications
 
-The plan was written and refined in autonomous mode while the user was away. Every row says where its answer came from.
+The plan was first written in autonomous mode. The user answered the open decisions on 2026-12-06 (interactive refinement). Every row says where its answer came from.
 
 | Question | Answer |
 | --- | --- |
-| What does "like the left-hand one" mean? | Assumption, from the screenshot (the Mac toolbar) and macOS 26 conventions (Mail, Notes, Finder): the sidebar button sits alone in its own glass group at the leading edge, above the sidebar. The inspector button should mirror it: alone in its own group, pinned to the trailing edge, above the inspector column when it's shown. Today it's an ordinary `ToolbarItem` in `RootView`, so it groups with each section's buttons. |
-| How is that done without anything bespoke? | Assumption, using standard SwiftUI toolbar API on macOS 26: a `ToolbarSpacer(.flexible)` before it so it can't join the section's group, and, when the inspector is shown, placing the button in the inspector's own toolbar (`.inspector` content's `.toolbar`), which macOS shows above the inspector column, as Xcode and Keynote do. When hidden, it stays at the trailing edge. If SwiftUI can't move it between those two places without the toolbar jumping, the trailing spacer-separated group alone is enough. |
-| Does iPad change too? | Assumption: yes, where the same grouping applies. iPad already gives each section its own inspector button (`sectionInspector`); it gets the same trailing, separate group. iPhone has no inspector. |
-| Where does the favourites filter go? | From the work order ("on the right side of the toolbar? in its own group?") and Apple's guidance that a toolbar groups related controls: in its own group, separated by a `ToolbarSpacer` from the add-food group (New Food, Scan Barcode, Scan Label, New Recipe, Import Recipe), on the trailing side after it, before the search field and inspector button. On iPhone, where the toolbar is narrow, the same order applies; the system moves overflow into its menu. |
-| Is a search scope ("All / Favourites") a better fit? | Considered and not chosen: scopes show only while searching on iOS, so the filter would be hidden most of the time, and it would change behaviour, not just placement. Not bespoke either way, but a toolbar group keeps today's behaviour. |
+| Where does the Mac's inspector button sit while the inspector is open? | User (2026-12-06): above the inspector column, as in Xcode, mirroring the sidebar button above the sidebar. While the inspector is hidden it's the last item at the trailing edge of the main toolbar. There is no fallback layout: if this can't be made to work cleanly, stop and ask the user rather than ship another layout (see Risks). |
+| On the Mac, which comes last: the search field or the inspector button? | User (2026-12-06): the inspector button is last, after the search field (Foods), as in Xcode. |
+| Where does the favourites filter go? | User (2026-12-06): in its own group after the add-food group (New Food, Scan Barcode, Scan Label, New Recipe, Import Recipe), separated by a `ToolbarSpacer`, as the work order suggested. |
+| Does iPad change too? | User (2026-12-06): yes. The iPad's button (`sectionInspector`) uses the standard `.topBarPinnedTrailing` placement (iPadOS 27), which pins it to the trailing edge in its own group. iPhone has no inspector. |
+| On iPhone, does the favourites filter stay visible? | User (2026-12-06): yes. It stays in the toolbar; the less-used add buttons (Import Recipe, then New Recipe) go into the overflow menu first when there's no room. |
+| Is a search scope ("All / Favourites") a better fit? | Considered and not chosen: scopes show only while searching on iOS, so the filter would be hidden most of the time, and it would change behaviour, not just placement. |
 | Does the filter's behaviour change? | Auto-resolved: no. It's the same toggle, help text and `foods-favorites-filter` identifier; only its placement changes. |
 | Is backwards compatibility needed? | Auto-resolved: no data change. |
-| Which tests are affected? (refinement) | Auto-resolved: tests find these controls by identifier (`toggle-inspector`, `foods-favorites-filter`), not position, so gate tests don't change. No test class changes, so the PR adds the `ui-evidence` label to retake toolbar screenshots. |
+| Which tests are affected? | Auto-resolved: tests find these controls by identifier (`toggle-inspector`, `foods-favorites-filter`), not position. Only one inspector button is shown at a time on the Mac, so `toggle-inspector` stays unique and gate tests don't change. No test class changes, so the PR adds the `ui-evidence` label to retake toolbar screenshots. |
 
 ## Executive Summary
 
-On the Mac, the Show/Hide Inspector button sits among each section's own toolbar buttons, so it looks like part of Foods' or the Log's actions. This plan gives it the same treatment as the sidebar button: alone in its own group at the trailing edge (above the inspector when it's open). It also moves Foods' favourites filter out of the add-food buttons into its own group on the trailing side, since it filters rather than adds.
+On the Mac, the Show/Hide Inspector button sits among each section's own toolbar buttons, so it looks like part of Foods' or the Log's actions. This plan gives it the same treatment as the sidebar button: while the inspector is open, the button sits above the inspector column (as in Xcode); while it's hidden, it's the last toolbar item, after the search field. On iPad it's pinned to the trailing edge with `.topBarPinnedTrailing`. Foods' favourites filter moves out of the add-food buttons into its own group after them, since it filters rather than adds, and stays visible on iPhone.
 
-Both are placement changes with standard SwiftUI toolbar API (`ToolbarSpacer`, inspector toolbars), with no behaviour change, verified with screenshots on macOS and iPad.
+All of it uses standard SwiftUI toolbar API on macOS 27 and iPadOS 27 (`ToolbarSpacer`, toolbar content inside `.inspector`, `.topBarPinnedTrailing`), with no behaviour change, verified with screenshots on macOS, iPad and iPhone.
 
 ## Context
 
@@ -45,77 +46,97 @@ Both are placement changes with standard SwiftUI toolbar API (`ToolbarSpacer`, i
 
 | Current State | Target State | Why? |
 | --- | --- | --- |
-| The inspector button is an ordinary toolbar item in `RootView`, grouped with section buttons. | It's alone in a trailing group, above the inspector when shown. | #167: like the sidebar button. |
-| Foods' favourites filter shares the toolbar with the add-food buttons. | It's in its own group on the trailing side. | #167: the others all add foods. |
+| The Mac's inspector button is a default-placement `ToolbarItem` on `RootView`'s `NavigationSplitView`, grouped with section buttons. | Open: above the inspector column. Hidden: last at the trailing edge, after search. | #167; clarifications rows 1–2. |
+| The iPad's inspector button is a default-placement `ToolbarItem` in `SectionInspectorModifier`. | `.topBarPinnedTrailing`, its own group at the trailing edge. | Clarifications row 4. |
+| Foods' favourites filter (default placement) is declared before five `.primaryAction` add buttons. | Its own group after the add buttons; still visible on iPhone. | #167; clarifications rows 3 and 5. |
 
 ### Background
 
-- `RootView`'s macOS `content` adds the inspector toggle (`toggle-inspector`); the comment explains it's per window because a per-section button moved as sections changed.
-- `FoodsView`'s toolbar has the favourites `Toggle` then five `.primaryAction` add buttons.
-- `HealthTracker/Inspector/SectionInspector.swift` adds the inspector column and, on iPad, its button.
+- `HealthTracker/App/RootView.swift`'s macOS `content` adds the inspector toggle (`toggle-inspector`) to the `NavigationSplitView`'s toolbar; its comment says it's per window because a per-section button "moved about the toolbar as sections changed".
+- The inspector column itself is added per section: Foods, Log, Today, Trends and Weight each apply `sectionInspector(isPresented:content:)` inside their `NavigationStack`. `SectionInspectorModifier` (`HealthTracker/Inspector/SectionInspector.swift`) applies `.inspector` on every platform and adds the iPad's toggle under `#if os(iOS)`.
+- `HealthTracker/Foods/FoodsView.swift`'s toolbar has the favourites `Toggle` (default placement), then five `.primaryAction` add buttons, then on iOS the Edit button (`.topBarLeading`) and the merge bottom bar. `.searchable` adds the search field.
+- Log and Weight also have `.primaryAction` buttons; Today and Trends have none of their own.
+- Apple's docs: `.primaryAction` is "the leading edge of the toolbar" on macOS and the trailing edge on iOS, so declaration order alone doesn't decide where items land across placements ([primaryAction](https://developer.apple.com/documentation/swiftui/toolbaritemplacement/primaryaction)). `.topBarPinnedTrailing` (iOS/iPadOS 27, not macOS) "pins the item to the trailing edge of the toolbar" ([topBarPinnedTrailing](https://developer.apple.com/documentation/swiftui/toolbaritemplacement/topbarpinnedtrailing)). Apple's Landmarks sample groups toolbar items with `ToolbarSpacer(.fixed)` between groups, with the inspector's Info button in its own group ([Landmarks toolbars](https://developer.apple.com/documentation/swiftui/landmarks-refining-the-system-provided-glass-effect-in-toolbars)).
 
 ## Architectural Approach
 
 ```mermaid
 flowchart LR
-    L[Sidebar button: own group, leading] --- T[Section title and actions]
-    T --- F[Foods: favourites filter, own group]
+    L[Sidebar button: own group, above sidebar] --- T[Section title and actions]
+    T --- A[Foods: add-food group]
+    A --- F[Foods: favourites filter, own group]
     F --- S[Search]
-    S --- I[Inspector button: own group, trailing]
+    S --- I[Inspector button: last; above the inspector when open]
 ```
 
-### Inspector Button
+### Inspector Button on the Mac
 
-**Objective**: mirror the sidebar button.
+**Objective**: mirror the sidebar button (clarifications rows 1–2).
 
-In `RootView` (macOS) and `SectionInspector` (iPad), put a flexible `ToolbarSpacer` before the toggle so it forms its own trailing group, and, where supported, show it in the inspector's toolbar while the inspector is open. Keep the label, help text and identifier.
+- **Open**: in `SectionInspectorModifier`, under `#if os(macOS)`, add a `.toolbar` to the inspector content with the toggle, so macOS shows it above the inspector column. Because every section uses this one modifier, the button is in the same place in every section, which avoids the per-section drift `RootView`'s comment describes.
+- **Hidden**: `RootView` keeps its toolbar item but shows it only while `inspectorShown` is false, as the last item after the search field, separated from section items by a `ToolbarSpacer`. Only one of the two buttons exists at a time, so both keep the `toggle-inspector` identifier, label, `sidebar.trailing` symbol and help text, and tests still find exactly one. Update `RootView`'s and `SectionInspector.swift`'s comments to describe the split.
+- The search field's position relative to toolbar items isn't set by declaration order. Check in screenshots that the hidden-state button comes after it (row 2); if SwiftUI won't allow that with standard API, stop and ask (see Risks).
+
+### Inspector Button on iPad
+
+**Objective**: its own group at the trailing edge (clarifications row 4).
+
+In `SectionInspectorModifier`'s iOS toolbar, change the toggle's `ToolbarItem` to `placement: .topBarPinnedTrailing`. Keep the label, help text and identifier.
 
 ### Favourites Filter
 
-**Objective**: separate filtering from adding.
+**Objective**: separate filtering from adding (clarifications rows 3 and 5).
 
-In `FoodsView`, place the add buttons first as one group, then a `ToolbarSpacer`, then the favourites toggle in its own group. Same toggle and identifier.
+In `FoodsView`, give the add buttons and the favourites toggle the same explicit placement, so their order follows declaration: the add buttons as one group, then `ToolbarSpacer(.fixed)`, then the favourites toggle. On iPhone, keep the favourites toggle visible and let Import Recipe, then New Recipe, overflow first, using standard placements (for example a lower-priority placement for those two in compact width only). Same toggle, help text and identifier.
 
 ## Risk Considerations and Mitigation Strategies
 
 <details>
 <summary>Technical Risks</summary>
 
-- **Toolbar items jump when the inspector opens**: moving the button between toolbars can animate oddly.
-    - **Mitigation**: the fallback in the clarifications (trailing group only); compare screenshots with the inspector shown and hidden.
-- **`ToolbarSpacer` on iPad and iPhone**: spacing may differ by size class.
-    - **Mitigation**: screenshots on iPhone, iPad (regular and compact) and Mac.
+- **Inspector toolbar placement differs between macOS releases**: Apple Developer Forums thread 795561 reports that items placed with an `.inspector` moved between macOS 26 betas and 26.2 (flush-trailing vs left of the inspector's separator), with no accepted answer ([thread](https://developer.apple.com/forums/thread/795561)).
+    - **Mitigation**: compare screenshots with the inspector shown and hidden in every section. If the button can't be put above the inspector, or after the search field, with standard API, or the toolbar jumps badly when toggling, stop and ask the user. Don't ship another layout silently (clarifications row 1).
+- **`toggle-inspector` duplicated during the show/hide animation**: tests could briefly see two buttons.
+    - **Mitigation**: the existing inspector gate tests on macOS show whether a lookup is ambiguous; if they fail, wait for the column to settle in the test, not a new identifier.
+- **iPhone overflow order**: the system decides which items overflow.
+    - **Mitigation**: iPhone Foods screenshot; if the filter overflows, adjust placements per the Favourites Filter section.
 </details>
 
 ## Success Criteria
 
 ### Primary Success Criteria
 
-1. On the Mac, the inspector button is alone in its own group at the trailing edge of every section's toolbar (and above the inspector when it's open), mirroring the sidebar button.
-2. On iPad, the inspector button is likewise in its own trailing group.
-3. In Foods, the favourites filter is in its own group on the trailing side, apart from the add-food buttons, and still filters the same way.
-4. CI passes with the `ui-evidence` label; screenshots of the Mac toolbar (Today, Log, Foods; inspector shown and hidden; light and dark), the iPad toolbar and the iPhone Foods toolbar are in the PR and meet Demo Readiness.
+1. On the Mac, in every section (Today, Log, Foods, Trends, Weight): with the inspector open, the inspector button sits above the inspector column; with it hidden, it's the last toolbar item, after Foods' search field, in its own group. Exactly one `toggle-inspector` exists at a time.
+2. On iPad (regular width), the inspector button is pinned to the trailing edge in its own group in every section.
+3. In Foods, the favourites filter is in its own group after the add-food buttons, still filters the same way, and stays visible on iPhone while Import Recipe and New Recipe overflow first.
+4. CI passes with the `ui-evidence` label; screenshots of the Mac toolbar (Today, Log, Foods, Trends, Weight; inspector shown and hidden; light and dark), the iPad toolbar and the iPhone Foods toolbar are in the PR and meet Demo Readiness, using the existing seeded sample data.
 
 ## Self Validation
 
 1. Run `scripts/mac-vm/run.sh build` and confirm no warnings.
-2. Run the existing macOS and iPad evidence tests for Today, Log and Foods with `-only-testing:` and compare the toolbar in each screenshot against Success Criteria 1–3.
+2. Run the existing macOS and iPad evidence tests for Today, Log, Foods, Trends and Weight with `-only-testing:`, and the iPhone Foods evidence test, and compare the toolbar in each screenshot against Success Criteria 1–3 (inspector shown and hidden, light and dark).
 3. Run the existing inspector and favourites gate tests (`toggle-inspector`, `foods-favorites-filter`) on macOS and iOS to confirm behaviour is unchanged.
-4. Add the `ui-evidence` label to the PR.
+4. Add the `ui-evidence` label to the PR and embed the screenshots per POST_EXECUTION's "Pull Request UI Evidence".
 
 ## Documentation
 
-None needed: the README names the toolbar button but not its position.
+None needed: the README names the toolbar button but not its position. Update the code comments in `RootView.swift` and `SectionInspector.swift` that say where the Mac's button lives. No AGENTS.md or CLAUDE.md change.
 
 ## Resource Requirements
 
 ### Development Skills
 
-SwiftUI toolbars on macOS 26 and iPadOS 26 (`ToolbarSpacer`, inspector toolbars), Human Interface Guidelines for toolbars.
+SwiftUI toolbars on macOS 27 and iPadOS 27 (`ToolbarSpacer`, toolbars inside `.inspector`, `.topBarPinnedTrailing`), Human Interface Guidelines for toolbars.
 
 ### Technical Infrastructure
 
 A Mac VM or CI. No new dependencies.
+
+## Integration Strategy
+
+- All inspector toggles keep `toggle-inspector`, and View > Show/Hide Inspector (⌃⌘I, `InspectorCommands`) is untouched.
+- The section extension point stays `sectionInspector(isPresented:content:)`; sections don't add their own inspector buttons.
+- No schema, backup, HealthCore or HealthStore change. One PR (`Closes: #167`).
 
 ## Notes
 
@@ -123,7 +144,8 @@ A Mac VM or CI. No new dependencies.
 
 Changing what the toolbar buttons do, adding search scopes, and other sections' toolbars beyond the inspector button.
 
-## Change Log
+### Change Log
 
 - 2026-12-06: Created in autonomous mode from #167. No Open rows.
 - 2026-12-06: Refined (autonomous baseline review). Added the fallback if the button can't move into the inspector toolbar cleanly, iPad scope, why search scopes weren't chosen, and the `ui-evidence` label.
+- 2026-12-06: Refined with the user's answers (interactive): inspector button above the inspector when open and last after search when hidden, with no fallback (stop and ask instead); iPad uses `.topBarPinnedTrailing`; favourites in its own group after the add buttons and visible on iPhone. Fixed versions to macOS/iPadOS 27, made toolbar placements explicit, moved the Mac's open-state button into `SectionInspectorModifier` with one `toggle-inspector` at a time, recorded the forum-reported placement risk, added Trends and Weight to validation, and added Integration Strategy.
