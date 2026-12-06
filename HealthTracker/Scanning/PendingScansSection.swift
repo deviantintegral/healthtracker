@@ -291,7 +291,7 @@ private struct CorrectionReview: View {
                         Section {
                             // Only an incomparable label can't be applied.
                             Text(correction.applied == nil
-                                ? "The label's values couldn't be compared, because its serving has no weight or volume. Apply isn't available, because the saved values the scan didn't read can't be converted to that serving. Check the photos and edit the food instead."
+                                ? "The label's values couldn't be compared, because its serving has no weight or volume, so Apply isn't available. Check the photos and edit the food instead."
                                 : "The label's values couldn't be compared, because its serving has no weight or volume. Check the photos.")
                                 .foregroundStyle(.secondary)
                         }

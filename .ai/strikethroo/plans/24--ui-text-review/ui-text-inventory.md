@@ -529,7 +529,7 @@ Add Food strings live under Log (`EntryForm`), Foods (`ReferenceFoods`, `FoodFor
 | HealthTracker/Scanning/PendingScansSection.swift:261 | other | "The scanned label differs from the saved values. Apply updates the values the scan read and keeps the rest; logged entries keep the values they were logged with." | change | The scanned label differs from the saved values. Apply updates the values the scan read and keeps the rest; logged foods keep the values they were logged with. | 4 |
 | HealthTracker/Scanning/PendingScansSection.swift:280 | description | "The scan didn't read these. Apply keeps the saved values." | keep | | |
 | HealthTracker/Scanning/PendingScansSection.swift:284 | header | "New Serving Sizes" | keep | | |
-| HealthTracker/Scanning/PendingScansSection.swift:294 | other | "The label's values couldn't be compared, because its serving has no weight or volume. Apply isn't available, because the saved values the scan didn't read can't be converted to that serving. Check the photos and edit the food instead." | keep | | |
+| HealthTracker/Scanning/PendingScansSection.swift:294 | other | "The label's values couldn't be compared, because its serving has no weight or volume. Apply isn't available, because the saved values the scan didn't read can't be converted to that serving. Check the photos and edit the food instead." | change | The label's values couldn't be compared, because its serving has no weight or volume, so Apply isn't available. Check the photos and edit the food instead. | 7 |
 | HealthTracker/Scanning/PendingScansSection.swift:295 | other | "The label's values couldn't be compared, because its serving has no weight or volume. Check the photos." | keep | | |
 | HealthTracker/Scanning/PendingScansSection.swift:301 | description | "This scan can't be compared with the food." | keep | | |
 | HealthTracker/Scanning/PendingScansSection.swift:308 | title | "Check Label" | keep | | |
@@ -1318,7 +1318,7 @@ Add Food strings live under Log (`EntryForm`), Foods (`ReferenceFoods`, `FoodFor
 
 - Rule 14: `RecipeImportService.swift:215-229` builds one sentence from fragments (`"This device doesn't support Apple Intelligence, so \(partial)"`, where `partial` is another localized string). Needs whole sentences per case, a code change, not words.
 - Rule 6: fallback errors show raw `localizedDescription` (`RecipePageLoader.swift:32`, `LabelScanner.swift:144`, `RecipeScanner.swift:116`, `RecipeImportSheet` error label). Needs a mapping of known system errors to plain messages.
-- Rule 7: several descriptions run past two sentences (`BarcodeCaptureSheet.swift:187`, `:228`, `:260`; `CaptureSheet.swift:273-274`; `PendingScansSection.swift:261`, `:294`). Shortening them loses platform-specific import hints (File > Import from iPhone), so the detail should move to a help popover or footer, a UI change.
+- Rule 7: the scanning instructions run past two sentences (`BarcodeCaptureSheet.swift:187`, `:228`, `:260`; `CaptureSheet.swift:273-274`). Shortening them loses platform-specific import hints (File > Import from iPhone), so the detail should move to a help popover or footer, a UI change. (`PendingScansSection.swift:294` was shortened here; `:261` is two sentences and stays.)
 - Glossary "Food, not Product": scanning screens say "product" for the package ("photo of the product's front", "product database", VoiceOver "Product photo"). Left as is, because it names the physical package, not a food. Decide whether the glossary allows it.
 
 ### Cross-area: logging and food screens (task 3)
