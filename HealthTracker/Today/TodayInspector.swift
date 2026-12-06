@@ -246,22 +246,26 @@ private struct ContributionRow: View {
     let value: String
 
     var body: some View {
-        LabeledContent {
-            VStack(alignment: .trailing, spacing: 2) {
-                Text((contribution.isIncomplete ? "≥ " : "") + value)
-                if let share = contribution.share {
-                    Text(share.formatted(.percent.precision(.fractionLength(0))))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        } label: {
+        // Not LabeledContent: a long name would push the value beneath it.
+        // The value keeps its width, and the name wraps beside it.
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 FoodName(name: contribution.entry.name, brand: contribution.entry.brand)
                 Text(contribution.entry.amount.displayText)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text((contribution.isIncomplete ? "≥ " : "") + value)
+                    .foregroundStyle(.secondary)
+                if let share = contribution.share {
+                    Text(share.formatted(.percent.precision(.fractionLength(0))))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .fixedSize()
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("inspector-contribution-\(contribution.entry.name)")

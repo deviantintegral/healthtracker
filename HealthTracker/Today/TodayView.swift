@@ -152,6 +152,9 @@ struct TodayView: View {
         } footer: {
             if let summary, !summary.nutrition.incomplete.isEmpty {
                 Text("≥ means some of today's foods don't list that nutrient, so the total is at least this much.")
+                    // Wraps, rather than truncating beside the inspector
+                    // on the Mac.
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
