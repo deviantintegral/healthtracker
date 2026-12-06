@@ -80,11 +80,14 @@ public enum WatchSnapshotStore {
         let ranked = WatchFoodSearch.ranked(matches, id: { identifier($0.persistentModelID) }, recentIDs: recents.map { identifier($0.food.persistentModelID) })
         // Lazy, so amounts (which read each food's entries) are worked out
         // only for the foods the capped list reaches.
-        return WatchFoodSearch.results(
-            ranked: ranked.lazy.map { candidate($0, identifier: identifier) },
-            favoriteIDs: Set(matches.filter(\.isFavorite).map { identifier($0.persistentModelID) }),
-            amountText: amountText
-        )
+        let favoriteIDs = Set(matches.filter(\.isFavorite).map { identifier($0.persistentModelID) })
+        return withoutActuallyEscaping(identifier) { identifier in
+            WatchFoodSearch.results(
+                ranked: ranked.lazy.map { candidate($0, identifier: identifier) },
+                favoriteIDs: favoriteIDs,
+                amountText: amountText
+            )
+        }
     }
 
     private static func candidate(_ food: Food, identifier: (PersistentIdentifier) -> String) -> WatchFoodCandidate {

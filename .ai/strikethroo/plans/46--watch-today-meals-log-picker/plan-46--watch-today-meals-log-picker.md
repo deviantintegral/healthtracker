@@ -190,17 +190,17 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Snapshot v2 meals, search messages and offline filter
 
-### Phase 2: iPhone Store
+### ✅ Phase 2: iPhone Store
 **Parallel Tasks:**
-- Task 002: Today's meals and food search in WatchSnapshotStore (depends on: 001)
+- ✔️ Task 002: Today's meals and food search in WatchSnapshotStore (depends on: 001)
 
-### Phase 3: Screens and Link
+### ✅ Phase 3: Screens and Link
 **Parallel Tasks:**
-- Task 003: Watch Today meals, Log picker and the iPhone's search reply (depends on: 001, 002)
+- ✔️ Task 003: Watch Today meals, Log picker and the iPhone's search reply (depends on: 001, 002)
 
-### Phase 4: Documentation
+### ✅ Phase 4: Documentation
 **Parallel Tasks:**
-- Task 004: README and CLAUDE.md (depends on: 003)
+- ✔️ Task 004: README and CLAUDE.md (depends on: 003)
 
 ### Post-phase Actions
 

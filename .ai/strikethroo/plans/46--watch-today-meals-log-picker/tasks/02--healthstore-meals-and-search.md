@@ -2,7 +2,7 @@
 id: 2
 group: "healthstore"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - swiftdata
@@ -19,9 +19,9 @@ execution_profile: "standard-implementation"
 swiftdata, swift-testing
 
 ## Acceptance Criteria
-- [ ] Meals come from `Meal` records (two meals of the same type and time stay separate), energy summed from entries' nutrients, entries in logged order.
-- [ ] `search` matches with `Food.matches`, ranks recently logged foods first, gives each `Food.suggestedAmount`, leaves out foods with none, caps at `WatchSnapshot.maximumFoods`, and includes recipes.
-- [ ] HealthStore tests cover these in `WatchLoggingTests` and pass on the Mac VM (`scripts/mac-vm/run.sh packages`).
+- [x] Meals come from `Meal` records (two meals of the same type and time stay separate), energy summed from entries' nutrients, entries in logged order.
+- [x] `search` matches with `Food.matches`, ranks recently logged foods first, gives each `Food.suggestedAmount`, leaves out foods with none, caps at `WatchSnapshot.maximumFoods`, and includes recipes.
+- [x] HealthStore tests cover these in `WatchLoggingTests` and pass on the Mac VM (`scripts/mac-vm/run.sh packages`).
 
 Use your internal Todo tool to track these and keep on track.
 

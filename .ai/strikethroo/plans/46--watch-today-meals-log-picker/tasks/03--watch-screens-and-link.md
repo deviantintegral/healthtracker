@@ -2,7 +2,7 @@
 id: 3
 group: "apps"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - swiftui
@@ -20,10 +20,10 @@ Today lists meals; Log is a + Log Food button opening a searchable picker that c
 swiftui, watchconnectivity
 
 ## Acceptance Criteria
-- [ ] `TodayGlance` shows the figures, then each meal (type, time, energy) with its foods, "and N more" when trimmed, "Nothing logged yet today." when empty.
-- [ ] The Log page has a + Log Food button and the last log's `LogStateLabel`; the picker sheet has `.searchable`, the favourite and recent list, iPhone search with request IDs and a timeout, and an offline note with `WatchFoodSearch.filter`.
-- [ ] `WatchLink` replies to `WatchMessageKey.searchRequest` with `WatchSnapshotStore.search`, adding no logic.
-- [ ] `scripts/mac-vm/run.sh build` passes with no warnings.
+- [x] `TodayGlance` shows the figures, then each meal (type, time, energy) with its foods, "and N more" when trimmed, "Nothing logged yet today." when empty.
+- [x] The Log page has a + Log Food button and the last log's `LogStateLabel`; the picker sheet has `.searchable`, the favourite and recent list, iPhone search with request IDs and a timeout, and an offline note with `WatchFoodSearch.filter`.
+- [x] `WatchLink` replies to `WatchMessageKey.searchRequest` with `WatchSnapshotStore.search`, adding no logic.
+- [x] `scripts/mac-vm/run.sh build` passes with no warnings.
 
 Use your internal Todo tool to track these and keep on track.
 
