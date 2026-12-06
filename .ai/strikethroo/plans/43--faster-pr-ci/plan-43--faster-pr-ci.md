@@ -248,3 +248,39 @@ This plan needs documentation updates (and changes to CLAUDE.md, this repository
 - **Limits of part 1**: from the commit classification in Background, most plan PRs will still run every gate test, mainly because they touch `UITestSupport.swift`, the app shell or the workflow. Part 2 applies to every agent PR regardless. The measurement splits narrow and full runs so each part's effect is visible.
 - 2026-12-06: Plan created from the work order above, without the user; one open question recorded.
 - 2026-12-06: The user answered the open question: HealthStore only. A HealthStore change runs every gate test; a HealthCore change selects the smoke set (plus what the PR's other files reach).
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: Gate selection map and check mode] --> 002[Task 2: CI workflow gating]
+    001 --> 003[Task 3: Mac VM --changed option]
+    001 --> 005[Task 5: Baseline and history replay]
+    002 --> 004[Task 4: Documentation]
+    003 --> 004
+```
+
+### ✅ Phase 1: Selection script
+**Parallel Tasks:**
+- ✔️ Task 1: Gate test selection by changed files, with a check mode
+
+### Phase 2: Consumers and measurement
+**Parallel Tasks:**
+- Task 2: CI workflow: changed-file selection, draft gating, main-push reporting (depends on: 1)
+- Task 3: Mac VM presets: select as a PR would (depends on: 1)
+- Task 5: Baseline measurement and history replay (depends on: 1)
+
+### Phase 3: Documentation
+**Parallel Tasks:**
+- Task 4: Document the selection, the draft rule and the VM option (depends on: 2, 3)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 5
