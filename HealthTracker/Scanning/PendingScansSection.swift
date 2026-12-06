@@ -316,6 +316,7 @@ private struct CorrectionReview: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
+                        .accessibilityIdentifier("correction-close")
                 }
                 if let photos, !photos.isEmpty {
                     ToolbarItem {

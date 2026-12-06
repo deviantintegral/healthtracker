@@ -254,10 +254,10 @@ graph TD
 - ✔️ Task 003: Save the panel photo from every scan path (depends on: 001)
 - ✔️ Task 005: Open photos from the Foods list, Mac menu, Space and scan review (depends on: 001, 004)
 
-### Phase 3: Verification and Docs
+### ✅ Phase 3: Verification and Docs
 **Parallel Tasks:**
-- Task 006: UI tests and screenshots (depends on: 003, 005)
-- Task 007: README updates (depends on: 005)
+- ✔️ Task 006: UI tests and screenshots (depends on: 003, 005)
+- ✔️ Task 007: README updates (depends on: 005)
 
 ### Post-phase Actions
 

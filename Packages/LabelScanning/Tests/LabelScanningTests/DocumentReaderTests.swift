@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import LabelScanning
 import Testing
@@ -33,6 +34,22 @@ struct DocumentReaderTests {
         let small = LabelImage.downscaled(image, longestSide: 512)
         #expect(max(small.width, small.height) == 512)
         #expect(LabelImage.downscaled(small, longestSide: 1024).width == small.width)
+    }
+
+    /// A 3000 px photo is stored at 1024 px on its longest side, and a
+    /// portrait one keeps its aspect ratio.
+    @Test func storesALargePhotoAt1024Pixels() throws {
+        let context = try #require(CGContext(
+            data: nil, width: 2250, height: 3000, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        context.setFillColor(red: 0.9, green: 0.6, blue: 0.2, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 2250, height: 3000))
+        let image = try #require(context.makeImage())
+        let data = try #require(LabelImage.thumbnailJPEG(from: image))
+        let stored = try #require(LabelImage.load(data: data))
+        #expect(stored.height == 1024)
+        #expect(stored.width == 768)
     }
 
     @Test func makesASmallJPEGThumbnail() throws {

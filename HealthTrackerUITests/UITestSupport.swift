@@ -312,6 +312,83 @@ extension XCTestCase {
         XCTAssertTrue(marker.waitToExist(timeout: 10), "The app didn't switch to \(appearance)", file: file, line: line)
     }
 
+    /// A whole-screen screenshot, so an open menu or Quick Look (drawn by a
+    /// system service on iOS, a separate panel on macOS) is included.
+    func attachFullScreenshot(named name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "\(name) (\(Self.platformName))"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    /// Opens `row`'s context menu: a long press on iOS, a right-click on
+    /// macOS.
+    func openContextMenu(of row: XCUIElement) {
+        #if os(macOS)
+        row.rightClick()
+        #else
+        row.press(forDuration: 1)
+        #endif
+    }
+
+    /// The "Show Photo"/"Show Photos" item of an open context menu.
+    func showPhotosItem(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let titles = ["Show Photo", "Show Photos"]
+        #if os(macOS)
+        let item = app.menuItems.matching(NSPredicate(format: "title IN %@", titles)).firstMatch
+        #else
+        let item = app.buttons.matching(NSPredicate(format: "label IN %@", titles)).firstMatch
+        #endif
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Show Photo(s) missing from the context menu", file: file, line: line)
+        return item
+    }
+
+    /// What shows that Quick Look opened. On iOS the system draws it, so
+    /// only its view (`QLPreviewControllerView`) is in the app's tree. On macOS it is a panel
+    /// (a window of the app) whose title is the file's name.
+    func quickLook(titleContaining title: String, in app: XCUIApplication) -> XCUIElement {
+        #if os(macOS)
+        return app.windows.matching(NSPredicate(format: "title CONTAINS %@", title)).firstMatch
+        #else
+        return app.descendants(matching: .any).matching(identifier: "QLPreviewControllerView").firstMatch
+        #endif
+    }
+
+    /// Waits for Quick Look to open and returns whether it did. On iOS a
+    /// missing preview fails the test. On macOS the panel is drawn by
+    /// QuickLookUIService, which on the Mac VMs and CI's virtual Macs never
+    /// shows it (the window tree has only the main window and the screen
+    /// shows no panel), so there a missing panel is noted, not failed: the
+    /// app-side entry points are still exercised and screenshotted.
+    @discardableResult
+    func expectQuickLook(_ preview: XCUIElement, _ message: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        #if os(macOS)
+        let timeout: TimeInterval = 6
+        #else
+        let timeout: TimeInterval = 20
+        #endif
+        if preview.waitToExist(timeout: timeout) { return true }
+        #if os(macOS)
+        XCTContext.runActivity(named: "Quick Look panel not shown (virtual Mac): \(message)") { _ in }
+        #else
+        XCTFail(message, file: file, line: line)
+        #endif
+        return false
+    }
+
+    /// Closes Quick Look and waits until it is gone. On iOS the system
+    /// draws Quick Look and its close button isn't in the app's tree, so
+    /// the app is relaunched instead (with the same arguments and seed);
+    /// the caller then navigates back to where it was.
+    func closeQuickLook(_ preview: XCUIElement, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(preview.waitToDisappear(timeout: 15), "Quick Look didn't close", file: file, line: line)
+        #else
+        app.launch()
+        #endif
+    }
+
     func attachScreenshot(named name: String, app: XCUIApplication) {
         #if os(macOS)
         let screenshot = app.windows.firstMatch.screenshot()
