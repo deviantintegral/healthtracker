@@ -286,9 +286,15 @@ struct QuickLoggingTests {
         #expect(try mealType() == .breakfast)
         #expect(try stored(Meal.self) == 1)
         #expect(try stored(FoodEntry.self) == 1)
+        // Undo deletes the meal it moved into, but not the entry's Health
+        // samples: the entry left that meal first.
+        #expect(try stored(PendingHealthDeletion.self) == 0)
 
         undoManager.redo()
         #expect(try mealType() == .snack)
+        #expect(try stored(Meal.self) == 1)
+        #expect(try stored(FoodEntry.self) == 1)
+        #expect(try stored(PendingHealthDeletion.self) == 0)
     }
 
     enum UndoableAction: CaseIterable {

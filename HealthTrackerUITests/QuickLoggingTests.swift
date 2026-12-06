@@ -66,10 +66,12 @@ final class QuickLoggingTests: XCTestCase {
         previousDay(app)
         copyMeal("Lunch", entry: peanutButter, app: app)
         pasteIntoEmptyMeal("Dinner", app: app)
-        XCTAssertTrue(waitForCount(2, of: "entry-row-\(peanutButter)", in: app), "Lunch wasn't pasted into Dinner")
         XCTAssertTrue(waitForCount(0, of: "empty-meal-Dinner", in: app), "Dinner is still empty")
         attachScreenshot(named: "07 Lunch pasted into Dinner", app: app)
         #if os(macOS)
+        // On iPhone, Lunch may have scrolled out of the list's
+        // accessibility tree, so the rows are counted on the Mac.
+        XCTAssertTrue(waitForCount(2, of: "entry-row-\(peanutButter)", in: app), "Lunch wasn't pasted into Dinner")
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(waitForCount(1, of: "entry-row-\(peanutButter)", in: app), "Undo didn't remove the pasted dinner")
         #endif

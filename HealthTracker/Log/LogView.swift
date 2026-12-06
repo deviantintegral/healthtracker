@@ -273,26 +273,28 @@ struct LogView: View {
         let entries = clipboardEntries
         guard !entries.isEmpty else { return }
         let moving = content.mode == .cut
-        func put(into target: Meal) {
-            if moving {
-                target.moveIn(entries, in: modelContext)
-            } else {
-                target.paste(entries, in: modelContext)
-            }
+        let target: Meal? = switch meal {
+        case .saved(let saved): saved
+        case .empty(let empty): empty.savedMeal(in: modelContext)
         }
+        // Cut foods already in the target stay put. When that's all of
+        // them nothing changes, so no undo is recorded and the undo
+        // manager's last action keeps its name.
+        let changes = !moving || target == nil || entries.contains { $0.meal !== target }
         modelContext.edit(undoManager: undoManager) {
-            switch meal {
-            case .saved(let saved):
-                put(into: saved)
-            case .empty(let empty):
-                if let saved = empty.savedMeal(in: modelContext) {
-                    put(into: saved)
+            if let target {
+                if moving {
+                    target.moveIn(entries, in: modelContext)
                 } else {
-                    Meal.paste(entries, moving: moving, intoNewMealAt: empty.time(), mealType: empty.mealType, note: empty.note, in: modelContext)
+                    target.paste(entries, in: modelContext)
                 }
+            } else if case .empty(let empty) = meal {
+                Meal.paste(entries, moving: moving, intoNewMealAt: empty.time(), mealType: empty.mealType, note: empty.note, in: modelContext)
             }
         }
-        undoManager?.setActionName(moving ? String(localized: "Move") : String(localized: "Paste"))
+        if changes {
+            undoManager?.setActionName(moving ? String(localized: "Move") : String(localized: "Paste"))
+        }
         if content.clearsAfterPaste {
             LogClipboard.shared.content = nil
         }
