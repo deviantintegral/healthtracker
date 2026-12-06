@@ -61,11 +61,13 @@ BackupUITests/testExportRestoreAndRestorePreviousData
 TrendsTests
 DuplicateFoodTests
 RecipeTests
+RecipeImportTests
 SiriTests
 ReferenceFoodsTests
 EmptyMealsTests
 InspectorTests
 ReminderTests
+TodayTests/testSummaryStates
 "
 
 # Word-split the selection on spaces and newlines.

@@ -167,6 +167,8 @@ public enum BackupRestorer {
             food.barcode = record.barcode
             // Only recipes are rated; a value out of range reads as unrated.
             food.rating = record.recipeServings == nil ? nil : RecipeRating.normalized(record.rating)
+            food.recipeMethod = record.recipeMethod
+            food.recipeSourceURL = record.recipeSourceURL
             context.insert(food)
             if let id = record.id, foodsByID[id] == nil {
                 foodsByID[id] = food

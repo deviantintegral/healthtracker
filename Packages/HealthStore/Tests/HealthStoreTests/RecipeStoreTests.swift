@@ -364,6 +364,46 @@ struct RecipeStoreTests {
         #expect(try ModelContext(container).fetch(FetchDescriptor<FoodEntry>()).first?.food?.name == "Lentil sauce")
     }
 
+    @Test func aRecipeKeepsItsMethodAndLinkAndOneUndoRevertsThem() throws {
+        let recipes = try makeNestedRecipes()
+        try edit {
+            try RecipeStore.save(
+                recipes.lentilSauce, name: "Lentil sauce", servings: 2, cookedWeightGrams: 650,
+                photo: nil, rating: nil, ingredients: [one(recipes.lentils, 2), one(recipes.sauce, 2)],
+                method: "  Simmer the lentils.\n\nAdd the sauce.\n ", sourceURL: " https://example.com/lentil-sauce ", in: context
+            )
+        }
+        var sauce = try stored("Lentil sauce")
+        #expect(sauce.recipeMethod == "Simmer the lentils.\n\nAdd the sauce.")
+        #expect(sauce.recipeSourceURL == "https://example.com/lentil-sauce")
+
+        // The editor always passes the current values, so blank or nil clears them.
+        try edit {
+            try RecipeStore.save(
+                recipes.lentilSauce, name: "Red lentil sauce", servings: 2, cookedWeightGrams: 650,
+                photo: nil, rating: nil, ingredients: [one(recipes.lentils, 2), one(recipes.sauce, 2)],
+                method: " \n ", sourceURL: nil, in: context
+            )
+        }
+        sauce = try stored("Red lentil sauce")
+        #expect(sauce.recipeMethod == nil)
+        #expect(sauce.recipeSourceURL == nil)
+
+        // One undo brings back the name, method and link together.
+        undoManager.undo()
+        sauce = try stored("Lentil sauce")
+        #expect(sauce.recipeMethod == "Simmer the lentils.\n\nAdd the sauce.")
+        #expect(sauce.recipeSourceURL == "https://example.com/lentil-sauce")
+
+        // Undoing a delete restores them too.
+        edit { RecipeStore.delete([recipes.lentilSauce], in: context) }
+        #expect(try ModelContext(container).fetch(Food.byName).allSatisfy { $0.name != "Lentil sauce" })
+        undoManager.undo()
+        sauce = try stored("Lentil sauce")
+        #expect(sauce.recipeMethod == "Simmer the lentils.\n\nAdd the sauce.")
+        #expect(sauce.recipeSourceURL == "https://example.com/lentil-sauce")
+    }
+
     @Test func aRecipeCantContainItself() throws {
         let recipes = try makeNestedRecipes()
         // The sauce can't take the pasta, which contains it, nor itself.
