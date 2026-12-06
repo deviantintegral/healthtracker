@@ -129,7 +129,6 @@ struct TodayView: View {
                     .accessibilityIdentifier("today-food")
             }
             .tag(TodayRow.food)
-            .accessibilityIdentifier("today-row-food")
         }
 
         Section {
