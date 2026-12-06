@@ -32,26 +32,39 @@ final class SiriTests: XCTestCase {
         _ = element("food-row-\(shortName)", in: app)
     }
 
+    #if os(macOS)
+    /// The long name in light, then dark: only the colour scheme differs, so
+    /// one launch switches in place.
     @MainActor
-    func testLongNameAndDarkAppearance() {
-        #if os(macOS)
-        let app = launchApp(arguments: ["-ui-appearance", "dark"], environment: newFood(longName))
-        #else
+    func testEvidenceLongNameLightAndDark() {
+        let app = launchApp(arguments: ["-ui-appearance", "light"], environment: newFood(longName))
+        checkPrefilledForm(app, name: longName)
+        attachScreenshot(named: "New Food from Siri, long name", app: app)
+
+        setAppearance("dark", in: app)
+        checkPrefilledForm(app, name: longName)
+        attachScreenshot(named: "New Food from Siri, long name, dark", app: app)
+    }
+    #else
+    /// Dark mode also uses larger text here, which can't be switched in
+    /// place, so it keeps its own launch.
+    @MainActor
+    func testEvidenceLongNameAndDarkAppearance() {
         let app = launchApp(arguments: ["-ui-appearance", "dark", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL"], environment: newFood(longName))
-        #endif
         checkPrefilledForm(app, name: longName)
         attachScreenshot(named: "New Food from Siri, long name, dark", app: app)
     }
 
     @MainActor
-    func testLongNameLight() {
+    func testEvidenceLongNameLight() {
         let app = launchApp(arguments: ["-ui-appearance", "light"], environment: newFood(longName))
         checkPrefilledForm(app, name: longName)
         attachScreenshot(named: "New Food from Siri, long name", app: app)
     }
+    #endif
 
     @MainActor
-    func testShortNameDark() {
+    func testEvidenceShortNameDark() {
         let app = launchApp(arguments: ["-ui-appearance", "dark"], environment: newFood(shortName))
         checkPrefilledForm(app, name: shortName)
         attachScreenshot(named: "New Food from Siri, dark", app: app)

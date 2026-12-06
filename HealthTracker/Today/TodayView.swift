@@ -100,7 +100,7 @@ struct TodayView: View {
             #if os(iOS)
             case .settings:
                 SettingsView()
-                    .preferredColorScheme(UITestSeed.colorScheme)
+                    .uiTestColorScheme()
             #endif
             }
         }

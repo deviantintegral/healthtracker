@@ -38,6 +38,13 @@
 			</dict>
 		</dict>
 	</array>
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Health Tracker</string>
+		</dict>
+	</array>
 	<key>NSCameraUseContinuityCameraDeviceType</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>

@@ -50,6 +50,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   - Intents never estimate or create Foods: an unmatched food logs nothing and offers New Food with the name. Deletes always confirm. Every intent sets `authenticationPolicy = .requiresAuthentication`.
   - Siri and Shortcuts are system entry points, so they have no menu commands. This is a recorded exception to the menu-command rule below: every action they reach already has one.
 - UI is SwiftUI plus Apple frameworks. Use AppKit or UIKit only through representables when SwiftUI lacks a capability. No cross-platform UI toolkits.
+- UI tests (README "UI test selection"): a test that only takes screenshots of an appearance or a state, and asserts nothing a gate test or package test doesn't, is an evidence test named `testEvidence…`. Everything else is a gate test and runs on every push. An evidence test launches once per seed and switches the colour scheme in place with `setAppearance(_:in:)`; never relaunch only to change the colour scheme. Larger text keeps its `-UIPreferredContentSizeCategoryName` launch argument.
 - A view whose toolbar button presents a sheet must read the presentation state in its body (`.observes(sheet == nil)`). On macOS, a toolbar action's write to state the view only passes on as a binding doesn't re-render the view, so the sheet never appears (issue #34).
 - The Mac app should be "Mac-assed": every macOS feature gets menu-bar commands with keyboard shortcuts, works with undo, and works with multiple windows.
   Recorded exception: Help > Food Data Sources has no shortcut, because Help items conventionally have none.
@@ -59,7 +60,8 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Run `swift test` in `Packages/HealthCore` before pushing.
 - App and UI code (`HealthTracker/`, `HealthTrackerTests/`) can't be built in the Linux VM. It is only verified by CI, on a Mac, or on a Mac VM. Say so rather than claiming it works.
 - Two Mac VMs, `utm-mac-1` and `utm-mac-2` (UTM, reached over SSH; `docs/mac-vm.md`), are available alongside GitHub Actions for building and testing Apple code before pushing. `run.sh` picks a free one. Either may be off.
-  - Use `scripts/mac-vm/run.sh` with `packages` (about 40 s), `macos` or `ios` (about 15 and 13 min, nearly all UI tests), or `sh CMD...`. For app changes, run the package tests and only the affected UI tests with `-only-testing:`, and leave the full UI suites to CI.
+  - Use `scripts/mac-vm/run.sh` with `packages` (about 40 s), `build` (CI's build warnings check on a macOS and an iPhone build, no tests), `macos` or `ios` (gate tests; `--evidence` adds every evidence test), `ipad`, or `sh CMD...`. For app changes, run the package tests, `build`, and only the affected UI tests with `-only-testing:`, and leave the full UI suites to CI.
+  - Each job first removes checkouts unused for 3 days (more while the guest has under 25 GiB free, never one used in the last hour) with their DerivedData, and prints what it removed.
   - Exit status 75 means no VM was available and nothing ran: push and let CI test it, as before. Don't treat 75 as a failure or wait for the VM to come up.
   - One job runs per VM at a time; when both are busy, others wait up to 30 minutes.
   - A pass on the VM doesn't replace CI. Still wait for CI before merging.
@@ -71,7 +73,8 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   - CI builds the watch app as part of the iPhone build and runs no watch simulator. Don't add a watch CI job or watch UI tests without asking.
 - There is no paid Apple Developer account. CI does no real signing (no TestFlight, no secrets).
 - CI (`.github/workflows/ci.yml`) runs on every push and PR at https://github.com/deviantintegral/healthtracker. Lint workflow changes with `actionlint`.
-- CI fails on any build warning (app, tests and packages; README "Build warnings"). Write warning-free code; there's no escape hatch.
+- CI fails on any build warning (app, tests and packages; README "Build warnings"). Write warning-free code; there's no escape hatch. The Apple jobs check warnings straight after the build, so a warning fails them before any test runs.
+- CI runs evidence tests and the iPad job only for the UI test classes a PR changes. Add the `ui-evidence` label (then re-run) for a changed screen whose test class didn't change. A nightly full run on `main` runs everything and opens or updates a "Full CI run failed" issue when it fails. Each test has a 5-minute execution time allowance; a test that needs longer sets `executionTimeAllowance` (10 minutes at most).
 - Plans live in `.ai/strikethroo` and are run with the `/st-*` skills. Don't ignore or delete those files.
 - License: GPL-3.0-or-later with an App Store additional permission (`LICENSE`, `LICENSE-EXCEPTION.md`). Never change `LICENSE` from the canonical GPLv3 text. Any new dependency must be GPLv3-compatible and must not conflict with App Store distribution. Flag it before adding.
   The same licence check applies to any new bundled data source; data keeps its own licence and credits (README "Data sources and licences").
