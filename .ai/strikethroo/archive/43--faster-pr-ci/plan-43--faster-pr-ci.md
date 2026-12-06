@@ -284,3 +284,32 @@ graph TD
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+- `.github/scripts/ui-test-selection.sh` maps a PR's changed files to gate UI test classes through a hand-kept map (`gate_map`), with a fail-safe "every gate test" for shared and unmapped paths, `SmokeTests` plus the unit tests always, and a `--check` mode. `.github/scripts/test-ui-test-selection.sh` is its fixture test. Fallback output is byte-identical to the old script's for the same evidence selection, and the iPad output is unchanged.
+- `ci.yml`: PRs pass every changed file (and renamed files' old names) as the selection; `ready_for_review` and `converted_to_draft` trigger runs; the Apple jobs skip draft PRs and `apple` notes it; narrow macOS and iPhone runs fail if they ran no test; `report` also reports failed `main` push runs; `changes` runs `--check` and the fixture test.
+- `scripts/mac-vm/run.sh macos|ios --changed` selects as a PR would, from the branch's changes computed on the host.
+- README, CLAUDE.md and `docs/mac-vm.md` describe the selection, the draft rule and `--changed`.
+- Replay over the last 30 app-changing commits on `main`: 27 would have run every gate test and 3 a subset (mostly because they changed `.github/`, HealthStore, `UITestSupport.swift` or the app shell), as the plan predicted. Part 2 (drafts) carries most of the saving.
+
+### Noteworthy Events
+- Tasks were routed to `sonnet` sub-agents (tasks 1-4); task 5 (measurement) was run by the coordinator, since its queries needed the shared API budget kept low.
+- Coordinator fixes after task 1: a plain word is a class name only if it ends in `Tests` (so `LICENSE` or `Makefile` are paths, not classes), and only `HealthTrackerUITests/*.swift` files select evidence classes.
+- No app-changing PR run had completed after #201 (`ffa79da`) when the plan ran, so the baseline is the 10 most recent completed app-changing PR runs before it (see the PR).
+- Review gate: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. ..."}` (the reviewer can't write its readiness file in this environment; full line in the run log).
+- Independent review (fresh sub-agent over `git diff origin/main...HEAD`), acted on:
+  - Siri's Spotlight indexing (`Packages/HealthIntents`, `HealthTracker/Siri/`) and the iPhone's watch link (`HealthTracker/Watch/`) run on every save in every test, so they now map to every class that saves foods or entries, not `SiriTests` or smoke only.
+  - `HealthTracker/Today/` is every test's landing screen (with seeds `SmokeTests` doesn't use), so it now runs every gate test.
+  - Paths are split with globbing off, so a path with a glob character is never expanded.
+  - A PR listing 3,000 files or more (the API's limit) runs every UI test.
+  - README wording about the "ran no test" check corrected (`SmokeTests` is always in a narrow run, so stale class names are caught by `--check`).
+- Not acted on: the map check and fixture test add about 15 s to `changes` before the Apple jobs start (measured on the draft run); kept, because a stale map would under-select silently.
+
+### Necessary follow-ups
+- After 10 PR runs post-merge, re-run the measurement query from the PR and report against Success Criterion 5 (on the PR or a follow-up issue).
+- Read the first `main` push run after merge: every gate test ran and `report` was skipped on success.

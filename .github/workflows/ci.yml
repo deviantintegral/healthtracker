@@ -143,8 +143,15 @@ jobs:
               selection=all
             else
               # Every changed file, not only UI tests: the script maps
-              # source files to the gate tests that cover them.
-              selection=$(printf '%s\n' "$files" | tr '\n' ' ')
+              # source files to the gate tests that cover them. The API
+              # lists at most 3,000 files, so a list that long may be
+              # incomplete and runs every UI test.
+              if [ "$(printf '%s\n' "$files" | wc -l)" -ge 3000 ]; then
+                echo "The PR changes 3,000 files or more, so the list may be incomplete; running every UI test."
+                selection=all
+              else
+                selection=$(printf '%s\n' "$files" | tr '\n' ' ')
+              fi
             fi
             echo "UI test selection: $selection"
             echo "selection=$selection" >> "$GITHUB_OUTPUT"

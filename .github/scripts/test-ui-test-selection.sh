@@ -83,24 +83,30 @@ check "class names alone are a fallback" "" "$(only macos SiriTests)"
 # --- One file in each mapped folder ------------------------------------
 narrow "SmokeTests DeveloperSettingsUITests TrendsTests" HealthTracker/Trends/TrendsView.swift
 narrow "SmokeTests ReminderTests" HealthTracker/Reminders/ReminderScheduler.swift
-narrow "SmokeTests SiriTests" HealthTracker/Siri/SiriSupport.swift
+# Siri's Spotlight indexing and the watch link run on every save, so they
+# reach every class that saves foods or entries.
+saves="SmokeTests AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests FoodsWeightInspectorTests InspectorTests LoggingFlowTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests SiriTests TodayTests"
+narrow "$saves" HealthTracker/Siri/SiriSupport.swift
 narrow "SmokeTests BackupUITests DeveloperSettingsUITests" HealthTracker/Backup/BackupFlow.swift
 narrow "SmokeTests FoodsWeightInspectorTests HealthUITests LoggingFlowTests" HealthTracker/Weight/WeightView.swift
 narrow "SmokeTests BarcodeTests" HealthTracker/App/UITestSeed+Barcodes.swift
 narrow "SmokeTests FoodsWeightInspectorTests TrendsTests" HealthTracker/App/UITestSeed+Trends.swift
 narrow "SmokeTests AddFoodTests BarcodeTests DuplicateFoodTests RecipeImportTests RecipeTests ScanFlowTests" Packages/LabelScanning/Package.swift
-narrow "SmokeTests SiriTests" Packages/HealthIntents/Package.swift
+narrow "$saves" Packages/HealthIntents/Package.swift
+narrow "SmokeTests SiriTests" Packages/HealthIntents/Tests/HealthIntentsTests/SpotlightIndexerTests.swift
 narrow "SmokeTests BackupUITests DeveloperSettingsUITests HealthUITests" Packages/HealthSync/Package.swift
 narrow "SmokeTests RecipeImportTests RecipeTests" HealthTracker/RecipeImport/RecipeImportSheet.swift
 # Several paths: the union, sorted, each class once.
-narrow "SmokeTests ReminderTests SiriTests" HealthTracker/Siri/SiriSupport.swift HealthTracker/Reminders/ReminderRouting.swift HealthTracker/Siri/HealthShortcuts.swift
+narrow "SmokeTests DeveloperSettingsUITests ReminderTests TrendsTests" HealthTracker/Trends/TrendsView.swift HealthTracker/Reminders/ReminderRouting.swift HealthTracker/Trends/TrendCards.swift
 # A multi-line selection (CI passes one path per line).
-narrow "SmokeTests ReminderTests SiriTests" "HealthTracker/Siri/SiriSupport.swift
+narrow "SmokeTests DeveloperSettingsUITests ReminderTests TrendsTests" "HealthTracker/Trends/TrendsView.swift
 HealthTracker/Reminders/ReminderRouting.swift"
 
 # --- Deleted and renamed files -----------------------------------------
 narrow "SmokeTests DeveloperSettingsUITests TrendsTests" HealthTracker/Trends/DeletedLongAgo.swift
-narrow "SmokeTests ReminderTests SiriTests" HealthTracker/Siri/OldName.swift HealthTracker/Reminders/NewName.swift
+narrow "SmokeTests DeveloperSettingsUITests ReminderTests TrendsTests" HealthTracker/Trends/OldName.swift HealthTracker/Reminders/NewName.swift
+# A glob character in a path is never expanded.
+narrow "SmokeTests DeveloperSettingsUITests TrendsTests" "HealthTracker/Trends/*.swift"
 narrow "SmokeTests" HealthTrackerUITests/NoSuchTests.swift
 
 # --- Unmapped and fallback paths ---------------------------------------
@@ -113,6 +119,7 @@ full HealthTrackerUITests/UITestSupport.swift
 full HealthTracker/App/RootView.swift
 full HealthTracker/App/UITestSeed.swift
 full HealthTracker/Shared/Units.swift
+full HealthTracker/Today/TodayView.swift
 full HealthTracker/Sections/SectionView.swift
 full HealthTracker/Inspector/InspectorPane.swift
 full project.yml
@@ -129,7 +136,7 @@ reason "all selected" all
 
 # --- Smoke only --------------------------------------------------------
 narrow "SmokeTests" HealthTrackerWatch/ContentView.swift
-narrow "SmokeTests" HealthTracker/Watch/WatchLink.swift
+narrow "$saves" HealthTracker/Watch/WatchLink.swift
 narrow "SmokeTests" HealthTrackerTests/AppStoreTests.swift
 narrow "SmokeTests" Packages/HealthCore/Sources/HealthCore/Nutrient.swift
 narrow "SmokeTests" README.md docs/mac-vm.md CLAUDE.md

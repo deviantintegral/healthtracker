@@ -102,12 +102,14 @@ TodayInspectorTests
 # sections each visits and the launch arguments (seeds, stubs) it uses.
 # A folder lists the classes that exercise it from anywhere, not only the
 # ones named after it; over-selecting is safe, under-selecting isn't.
-# Settings is opened from Today on iPhone, so Today is shared with them.
+# Today is every class's landing screen, with seeds SmokeTests doesn't
+# use, so it runs everything. Code that runs on every save in every test
+# (Siri's Spotlight indexing, the iPhone's watch link) maps to the classes
+# that save foods and entries.
 scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests"
 health="HealthUITests BackupUITests DeveloperSettingsUITests"
 log="AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests InspectorTests LoggingFlowTests QuickLoggingTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests TodayTests"
 foods="AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests FoodsWeightInspectorTests LoggingFlowTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ScanFlowTests SiriTests"
-today="BackupUITests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests HealthUITests InspectorTests LoggingFlowTests RecipeTests ReferenceFoodsTests ReminderTests TodayInspectorTests TodayTests"
 recipes="RecipeTests RecipeImportTests FoodsWeightInspectorTests"
 
 # Changed path to gate classes (see the header). First match wins.
@@ -132,11 +134,12 @@ Config/ all
 HealthTrackerUITests/UITestSupport.swift all
 HealthTrackerTests/ smoke
 HealthTrackerWatch/ smoke
-HealthTracker/Watch/ smoke
+HealthTracker/Watch/ $log $foods
 Packages/HealthCore/ smoke
 Packages/HealthStore/ all
 Packages/LabelScanning/ $scan
-Packages/HealthIntents/ SiriTests
+Packages/HealthIntents/Tests/ SiriTests
+Packages/HealthIntents/ SiriTests $log $foods
 Packages/HealthSync/ $health
 HealthTracker/App/UITestSeed+Trends.swift TrendsTests FoodsWeightInspectorTests
 HealthTracker/App/UITestSeed+Barcodes.swift BarcodeTests
@@ -148,7 +151,7 @@ HealthTracker/Inspector/ all
 HealthTracker/Settings/ all
 HealthTracker/Log/ $log
 HealthTracker/Foods/ $foods
-HealthTracker/Today/ $today
+HealthTracker/Today/ all
 HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests
 HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests
 HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
@@ -156,7 +159,7 @@ HealthTracker/Health/ $health
 HealthTracker/Reminders/ ReminderTests
 HealthTracker/Scanning/ $scan
 HealthTracker/RecipeImport/ RecipeImportTests RecipeTests
-HealthTracker/Siri/ SiriTests
+HealthTracker/Siri/ SiriTests $log $foods
 EOF
 }
 
@@ -266,9 +269,12 @@ if [ "$job" = --check ]; then
   exit "$status"
 fi
 
-# Word-split the selection on spaces and newlines.
+# Word-split the selection on spaces and newlines, without expanding a
+# path that contains a glob character.
+set -f
 # shellcheck disable=SC2048,SC2086
 set -- $*
+set +f
 all=false
 selected=" "
 paths=""
@@ -329,6 +335,7 @@ print_skips() {
 
 # Every gate test: the evidence skips only.
 every_gate_test() {
+  set +f
   echo "ui-test-selection: every gate test: $1" >&2
   $all || print_skips ""
   exit 0
@@ -341,6 +348,7 @@ $all && every_gate_test "all selected"
 # the fallback.
 run=" "
 details=""
+set -f
 for path in $paths; do
   resolve "$path"
   [ "$kind" = all ] && every_gate_test "$rule"
@@ -348,6 +356,7 @@ for path in $paths; do
 "
   run="$run$classes "
 done
+set +f
 # Class names given as words run too.
 run="$run$selected"
 # shellcheck disable=SC2086 # split on purpose
