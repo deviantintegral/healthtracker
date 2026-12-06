@@ -120,43 +120,14 @@ struct TodayView: View {
             }
         }
 
-        Section("Calories") {
-            LabeledContent("Goal", value: summary?.goalKilocalories.map(format) ?? String(localized: "No goal set"))
-                .tag(TodayRow.goal)
-                .accessibilityIdentifier("today-row-goal")
-            LabeledContent("Food") {
-                Text(format(summary?.eatenKilocalories ?? 0))
-                    .accessibilityIdentifier("today-food")
-            }
-            .tag(TodayRow.food)
-        }
-
-        Section {
-            if let summary, !summary.nutrition.totals.isEmpty {
-                ForEach(summary.nutrition.totals.knownNutrients) { nutrient in
-                    NutrientTotalRow(
-                        nutrient: nutrient,
-                        amount: summary.nutrition.totals[nutrient] ?? 0,
-                        incomplete: summary.nutrition.incomplete.contains(nutrient),
-                        energyUnit: energyUnit
-                    )
-                    .tag(TodayRow.nutrient(nutrient))
-                    .accessibilityIdentifier("today-nutrient-\(nutrient.rawValue)")
-                }
-            } else {
-                Text("Nothing logged today.")
-                    .foregroundStyle(.secondary)
-            }
-        } header: {
-            Text("Nutrients")
-        } footer: {
-            if let summary, !summary.nutrition.incomplete.isEmpty {
-                Text("≥ means some of today's foods don't list that nutrient, so the total is at least this much.")
-                    // Wraps, rather than truncating beside the inspector
-                    // on the Mac.
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
+        DaySummarySections(
+            summary: summary,
+            energyUnit: energyUnit,
+            nothingLogged: "Nothing logged today.",
+            incompleteFooter: "≥ means some of today's foods don't list that nutrient, so the total is at least this much.",
+            foodIdentifier: "today-food",
+            rowIdentifierPrefix: "today"
+        )
     }
 
     private var refreshedSummary: DaySummary? {
@@ -375,29 +346,6 @@ struct ConnectHealthPrompt: View {
     }
 }
 #endif
-
-private struct NutrientTotalRow: View {
-    let nutrient: Nutrient
-    let amount: Double
-    let incomplete: Bool
-    let energyUnit: EnergyUnit
-
-    var body: some View {
-        LabeledContent {
-            Text((incomplete ? "≥ " : "") + value)
-        } label: {
-            Text(nutrient.name)
-                .padding(.leading, CGFloat(nutrient.labelIndent) * 12)
-        }
-    }
-
-    private var value: String {
-        if nutrient == .energy {
-            return energyUnit.format(kilocalories: amount)
-        }
-        return nutrient.format(amount)
-    }
-}
 
 /// Matches HealthStore's day window: a day's records fall within 14 hours
 /// either side of its UTC bounds.

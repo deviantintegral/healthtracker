@@ -201,7 +201,7 @@ The Trends section charts weight, calories and macros with Swift Charts. Nothing
 - **Weight trend**: weigh-ins are averaged per day, then smoothed with a time-weighted exponential moving average (factor 0.1 per day: after a gap of *d* days the new day's weight is 1 − 0.9^*d*). It is computed over all history, so a range starts at the true trend. Weights record no time zone, so they are assigned to days in the device's current time zone.
 - **Gaps and today**: days with nothing logged are gaps, never zeros, and are left out of averages. So are days whose entries list no energy: their calories are unknown, not 0. Today is drawn but left out of averages, macro shares and the on-budget count until it is over; in the weekly ranges this holds on the first day of the week too, when the current week holds only today. The weight trend includes today's weigh-ins, and counts a Health sample once even when sync briefly duplicates it.
 
-Hover (Mac) or tap (iOS) a chart to read a day's or week's values.
+Hover (Mac) or tap (iOS) a chart to read a day's or week's values. On the Mac and on iPad in regular width, clicking or tapping a chart also shows that day's calories, nutrients and weight (as Today shows them) or that week's averages in the inspector, which otherwise shows the latest day or week; its Previous and Next buttons, and View > Previous Day and Next Day (⌘[ and ⌘], Previous Week and Next Week on 6 Months and Year), step through the range, and Go to Today (⇧⌘T) returns to the latest.
 
 ## Backup and export
 
