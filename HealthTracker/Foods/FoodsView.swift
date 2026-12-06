@@ -30,6 +30,15 @@ struct FoodsView: View {
         foods.filter { (!favoritesOnly || $0.isFavorite) && $0.matches(searchText) }
     }
 
+    #if os(macOS)
+    /// The one selected recipe, when it can be shared (File > Share Recipe…).
+    private var shareableRecipe: ShareableRecipe? {
+        guard selection.count == 1, let recipe = selectedFoods.first, recipe.isRecipe,
+              RecipeShareExporter.problem(for: recipe) == nil else { return nil }
+        return ShareableRecipe(recipe, in: modelContext)
+    }
+    #endif
+
     private var selectedFoods: [Food] { foods.filter { selection.contains(.food($0.persistentModelID)) } }
 
     /// Reference foods matching the search. The favourites filter hides
@@ -131,6 +140,9 @@ struct FoodsView: View {
                 Button("Add to Favourites", systemImage: "star") {
                     ReferenceFoodActions.favorite(references, in: modelContext, undoManager: undoManager)
                 }
+            }
+            if items.count == 1, let recipe = chosen.first, recipe.isRecipe {
+                ShareRecipeButton(recipe: recipe)
             }
             if chosen.count >= 2 {
                 Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(chosen) }
@@ -331,6 +343,9 @@ struct FoodsView: View {
             for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
         })
         .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
+        #if os(macOS)
+        .focusedSceneValue(\.shareableRecipe, shareableRecipe)
+        #endif
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
         .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
             _ = addToMyFoods(selectedReferences)

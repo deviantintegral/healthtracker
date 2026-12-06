@@ -22,17 +22,8 @@ public enum ReferenceFoodStore {
     /// an ingredient) in one `ModelContext.edit(undoManager:_:)`, so one
     /// Undo removes both.
     public static func food(for reference: ReferenceFood, in context: ModelContext) -> Food {
-        let id = reference.id
-        let descriptor = FetchDescriptor<Food>(
-            predicate: #Predicate { $0.referenceID == id },
-            sortBy: [SortDescriptor(\.createdAt)]
-        )
-        do {
-            if let existing = try context.fetch(descriptor).first(where: { !$0.isDeleted }) {
-                return existing
-            }
-        } catch {
-            logger.error("Couldn't look up a reference food's copy, so making a new one: \(error, privacy: .public)")
+        if let existing = existingCopy(of: reference.id, in: context) {
+            return existing
         }
 
         let food = Food(
@@ -44,5 +35,21 @@ public enum ReferenceFoodStore {
         food.referenceID = reference.id
         context.insert(food)
         return food
+    }
+
+    /// The copy of the reference food `referenceID` that `food(for:in:)`
+    /// would return, without making one: the oldest, if sync has made
+    /// several. A lookup error is logged and treated as no copy.
+    public static func existingCopy(of referenceID: String, in context: ModelContext) -> Food? {
+        let descriptor = FetchDescriptor<Food>(
+            predicate: #Predicate { $0.referenceID == referenceID },
+            sortBy: [SortDescriptor(\.createdAt)]
+        )
+        do {
+            return try context.fetch(descriptor).first { !$0.isDeleted }
+        } catch {
+            logger.error("Couldn't look up a reference food's copy: \(error, privacy: .public)")
+            return nil
+        }
     }
 }

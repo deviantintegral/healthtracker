@@ -84,6 +84,31 @@ struct RecipeEditor: View {
             && review.unmatched.isEmpty && RecipeLink.parse(sourceLink) != .invalid
     }
 
+    /// Whether the form differs from the saved recipe, so Share (which
+    /// sends the saved recipe) is offered only when they match. A new recipe
+    /// has nothing saved to share.
+    private var hasUnsavedChanges: Bool {
+        guard let recipe else { return true }
+        let stored = recipe.sortedIngredients
+        guard ingredients.count == stored.count else { return true }
+        for (draft, row) in zip(ingredients, stored) {
+            if draft.reference != nil || draft.liveFood?.persistentModelID != row.food?.persistentModelID || draft.amount != row.amount {
+                return true
+            }
+        }
+        func blankToNil(_ text: String?) -> String? {
+            let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed?.isEmpty == false ? trimmed : nil
+        }
+        return name.trimmed != recipe.name
+            || servings != recipe.recipeServings
+            || cookedWeightGrams != recipe.recipeCookedWeightGrams
+            || photo != recipe.thumbnailData
+            || rating != RecipeRating.normalized(recipe.rating)
+            || blankToNil(method) != blankToNil(recipe.recipeMethod)
+            || (RecipeLink.normalized(sourceLink) ?? blankToNil(sourceLink)) != blankToNil(recipe.recipeSourceURL)
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             Form {
@@ -115,6 +140,14 @@ struct RecipeEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                }
+                if let recipe, recipe.modelContext != nil, !recipe.isDeleted {
+                    ToolbarItem(placement: .primaryAction) {
+                        ShareRecipeButton(
+                            recipe: recipe,
+                            blockedReason: hasUnsavedChanges ? String(localized: "Save your changes before sharing.") : nil
+                        )
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)

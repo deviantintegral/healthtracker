@@ -2,7 +2,7 @@
 id: 3
 group: "healthstore"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - swift
@@ -20,11 +20,11 @@ Plan and perform an import: decide per food (reference match, barcode match, sug
 swift, swiftdata
 
 ## Acceptance Criteria
-- [ ] A plan gives per-food outcomes; any match requires every amount using the food to convert (`StaleIngredients`); recipes are always new, with a same-name note.
-- [ ] Import inserts in one `ModelContext.edit` named "Import Recipe", saving recipes innermost first via `RecipeStore.save`; reference foods only through `ReferenceFoodStore.food(for:in:)`; a reference ID missing from the catalogue becomes an ordinary food without `referenceID`. Any thrown save rolls back everything.
-- [ ] `RecipeIngredientDraft(snapshot:amount:)` for ingredients deleted at the sender.
-- [ ] Preview nutrition per serving computed from the chosen labels.
-- [ ] Tests: empty-store round trip (same nutrition), existing reference copy and barcoded food reused, suggestion accepted and declined, a non-converting amount gives no suggestion, undo removes everything.
+- [x] A plan gives per-food outcomes; any match requires every amount using the food to convert (`StaleIngredients`); recipes are always new, with a same-name note.
+- [x] Import inserts in one `ModelContext.edit` named "Import Recipe", saving recipes innermost first via `RecipeStore.save`; reference foods only through `ReferenceFoodStore.food(for:in:)`; a reference ID missing from the catalogue becomes an ordinary food without `referenceID`. Any thrown save rolls back everything.
+- [x] `RecipeIngredientDraft(snapshot:amount:)` for ingredients deleted at the sender.
+- [x] Preview nutrition per serving computed from the chosen labels.
+- [x] Tests: empty-store round trip (same nutrition), existing reference copy and barcoded food reused, suggestion accepted and declined, a non-converting amount gives no suggestion, undo removes everything.
 
 ## Technical Requirements
 `Food.duplicateCandidates(for:in:)`, `BarcodeFoodStore.existingFood`, `ReferenceCatalogue`, `ModelContext.edit(undoManager:_:)`.

@@ -115,7 +115,8 @@ enum BackupFiles {
         return try Data(contentsOf: url)
     }
 
-    private static func availableURL(in folder: URL, name: String, pathExtension: String) -> URL {
+    /// `name.pathExtension` in `folder`, numbered if a file is already there.
+    static func availableURL(in folder: URL, name: String, pathExtension: String) -> URL {
         var url = folder.appending(path: "\(name).\(pathExtension)")
         var number = 2
         while FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {
