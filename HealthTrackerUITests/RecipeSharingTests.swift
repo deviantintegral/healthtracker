@@ -177,8 +177,14 @@ final class RecipeSharingTests: XCTestCase {
     @MainActor
     private func delete(_ name: String, app: XCUIApplication) {
         #if os(macOS)
-        press("food-row-\(name)", in: app)
-        app.typeKey(.delete, modifierFlags: [])
+        // A click straight after a context menu closes can be taken by the
+        // menu, leaving the row unselected and ⌫ unheard: try once more.
+        let row = app.descendants(matching: .any).matching(identifier: "food-row-\(name)").firstMatch
+        for _ in 0..<2 where row.exists {
+            press("food-row-\(name)", in: app)
+            app.typeKey(.delete, modifierFlags: [])
+            if row.waitToDisappear(timeout: 5) { break }
+        }
         #else
         chooseFromContextMenu("Delete", onRow: name, app: app)
         #endif
