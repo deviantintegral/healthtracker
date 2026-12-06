@@ -29,7 +29,7 @@ public struct DaySummary: Equatable, Sendable {
 
     public static func load(day: LoggedDay, in context: ModelContext) throws -> DaySummary {
         let entries = try Meal.on(day, in: context).flatMap { meal in
-            (meal.entries ?? []).map { entry in
+            meal.sortedEntries.map { entry in
                 DayEntry(
                     id: entry.syncID, name: entry.name, brand: entry.brand,
                     mealType: meal.mealType, mealTime: meal.timestamp,

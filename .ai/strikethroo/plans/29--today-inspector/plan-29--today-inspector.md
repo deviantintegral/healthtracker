@@ -170,9 +170,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: HealthCore nutrient breakdown with Linux tests
 
-### Phase 2: DaySummary inputs
+### ✅ Phase 2: DaySummary inputs
 **Parallel Tasks:**
-- Task 002: DaySummary keeps the breakdown's inputs (depends on: 001)
+- ✔️ Task 002: DaySummary keeps the breakdown's inputs (depends on: 001)
 
 ### Phase 3: Today UI
 **Parallel Tasks:**
