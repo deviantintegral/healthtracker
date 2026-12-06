@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - swift
@@ -19,12 +19,12 @@ Add the Foundation-only rules for naming a recipe made from a meal: the default 
 Swift (Foundation only), Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `MealRecipeName.defaultName(note:mealType:date:timeZone:now:locale:)` returns the trimmed note when it isn't blank, else `"<MealType.name>, <day month>"` (e.g. "Lunch, 6 Dec" in en_GB, "Lunch, Dec 6" in en_US), adding the year when `date` is not in `now`'s year (in `timeZone`).
-- [ ] `RecipeNameSuggestion.input(_:)` keeps names in order, trims them, drops blanks and case-insensitive duplicates, caps at `maxFoods` (12).
-- [ ] `RecipeNameSuggestion.clean(_:)` takes the first non-empty line, trims whitespace, strips surrounding straight or curly quotes and a trailing full stop, and returns `nil` for an empty result or one longer than `maxLength` (60) characters.
-- [ ] `RecipeNameSuggestion.replacement(for:current:defaultName:)` returns the cleaned suggestion only while `current == defaultName`, otherwise `nil`.
-- [ ] `RecipeNameSuggestion.timeout` is a `Duration` constant (5 seconds).
-- [ ] `cd Packages/HealthCore && swift test --filter MealRecipeName` passes, and the full `swift test` passes with no warnings.
+- [x] `MealRecipeName.defaultName(note:mealType:date:timeZone:now:locale:)` returns the trimmed note when it isn't blank, else `"<MealType.name>, <day month>"` (e.g. "Lunch, 6 Dec" in en_GB, "Lunch, Dec 6" in en_US), adding the year when `date` is not in `now`'s year (in `timeZone`).
+- [x] `RecipeNameSuggestion.input(_:)` keeps names in order, trims them, drops blanks and case-insensitive duplicates, caps at `maxFoods` (12).
+- [x] `RecipeNameSuggestion.clean(_:)` takes the first non-empty line, trims whitespace, strips surrounding straight or curly quotes and a trailing full stop, and returns `nil` for an empty result or one longer than `maxLength` (60) characters.
+- [x] `RecipeNameSuggestion.replacement(for:current:defaultName:)` returns the cleaned suggestion only while `current == defaultName`, otherwise `nil`.
+- [x] `RecipeNameSuggestion.timeout` is a `Duration` constant (5 seconds).
+- [x] `cd Packages/HealthCore && swift test --filter MealRecipeName` passes, and the full `swift test` passes with no warnings.
 
 ## Technical Requirements
 New file `Packages/HealthCore/Sources/HealthCore/Recipes/MealRecipeName.swift` (both enums may live there), tests in `Packages/HealthCore/Tests/HealthCoreTests/MealRecipeNameTests.swift` (Swift Testing, `import Testing`, `@testable import HealthCore`). Foundation only; no Apple-only frameworks. Package builds use `-warnings-as-errors`.

@@ -2,7 +2,7 @@
 id: 3
 group: "healthstore"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - swift
@@ -19,10 +19,10 @@ Map logged `FoodEntry`s to `RecipeIngredientDraft`s in one place: the entry's li
 Swift, SwiftData.
 
 ## Acceptance Criteria
-- [ ] `public init(entry: FoodEntry)` on `RecipeIngredientDraft` (in `Packages/HealthStore/Sources/HealthStore/RecipeStore.swift`): `food` = the entry's food when it still exists (`modelContext != nil && !isDeleted`), `snapshot` = `IngredientSnapshot(food:)` for it; otherwise `food = nil` and `snapshot` built from the entry's `name`, `brand`, `snapshotBasis`, `snapshotServingSizes`, `labelNutrients`, `incompleteNutrients`. `amount` = `entry.amount` either way.
-- [ ] `public static func drafts(from entries: [FoodEntry]) -> [RecipeIngredientDraft]` (on `RecipeIngredientDraft` or `RecipeStore`) returns one draft per entry sorted by `createdAt`, repeats kept separate.
-- [ ] New tests (e.g. `Packages/HealthStore/Tests/HealthStoreTests/MealRecipeDraftTests.swift`, Swift Testing, in-memory `HealthStoreContainer.make(.inMemory)`) cover in one or two tests: a normal food with a serving amount, a gram amount, a repeated food (two drafts), a deleted food (draft `isDeleted`, label equals the logged values, not the food's), a logged recipe portion (draft's food is the recipe), a subset of a meal's entries, and that saving the drafts through `RecipeStore.save` creates a recipe with those ingredients (deleted-food row has no food and keeps the snapshot) while the meal's entries are unchanged.
-- [ ] `scripts/mac-vm/run.sh packages` passes with no warnings (exit 75 = no VM free: report it).
+- [x] `public init(entry: FoodEntry)` on `RecipeIngredientDraft` (in `Packages/HealthStore/Sources/HealthStore/RecipeStore.swift`): `food` = the entry's food when it still exists (`modelContext != nil && !isDeleted`), `snapshot` = `IngredientSnapshot(food:)` for it; otherwise `food = nil` and `snapshot` built from the entry's `name`, `brand`, `snapshotBasis`, `snapshotServingSizes`, `labelNutrients`, `incompleteNutrients`. `amount` = `entry.amount` either way.
+- [x] `public static func drafts(from entries: [FoodEntry]) -> [RecipeIngredientDraft]` (on `RecipeIngredientDraft` or `RecipeStore`) returns one draft per entry sorted by `createdAt`, repeats kept separate.
+- [x] New tests (e.g. `Packages/HealthStore/Tests/HealthStoreTests/MealRecipeDraftTests.swift`, Swift Testing, in-memory `HealthStoreContainer.make(.inMemory)`) cover in one or two tests: a normal food with a serving amount, a gram amount, a repeated food (two drafts), a deleted food (draft `isDeleted`, label equals the logged values, not the food's), a logged recipe portion (draft's food is the recipe), a subset of a meal's entries, and that saving the drafts through `RecipeStore.save` creates a recipe with those ingredients (deleted-food row has no food and keeps the snapshot) while the meal's entries are unchanged.
+- [x] `scripts/mac-vm/run.sh packages` passes with no warnings (exit 75 = no VM free: report it).
 
 ## Technical Requirements
 HealthStore is Apple-only (SwiftData, no SwiftUI/UIKit/AppKit); it can't build on Linux. Verify on the Mac VM (`scripts/mac-vm/run.sh packages`, see `docs/mac-vm.md`). No schema change, no new stored property. CI fails on warnings.
