@@ -43,7 +43,8 @@ struct BackupFormatTests {
                         ),
                         HealthBackup.RecipeIngredient(name: "Old honey", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 300])),
                     ],
-                    rating: 4
+                    rating: 4,
+                    recipeMethod: "Simmer the oats.\n\nStir in the honey.", recipeSourceURL: "https://example.com/porridge"
                 ),
             ],
             meals: [
@@ -101,6 +102,9 @@ struct BackupFormatTests {
         // A recipe's rating; unrated foods leave it out.
         #expect(text.contains("\"rating\" : 4"))
         #expect(decoded.backup.foods.map(\.rating) == [nil, nil, 4])
+        // A recipe keeps its method and source link.
+        #expect(text.contains("\"recipeSourceURL\" : \"https://example.com/porridge\""))
+        #expect(decoded.backup.foods.map(\.recipeMethod) == [nil, nil, "Simmer the oats.\n\nStir in the honey."])
     }
 
     @Test func theCommittedVersion1FixtureStillDecodes() throws {
@@ -130,6 +134,8 @@ struct BackupFormatTests {
         #expect(backup.foods.allSatisfy { $0.referenceID == nil })
         // And before ratings: every recipe restores unrated.
         #expect(backup.foods.allSatisfy { $0.rating == nil })
+        // And before recipe methods and source links.
+        #expect(backup.foods.allSatisfy { $0.recipeMethod == nil && $0.recipeSourceURL == nil })
     }
 
     @Test func missingAndUnreadableFieldsFallBackWithoutFailingTheFile() throws {
@@ -170,6 +176,8 @@ struct BackupFormatTests {
             let twice = try HealthBackupCodec.decode(HealthBackupCodec.encode(once)).backup
             #expect(twice.exportedAt == once.exportedAt)
             #expect(abs(try #require(once.exportedAt).timeIntervalSince(date)) <= 0.0005)
+            // The sort key the exporter uses survives the trip too.
+            #expect(HealthBackupCodec.milliseconds(try #require(once.exportedAt)) == HealthBackupCodec.milliseconds(date))
         }
         #expect(HealthBackupCodec.millisecondString(Date(timeIntervalSince1970: 1_796_000_000.9996)) == "2026-11-30T00:53:21.000Z")
         #expect(HealthBackupCodec.millisecondString(Date(timeIntervalSince1970: -0.25)) == "1969-12-31T23:59:59.750Z")

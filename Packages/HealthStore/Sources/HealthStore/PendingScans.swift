@@ -92,20 +92,23 @@ extension PendingScan {
         return LabelCorrection.compare(food: food.matchDescription, scanned: scanned)
     }
 
-    /// Applies a correction the user chose: replaces the food's label with
-    /// the scanned one (through `Food.replaceLabel`, so its recipes are
-    /// recalculated), then deletes the scan and its photos. The food keeps
-    /// its serving sizes (such as the package size from bundled data), and
-    /// gains the label's new ones. Logged entries keep their snapshots.
+    /// Applies a correction the user chose, as HealthCore's
+    /// `LabelCorrection.applying(_:to:)` describes: the food takes the
+    /// scanned basis and the nutrients the scan read, keeps every other
+    /// nutrient (converted to the new basis) and its serving sizes (such as
+    /// the package size from bundled data), and gains the label's new
+    /// ones. It goes through `Food.replaceLabel`, so its recipes are
+    /// recalculated, then deletes the scan and its photos. Logged entries
+    /// keep their snapshots.
     ///
-    /// - Returns: the corrected food, or `nil` when the scan has no food or
-    ///   no readable label, in which case nothing changes.
+    /// - Returns: the corrected food, or `nil` when the scan has no food,
+    ///   no readable label, or can't be applied without losing nutrients it
+    ///   didn't read; nothing changes then.
     @MainActor
     @discardableResult
     public func applyCorrection(thumbnailData: Data?, in context: ModelContext) -> Food? {
-        guard let food, let label = draft?.label, let basis = label.basis else { return nil }
-        let added = correction?.newServings ?? []
-        food.replaceLabel(basis: basis, servingSizes: food.servingSizes + added, nutrients: label.nutrients, thumbnailData: thumbnailData)
+        guard let food, let applied = correction?.applied else { return nil }
+        food.replaceLabel(basis: applied.basis, servingSizes: applied.servingSizes, nutrients: applied.nutrients, thumbnailData: thumbnailData)
         if food.barcode == nil {
             food.barcode = barcode
         }

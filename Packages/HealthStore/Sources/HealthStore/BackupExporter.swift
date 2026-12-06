@@ -11,9 +11,13 @@ import SwiftData
 /// not user data, so they stay out too.
 public enum BackupExporter {
     public static func backup(from context: ModelContext, exportedAt: Date = .now, appVersion: String? = nil) throws -> HealthBackup {
-        // Sorted so the same data always exports the same file.
+        // Sorted so the same data always exports the same file. Dates are
+        // compared as the file keeps them (`ms`, whole milliseconds), so
+        // restoring a file and exporting again gives the same order: two
+        // records within one millisecond tie after a restore, and must tie
+        // before it too.
         let foods = try context.fetch(FetchDescriptor<Food>()).sorted {
-            ($0.createdAt, $0.name, $0.modifiedAt, $0.brand ?? "") < ($1.createdAt, $1.name, $1.modifiedAt, $1.brand ?? "")
+            ($0.createdAt.ms, $0.name, $0.modifiedAt.ms, $0.brand ?? "") < ($1.createdAt.ms, $1.name, $1.modifiedAt.ms, $1.brand ?? "")
         }
         // Foods have no stable identifier in the store, so the file numbers
         // them and entries refer to those numbers.
@@ -23,19 +27,19 @@ public enum BackupExporter {
         }
 
         let meals = try context.fetch(FetchDescriptor<Meal>()).sorted {
-            ($0.timestamp, $0.timeZoneIdentifier, $0.firstEntryKey) < ($1.timestamp, $1.timeZoneIdentifier, $1.firstEntryKey)
+            ($0.timestamp.ms, $0.timeZoneIdentifier, $0.firstEntryKey) < ($1.timestamp.ms, $1.timeZoneIdentifier, $1.firstEntryKey)
         }
         let weights = try context.fetch(FetchDescriptor<WeightEntry>()).sorted {
-            ($0.timestamp, $0.syncID.uuidString) < ($1.timestamp, $1.syncID.uuidString)
+            ($0.timestamp.ms, $0.syncID.uuidString) < ($1.timestamp.ms, $1.syncID.uuidString)
         }
         let goals = try context.fetch(FetchDescriptor<CalorieGoal>()).sorted {
-            ($0.effectiveFrom, $0.createdAt, $0.kilocalories) < ($1.effectiveFrom, $1.createdAt, $1.kilocalories)
+            ($0.effectiveFrom.ms, $0.createdAt.ms, $0.kilocalories) < ($1.effectiveFrom.ms, $1.createdAt.ms, $1.kilocalories)
         }
         let activity = try context.fetch(FetchDescriptor<DailyActivity>()).sorted {
-            ($0.day, $0.updatedAt, $0.activeKilocalories) < ($1.day, $1.updatedAt, $1.activeKilocalories)
+            ($0.day.ms, $0.updatedAt.ms, $0.activeKilocalories) < ($1.day.ms, $1.updatedAt.ms, $1.activeKilocalories)
         }
         let scans = try context.fetch(FetchDescriptor<PendingScan>()).sorted {
-            ($0.createdAt, $0.modifiedAt, $0.barcode ?? "") < ($1.createdAt, $1.modifiedAt, $1.barcode ?? "")
+            ($0.createdAt.ms, $0.modifiedAt.ms, $0.barcode ?? "") < ($1.createdAt.ms, $1.modifiedAt.ms, $1.barcode ?? "")
         }
 
         return HealthBackup(
@@ -77,7 +81,9 @@ public enum BackupExporter {
                         : nil,
                     referenceID: food.referenceID,
                     barcode: food.barcode,
-                    rating: food.rating
+                    rating: food.rating,
+                    recipeMethod: food.recipeMethod,
+                    recipeSourceURL: food.recipeSourceURL
                 )
             },
             meals: meals.map { meal in
@@ -86,7 +92,7 @@ public enum BackupExporter {
                     timeZone: meal.timeZoneIdentifier,
                     mealType: meal.mealTypeRaw,
                     note: meal.note,
-                    entries: meal.sortedEntries.map { entry in
+                    entries: meal.backupEntries.map { entry in
                         HealthBackup.FoodEntry(
                             syncID: entry.syncID,
                             healthSyncVersion: entry.healthSyncVersion,
@@ -163,6 +169,18 @@ extension Set<Nutrient> {
 }
 
 private extension Meal {
+    /// The entries in file order: as `sortedEntries`, but by the
+    /// millisecond, then sync ID, so entries logged together (a paste)
+    /// keep their order through a restore.
+    var backupEntries: [FoodEntry] {
+        (entries ?? []).sorted { ($0.createdAt.ms, $0.syncID.uuidString) < ($1.createdAt.ms, $1.syncID.uuidString) }
+    }
+
     /// Breaks ties between meals logged at the same instant.
-    var firstEntryKey: String { sortedEntries.first?.syncID.uuidString ?? "" }
+    var firstEntryKey: String { backupEntries.first?.syncID.uuidString ?? "" }
+}
+
+private extension Date {
+    /// The date as a backup file keeps it, for sorting.
+    var ms: Int64 { HealthBackupCodec.milliseconds(self) }
 }

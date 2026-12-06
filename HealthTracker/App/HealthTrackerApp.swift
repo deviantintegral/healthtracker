@@ -37,6 +37,8 @@ struct HealthTrackerApp: App {
         let isUITesting = ProcessInfo.processInfo.arguments.contains(AppStore.uiTestingArgument)
         if isUITesting {
             PreferenceKey.resetForUITesting()
+            // A running UI test can switch the forced colour scheme.
+            UITestAppearance.shared.startObserving()
         }
         // iCloud key-value storage needs the iCloud entitlement, which only
         // iCloud builds have. UI tests never touch iCloud.
@@ -72,7 +74,7 @@ struct HealthTrackerApp: App {
     var body: some Scene {
         WindowGroup(id: Self.mainWindowID) {
             RootView()
-                .preferredColorScheme(UITestSeed.colorScheme)
+                .uiTestColorScheme()
                 #if os(iOS)
                 .environment(healthSync)
                 .environment(reminders)
@@ -82,6 +84,8 @@ struct HealthTrackerApp: App {
         .modelContainer(container)
         .commands {
             SidebarCommands()
+            // View > Show/Hide Inspector (⌃⌘I) for the focused window.
+            InspectorCommands()
             NewItemCommands()
             DataCommands()
             SectionCommands()
@@ -122,7 +126,7 @@ struct HealthTrackerApp: App {
         #if os(macOS)
         Settings {
             SettingsView()
-                .preferredColorScheme(UITestSeed.colorScheme)
+                .uiTestColorScheme()
         }
         .modelContainer(container)
 
@@ -130,7 +134,7 @@ struct HealthTrackerApp: App {
         // menu.
         Window("Food Data Sources", id: FoodDataSourcesCommands.windowID) {
             FoodDataSourcesWindow()
-                .preferredColorScheme(UITestSeed.colorScheme)
+                .uiTestColorScheme()
         }
         .commandsRemoved()
         .defaultSize(width: 540, height: 640)

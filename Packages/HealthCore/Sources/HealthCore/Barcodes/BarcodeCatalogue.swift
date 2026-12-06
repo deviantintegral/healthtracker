@@ -205,9 +205,10 @@ public enum BarcodeCatalogueError: Error, Equatable {
 
 /// One bundled barcode file. The first line is a `BarcodeFileHeader`.
 ///
-/// - Format 1 (`Barcodes-CA.jsonl`): JSON Lines, one `BarcodeProduct` per
-///   line sorted by GTIN. Loading only finds where each line starts.
-/// - Format 2 (`Barcodes-US.bin`, too large to ship uncompressed): after
+/// - Format 1: JSON Lines, one `BarcodeProduct` per line sorted by GTIN.
+///   Loading only finds where each line starts. No bundled file uses it
+///   now; it still reads.
+/// - Format 2 (`Barcodes-CA.bin` and `Barcodes-US.bin`): after
 ///   the header, an index of 18-byte records (the 14 digits of a block's
 ///   first GTIN, then the block's offset from the end of the index as a
 ///   big-endian UInt32), then the blocks: raw DEFLATE streams of product
@@ -417,7 +418,7 @@ public final class BarcodeCatalogue: Sendable {
     }
 
     /// The bundled files' resource names and extensions.
-    static let bundledResources = [("Barcodes-CA", "jsonl"), ("Barcodes-US", "bin")]
+    static let bundledResources = [("Barcodes-CA", "bin"), ("Barcodes-US", "bin")]
 
     /// The region whose file is searched first when the device's region
     /// has no file of its own: Canada, the app's home market.

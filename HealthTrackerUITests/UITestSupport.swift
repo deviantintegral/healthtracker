@@ -145,6 +145,40 @@ extension XCTestCase {
         field.typeText(text)
     }
 
+    /// Replaces the search field's text with `text` (the screen's first
+    /// search field).
+    func search(_ text: String, in app: XCUIApplication) {
+        let field = app.searchFields.firstMatch
+        #if os(iOS)
+        // On iPad the field can sit behind a Search button in the toolbar.
+        if !field.waitToExist(timeout: 5) {
+            let button = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Search", "Search")).firstMatch
+            if button.exists { button.tap() }
+        }
+        #endif
+        XCTAssertTrue(field.waitToExist(timeout: 10), "no search field")
+        #if os(iOS)
+        // Still focused from the last search, the cursor is at the end; a
+        // tap could move it.
+        if (field.value(forKey: "hasKeyboardFocus") as? Bool) != true {
+            field.tap()
+        }
+        #else
+        press(field)
+        #endif
+        #if os(macOS)
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey(.delete, modifierFlags: [])
+        #else
+        // Delete what's there rather than tapping Clear: an emptied search
+        // collapses back into the iPad's Search button.
+        if let current = field.value as? String, !current.isEmpty, current != (field.placeholderValue ?? "") {
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        }
+        #endif
+        field.typeText(text)
+    }
+
     func select(section id: String, title: String, in app: XCUIApplication) {
         #if os(macOS)
         press("section-\(id)", in: app)
@@ -189,12 +223,17 @@ extension XCTestCase {
     /// `container` is what to drag: the app for a full-screen list, or a
     /// form sheet's form on iPad, where a drag outside it would scroll the
     /// view behind.
+    ///
+    /// `x` is where across the container to drag, as a fraction of its
+    /// width. A drag that starts in a multi-line text field scrolls the
+    /// field, not the form, so pass a small `x` (the form's margin, beside
+    /// its rows) when the form has one.
     @discardableResult
-    func scroll(to target: XCUIElement, in container: XCUIElement, direction: ScrollDirection = .down, maxDrags: Int = 12) -> XCUIElement {
+    func scroll(to target: XCUIElement, in container: XCUIElement, direction: ScrollDirection = .down, maxDrags: Int = 12, x: CGFloat = 0.5) -> XCUIElement {
         let (from, to): (CGFloat, CGFloat) = direction == .down ? (0.7, 0.4) : (0.3, 0.6)
         for _ in 0..<maxDrags where !(target.exists && target.isHittable) {
-            let start = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
-            let end = container.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to))
+            let start = container.coordinate(withNormalizedOffset: CGVector(dx: x, dy: from))
+            let end = container.coordinate(withNormalizedOffset: CGVector(dx: x, dy: to))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         waitUntilSettled(target)
@@ -223,19 +262,55 @@ extension XCTestCase {
     #if os(macOS)
     /// Picks `url` in the open panel: Go to Folder (⇧⌘G) with its path,
     /// then Open.
+    ///
+    /// Open stays disabled for a few seconds after Go to Folder closes,
+    /// while the panel (a separate process) lists the folder and selects
+    /// the file, so the first look at it often finds it disabled. Wait with
+    /// `wait(for:toEqual:timeout:)`, not a predicate expectation: after
+    /// every false evaluation, a predicate expectation on an element
+    /// captures the element's debug description, two snapshots of the
+    /// whole app with the panel in it. On CI each capture took 6–8 s, so
+    /// the 10-second wait looked at the button only twice, both times
+    /// before it was enabled, and failed with the file already selected.
     @MainActor
     func choose(_ url: URL, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let open = app.buttons.matching(identifier: "OKButton").firstMatch
         XCTAssertTrue(open.waitToExist(timeout: 30), "The open panel didn't open", file: file, line: line)
         app.typeKey("g", modifierFlags: [.command, .shift])
         app.typeText(url.path + "\r")
-        let enabled = NSPredicate(format: "isEnabled == true")
-        expectation(for: enabled, evaluatedWith: open)
-        waitForExpectations(timeout: 10)
+        XCTAssertTrue(
+            open.wait(for: \.isEnabled, toEqual: true, timeout: 10),
+            "The open panel's Open button never enabled for \(url.lastPathComponent)",
+            file: file, line: line
+        )
         open.click()
         XCTAssertTrue(open.waitToDisappear(timeout: 10), "The open panel didn't close", file: file, line: line)
     }
     #endif
+
+    /// Switches the app to `appearance` (`"dark"` or `"light"`) without
+    /// relaunching, and returns once the app is drawn in it, so a screenshot
+    /// taken next shows it. For an app launched by `launchApp`, with or
+    /// without `-ui-appearance`. Larger text can't be switched this way:
+    /// relaunch with `-UIPreferredContentSizeCategoryName`.
+    ///
+    /// The app listens for a Darwin notification under `-ui-testing`
+    /// (`UITestAppearance` in the app) and reports the scheme it is drawn in
+    /// through an invisible marker.
+    ///
+    /// On iOS a sheet that is already open follows only if its content
+    /// applies `uiTestColorScheme()` in the app (Settings does). Otherwise
+    /// it keeps the scheme it was presented with: switch before presenting
+    /// it, or present it again. On macOS open sheets follow.
+    func setAppearance(_ appearance: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        precondition(appearance == "dark" || appearance == "light", "appearance is dark or light")
+        let name = "ca.furrypaws.healthtracker.uitest.appearance.\(appearance)"
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true
+        )
+        let marker = app.descendants(matching: .any).matching(identifier: "ui-appearance-\(appearance)").firstMatch
+        XCTAssertTrue(marker.waitToExist(timeout: 10), "The app didn't switch to \(appearance)", file: file, line: line)
+    }
 
     func attachScreenshot(named name: String, app: XCUIApplication) {
         #if os(macOS)
@@ -263,5 +338,27 @@ extension XCUIElement {
     /// is already gone.
     func waitToDisappear(timeout: TimeInterval) -> Bool {
         !exists || waitForNonExistence(timeout: timeout)
+    }
+
+    // Key paths for `wait(for:toEqual:timeout:)`. Wait for an element's
+    // state with that, not a predicate expectation
+    // (`XCTNSPredicateExpectation`, `expectation(for:evaluatedWith:)`):
+    // after every false evaluation, a predicate expectation on an element
+    // captures the element's debug description, two snapshots of the whole
+    // app. On CI each capture took 6–8 s, so a 10-second wait looked only
+    // about twice (#190).
+
+    /// Whether the element is there and its label or value contains
+    /// `text`. iOS exposes a static text's string as its label, macOS as
+    /// its value. For example
+    /// `status.wait(for: \.[showing: "Connected"], toEqual: true, timeout: 30)`.
+    subscript(showing text: String) -> Bool {
+        guard exists else { return false }
+        return label.contains(text) || (value as? String)?.contains(text) == true
+    }
+
+    /// The value as a string: "0" or "1" for a switch.
+    var stringValue: String? {
+        value as? String
     }
 }

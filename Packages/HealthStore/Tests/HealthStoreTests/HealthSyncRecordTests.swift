@@ -164,4 +164,25 @@ struct HealthSyncRecordTests {
             #expect(reread.writtenVersions == ["food:b": 3])
         }
     }
+
+    @Test func importedWeightSamplesPersistBesideTheAnchors() throws {
+        let state = try HealthSyncState.current(in: context)
+        #expect(state.importedWeightSamples.isEmpty)
+        let samples: Set<UUID> = [UUID(), UUID()]
+        state.setAnchor(Data([1, 2]), for: "anchor")
+        state.importedWeightSamples = samples
+        try context.save()
+
+        let other = ModelContext(context.container)
+        try withExtendedLifetime(other) {
+            let reread = try HealthSyncState.current(in: other)
+            #expect(reread.importedWeightSamples == samples)
+            #expect(reread.anchor(for: "anchor") == Data([1, 2]))
+            // Clearing the anchors' neighbours leaves the set, and back.
+            reread.setAnchor(nil, for: "anchor")
+            #expect(reread.importedWeightSamples == samples)
+            reread.importedWeightSamples = []
+            #expect(reread.anchor(for: HealthSyncState.importedWeightSamplesKey) == nil)
+        }
+    }
 }

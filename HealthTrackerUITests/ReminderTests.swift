@@ -60,7 +60,7 @@ final class ReminderTests: XCTestCase {
 
     /// The settings in dark mode, and with larger text.
     @MainActor
-    func testSettingsDarkAndLargeText() {
+    func testEvidenceSettingsDarkAndLargeText() {
         var app = launchApp(arguments: ["-ui-appearance", "dark", "-seed-reminders", "YES"])
         showReminders(app)
         _ = element("reminder-time-breakfast", in: app)
@@ -166,9 +166,10 @@ final class ReminderTests: XCTestCase {
     /// Waits up to 10 seconds for a switch's value ("0" off, "1" on).
     @MainActor
     private func wait(for element: XCUIElement, value: String, file: StaticString = #filePath, line: UInt = #line) {
-        let matched = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        let result = XCTWaiter().wait(for: [matched], timeout: 10)
-        XCTAssertEqual(result, .completed, "\(element.identifier) value is \(String(describing: element.value)), not \(value)", file: file, line: line)
+        XCTAssertTrue(
+            element.wait(for: \.stringValue, toEqual: value, timeout: 10),
+            "\(element.identifier) value is \(String(describing: element.value)), not \(value)", file: file, line: line
+        )
     }
 
     @MainActor

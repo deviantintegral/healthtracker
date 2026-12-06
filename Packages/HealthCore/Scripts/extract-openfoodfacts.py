@@ -7,8 +7,9 @@
 #
 # It only projects the columns the generator reads and keeps rows whose
 # countries_tags include en:canada, ordered by code. Every other rule
-# (obsolete, energy, data-quality errors, GTINs, the top 25,000) is in
-# Swift (ReferenceFoodSources' OpenFoodFactsMapper), where it's tested.
+# (obsolete, energy, data-quality errors, GTINs, at least one unique scan)
+# is in Swift (ReferenceFoodSources' OpenFoodFactsMapper), where it's
+# tested.
 #
 # Nutriment values are float32 in the dump. They're written as strings in
 # their shortest float text (DuckDB's FLOAT to VARCHAR cast), so a

@@ -1,0 +1,290 @@
+import XCTest
+#if os(iOS)
+import UIKit
+#endif
+
+/// The inspector on the Mac and iPad: the Log edits the selected entry's
+/// amount and meal's time, type and note in place, with undo; other
+/// sections show the shared empty state. iPhone keeps the Edit Amount and
+/// Edit Meal sheets.
+///
+/// `-seed-empty-meals` logs today's Breakfast (Greek Yogurt, 146 kcal at
+/// 8:00) and Lunch (Chicken Caesar Salad, 1 bowl, 470 kcal at 12:00), so
+/// Dinner and Snack are empty.
+///
+/// XCTest has no screen recording under `xcodebuild test`; the PR's flow
+/// video is made from the numbered screenshots in order.
+final class InspectorTests: XCTestCase {
+    private let salad = "Chicken Caesar Salad"
+    private let yogurt = "Greek Yogurt"
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    /// Mac and iPad in regular width have the inspector.
+    @MainActor
+    private var hasInspector: Bool {
+        #if os(macOS)
+        true
+        #else
+        UIDevice.current.userInterfaceIdiom == .pad
+        #endif
+    }
+
+    @MainActor
+    private func launch(appearance: String) -> XCUIApplication {
+        launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", appearance])
+    }
+
+    /// Select an entry, change its amount in place, see the Log and Today
+    /// follow, then undo; an invalid amount isn't saved.
+    @MainActor
+    func testEditEntryAmountInPlace() throws {
+        try XCTSkipUnless(hasInspector, "iPhone has no inspector")
+        let app = launch(appearance: "light")
+        select(section: "log", title: "Log", in: app)
+
+        // Shown by default, with nothing selected.
+        _ = element("inspector-empty", in: app)
+        attachScreenshot(named: "01 Log inspector with nothing selected", app: app)
+
+        press("entry-row-\(salad)", in: app)
+        XCTAssertTrue(waitForText(salad, in: "inspector-title", app: app), "The inspector doesn't show the selected entry")
+        let amount = element("inspector-amount", in: app)
+        XCTAssertEqual(amount.value as? String, "1")
+        attachScreenshot(named: "02 Entry selected", app: app)
+
+        // 2 bowls: 940 kcal, saved without a Save button.
+        replaceText(in: amount, with: "2")
+        XCTAssertTrue(waitForText("940 kcal", in: "entry-row-\(salad)", app: app), "The Log row didn't update")
+        attachScreenshot(named: "03 Amount changed to 2 bowls", app: app)
+
+        // An invalid amount shows an error and isn't saved.
+        replaceText(in: amount, with: "0")
+        _ = element("inspector-amount-error", in: app)
+        XCTAssertTrue(waitForText("940 kcal", in: "entry-row-\(salad)", app: app), "An invalid amount was saved")
+        attachScreenshot(named: "04 Invalid amount", app: app)
+        replaceText(in: amount, with: "2")
+
+        // Today's Food: 146 + 940.
+        select(section: "today", title: "Today", in: app)
+        XCTAssertTrue(waitForText("1,086 kcal", in: "today-food", app: app), "Today's Food didn't include the new amount")
+        _ = element("inspector-empty", in: app)
+        attachScreenshot(named: "05 Today with the shared empty inspector", app: app)
+
+        #if os(macOS)
+        // One undo puts both back.
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(waitForText("616 kcal", in: "today-food", app: app), "Undo didn't restore Today's Food")
+        select(section: "log", title: "Log", in: app)
+        XCTAssertTrue(waitForText("470 kcal", in: "entry-row-\(salad)", app: app), "Undo didn't restore the Log row")
+        press("entry-row-\(salad)", in: app)
+        XCTAssertEqual(element("inspector-amount", in: app).value as? String, "1")
+        attachScreenshot(named: "06 Amount change undone", app: app)
+        #endif
+    }
+
+    /// Select a saved meal's header and change its type: it moves and stays
+    /// selected, and undo puts it back. An empty meal's change keeps it
+    /// selected under its new identity.
+    @MainActor
+    func testEditMealInPlace() throws {
+        try XCTSkipUnless(hasInspector, "iPhone has no inspector")
+        let app = launch(appearance: "light")
+        select(section: "log", title: "Log", in: app)
+
+        // The first saved meal's header is Breakfast.
+        press("meal-header", in: app)
+        XCTAssertTrue(waitForText("Breakfast", in: "inspector-title", app: app), "The inspector doesn't show the selected meal")
+        _ = element("inspector-meal-time", in: app)
+        attachScreenshot(named: "07 Saved meal selected", app: app)
+
+        choose("Snack", in: "inspector-meal-type", app: app)
+        _ = element("meal-actions-Snack", in: app)
+        XCTAssertTrue(waitForText("Snack", in: "inspector-title", app: app), "The changed meal isn't still selected")
+        attachScreenshot(named: "08 Meal type changed to Snack", app: app)
+
+        #if os(macOS)
+        app.typeKey("z", modifierFlags: .command)
+        _ = element("meal-actions-Breakfast", in: app)
+        XCTAssertTrue(waitForText("Breakfast", in: "inspector-title", app: app), "Undo didn't restore the meal in the inspector")
+        attachScreenshot(named: "09 Meal type change undone", app: app)
+        #endif
+
+        // Today's empty Dinner: changed to Snack, it stays selected.
+        press("empty-meal-Dinner", in: app)
+        XCTAssertTrue(waitForText("Dinner", in: "inspector-title", app: app), "The inspector doesn't show the empty meal")
+        XCTAssertTrue(waitForText("Nothing logged", in: "inspector-summary", app: app))
+        attachScreenshot(named: "10 Empty meal selected", app: app)
+        choose("Snack", in: "inspector-meal-type", app: app)
+        XCTAssertTrue(waitForText("Snack", in: "inspector-title", app: app), "The empty meal lost its selection")
+        _ = element("empty-meal-Dinner", in: app)
+    }
+
+    /// Several selected, the inspector hidden and shown again, and the
+    /// "open for editing" actions that show it.
+    @MainActor
+    func testSelectionStatesAndShowHide() throws {
+        try XCTSkipUnless(hasInspector, "iPhone has no inspector")
+        let app = launch(appearance: "light")
+        select(section: "log", title: "Log", in: app)
+
+        #if os(macOS)
+        // ⌘-click adds to the selection.
+        press("entry-row-\(yogurt)", in: app)
+        let saladRow = element("entry-row-\(salad)", in: app)
+        XCUIElement.perform(withKeyModifiers: .command) {
+            saladRow.click()
+        }
+        _ = element("inspector-multiple", in: app)
+        attachScreenshot(named: "11 Several selected", app: app)
+
+        // ⌃⌘I hides it; selecting doesn't bring it back.
+        app.typeKey("i", modifierFlags: [.command, .control])
+        XCTAssertTrue(waitUntilGone("inspector-multiple", in: app), "⌃⌘I didn't hide the inspector")
+        press("entry-row-\(yogurt)", in: app)
+        XCTAssertFalse(exists("inspector-amount", in: app), "Selecting opened the hidden inspector")
+        attachScreenshot(named: "12 Inspector hidden", app: app)
+
+        // Double-click opens it with the amount field focused, not a sheet.
+        element("entry-row-\(yogurt)", in: app).doubleClick()
+        let amount = element("inspector-amount", in: app)
+        XCTAssertTrue(waitForFocus(amount), "Double-click didn't focus the amount")
+        XCTAssertFalse(exists("entry-save", in: app), "Double-click opened the Edit Amount sheet")
+
+        // Edit Meal… opens the inspector, not a sheet.
+        app.typeKey("i", modifierFlags: [.command, .control])
+        press("meal-actions-Lunch", in: app)
+        press(app.menuItems["Edit Meal…"].firstMatch)
+        _ = element("inspector-meal-time", in: app)
+        XCTAssertTrue(waitForText("Lunch", in: "inspector-title", app: app))
+        XCTAssertFalse(exists("meal-save", in: app), "Edit Meal… opened its sheet")
+        #else
+        // The toolbar button hides it; selecting doesn't bring it back.
+        pressToolbarButton("toggle-inspector", label: "Hide Inspector", in: app)
+        XCTAssertTrue(waitUntilGone("inspector-empty", in: app), "Hide Inspector didn't hide it")
+        press("entry-row-\(yogurt)", in: app)
+        XCTAssertFalse(exists("inspector-amount", in: app), "Selecting opened the hidden inspector")
+        attachScreenshot(named: "12 Inspector hidden", app: app)
+
+        // Edit Amount… opens it, not a sheet.
+        element("entry-row-\(yogurt)", in: app).press(forDuration: 1)
+        let edit = app.buttons["Edit Amount…"].firstMatch
+        XCTAssertTrue(edit.waitToExist(timeout: 10), "Edit Amount… missing")
+        press(edit)
+        _ = element("inspector-amount", in: app)
+        XCTAssertFalse(exists("entry-save", in: app), "Edit Amount… opened its sheet")
+        attachScreenshot(named: "13 Edit Amount opens the inspector", app: app)
+        #endif
+    }
+
+    /// The Log inspector in dark mode, for the PR's evidence.
+    @MainActor
+    func testEvidenceDarkModeScreenshots() throws {
+        try XCTSkipUnless(hasInspector, "iPhone has no inspector")
+        let app = launch(appearance: "dark")
+        select(section: "log", title: "Log", in: app)
+        _ = element("inspector-empty", in: app)
+        attachScreenshot(named: "Dark nothing selected", app: app)
+        press("entry-row-\(salad)", in: app)
+        _ = element("inspector-amount", in: app)
+        attachScreenshot(named: "Dark entry selected", app: app)
+        press("meal-header", in: app)
+        _ = element("inspector-meal-time", in: app)
+        attachScreenshot(named: "Dark saved meal selected", app: app)
+        press("empty-meal-Dinner", in: app)
+        XCTAssertTrue(waitForText("Dinner", in: "inspector-title", app: app))
+        attachScreenshot(named: "Dark empty meal selected", app: app)
+    }
+
+    #if os(iOS)
+    /// iPhone has no inspector: an entry opens the Edit Amount sheet and
+    /// Edit Meal… its sheet, as before.
+    @MainActor
+    func testPhoneKeepsTheSheets() throws {
+        try XCTSkipIf(hasInspector, "iPad uses the inspector")
+        let app = launch(appearance: "light")
+        select(section: "log", title: "Log", in: app)
+        XCTAssertFalse(exists("toggle-inspector", in: app), "iPhone shows the inspector button")
+
+        press("entry-row-\(salad)", in: app)
+        _ = element("entry-save", in: app)
+        press(app.buttons["Cancel"].firstMatch)
+
+        press("meal-actions-Breakfast", in: app)
+        let edit = app.buttons["Edit Meal…"].firstMatch
+        XCTAssertTrue(edit.waitToExist(timeout: 10), "Edit Meal… missing")
+        press(edit)
+        _ = element("meal-save", in: app)
+    }
+    #endif
+
+    // MARK: Helpers
+
+    @MainActor
+    private func exists(_ identifier: String, in app: XCUIApplication) -> Bool {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch.exists
+    }
+
+    @MainActor
+    private func waitUntilGone(_ identifier: String, in app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch.waitToDisappear(timeout: timeout)
+    }
+
+    /// Waits until the element's label or value contains `text`. It finds
+    /// the element by identifier and then reads its text: a predicate on
+    /// label and value makes XCTest read them from every element, which
+    /// timed out on iPad.
+    @MainActor
+    private func waitForText(_ text: String, in identifier: String, app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
+        let found = element(identifier, in: app)
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if found.label.contains(text) || (found.value as? String)?.contains(text) == true { return true }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        print("waitForText: \(identifier) shows label \"\(found.label)\", value \"\(found.value ?? "")\"")
+        return false
+    }
+
+    @MainActor
+    private func waitForFocus(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if element.value(forKey: "hasKeyboardFocus") as? Bool == true { return true }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        return false
+    }
+
+    /// Replaces a field's text and presses Return, which saves it.
+    @MainActor
+    private func replaceText(in field: XCUIElement, with text: String) {
+        #if os(macOS)
+        press(field)
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText(text + XCUIKeyboardKey.return.rawValue)
+        #else
+        // A tap doesn't reliably put the cursor at the end of the
+        // right-aligned field, so select the number (a single word in these
+        // tests) with a double tap and type over it.
+        press(field)
+        field.doubleTap()
+        field.typeText(text + XCUIKeyboardKey.return.rawValue)
+        #endif
+    }
+
+    /// Picks `option` in a picker.
+    @MainActor
+    private func choose(_ option: String, in identifier: String, app: XCUIApplication) {
+        press(identifier, in: app)
+        #if os(macOS)
+        let item = app.menuItems[option].firstMatch
+        #else
+        let item = app.buttons[option].firstMatch
+        #endif
+        XCTAssertTrue(item.waitToExist(timeout: 10), "\(option) option missing")
+        press(item)
+    }
+}
