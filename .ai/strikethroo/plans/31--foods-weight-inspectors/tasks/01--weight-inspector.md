@@ -2,7 +2,7 @@
 id: 1
 group: "weight-inspector"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - swiftui

@@ -235,50 +235,7 @@ struct ReferenceFoodDetail: View {
                     }
                 }
 
-                Section("Nutrition per 100 g") {
-                    LabeledContent("Energy", value: food.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? "—")
-                    ForEach(food.nutrients.knownNutrients.filter { $0 != .energy }) { nutrient in
-                        LabeledContent {
-                            Text(nutrient.format(food.nutrients[nutrient] ?? 0))
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(nutrient.name)
-                                if nutrient == .totalCarbohydrate, food.carbohydrateExcludesFibre {
-                                    Text(ReferenceSourceText.excludesFibre)
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                        .accessibilityIdentifier("reference-excludes-fibre")
-                                }
-                            }
-                            .padding(.leading, CGFloat(nutrient.labelIndent) * 12)
-                        }
-                    }
-                }
-
-                Section {
-                    if food.portions.isEmpty {
-                        Text("No household measures. Log this food in grams.")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(food.portions, id: \.name) { portion in
-                            LabeledContent(portion.name, value: "\((portion.grams ?? 0).formatted()) g")
-                        }
-                    }
-                } header: {
-                    Text("Portions")
-                }
-
-                if let source {
-                    Section("Data Source") {
-                        Text(source.citation)
-                        Text(source.endorsement)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        if let url = URL(string: source.licenceURL) {
-                            Link(source.licenceName, destination: url)
-                        }
-                    }
-                }
+                ReferenceFoodSections(food: food, source: source, energyUnit: energyUnit)
             }
             .formStyle(.grouped)
             .accessibilityIdentifier("reference-detail")
@@ -302,6 +259,83 @@ struct ReferenceFoodDetail: View {
         #if os(macOS)
         .frame(minWidth: 440, idealWidth: 480, minHeight: 480, idealHeight: 600)
         #endif
+    }
+}
+
+/// A reference food's nutrition per 100 g, portions and data source, as
+/// `Section`s for a `Form`. Shared by the detail sheet and the inspector.
+struct ReferenceFoodSections: View {
+    let food: ReferenceFood
+    let source: ReferenceSourceInfo?
+    let energyUnit: EnergyUnit
+
+    var body: some View {
+        Section("Nutrition per 100 g") {
+            LabeledContent("Energy", value: food.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? "—")
+            ForEach(food.nutrients.knownNutrients.filter { $0 != .energy }) { nutrient in
+                LabeledContent {
+                    Text(nutrient.format(food.nutrients[nutrient] ?? 0))
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(nutrient.name)
+                        if nutrient == .totalCarbohydrate, food.carbohydrateExcludesFibre {
+                            Text(ReferenceSourceText.excludesFibre)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("reference-excludes-fibre")
+                        }
+                    }
+                    .padding(.leading, CGFloat(nutrient.labelIndent) * 12)
+                }
+            }
+        }
+
+        Section {
+            if food.portions.isEmpty {
+                Text("No household measures. Log this food in grams.")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(food.portions, id: \.name) { portion in
+                    LabeledContent(portion.name, value: "\((portion.grams ?? 0).formatted()) g")
+                }
+            }
+        } header: {
+            Text("Portions")
+        }
+
+        if let source {
+            Section("Data Source") {
+                Text(source.citation)
+                Text(source.endorsement)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if let url = URL(string: source.licenceURL) {
+                    Link(source.licenceName, destination: url)
+                }
+            }
+        }
+    }
+}
+
+/// The inspector's view of a selected reference food, with Add to My Foods.
+struct ReferenceFoodInspector: View {
+    let food: ReferenceFood
+    let onAdd: () -> Void
+
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+    @State private var source: ReferenceSourceInfo?
+
+    var body: some View {
+        InspectorPane(title: food.name, summary: food.dataset.localizedName) {
+            ReferenceFoodSections(food: food, source: source, energyUnit: energyUnit)
+            Section {
+                Button("Add to My Foods", systemImage: "plus", action: onAdd)
+                    .accessibilityIdentifier("inspector-reference-add")
+            }
+        }
+        .task(id: food.id) {
+            source = await ReferenceSearch.catalogue()?.source(food.source)
+        }
     }
 }
 
