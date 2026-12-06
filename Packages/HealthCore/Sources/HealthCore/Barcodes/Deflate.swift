@@ -28,28 +28,30 @@ public enum Deflate {
 
     // MARK: Decompression
 
-    /// The bytes `data` decompresses to.
-    public static func decompress(_ data: [UInt8]) throws -> [UInt8] {
-        try data.withUnsafeBytes { try decompress($0) }
+    /// The bytes `data` decompresses to. Throws if they would be more than
+    /// `limit` bytes, so a small hostile stream can't use up memory.
+    public static func decompress(_ data: [UInt8], limit: Int = .max) throws -> [UInt8] {
+        try data.withUnsafeBytes { try decompress($0, limit: limit) }
     }
 
     /// The bytes a raw DEFLATE stream decompresses to. Bytes after the
-    /// final block are ignored.
-    public static func decompress(_ input: UnsafeRawBufferPointer) throws -> [UInt8] {
+    /// final block are ignored. Throws if the output would be more than
+    /// `limit` bytes.
+    public static func decompress(_ input: UnsafeRawBufferPointer, limit: Int = .max) throws -> [UInt8] {
         var reader = BitReader(input: input)
         var output: [UInt8] = []
-        output.reserveCapacity(input.count * 8)
+        output.reserveCapacity(min(input.count * 8, limit))
         var isFinal = false
         while !isFinal {
             isFinal = try reader.bits(1) == 1
             switch try reader.bits(2) {
             case 0:
-                try storedBlock(&reader, into: &output)
+                try storedBlock(&reader, into: &output, limit: limit)
             case 1:
-                try codes(&reader, literals: fixedLiterals, distances: fixedDistances, into: &output)
+                try codes(&reader, literals: fixedLiterals, distances: fixedDistances, into: &output, limit: limit)
             case 2:
                 let (literals, distances) = try dynamicTables(&reader)
-                try codes(&reader, literals: literals, distances: distances, into: &output)
+                try codes(&reader, literals: literals, distances: distances, into: &output, limit: limit)
             default:
                 throw DataError(reason: "invalid block type")
             }
@@ -144,12 +146,13 @@ public enum Deflate {
     static let fixedLiterals = try! Decoder(lengths: fixedLiteralLengths)
     static let fixedDistances = try! Decoder(lengths: [Int](repeating: 5, count: 30), allowsIncomplete: true)
 
-    static func storedBlock(_ reader: inout BitReader, into output: inout [UInt8]) throws {
+    static func storedBlock(_ reader: inout BitReader, into output: inout [UInt8], limit: Int) throws {
         reader.alignToByte()
         let length = try reader.bits(16)
         let complement = try reader.bits(16)
         guard length == ~complement & 0xFFFF else { throw DataError(reason: "stored length mismatch") }
         guard reader.position + length <= reader.input.count else { throw DataError(reason: "unexpected end of data") }
+        guard length <= limit - output.count else { throw DataError(reason: "output over the limit") }
         output.append(contentsOf: reader.input[reader.position..<reader.position + length])
         reader.position += length
     }
@@ -188,10 +191,11 @@ public enum Deflate {
         )
     }
 
-    static func codes(_ reader: inout BitReader, literals: Decoder, distances: Decoder, into output: inout [UInt8]) throws {
+    static func codes(_ reader: inout BitReader, literals: Decoder, distances: Decoder, into output: inout [UInt8], limit: Int) throws {
         while true {
             let symbol = try literals.decode(&reader)
             if symbol < 256 {
+                guard output.count < limit else { throw DataError(reason: "output over the limit") }
                 output.append(UInt8(symbol))
             } else if symbol == 256 {
                 return
@@ -203,6 +207,7 @@ public enum Deflate {
                 guard distanceSymbol < 30 else { throw DataError(reason: "invalid distance code") }
                 let distance = distanceBase[distanceSymbol] + (try reader.bits(distanceExtra[distanceSymbol]))
                 guard distance <= output.count else { throw DataError(reason: "distance too far back") }
+                guard length <= limit - output.count else { throw DataError(reason: "output over the limit") }
                 let start = output.count - distance
                 for offset in 0..<length {
                     output.append(output[start + offset])

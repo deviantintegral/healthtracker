@@ -1,5 +1,6 @@
 import Foundation
 import HealthCore
+import HealthCoreReferenceData
 import Testing
 @testable import ReferenceFoodSources
 

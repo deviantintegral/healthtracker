@@ -262,6 +262,11 @@ jobs:
         if: ${{ !cancelled() && hashFiles('build/build.xcresult/Info.plist') != '' }}
         run: .github/scripts/check-build-warnings.sh build/build.xcresult macOS
 
+      # The Mac app must carry the bundled reference food and barcode files
+      # in HealthCoreReferenceData's bundle (issue #152).
+      - name: Check app bundle contents
+        run: .github/scripts/check-app-bundles.sh macos
+
       # Gate tests, plus the evidence tests `changes` selected.
       #
       # The step normally takes 10-19 minutes. The time limit stops a hung
@@ -411,6 +416,13 @@ jobs:
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
 
+      # The iOS app must carry the bundled data files, and its embedded
+      # Apple Watch app must carry none of them (issue #152): the watch
+      # links HealthCore only, never HealthCoreReferenceData.
+      - name: Check app bundle contents
+        if: steps.sim.outputs.destination != ''
+        run: .github/scripts/check-app-bundles.sh ios
+
       # Fails the job on any warning from the build step, with an annotation
       # on each, before the simulator boots. It also runs when the build
       # failed, for the warnings before the error.
@@ -455,6 +467,12 @@ jobs:
       # steps below still run after it. The macOS step's watchdog also runs here: if the test output
       # stops for 90 seconds it writes system-wide spindumps, which include
       # the simulator's processes, to build/hang-diagnostics.
+      #
+      # stop-on-critical-crash.sh ends the run when XCTest reports a crash
+      # of a critical simulator process such as SpringBoard. The simulator
+      # doesn't recover, and the retry's app launch then waits with no
+      # deadline (run 47527074806: SpringBoard crashed in Apple's code
+      # during an app install; the evidence is in the PR that added it).
       - name: Test
         if: steps.sim.outputs.destination != ''
         timeout-minutes: 50
@@ -474,6 +492,8 @@ jobs:
           : > "build/$PLATFORM-test.log"
           .github/scripts/hang-watchdog.sh "build/$PLATFORM-test.log" build/hang-diagnostics &
           watchdog=$!
+          .github/scripts/stop-on-critical-crash.sh "build/$PLATFORM-test.log" &
+          crash_monitor=$!
           status=0
           xcodebuild test-without-building \
             -project HealthTracker.xcodeproj \
@@ -488,7 +508,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "build/$PLATFORM-test.log" || status=$?
-          kill "$watchdog" 2>/dev/null || true
+          kill "$watchdog" "$crash_monitor" 2>/dev/null || true
           { grep -E "^Test Case '.*' failed" "build/$PLATFORM-test.log" || true; } |
             sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
             while read -r test; do
