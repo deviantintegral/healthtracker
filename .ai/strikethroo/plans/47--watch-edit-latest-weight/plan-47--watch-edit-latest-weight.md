@@ -14,26 +14,28 @@ created: 2026-12-06
 
 ## Plan Clarifications
 
-The plan was written and refined in autonomous mode while the user was away. Every row says where its answer came from.
+The plan was first written in autonomous mode, then refined with the user's answers on 2026-12-06. Each row gives its source: "User (2026-12-06)" for the user's answers, "Auto-resolved" for answers confirmed in the code, CLAUDE.md or the README.
 
 | Question | Answer |
 | --- | --- |
-| Which weight can be edited? | Assumption, from "the weight logged": the latest weight, when it was entered in HealthTracker (on the iPhone, Mac or watch). The Weight screen shows it ("Last: 72.4 kg · Today 7:42") with an Edit button. Older weights aren't listed (the watch keeps no history). |
-| Can a weight from Apple Health be edited? | Auto-resolved from CLAUDE.md ("Health-origin weights are read-only in the UI"): no. If the latest weight came from Health, the line shows its source and no Edit button. |
-| What can be changed? | Assumption, kept minimal: the value only, with the same Digital Crown picker (steps of 0.1 in the iPhone's unit, starting at the current value). Not the time or note, and no Delete (not asked for). |
-| How is the edit written? | Auto-resolved from CLAUDE.md's Apple Watch and Health rules: the watch sends a request; the iPhone applies it with `WeightEntry.update(kilograms:)`, which bumps the Health sync version, inside `edit(undoManager: nil)`, like every watch log. A new `WatchLogRequest.Payload` case `updateWeight(id:kilograms:)` carries the weight's opaque identifier. |
-| What if the weight changed or was deleted on the iPhone first? | Assumption: a deleted weight fails with a new `WatchLogFailure.weightNotFound` ("This weight was deleted on your iPhone."). A weight edited elsewhere is overwritten by the later-arriving edit, as any two edits of one record are. A request naming a Health-origin weight is refused with `WatchLogFailure.weightNotEditable` ("Weights from Apple Health can't be changed here."). |
-| Can a weight still queued on the watch be edited? | Assumption: no. Edit appears once the iPhone has logged the weight and sent it back in a snapshot, so every edit has an identifier. Until then the existing "Sent, will log when your iPhone is nearby" message shows. |
-| Does the snapshot format change? | Auto-resolved from `WatchSnapshot`'s version rule: it gains the latest weight's identifier, time, and whether it's editable, so `currentFormatVersion` is bumped; plan 46 also bumps it, and whichever lands second in the same release keeps the first's number. |
-| Is it verified with watch UI tests? | Auto-resolved from CLAUDE.md ("Don't add … watch UI tests without asking") and plan 27: no. HealthCore tests on Linux, HealthStore tests in CI, and simulator screenshots on a Mac VM. |
-| Is backwards compatibility needed? | Auto-resolved: no stored data changes; the watch and iPhone ship together, and a mismatched snapshot is rejected by design. |
-| What does Undo do on the iPhone? (refinement) | Auto-resolved from README "Apple Watch" ("Logs from the watch don't join a window's undo history, like Siri's"): nothing; the edit isn't in the iPhone's undo history. |
+| Which weight can be edited? | User (2026-12-06): the latest weight only. The Weight screen shows it ("Last: 72.4 kg · Today 7:42"). If it was entered in HealthTracker (on the iPhone, Mac or watch), the line has an Edit button. Older weights aren't listed (the watch keeps no history), and the watch doesn't fall back to an older weight entered in HealthTracker. |
+| Can a weight from Apple Health be edited? | User (2026-12-06), matching CLAUDE.md ("Health-origin weights are read-only in the UI"): no. The snapshot's latest weight can be any origin (`WeightEntry.newestFirst`). When it came from Health, the line says so and has no Edit button. |
+| What can be changed? | User (2026-12-06): the value only. No delete, and no change to the time or note. |
+| How does editing look? | User (2026-12-06): a separate Edit screen (a sheet) with its own Digital Crown picker (steps of 0.1 in the iPhone's unit, starting at the weight being edited) and a Save button. The main picker and its Log button don't change. |
+| How is the edit written? | Auto-resolved from CLAUDE.md's Apple Watch and Health rules. The watch sends a request, and the iPhone applies it with `WeightEntry.update(kilograms:)` inside `edit(undoManager: nil)`, like every watch log. `update` bumps the Health sync version. A new `WatchLogRequest.Payload` case `updateWeight(id:kilograms:)` carries the weight's opaque identifier. |
+| What if the weight changed or was deleted on the iPhone first? | User (2026-12-06): the watch edit wins. A weight edited elsewhere is overwritten by the edit that arrives later, as two edits of one record already are. A deleted weight fails with a new `WatchLogFailure.weightNotFound` ("This weight was deleted on your iPhone."). A request naming a weight that is now Health-origin is refused with `WatchLogFailure.weightNotEditable` ("Weights from Apple Health can't be changed here."). |
+| Can a weight still queued on the watch be edited? | User (2026-12-06): no. Edit appears once the iPhone has logged the weight and sent it back in a snapshot, so every edit has an identifier. Until then the existing "Sent, will log when your iPhone is nearby" message shows. |
+| Does the snapshot format change? | Auto-resolved from `WatchSnapshot`'s version rule. The snapshot gains the latest weight's identifier, time and whether it's editable, so `currentFormatVersion` is bumped. Plans 46 and 48 also bump it. If two of them land in one release, the second keeps the first's number. |
+| Does the request format version change? | Auto-resolved from `WatchCoding.checkVersion` and `WatchLink.apply(requestData:)`: no, `WatchLogRequest.currentFormatVersion` stays 1. The version check reads only `formatVersion`, so it doesn't reject a new case. Codable decoding would fail on an unknown `updateWeight` case and reply `.notSaved`, but only for a mismatched watch and iPhone, and both ship in one bundle. Adding a case doesn't change how existing requests decode. |
+| Is it verified with watch UI tests? | Auto-resolved from CLAUDE.md ("Don't add … watch UI tests without asking") and plan 27: no. HealthCore tests run on Linux, HealthStore tests in CI, and screenshots come from simulators on a Mac VM. |
+| Is backwards compatibility needed? | Auto-resolved: no. No stored data changes, the watch and iPhone ship together, and a snapshot with another version is rejected by design. |
+| What does Undo do on the iPhone? | Auto-resolved from README "Apple Watch" ("Logs from the watch don't join a window's undo history, like Siri's"): nothing. The edit isn't in the iPhone's undo history. |
 
 ## Executive Summary
 
-The watch can log a weight but can't fix one entered by mistake, so a mis-turned crown means opening the iPhone. This plan shows the latest weight on the watch's Weight screen with an Edit button. Edit opens the same crown picker; Save sends an update request that the iPhone applies to that weight through `WeightEntry.update`, so Apple Health gets the corrected value with a new sync version. Weights from Apple Health stay read-only.
+The watch can log a weight but can't fix one entered by mistake, so a mis-turned crown means opening the iPhone. This plan adds a line under the Weight screen's picker showing the latest weight and its time. When that weight was entered in HealthTracker, the line has an Edit button. Edit opens a separate screen with its own crown picker. Save sends an update request, and the iPhone applies it to that weight through `WeightEntry.update`, so Apple Health gets the corrected value with a new sync version. Only the value changes; the weight's time and note stay as they were, and there's no delete. Weights from Apple Health stay read-only, and a weight still queued on the watch can't be edited until the iPhone has logged it.
 
-The request, its validation and the failure text are HealthCore code tested on Linux; applying it is HealthStore code tested in CI; the watch UI is SwiftUI, checked with simulator screenshots.
+HealthCore holds the request, its validation and the failure text, tested on Linux. HealthStore applies the request, tested in CI. The app's `WatchLink` decodes the identifier. The watch UI is SwiftUI, checked with simulator screenshots.
 
 ## Context
 
@@ -41,14 +43,17 @@ The request, its validation and the failure text are HealthCore code tested on L
 
 | Current State | Target State | Why? |
 | --- | --- | --- |
-| The watch can only log a new weight. | It can also correct the latest weight entered in HealthTracker. | #178. |
-| The snapshot carries only the latest weight's kilograms. | It also carries its identifier, time and whether it's editable. | The watch must name the weight it edits and know whether it may. |
-| `WatchLogRequest` logs foods and weights. | It also updates a weight. | One request path, with its queue and outcomes. |
+| The watch can only log a new weight. | It can also change the value of the latest weight, if that weight was entered in HealthTracker. | #178. |
+| The snapshot carries only the latest weight's kilograms. | It also carries the weight's identifier, time and whether it's editable. | The watch must name the weight it edits and know whether it may. |
+| `WatchLogRequest` logs foods and weights. | It also updates a weight. Its format version stays 1. | One request path, with its queue and outcomes. |
+| `WatchLink` decodes only a food's identifier. | It also decodes the weight's identifier. | `apply` takes identifiers the caller has already decoded. |
 
 ### Background
 
-- `WatchLogRequest` (HealthCore `Watch/`) has `food` and `weight` payloads; `WatchLogRequest.apply` (HealthStore `WatchLogging.swift`) writes them. `WatchSession` queues requests while the iPhone is unreachable and reports outcomes (`LogStateLabel`).
-- `WeightEntry.update(kilograms:timestamp:note:)` (HealthStore `HealthSyncRecords.swift`) bumps the sync version; `WeightEntry.origin` tells app from Health weights.
+- `WatchLogRequest` (HealthCore `Watch/`) has `food` and `weight` payloads. `WatchLogRequest.apply(food:timeZone:in:)` (HealthStore `WatchLogging.swift`) writes them, taking a `PersistentIdentifier` the caller has already decoded. The caller is the app's iOS-only `HealthTracker/Watch/WatchLink.swift`. It turns the payload's string into a `PersistentIdentifier` with `EntityID.identifier(from:)` (HealthIntents) and applies the request inside `edit(undoManager: nil)`, with the ledger for idempotency.
+- `WatchSnapshotStore.snapshot` takes the latest weight from `WeightEntry.newestFirst` (any origin), and sends only its kilograms. It turns food identifiers into strings with the `foodID` closure, which `WatchLink` sets to `EntityID.string(for:)`.
+- `WatchSession` queues requests while the iPhone is unreachable and reports outcomes per key (`LogStateLabel`, `weightKey` for logging).
+- `WeightEntry.update(kilograms:timestamp:note:)` (HealthStore `HealthSyncRecords.swift`) bumps the sync version only if something changed, and throws `HealthRecordError.readOnly` for a Health-origin weight. `WeightEntry.origin` tells weights entered in the app from weights imported from Health.
 
 ## Architectural Approach
 
@@ -56,7 +61,8 @@ The request, its validation and the failure text are HealthCore code tested on L
 flowchart LR
     S[Snapshot: latest weight id, kg, time, editable] --> W[Watch Weight screen: Last … Edit]
     W --> E[Edit sheet: crown picker, Save]
-    E -->|WatchLogRequest.updateWeight| A[iPhone: apply → WeightEntry.update]
+    E -->|WatchLogRequest.updateWeight| L[iPhone WatchLink: decode weight id]
+    L --> A[apply → WeightEntry.update kilograms only]
     A -->|outcome + next snapshot| W
 ```
 
@@ -64,19 +70,30 @@ flowchart LR
 
 **Objective**: the request and snapshot fields, tested on Linux.
 
-`WatchSnapshot` gains `latestWeight` (opaque ID, kilograms, timestamp, editable) replacing `latestWeightKilograms`, and a version bump. `WatchLogRequest.Payload.updateWeight(id:kilograms:)` with the same range validation as `weight`. `WatchLogFailure.weightNotFound` and `.weightNotEditable` with their messages. A small helper for the "Last" line's text (value in the unit, "Today 7:42" or the date).
+- `WatchSnapshot` gains `latestWeight` (opaque ID, kilograms, timestamp, editable), replacing `latestWeightKilograms`, and bumps its version. The main picker still starts from `latestWeight`'s kilograms, whatever its origin.
+- `WatchLogRequest.Payload.updateWeight(id:kilograms:)` uses the same range validation as `weight`. `WatchLogRequest.currentFormatVersion` stays 1 (see Plan Clarifications).
+- `WatchLogFailure.weightNotFound` and `.weightNotEditable`, with their messages.
+- A small helper builds the "Last" line's text: the value in the unit, then "Today 7:42" or the date.
 
-### iPhone Side (HealthStore)
+### iPhone Side (HealthStore and WatchLink)
 
-**Objective**: apply the edit through the Health-safe helper.
+**Objective**: apply the edit through the helper that keeps Health in sync.
 
-`WatchLogging.snapshot` fills `latestWeight`. `WatchLogRequest.apply` handles `updateWeight`: resolve the identifier, refuse a missing or Health-origin weight, else `WeightEntry.update(kilograms:)`. Duplicate request IDs stay idempotent through the existing ledger.
+- `WatchSnapshotStore.snapshot` fills `latestWeight`, encoding the identifier with a new `weightID` closure (`EntityID.string(for:)` in `WatchLink`, like `foodID`). `editable` is `origin == .app`.
+- `WatchLogRequest.apply` gains a `weight: PersistentIdentifier?` parameter next to `food`. For `updateWeight` it does the following:
+  - It returns `.weightNotFound` when the identifier is nil or the weight no longer exists.
+  - It returns `.weightNotEditable` when `update` throws `readOnly`.
+  - Otherwise it calls `WeightEntry.update(kilograms:)`, leaving the time and note unchanged.
+- `WatchLink.apply(requestData:)` decodes the `updateWeight` identifier with `EntityID.identifier(from:)` and passes it on.
+- A repeated request ID stays idempotent through the existing ledger. An edit overwrites whatever value the weight has when the edit arrives (the watch edit wins).
 
 ### Watch UI
 
 **Objective**: the edit control.
 
-`WeightLogView` shows the "Last" line under Log, with Edit when editable (or the Health source when not). Edit opens a sheet with the crown picker started at that weight and Save; the outcome shows with `LogStateLabel` under its own key.
+- `WeightLogView` shows the "Last" line under Log. When the weight is editable, the line has an Edit button; when it isn't, the line says the weight came from Apple Health. There's no line when no weight exists.
+- While a weight log is queued or sending (`weightKey`), the line shows the previous snapshot's weight, and Edit only applies to that weight.
+- Edit opens a sheet with its own crown picker, started at that weight, and Save. The outcome shows with `LogStateLabel` under a separate key (for example `weightEditKey`), so it doesn't overwrite the log's state.
 
 ## Risk Considerations and Mitigation Strategies
 
@@ -84,38 +101,59 @@ flowchart LR
 <summary>Technical Risks</summary>
 
 - **Editing the wrong weight**: a newer weight may arrive from another device between the snapshot and the edit.
-    - **Mitigation**: the request names the weight's identifier, not "the latest", so it always edits the one shown.
+    - **Mitigation**: the request names the weight's identifier, not "the latest", so it always edits the weight shown.
+- **A weight becomes Health-origin between snapshots** (for example, a restore or sync replaces it).
+    - **Mitigation**: `apply` maps `HealthRecordError.readOnly` to `.weightNotEditable`, and a HealthStore test covers it.
+- **Concurrent edits**: the iPhone and the watch both change the same weight.
+    - **Mitigation**: none needed. The watch edit wins, as the user chose, the same as two edits on the iPhone.
 </details>
 
 <details>
 <summary>Implementation Risks</summary>
 
-- **Snapshot version clash with plan 46**: both bump it.
-    - **Mitigation**: one bump per release; the second plan to land rebases (Notes).
+- **Snapshot version clash with plans 46 and 48**: each one bumps it.
+    - **Mitigation**: one bump per release. The plan that lands second rebases and keeps the first's number (Notes).
+- **Identifier encoding drift**: weights and foods must use the same string form.
+    - **Mitigation**: both use `EntityID.string(for:)` and `EntityID.identifier(from:)`.
 </details>
 
 ## Success Criteria
 
 ### Primary Success Criteria
 
-1. The watch's Weight screen shows the latest weight with its time; Edit appears only when it was entered in HealthTracker.
-2. Saving an edit changes that weight on the iPhone (same entry, new value, Health sync version bumped) and the watch shows a check, then the new value.
-3. Editing a weight deleted on the iPhone shows "This weight was deleted on your iPhone."; a Health weight shows no Edit.
-4. `swift test` passes in `Packages/HealthCore` (request round trip, validation, failures, snapshot field); HealthStore tests pass in CI (apply, missing, Health-origin, idempotent repeat); the iPhone build compiles the watch app without warnings.
-5. Simulator screenshots of the Weight screen with an editable weight, with a Health weight, the edit sheet, and the outcome, plus a video of an edit reaching the iPhone's Weight list, are in the PR and meet Demo Readiness.
+1. The watch's Weight screen shows the latest weight with its time. Edit appears only when that weight was entered in HealthTracker and the iPhone has logged it.
+2. Saving an edit changes that weight on the iPhone. The entry keeps its identity, `timestamp` and note; `kilograms` has the new value; `healthSyncVersion` goes up by one. The watch shows a check, then the new value.
+3. Editing a weight deleted on the iPhone shows "This weight was deleted on your iPhone." A Health weight shows no Edit button. A request for a weight that has become Health-origin is refused with "Weights from Apple Health can't be changed here."
+4. `swift test` passes in `Packages/HealthCore`, covering the request round trip, validation, the new failures, the snapshot field and the "Last" text. HealthStore tests pass in CI, covering apply, a missing weight, a Health-origin weight, a weight that became Health-origin, an unchanged timestamp, and an idempotent repeat. The iPhone build compiles the watch app without warnings.
+5. The PR includes simulator screenshots of:
+    - the Weight screen with an editable weight
+    - the Weight screen with a Health weight
+    - the Weight screen while a log is queued
+    - the edit sheet
+    - the success outcome
+    - the failure for a deleted weight
+
+   It also includes a video of an edit reaching the iPhone's Weight list. All of these meet Demo Readiness (POST_EXECUTION.md), using realistic seeded weights.
 
 ## Self Validation
 
-1. Run `swift test` in `Packages/HealthCore` and confirm the new tests.
-2. Run the HealthStore tests (CI, or `scripts/mac-vm/run.sh packages`) and confirm the `updateWeight` apply tests, including `healthSyncVersion` incremented.
+1. Run `swift test` in `Packages/HealthCore` and confirm the new tests pass.
+2. Run the HealthStore tests (CI, or `scripts/mac-vm/run.sh packages`). Confirm the `updateWeight` apply tests pass, including the incremented `healthSyncVersion` and the unchanged `timestamp`.
 3. Run `scripts/mac-vm/run.sh build` and confirm no warnings.
-4. On a Mac VM with a paired watchOS 26 and iPhone simulator (plan 27's steps), seed weights with `-seed-trends YES`, log a weight on the watch, edit it, and capture the screens in Success Criteria 5 with `xcrun simctl io`; record the edit with `recordVideo` and screenshot the iPhone's Weight list showing the new value at the original time.
-5. Delete that weight on the iPhone, edit from the watch, and capture the failure message.
+4. On a Mac VM with a paired watchOS 26 simulator and iPhone simulator (plan 27's steps):
+    1. Seed weights with `-seed-trends YES` and log a weight on the watch.
+    2. Edit it, and capture the screens in Success Criteria 5 with `xcrun simctl io`.
+    3. Record the edit with `recordVideo`.
+    4. Screenshot the iPhone's Weight list, which should show the new value at the original time.
+5. Delete that weight on the iPhone, edit it from the watch, and capture the failure message.
+6. No XCUITest evidence tests are added, because there are no watch UI tests (CLAUDE.md), and no iPhone or Mac screen changes. The `ui-evidence` label doesn't apply.
 
 ## Documentation
 
-- README.md, "Apple Watch": the Weight bullet mentions the "Last" line and Edit for weights entered in HealthTracker; remove "editing" from the "No …" sentence only for weights.
-- CLAUDE.md: no change (the existing watch and Health rules cover it).
+- README.md, "Apple Watch":
+  - The Weight bullet mentions the "Last" line and Edit, which changes only the value of the latest weight entered in HealthTracker. Weights from Apple Health stay read-only.
+  - In the "No …" sentence, narrow "editing" to foods (for example, "no editing foods").
+- CLAUDE.md: no change. The existing watch rules (writes go through `WatchLogRequest.apply` inside `edit(undoManager: nil)`) and Health rules (`WeightEntry.update`, read-only Health weights) cover it. AGENTS.md: none in this repository.
 
 ## Resource Requirements
 
@@ -125,19 +163,44 @@ SwiftUI for watchOS (Digital Crown, sheets), WatchConnectivity, Codable formats,
 
 ### Technical Infrastructure
 
-Xcode with the watchOS SDK, a Mac VM with a watchOS 26 simulator runtime for screenshots, Swift on Linux for HealthCore. No new dependencies.
+Xcode with the watchOS SDK, a Mac VM with a watchOS 26 simulator runtime for screenshots, and Swift on Linux for HealthCore. No new dependencies.
+
+## Integration Strategy
+
+The work lands in one PR, in this order:
+
+1. The HealthCore formats, tested on Linux.
+2. The HealthStore snapshot and apply changes, tested in CI or on a Mac VM.
+3. `WatchLink` and the watch's Weight screen.
+
+The watch and iPhone apps ship together, so the snapshot version bump needs no migration and the request version stays 1.
 
 ## Notes
 
 ### Ordering With Other Plans
 
-- Plan 46 (watch Today meals and picker) and #177 (complications) also change the watch and its snapshot; no required order.
+- Plan 46 (watch Today meals and picker) and plan 48 (complications, #177) also change the watch and bump the snapshot version. There's no required order. If two of them land in one release, the second keeps the first's version number.
 
 ### Out of Scope
 
-Editing older weights, a weight's time or note, deleting weights, and editing foods on the watch.
+Editing older weights or a weight still queued on the watch, editing a weight's time or note, deleting weights, and editing foods on the watch.
 
 ## Change Log
 
 - 2026-12-06: Created in autonomous mode from #178. No Open rows.
-- 2026-12-06: Refined (autonomous baseline review). The request names the weight's identifier rather than "the latest", added the not-editable failure for a weight that became Health-origin, and noted the iPhone undo behaviour.
+- 2026-12-06: Refined (autonomous baseline review). The request names the weight's identifier rather than "the latest". Added the not-editable failure for a weight that became Health-origin, and noted the iPhone undo behaviour.
+- 2026-12-06: Refined with the user's answers (interactive):
+  - The latest weight only, with no Edit button for Health weights.
+  - The value only, with no delete, time or note changes.
+  - A separate Edit sheet with its own crown picker and Save.
+  - The watch edit wins.
+  - No editing a weight that is still queued.
+
+  Fixed facts and gaps:
+  - `apply` gains a weight-identifier parameter, and `WatchLink` decodes it with `EntityID`.
+  - `WatchLogRequest.currentFormatVersion` stays 1 (the version check reads only `formatVersion`; an unknown case would fail Codable decoding only in a mismatched pair).
+  - Plan 48 is named in the version-bump note.
+  - Added a test for a weight that became Health-origin.
+  - Success Criterion 2 asserts the unchanged `timestamp` and note.
+  - Background notes that the snapshot's latest weight can be any origin.
+  - Added Integration Strategy.
