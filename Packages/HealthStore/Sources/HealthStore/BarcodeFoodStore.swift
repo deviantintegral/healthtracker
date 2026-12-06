@@ -1,5 +1,6 @@
 import Foundation
 import HealthCore
+import HealthCoreReferenceData
 import os
 import SwiftData
 
