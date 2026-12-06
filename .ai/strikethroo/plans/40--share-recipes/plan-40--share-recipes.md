@@ -220,3 +220,50 @@ Sharing plain foods, several recipes at once, or a meal; a readable text or PDF 
 - 2026-12-05: Refined (autonomous baseline review). Found and fixed: a received reference food was kept with its `referenceID` outside `ReferenceFoodStore` (now an ordinary food); stale-ingredient and looped recipes would fail on import (Share disabled, import refuses them); exact matches now also need amounts to convert; added the iOS Inbox handling, a file size cap, and the pure preview calculation the review needs; the root recipe gets the same-name note too; fixed a garbled Self Validation step.
 - 2026-12-05: Applied the user's answers. Food reuse on import: (A). New decision: `.htrecipe` uses plan 36's zip container (a `recipe.json` entry plus `photos/` JPEGs, no base64), and shares plan 36's document-type declarations and open handler for `.htbackup`. Plan 36 is now a required predecessor. Updated the format, UI, risks, validation, docs and ordering to match; no Open rows remain.
 - 2026-12-05: Refined again (autonomous). Opened files are routed by content rather than extension, so a renamed file still reaches the right sheet; the fixture is now the codec's own output and doubles as a writer check, as in plan 36; added a Finder check for both file types.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: SharedRecipe format] --> 002[Task 2: RecipeShareExporter]
+    001 --> 003[Task 3: RecipeShareImporter]
+    002 --> 003
+    002 --> 004[Task 4: Share UI]
+    003 --> 005[Task 5: Import UI and review]
+    004 --> 005
+    005 --> 006[Task 6: UI tests]
+    005 --> 007[Task 7: Documentation]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: File format
+**Parallel Tasks:**
+- ✔️ Task 1: SharedRecipe format, codec and validation in HealthCore
+
+### Phase 2: Exporter
+**Parallel Tasks:**
+- Task 2: RecipeShareExporter in HealthStore (depends on: 1)
+
+### Phase 3: Importer and Share UI
+**Parallel Tasks:**
+- Task 3: RecipeShareImporter in HealthStore (depends on: 1, 2)
+- Task 4: Share a recipe from the app (depends on: 2)
+
+### Phase 4: Import UI
+**Parallel Tasks:**
+- Task 5: Import a recipe file and the import review sheet (depends on: 3, 4)
+
+### Phase 5: Tests and documentation
+**Parallel Tasks:**
+- Task 6: UI tests and screenshots (depends on: 5)
+- Task 7: Document recipe sharing (depends on: 5)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 7

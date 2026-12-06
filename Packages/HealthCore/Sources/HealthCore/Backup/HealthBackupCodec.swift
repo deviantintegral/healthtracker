@@ -13,6 +13,8 @@ public enum HealthBackupError: Error, Equatable, Sendable {
     /// The version only goes up when existing data must be read differently,
     /// so reading it as an older version could restore wrong values.
     case newerVersion(Int)
+    /// The file is a shared recipe (`SharedRecipeCodec`), not a backup.
+    case isSharedRecipe
 }
 
 /// A decoded backup and the format version its file declared.
@@ -43,14 +45,31 @@ public enum HealthBackupCodec {
     /// ISO 8601 in UTC with milliseconds. Every entry is dated `exportedAt`,
     /// so the same backup always gives the same bytes.
     public static func encode(_ backup: HealthBackup) throws -> Data {
-        let photos = PhotoFiles(backup)
+        let photos = PhotoFiles(foods: backup.foods, pendingScans: backup.pendingScans)
+        return try archive(backup, named: documentName, photos: photos, modified: backup.exportedAt)
+    }
+
+    /// An archive of `document` as JSON named `name`, deflated, followed by
+    /// its photos, stored, every entry dated `modified`. Shared with
+    /// `SharedRecipeCodec`.
+    static func archive(_ document: some Encodable, named name: String, photos: PhotoFiles, modified: Date?) throws -> Data {
+        let json = try encoder(photos: photos).encode(document)
+        let entries = [ZipArchive.Entry(name: name, data: json, compressed: true)]
+            + photos.files.map { ZipArchive.Entry(name: $0.path, data: $0.data, compressed: false) }
+        return try ZipArchive.write(entries, modified: modified)
+    }
+
+    /// The JSON conventions of every HealthTracker file: pretty-printed,
+    /// sorted keys, millisecond UTC dates, and each photo written as its
+    /// path in the archive.
+    static func encoder(photos: PhotoFiles) -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
             try container.encode(millisecondString(date))
         }
-        // Photos are the backup's only Data fields: each is written as its
+        // Photos are the files' only Data fields: each is written as its
         // path. A Data field without a path is a programming error (a new
         // photo field `PhotoFiles` doesn't know), so it fails loudly rather
         // than writing a path with no file behind it.
@@ -63,10 +82,30 @@ public enum HealthBackupCodec {
             var container = encoder.singleValueContainer()
             try container.encode(path)
         }
-        let json = try encoder.encode(backup)
-        let entries = [ZipArchive.Entry(name: documentName, data: json, compressed: true)]
-            + photos.files.map { ZipArchive.Entry(name: $0.path, data: $0.data, compressed: false) }
-        return try ZipArchive.write(entries, modified: backup.exportedAt)
+        return encoder
+    }
+
+    /// The decoder for `encoder(photos:)`'s output; dates may also lack
+    /// fractional seconds. With `photos`, each photo is a path looked up
+    /// there (a missing one fails the field, which the records' lenient
+    /// decoding reads as nil); without, photos are base64 (version 1).
+    static func decoder(photos: [String: Data]?) -> JSONDecoder {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let text = try container.decode(String.self)
+            if let date = parseDate(text) { return date }
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Not an ISO 8601 date: \(text)")
+        }
+        if let photos {
+            decoder.dataDecodingStrategy = .custom { decoder in
+                let container = try decoder.singleValueContainer()
+                let path = try container.decode(String.self)
+                if let photo = photos[path] { return photo }
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "No archive entry \(path)")
+            }
+        }
+        return decoder
     }
 
     /// Decodes any version of the format up to this app's: a version-2
@@ -82,15 +121,11 @@ public enum HealthBackupCodec {
         } catch {
             throw .damaged
         }
-        guard let folder = documentFolder(in: entries.keys), let document = entries[folder + documentName] else {
+        guard let folder = documentFolder(named: documentName, in: entries.keys), let document = entries[folder + documentName] else {
+            if documentFolder(named: SharedRecipeCodec.documentName, in: entries.keys) != nil { throw .isSharedRecipe }
             throw .notABackup
         }
-        // Photo paths are relative to backup.json, which a zip tool may have
-        // put in a folder.
-        var photos: [String: Data] = [:]
-        for (name, value) in entries where name.hasPrefix(folder) {
-            photos[String(name.dropFirst(folder.count))] = value
-        }
+        let photos = files(in: entries, under: folder)
         do {
             return try decodeDocument(document, photos: photos)
         } catch .notJSON {
@@ -100,19 +135,30 @@ public enum HealthBackupCodec {
         }
     }
 
-    /// The folder ("" or "Name/") holding backup.json: the archive's root,
-    /// or else its one top-level folder. Entries in `__MACOSX/` (Finder's
-    /// metadata) and any others are ignored.
-    private static func documentFolder(in names: some Sequence<String>) -> String? {
+    /// The folder ("" or "Name/") holding the JSON document `document`:
+    /// the archive's root, or else its one top-level folder. Entries in
+    /// `__MACOSX/` (Finder's metadata) and any others are ignored.
+    static func documentFolder(named document: String, in names: some Sequence<String>) -> String? {
         var folders: [String] = []
         for name in names {
-            if name == documentName { return "" }
+            if name == document { return "" }
             let parts = name.split(separator: "/", omittingEmptySubsequences: false)
-            if parts.count == 2, parts[1] == documentName, !parts[0].isEmpty, parts[0] != "__MACOSX" {
+            if parts.count == 2, parts[1] == document, !parts[0].isEmpty, parts[0] != "__MACOSX" {
                 folders.append(parts[0] + "/")
             }
         }
         return folders.count == 1 ? folders[0] : nil
+    }
+
+    /// The entries in `folder`, by their path relative to it. Photo paths
+    /// are relative to the JSON document, which a zip tool may have put in
+    /// a folder.
+    static func files(in entries: [String: Data], under folder: String) -> [String: Data] {
+        var files: [String: Data] = [:]
+        for (name, value) in entries where name.hasPrefix(folder) {
+            files[String(name.dropFirst(folder.count))] = value
+        }
+        return files
     }
 
     /// Decodes the JSON document. From version 2 a photo is a path looked up
@@ -126,23 +172,8 @@ public enum HealthBackupCodec {
         guard let version = header.formatVersion, version >= 1 else { throw .damaged }
         guard version <= HealthBackup.currentFormatVersion else { throw .newerVersion(version) }
 
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let container = try decoder.singleValueContainer()
-            let text = try container.decode(String.self)
-            if let date = parseDate(text) { return date }
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Not an ISO 8601 date: \(text)")
-        }
-        if version >= 2 {
-            decoder.dataDecodingStrategy = .custom { decoder in
-                let container = try decoder.singleValueContainer()
-                let path = try container.decode(String.self)
-                if let photo = photos[path] { return photo }
-                throw DecodingError.dataCorruptedError(in: container, debugDescription: "No archive entry \(path)")
-            }
-        }
         do {
-            var backup = try decoder.decode(HealthBackup.self, from: data)
+            var backup = try decoder(photos: version >= 2 ? photos : nil).decode(HealthBackup.self, from: data)
             // Re-saving an older file writes this app's version.
             backup.formatVersion = HealthBackup.currentFormatVersion
             return DecodedHealthBackup(backup: backup, formatVersion: version)
@@ -151,21 +182,23 @@ public enum HealthBackupCodec {
         }
     }
 
-    /// Every photo in a backup and its path in the archive, in record order:
-    /// each food's thumbnail, then each pending scan's front and panel.
-    private struct PhotoFiles: Sendable {
+    /// Every photo in a file and its path in the archive, in record order:
+    /// each food's thumbnail, then each pending scan's front and panel. The
+    /// file must encode the foods under the key `foods` and the scans under
+    /// `pendingScans`, as a backup and a shared recipe do.
+    struct PhotoFiles: Sendable {
         private(set) var files: [(path: String, data: Data)] = []
         /// Archive path by the photo field's JSON coding path, such as
         /// `foods/2/thumbnail`.
         private var paths: [String: String] = [:]
 
-        init(_ backup: HealthBackup) {
-            let foodNames = Self.foodNames(backup.foods)
-            for (index, food) in backup.foods.enumerated() {
+        init(foods: [HealthBackup.Food], pendingScans: [HealthBackup.PendingScan]? = nil) {
+            let foodNames = Self.foodNames(foods)
+            for (index, food) in foods.enumerated() {
                 guard let thumbnail = food.thumbnail, let name = foodNames[index] else { continue }
                 add("photos/\(name).jpg", thumbnail, field: "foods/\(index)/thumbnail")
             }
-            for (index, scan) in (backup.pendingScans ?? []).enumerated() {
+            for (index, scan) in (pendingScans ?? []).enumerated() {
                 if let front = scan.frontPhoto {
                     add("photos/scan-\(index + 1)-front.jpg", front, field: "pendingScans/\(index)/frontPhoto")
                 }
@@ -222,7 +255,8 @@ public enum HealthBackupCodec {
         }
     }
 
-    private struct Header: Decodable {
+    /// The marker and version at the top of every HealthTracker file.
+    struct Header: Decodable {
         var format: String?
         var formatVersion: Int?
     }

@@ -80,7 +80,8 @@ private extension HealthBackup.RecipeIngredient {
     }
 }
 
-private extension EntryAmount {
+extension EntryAmount {
+    /// Whether the amount is a finite number above zero.
     var isAboveZero: Bool {
         switch self {
         case .servings(let count, _): return count.isFinite && count > 0
