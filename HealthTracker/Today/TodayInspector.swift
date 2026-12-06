@@ -91,7 +91,7 @@ struct TodayInspector: View {
                 } header: {
                     Text("Not listed by")
                 } footer: {
-                    Text("These foods don't list \(nutrient.name.lowercased()), so the total is at least this much.")
+                    Text("These foods don't list \(nutrient.name), so the total is at least this much.")
                 }
             }
         }

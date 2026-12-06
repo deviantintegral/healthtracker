@@ -174,9 +174,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: DaySummary keeps the breakdown's inputs (depends on: 001)
 
-### Phase 3: Today UI
+### ✅ Phase 3: Today UI
 **Parallel Tasks:**
-- Task 003: Selectable Today rows and the inspector (depends on: 002)
+- ✔️ Task 003: Selectable Today rows and the inspector (depends on: 002)
 
 ### Phase 4: UI tests
 **Parallel Tasks:**
