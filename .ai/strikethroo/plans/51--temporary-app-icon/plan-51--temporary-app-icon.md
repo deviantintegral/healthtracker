@@ -158,9 +158,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Draw the carrot and build AppIcon.icon
 
-### Phase 2: Project wiring
+### ✅ Phase 2: Project wiring
 **Parallel Tasks:**
-- Task 002: Use AppIcon.icon in every app target and note it in the README (depends on: 001)
+- ✔️ Task 002: Use AppIcon.icon in every app target and note it in the README (depends on: 001)
 
 ### Post-phase Actions
 

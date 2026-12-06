@@ -161,6 +161,7 @@ HealthTracker/Reminders/ ReminderTests
 HealthTracker/Scanning/ $scan
 HealthTracker/RecipeImport/ RecipeImportTests RecipeTests
 HealthTracker/Siri/ SiriTests $log $foods
+HealthTracker/Resources/ smoke
 EOF
 }
 
