@@ -16,26 +16,29 @@ created: 2026-12-06
 
 ## Plan Clarifications
 
-The plan was written and refined in autonomous mode while the user was away. Rows marked **Open — needs user** wait on the user; every other row says where its answer came from.
+The plan was first written in autonomous mode. The user answered the open decisions on 2026-12-06 (interactive refinement). Every row says where its answer came from.
 
 | Question | Answer |
 | --- | --- |
-| How is a better name produced? | **Open — needs user.** Recommended (A): change the on-device model's field guide so `name` is "what a shopper would call it": the product line or brand name people say first, then the variety or flavour ("Doritos Nacho Cheese", "Cheerios Honey Nut"), never just a flavour; `brand` stays the brand as printed. One model call, as today. (B) Keep the scan as is and change how foods are shown: lists show "Brand Name" when the name alone is a flavour. That needs a rule for "a flavour", which isn't reliable. (C) A second model call that rewrites the name from the scanned text. Slower (#118 already finds scanning slow) for the same model. Until answered, the plan assumes (A). |
+| How is a better name produced? | User (2026-12-06): change the on-device model's field guide so `name` is "what a shopper would call it": the product line people say first, then the variety or flavour ("Doritos Nacho Cheese", "Cheerios Honey Nut"), never just a flavour. One model call, as today. Rejected: showing "Brand Name" wherever a food is named, leaving scans alone (no flavour rule needed, but it changes every list and every food, not just scans); a second model call that rewrites the name (slower, and #118 already finds scanning slow). |
+| What was wrong in the Doritos scan? | User (2026-12-06): the brand was right ("Doritos"); the name was the problem. So this is a naming fix, not brand accuracy (#175). |
+| Does the name repeat the brand when the brand is the product line? | User (2026-12-06): yes. "Doritos Nacho Cheese" with brand "Doritos", "WowButter Creamy" with brand "WowButter". The Foods list then shows the brand again on the row's second line ("Doritos · 150 kcal"); that duplication is accepted, with no UI change. The name never adds a manufacturer printed separately from the product line (not "Frito-Lay Doritos Nacho Cheese"). The brand field stays the brand as printed. |
 | Which model? | Auto-resolved from the work order ("a local model") and CLAUDE.md ("No network calls in the scanning pipeline unless a build-flagged model tier is chosen"): the on-device Foundation Models model `LabelScanner` already uses; no new model or network. |
-| Is the brand removed from the name? | Assumption: no longer always. Today's guide says "without the brand". Under (A), the name may start with the product line even when it's also the brand (Doritos), but it never repeats a manufacturer printed separately (not "Frito-Lay Doritos Nacho Cheese"). The brand field is unchanged. |
 | Is the name still in the app's language? | Auto-resolved from plan 37 (archived): yes; the instructions keep naming the app's language, and greedy sampling keeps it repeatable. |
 | Is anything saved automatically? | Auto-resolved from CLAUDE.md ("Never auto-save AI output"): no. The name only pre-fills the food form, where the user can change it. |
 | Do saved foods change? | Assumption: no. Foods already saved keep their names; only new scans change. |
-| How is it measured? | Auto-resolved from `Packages/LabelScanning/Tests/` and plan 37: each fixture's `expected.json` gets the everyday name, and the evaluation (`LABEL_SCANNING_EVALUATION=1`, an Apple Intelligence Mac only; not a VM or CI) reports name matches before and after, with the repeat runs plan 37 added. A Doritos-style fixture is added if photos are available; otherwise the plan says it's unmeasured on that case. |
-| Does duplicate matching change? | Auto-resolved from `DuplicateMatcher` (HealthCore): no code change. A new scan's name can now include the brand, so its matcher tests gain a case where one name contains the brand and the other doesn't, to check a duplicate is still suggested. |
+| Who decides the fixtures' everyday names? | User (2026-12-06): Claude proposes them and lists each change (old name → new name) in the PR; the user confirms them there before merging. |
+| Is there a Doritos-style fixture? | User (2026-12-06): the user will add front and panel photos of a Doritos-style product. Implementation waits for them, or asks the user, before the fixture task; it doesn't invent or download photos. |
+| How is it measured? | Auto-resolved from `Packages/LabelScanning/Tests/LabelScanningTests/EvaluationTests.swift` and plan 37: the evaluation (`LABEL_SCANNING_EVALUATION=1`, an Apple Intelligence Mac only; not a VM or CI) scans each fixture in `LabelScanningEvaluation/Fixtures/` 3 times. Both runs (`main` and the branch) are scored against the same new `expected.json` names, so the before/after counts compare. Names match only exactly (ignoring case, spacing and punctuation), so a reasonable variant ("Doritos Nacho Cheese Chips") counts as a miss; the PR lists each name miss with what the scan said. |
+| Does duplicate matching change? | Auto-resolved from `DuplicateMatcher` (HealthCore): no code change. It already removes a whole brand from either name before comparing (lines 142–147, test `aBrandInTheOtherNameCountsAsTheSameBrand`), so "Doritos Nacho Cheese" and "Nacho Cheese" (both brand Doritos) already match. New tests are regression cases, plus the one case not covered today: a manufacturer brand ("Frito-Lay") with the product line only in the new name. |
 | Is backwards compatibility needed? | Auto-resolved: no stored data or format change. |
-| Does this overlap #175? (refinement) | Auto-resolved: #175 tracks scan accuracy (brand, Calories, missing nutrients) and also edits the model's instructions. This plan changes only the `name` guide and fixture names; whichever lands second rebases and re-runs the evaluation. |
+| Does this overlap #175? | Auto-resolved: #175 tracks scan accuracy (brand, Calories, missing nutrients) and also edits the model's instructions. This plan changes only the `name` guide and the fixtures' names; whichever lands second rebases and re-runs the evaluation. |
 
 ## Executive Summary
 
-A label scan names a food by what's printed as the product name, without the brand, so a bag of Doritos becomes "Nacho Cheese". People look for "Doritos". This plan changes the on-device model's instructions so the suggested name is the one a shopper would use (product line first, then variety), while the brand field stays as printed. It's still one on-device call with no network, and the name only pre-fills the form the user reviews.
+A label scan names a food by what's printed as the product name, without the brand, so a bag of Doritos becomes "Nacho Cheese" (with the brand correctly read as "Doritos"). People think of it as Doritos. This plan changes the on-device model's instructions so the suggested name is the one a shopper would use: product line first, then variety, even when the product line is also the brand. The brand field stays as printed. It's still one on-device call with no network, and the name only pre-fills the form the user reviews.
 
-The change is small (a field guide and its tests), but it can only be measured on an Apple Intelligence Mac with the label fixtures, so the plan updates their expected names and reports the evaluation before and after.
+The code change is small (a field guide plus regression tests). Measuring it needs an Apple Intelligence Mac and the label fixtures, so the plan proposes everyday names for the fixtures (the user confirms them in the PR), adds a Doritos-style fixture from photos the user supplies, and reports the evaluation before and after against the same expected names.
 
 ## Context
 
@@ -43,13 +46,17 @@ The change is small (a field guide and its tests), but it can only be measured o
 
 | Current State | Target State | Why? |
 | --- | --- | --- |
-| The name guide says "Product name from the front, without the brand". | It asks for the name a shopper would use, product line first, then variety. | #119. |
-| Fixtures expect printed names. | Fixtures expect everyday names. | Measure the change. |
+| The name guide says "Product name from the front, without the brand". | It asks for the name a shopper would use: product line first, then variety, repeating the brand when it is the product line, using only words printed on the package. | #119. |
+| The four fixtures (`LabelScanningEvaluation/Fixtures/*/expected.json`, all `"status": "draft"`) expect printed names. | They expect everyday names the user confirmed in the PR; a fifth, Doritos-style fixture is added. | Measure the change. |
+| The fixtures README says to enter values "as printed". | Its step 6 says `name` is the everyday name (product line, then variety); every other value is still as printed. | Keep new fixtures consistent. |
+| README step 2 says the draft holds "name, brand … as printed". | It says the name is the one a shopper would use, and the brand is as printed. | Docs match behaviour. |
 
 ### Background
 
-- `GeneratedLabel` (`Packages/LabelScanning/Sources/LabelScanning/FoundationModelLabelReader.swift`) holds the `@Guide` descriptions.
-- Plan 37 (archived) made scans repeatable and in the app's language; #175 tracks accuracy; #118 tracks scan speed.
+- `GeneratedLabel` (`Packages/LabelScanning/Sources/LabelScanning/FoundationModelLabelReader.swift`) holds the `@Guide` descriptions; `FoundationModelLabelReader.instructions(for:)` holds the session instructions ("Give the product name in …").
+- The transcribe-then-generate fallback's transcriber prompt only copies text, so it needs no change.
+- Foods search already matches brand words (`Food.matches`, `Packages/HealthStore/Sources/HealthStore/Queries.swift`), and the Foods list shows the brand under the name (`HealthTracker/Foods/FoodsView.swift`). The problem is the name itself, wherever it's shown alone (the log, Siri, the watch, the form).
+- Plan 37 (archived) made scans repeatable and in the app's language; #175 tracks accuracy and notes that the fixtures' values are still unverified drafts; #118 tracks scan speed.
 - Vision OCR and Apple Intelligence don't work in a VM or on CI (CLAUDE.md), so CI runs only the stubbed `LabelScanning` tests.
 
 ## Architectural Approach
@@ -65,19 +72,24 @@ flowchart LR
 
 **Objective**: ask for the everyday name.
 
-Rewrite the `name` and `brand` `@Guide` descriptions (and any matching sentence in the instructions) per the clarifications, with one or two short examples. No new fields, no second call.
+Rewrite the `name` `@Guide` description and the matching sentence in `instructions(for:)` per the clarifications: the product line shoppers say first, then the variety or flavour, never only a flavour; repeat the brand when it is the product line; never add a separately printed manufacturer; use only words printed on the package; in the app's language. Give one or two short examples. The `brand` guide stays the brand as printed. No new fields, no second call.
 
 ### Fixtures and Evaluation (LabelScanning Tests)
 
 **Objective**: measure it.
 
-Update `expected.json` names in the fixtures (only where the everyday name differs), add a Doritos-style fixture if photos are available, and record the evaluation report before and after in the PR.
+- Propose an everyday name for each fixture in `LabelScanningEvaluation/Fixtures/` and change `expected.json` only where it differs from the printed name. Leave `status` as `draft`: names aren't the values #175 asks to verify. List each change in the PR for the user to confirm.
+- Add a Doritos-style fixture from the user's photos, processed per the fixtures README (crop, resize, re-encode, strip metadata, GPS check). **Dependency:** wait for the photos or ask the user; don't start this step without them. If they don't arrive, the PR says the Doritos case is unmeasured.
+- Update the fixtures README's step 6 for `name`.
+- Run the evaluation on `main` and on the branch, both against the branch's `expected.json`, and put both reports in the PR.
 
-### Duplicate Matching Check (HealthCore)
+### Duplicate Matching Regression Tests (HealthCore)
 
-**Objective**: no lost duplicate suggestions.
+**Objective**: keep duplicate suggestions working.
 
-Add `DuplicateMatcher` tests for "Doritos Nacho Cheese" (brand Doritos) against an existing "Nacho Cheese" (brand Doritos), and the reverse.
+Add `DuplicateMatcherTests` cases:
+- "Doritos Nacho Cheese" (brand Doritos) against "Nacho Cheese" (brand Doritos), and the reverse: expected to match with the same brand (already true today; regression only).
+- "Doritos Nacho Cheese" (brand Frito-Lay) against "Nacho Cheese" (brand Frito-Lay): expected to match. If it doesn't, stop and report; don't retune the matcher in this plan.
 
 ## Risk Considerations and Mitigation Strategies
 
@@ -86,6 +98,8 @@ Add `DuplicateMatcher` tests for "Doritos Nacho Cheese" (brand Doritos) against 
 
 - **The model over-corrects**: it may prefix generic foods with brands ("Kirkland Almonds") or invent names.
     - **Mitigation**: the guide says to use only words printed on the package; the evaluation checks every fixture, not just snack foods.
+- **Exact name matching undercounts**: everyday names vary ("Doritos Nacho Cheese Chips").
+    - **Mitigation**: the PR lists every name miss with the scan's value, so the user can judge near misses.
 - **No way to measure off an Apple Intelligence Mac**: CI and VMs can't run the model.
     - **Mitigation**: the PR states the evaluation result from a real Mac, or says it's unmeasured.
 </details>
@@ -93,30 +107,33 @@ Add `DuplicateMatcher` tests for "Doritos Nacho Cheese" (brand Doritos) against 
 <details>
 <summary>Implementation Risks</summary>
 
-- **The Open row changes the approach**: (B) is a display change, (C) a second call.
-    - **Mitigation**: don't execute until answered.
+- **The Doritos photos aren't available**: the key case goes unmeasured.
+    - **Mitigation**: ask the user before the fixture step; otherwise ship with the case marked unmeasured in the PR.
+- **#175 changes the same instructions**: conflicting edits.
+    - **Mitigation**: whichever lands second rebases and re-runs the evaluation.
 </details>
 
 ## Success Criteria
 
 ### Primary Success Criteria
 
-1. Scanning a product whose printed name is only a variety (the Doritos example) suggests the everyday name ("Doritos Nacho Cheese"), with the brand unchanged.
-2. Other fixtures' names don't get worse in the evaluation (match count before ≤ after), and repeat scans stay consistent.
-3. `swift test` passes in `Packages/HealthCore` (matcher cases) and the stubbed `LabelScanning` tests pass in CI.
-4. The PR includes the evaluation report before and after, from an Apple Intelligence Mac, or says it's unmeasured.
+1. Scanning a product whose printed name is only a variety (the Doritos fixture) suggests the everyday name ("Doritos Nacho Cheese"), with the brand unchanged.
+2. Scored against the same new `expected.json`, the branch has at least as many name matches as `main`, other fields don't get worse, and repeat scans stay consistent.
+3. `swift test` passes in `Packages/HealthCore` (new matcher cases) and the stubbed `LabelScanning` tests pass in CI.
+4. The PR includes both evaluation reports from an Apple Intelligence Mac (or says it's unmeasured) and the list of fixture name changes, which the user confirms.
 
 ## Self Validation
 
-1. Run `swift test` in `Packages/HealthCore` and confirm the new `DuplicateMatcher` cases.
-2. Run `swift test --package-path Packages/LabelScanning` (CI or `scripts/mac-vm/run.sh packages`) and confirm the stubbed tests pass.
-3. On an Apple Intelligence Mac, run `LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation` on `main` and on the branch, and attach both reports.
-4. Scan the Doritos example (or the new fixture) in the app on that Mac, and screenshot the pre-filled food form.
+1. Run `swift test` in `Packages/HealthCore` and confirm the new `DuplicateMatcher` cases pass.
+2. Run `swift test --package-path Packages/LabelScanning` (`scripts/mac-vm/run.sh packages`, or CI) and confirm the stubbed tests and fixture checks (GPS metadata, `expected.json` shape) pass, including the new fixture.
+3. On an Apple Intelligence Mac, copy the branch's `expected.json` files onto a `main` checkout, run `LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation` there and on the branch, and attach both reports.
+4. Scan the Doritos fixture's photos in the app on that Mac and screenshot the pre-filled food form. If no such Mac is available, say so in the PR.
 
 ## Documentation
 
-- README.md, label scanning section: one sentence that the suggested name is the one a shopper would use (product line, then variety), and can be edited before saving.
-- CLAUDE.md: no change.
+- README.md, Label scanning step 2: change "name, brand … as printed" so the name is the one a shopper would use (product line, then variety) and the brand is as printed; the user can edit both before saving.
+- `LabelScanningEvaluation/Fixtures/README.md`: step 6 says `name` is the everyday name.
+- CLAUDE.md / AGENTS.md: no change.
 
 ## Resource Requirements
 
@@ -126,7 +143,12 @@ Foundation Models guided generation (`@Generable`, `@Guide`), prompt writing, th
 
 ### Technical Infrastructure
 
-An Apple Intelligence Mac for the evaluation; CI for the stubbed tests; Swift on Linux for HealthCore. No new dependencies.
+An Apple Intelligence Mac for the evaluation; CI for the stubbed tests; Swift on Linux for HealthCore. The user's photos for the new fixture. No new dependencies.
+
+## Integration Strategy
+
+- Only scan output changes; the food form, saving, duplicate review and barcode corrections are untouched. No schema, backup or HealthStore change.
+- One PR (`Closes: #119`, `Refs: #175`) with the guide change, the fixtures and their README, the matcher tests and the README sentence.
 
 ## Notes
 
@@ -136,9 +158,10 @@ An Apple Intelligence Mac for the evaluation; CI for the stubbed tests; Swift on
 
 ### Out of Scope
 
-Renaming saved foods, names of foods created from barcodes (Open Food Facts or FDC data), and scan speed (#118).
+Renaming saved foods, hiding the repeated brand in the Foods list, names of foods created from barcodes (Open Food Facts or FDC data), verifying the fixtures' nutrient values (#175), and scan speed (#118).
 
-## Change Log
+### Change Log
 
 - 2026-12-06: Created in autonomous mode from #119. One Open row (how the name is improved).
 - 2026-12-06: Refined (autonomous baseline review). Added the "only printed words" guard, the duplicate-matcher check, the evaluation-only-on-real-Mac limit, and the overlap with #175.
+- 2026-12-06: Refined with the user's answers (interactive): the model's instructions change; the name repeats the brand when it is the product line, and the duplicated brand line in Foods is accepted; the Doritos scan's brand was right; Claude proposes fixture names for the user to confirm in the PR; the user supplies Doritos-style photos (recorded as a dependency). Fixed the fixture path, added the fixtures README step 6 change and draft status, scored both runs against the same new `expected.json`, reframed the matcher tests as regression plus the Frito-Lay case, edited README step 2 instead of adding a sentence, described the rejected display option accurately, and added Integration Strategy.
