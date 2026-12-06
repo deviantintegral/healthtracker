@@ -2,7 +2,7 @@
 id: 4
 group: "app"
 dependencies: [1, 2, 3]
-status: "in-progress"
+status: "completed"
 created: 2026-12-06
 skills:
   - swiftui
@@ -20,15 +20,15 @@ Wire the feature into the app: the recipe editor's starting content (no import r
 SwiftUI (sheets, menus, focus and text selection), macOS `Commands`.
 
 ## Acceptance Criteria
-- [ ] `RecipeEditor(recipe:imported:start:undoManager:)` gains `start: RecipeStart? = nil` (a small app struct: `name`, `servings`, `ingredients: [RecipeIngredientDraft]`, `suggestingFrom foodNames: [String]`). It fills name, servings (1) and ingredients directly, leaves `review` empty (`RecipeImportReview.start(nil)`), focuses the name field and selects its whole text. Photo, rating, method, source, cooked weight stay empty. Existing callers compile unchanged.
-- [ ] With a `start`, a `.task` calls `RecipeNamer.suggestName(for:models: LabelScanService.scanModels())` and sets `name` to `RecipeNameSuggestion.replacement(for:current:defaultName:)` when non-nil (re-selecting the text). Cancelled when the editor closes (SwiftUI `.task`), never blocks typing or Save, shows nothing on failure.
-- [ ] `MealSection.header`'s menu: "Save as Recipe…" (system image `book.pages` or similar, `accessibilityIdentifier("meal-save-as-recipe")`) after Copy Meal, for the whole meal; shown only when the meal has entries.
-- [ ] `DayMealsList.menu(_:)`: "Save as Recipe…" (`accessibilityIdentifier("log-save-as-recipe")`) when the items are one saved meal header (whole meal) or entries (plus at most their own meal's header, which means whole meal) all in one meal; present but disabled when the chosen entries span meals. Not added to `MealSection.entryRow`'s single-row `.contextMenu`.
-- [ ] `LogSelectionActions` gains `saveAsRecipe: (() -> Void)?`, built in `LogView.selectionActions` from `selectedMeal` (whole meal when its header is selected, else `selectedEntries`); `nil` when the selection spans meals or has no entries. `FoodCommands` adds "Save Meal as Recipe…" with `.keyboardShortcut("r", modifiers: [.command, .option, .shift])`, disabled when `nil`. `grep -rn keyboardShortcut HealthTracker` shows no clash.
-- [ ] `LogView` presents the editor through its single `sheet` (`LogSheet.saveAsRecipe(RecipeStart)` with a UUID-based ID), passing the window's `undoManager`; Save goes through the editor's existing `RecipeStore.save` path in `modelContext.edit(undoManager:)`; Cancel saves nothing; the meal is untouched.
-- [ ] Default name: `MealRecipeName.defaultName(note: meal.note, mealType: meal.mealType, date: meal.timestamp, timeZone: meal.timeZone)`; ingredients: HealthStore's `drafts(from:)` of the chosen entries; suggestion input: the drafts' `label.name`s (deleted ones without "(deleted)").
-- [ ] `LabelScanService.scanModels()` stub model gets a stub `RecipeNameSuggester` returning "Peanut Butter Toast Plate" (or similar fixed name), after a delay read from the launch argument `-stub-recipe-name-delay <seconds>` (default 0). The real PCC model gets no suggester.
-- [ ] `scripts/mac-vm/run.sh build` passes (macOS and iPhone, no warnings). Report the result; exit 75 = no VM free.
+- [x] `RecipeEditor(recipe:imported:start:undoManager:)` gains `start: RecipeStart? = nil` (a small app struct: `name`, `servings`, `ingredients: [RecipeIngredientDraft]`, `suggestingFrom foodNames: [String]`). It fills name, servings (1) and ingredients directly, leaves `review` empty (`RecipeImportReview.start(nil)`), focuses the name field and selects its whole text. Photo, rating, method, source, cooked weight stay empty. Existing callers compile unchanged.
+- [x] With a `start`, a `.task` calls `RecipeNamer.suggestName(for:models: LabelScanService.scanModels())` and sets `name` to `RecipeNameSuggestion.replacement(for:current:defaultName:)` when non-nil (re-selecting the text). Cancelled when the editor closes (SwiftUI `.task`), never blocks typing or Save, shows nothing on failure.
+- [x] `MealSection.header`'s menu: "Save as Recipe…" (system image `book.pages` or similar, `accessibilityIdentifier("meal-save-as-recipe")`) after Copy Meal, for the whole meal; shown only when the meal has entries.
+- [x] `DayMealsList.menu(_:)`: "Save as Recipe…" (`accessibilityIdentifier("log-save-as-recipe")`) when the items are one saved meal header (whole meal) or entries (plus at most their own meal's header, which means whole meal) all in one meal; present but disabled when the chosen entries span meals. Not added to `MealSection.entryRow`'s single-row `.contextMenu`.
+- [x] `LogSelectionActions` gains `saveAsRecipe: (() -> Void)?`, built in `LogView.selectionActions` from `selectedMeal` (whole meal when its header is selected, else `selectedEntries`); `nil` when the selection spans meals or has no entries. `FoodCommands` adds "Save Meal as Recipe…" with `.keyboardShortcut("r", modifiers: [.command, .option, .shift])`, disabled when `nil`. `grep -rn keyboardShortcut HealthTracker` shows no clash.
+- [x] `LogView` presents the editor through its single `sheet` (`LogSheet.saveAsRecipe(RecipeStart)` with a UUID-based ID), passing the window's `undoManager`; Save goes through the editor's existing `RecipeStore.save` path in `modelContext.edit(undoManager:)`; Cancel saves nothing; the meal is untouched.
+- [x] Default name: `MealRecipeName.defaultName(note: meal.note, mealType: meal.mealType, date: meal.timestamp, timeZone: meal.timeZone)`; ingredients: HealthStore's `drafts(from:)` of the chosen entries; suggestion input: the drafts' `label.name`s (deleted ones without "(deleted)").
+- [x] `LabelScanService.scanModels()` stub model gets a stub `RecipeNameSuggester` returning "Peanut Butter Toast Plate" (or similar fixed name), after a delay read from the launch argument `-stub-recipe-name-delay <seconds>` (default 0). The real PCC model gets no suggester.
+- [x] `scripts/mac-vm/run.sh build` passes (macOS and iPhone, no warnings). Report the result; exit 75 = no VM free.
 
 ## Technical Requirements
 Files: `HealthTracker/Foods/RecipeEditor.swift`, `HealthTracker/Log/LogView.swift`, `HealthTracker/Log/QuickLogCommands.swift`, `HealthTracker/Scanning/LabelScanService.swift`, a new `HealthTracker/Foods/RecipeStart.swift` (or put `RecipeStart` in RecipeEditor.swift). If a new file is added, `project.yml` uses folder sources so no project edit is needed (check). App code can't build on Linux: only the Mac VM (`scripts/mac-vm/run.sh build`, `docs/mac-vm.md`) or CI. Never run `osascript` on a guest.

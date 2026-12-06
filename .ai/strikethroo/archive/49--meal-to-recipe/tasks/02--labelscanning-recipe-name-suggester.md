@@ -2,7 +2,7 @@
 id: 2
 group: "labelscanning"
 dependencies: [1]
-status: "in-progress"
+status: "completed"
 created: 2026-12-06
 skills:
   - swift
@@ -19,12 +19,12 @@ Add a stubbable `RecipeNameSuggester` protocol, its on-device Foundation Models 
 Swift concurrency, Foundation Models.
 
 ## Acceptance Criteria
-- [ ] `public protocol RecipeNameSuggester: Sendable { func suggestName(for foods: [String]) async throws -> String? }` in LabelScanning.
-- [ ] `FoundationModelRecipeNameSuggester<Model: LanguageModel>` next to `FoundationModelRecipeReader`, one plain-text `LanguageModelSession` request, no tools, no network; no UI framework imports.
-- [ ] `ScanModel` gains `public var recipeNameSuggester: (any RecipeNameSuggester)?` with an `init` parameter defaulting to `nil` (existing call sites compile unchanged). `ScanModel.onDevice()` sets it with `SystemLanguageModel.default`. The app's PCC model (`HealthTracker/Scanning/LabelScanService.swift`, `#if HEALTHTRACKER_PCC`) does NOT get one.
-- [ ] `public enum RecipeNamer { public static func suggestName(for foodNames: [String], models: [ScanModel]) async -> String? }`: uses only the first `.onDevice` model whose availability is `.available` and that has a suggester; passes `RecipeNameSuggestion.input(foodNames)` (returns `nil` without calling when empty); races the call against `RecipeNameSuggestion.timeout`; returns `RecipeNameSuggestion.clean(answer)`; any thrown error, timeout or unavailability returns `nil`.
-- [ ] `Packages/LabelScanning/Tests/LabelScanningTests/RecipeNamerTests.swift` covers: a stub's answer is cleaned and returned with the deduplicated input; unavailable model → nil without calling; a PCC-tier model is never used; a throwing stub → nil; an answer over the length limit → nil. A slow-stub timeout test may use a short injectable timeout (add an internal `timeout:` parameter overload) so the suite stays fast.
-- [ ] `scripts/mac-vm/run.sh packages` (or `swift test --package-path Packages/LabelScanning` on a Mac) passes with no warnings. If no VM is free (exit 75), say so in the task report.
+- [x] `public protocol RecipeNameSuggester: Sendable { func suggestName(for foods: [String]) async throws -> String? }` in LabelScanning.
+- [x] `FoundationModelRecipeNameSuggester<Model: LanguageModel>` next to `FoundationModelRecipeReader`, one plain-text `LanguageModelSession` request, no tools, no network; no UI framework imports.
+- [x] `ScanModel` gains `public var recipeNameSuggester: (any RecipeNameSuggester)?` with an `init` parameter defaulting to `nil` (existing call sites compile unchanged). `ScanModel.onDevice()` sets it with `SystemLanguageModel.default`. The app's PCC model (`HealthTracker/Scanning/LabelScanService.swift`, `#if HEALTHTRACKER_PCC`) does NOT get one.
+- [x] `public enum RecipeNamer { public static func suggestName(for foodNames: [String], models: [ScanModel]) async -> String? }`: uses only the first `.onDevice` model whose availability is `.available` and that has a suggester; passes `RecipeNameSuggestion.input(foodNames)` (returns `nil` without calling when empty); races the call against `RecipeNameSuggestion.timeout`; returns `RecipeNameSuggestion.clean(answer)`; any thrown error, timeout or unavailability returns `nil`.
+- [x] `Packages/LabelScanning/Tests/LabelScanningTests/RecipeNamerTests.swift` covers: a stub's answer is cleaned and returned with the deduplicated input; unavailable model → nil without calling; a PCC-tier model is never used; a throwing stub → nil; an answer over the length limit → nil. A slow-stub timeout test may use a short injectable timeout (add an internal `timeout:` parameter overload) so the suite stays fast.
+- [x] `scripts/mac-vm/run.sh packages` (or `swift test --package-path Packages/LabelScanning` on a Mac) passes with no warnings. If no VM is free (exit 75), say so in the task report.
 
 ## Technical Requirements
 Files: `Packages/LabelScanning/Sources/LabelScanning/FoundationModelRecipeNameSuggester.swift` (protocol, implementation, `RecipeNamer`), `LabelScanner.swift` (`ScanModel`), `FoundationModelLabelReader.swift` (`ScanModel.onDevice()`). Apple-only package; it can't build on Linux — verify on the Mac VM (`scripts/mac-vm/run.sh packages`, see `docs/mac-vm.md`). CI fails on any warning.
