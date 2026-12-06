@@ -1,5 +1,6 @@
 import Foundation
 import HealthCore
+import HealthStore
 import SwiftData
 import UniformTypeIdentifiers
 
@@ -9,13 +10,27 @@ import UniformTypeIdentifiers
 enum OpenedFile: Equatable {
     /// A `.htbackup` file, shown in the window's restore confirmation.
     case backup(URL)
+    /// A `.htrecipe` file, shown in the Foods import review.
+    case recipe(URL)
 
+    /// Chooses by what the file holds, not its name: a zip with
+    /// `recipe.json` is a recipe, anything else a backup. A file that can't
+    /// be read (yet) goes by its extension, so the flow it reaches can say
+    /// why. Other file types are ignored.
     init?(url: URL) {
         guard url.isFileURL, let type = UTType(filenameExtension: url.pathExtension) else { return nil }
-        if type.conforms(to: .healthTrackerBackup) {
-            self = .backup(url)
+        let byName: OpenedFile
+        if type.conforms(to: .healthTrackerRecipe) {
+            byName = .recipe(url)
+        } else if type.conforms(to: .healthTrackerBackup) {
+            byName = .backup(url)
         } else {
             return nil
+        }
+        if let data = try? BackupFiles.read(url) {
+            self = SharedRecipeCodec.isRecipeFile(data) ? .recipe(url) : byName
+        } else {
+            self = byName
         }
     }
 }
@@ -81,14 +96,24 @@ enum OpenedFiles {
     /// or tap in Files.
     static let uiTestArgument = "-open-backup"
 
+    /// The same for recipe files: `sample` (the first seeded recipe,
+    /// "Tomato lentil soup" with `-seed-recipes`), `backup` (a backup file
+    /// named `.htrecipe`, to check content decides) or `not-a-recipe` (a
+    /// text file named `.htrecipe`).
+    static let uiTestRecipeArgument = "-open-recipe"
+
     private static var uiTestFileClaimed = false
 
     /// The file a UI-test launch asks to open, written into the UI-test
     /// folder. Only the first window to ask gets it.
     static func claimUITestFile(container: ModelContainer) async -> URL? {
-        guard !uiTestFileClaimed, let folder = BackupFiles.uiTestFolder,
-              let kind = UserDefaults.standard.string(forKey: String(uiTestArgument.dropFirst()))
-        else { return nil }
+        guard !uiTestFileClaimed, let folder = BackupFiles.uiTestFolder else { return nil }
+        let defaults = UserDefaults.standard
+        if let kind = defaults.string(forKey: String(uiTestRecipeArgument.dropFirst())) {
+            uiTestFileClaimed = true
+            return recipeFile(kind, container: container, folder: folder)
+        }
+        guard let kind = defaults.string(forKey: String(uiTestArgument.dropFirst())) else { return nil }
         uiTestFileClaimed = true
         do {
             switch kind {
@@ -99,6 +124,31 @@ enum OpenedFiles {
                 return folder.appending(path: name)
             case "not-a-backup":
                 let url = folder.appending(path: "Shopping List.htbackup")
+                try Data("Eggs, milk, bread.\n".utf8).write(to: url)
+                return url
+            default:
+                return nil
+            }
+        } catch {
+            return nil
+        }
+    }
+
+    private static func recipeFile(_ kind: String, container: ModelContainer, folder: URL) -> URL? {
+        do {
+            switch kind {
+            case "sample":
+                let recipes = try container.mainContext.fetch(FetchDescriptor<Food>(predicate: #Predicate { $0.recipeServings != nil }, sortBy: [SortDescriptor(\.name)]))
+                guard let recipe = recipes.first(where: { $0.name == "Tomato lentil soup" }) ?? recipes.first else { return nil }
+                RecipeSharing.writeToUITestFolder(recipe, folder: folder)
+                return BackupFiles.newestFile(in: folder, pathExtension: "htrecipe")
+            case "backup":
+                let data = try HealthBackupCodec.encode(HealthBackup())
+                let url = folder.appending(path: "Backup Named Recipe.htrecipe")
+                try data.write(to: url)
+                return url
+            case "not-a-recipe":
+                let url = folder.appending(path: "Shopping List.htrecipe")
                 try Data("Eggs, milk, bread.\n".utf8).write(to: url)
                 return url
             default:

@@ -186,6 +186,16 @@ struct SharedRecipeTests {
         }
     }
 
+    @Test func aFileIsToldApartByItsContentNotItsName() throws {
+        #expect(SharedRecipeCodec.isRecipeFile(try SharedRecipeCodec.encode(Self.lentilSoup)))
+        #expect(!SharedRecipeCodec.isRecipeFile(try HealthBackupCodec.encode(HealthBackup())))
+        #expect(!SharedRecipeCodec.isRecipeFile(Data(#"{"format": "healthtracker-backup"}"#.utf8)))
+        #expect(!SharedRecipeCodec.isRecipeFile(Data()))
+        #expect(!SharedRecipeCodec.isRecipeFile(Data(count: SharedRecipeCodec.maximumFileSize + 1)))
+        let wrapped = try ZipArchive.write([ZipArchive.Entry(name: "Soup/recipe.json", data: Data([1]), compressed: true)], modified: nil)
+        #expect(SharedRecipeCodec.isRecipeFile(wrapped))
+    }
+
     @Test func theBackupCodecNamesARecipeFile() throws {
         let file = try SharedRecipeCodec.encode(Self.lentilSoup)
         #expect(throws: HealthBackupError.isSharedRecipe) { try HealthBackupCodec.decode(file) }

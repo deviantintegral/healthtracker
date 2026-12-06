@@ -43,6 +43,15 @@ public enum SharedRecipeCodec {
         )
     }
 
+    /// Whether `data` is a zip archive holding `recipe.json` (at the top or
+    /// in one folder), judged by content alone: what opening a file uses to
+    /// choose between a recipe and a backup. It doesn't validate the file;
+    /// `decode(_:)` does.
+    public static func isRecipeFile(_ data: Data) -> Bool {
+        guard data.count <= maximumFileSize, ZipArchive.isZip(data), let entries = try? ZipArchive.read(data) else { return false }
+        return HealthBackupCodec.documentFolder(named: documentName, in: entries.keys) != nil
+    }
+
     /// Decodes and validates a recipe file. The result holds only the
     /// foods the root reaches, in file order, and declares this app's
     /// `formatVersion`.

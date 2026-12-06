@@ -253,9 +253,9 @@ graph TD
 - ✔️ Task 3: RecipeShareImporter in HealthStore (depends on: 1, 2)
 - ✔️ Task 4: Share a recipe from the app (depends on: 2)
 
-### Phase 4: Import UI
+### ✅ Phase 4: Import UI
 **Parallel Tasks:**
-- Task 5: Import a recipe file and the import review sheet (depends on: 3, 4)
+- ✔️ Task 5: Import a recipe file and the import review sheet (depends on: 3, 4)
 
 ### Phase 5: Tests and documentation
 **Parallel Tasks:**

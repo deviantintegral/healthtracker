@@ -102,9 +102,14 @@ enum BackupFiles {
 
     /// The newest backup in `folder` (UI tests only).
     static func newestBackup(in folder: URL) -> URL? {
+        newestFile(in: folder, pathExtension: "htbackup")
+    }
+
+    /// The newest file with `pathExtension` in `folder` (UI tests only).
+    static func newestFile(in folder: URL, pathExtension: String) -> URL? {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         return files
-            .filter { $0.pathExtension == "htbackup" }
+            .filter { $0.pathExtension == pathExtension }
             .max { modified($0) < modified($1) }
     }
 
