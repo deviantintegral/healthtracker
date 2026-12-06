@@ -141,3 +141,31 @@ A final designed icon, alternate icons, and in-app artwork.
 - 2026-12-06: Created in autonomous mode from #96. Found that Apple's SF Symbols terms forbid app icons; one Open row (which carrot to use).
 - 2026-12-06: Refined (autonomous baseline review). Added the `.icon` fallback, asset-catalog warnings, the bundle check, and the licence note next to the source.
 - 2026-12-06: Refined with the user's answers (interactive): an original carrot drawing on iPhone/iPad, Mac and Apple Watch. Quoted Apple's HIG on SF Symbols in app icons; made the `.icon` file the main route (XcodeGen 2.45.1+) with the asset catalog only as a fallback; noted that appearances come from the `.icon` file; corrected the versions (iOS/macOS 27, watchOS 26, Xcode 26 or later); dropped the openly licensed set option; added Integration Strategy.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: Draw the carrot and build AppIcon.icon] --> 002[Task 002: Use AppIcon.icon in every app target and note it in the README]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Icon artwork
+**Parallel Tasks:**
+- ✔️ Task 001: Draw the carrot and build AppIcon.icon
+
+### Phase 2: Project wiring
+**Parallel Tasks:**
+- Task 002: Use AppIcon.icon in every app target and note it in the README (depends on: 001)
+
+### Post-phase Actions
+
+Build on a Mac VM (`scripts/mac-vm/run.sh build`), check the compiled icon in each app, and take the Home Screen, Dock and watch screenshots for the PR.
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 2
