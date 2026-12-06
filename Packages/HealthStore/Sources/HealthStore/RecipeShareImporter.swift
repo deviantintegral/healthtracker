@@ -1,5 +1,6 @@
 import Foundation
 import HealthCore
+import HealthCoreReferenceData
 import SwiftData
 
 /// What importing a shared recipe will do, for the import review to show
