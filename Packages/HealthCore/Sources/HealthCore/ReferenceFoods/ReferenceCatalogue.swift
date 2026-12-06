@@ -165,4 +165,19 @@ public enum SearchText {
             .split { !($0.isLetter || $0.isNumber) }
             .map(String.init)
     }
+
+    /// Case- and diacritic-insensitive match of a user's food on name or
+    /// brand: the text anywhere in either, or every word of it starting a
+    /// word of them in any order, as reference food search matches ("apple
+    /// raw" finds "Apple, raw, with skin"). An empty search matches
+    /// everything.
+    public static func matches(_ text: String, name: String, brand: String?) -> Bool {
+        let text = text.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return true }
+        if name.localizedStandardContains(text) || (brand?.localizedStandardContains(text) ?? false) { return true }
+        let queryWords = words(in: text)
+        guard !queryWords.isEmpty else { return false }
+        let candidateWords = words(in: name) + words(in: brand ?? "")
+        return queryWords.allSatisfy { query in candidateWords.contains { $0.hasPrefix(query) } }
+    }
 }

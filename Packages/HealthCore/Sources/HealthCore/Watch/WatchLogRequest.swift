@@ -149,4 +149,7 @@ public enum WatchMessageKey {
     public static let reply = "reply"
     /// The watch asks for a fresh snapshot (value `true`).
     public static let snapshotRequest = "wantsSnapshot"
+    /// A `WatchSearchRequest`, answered with a `WatchSearchReply`.
+    public static let searchRequest = "searchRequest"
+    public static let searchReply = "searchReply"
 }

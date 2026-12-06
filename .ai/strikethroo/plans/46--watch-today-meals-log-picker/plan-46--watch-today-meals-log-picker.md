@@ -170,3 +170,40 @@ Editing or deleting foods or meals on the watch, choosing a meal or amount on th
 - 2026-12-06: Created in autonomous mode from #179. One Open row (search scope).
 - 2026-12-06: Refined (autonomous baseline review). Added Today's empty state, the encoded-size test, a search timeout with offline fallback, and the README sentence that lists "food search" as missing.
 - 2026-12-06: Refined with the user's answers (interactive): search covers the user's own foods and recipes on the iPhone, with an offline fallback; log on tap with no amount or meal step; the picker closes after logging; Today lists meals with their foods; the list stays at 20. Fixed facts: a new 30-entry constant instead of `maximumFoods`; `WatchSnapshotStore` instead of a `WatchLogging` type; meals built from `Meal` records, not `DaySummary`; amounts from `Food.suggestedAmount` and meals from `SpokenLogTarget`; foods with no amount left out of search results; new `WatchMessageKey` keys; 16 KB described as the plan's own budget. Added Integration Strategy.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore formats] --> 002[Task 002: HealthStore meals and search]
+    001 --> 003[Task 003: Watch screens and WatchLink]
+    002 --> 003
+    003 --> 004[Task 004: Docs]
+```
+
+### ✅ Phase 1: HealthCore Formats
+**Parallel Tasks:**
+- ✔️ Task 001: Snapshot v2 meals, search messages and offline filter
+
+### Phase 2: iPhone Store
+**Parallel Tasks:**
+- Task 002: Today's meals and food search in WatchSnapshotStore (depends on: 001)
+
+### Phase 3: Screens and Link
+**Parallel Tasks:**
+- Task 003: Watch Today meals, Log picker and the iPhone's search reply (depends on: 001, 002)
+
+### Phase 4: Documentation
+**Parallel Tasks:**
+- Task 004: README and CLAUDE.md (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 4
