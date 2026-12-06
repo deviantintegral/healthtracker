@@ -88,6 +88,11 @@ final class WatchSession {
     }
 
     func logWeight(kilograms: Double) {
+        // A new weight replaces the one an earlier edit's outcome was about.
+        if states[Self.weightEditKey] != .sending {
+            states[Self.weightEditKey] = nil
+            editedWeightID = nil
+        }
         send(WatchLogRequest(tappedAt: .now, payload: .weight(kilograms: kilograms)), key: Self.weightKey)
     }
 

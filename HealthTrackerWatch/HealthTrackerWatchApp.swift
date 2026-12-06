@@ -44,6 +44,9 @@ struct LogStateLabel: View {
     let state: WatchSession.LogState?
     /// What a success says: "Logged", or "Saved" for an edit.
     var successText = "Logged"
+    /// What the iPhone will do with a queued request: "log", or "save"
+    /// for an edit.
+    var queuedVerb = "log"
 
     var body: some View {
         switch state {
@@ -54,7 +57,7 @@ struct LogStateLabel: View {
             Label(successText, systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         case .queued:
-            Text("Sent, will log when your iPhone is nearby")
+            Text("Sent, will \(queuedVerb) when your iPhone is nearby")
                 .foregroundStyle(.secondary)
         case .failed(let message):
             Text(message)

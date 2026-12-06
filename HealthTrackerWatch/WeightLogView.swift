@@ -78,9 +78,15 @@ private struct LatestWeightLine: View {
 
     @Environment(WatchSession.self) private var session
 
-    /// The edit's outcome, while the weight it edited is still the latest.
+    /// The edit's outcome while the weight it edited is still the latest.
+    /// A failure stays even when it isn't: an edit of a weight deleted on
+    /// the iPhone comes back with a snapshot whose latest weight is
+    /// another one.
     private var editState: WatchSession.LogState? {
-        session.editedWeightID == weight.id ? session.states[WatchSession.weightEditKey] : nil
+        let state = session.states[WatchSession.weightEditKey]
+        if session.editedWeightID == weight.id { return state }
+        if case .failed = state { return state }
+        return nil
     }
 
     var body: some View {
@@ -93,10 +99,12 @@ private struct LatestWeightLine: View {
             if weight.isEditable {
                 Button("Edit", action: edit)
                     .buttonStyle(.bordered)
-                    .disabled(editState == .sending)
+                    // One edit at a time: a second would hide the first's
+                    // outcome.
+                    .disabled(editState == .sending || editState == .queued)
                     .accessibilityLabel("Edit Last Weight")
                     .accessibilityIdentifier("watch-edit-weight")
-                LogStateLabel(state: editState, successText: "Saved")
+                LogStateLabel(state: editState, successText: "Saved", queuedVerb: "save")
                     .font(.footnote)
                     .multilineTextAlignment(.center)
             } else {
