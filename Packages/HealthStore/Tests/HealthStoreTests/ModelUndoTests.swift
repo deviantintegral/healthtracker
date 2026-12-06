@@ -140,6 +140,8 @@ struct ModelUndoTests {
 
     @Test func undoingAFoodDeletionLinksItsEntriesAgain() throws {
         let food = bar()
+        food.thumbnailData = Data([1, 2])
+        food.panelPhotoData = Data([3, 4])
         try edit {
             context.insert(food)
             let entry = try FoodEntry.make(food: food, amount: .servings(1, servingName: "1 bar"))
@@ -151,6 +153,9 @@ struct ModelUndoTests {
         undoManager.undo()
         #expect(try stored(Food.self).map(\.name) == ["Bar"])
         #expect(try stored(FoodEntry.self).map { $0.food?.name } == ["Bar"])
+        // Both photos come back with the food.
+        #expect(try stored(Food.self).map(\.thumbnailData) == [Data([1, 2])])
+        #expect(try stored(Food.self).map(\.panelPhotoData) == [Data([3, 4])])
     }
 
     @Test func undoingAGoalChangeRestoresTheDaysGoal() throws {

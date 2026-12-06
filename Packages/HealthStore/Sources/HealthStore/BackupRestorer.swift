@@ -159,6 +159,7 @@ public enum BackupRestorer {
             food.createdAt = record.createdAt ?? now
             food.modifiedAt = record.modifiedAt ?? food.createdAt
             food.thumbnailData = record.thumbnail
+            food.panelPhotoData = record.panelPhoto
             food.isFavorite = record.isFavorite ?? false
             food.recipeServings = record.recipeServings
             food.recipeCookedWeightGrams = record.recipeCookedWeightGrams

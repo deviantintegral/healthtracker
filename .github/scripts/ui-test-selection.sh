@@ -4,24 +4,50 @@
 # the same tests everywhere.
 #
 # Usage: ui-test-selection.sh JOB [SELECTION...]
+#        ui-test-selection.sh --check
 #
 #   JOB        macos, ios or ipad
 #   SELECTION  all, none, UI test class names (for example SiriTests), or
-#              paths of UI test files from the checkout's root (for example
-#              HealthTrackerUITests/SiriTests.swift, which selects the class
-#              the file declares, or nothing if the file is gone), as
-#              separate arguments or separated by spaces or newlines.
-#              No selection means none.
+#              paths from the checkout's root (the files a PR changes,
+#              including deleted ones, and both names of a renamed one),
+#              as separate arguments or separated by spaces or newlines.
+#              A word is a class name when it is a plain name ending in
+#              Tests; any other word but all and none is a path. No
+#              selection means none.
 #
 # A UI test whose name starts with `testEvidence` is an evidence test: it
 # only takes screenshots of an appearance or a state (README "CI").
+# HealthTrackerUITests/<File>.swift selects the class the file declares for
+# evidence (nothing if the file is gone), as it always has.
 #
-#   macos, ios  Every gate test, plus the evidence tests of the selected
-#               classes: prints a -skip-testing: for each evidence test in
-#               a class that isn't selected. Prints nothing for all.
-#   ipad        The iPad list's entries for the selected classes, as
-#               -only-testing: arguments. Prints nothing when no entry is
-#               selected, which means the job has nothing to run.
+#   macos, ios  With no path, with `all`, or when any path forces the
+#               fallback: every gate test, plus the evidence tests of the
+#               selected classes (a -skip-testing: for each evidence test
+#               in a class that isn't selected; nothing for all).
+#               With paths that all resolve through the map (below), a
+#               narrow run: -only-testing: for the unit tests
+#               (HealthTrackerTests), SmokeTests and the mapped gate
+#               classes, then a -skip-testing: for each evidence test of
+#               those classes that isn't selected for evidence.
+#   ipad        The iPad list's entries for the evidence-selected classes,
+#               as -only-testing: arguments. Prints nothing when no entry
+#               is selected, which means the job has nothing to run.
+#               Paths never change it beyond the class files they name.
+#
+# The map (`gate_map` below, the only copy) takes each path to its first
+# matching line: `PREFIX Class...` (those gate classes), `PREFIX smoke` (no
+# UI test beyond SmokeTests) or `PREFIX all` (every gate test). A prefix
+# ending in `/` is a folder; otherwise the path starts with it; `*.ext`
+# matches by suffix. File entries come before their folder. A changed
+# HealthTrackerUITests file that declares a class maps to that class, any
+# other one (and UITestSupport.swift) to all, and a path no line matches
+# to all, so a gap costs time, never coverage.
+#
+# stderr says which rule chose the selection; stdout is only the arguments.
+#
+# --check keeps the map honest: it fails when an entry's prefix matches no
+# tracked path or names a class no HealthTrackerUITests file declares, and
+# warns about folders under HealthTracker/ and Packages/ with no entry.
 #
 # The script reads source text and doesn't evaluate #if, so a skip can name
 # a test the platform doesn't compile; xcodebuild ignores it. A class with
@@ -31,7 +57,7 @@
 set -eo pipefail
 
 usage() {
-  sed -n '6,14p' "$0" >&2
+  sed -n '6,8p' "$0" >&2
   exit 2
 }
 
@@ -39,7 +65,7 @@ usage() {
 job="$1"
 shift
 case "$job" in
-  macos|ios|ipad) ;;
+  macos|ios|ipad|--check) ;;
   *) usage ;;
 esac
 
@@ -72,21 +98,201 @@ TodayTests/testSummaryStates
 TodayInspectorTests
 "
 
-# Word-split the selection on spaces and newlines.
+# Classes that reach a feature, found by reading the UI tests: the
+# sections each visits and the launch arguments (seeds, stubs) it uses.
+# A folder lists the classes that exercise it from anywhere, not only the
+# ones named after it; over-selecting is safe, under-selecting isn't.
+# Today is every class's landing screen, with seeds SmokeTests doesn't
+# use, so it runs everything. Code that runs on every save in every test
+# (Siri's Spotlight indexing, the iPhone's watch link) maps to the classes
+# that save foods and entries.
+scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests"
+health="HealthUITests BackupUITests DeveloperSettingsUITests"
+log="AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests InspectorTests LoggingFlowTests QuickLoggingTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests TodayTests"
+foods="AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests FoodsWeightInspectorTests LoggingFlowTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ScanFlowTests SiriTests"
+recipes="RecipeTests RecipeImportTests FoodsWeightInspectorTests"
+
+# Changed path to gate classes (see the header). First match wins.
+gate_map() {
+  cat <<EOF
+*.md smoke
+.ai/ smoke
+.claude/ smoke
+scripts/mac-vm/ smoke
+LICENSE smoke
+renovate.json smoke
+release-please-config.json smoke
+.release-please-manifest.json smoke
+version.txt smoke
+docs/ smoke
+LabelScanningEvaluation/ smoke
+.github/workflows/ all
+.github/actions/ all
+.github/scripts/ all
+project.yml all
+Config/ all
+HealthTrackerUITests/UITestSupport.swift all
+HealthTrackerTests/ smoke
+HealthTrackerWatch/ smoke
+HealthTracker/Watch/ $log $foods
+Packages/HealthCore/ smoke
+Packages/HealthStore/ all
+Packages/LabelScanning/ $scan
+Packages/HealthIntents/Tests/ SiriTests
+Packages/HealthIntents/ SiriTests $log $foods
+Packages/HealthSync/ $health
+HealthTracker/App/UITestSeed+Trends.swift TrendsTests FoodsWeightInspectorTests
+HealthTracker/App/UITestSeed+Barcodes.swift BarcodeTests
+HealthTracker/App/SampleDishPhoto.swift $recipes
+HealthTracker/App/ all
+HealthTracker/Shared/ all
+HealthTracker/Sections/ all
+HealthTracker/Inspector/ all
+HealthTracker/Settings/ all
+HealthTracker/Log/ $log
+HealthTracker/Foods/ $foods
+HealthTracker/Today/ all
+HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests
+HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests
+HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
+HealthTracker/Health/ $health
+HealthTracker/Reminders/ ReminderTests
+HealthTracker/Scanning/ $scan
+HealthTracker/RecipeImport/ RecipeImportTests RecipeTests
+HealthTracker/Siri/ SiriTests $log $foods
+EOF
+}
+
+# Prefixes --check doesn't expect to match a tracked file: they mirror the
+# docs-only paths the workflow's `changes` job skips, which may not exist.
+optional_prefixes=" .claude/ version.txt "
+
+# Does path $1 match map prefix $2?
+matches() {
+  case "$2" in
+    \**)
+      # shellcheck disable=SC2254 # a glob on purpose
+      case "$1" in $2) return 0 ;; esac
+      ;;
+    *) case "$1" in "$2"*) return 0 ;; esac ;;
+  esac
+  return 1
+}
+
+# Sets kind (classes, smoke or all), classes and rule for path $1.
+resolve() {
+  local path="$1" line prefix rest file class
+  kind=all
+  classes=""
+  rule="$path isn't mapped to a subset"
+  while IFS= read -r line; do
+    prefix="${line%% *}"
+    rest="${line#* }"
+    matches "$path" "$prefix" || continue
+    rule="$path matches $prefix"
+    case "$rest" in
+      all) kind=all ;;
+      smoke) kind=smoke ;;
+      *) kind=classes classes="$rest" ;;
+    esac
+    return 0
+  done <<< "$(gate_map)"
+  case "$path" in
+    HealthTrackerUITests/*.swift)
+      file="$root/$path"
+      if [ ! -f "$file" ]; then
+        kind=smoke
+        rule="$path is gone"
+        return 0
+      fi
+      class=$(class_of "$file")
+      if [ -n "$class" ]; then
+        kind=classes
+        classes="$class"
+        rule="$path declares $class"
+      else
+        rule="$path declares no test class"
+      fi
+      ;;
+  esac
+}
+
+if [ "$job" = --check ]; then
+  tracked=$(git -C "$root" ls-files)
+  declared=" "
+  for file in "$tests_dir"/*.swift; do
+    [ -f "$file" ] || continue
+    declared="$declared$(class_of "$file") "
+  done
+  status=0
+  while IFS= read -r line; do
+    prefix="${line%% *}"
+    found=false
+    case "$optional_prefixes" in
+      *" $prefix "*) found=true ;;
+    esac
+    while IFS= read -r path && ! $found; do
+      matches "$path" "$prefix" && found=true
+    done <<< "$tracked"
+    if ! $found; then
+      echo "error: map entry '$prefix' matches no tracked path" >&2
+      status=1
+    fi
+    for word in ${line#* }; do
+      case "$word" in
+        all|smoke) ;;
+        *)
+          case "$declared" in
+            *" $word "*) ;;
+            *)
+              echo "error: map entry '$prefix' names $word, which no file in HealthTrackerUITests declares" >&2
+              status=1
+              ;;
+          esac
+          ;;
+      esac
+    done
+  done <<< "$(gate_map)"
+  # Folders with no entry fall back to every gate test: safe, but slow.
+  for folder in $(echo "$tracked" | sed -nE 's#^((HealthTracker|Packages)/[^/]+)/.*#\1#p' | sort -u); do
+    covered=false
+    while IFS= read -r line; do
+      prefix="${line%% *}"
+      case "$prefix" in
+        "$folder/"*) covered=true ;;
+        \**) ;;
+        *) case "$folder/" in "$prefix"*) covered=true ;; esac ;;
+      esac
+    done <<< "$(gate_map)"
+    $covered || echo "warning: $folder/ has no map entry, so a change there runs every gate test" >&2
+  done
+  exit "$status"
+fi
+
+# Word-split the selection on spaces and newlines, without expanding a
+# path that contains a glob character.
+set -f
 # shellcheck disable=SC2048,SC2086
 set -- $*
+set +f
 all=false
 selected=" "
+paths=""
 for word in "$@"; do
   case "$word" in
     all) all=true ;;
     none) ;;
-    *.swift)
+    HealthTrackerUITests/*.swift)
+      paths="$paths$word "
       if [ -f "$root/$word" ]; then
         selected="$selected$(class_of "$root/$word") "
       fi
       ;;
-    *) selected="$selected$word " ;;
+    # A class name: every UI test class's name ends in Tests. Any other
+    # word (LICENSE, a Makefile, a path) is a changed file.
+    *[!A-Za-z0-9_]*) paths="$paths$word " ;;
+    *Tests) selected="$selected$word " ;;
+    *) paths="$paths$word " ;;
   esac
 done
 
@@ -107,14 +313,59 @@ if [ "$job" = ipad ]; then
   exit 0
 fi
 
-$all && exit 0
-for file in "$tests_dir"/*.swift; do
-  [ -f "$file" ] || continue
-  class=$(class_of "$file")
-  [ -n "$class" ] || continue
-  is_selected "$class" && continue
-  sed -nE 's/^[[:space:]]*func (testEvidence[A-Za-z0-9_]*)[[:space:]]*\(.*$/\1/p' "$file" |
-    while read -r test; do
-      echo "-skip-testing:HealthTrackerUITests/$class/$test"
-    done
+# Skips for the evidence tests of every class that isn't selected for
+# evidence. With a run set (narrow mode), only classes in it.
+print_skips() {
+  local file class
+  for file in "$tests_dir"/*.swift; do
+    [ -f "$file" ] || continue
+    class=$(class_of "$file")
+    [ -n "$class" ] || continue
+    is_selected "$class" && continue
+    case "$1" in
+      " "*" $class "*) ;;
+      " "*) continue ;;
+    esac
+    sed -nE 's/^[[:space:]]*func (testEvidence[A-Za-z0-9_]*)[[:space:]]*\(.*$/\1/p' "$file" |
+      while read -r test; do
+        echo "-skip-testing:HealthTrackerUITests/$class/$test"
+      done
+  done
+}
+
+# Every gate test: the evidence skips only.
+every_gate_test() {
+  set +f
+  echo "ui-test-selection: every gate test: $1" >&2
+  $all || print_skips ""
+  exit 0
+}
+
+$all && every_gate_test "all selected"
+[ -n "$paths" ] || every_gate_test "no changed path to narrow by"
+
+# Narrow mode: the classes of every path, or the first path that forces
+# the fallback.
+run=" "
+details=""
+set -f
+for path in $paths; do
+  resolve "$path"
+  [ "$kind" = all ] && every_gate_test "$rule"
+  details="$details  $rule${classes:+ -> $classes}
+"
+  run="$run$classes "
 done
+set +f
+# Class names given as words run too.
+run="$run$selected"
+# shellcheck disable=SC2086 # split on purpose
+run=" SmokeTests $(printf '%s\n' $run | grep -vx SmokeTests | sort -u | tr '\n' ' ')"
+echo "ui-test-selection: narrow:$run" >&2
+printf '%s' "$details" >&2
+
+echo "-only-testing:HealthTrackerTests"
+for class in $run; do
+  echo "-only-testing:HealthTrackerUITests/$class"
+done
+print_skips "$run"

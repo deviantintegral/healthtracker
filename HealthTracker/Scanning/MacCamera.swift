@@ -1,26 +1,58 @@
 #if os(macOS)
 @preconcurrency import AVFoundation
+import CoreImage
+import HealthCore
 import SwiftUI
+import Vision
 
-/// Takes a photo with any camera the Mac can see: the built-in FaceTime
-/// camera, a USB webcam, or an iPhone used as a webcam (Continuity
+/// The Mac's camera sheet, with any camera the Mac can see: the built-in
+/// FaceTime camera, a USB webcam, or an iPhone used as a webcam (Continuity
 /// Camera). Starts on the system's preferred camera, which macOS sets to a
 /// nearby iPhone when there is one; the toolbar's menu switches cameras.
 ///
-/// Returns the photo upright and never mirrored (the preview may be, as in
-/// Photo Booth, so label text reads correctly), or nil when cancelled.
-/// Present it once, outside any form, and add the photo in the
+/// It has two modes:
+/// - Photo (`init(onFinish:)`): takes a photo, which the user reviews.
+///   Returns it upright and never mirrored (the preview may be, as in Photo
+///   Booth, so label text reads correctly), or nil when cancelled.
+/// - Barcode (`init(onBarcode:)`): reads EAN-13, EAN-8 and UPC-E barcodes
+///   live from the preview, as iOS does. On the first valid one it takes a
+///   still (the front photo; the detection frame if the still fails) and
+///   returns both, or nil when cancelled.
+///
+/// Present it once, outside any form, and use the result in the
 /// presentation's `onDismiss` (issue #56).
 struct MacCamera: View {
-    let onFinish: (CGImage?) -> Void
+    private enum Mode {
+        case photo((CGImage?) -> Void)
+        case barcode((ScannedBarcode?) -> Void)
+    }
 
-    @State private var camera = MacCameraModel()
+    private let mode: Mode
+
+    @State private var camera: MacCameraModel
+
+    /// Photo mode.
+    init(onFinish: @escaping (CGImage?) -> Void) {
+        mode = .photo(onFinish)
+        _camera = State(initialValue: MacCameraModel(readsBarcodes: false))
+    }
+
+    /// Barcode mode: reports the barcode and front photo once, or nil on
+    /// Cancel.
+    init(onBarcode: @escaping (ScannedBarcode?) -> Void) {
+        mode = .barcode(onBarcode)
+        _camera = State(initialValue: MacCameraModel(readsBarcodes: true))
+    }
+
+    private var readsBarcodes: Bool {
+        if case .barcode = mode { true } else { false }
+    }
 
     var body: some View {
         NavigationStack {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationTitle("Take Photo")
+                .navigationTitle(readsBarcodes ? "Scan Barcode" : "Take Photo")
                 .toolbar { toolbar }
         }
         .frame(minWidth: 640, minHeight: 520)
@@ -28,6 +60,11 @@ struct MacCamera: View {
         // Stops the session when the sheet closes, so the camera light
         // goes off.
         .onDisappear { camera.stop() }
+        .onChange(of: camera.scanned?.gtin) {
+            if case .barcode(let onBarcode) = mode, let scanned = camera.scanned {
+                onBarcode(scanned)
+            }
+        }
     }
 
     @ViewBuilder
@@ -38,9 +75,25 @@ struct MacCamera: View {
         case .unavailable(let reason):
             CameraUnavailableView(reason: reason)
         case .previewing, .capturing:
-            CameraPreview(session: camera.session)
-                .accessibilityLabel("Camera preview")
-                .accessibilityIdentifier("camera-preview")
+            preview
+                .overlay(alignment: .bottom) {
+                    if readsBarcodes {
+                        Text("Point the camera at the barcode.")
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .background(.regularMaterial, in: Capsule())
+                            .padding()
+                            .accessibilityIdentifier("camera-barcode-scanning")
+                    }
+                }
+        case .found:
+            preview
+                .overlay {
+                    ProgressView("Barcode found")
+                        .padding()
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .accessibilityIdentifier("camera-barcode-found")
+                }
         case .captured(let photo):
             Image(decorative: photo, scale: 1)
                 .resizable()
@@ -49,13 +102,19 @@ struct MacCamera: View {
         }
     }
 
+    private var preview: some View {
+        CameraPreview(session: camera.session)
+            .accessibilityLabel("Camera preview")
+            .accessibilityIdentifier("camera-preview")
+    }
+
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button("Cancel") { onFinish(nil) }
+            Button("Cancel") { cancel() }
                 .accessibilityIdentifier("camera-cancel")
         }
-        if camera.devices.count > 1, !camera.state.isCaptured {
+        if camera.devices.count > 1, !camera.state.holdsCamera {
             ToolbarItem(placement: .automatic) {
                 Picker("Camera", selection: Binding(get: { camera.selectedID }, set: { camera.select($0) })) {
                     ForEach(camera.devices, id: \.uniqueID) { device in
@@ -65,28 +124,42 @@ struct MacCamera: View {
                 .accessibilityIdentifier("camera-menu")
             }
         }
-        if camera.state.isLive {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Take Photo") { camera.capture() }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(camera.state.isCapturing)
-                    .accessibilityIdentifier("camera-take")
+        if case .photo(let onFinish) = mode {
+            if camera.state.isLive {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Take Photo") { camera.capture() }
+                        .keyboardShortcut(.defaultAction)
+                        .disabled(camera.state.isCapturing)
+                        .accessibilityIdentifier("camera-take")
+                }
             }
-        }
-        if let photo = camera.state.photo {
-            ToolbarItem(placement: .automatic) {
-                Button("Retake") { camera.retake() }
-                    .accessibilityIdentifier("camera-retake")
-            }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Use Photo") { onFinish(photo) }
-                    .keyboardShortcut(.defaultAction)
-                    .accessibilityIdentifier("camera-use-photo")
+            if let photo = camera.state.photo {
+                ToolbarItem(placement: .automatic) {
+                    Button("Retake") { camera.retake() }
+                        .accessibilityIdentifier("camera-retake")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Use Photo") { onFinish(photo) }
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("camera-use-photo")
+                }
             }
         }
     }
 
-    /// Whether to offer Take Photo…: a camera is connected, or an iPhone
+    private func cancel() {
+        switch mode {
+        case .photo(let onFinish):
+            onFinish(nil)
+        case .barcode(let onBarcode):
+            // Stops reading now, not when the sheet has closed, so a barcode
+            // found meanwhile can't override Cancel.
+            camera.stop()
+            onBarcode(nil)
+        }
+    }
+
+    /// Whether to offer the camera: a camera is connected, or an iPhone
     /// can be used with Continuity Camera. Doesn't ask for access.
     static var hasCamera: Bool {
         !MacCameraModel.discovery().devices.isEmpty
@@ -102,11 +175,14 @@ final class MacCameraModel {
         case unavailable(CameraUnavailableReason)
         case previewing
         case capturing
+        /// Barcode mode: a barcode was read and the still is being taken.
+        case found
         case captured(CGImage)
 
         var photo: CGImage? { if case .captured(let photo) = self { photo } else { nil } }
         var isCaptured: Bool { photo != nil }
         var isCapturing: Bool { if case .capturing = self { true } else { false } }
+        var isFound: Bool { if case .found = self { true } else { false } }
         /// Showing the live preview.
         var isLive: Bool {
             switch self {
@@ -114,11 +190,16 @@ final class MacCameraModel {
             default: false
             }
         }
+        /// A photo is being reviewed or a found barcode's still is being
+        /// taken: the session and the selected camera are left alone.
+        var holdsCamera: Bool { isCaptured || isFound }
     }
 
     private(set) var state = State.starting
     private(set) var devices: [AVCaptureDevice] = []
     private(set) var selectedID: String?
+    /// Barcode mode: the barcode read and its front photo, set once.
+    private(set) var scanned: ScannedBarcode?
 
     @ObservationIgnored let session = AVCaptureSession()
     @ObservationIgnored private let controller: CaptureController
@@ -128,8 +209,19 @@ final class MacCameraModel {
     /// that finishes afterwards doesn't turn the camera back on.
     @ObservationIgnored private var stopped = false
 
-    init() {
-        controller = CaptureController(session: session)
+    init(readsBarcodes: Bool = false) {
+        controller = CaptureController(session: session, readsBarcodes: readsBarcodes)
+        if readsBarcodes {
+            startReading()
+        }
+    }
+
+    /// Barcode mode: reads frames until the first valid barcode.
+    private func startReading() {
+        controller.readBarcodes { [weak self] gtin, frame in
+            let model = self
+            Task { @MainActor in model?.barcodeFound(gtin, frame: frame) }
+        }
     }
 
     /// Built-in, external (USB) and Continuity Camera devices.
@@ -168,6 +260,7 @@ final class MacCameraModel {
     func stop() {
         stopped = true
         devicesObservation = nil
+        controller.stopReading()
         controller.stop()
     }
 
@@ -206,11 +299,37 @@ final class MacCameraModel {
         }
     }
 
+    /// Barcode mode: the live reader found `gtin` in `frame`. Takes a
+    /// full-resolution still for the front photo.
+    private func barcodeFound(_ gtin: GTIN, frame: CGImage) {
+        guard !stopped, scanned == nil else { return }
+        guard state.isLive else {
+            // Found while the camera was briefly unavailable (for example
+            // switching cameras): keep reading.
+            if !state.isFound { startReading() }
+            return
+        }
+        state = .found
+        controller.capture { [weak self] data in
+            let model = self
+            Task { @MainActor in model?.finishBarcode(gtin, frame: frame, data: data) }
+        }
+    }
+
+    /// Uses the still, or the frame the barcode was found in if the still
+    /// failed, so a found barcode always has a front photo.
+    private func finishBarcode(_ gtin: GTIN, frame: CGImage, data: Data?) {
+        guard !stopped, case .found = state, scanned == nil else { return }
+        controller.pause()
+        scanned = ScannedBarcode(gtin: gtin, photo: data.flatMap(ImageImport.image(from:)) ?? frame)
+    }
+
     private func devicesChanged() {
         guard !stopped else { return }
         devices = discoverySession.devices
-        // Keep the photo being reviewed, and the camera off, until Retake.
-        guard !state.isCaptured else { return }
+        // Keep the photo being reviewed, or the found barcode's still, and
+        // the camera as it is.
+        guard !state.holdsCamera else { return }
         guard !devices.isEmpty else {
             selectedID = nil
             controller.stop()
@@ -235,17 +354,34 @@ final class MacCameraModel {
 }
 
 /// Owns the capture session's configuration and runs it on its own queue,
-/// since starting and stopping a session blocks.
-private final class CaptureController: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
+/// since starting and stopping a session blocks. In barcode mode it also
+/// reads the video frames, on a second queue.
+private final class CaptureController: NSObject, AVCapturePhotoCaptureDelegate,
+    AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     private let session: AVCaptureSession
+    private let readsBarcodes: Bool
     private let output = AVCapturePhotoOutput()
     private let queue = DispatchQueue(label: "ca.furrypaws.healthtracker.camera")
     // Touched only on `queue`.
     private var input: AVCaptureDeviceInput?
     private var completion: (@Sendable (Data?) -> Void)?
 
-    init(session: AVCaptureSession) {
+    /// Barcode mode only: frames for the live reader.
+    private let videoOutput = AVCaptureVideoDataOutput()
+    private let videoQueue = DispatchQueue(label: "ca.furrypaws.healthtracker.camera.video")
+    private lazy var imageContext = CIContext()
+    // Touched only on `videoQueue`. A nil handler means not reading:
+    // before reading starts, after a barcode is found, and once stopped.
+    private var onBarcode: (@Sendable (GTIN, CGImage) -> Void)?
+    private var lastRead: ContinuousClock.Instant?
+
+    /// How often a frame is read: a few a second, so a slow Mac isn't kept
+    /// busy.
+    private static let readInterval = Duration.milliseconds(250)
+
+    init(session: AVCaptureSession, readsBarcodes: Bool) {
         self.session = session
+        self.readsBarcodes = readsBarcodes
         super.init()
     }
 
@@ -268,6 +404,9 @@ private final class CaptureController: NSObject, AVCapturePhotoCaptureDelegate, 
                 connection.automaticallyAdjustsVideoMirroring = false
                 connection.isVideoMirrored = false
             }
+            if readsBarcodes {
+                addVideoOutput()
+            }
             session.commitConfiguration()
             // The largest photo the camera can take: webcams are low
             // resolution, so every pixel helps the label reading. Read after
@@ -276,6 +415,57 @@ private final class CaptureController: NSObject, AVCapturePhotoCaptureDelegate, 
                 .max { $0.width * $0.height < $1.width * $1.height } ?? CMVideoDimensions()
             if !session.isRunning { session.startRunning() }
         }
+    }
+
+    /// Barcode mode: adds the frames output (once; it stays when cameras
+    /// are switched) and unmirrors it, since a mirrored barcode doesn't
+    /// read. Runs on `queue`, inside the session's configuration.
+    private func addVideoOutput() {
+        if !session.outputs.contains(videoOutput), session.canAddOutput(videoOutput) {
+            videoOutput.alwaysDiscardsLateVideoFrames = true
+            videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+            videoOutput.setSampleBufferDelegate(self, queue: videoQueue)
+            session.addOutput(videoOutput)
+        }
+        if let connection = videoOutput.connection(with: .video), connection.isVideoMirroringSupported {
+            connection.automaticallyAdjustsVideoMirroring = false
+            connection.isVideoMirrored = false
+        }
+    }
+
+    /// Starts reading frames: `handler` gets the first valid barcode and
+    /// the frame it was in, once.
+    func readBarcodes(_ handler: @escaping @Sendable (GTIN, CGImage) -> Void) {
+        videoQueue.async { [self] in
+            onBarcode = handler
+        }
+    }
+
+    func stopReading() {
+        videoQueue.async { [self] in
+            onBarcode = nil
+        }
+    }
+
+    /// Reads one frame at a time (the queue is serial and reading is
+    /// synchronous) and at most every `readInterval`.
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        guard let handler = onBarcode else { return }
+        let now = ContinuousClock.now
+        if let lastRead, lastRead.duration(to: now) < Self.readInterval { return }
+        lastRead = now
+        guard let pixelBuffer = sampleBuffer.imageBuffer else { return }
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = BarcodeReader.visionSymbologies
+        let requestHandler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, options: [:])
+        guard (try? requestHandler.perform([request])) != nil,
+              let gtin = BarcodeReader.gtin(in: request.results ?? [])
+        else { return }
+        let image = CIImage(cvPixelBuffer: pixelBuffer)
+        guard let frame = imageContext.createCGImage(image, from: image.extent) else { return }
+        // Stop reading: the first barcode wins.
+        onBarcode = nil
+        handler(gtin, frame)
     }
 
     func capture(_ completion: @escaping @Sendable (Data?) -> Void) {
@@ -327,6 +517,10 @@ private final class CaptureController: NSObject, AVCapturePhotoCaptureDelegate, 
             if session.isRunning { session.stopRunning() }
             if let input { session.removeInput(input) }
             input = nil
+            // The output may hold its delegate (this controller), which
+            // holds the session: remove it so neither leaks. `use(_:)` adds
+            // it again.
+            if session.outputs.contains(videoOutput) { session.removeOutput(videoOutput) }
         }
     }
 }

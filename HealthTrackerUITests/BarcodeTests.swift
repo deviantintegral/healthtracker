@@ -133,6 +133,45 @@ final class BarcodeTests: XCTestCase {
         #endif
     }
 
+    /// A pending scan's photos open in Quick Look from To Review's context
+    /// menu (and, on the Mac, with Space), and from the photos pane of its
+    /// review, over the form.
+    @MainActor
+    func testPendingScanOpensItsPhotosInQuickLook() {
+        let app = launchApp(arguments: stub + ["-seed-pending-scans", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        let row = element("pending-scan-\(juice)", in: app)
+
+        openContextMenu(of: row)
+        press(showPhotosItem(in: app))
+        let front = quickLook(titleContaining: "Front", in: app)
+        expectQuickLook(front, "Quick Look didn't open on the pending scan's front photo")
+        attachFullScreenshot(named: "Photos 6 Pending scan in Quick Look")
+        closeQuickLook(front, in: app)
+        #if os(iOS)
+        // closeQuickLook relaunched the app.
+        select(section: "foods", title: "Foods", in: app)
+        #endif
+
+        #if os(macOS)
+        // Space previews the selected row, as in Finder.
+        row.click()
+        app.typeKey(.space, modifierFlags: [])
+        let spaced = quickLook(titleContaining: "Front", in: app)
+        expectQuickLook(spaced, "Space didn't open Quick Look")
+        closeQuickLook(spaced, in: app)
+        #endif
+
+        // The review's photos pane: tapping the panel opens it on the panel.
+        open(row)
+        _ = element("food-name", in: app)
+        pressToolbarButton("scan-photos", label: "Show Photos", in: app)
+        press("scan-photo-panel", in: app)
+        let panel = quickLook(titleContaining: "Nutrition Panel", in: app)
+        expectQuickLook(panel, "Tapping the panel photo didn't open Quick Look on it")
+        attachFullScreenshot(named: "Photos 7 Review photo in Quick Look over the form")
+    }
+
     /// To Review, the correction and a found product in dark mode, with
     /// larger text on iOS.
     @MainActor
@@ -149,6 +188,12 @@ final class BarcodeTests: XCTestCase {
         open(element("pending-scan-\(peanutButter)", in: app))
         _ = element("correction-apply", in: app)
         attachScreenshot(named: "Barcode 13 Correction, dark", app: app)
+        // The photo preview in dark mode, last, so it needn't be closed.
+        press("correction-close", in: app)
+        openContextMenu(of: element("pending-scan-\(juice)", in: app))
+        press(showPhotosItem(in: app))
+        expectQuickLook(quickLook(titleContaining: "Front", in: app), "Quick Look didn't open")
+        attachFullScreenshot(named: "Photos 8 Quick Look, dark")
     }
 
     /// The barcode files' credits in Food Data Sources: Open Food Facts and
@@ -278,6 +323,111 @@ final class BarcodeTests: XCTestCase {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "pending-scan-Barcode")).firstMatch
         XCTAssertTrue(row.waitToExist(timeout: 30), "the scan isn't in To Review")
         XCTAssertTrue(row.label.contains("Fill in from the photos"), "unexpected status: \(row.label)")
+    }
+    #endif
+
+    #if os(macOS)
+    /// Scan with Camera… reads the barcode from the Mac camera's live frames
+    /// (the stub reports the sample barcode a moment after it appears). The
+    /// found product then takes its panel photo from the camera too.
+    @MainActor
+    func testMacCameraScansAProductLight() { scanProductWithTheMacCamera(appearance: "light") }
+
+    @MainActor
+    func testEvidenceMacCameraScansAProductDark() { scanProductWithTheMacCamera(appearance: "dark") }
+
+    @MainActor
+    private func scanProductWithTheMacCamera(appearance: String) {
+        let app = launchApp(arguments: stub + ["-ui-appearance", appearance])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        _ = element("barcode-scan-camera", in: app)
+        _ = element("barcode-choose", in: app)
+        _ = element("barcode-choose-photos", in: app)
+        attachScreenshot(named: "Barcode Mac 01 Barcode step, \(appearance)", app: app)
+
+        press("barcode-scan-camera", in: app)
+        let found = element("barcode-found-name", in: app)
+        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains(peanutButter), "the camera didn't find the peanut butter")
+        attachScreenshot(named: "Barcode Mac 03 Found, empty panel, \(appearance)", app: app)
+
+        press("barcode-panel-take-photo", in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("barcode-panel-photo", in: app)
+        attachScreenshot(named: "Barcode Mac 04 Found with panel, \(appearance)", app: app)
+
+        press("barcode-check-label", in: app)
+        _ = element("food-row-\(peanutButter)", in: app)
+        _ = element("pending-scan-\(peanutButter)", in: app)
+    }
+
+    /// An unknown barcode keeps the scanned still as the front photo.
+    @MainActor
+    func testMacCameraScansAnUnknownBarcode() {
+        let app = launchApp(arguments: stub + [cheeriosArgument, "006200000017"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        press("barcode-scan-camera", in: app)
+        _ = element("barcode-unknown-code", in: app)
+        _ = element("barcode-front-photo", in: app)
+
+        press("barcode-panel-take-photo", in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("barcode-panel-photo", in: app)
+        attachScreenshot(named: "Barcode Mac 05 Unknown barcode with photos", app: app)
+
+        press("barcode-read-later", in: app)
+        _ = element("pending-scan-\(juice)", in: app)
+    }
+
+    /// Add Food's scan button opens the same sheet, and a found food goes
+    /// straight to the entry form.
+    @MainActor
+    func testMacCameraScansFromAddFood() {
+        let app = launchApp(arguments: stub)
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        press("entry-scan-barcode", in: app)
+        press("barcode-scan-camera", in: app)
+        _ = element("barcode-found-name", in: app)
+        press("barcode-save", in: app)
+        _ = element("entry-amount", in: app)
+    }
+
+    /// The scanning state while no barcode has been read, Cancel, and the
+    /// sheet without a camera.
+    @MainActor
+    func testMacCameraScanningStateAndNoCamera() {
+        showScanningStateAndCancel(appearance: "light")
+
+        let app = launchApp(arguments: stub + ["-stub-camera-state", "absent"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        _ = element("barcode-choose", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "barcode-scan-camera").firstMatch.exists, "Scan with Camera… shown without a camera")
+        attachScreenshot(named: "Barcode Mac 06 Barcode step without a camera", app: app)
+    }
+
+    /// The scanning state in dark mode.
+    @MainActor
+    func testEvidenceMacCameraScanningStateDark() {
+        showScanningStateAndCancel(appearance: "dark")
+    }
+
+    @MainActor
+    private func showScanningStateAndCancel(appearance: String) {
+        let app = launchApp(arguments: stub + ["-ui-appearance", appearance, "-stub-camera-barcode", "none"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        press("barcode-scan-camera", in: app)
+        _ = element("camera-barcode-scanning", in: app)
+        attachScreenshot(named: "Barcode Mac 02 Scanning, \(appearance)", app: app)
+        press("camera-cancel", in: app)
+        waitUntilGone("camera-barcode-scanning", in: app)
+        _ = element("barcode-scan-camera", in: app)
+        app.terminate()
     }
     #endif
 
