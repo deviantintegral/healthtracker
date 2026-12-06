@@ -275,9 +275,9 @@ graph TD
 - ✔️ Task 3: Mac VM presets: select as a PR would (depends on: 1)
 - ✔️ Task 5: Baseline measurement and history replay (depends on: 1)
 
-### Phase 3: Documentation
+### ✅ Phase 3: Documentation
 **Parallel Tasks:**
-- Task 4: Document the selection, the draft rule and the VM option (depends on: 2, 3)
+- ✔️ Task 4: Document the selection, the draft rule and the VM option (depends on: 2, 3)
 
 ### Post-phase Actions
 
