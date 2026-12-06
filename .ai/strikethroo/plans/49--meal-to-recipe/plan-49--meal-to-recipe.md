@@ -1,6 +1,6 @@
 ---
 id: 49
-summary: "Add Save as Recipe… to a logged meal's menu, opening the recipe editor pre-filled with the meal's foods and amounts as ingredients"
+summary: "Add Save as Recipe… to a logged meal's menu (and to a selection of foods in one meal), opening the recipe editor pre-filled with those foods and amounts as ingredients and a name the on-device model may suggest; the meal is unchanged"
 created: 2026-12-06
 ---
 
@@ -14,27 +14,30 @@ created: 2026-12-06
 
 ## Plan Clarifications
 
-The plan was written and refined in autonomous mode while the user was away. Rows marked **Open — needs user** wait on the user; every other row says where its answer came from.
+The plan was first written in autonomous mode, then refined with the user's answers on 2026-12-06. Rows marked **User (2026-12-06)** are the user's answers; every other row says where its answer came from.
 
 | Question | Answer |
 | --- | --- |
-| Does the meal itself change? | **Open — needs user.** Recommended (A): no. The meal keeps its entries; the recipe is a new food the user can log next time. (B) After saving, the meal's entries are replaced by one serving of the new recipe, in the same undoable change (deleting the entries' Health samples through `HealthRecords.delete` and logging the recipe portion). (A) keeps the day's record as logged and touches no Health data. Until answered, the plan assumes (A). |
-| Where does the action appear? | Assumption, following the Log's menus: "Save as Recipe…" in a saved meal's three-dot menu (iPhone, iPad, Mac) and in the Log's selection context menu when one meal (its header, or entries in one meal) is selected. On the Mac also Food > Save Meal as Recipe… (⌥⇧⌘R, unused today; confirm at implementation), per the Mac-assed rule. Not on empty meals (no foods). |
-| What does it open? | Auto-resolved from the recipe editor (`RecipeEditor`), which already takes pre-filled content for imports (`imported:`): the same editor, pre-filled, with nothing saved until the user presses Save, through `RecipeStore.save`. Cancel saves nothing. |
-| How is it pre-filled? | Assumption: name from the meal's note if it has one, else the meal type and date ("Lunch, 6 Dec"), selected so it's easy to replace; 1 serving (the meal was one portion); no cooked weight; each entry becomes an ingredient with its food and amount, in the meal's order. Method, source, photo and rating empty. |
-| What about an entry whose food was deleted? | Auto-resolved from README "Recipes" ("Deleting a food keeps it in the recipes that used it as 'Name (deleted)'"): the ingredient is kept with the entry's label snapshot and no food, shown as "Name (deleted)", as recipes already do. |
+| Does the meal itself change? | **User (2026-12-06): no.** The meal keeps its entries as logged; the recipe is a new food the user can log next time. No Health data is touched. |
+| With only some foods in a meal selected, what goes into the recipe? | **User (2026-12-06): only the selected foods.** Selecting a meal's header (or using the meal's three-dot menu) takes the whole meal. A selection spanning several meals disables the action. |
+| What name does the editor start with? | **User (2026-12-06):** the meal's note if it has one, else the meal type and the meal's date ("Lunch, 6 Dec", locale-formatted), selected so typing replaces it. The same rule applies to a partial selection. |
+| Should Apple Intelligence suggest the name? | **User (2026-12-06): yes, on-device only.** The editor opens at once with the default name above. Where the on-device Foundation Models model is available, it suggests a name from the foods ("Chicken Caesar Salad"), which replaces the default when it arrives, only if the user hasn't edited the name yet. Without Apple Intelligence, or on any failure, unusable answer or timeout, the default name stays. No network, and never the build-flagged Private Cloud Compute tier (CLAUDE.md's scanning network rule). It only pre-fills; the user saves ("Never auto-save AI output"). The model call lives in `Packages/LabelScanning` behind a protocol, next to `FoundationModelRecipeReader`; the rules (input, clean-up, length limit, fallback, when to replace) in HealthCore. |
+| How many servings does it start with? | **User (2026-12-06): 1 serving** (the meal was one portion). No cooked weight. |
+| What about an entry whose food was deleted? | **User (2026-12-06):** it stays as an ingredient with the entry's logged label (name, brand, basis, serving sizes, label nutrients, incomplete nutrients) and no food, shown as "Name (deleted)", as recipes already show deleted foods (README "Recipes"). It doesn't block Save. |
+| Are repeated foods merged? | **User (2026-12-06): no.** Each entry is its own ingredient, as logged. The user can edit them. |
+| Where does the action appear? | Assumption, following the Log's menus and the Mac-assed rule: "Save as Recipe…" in a saved meal's three-dot menu (every platform), and in the selection context menu `LogView.menu(_:)` where rows are selectable (iPad in regular width, Mac) when a meal header or entries in one meal are selected. Where rows can't be selected (iPhone, iPad in compact width) it is only in the meal's three-dot menu, not in a food's single-row context menu. Not on empty meals (no foods). On the Mac also Food > Save Meal as Recipe… (⌥⇧⌘R, unused today; the Food menu in `QuickLogCommands.swift` has ⇧⌘R and ⌥⌘R). |
+| What does it open? | Auto-resolved from `RecipeEditor`: the same editor, pre-filled, with nothing saved until Save, through `RecipeStore.save`. Cancel saves nothing. The `imported:` parameter doesn't fit (a `RecipeImport` is text lines matched through `RecipeImportReview`), so the editor gains a separate starting-content value. |
 | What if a food's label changed since it was logged? | Auto-resolved from CLAUDE.md's recipe rules: the recipe uses the food's current label (recipes are recalculated from foods), so its nutrition can differ from the meal's logged snapshot. An amount that no longer converts shows the editor's existing "Check amount". The editor's live summary shows the result before saving. |
-| Are repeated foods merged? | Assumption: no; each entry is its own ingredient, as logged. The user can edit them. |
 | Can a logged recipe portion be an ingredient? | Auto-resolved from `RecipeGraph`: yes, as a nested recipe; it can't loop because the new recipe doesn't exist yet. |
-| Where does the code live? | Auto-resolved from CLAUDE.md: the default name and the ingredient order in HealthCore (a small rule tested on Linux); building the editor's drafts from a `Meal` in HealthStore next to `IngredientDraft`; menus and the editor entry point in the app. |
+| Where does the code live? | Auto-resolved from CLAUDE.md: the default name and name-suggestion rules in HealthCore (tested on Linux); the model call in LabelScanning (Apple-only, no UI frameworks); building `RecipeIngredientDraft`s from entries in HealthStore next to `RecipeIngredientDraft`; menus, the editor entry point and the suggestion's timing in the app. |
 | Is backwards compatibility needed? | Auto-resolved: no stored data or format change. |
-| Is the new recipe also a favourite or logged? (refinement) | Assumption: no, it's saved like any new recipe (not asked for). |
+| Is the new recipe also a favourite or logged? | Assumption: no, it's saved like any new recipe (not asked for). |
 
 ## Executive Summary
 
-A meal the user eats again, built from several foods, has to be rebuilt by hand as a recipe today. This plan adds Save as Recipe… to a logged meal's menu. It opens the recipe editor pre-filled with the meal's foods and amounts as ingredients, one serving, and a name from the meal's note or type and date. The user adjusts it and saves; the recipe is then an ordinary food, logged in servings, and recalculated when its foods change.
+A meal the user eats again, built from several foods, has to be rebuilt by hand as a recipe today. This plan adds Save as Recipe… to a logged meal's three-dot menu, to the Log's selection menu (whole meal, or only the selected foods of one meal), and to the Mac's Food menu. It opens the recipe editor pre-filled with those foods and amounts as ingredients, 1 serving, and a name from the meal's note or its type and date. Where Apple Intelligence is available, the on-device model then suggests a dish name from the foods, which replaces the default only if the user hasn't touched the name. The user adjusts it and saves; the recipe is then an ordinary food, logged in servings, and recalculated when its foods change.
 
-Nothing changes in the meal (pending the open question), and nothing is saved until the user presses Save, through the existing `RecipeStore.save` path, so it's one undoable change. The rule is small HealthCore code; the drafts are built in HealthStore; the UI reuses the recipe editor's existing pre-fill entry point.
+The meal is unchanged (user answer), and nothing is saved until Save, through the existing `RecipeStore.save`, so it's one undoable change. The name rules are small HealthCore code; the model call sits in LabelScanning behind a stubbable protocol, like recipe import's reader; the drafts are built in HealthStore; the editor gains a starting-content value alongside its import path.
 
 ## Context
 
@@ -42,43 +45,83 @@ Nothing changes in the meal (pending the open question), and nothing is saved un
 
 | Current State | Target State | Why? |
 | --- | --- | --- |
-| A recipe is built ingredient by ingredient in the editor. | A logged meal's menu has Save as Recipe…, opening the editor with its foods as ingredients. | #116. |
-| The recipe editor pre-fills only from an import (`imported:`). | It also pre-fills from a meal. | Reuses the editor instead of a new form. |
+| A recipe is built ingredient by ingredient in the editor. | A logged meal's menu (or a selection of its foods) has Save as Recipe…, opening the editor with those foods as ingredients. | #116; user answers. |
+| The recipe editor pre-fills only from an import (`imported: RecipeImport`, matched line by line). | It also starts from ready-made drafts (name, servings, ingredients) with no import review. | Reuses the editor instead of a new form. |
+| The on-device model reads labels and imported recipes only. | It also suggests a recipe name from a list of food names, on-device, falling back to the default name. | User answer. |
+| `RecipeIngredientDraft` has no initializer from a log entry. | `RecipeIngredientDraft(entry:)` gives the entry's food, or the entry's logged label when the food was deleted. | Deleted foods stay as "(deleted)" (user answer). |
 
 ### Background
 
-- `RecipeEditor(recipe:imported:undoManager:)` (`HealthTracker/Foods/RecipeEditor.swift`) takes an import to pre-fill; `IngredientDraft(food:amount:)` and `IngredientSnapshot` are in HealthStore's `RecipeStore.swift`.
-- The meal's three-dot menu is in `LogView.swift`'s `MealSection.header`; the selection context menu is `LogView.menu(_:)`.
-- Plan 44 adds Paste to the same menu; plan 45 adds drag to the same rows. No required order.
+- `RecipeEditor(recipe:imported:undoManager:)` (`HealthTracker/Foods/RecipeEditor.swift`) starts from `RecipeImportReview.start(imported)`; `canSave` waits for every unmatched import line. A meal's drafts must not go through that review.
+- `RecipeIngredientDraft` and `IngredientSnapshot` are in HealthStore's `RecipeStore.swift`. `RecipeIngredientDraft(food:amount:)` covers a live food; the food-less cases today are `init(_ row: RecipeIngredient)` and `init(reference:amount:)`.
+- `FoodEntry` keeps everything an `IngredientSnapshot` needs: `name`, `brand`, `snapshotBasis`, `snapshotServingSizes`, `labelNutrients` and its incomplete nutrients.
+- `Meal.sortedEntries` orders entries by `createdAt`; `Meal.note` is optional.
+- The meal's three-dot menu is `MealSection.header` in `LogView.swift` (Edit Meal…, Log Meal Again Today, Copy Meal, Delete Meal…); the selection context menu is `LogView.menu(_:)`. `LogView` already computes `selectedEntries` and `selectedMeal` (the one meal a selection is in) for the Food menu's `LogSelectionActions` and the Edit menu's Copy Meal.
+- Foundation Models code lives in `Packages/LabelScanning` (`FoundationModelLabelReader`, `FoundationModelRecipeReader`), each behind a protocol (`LabelReader`, `RecipeReader`) carried by `ScanModel` with its `ModelTier` and availability. The app builds the models in `HealthTracker/Scanning/LabelScanService.swift`, and `-stub-label-scanner` swaps in stubs for UI tests (`RecipeImportSamples.StubRecipeReader`). A `.privateCloudCompute` tier exists only with `HEALTHTRACKER_PCC`.
+- Plan 44 (refined 2026-12-06) adds Paste after Copy Meal in the three-dot menu and Copy, Cut and Paste to food context menus, and makes ⌘C on selected foods copy only those foods, matching this plan's partial-selection rule.
 
 ## Architectural Approach
 
 ```mermaid
 flowchart LR
-    M[Meal menu / selection menu / Food menu] -->|Save as Recipe…| B[HealthStore: drafts from Meal]
-    B --> E[RecipeEditor pre-filled]
+    M1[Meal three-dot menu: whole meal] --> B
+    M2[Selection menu: meal header or foods in one meal] --> B
+    M3[Mac Food menu ⌥⇧⌘R via LogSelectionActions] --> B
+    B[HealthStore: RecipeIngredientDraft from entries] --> E[RecipeEditor with starting content]
+    N[HealthCore: default name] --> E
+    E -.->|food names, if available| AI[LabelScanning: on-device name suggester]
+    AI -.->|cleaned by HealthCore; replaces name only if untouched| E
     E -->|Save| S[RecipeStore.save: one undoable change]
     E -->|Cancel| X[nothing saved]
 ```
 
-### Pre-fill Rule (HealthCore)
+### Default Name (HealthCore)
 
-**Objective**: the default name and order, tested on Linux.
+**Objective**: the default name, tested on Linux (Plan Clarifications, "What name").
 
-A function that gives the default recipe name from a meal's note, type and day (locale-formatted date), and keeps the entries' order.
+A function that gives the name from a meal's note (trimmed; used when not empty), else its type name and day, date formatted for the locale without the year (with it when the meal isn't in the current year). Tests cover note, blank note, and two locales.
 
-### Drafts From a Meal (HealthStore)
+### Name Suggestion Rules (HealthCore)
 
-**Objective**: one place that maps entries to ingredients.
+**Objective**: everything about the suggestion except the model call, tested on Linux (Plan Clarifications, "Should Apple Intelligence suggest the name?").
 
-A function that returns the editor's ingredient drafts from a `Meal`'s `sortedEntries`: `IngredientDraft(food:amount:)` when the entry's food exists, else a draft with the entry's snapshot and no food. Tested against an in-memory store (deleted food, nested recipe, gram and serving amounts).
+- Input: the ingredients' food names in order (deleted ones included, without "(deleted)"), duplicates dropped, capped at a fixed count.
+- Clean-up: trim whitespace, strip surrounding quotes and a trailing full stop, keep the first line, and reject an empty answer or one over a length limit (about 60 characters); a rejected answer means "no suggestion".
+- Replacement: the suggestion is applied only while the name still equals the default it started with (the user hasn't edited it).
+- The timeout (a few seconds), as a constant the app uses.
 
-### Menus and Editor (App)
+### Name Suggester (LabelScanning)
 
-**Objective**: the entry points.
+**Objective**: the model call, stubbable (Plan Clarifications, "Should Apple Intelligence suggest the name?").
 
-- Save as Recipe… in the saved meal's three-dot menu and the selection context menu, presenting the recipe editor sheet with a meal pre-fill (the editor's `imported:` path generalised to a pre-fill value).
-- Food > Save Meal as Recipe… with its shortcut, enabled for one selected meal through the Log's focused selection actions.
+- A `RecipeNameSuggester` protocol (`suggestName(for foods: [String]) async throws -> String?`) and a `FoundationModelRecipeNameSuggester` next to `FoundationModelRecipeReader`, using the on-device `SystemLanguageModel` only, with no tools and no network. No UI framework imports.
+- `ScanModel` gains an optional `recipeNameSuggester`, set only for the `.onDevice` tier (never PCC). The stub model in `LabelScanService` gets a stub that returns a fixed name, so UI tests can see it applied.
+- LabelScanning package tests cover the stubbed path; the real model is only exercised on an Apple Intelligence device.
+
+### Drafts From Entries (HealthStore)
+
+**Objective**: one place that maps entries to ingredients (Plan Clarifications, "deleted food", "repeated foods").
+
+- `RecipeIngredientDraft(entry:)`: the entry's live food and amount, else no food and an `IngredientSnapshot` built from the entry's logged label (name, brand, basis, serving sizes, label nutrients, incomplete nutrients).
+- A helper that returns drafts for given entries in `createdAt` order, one per entry, never merged.
+- Tested against an in-memory store: a normal food, a deleted food (values match the logged label), a logged recipe portion (nested), gram and serving amounts, and a subset of a meal's entries.
+
+### Editor Starting Content (App)
+
+**Objective**: open the editor pre-filled without the import review (Plan Clarifications, "What does it open?").
+
+A small value (name, servings, ingredient drafts) passed to `RecipeEditor` as a new optional parameter next to `imported:`. It fills `name`, `servings` (1) and `ingredients` directly, leaves the import review empty, and selects the name field's text. Photo, rating, method, source and cooked weight stay empty.
+
+When opened from a meal and the on-device model is available, the editor starts a task that asks the suggester (with HealthCore's input and timeout) and applies the cleaned answer through HealthCore's replacement rule. It is cancelled when the editor closes. It never blocks typing or Save, and unavailability, failure or timeout leave the default name silently.
+
+### Menus (App)
+
+**Objective**: the entry points (Plan Clarifications, "Where does the action appear?").
+
+- `MealSection.header`'s three-dot menu: Save as Recipe… after Copy Meal (and plan 44's Paste), for the whole meal; absent on empty meals.
+- `LogView.menu(_:)`: Save as Recipe… when the chosen items are one meal header or entries all in one meal (using the selected entries only); disabled when they span meals.
+- Mac: Food > Save Meal as Recipe… (⌥⇧⌘R) in `QuickLogCommands.swift`'s Food menu, driven by a new closure on `LogSelectionActions`, built in `LogView` from `selectedEntries` and `selectedMeal`; disabled otherwise.
+- Not added to the single-row `.contextMenu` in `MealSection.entryRow` (iPhone, iPad compact width).
 
 ## Risk Considerations and Mitigation Strategies
 
@@ -87,50 +130,68 @@ A function that returns the editor's ingredient drafts from a `Meal`'s `sortedEn
 
 - **Nutrition differs from the meal**: labels may have changed since logging.
     - **Mitigation**: documented behaviour; the editor's summary shows it before saving, and "Check amount" flags amounts that no longer convert.
+- **The suggestion overwrites the user's typing**: it can arrive after the user starts editing.
+    - **Mitigation**: HealthCore's replacement rule applies it only while the name equals the default; a unit test and a UI test with a delayed stub cover it.
+- **Poor or odd model names**: the on-device model may return a sentence, quotes or nothing useful.
+    - **Mitigation**: HealthCore's clean-up and length limit; the user reviews the name before Save, and nothing is saved automatically.
+- **Import review blocks Save**: routing drafts through `RecipeImportReview` would mark them unmatched.
+    - **Mitigation**: the separate starting-content value bypasses the review; a UI test saves a pre-filled recipe with a deleted-food ingredient.
 </details>
 
 <details>
 <summary>Implementation Risks</summary>
 
-- **The Open row changes the scope**: (B) adds a Health-affecting replace step.
-    - **Mitigation**: don't execute until answered.
+- **Can't verify the real model in CI**: Vision and Apple Intelligence don't run on CI or the Mac VMs.
+    - **Mitigation**: CI and the VMs verify the stubbed path; the real suggestion is checked on an Apple Intelligence device, and the PR says it is otherwise unverified.
 - **Shortcut clash**: ⌥⇧⌘R could be taken by the time this lands.
     - **Mitigation**: check every `keyboardShortcut` in `HealthTracker/` at implementation; the existing Mac menu UI test asserts it.
+- **Conflicts with plan 44**: both edit the three-dot menu, `menu(_:)` and the Log's selection helpers.
+    - **Mitigation**: whichever lands second rebases; keep Save as Recipe… after the clipboard items.
 </details>
 
 ## Success Criteria
 
 ### Primary Success Criteria
 
-1. Save as Recipe… in a saved meal's menu opens the recipe editor with the meal's foods and amounts as ingredients in order, 1 serving, and the default name.
-2. Saving creates a recipe whose per-serving nutrition is computed from the foods' current labels; Undo removes it; Cancel saves nothing. The meal is unchanged (per the Open row's default).
-3. An entry whose food was deleted appears as "Name (deleted)" with its snapshot; a logged recipe portion becomes a nested recipe.
-4. On the Mac, Food > Save Meal as Recipe… (with its shortcut) works for one selected meal and is disabled otherwise.
-5. `swift test` passes in `Packages/HealthCore`; HealthStore and UI tests pass in CI.
-6. Screenshots of the meal menu with Save as Recipe…, the pre-filled editor (iPhone, iPad, macOS; light and dark), and the Mac Food menu are in the PR and meet Demo Readiness, with a numbered-screenshot recording of meal → editor → Save → recipe in Foods → logged.
+1. Save as Recipe… in a saved meal's three-dot menu opens the recipe editor with the meal's foods and amounts as ingredients in logged order (repeats kept separate), 1 serving, and the default name selected.
+2. With foods of one meal selected (iPad regular width, Mac), Save as Recipe… uses only those foods; with a selection spanning meals it is disabled.
+3. Saving creates a recipe whose per-serving nutrition uses the foods' current labels; Undo removes it; Cancel saves nothing. The meal and its Health data are unchanged.
+4. With the stubbed suggester, the suggested name replaces the default when the name is untouched and not when the user has typed; with the model unavailable or failing, the default name stays and no error is shown. No network request is made.
+5. An entry whose food was deleted appears as "Name (deleted)" with its logged values and doesn't block Save; a logged recipe portion becomes a nested recipe.
+6. On the Mac, Food > Save Meal as Recipe… (⌥⇧⌘R) works for a selected meal or foods in one meal and is disabled otherwise.
+7. `swift test` passes in `Packages/HealthCore`; HealthStore, LabelScanning and UI tests pass in CI.
+8. Screenshots of the meal menu with Save as Recipe…, the selection menu (iPad, Mac), the pre-filled editor (iPhone, iPad, macOS; light and dark), and the Mac Food menu are in the PR and meet Demo Readiness, with a numbered-screenshot recording of meal → editor → Save → recipe in Foods → logged.
 
 ## Self Validation
 
-1. Run `swift test` in `Packages/HealthCore` and confirm the default-name tests (note, no note, locales).
-2. Run the HealthStore tests (CI or `scripts/mac-vm/run.sh packages`): drafts from a seeded meal with a normal food, a deleted food, a recipe portion and gram amounts.
-3. Run `scripts/mac-vm/run.sh build`, then the new UI test with `-only-testing:` on iOS and macOS, seeded with `-seed-quick-logging YES`: open a lunch's menu, Save as Recipe…, check the ingredient rows, Save, find the recipe in Foods, Undo, and check the Mac menu item and shortcut.
-4. Capture the screenshots and recording in Success Criteria 6 as XCUITest attachments (evidence tests named `testEvidence…`, colour scheme switched with `setAppearance(_:in:)`).
-5. Check against Demo Readiness: long food names in ingredient rows, the date in the default name uses the locale.
+1. Run `swift test` in `Packages/HealthCore` and confirm the default-name tests (note, blank note, locales, other year) and the suggestion rules (input dedupe and cap, clean-up, length limit, replacement only while untouched).
+2. Run the HealthStore and LabelScanning tests (CI or `scripts/mac-vm/run.sh packages`): the stubbed name suggester, and drafts from a seeded meal with a normal food, a deleted food, a recipe portion, gram amounts, a repeated food, and a subset of entries.
+3. Run `scripts/mac-vm/run.sh build`, then the new UI test with `-only-testing:` on iOS and macOS, seeded with `-seed-quick-logging YES` and `-stub-label-scanner YES`: open a lunch's three-dot menu, Save as Recipe…, check the ingredient rows, servings, and that the stub's suggested name replaces the default (and that typing first keeps the typed name); Save, find the recipe in Foods, Undo. On macOS, select two foods of one meal and use ⌥⇧⌘R (only those two become ingredients), and check the item is disabled with foods from two meals selected.
+4. Capture the screenshots and recording in Success Criteria 8 as XCUITest attachments (evidence tests named `testEvidence…`, colour scheme switched with `setAppearance(_:in:)`). If the PR changes the Log or recipe editor screens without changing their test classes, add the `ui-evidence` label.
+5. On a real Apple Intelligence iPhone or Mac (not CI or the VMs), save a seeded lunch as a recipe and confirm a sensible suggested name arrives; with Apple Intelligence off, the default name stays. Record the result in the PR, or mark it unverified.
+6. Check against Demo Readiness: long food names in ingredient rows, a deleted-food row, the locale's date in the default name, VoiceOver labels on the new menu items.
 
 ## Documentation
 
-- README.md, "Recipes": a **From a meal** bullet (Save as Recipe… on a logged meal, the Mac command and shortcut, what's pre-filled, and that the meal is unchanged).
-- CLAUDE.md: no change (recipe writes already go only through `RecipeStore`).
+- README.md, "Recipes": a **From a meal** bullet (Save as Recipe… in a meal's menu or for selected foods of one meal, Food > Save Meal as Recipe… ⌥⇧⌘R on the Mac, what's pre-filled, the on-device name suggestion and its fallback, deleted foods kept as "(deleted)", and that the meal is unchanged). README "Label scanning": note the on-device model also suggests recipe names, with no network.
+- CLAUDE.md and AGENTS.md: no change (recipe writes already go only through `RecipeStore`; model tiers already go through `ScanModel`).
 
 ## Resource Requirements
 
 ### Development Skills
 
-SwiftUI menus and `Commands`, the project's recipe editor and `RecipeStore`, SwiftData, XCUITest.
+SwiftUI menus and `Commands`, the project's recipe editor and `RecipeStore`, SwiftData, Foundation Models, XCUITest.
 
 ### Technical Infrastructure
 
-Xcode with the iOS and macOS 27 SDKs (CI or a Mac VM), Swift on Linux for HealthCore. No new dependencies.
+Xcode with the iOS and macOS 27 SDKs (CI or a Mac VM), Swift on Linux for HealthCore, and an Apple Intelligence device to check the real suggestion. No new dependencies (Foundation Models is already used).
+
+## Integration Strategy
+
+- Saving goes through `RecipeStore.save` inside the editor's existing `ModelContext.edit(undoManager:_:)`, so recalculation, undo, sync and backup work as for any recipe. No schema, backup or Health change.
+- The Mac command reuses the Log's focused `LogSelectionActions` and its `selectedEntries` and `selectedMeal`, so the Food menu, the context menu and multiple windows agree on what is selected.
+- The editor's import path is untouched; the new starting content is a second, independent entry.
+- The name suggester rides on `ScanModel` and `LabelScanService`'s model list and stub mode, so availability and UI-test stubbing work as for label scanning and recipe import.
 
 ## Notes
 
@@ -140,9 +201,11 @@ Xcode with the iOS and macOS 27 SDKs (CI or a Mac VM), Swift on Linux for Health
 
 ### Out of Scope
 
-Turning several meals or a whole day into one recipe, merging repeated foods, and replacing the meal's entries (unless the Open row picks B).
+Turning several meals or a whole day into one recipe, model suggestions beyond the name (servings, method), a Private Cloud Compute tier for naming, merging repeated foods, replacing the meal's entries with the recipe, and favouriting or logging the new recipe.
 
 ## Change Log
 
 - 2026-12-06: Created in autonomous mode from #116. One Open row (whether the meal changes).
 - 2026-12-06: Refined (autonomous baseline review). Added deleted-food and nested-recipe handling from existing recipe rules, the changed-label note, and a check for the Mac shortcut.
+- 2026-12-06: Refined with the user's answers (interactive). The meal stays as logged; a selection of foods in one meal makes a recipe from only those; name from the note, else type and date, selected; 1 serving; deleted foods kept as "(deleted)" with their logged values; repeats kept separate. Fixed the type name (`RecipeIngredientDraft`), added `RecipeIngredientDraft(entry:)` from an entry's logged label, replaced the `imported:` reuse with a separate editor starting-content value, reused the Log's `selectedEntries`/`selectedMeal` and `LogSelectionActions` for the Food menu in `QuickLogCommands.swift`, limited iPhone (and iPad compact) to the meal's three-dot menu, aligned with refined plan 44's menus, and added Integration Strategy.
+- 2026-12-06: Added the user's decision to suggest the recipe name with the on-device Foundation Models model: default name shown at once, replaced by the suggestion only while untouched, fallback on unavailability, failure or timeout. Rules in HealthCore; a `RecipeNameSuggester` protocol and Foundation Models implementation in LabelScanning on `ScanModel` (on-device tier only), stubbed for tests; real-model check on an Apple Intelligence device.
