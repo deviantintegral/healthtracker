@@ -177,3 +177,31 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 
 - 2026-12-04: Split out of plan 21 at the user's request so the Foods and Weight inspectors land as their own PR. Their clarifications, design, risks, criteria, screenshots and the overlaps with plans 17, 18, 19 and 23 moved here unchanged; nothing was re-decided.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Weight inspector] --> 003[Task 003: UI tests and README]
+    002[Task 002: Foods inspector] --> 003
+```
+
+### Phase 1: Inspectors
+**Parallel Tasks:**
+- Task 001: Weight inspector
+- Task 002: Foods inspector
+
+### Phase 2: Verification
+**Parallel Tasks:**
+- Task 003: Foods and Weight inspector UI tests and README (depends on: 001, 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 3
