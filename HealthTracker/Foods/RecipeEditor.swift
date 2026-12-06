@@ -217,7 +217,7 @@ struct RecipeEditor: View {
         Section {
             if containsLoop {
                 Label {
-                    Text("This recipe contains itself through another recipe, so it can't be recalculated. Remove that recipe from this recipe's ingredients first.")
+                    Text("This recipe contains itself through another recipe, so it can't be recalculated. Remove that recipe from this recipe's ingredients.")
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }

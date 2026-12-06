@@ -20,9 +20,9 @@ struct HealthSettingsSection: View {
             Text("Apple Health")
         } footer: {
             #if HEALTHTRACKER_CLOUDKIT
-            Text("Apple Health isn’t available on the Mac. Connect it in HealthTracker on your iPhone or iPad: its weights and Active Energy arrive here through iCloud, and what you log here is written to Apple Health from there.")
+            Text("Apple Health isn’t available on the Mac. Connect it in HealthTracker on your iPhone or iPad: the weights and Active Energy it reads arrive here through iCloud, and what you log here is written to Apple Health from there.")
             #else
-            Text("Apple Health isn’t available on the Mac, and iCloud sync is off in this build, so Apple Health data won’t reach it.")
+            Text("Apple Health isn’t available on the Mac. Connect it in HealthTracker on your iPhone or iPad. iCloud sync is off in this build, so Apple Health data won’t reach this Mac.")
             #endif
         }
         #endif

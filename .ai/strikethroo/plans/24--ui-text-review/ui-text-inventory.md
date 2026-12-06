@@ -308,7 +308,7 @@ Add Food strings live under Log (`EntryForm`), Foods (`ReferenceFoods`, `FoodFor
 | HealthTracker/Foods/ReferenceFoods.swift:169 | description | "\(energy) per 100 g" | keep | | |
 | HealthTracker/Foods/ReferenceFoods.swift:185 | label | "Add to Favourites" | keep | | |
 | HealthTracker/Foods/ReferenceFoods.swift:207 | description | "Reference Foods" | keep | | |
-| HealthTracker/Foods/ReferenceFoods.swift:209 | description | "Foods from Health Canada, USDA and UK data. Using one adds it to your foods." | keep | | |
+| HealthTracker/Foods/ReferenceFoods.swift:209 | description | "Foods from Health Canada, USDA and UK data. Using one adds it to your foods." | change | Foods from Health Canada, USDA and UK data. Using one adds it to My Foods. | 4 |
 | HealthTracker/Foods/ReferenceFoods.swift:233 | label | "Source" | keep | | |
 | HealthTracker/Foods/ReferenceFoods.swift:243 | title | "Reference Food" | keep | | |
 | HealthTracker/Foods/ReferenceFoods.swift:249 | button | "Done" | keep | | |
@@ -347,7 +347,7 @@ Add Food strings live under Log (`EntryForm`), Foods (`ReferenceFoods`, `FoodFor
 | HealthTracker/Foods/RecipeEditor.swift:203 | label | "Cooked Weight" | keep | | |
 | HealthTracker/Foods/RecipeEditor.swift:205 | other | "Cooked Weight" | keep | | |
 | HealthTracker/Foods/RecipeEditor.swift:211 | description | "How many servings the recipe makes. Weigh the finished dish to log portions in grams as well." | keep | | |
-| HealthTracker/Foods/RecipeEditor.swift:220 | description | "This recipe contains itself through another recipe, so it can't be recalculated. Remove the recipe that contains it." | change | This recipe contains itself through another recipe, so it can't be recalculated. Remove that recipe from this recipe's ingredients first. | 4, 7 (same wording as line 645, and says which recipe to edit) |
+| HealthTracker/Foods/RecipeEditor.swift:220 | description | "This recipe contains itself through another recipe, so it can't be recalculated. Remove the recipe that contains it." | change | This recipe contains itself through another recipe, so it can't be recalculated. Remove that recipe from this recipe's ingredients. | 4, 7 (same wording as line 645, and says which recipe to edit) |
 | HealthTracker/Foods/RecipeEditor.swift:228 | label | "No Ingredients" | keep | | |
 | HealthTracker/Foods/RecipeEditor.swift:230 | description | "Add ingredients to see nutrition per serving." | keep | | |
 | HealthTracker/Foods/RecipeEditor.swift:233 | button | "Add Ingredient" | keep | | |
@@ -885,8 +885,8 @@ Add Food strings live under Log (`EntryForm`), Foods (`ReferenceFoods`, `FoodFor
 | HealthTracker/Settings/GoalSettingsSection.swift:36 | header | "Goal History" | keep | | |
 | HealthTracker/Settings/HealthSettingsSection.swift:17 | label | "Apple Health" / "Syncs on iPhone and iPad" | keep | | |
 | HealthTracker/Settings/HealthSettingsSection.swift:20 | description | "Apple Health" | keep | | |
-| HealthTracker/Settings/HealthSettingsSection.swift:23 | description | "The Mac has no Health store. Connect Apple Health in HealthTracker on your iPhone or iPad: weights and Active Energy it reads from Health arrive on this Mac through iCloud, and what you log here is written to Health from there." | change | Apple Health isn’t available on the Mac. Connect it in HealthTracker on your iPhone or iPad: its weights and Active Energy arrive here through iCloud, and what you log here is written to Apple Health from there. | 4, 6 (“Health store”), 7 |
-| HealthTracker/Settings/HealthSettingsSection.swift:25 | description | "The Mac has no Health store. Connect Apple Health in HealthTracker on your iPhone or iPad. iCloud sync is off in this build, so Health data won't reach this Mac." | change | Apple Health isn’t available on the Mac, and iCloud sync is off in this build, so Apple Health data won’t reach it. | 4, 6, 7 |
+| HealthTracker/Settings/HealthSettingsSection.swift:23 | description | "The Mac has no Health store. Connect Apple Health in HealthTracker on your iPhone or iPad: weights and Active Energy it reads from Health arrive on this Mac through iCloud, and what you log here is written to Health from there." | change | Apple Health isn’t available on the Mac. Connect it in HealthTracker on your iPhone or iPad: the weights and Active Energy it reads arrive here through iCloud, and what you log here is written to Apple Health from there. | 4, 6 (“Health store”), 7 |
+| HealthTracker/Settings/HealthSettingsSection.swift:25 | description | "The Mac has no Health store. Connect Apple Health in HealthTracker on your iPhone or iPad. iCloud sync is off in this build, so Health data won't reach this Mac." | change | Apple Health isn’t available on the Mac. Connect it in HealthTracker on your iPhone or iPad. iCloud sync is off in this build, so Apple Health data won’t reach this Mac. | 4, 6, 7 |
 | HealthTracker/Settings/HealthSettingsSection.swift:52 | label | "Apple Health" / "Not available on this device" | keep | | |
 | HealthTracker/Settings/HealthSettingsSection.swift:56 | description | "Apple Health" | keep | | |
 | HealthTracker/Settings/HealthSettingsSection.swift:58 | description | "HealthTracker reads weight and Active Energy from Health, and writes the weights and food you log. Health doesn't tell apps whether they may read, so a type without data shows “No data from Health”. To change access, open the Health app, tap your profile, then Apps > HealthTracker." | change | HealthTracker reads weight and Active Energy from Apple Health, and writes the weights and food you log. If a type shows “No data from Apple Health”, check its access in the Health app: tap your profile, then Apps > HealthTracker. | 4, 7 (“tap” stays: iOS-only branch) |

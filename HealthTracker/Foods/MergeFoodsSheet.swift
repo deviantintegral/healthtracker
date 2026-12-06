@@ -4,7 +4,7 @@ import SwiftData
 import SwiftUI
 
 /// Chooses which of several duplicate foods to keep and explains the merge:
-/// log entries move to the kept food with their logged nutrition unchanged,
+/// logged foods move to the kept food with their logged nutrition unchanged,
 /// its blank photo, brand and notes are filled from the others, it stays a
 /// favourite if any of them was one, and the others are removed.
 struct MergeFoodsSheet: View {
@@ -101,8 +101,8 @@ struct MergeFoodsSheet: View {
         dismiss()
     }
 
-    /// The merge in plain words: "3 log entries will point to Cheerios.
-    /// Their logged nutrition doesn't change. 1 food will be removed.
+    /// The merge in plain words: "3 logged foods will point to Cheerios.
+    /// Their logged nutrition doesn't change. 1 food will be deleted.
     /// Cheerios gets the photo from Cheerios Original."
     private func summary(of merge: FoodMerge) -> String {
         let name = merge.kept.name
