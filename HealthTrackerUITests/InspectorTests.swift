@@ -181,7 +181,7 @@ final class InspectorTests: XCTestCase {
 
     /// The Log inspector in dark mode, for the PR's evidence.
     @MainActor
-    func testDarkModeScreenshots() throws {
+    func testEvidenceDarkModeScreenshots() throws {
         try XCTSkipUnless(hasInspector, "iPhone has no inspector")
         let app = launch(appearance: "dark")
         select(section: "log", title: "Log", in: app)

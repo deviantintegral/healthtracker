@@ -288,6 +288,30 @@ extension XCTestCase {
     }
     #endif
 
+    /// Switches the app to `appearance` (`"dark"` or `"light"`) without
+    /// relaunching, and returns once the app is drawn in it, so a screenshot
+    /// taken next shows it. For an app launched by `launchApp`, with or
+    /// without `-ui-appearance`. Larger text can't be switched this way:
+    /// relaunch with `-UIPreferredContentSizeCategoryName`.
+    ///
+    /// The app listens for a Darwin notification under `-ui-testing`
+    /// (`UITestAppearance` in the app) and reports the scheme it is drawn in
+    /// through an invisible marker.
+    ///
+    /// On iOS a sheet that is already open follows only if its content
+    /// applies `uiTestColorScheme()` in the app (Settings does). Otherwise
+    /// it keeps the scheme it was presented with: switch before presenting
+    /// it, or present it again. On macOS open sheets follow.
+    func setAppearance(_ appearance: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        precondition(appearance == "dark" || appearance == "light", "appearance is dark or light")
+        let name = "ca.furrypaws.healthtracker.uitest.appearance.\(appearance)"
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true
+        )
+        let marker = app.descendants(matching: .any).matching(identifier: "ui-appearance-\(appearance)").firstMatch
+        XCTAssertTrue(marker.waitToExist(timeout: 10), "The app didn't switch to \(appearance)", file: file, line: line)
+    }
+
     func attachScreenshot(named name: String, app: XCUIApplication) {
         #if os(macOS)
         let screenshot = app.windows.firstMatch.screenshot()
@@ -314,5 +338,27 @@ extension XCUIElement {
     /// is already gone.
     func waitToDisappear(timeout: TimeInterval) -> Bool {
         !exists || waitForNonExistence(timeout: timeout)
+    }
+
+    // Key paths for `wait(for:toEqual:timeout:)`. Wait for an element's
+    // state with that, not a predicate expectation
+    // (`XCTNSPredicateExpectation`, `expectation(for:evaluatedWith:)`):
+    // after every false evaluation, a predicate expectation on an element
+    // captures the element's debug description, two snapshots of the whole
+    // app. On CI each capture took 6–8 s, so a 10-second wait looked only
+    // about twice (#190).
+
+    /// Whether the element is there and its label or value contains
+    /// `text`. iOS exposes a static text's string as its label, macOS as
+    /// its value. For example
+    /// `status.wait(for: \.[showing: "Connected"], toEqual: true, timeout: 30)`.
+    subscript(showing text: String) -> Bool {
+        guard exists else { return false }
+        return label.contains(text) || (value as? String)?.contains(text) == true
+    }
+
+    /// The value as a string: "0" or "1" for a switch.
+    var stringValue: String? {
+        value as? String
     }
 }

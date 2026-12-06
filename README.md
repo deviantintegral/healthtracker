@@ -386,16 +386,35 @@ Live Siri can't run in CI. The HealthIntents package tests cover the actions aga
 
 ## CI
 
-Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `main`. No secrets and no signing identity are used.
+Workflow: `.github/workflows/ci.yml`, run on pull requests, on pushes to `main`, nightly at 04:00 UTC, and by hand (`gh workflow run ci.yml --ref <branch>`). No secrets and no signing identity are used.
 
 - `linux`: runs in the `swift:6.4` container and runs `swift test -Xswiftc -warnings-as-errors` in `Packages/HealthCore`.
 - The Apple jobs run in parallel on the GitHub-hosted `xcode-27` runner image. Each one uses `.github/actions/setup-xcode` to select Xcode 27.2, delete the unused tvOS and watchOS simulator runtimes, install XcodeGen and generate the project.
-  - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` and `Packages/HealthIntents` in their own steps, then runs `xcodebuild test` for the `HealthTracker` scheme (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
-  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). Its build also compiles the embedded Apple Watch app for the watchOS Simulator SDK, so a watch compile error or warning fails CI; no watchOS simulator runtime is needed, and no job runs the watch app. On pull requests it also runs the screenshot UI tests (`QuickLoggingTests`, the backup flow in `BackupUITests`, `TrendsTests`, `DuplicateFoodTests`, `RecipeTests`, `EmptyMealsTests`, `SiriTests` and `ReminderTests`) on an iPad simulator. Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
-  - Build warnings fail the build: see [Build warnings](#build-warnings) below.
+  - `macos` runs `swift test --package-path Packages/HealthStore` and `--package-path Packages/HealthSync` in one step and `Packages/LabelScanning` and `Packages/HealthIntents` in their own steps, then builds the `HealthTracker` scheme with `build-for-testing`, checks build warnings, and runs `test-without-building` (unit tests and the `HealthTrackerUITests` UI tests) on macOS (ad-hoc signing, `CODE_SIGN_IDENTITY=-`).
+  - `simulator` runs the same scheme on an iPhone simulator (`CODE_SIGNING_ALLOWED=NO`). Its build also compiles the embedded Apple Watch app for the watchOS Simulator SDK, so a watch compile error or warning fails CI; no watchOS simulator runtime is needed, and no job runs the watch app. It also runs on an iPad simulator, only for the screenshot classes in the iPad list (see UI test selection below). Each picks the first device of its kind on the newest iOS runtime, builds with `build-for-testing`, checks build warnings, boots the simulator, then runs `test-without-building`. Failed tests are retried once, and each retried test is reported as a warning.
+  - Build warnings fail the job before a simulator boots or a test runs: see [Build warnings](#build-warnings) below.
+  - Time limits: every job has `timeout-minutes` (macOS 50, the simulators 60), the macOS test step 35 minutes, and each test an XCTest execution time allowance of 5 minutes (10 at most, for a test that sets a longer `executionTimeAllowance`). A test past its allowance fails with a spindump attached.
   - `HealthTracker (iOS Simulator + macOS)` is the required check. It passes when the jobs above passed or were skipped. It merges their `.xcresult` bundles into the `xcresults` artifact, and their screenshots and recordings (exported with `xcrun xcresulttool export attachments`) into the `ui-media` artifact, in `macos/`, `ios/` and `ipad/` folders, for embedding in PR descriptions.
 
   UI tests can pass `-ui-appearance dark` (with `-ui-testing`) to take dark-mode screenshots, `-seed-quick-logging YES` for realistic sample foods and meals, `-seed-duplicate-foods YES` for a library with likely duplicates, `-seed-recipes YES` for sample recipes, `-seed-empty-meals YES` for a breakfast and lunch logged today, `-seed-trends YES` for about seven months of weigh-ins, meals, goals and Active Energy, `-seed-reminders YES` for Breakfast and Weight reminders on, `-reminder-permission granted|denied|revoked` to answer the notification permission from a stub instead of the system alert, and `-open-reminder breakfast|lunch|dinner|weight` to deliver a reminder tap at launch.
+
+### UI test selection
+
+A UI test is a **gate test** or an **evidence test**. An evidence test exists only to take screenshots of an appearance or a state (dark mode, larger text, an empty or denied state) and asserts nothing a gate test or a package test doesn't. Its name starts with `testEvidence`. Everything else is a gate test, so a test without the prefix always runs. `.github/scripts/ui-test-selection.sh` turns the rule into `xcodebuild` arguments, for CI and the Mac VM presets alike, and holds the iPad list.
+
+| Run | macOS and iPhone | iPad |
+| --- | --- | --- |
+| Pull request | Gate tests, plus the evidence tests of the UI test classes the PR changes | Only if the PR changes a class in the iPad list; those classes |
+| Pull request with the `ui-evidence` label | Everything | The full iPad list |
+| Push to `main` | Gate tests | Not run |
+| Nightly, or a manual run | Everything | The full iPad list |
+
+- A changed class is a changed `HealthTrackerUITests/<Class>.swift` file, counted over the whole PR. Shared files such as `UITestSupport.swift` select nothing.
+- Add the `ui-evidence` label when a PR changes a screen without changing its test class, then re-run the workflow (adding a label doesn't start a run). The label is read when the run starts.
+- A skipped iPad job counts as passed. When evidence tests or the iPad job run, their failures fail the required check. An iPad job given classes that ran no test fails.
+- The nightly and manual runs have their own concurrency group, so they never cancel a `main` run. When one fails, the `report` job opens a "Full CI run failed" issue, or comments on the open one. Whoever fixes it closes the issue.
+- Evidence tests launch once per seed and switch the colour scheme in place with `setAppearance(_:in:)` (`UITestSupport.swift`). Larger text keeps its `-UIPreferredContentSizeCategoryName` launch argument, because SwiftUI can't change what UIKit draws. On iOS a sheet that is already open keeps its scheme, so switch before presenting it, or present it again.
+
 - On pull requests, the `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. Pushes to `main` always run them.
 
 ### Build warnings
@@ -403,10 +422,10 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests and on pushes to `mai
 CI fails on any build warning, so new code must build warning-free:
 
 - The package steps (HealthCore on Linux; HealthStore, HealthSync, LabelScanning and HealthIntents on macOS) pass `-Xswiftc -warnings-as-errors`, so a warning is a compile error in the log, with its file and line.
-- The `macos` and `simulator` jobs read the warnings from their build's result bundle (`.github/scripts/check-build-warnings.sh`, using `xcrun xcresulttool get build-results`, the list Xcode's Issue navigator shows). Each warning is shown as an annotation on its file and line, on the PR's Files tab and the run's summary, and the "Check build warnings" step fails. It runs after the tests, so one run reports both.
+- The `macos` and `simulator` jobs read the warnings from their build's result bundle (`.github/scripts/check-build-warnings.sh`, using `xcrun xcresulttool get build-results`, the list Xcode's Issue navigator shows). Each warning is shown as an annotation on its file and line, on the PR's Files tab and the run's summary, and the "Check build warnings" step fails. It runs straight after the build, so a run with warnings stops there and reports no test results.
 - Runtime log lines such as `CoreData: warning: …`, and the `::warning::` lines CI writes itself (retried tests), don't count.
 
-Locally, warnings stay warnings: Xcode and `swift build` don't fail on them. To see them as CI does, build clean (warnings only show when a file is recompiled) and check Xcode's Issue navigator, or run `swift build --build-tests -Xswiftc -warnings-as-errors` in a package, or `scripts/mac-vm/run.sh packages` (see `docs/mac-vm.md`).
+Locally, warnings stay warnings: Xcode and `swift build` don't fail on them. To see them as CI does, build clean (warnings only show when a file is recompiled) and check Xcode's Issue navigator, or run `swift build --build-tests -Xswiftc -warnings-as-errors` in a package, or `scripts/mac-vm/run.sh packages` and `scripts/mac-vm/run.sh build`, which runs CI's check on a macOS and an iPhone build (see `docs/mac-vm.md`).
 
 Other workflows:
 

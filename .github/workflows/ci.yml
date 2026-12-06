@@ -2,11 +2,19 @@ name: CI
 
 # Pushes to PR branches are covered by the pull_request event, so push only
 # runs for main. This avoids two macOS runs per PR push.
+#
+# The nightly schedule and a manual run (workflow_dispatch) test everything:
+# every evidence test on macOS and iPhone, and the full iPad set. They are
+# the only runs that test evidence tests a PR didn't change (README "CI").
+# 04:00 UTC was the quietest hour for the macOS runners.
 on:
   push:
     branches:
       - main
   pull_request:
+  schedule:
+    - cron: '0 4 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -24,8 +32,12 @@ permissions:
 # run in progress and four merges in a row had no finished main run. A
 # group per commit fixed that but tested every merge, and a burst of
 # merges queued hours of main jobs ahead of the PRs.
+#
+# Scheduled and manual runs have a group of their own per branch, so a
+# nightly run never cancels a main push run on the same commit, or the
+# other way round.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  group: ci-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('full-{0}', github.ref) || github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -36,17 +48,35 @@ jobs:
   # A job skipped by `if:` reports success, so required checks still pass.
   # Without the push check, merging 14 plan-only PRs on 2026-12-05 queued
   # 28 macOS jobs for code that had already been tested.
+  #
+  # It also picks the UI tests (`selection`, read by
+  # .github/scripts/ui-test-selection.sh):
+  #   pull request       the UI test files the PR changes (over the whole
+  #                      PR), or `all` with the ui-evidence label
+  #   push to main       `none`: gate tests only, and no iPad job
+  #   schedule, manual   `all`
+  # When a PR's files can't be listed, it's `all`.
   changes:
     name: Detect app changes
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       actions: read
       contents: read
       pull-requests: read
     outputs:
       app: ${{ steps.filter.outputs.app }}
+      selection: ${{ steps.filter.outputs.selection }}
       simulators: ${{ steps.simulators.outputs.simulators }}
     steps:
+      # For the selection script, and to tell a deleted test file from a
+      # changed one.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: |
+            .github/scripts
+            HealthTrackerUITests
+
       - name: Check changed files
         id: filter
         env:
@@ -58,8 +88,30 @@ jobs:
           # Paths that can't affect the app build or tests.
           skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
           if [ "$EVENT" = "pull_request" ]; then
-            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+            if ! files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename') \
+              || [ -z "$files" ]; then
+              echo "Couldn't list the PR's changed files; running every job and every UI test."
+              echo "app=true" >> "$GITHUB_OUTPUT"
+              echo "selection=all" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # Read when the job runs, not from the event, so adding the
+            # label and re-running the workflow picks it up.
+            if ! labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name'); then
+              echo "Couldn't read the PR's labels; running every UI test."
+              labels="ui-evidence"
+            fi
+            if printf '%s\n' "$labels" | grep -qx 'ui-evidence'; then
+              echo "The ui-evidence label is on: every evidence test and the full iPad set."
+              selection=all
+            else
+              selection=$(printf '%s\n' "$files" | grep -E '^HealthTrackerUITests/[^/]+\.swift$' | tr '\n' ' ' || true)
+              selection="${selection:-none}"
+            fi
+            echo "UI test selection: $selection"
+            echo "selection=$selection" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = "push" ]; then
+            echo "selection=none" >> "$GITHUB_OUTPUT"
             # Main skips the commits that merged while a run was going (see
             # `concurrency`), so compare with the newest main run that
             # passed, not the previous commit. Otherwise a docs-only merge
@@ -81,7 +133,9 @@ jobs:
               exit 0
             fi
           else
+            # Scheduled and manual runs run every job and every UI test.
             echo "app=true" >> "$GITHUB_OUTPUT"
+            echo "selection=all" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           printf '%s\n' "$files"
@@ -92,19 +146,23 @@ jobs:
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # The iPad run only takes screenshots for the PR description, so
-      # pushes to main test on the iPhone alone. `platform` names the
-      # result bundle and the folder in the ui-media artifact.
+      # The iPad run only takes screenshots for the PR description, so it
+      # runs only when the selection includes a class in the iPad list
+      # (never on a push to main). Skipped, it counts as passed in `apple`.
+      # `platform` names the result bundle and the folder in the ui-media
+      # artifact.
       - name: Pick simulators
         id: simulators
         env:
-          EVENT: ${{ github.event_name }}
+          SELECTION: ${{ steps.filter.outputs.selection }}
         run: |
           iphone='{"device":"iPhone","platform":"ios"}'
           ipad='{"device":"iPad","platform":"ipad"}'
-          if [ "$EVENT" = "pull_request" ]; then
+          ipad_tests=$(.github/scripts/ui-test-selection.sh ipad "$SELECTION")
+          if [ -n "$ipad_tests" ]; then
             echo "simulators=[$iphone,$ipad]" >> "$GITHUB_OUTPUT"
           else
+            echo "No iPad test selected; no iPad job."
             echo "simulators=[$iphone]" >> "$GITHUB_OUTPUT"
           fi
 
@@ -113,6 +171,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     # Official Swift image; 6.4 matches the Swift 6.4.3 toolchain used locally.
     # Tags: https://hub.docker.com/_/swift
     container: swift:6.4
@@ -133,11 +192,22 @@ jobs:
   # iPhone tests and the iPad screenshots each take 10-20 minutes, and one
   # runner doing them in turn took about 48. The runner image is described
   # in .github/actions/setup-xcode.
+  #
+  # Each Apple job builds, checks build warnings and stops there if there are
+  # any, before a simulator boots or a test runs: a warning costs a few
+  # minutes, not a full test run on three runners.
+  #
+  # Job limits leave headroom over the longest passing jobs (macOS about 25
+  # minutes, iPhone 48), so a hang can't hold a runner for GitHub's 6-hour
+  # default. Each test also has an execution time allowance (5 minutes by
+  # default, 10 at most): a test that runs past it fails with a spindump
+  # attached. A test that needs longer sets `executionTimeAllowance`.
   macos:
     name: macOS
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: xcode-27
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -169,7 +239,30 @@ jobs:
         run: swift test --package-path Packages/HealthIntents -Xswiftc -warnings-as-errors
 
       # Ad-hoc signing ("-") because macOS may refuse to load fully unsigned
-      # test bundles. No Apple account or secrets are needed.
+      # test bundles. No Apple account or secrets are needed. The test step
+      # uses the same settings. The build's result bundle is kept out of
+      # build/results, so it isn't uploaded with the test results.
+      - name: Build for testing (macOS)
+        run: |
+          xcodebuild build-for-testing \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -destination 'platform=macOS' \
+            -resultBundlePath build/build.xcresult \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM="" \
+            -enableCodeCoverage NO \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      # Fails the job on any build warning, with an annotation on each,
+      # before any test runs. It also runs when the build failed, for the
+      # warnings before the error.
+      - name: Check build warnings
+        if: ${{ !cancelled() && hashFiles('build/build.xcresult/Info.plist') != '' }}
+        run: .github/scripts/check-build-warnings.sh build/build.xcresult macOS
+
+      # Gate tests, plus the evidence tests `changes` selected.
       #
       # The step normally takes 10-19 minutes. The time limit stops a hung
       # runner VM early instead of letting it run for over an hour. In runs
@@ -186,18 +279,29 @@ jobs:
       # if the test output stops for 90 seconds; they are uploaded below.
       - name: Test (macOS)
         timeout-minutes: 35
+        env:
+          SELECTION: ${{ needs.changes.outputs.selection }}
         run: |
+          arguments=$(.github/scripts/ui-test-selection.sh macos "$SELECTION") || exit 1
+          selection=()
+          while IFS= read -r argument; do
+            [ -n "$argument" ] && selection+=("$argument")
+          done <<< "$arguments"
           set -o pipefail
           mkdir -p build
           : > build/macos-test.log
           .github/scripts/hang-watchdog.sh build/macos-test.log build/hang-diagnostics &
           watchdog=$!
           status=0
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project HealthTracker.xcodeproj \
             -scheme HealthTracker \
             -destination 'platform=macOS' \
             -resultBundlePath build/results/macos.xcresult \
+            "${selection[@]}" \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 300 \
+            -maximum-test-execution-time-allowance 600 \
             CODE_SIGN_IDENTITY=- \
             CODE_SIGNING_REQUIRED=NO \
             DEVELOPMENT_TEAM="" \
@@ -205,13 +309,6 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee build/macos-test.log || status=$?
           kill "$watchdog" 2>/dev/null || true
           exit "$status"
-
-      # Fails the job on any build warning, with an annotation on each. It
-      # also runs when the tests failed, so one run reports both; it skips
-      # only when the test step wrote no result bundle.
-      - name: Check build warnings
-        if: ${{ !cancelled() && hashFiles('build/results/macos.xcresult/Info.plist') != '' }}
-        run: .github/scripts/check-build-warnings.sh build/results/macos.xcresult macOS
 
       - name: Upload test results
         if: always()
@@ -251,6 +348,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: xcode-27
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -313,6 +411,15 @@ jobs:
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO
 
+      # Fails the job on any warning from the build step, with an annotation
+      # on each, before the simulator boots. It also runs when the build
+      # failed, for the warnings before the error.
+      - name: Check build warnings
+        if: ${{ !cancelled() && hashFiles('build/build.xcresult/Info.plist') != '' }}
+        env:
+          DEVICE: ${{ matrix.device }}
+        run: .github/scripts/check-build-warnings.sh build/build.xcresult "$DEVICE"
+
       # Boot the simulator and wait for it here, in the foreground, rather
       # than letting xcodebuild boot it. A cold boot takes 1-4 minutes on
       # the 3-vCPU runner; inside xcodebuild it overlapped XCTest's stall
@@ -337,37 +444,31 @@ jobs:
       # it, and every test that needed one is reported as a warning so
       # flakes stay visible.
       #
+      # iPhone runs the gate tests plus the evidence tests `changes`
+      # selected. iPad runs the iPad list's entries for the selected
+      # classes, and fails if they ran no test, so a wrong name can't pass.
+      #
       # Passing runs take up to about 45 minutes (iPhone) and 40 (iPad), so
-      # 60 minutes ends a hung run instead of letting it hold a runner until
+      # 50 minutes ends a hung run instead of letting it hold a runner until
       # the 6-hour job limit (run 47527074806 sat in this step for 3.5
-      # hours). The macOS step's watchdog also runs here: if the test output
+      # hours). It stays under the job's 60-minute limit, so the upload
+      # steps below still run after it. The macOS step's watchdog also runs here: if the test output
       # stops for 90 seconds it writes system-wide spindumps, which include
       # the simulator's processes, to build/hang-diagnostics.
       - name: Test
         if: steps.sim.outputs.destination != ''
-        timeout-minutes: 60
+        timeout-minutes: 50
         env:
           DESTINATION: ${{ steps.sim.outputs.destination }}
           DEVICE: ${{ matrix.device }}
           PLATFORM: ${{ matrix.platform }}
+          SELECTION: ${{ needs.changes.outputs.selection }}
         run: |
-          only=()
-          if [ "$DEVICE" = "iPad" ]; then
-            only=(
-              -only-testing:HealthTrackerUITests/QuickLoggingTests
-              -only-testing:HealthTrackerUITests/BackupUITests/testExportRestoreAndRestorePreviousData
-              -only-testing:HealthTrackerUITests/TrendsTests
-              -only-testing:HealthTrackerUITests/DuplicateFoodTests
-              -only-testing:HealthTrackerUITests/RecipeTests
-              -only-testing:HealthTrackerUITests/RecipeImportTests
-              -only-testing:HealthTrackerUITests/SiriTests
-              -only-testing:HealthTrackerUITests/ReferenceFoodsTests
-              -only-testing:HealthTrackerUITests/EmptyMealsTests
-              -only-testing:HealthTrackerUITests/InspectorTests
-              -only-testing:HealthTrackerUITests/ReminderTests
-              -only-testing:HealthTrackerUITests/TodayTests/testSummaryStates
-            )
-          fi
+          arguments=$(.github/scripts/ui-test-selection.sh "$PLATFORM" "$SELECTION") || exit 1
+          selection=()
+          while IFS= read -r argument; do
+            [ -n "$argument" ] && selection+=("$argument")
+          done <<< "$arguments"
           set -o pipefail
           mkdir -p build
           : > "build/$PLATFORM-test.log"
@@ -379,8 +480,11 @@ jobs:
             -scheme HealthTracker \
             -destination "$DESTINATION" \
             -resultBundlePath "build/results/$PLATFORM.xcresult" \
-            "${only[@]}" \
+            "${selection[@]}" \
             -retry-tests-on-failure -test-iterations 2 \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 300 \
+            -maximum-test-execution-time-allowance 600 \
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "build/$PLATFORM-test.log" || status=$?
@@ -390,16 +494,12 @@ jobs:
             while read -r test; do
               echo "::warning::$DEVICE test failed at least once (retried): $test"
             done
+          if [ "$PLATFORM" = ipad ] && [ "$status" -eq 0 ] &&
+            ! grep -qE "^Test Case '.*' (passed|failed)" "build/$PLATFORM-test.log"; then
+            echo "::error::The iPad job was given tests (${selection[*]}) and ran none. Check the iPad list in .github/scripts/ui-test-selection.sh."
+            status=1
+          fi
           exit "$status"
-
-      # Fails the job on any warning from the build step, with an annotation
-      # on each. It runs after the tests, also when they failed, so one run
-      # reports both; it skips only when the build wrote no result bundle.
-      - name: Check build warnings
-        if: ${{ !cancelled() && hashFiles('build/build.xcresult/Info.plist') != '' }}
-        env:
-          DEVICE: ${{ matrix.device }}
-        run: .github/scripts/check-build-warnings.sh build/build.xcresult "$DEVICE"
 
       - name: Upload test results
         if: always()
@@ -441,6 +541,7 @@ jobs:
     needs: [changes, macos, simulator]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Merge test results
         if: needs.changes.outputs.app == 'true'
@@ -475,3 +576,51 @@ jobs:
               *) exit 1 ;;
             esac
           done
+
+  # Scheduled and manual runs only: when the run failed, open an issue, or
+  # comment on the open one, with the run's link and the failing jobs. Only
+  # this job can write issues, so pull request and push runs never can. It
+  # is a job of its own, so a failure here doesn't touch the required check.
+  # A manual run on another branch reports to the same issue, with the
+  # branch in its comment. Whoever fixes the failure closes the issue.
+  report:
+    name: Report full run failure
+    needs: [linux, apple]
+    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINUX: ${{ needs.linux.result }}
+          APPLE: ${{ needs.apple.result }}
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "linux: $LINUX, apple: $APPLE"
+          failed=""
+          case "$LINUX" in success|skipped) ;; *) failed=1 ;; esac
+          [ "$APPLE" = success ] || failed=1
+          if [ -z "$failed" ]; then
+            echo "The full run passed."
+            exit 0
+          fi
+          jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
+            --jq '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- \(.name): \(.conclusion)"')
+          title="Full CI run failed"
+          body=$(printf 'The %s full CI run on %s (%s) failed: %s\n\n%s\n' \
+            "$EVENT" "$BRANCH" "$SHA" "$RUN_URL" "${jobs:-No failed job was listed; see the run.}")
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" \
+            --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
