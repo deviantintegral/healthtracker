@@ -31,32 +31,51 @@ public struct SafetyBackupStore: Sendable {
     }
 
     private static let prefix = "Safety Backup "
-    private static let stamp = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    private static let stampFormat = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+    /// New copies are archives; earlier versions wrote `json`, and those
+    /// stay listed, restorable and pruned with the rest.
+    private static let archiveExtension = "htbackup"
+    private static let legacyExtension = "json"
+
+    /// The time part of a safety backup's file name, without extension.
+    private static func stamp(of url: URL) -> String {
+        String(url.deletingPathExtension().lastPathComponent.dropFirst(prefix.count))
+    }
 
     /// Adds a safety backup, then deletes the oldest beyond `limit`.
     func write(_ data: Data, at date: Date = .now) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        // File names sort by time (UTC, fixed width, no colons). A new name
+        // Stamps sort by time (UTC, fixed width, no colons). A new stamp
         // always sorts after the newest, even within one millisecond or if
-        // the clock went back.
-        let newest = try files().first?.lastPathComponent
+        // the clock went back. Stamps are compared, not whole names, so
+        // `.json` and `.htbackup` copies order against each other.
+        let newest = try files().first.map(Self.stamp(of:)) ?? ""
         var time = date
-        var name: String
+        var stamp: String
         repeat {
-            name = Self.prefix + time.formatted(Self.stamp).replacingOccurrences(of: ":", with: "-") + ".json"
+            stamp = time.formatted(Self.stampFormat).replacingOccurrences(of: ":", with: "-")
             time += 0.001
-        } while name <= (newest ?? "")
+        } while stamp <= newest
+        let name = Self.prefix + stamp + "." + Self.archiveExtension
         try data.write(to: directory.appending(path: name), options: .atomic)
         for old in try files().dropFirst(limit) {
             try? FileManager.default.removeItem(at: old)
         }
     }
 
-    /// Safety backup files, newest first.
+    /// Safety backup files of both kinds, newest first. Equal stamps (not
+    /// written by the app, but possible) put the archive first.
     private func files() throws -> [URL] {
         try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-            .filter { $0.lastPathComponent.hasPrefix(Self.prefix) && $0.pathExtension == "json" }
-            .sorted { $0.lastPathComponent > $1.lastPathComponent }
+            .filter {
+                $0.lastPathComponent.hasPrefix(Self.prefix)
+                    && [Self.archiveExtension, Self.legacyExtension].contains($0.pathExtension)
+            }
+            .sorted {
+                let (lhs, rhs) = (Self.stamp(of: $0), Self.stamp(of: $1))
+                if lhs != rhs { return lhs > rhs }
+                return $0.pathExtension == Self.archiveExtension && $1.pathExtension != Self.archiveExtension
+            }
     }
 
     /// Every readable safety backup, newest first.

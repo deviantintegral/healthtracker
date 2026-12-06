@@ -56,3 +56,9 @@ HEALTHTRACKER_CONDITION_YES = HEALTHTRACKER_CLOUDKIT
 HEALTHTRACKER_PCC_CONDITION_NO =
 HEALTHTRACKER_PCC_CONDITION_YES = HEALTHTRACKER_PCC
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) $(HEALTHTRACKER_CONDITION_$(HEALTHTRACKER_CLOUDKIT)) $(HEALTHTRACKER_PCC_CONDITION_$(HEALTHTRACKER_PCC))
+
+// Backups are copied in, not opened in place, so iOS says NO (it warns when
+// the key is missing). macOS rejects an explicit NO, and YES only declares
+// that files may be opened where they are; the app reads them either way.
+INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace[sdk=iphone*] = NO
+INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace[sdk=macosx*] = YES
