@@ -331,3 +331,66 @@ This plan changes no screen, so `POST_PLAN`'s UI evidence items don't apply. The
 - **Not verified in the review and not relied on here**: whether UI tests record screen video by default, and how many failed jobs were flakes.
 - 2026-12-05: Plan created from the CI and Mac VM speed review and the user's answers above.
 - 2026-12-05: Refined (st-refine-plan, interactive; the user confirmed the fixes together). Gave scheduled and manual runs their own concurrency group; limited in-place switching to the colour scheme and kept larger text on its launch argument; moved the nightly issue to its own job, for scheduled and manual runs; closed the cleanup race with a mark at sync time and a one-hour guard; moved the runner-minute measurement to the first `main` run after merge; limited the "ran no tests" check to the iPad job; set one limit for both simulator jobs; added the label's creation, the hung-test check on a Mac VM, and the open-sheet fallback.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: In-place appearance switch] --> 002[Task 002: Mark and merge evidence tests]
+    003[Task 003: UI test selection script] --> 004[Task 004: CI workflow]
+    003 --> 005[Task 005: Mac VM cleanup and build preset]
+    002 --> 006[Task 006: Docs and hooks]
+    004 --> 006
+    005 --> 006
+```
+
+### ✅ Phase 1: Foundations
+**Parallel Tasks:**
+- ✔️ Task 001: In-place colour scheme switch for UI tests
+- ✔️ Task 003: UI test selection script
+
+### ✅ Phase 2: Tests, CI and VMs
+**Parallel Tasks:**
+- ✔️ Task 002: Mark evidence tests and merge colour-scheme relaunches (depends on: 001)
+- ✔️ Task 004: CI workflow (depends on: 003)
+- ✔️ Task 005: Mac VM cleanup, build preset and evidence option (depends on: 003)
+
+### ✅ Phase 3: Documentation
+**Parallel Tasks:**
+- ✔️ Task 006: Documentation and hooks (depends on: 002, 004, 005)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+- `.github/scripts/ui-test-selection.sh` picks each job's UI tests: gate tests plus the selected classes' `testEvidence…` tests on macOS and iPhone, and the iPad list's entries for the selected classes on iPad (the list's only copy).
+- `ci.yml`: `changes` outputs the selection (PR files, `ui-evidence` label, `none` on main, `all` nightly and manual); the iPad job runs only when selected; build, warnings check, then tests on every Apple job (macOS split into `build-for-testing` and `test-without-building`); `timeout-minutes` on every job; XCTest allowances (300 s, 600 s max); a 04:00 UTC schedule and `workflow_dispatch` in their own concurrency group, composed with #157's `main` group; a `report` job with `issues: write` only there. The `ui-evidence` label was created.
+- App: `UITestAppearance` switches the forced colour scheme on a Darwin notification under `-ui-testing`; `setAppearance(_:in:)` in `UITestSupport.swift`.
+- 14 evidence tests named `testEvidence…` (rename list in task 2); Siri's long-name light and dark screenshots on macOS now take one launch.
+- Mac VMs: cleanup under the lock (3-day age, 25 GiB floor, one-hour guard, DerivedData, simulators), a `build` preset, `--evidence`, allowances, and the warnings check before tests.
+- Hooks, CLAUDE.md, README and `docs/mac-vm.md` describe the rules.
+
+### Noteworthy Events
+- Review gate JSON line, verbatim: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. ..."}` (the full detail: the reviewer harness could not write its readiness file; codex, cursor-agent, gemini, copilot and opencode are not installed).
+- Independent review (fresh subagent) instead. Fixed: (1) the scan camera's states were only checked by an evidence test, so the light half is back in the gate; (2) the iOS dark camera screenshots would have been light (open sheet keeps its scheme), so the dark half launches dark; (3) cleanup could remove a checkout mid-sync, so `run.sh` marks it before syncing; (4) a failing selection script was swallowed, so the step now fails; (5) an unreadable label list counted as no label, so it now counts as `ui-evidence`; (6) the report job's comment was wrong. Ignored: (6b) restricting the report to `main`, because the plan's post-merge check opens the issue from a scratch branch, and the comment records the branch; (7) simulator cleanup is tied to the two preset device names: the presets prefer those exact names, and a fallback device losing its data costs one cold boot.
+- Tasks 3 to 6 (scripts, workflow, VM scripts, docs) were executed by the orchestrator rather than dispatched, because they share `ci.yml` and the VM scripts with the in-flight PRs #157, #181 and #185, and were checked together. Tasks 1 and 2 were dispatched to subagents.
+- XCTest's allowance was confirmed on the VMs with a temporary hanging test (allowance 60 s): failed after 90 s on macOS and 102 s on iPhone; the iPhone result bundle had a spindump attachment. The macOS bundle was overwritten before its attachments were read, so a spindump on macOS is unconfirmed (the #151 watchdog still covers macOS).
+- On iOS an open sheet keeps its colour scheme after an in-place switch, so tests switch before presenting a sheet. The `XCUIDevice.shared.appearance` fallback was tried and did not help.
+- The first live floor cleanup on utm-mac-2 removed 7 checkouts and their DerivedData (23 to 25 GiB free).
+
+### Necessary follow-ups
+- After merge: the manual runs in Self Validation steps 9 and 10 (first `main` run's minutes, a manual full run on `main`, the scratch-branch issue check).
+- Open PRs that add UI tests should rename their evidence tests to `testEvidence…`.

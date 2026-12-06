@@ -29,15 +29,14 @@ enum UITestSeed {
         ProcessInfo.processInfo.arguments.contains(AppStore.uiTestingArgument)
     }
 
-    /// The forced colour scheme, or `nil` to follow the system.
+    /// The forced colour scheme, or `nil` to follow the system. A view
+    /// that reads it in its `body` re-renders when a UI test changes it.
+    /// Apply it with `uiTestColorScheme()`.
+    @MainActor
     static var colorScheme: ColorScheme? {
-        guard isUITesting else { return nil }
-        switch UserDefaults.standard.string(forKey: appearanceKey) {
-        case "dark": return .dark
-        case "light": return .light
-        default: return nil
-        }
+        UITestAppearance.shared.colorScheme
     }
+
 
     /// `-seed-recipes YES`: foods to cook with, a lentil soup logged for
     /// yesterday's dinner (with a dish photo and 4 stars), and a spice mix

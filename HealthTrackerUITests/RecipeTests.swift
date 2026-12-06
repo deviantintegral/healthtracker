@@ -203,7 +203,7 @@ final class RecipeTests: XCTestCase {
     /// The photo, the stars and the Foods row at a larger Dynamic Type size,
     /// for the PR's evidence.
     @MainActor
-    func testPhotoAndRatingWithLargerText() {
+    func testEvidencePhotoAndRatingWithLargerText() {
         let app = launchApp(arguments: ["-seed-recipes", "YES", "-ui-appearance", "light", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL"])
         select(section: "foods", title: "Foods", in: app)
         XCTAssertTrue(displayedText("food-row-Tomato lentil soup", in: app).contains("Rated 4 of 5"))
@@ -260,7 +260,7 @@ final class RecipeTests: XCTestCase {
 
     /// The flagged recipe in dark mode, for the PR's evidence.
     @MainActor
-    func testStaleIngredientDarkModeScreenshots() {
+    func testEvidenceStaleIngredientDarkModeScreenshots() {
         let app = launch(appearance: "dark", seed: "-seed-stale-recipe")
         select(section: "foods", title: "Foods", in: app)
         XCTAssertTrue(waitForText("Check amount: Rolled oats", in: "food-row-Overnight oats", app: app))
@@ -272,7 +272,7 @@ final class RecipeTests: XCTestCase {
 
     /// The recipe screens in dark mode, for the PR's evidence.
     @MainActor
-    func testDarkModeScreenshots() {
+    func testEvidenceDarkModeScreenshots() {
         let app = launch(appearance: "dark")
         select(section: "foods", title: "Foods", in: app)
         _ = element("food-row-Tomato lentil soup", in: app)

@@ -10,12 +10,22 @@
 # Presets:
 #   packages      swift test for HealthStore, HealthSync, LabelScanning and
 #                 HealthIntents, with warnings as errors (as in CI)
-#   macos [ARGS]  xcodebuild test on macOS; ARGS go to xcodebuild
-#                 (for example -only-testing:HealthTrackerTests/SomeTests)
-#   ios [ARGS]    xcodebuild test on an iPhone simulator
-#   ipad [ARGS]   xcodebuild test on an iPad simulator
+#   build         build-for-testing for macOS and an iPhone simulator, and
+#                 CI's build warnings check on each; runs no tests
+#   macos [--evidence] [ARGS]
+#                 build, warnings check, then the tests on macOS. Gate tests
+#                 only, unless --evidence (every evidence test too) or ARGS
+#                 has -only-testing:. ARGS go to xcodebuild (for example
+#                 -only-testing:HealthTrackerTests/SomeTests)
+#   ios [--evidence] [ARGS]
+#                 the same on an iPhone simulator
+#   ipad [ARGS]   the same on an iPad simulator, with CI's full iPad list
+#                 unless ARGS has -only-testing:
 #   all           packages, macos and ios, reporting every failure
 #   sh CMD...     any command, from the checkout's root
+#
+# Before the job, under the lock, old checkouts and their build caches are
+# removed (see clean_up below).
 #
 # Exit status: the job's status, except 75, which means the lock wasn't
 # free within --wait seconds. A job's own 75 is reported as 1.
@@ -23,7 +33,8 @@
 # No `set -u`: bash 3.2 treats an empty "$@" as unbound.
 set -o pipefail
 
-lock="$HOME/healthtracker-jobs/.lock"
+jobs_dir="$HOME/healthtracker-jobs"
+lock="$jobs_dir/.lock"
 wait_seconds=1800
 if [ "${1:-}" = --wait ]; then
   wait_seconds="$2"
@@ -40,7 +51,134 @@ cd "$(dirname "$0")/../.." || exit 1
 eval "$(/opt/homebrew/bin/brew shellenv)"
 export HOMEBREW_NO_AUTO_UPDATE=1
 
-xcode_flags_common="-enableCodeCoverage NO COMPILER_INDEX_STORE_ENABLE=NO"
+# run.sh marks the checkout when it syncs it; mark it again now it runs.
+touch .last-used
+
+# Removes what the guests would otherwise keep for ever. It runs under the
+# lock, so never beside another job, and a failure here never fails the job.
+#   - Checkouts not used for 3 days, with their DerivedData.
+#   - While free space is under the floor (25 GiB), more checkouts, least
+#     recently used first.
+#   - Never this job's checkout, nor one used in the last hour: run.sh syncs
+#     before waiting for the lock, so a synced checkout can be waiting its
+#     turn (the wait is at most 30 minutes by default).
+#   - DerivedData whose project no longer exists.
+#   - Unavailable simulators, and the data of simulators no preset uses.
+# A checkout's last use is the time on its .last-used mark (see last_used
+# for a checkout without one).
+free_floor_gib=25
+max_age_seconds=$((3 * 24 * 3600))
+recent_seconds=3600
+derived_data="$HOME/Library/Developer/Xcode/DerivedData"
+
+free_gib() {
+  df -g "$HOME" | awk 'NR == 2 { print $4 }'
+}
+
+last_used() {
+  if [ -f "$1/.last-used" ]; then
+    stat -f %m "$1/.last-used"
+    return
+  fi
+  # A checkout synced by an older run.sh has no mark: take the newest of
+  # the folder, its build output and its generated project.
+  # (stat fails for the missing ones and still prints the others.)
+  { stat -f %m "$1" "$1/build" "$1/HealthTracker.xcodeproj" 2>/dev/null || true; } | sort -n | tail -n 1
+}
+
+clean_up() {
+  local me now dir used age removed=0 oldest oldest_used
+  me=$(pwd -P)
+  now=$(date +%s)
+  echo "guest-run: cleanup: $(free_gib) GiB free before" >&2
+
+  remove_checkout() {
+    echo "guest-run: cleanup: removing $1 (last used $(( (now - $2) / 3600 )) h ago)" >&2
+    rm -rf "$1"
+    removed=$((removed + 1))
+  }
+
+  for dir in "$jobs_dir"/*/; do
+    dir="${dir%/}"
+    [ -d "$dir" ] || continue
+    [ "$(cd "$dir" && pwd -P)" = "$me" ] && continue
+    used=$(last_used "$dir") || continue
+    age=$((now - used))
+    [ "$age" -gt "$max_age_seconds" ] && remove_checkout "$dir" "$used"
+  done
+
+  while [ "$(free_gib)" -lt "$free_floor_gib" ]; do
+    oldest=""
+    oldest_used=$now
+    for dir in "$jobs_dir"/*/; do
+      dir="${dir%/}"
+      [ -d "$dir" ] || continue
+      [ "$(cd "$dir" && pwd -P)" = "$me" ] && continue
+      used=$(last_used "$dir") || continue
+      [ $((now - used)) -lt "$recent_seconds" ] && continue
+      if [ "$used" -lt "$oldest_used" ]; then
+        oldest="$dir"
+        oldest_used=$used
+      fi
+    done
+    if [ -z "$oldest" ]; then
+      echo "guest-run: cleanup: warning: under ${free_floor_gib} GiB free, and every other checkout was used in the last hour" >&2
+      break
+    fi
+    remove_checkout "$oldest" "$oldest_used"
+    if [ -d "$oldest" ]; then
+      echo "guest-run: cleanup: warning: couldn't remove $oldest; stopping" >&2
+      break
+    fi
+    # Its DerivedData goes too, so the space is counted before the next.
+    clean_derived_data
+  done
+
+  clean_derived_data
+
+  xcrun simctl delete unavailable 2>/dev/null || true
+  clean_simulators
+
+  echo "guest-run: cleanup: removed $removed checkout(s); $(free_gib) GiB free; $(find "$jobs_dir" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ') checkout(s) left" >&2
+}
+
+# Xcode records each DerivedData folder's project in its info.plist.
+clean_derived_data() {
+  local folder project
+  for folder in "$derived_data"/*/; do
+    folder="${folder%/}"
+    [ -f "$folder/info.plist" ] || continue
+    project=$(/usr/libexec/PlistBuddy -c 'Print :WorkspacePath' "$folder/info.plist" 2>/dev/null) || continue
+    if [ -z "$project" ] || [ -e "$project" ]; then continue; fi
+    echo "guest-run: cleanup: removing DerivedData $(basename "$folder") (its project $project is gone)" >&2
+    rm -rf "$folder"
+  done
+}
+
+# The presets use only these two devices. Others (made by Xcode or an
+# earlier preset) keep gigabytes of app data: erase the shut-down ones
+# holding more than 500 MB. The two in use keep their data, which saves a
+# cold boot and app install on the next job.
+clean_simulators() {
+  local device name size
+  for device in "$HOME"/Library/Developer/CoreSimulator/Devices/*/; do
+    device="${device%/}"
+    [ -f "$device/device.plist" ] || continue
+    name=$(/usr/libexec/PlistBuddy -c 'Print :name' "$device/device.plist" 2>/dev/null) || continue
+    case "$name" in
+      "iPhone 17"|"iPad Pro 13-inch (M5)") continue ;;
+    esac
+    size=$(du -sm "$device" 2>/dev/null | cut -f1)
+    [ "${size:-0}" -gt 500 ] || continue
+    if xcrun simctl erase "$(basename "$device")" 2>/dev/null; then
+      echo "guest-run: cleanup: erased simulator $name (${size} MB)" >&2
+    fi
+  done
+}
+
+if ! clean_up; then
+  echo "guest-run: cleanup failed; running the job anyway" >&2
+fi
 
 # A system alert left on the guest's screen breaks every later UI test
 # run, from any branch. UserNotificationCenter draws crash reports ("... quit
@@ -69,6 +207,14 @@ clear_system_alerts() {
 }
 clear_system_alerts
 
+xcode_flags_common="-enableCodeCoverage NO COMPILER_INDEX_STORE_ENABLE=NO"
+# XCTest's execution time allowances, as in CI: a test that runs past 5
+# minutes (or the longer allowance it sets, 10 at most) fails with a
+# spindump attached.
+test_time_flags="-test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 600"
+mac_signing="CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="
+sim_signing="CODE_SIGNING_ALLOWED=NO"
+
 generate() {
   xcodegen generate --quiet
 }
@@ -82,18 +228,65 @@ packages() {
   return "$status"
 }
 
-macos() {
+# build_for_testing NAME DESTINATION SIGNING: builds into build/build-NAME
+# and runs CI's warnings check on its result bundle, so a compile error or
+# any warning fails here, before a test runs.
+build_for_testing() {
+  local name="$1" destination="$2" signing="$3"
+  rm -rf "build/build-$name.xcresult"
+  # shellcheck disable=SC2086
+  xcodebuild build-for-testing \
+    -project HealthTracker.xcodeproj \
+    -scheme HealthTracker \
+    -destination "$destination" \
+    -resultBundlePath "build/build-$name.xcresult" \
+    $signing $xcode_flags_common
+  local status=$?
+  if [ -f "build/build-$name.xcresult/Info.plist" ]; then
+    .github/scripts/check-build-warnings.sh "build/build-$name.xcresult" "$name" || status=1
+  fi
+  return "$status"
+}
+
+build() {
+  local status=0
   generate || return 1
+  build_for_testing macOS 'platform=macOS' "$mac_signing" || status=1
+  build_for_testing iPhone 'generic/platform=iOS Simulator' "$sim_signing" || status=1
+  return "$status"
+}
+
+# Sets `selection` to the test selection for $1 (macos, ios or ipad): none
+# when the arguments already pick tests with -only-testing:, else CI's
+# selection script with $2 (none for the gate only, all for everything).
+selection=""
+select_tests() {
+  local job="$1" which="$2" argument
+  shift 2
+  selection=""
+  for argument in "$@"; do
+    case "$argument" in
+      -only-testing:*) return 0 ;;
+    esac
+  done
+  selection=$(.github/scripts/ui-test-selection.sh "$job" "$which" | tr '\n' ' ')
+}
+
+macos() {
+  local which=none
+  if [ "${1:-}" = --evidence ]; then which=all; shift; fi
+  generate || return 1
+  select_tests macos "$which" "$@"
+  build_for_testing macOS 'platform=macOS' "$mac_signing" || return 1
   rm -rf build/results/macos.xcresult
   # Ad-hoc signing, as in CI: macOS may refuse unsigned test bundles.
   # shellcheck disable=SC2086
-  xcodebuild test \
+  xcodebuild test-without-building \
     -project HealthTracker.xcodeproj \
     -scheme HealthTracker \
     -destination 'platform=macOS' \
     -resultBundlePath build/results/macos.xcresult \
-    CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="" \
-    $xcode_flags_common \
+    $selection $test_time_flags $mac_signing $xcode_flags_common \
     "$@"
 }
 
@@ -121,32 +314,36 @@ pick_simulator() {
 # $1 is the device CI uses, by exact name; $2 the kind to fall back to.
 # CI's first-match rule alone isn't enough here: the guest lists iPad mini
 # first, whose narrower toolbar hides buttons the iPad tests press, while
-# CI's runner gets iPad Pro 13-inch.
+# CI's runner gets iPad Pro 13-inch. clean_simulators keeps these two.
 simulator() {
-  local preferred="$1" device="$2" platform="$3" udid
+  local preferred="$1" device="$2" platform="$3" udid which=none
   shift 3
+  [ "$platform" = ipad ] && which=all
+  if [ "${1:-}" = --evidence ]; then which=all; shift; fi
   udid=$(pick_simulator --exact "$preferred")
   [ -n "$udid" ] || udid=$(pick_simulator "$device")
   [ -n "$udid" ] || { echo "No available $device simulator" >&2; return 1; }
   echo "Simulator: $(xcrun simctl list devices | grep -F "$udid" | sed -E 's/^ +//')"
+  generate || return 1
+  select_tests "$platform" "$which" "$@"
+  # Built before the simulator boots, as in CI, and stops on a warning.
+  build_for_testing "$device" "platform=iOS Simulator,id=$udid" "$sim_signing" || return 1
   # Only one simulator at a time: each booted one holds 1-2 GB of the
   # guest's memory.
   xcrun simctl list devices booted | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | grep -vF "$udid" |
     while read -r other; do xcrun simctl shutdown "$other"; done
-  generate || return 1
   # Booted before testing, as in CI, so the boot doesn't overlap XCTest's
   # stall window. It stays booted between jobs to save the next boot.
   xcrun simctl boot "$udid" 2>/dev/null || true
   xcrun simctl bootstatus "$udid" -b || return 1
   rm -rf "build/results/$platform.xcresult"
   # shellcheck disable=SC2086
-  xcodebuild test \
+  xcodebuild test-without-building \
     -project HealthTracker.xcodeproj \
     -scheme HealthTracker \
     -destination "platform=iOS Simulator,id=$udid" \
     -resultBundlePath "build/results/$platform.xcresult" \
-    CODE_SIGNING_ALLOWED=NO \
-    $xcode_flags_common \
+    $selection $test_time_flags $sim_signing $xcode_flags_common \
     "$@"
 }
 
@@ -155,6 +352,7 @@ preset="${1:-}"
 status=0
 case "$preset" in
   packages) packages || status=$? ;;
+  build) build || status=$? ;;
   macos) macos "$@" || status=$? ;;
   ios) simulator "iPhone 17" iPhone ios "$@" || status=$? ;;
   ipad) simulator "iPad Pro 13-inch (M5)" iPad ipad "$@" || status=$? ;;
@@ -168,7 +366,7 @@ case "$preset" in
     "$@" || status=$?
     ;;
   *)
-    sed -n '8,18p' "$0" >&2
+    sed -n '8,30p' "$0" >&2
     exit 2
     ;;
 esac

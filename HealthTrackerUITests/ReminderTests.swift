@@ -60,7 +60,7 @@ final class ReminderTests: XCTestCase {
 
     /// The settings in dark mode, and with larger text.
     @MainActor
-    func testSettingsDarkAndLargeText() {
+    func testEvidenceSettingsDarkAndLargeText() {
         var app = launchApp(arguments: ["-ui-appearance", "dark", "-seed-reminders", "YES"])
         showReminders(app)
         _ = element("reminder-time-breakfast", in: app)

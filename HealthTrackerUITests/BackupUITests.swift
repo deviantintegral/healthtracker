@@ -147,7 +147,7 @@ final class BackupUITests: XCTestCase {
     /// The Data section, the restore summary and the Fresh Start sheet in
     /// dark mode.
     @MainActor
-    func testDataScreensInDarkMode() {
+    func testEvidenceDataScreensInDarkMode() {
         let app = launchApp(arguments: Self.arguments + ["-ui-appearance", "dark"])
 
         openDataSettings(app)

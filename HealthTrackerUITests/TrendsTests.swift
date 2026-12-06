@@ -27,7 +27,7 @@ final class TrendsTests: XCTestCase {
     }
 
     @MainActor
-    func testTrendsWithSampleDataDark() {
+    func testEvidenceTrendsWithSampleDataDark() {
         checkSampleData(appearance: "dark")
     }
 

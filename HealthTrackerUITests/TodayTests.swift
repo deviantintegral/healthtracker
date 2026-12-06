@@ -108,7 +108,7 @@ final class TodayTests: XCTestCase {
     #if os(iOS)
     /// Today at an accessibility text size and in dark mode, for the PR.
     @MainActor
-    func testLargeTextAndDarkModeScreenshots() {
+    func testEvidenceLargeTextAndDarkModeScreenshots() {
         var app = launchToday(goal: 2000, active: 350, extra: [
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
         ])
