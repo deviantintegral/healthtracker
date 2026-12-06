@@ -17,10 +17,17 @@ struct TodayView: View {
     @Query(CalorieGoal.history) private var goals: [CalorieGoal]
     @Query private var activities: [DailyActivity]
     @State private var sheet: TodaySheet?
+    @Environment(\.inspectorAvailable) private var usesInspector
+    /// The row or figure the inspector explains. Set only where the
+    /// inspector is available. A stored `@State` binding, never
+    /// `Binding(get:set:)` (#194).
+    @State private var selection: TodayRow?
+    @Binding var inspectorShown: Bool
 
     private let day: LoggedDay
 
-    init(day: LoggedDay = .today) {
+    init(day: LoggedDay = .today, inspectorShown: Binding<Bool>) {
+        _inspectorShown = inspectorShown
         self.day = day
         _meals = Query(Meal.candidates(for: day))
         let since = day.start(in: .current).addingTimeInterval(-DayWindowSlack.seconds)
@@ -30,60 +37,97 @@ struct TodayView: View {
 
     var body: some View {
         let summary = refreshedSummary
-        List {
-            // The most important figures first, with no header: side by
-            // side, or stacked when that doesn't fit (large text, narrow
-            // windows).
-            Section {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 24) {
-                        remainingFigure(summary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        activeEnergyFigure(summary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    VStack(alignment: .leading, spacing: 16) {
-                        remainingFigure(summary)
-                        activeEnergyFigure(summary)
-                    }
+        list(summary)
+            .navigationTitle(AppSection.today.title)
+            // Applied before the sheet: see `sectionInspector`.
+            .sectionInspector(isPresented: $inspectorShown) {
+                TodayInspector(
+                    selection: selection,
+                    summary: summary,
+                    energyUnit: energyUnit,
+                    openSettings: openSettings
+                )
+            }
+            // A selection made where the inspector was available would
+            // otherwise stay behind the plain list (iPad Split View).
+            .onChange(of: usesInspector) { _, available in
+                if !available { selection = nil }
+            }
+            // Today's only sheet: rows ask for theirs through `sheet`,
+            // because nested sheet modifiers don't reliably present on macOS.
+            .sheet(item: $sheet) { sheet in
+                switch sheet {
+                case .addFood(let meal):
+                    // Into today's latest meal of the type, or a new one saved
+                    // with the food: the rule the Log's empty meals use.
+                    EntryForm(emptyMeal: meal, undoManager: undoManager)
+                #if os(iOS)
+                case .settings:
+                    SettingsView()
+                        .uiTestColorScheme()
+                #endif
                 }
-                .padding(.vertical, 4)
             }
+            // Buttons set `sheet`; see `observes(_:)`.
+            .observes(sheet == nil)
+    }
 
-            Section("Meals") {
-                ForEach(MealTypeEnergy.rows(for: todaysMeals)) { row in
-                    MealTypeRow(row: row, energyUnit: energyUnit) {
-                        sheet = .addFood(.slot(row.mealType, on: day))
-                    }
+    /// Where the inspector is available the rows are selectable; elsewhere
+    /// the same rows sit in a plain list, with no selection.
+    @ViewBuilder
+    private func list(_ summary: DaySummary?) -> some View {
+        if usesInspector {
+            List(selection: $selection) { rows(summary) }
+        } else {
+            List { rows(summary) }
+        }
+    }
+
+    /// Presents Settings, where the goal is set (iOS only).
+    private func openSettings() {
+        #if os(iOS)
+        sheet = .settings
+        #endif
+    }
+
+    @ViewBuilder
+    private func rows(_ summary: DaySummary?) -> some View {
+        // The most important figures first, with no header: side by
+        // side, or stacked when that doesn't fit (large text, narrow
+        // windows).
+        Section {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 24) {
+                    selectable(remainingFigure(summary), as: .remaining, identifier: "today-remaining-figure")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    selectable(activeEnergyFigure(summary), as: .activeEnergy, identifier: "today-active-energy-figure")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                VStack(alignment: .leading, spacing: 16) {
+                    selectable(remainingFigure(summary), as: .remaining, identifier: "today-remaining-figure")
+                    selectable(activeEnergyFigure(summary), as: .activeEnergy, identifier: "today-active-energy-figure")
                 }
             }
-
-            DaySummarySections(
-                summary: summary,
-                energyUnit: energyUnit,
-                nothingLogged: "Nothing logged today.",
-                incompleteFooter: "≥ means some of today's foods don't list that nutrient, so the total is at least this much.",
-                foodIdentifier: "today-food"
-            )
+            .padding(.vertical, 4)
         }
-        .navigationTitle(AppSection.today.title)
-        // Today's only sheet: rows ask for theirs through `sheet`, because
-        // nested sheet modifiers don't reliably present on macOS.
-        .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .addFood(let meal):
-                // Into today's latest meal of the type, or a new one saved
-                // with the food: the rule the Log's empty meals use.
-                EntryForm(emptyMeal: meal, undoManager: undoManager)
-            #if os(iOS)
-            case .settings:
-                SettingsView()
-                    .uiTestColorScheme()
-            #endif
+
+        Section("Meals") {
+            ForEach(MealTypeEnergy.rows(for: todaysMeals)) { row in
+                MealTypeRow(row: row, energyUnit: energyUnit) {
+                    sheet = .addFood(.slot(row.mealType, on: day))
+                }
+                .tag(TodayRow.meal(row.mealType))
             }
         }
-        // Buttons set `sheet`; see `observes(_:)`.
-        .observes(sheet == nil)
+
+        DaySummarySections(
+            summary: summary,
+            energyUnit: energyUnit,
+            nothingLogged: "Nothing logged today.",
+            incompleteFooter: "≥ means some of today's foods don't list that nutrient, so the total is at least this much.",
+            foodIdentifier: "today-food",
+            rowIdentifierPrefix: "today"
+        )
     }
 
     private var refreshedSummary: DaySummary? {
@@ -100,6 +144,28 @@ struct TodayView: View {
 
     private func format(_ kilocalories: Double) -> String {
         energyUnit.format(kilocalories: kilocalories)
+    }
+
+    /// Where the inspector is available, a click or tap on the figure
+    /// selects it, with a tinted background while selected. The figure
+    /// shares a list row with the other, so the row itself has no tag. Its
+    /// own buttons (Set a Goal, Connect Apple Health) still take their taps.
+    @ViewBuilder
+    private func selectable(_ figure: some View, as row: TodayRow, identifier: String) -> some View {
+        if usesInspector {
+            figure
+                .padding(8)
+                .background(selection == row ? Color.accentColor.opacity(0.15) : .clear, in: .rect(cornerRadius: 8))
+                .contentShape(.rect)
+                .onTapGesture { selection = row }
+                .accessibilityElement(children: .contain)
+                .accessibilityAddTraits(.isButton)
+                // VoiceOver can't reach the tap gesture.
+                .accessibilityAction(named: "Show Details") { selection = row }
+                .accessibilityIdentifier(identifier)
+        } else {
+            figure
+        }
     }
 
     /// Calories Remaining, or Calories Over once the day is past its goal.
@@ -265,7 +331,7 @@ private struct MealTypeRow: View {
 #if os(iOS)
 /// Offers to connect Apple Health when Today has no Active Energy. Shows
 /// nothing once connected, or on a device without Health.
-private struct ConnectHealthPrompt: View {
+struct ConnectHealthPrompt: View {
     /// Optional, so previews without a coordinator don't crash.
     @Environment(HealthSyncCoordinator.self) private var healthSync: HealthSyncCoordinator?
 
