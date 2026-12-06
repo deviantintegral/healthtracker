@@ -440,10 +440,13 @@ jobs:
       # that way, then ran normally. This waits (up to 5 minutes) until a
       # background-priority probe runs promptly, and records every sample
       # and the top CPU users in the step summary. The unit tests run in
-      # the Test step, so this comes before them too.
+      # the Test step, so this comes before them too. The script bounds
+      # every command, so it ends within about 7 minutes; if it ever hits
+      # the step limit anyway, the job still goes on to the tests.
       - name: Wait for the simulator to settle
         if: steps.sim.outputs.udid != ''
         timeout-minutes: 8
+        continue-on-error: true
         env:
           UDID: ${{ steps.sim.outputs.udid }}
         run: .github/scripts/settle-simulator.sh "$UDID"
