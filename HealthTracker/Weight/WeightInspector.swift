@@ -195,7 +195,10 @@ private struct WeightEditor: View {
         else { return }
         let draft = Draft(value: Self.rounded(value), timestamp: timestamp, note: note.trimmed)
         guard draft != baseline else { return }
-        let kilograms = unit.kilograms(from: value)
+        // Only a changed value is saved: the field holds the weight rounded
+        // in the display unit, and converting that back would change the
+        // stored weight when only the time or note changed.
+        let kilograms = draft.value != baseline.value ? unit.kilograms(from: value) : nil
         let savedNote = draft.note.isEmpty ? nil : draft.note
         modelContext.edit(undoManager: undoManager) {
             // Bumps the Health sync version, so Health gets the edit.

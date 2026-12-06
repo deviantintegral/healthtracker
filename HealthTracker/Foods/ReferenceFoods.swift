@@ -327,11 +327,12 @@ struct ReferenceFoodInspector: View {
 
     var body: some View {
         InspectorPane(title: food.name, summary: food.dataset.localizedName) {
-            ReferenceFoodSections(food: food, source: source, energyUnit: energyUnit)
+            // At the top, where it stays in reach above the nutrients.
             Section {
                 Button("Add to My Foods", systemImage: "plus", action: onAdd)
                     .accessibilityIdentifier("inspector-reference-add")
             }
+            ReferenceFoodSections(food: food, source: source, energyUnit: energyUnit)
         }
         .task(id: food.id) {
             source = await ReferenceSearch.catalogue()?.source(food.source)

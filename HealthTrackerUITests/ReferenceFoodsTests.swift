@@ -284,7 +284,7 @@ final class ReferenceFoodsTests: XCTestCase {
     /// Waits until the details show `name`.
     @MainActor
     private func waitForDetail(_ name: String, app: XCUIApplication) -> Bool {
-        element(detailName, in: app).wait(for: \.label, toEqual: name, timeout: 10)
+        element(detailName, in: app).wait(for: \.[showing: name], toEqual: true, timeout: 10)
     }
 
     /// Add to My Foods from the details, then opens the copy's editor: the

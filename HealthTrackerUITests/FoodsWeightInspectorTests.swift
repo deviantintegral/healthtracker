@@ -100,7 +100,11 @@ final class FoodsWeightInspectorTests: XCTestCase {
         XCTAssertTrue(edit.waitToExist(timeout: 10), "Edit… missing")
         press(edit)
         #endif
-        _ = element("inspector-weight-value", in: app)
+        let field = element("inspector-weight-value", in: app)
+        #if os(macOS)
+        // Selecting alone shows the field; the edit action also focuses it.
+        XCTAssertTrue(waitForFocus(field), "Double-click didn't focus the weight")
+        #endif
         XCTAssertFalse(exists("weight-save", in: app), "Edit… opened the Edit Weight sheet")
         attachScreenshot(named: "Weight 07 Edit opens the inspector", app: app)
     }
@@ -120,7 +124,12 @@ final class FoodsWeightInspectorTests: XCTestCase {
         press("food-row-Tomato lentil soup", in: app)
         XCTAssertTrue(waitForText("Tomato lentil soup", in: "inspector-title", app: app), "The inspector doesn't show the recipe")
         _ = element("inspector-food-photo", in: app)
-        _ = element("inspector-ingredient-Lentils, cooked", in: app)
+        let ingredient = app.descendants(matching: .any).matching(identifier: "inspector-ingredient-Lentils, cooked").firstMatch
+        #if os(iOS)
+        // The inspector's form loads rows lazily; it's the right-hand column.
+        scroll(to: ingredient, in: app, maxDrags: 6, x: 0.85)
+        #endif
+        XCTAssertTrue(ingredient.waitToExist(timeout: 10), "The recipe's ingredient isn't listed")
         attachScreenshot(named: "Foods 02 recipe selected", app: app)
 
         // A plain food.
@@ -174,6 +183,18 @@ final class FoodsWeightInspectorTests: XCTestCase {
         element(identifier, in: app).wait(for: \.[showing: text], toEqual: true, timeout: timeout)
     }
 
+    #if os(macOS)
+    @MainActor
+    private func waitForFocus(_ element: XCUIElement, timeout: TimeInterval = 10) -> Bool {
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if element.value(forKey: "hasKeyboardFocus") as? Bool == true { return true }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        return false
+    }
+    #endif
+
     /// Replaces a field's text and presses Return, which saves it.
     @MainActor
     private func replaceText(in field: XCUIElement, with text: String) {
@@ -182,10 +203,13 @@ final class FoodsWeightInspectorTests: XCTestCase {
         field.typeKey("a", modifierFlags: .command)
         field.typeText(text + XCUIKeyboardKey.return.rawValue)
         #else
-        // A double tap selects the number (a single word) to type over.
+        // A double tap would select only part of "84.3", so put the cursor
+        // at the end of the right-aligned text and delete it all.
         press(field)
-        field.doubleTap()
-        field.typeText(text + XCUIKeyboardKey.return.rawValue)
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let current = (field.value as? String) ?? ""
+        let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2)
+        field.typeText(deletes + text + XCUIKeyboardKey.return.rawValue)
         #endif
     }
 }

@@ -103,7 +103,10 @@ struct FoodsView: View {
                     }
             }
         }
-        .modifier(FoodsContextMenu(usesPrimaryAction: usesPrimaryAction, menu: { items in menu(items) }, open: openItem))
+        // One modifier whether or not there's a primary action, so the list
+        // keeps its identity (and scroll position) when edit mode or the
+        // inspector's availability changes it.
+        .contextMenu(forSelectionType: FoodListItem.self, menu: menu, primaryAction: listPrimaryAction)
         // Searches the reference foods off the main thread, again whenever
         // the text or the user's copies change.
         .task(id: ReferenceQuery(text: searchText, copied: ReferenceSearch.copiedIDs(foods))) {
@@ -416,13 +419,22 @@ struct FoodsView: View {
         #endif
     }
 
+    private var listPrimaryAction: ((Set<FoodListItem>) -> Void)? {
+        if !usesPrimaryAction { return nil }
+        return { items in openItem(items) }
+    }
+
     /// The inspector's content for the selection.
     @ViewBuilder
     private var inspector: some View {
         let chosen = selectedFoods
         let references = selectedReferences
-        if selection.count > 1 {
-            InspectorMultipleSelection(count: selection.count)
+        // Count what's shown: a reference food stays selected after the
+        // search changes, and scans hide while searching.
+        let shownCount = chosen.count + references.count
+            + shownScans.count(where: { selection.contains(.pendingScan($0.persistentModelID)) })
+        if shownCount > 1 {
+            InspectorMultipleSelection(count: shownCount)
         } else if let food = chosen.first {
             FoodInspector(food: food) { sheet = .edit(food) }
                 .id(food.persistentModelID)
@@ -486,22 +498,6 @@ struct FoodsView: View {
             RecipeStore.delete(foods, in: modelContext)
         }
         selection.removeAll()
-    }
-}
-
-/// Applies the Foods list's context menu, with a primary action (double-click,
-/// Return or tap) or, on iOS where a tap should select, without one.
-private struct FoodsContextMenu<MenuContent: View>: ViewModifier {
-    let usesPrimaryAction: Bool
-    let menu: (Set<FoodListItem>) -> MenuContent
-    let open: (Set<FoodListItem>) -> Void
-
-    func body(content: Content) -> some View {
-        if usesPrimaryAction {
-            content.contextMenu(forSelectionType: FoodListItem.self, menu: menu, primaryAction: open)
-        } else {
-            content.contextMenu(forSelectionType: FoodListItem.self, menu: menu)
-        }
     }
 }
 

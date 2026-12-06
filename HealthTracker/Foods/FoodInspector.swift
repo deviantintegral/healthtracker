@@ -14,6 +14,12 @@ struct FoodInspector: View {
 
     var body: some View {
         InspectorPane(title: food.name, summary: food.brand) {
+            // At the top: a form loads rows lazily on iPad, and a long
+            // recipe would push it out of reach.
+            Section {
+                Button("Edit…", action: onEdit)
+                    .accessibilityIdentifier("inspector-food-edit")
+            }
             if let data = food.thumbnailData {
                 Section {
                     FoodInspectorPhoto(data: data, label: food.isRecipe ? "Recipe photo" : "Product photo")
@@ -31,10 +37,6 @@ struct FoodInspector: View {
                 ingredients
             }
             nutrients
-            Section {
-                Button("Edit…", action: onEdit)
-                    .accessibilityIdentifier("inspector-food-edit")
-            }
         }
     }
 
@@ -86,7 +88,6 @@ struct FoodInspector: View {
                 }
             }
         }
-        .accessibilityIdentifier("inspector-food-ingredients")
     }
 
     private var nutrients: some View {
