@@ -315,4 +315,26 @@ extension XCUIElement {
     func waitToDisappear(timeout: TimeInterval) -> Bool {
         !exists || waitForNonExistence(timeout: timeout)
     }
+
+    // Key paths for `wait(for:toEqual:timeout:)`. Wait for an element's
+    // state with that, not a predicate expectation
+    // (`XCTNSPredicateExpectation`, `expectation(for:evaluatedWith:)`):
+    // after every false evaluation, a predicate expectation on an element
+    // captures the element's debug description, two snapshots of the whole
+    // app. On CI each capture took 6–8 s, so a 10-second wait looked only
+    // about twice (#190).
+
+    /// Whether the element is there and its label or value contains
+    /// `text`. iOS exposes a static text's string as its label, macOS as
+    /// its value. For example
+    /// `status.wait(for: \.[showing: "Connected"], toEqual: true, timeout: 30)`.
+    subscript(showing text: String) -> Bool {
+        guard exists else { return false }
+        return label.contains(text) || (value as? String)?.contains(text) == true
+    }
+
+    /// The value as a string: "0" or "1" for a switch.
+    var stringValue: String? {
+        value as? String
+    }
 }
