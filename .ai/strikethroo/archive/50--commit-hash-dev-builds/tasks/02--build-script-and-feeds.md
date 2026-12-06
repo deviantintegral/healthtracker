@@ -36,6 +36,8 @@ None.
 `HTGitCommit` in Debug builds.
 
 ## Implementation Notes
+Executed differently from the original approach: see the plan's Execution Summary. The script is a pre-build phase writing the Info.plist prefix header `GitCommit.h`, not a post-build PlistBuddy edit, and Release has `HTGitCommit = ""`.
+
 <details>
 See the plan's "Build Script" and "Feeding the Value" sections. Keep the project.yml change small (plan 51 also edits it). No new test: shell and build config are checked by shellcheck, actionlint and the Mac VM build.
 </details>

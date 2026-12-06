@@ -26,7 +26,10 @@ if [ "${CONFIGURATION:-}" = Debug ]; then
     case "$value" in
       *-dirty) suffix="-dirty"; value=${value%-dirty} ;;
     esac
-    commit="${value:0:7}$suffix"
+    # Only a hex hash reaches the preprocessed plist.
+    if [[ $value =~ ^[0-9a-f]{7,64}$ ]]; then
+      commit="${value:0:7}$suffix"
+    fi
   elif command -v git >/dev/null 2>&1; then
     # The full hash cut to 7 characters: --short can return more when 7
     # would be ambiguous, and the app shows exactly 7 (BuildVersion).

@@ -81,8 +81,10 @@ targets:
         SWIFT_VERSION: "6.0"
         # The stamp script runs git over the whole working tree to detect uncommitted changes, which no fixed input list can cover.
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
-        # HTGitCommit (see the Stamp Git Commit script). -traditional keeps
-        # the "//" in the plist's DOCTYPE from being read as a comment.
+        # HTGitCommit (see the Stamp Git Commit script). Info.plist goes
+        # through the C preprocessor: in it, avoid an odd number of
+        # apostrophes on a line, lines starting with "#", "/*" and a
+        # trailing "\". -traditional keeps unquoted "//" (as in URLs).
         INFOPLIST_PREPROCESS: "YES"
         INFOPLIST_PREFIX_HEADER: $(DERIVED_FILE_DIR)/GitCommit.h
         INFOPLIST_OTHER_PREPROCESSOR_FLAGS: -traditional
