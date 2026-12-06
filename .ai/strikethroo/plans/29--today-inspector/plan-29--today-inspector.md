@@ -151,3 +151,39 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 
 - 2026-12-04: Split out of plan 21 at the user's request so the Today inspector (#87) lands as its own PR. Its clarifications, design, risks, criteria, screenshots and the plan 22 overlap moved here unchanged; nothing was re-decided.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore nutrient breakdown] --> 002[Task 002: DaySummary keeps the inputs]
+    002 --> 003[Task 003: Today selection and inspector]
+    003 --> 004[Task 004: Today inspector UI tests]
+```
+
+### ✅ Phase 1: Breakdown in HealthCore
+**Parallel Tasks:**
+- ✔️ Task 001: HealthCore nutrient breakdown with Linux tests
+
+### Phase 2: DaySummary inputs
+**Parallel Tasks:**
+- Task 002: DaySummary keeps the breakdown's inputs (depends on: 001)
+
+### Phase 3: Today UI
+**Parallel Tasks:**
+- Task 003: Selectable Today rows and the inspector (depends on: 002)
+
+### Phase 4: UI tests
+**Parallel Tasks:**
+- Task 004: Today inspector UI tests and screenshots (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 4
