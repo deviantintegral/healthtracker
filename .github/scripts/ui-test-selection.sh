@@ -119,6 +119,7 @@ gate_map() {
 .ai/ smoke
 .claude/ smoke
 scripts/mac-vm/ smoke
+scripts/ui-strings.py smoke
 LICENSE smoke
 renovate.json smoke
 release-please-config.json smoke
@@ -158,6 +159,7 @@ HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health
 HealthTracker/Reminders/ ReminderTests
 HealthTracker/Scanning/ $scan
+HealthTracker/Photos/ $foods $scan $recipes
 HealthTracker/RecipeImport/ RecipeImportTests RecipeTests
 HealthTracker/Siri/ SiriTests $log $foods
 EOF

@@ -374,7 +374,7 @@ struct BarcodeCaptureSheet: View {
                         .accessibilityIdentifier("barcode-camera-\(name)")
                 }
                 PhotosPicker(selection: $pickerItem, matching: .images) {
-                    Label("Choose from Library", systemImage: "photo.on.rectangle")
+                    Label("Choose from Photos…", systemImage: "photo.on.rectangle")
                 }
                 .simultaneousGesture(TapGesture().onEnded { pickerSlot = slot })
                 .accessibilityIdentifier("barcode-library-\(name)")
@@ -511,7 +511,6 @@ struct BarcodeCaptureSheet: View {
         if canTakePhoto {
             Button("Scan with Camera…") { choose(.camera, for: nil) }
                 .fixedSize()
-                .accessibilityLabel("Scan the barcode with a camera")
                 .accessibilityIdentifier("barcode-scan-camera")
         }
     }

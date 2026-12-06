@@ -117,7 +117,7 @@ struct RestoreSheet: View {
             Section("Records") {
                 count("Foods", summary.foods)
                 count("Meals", summary.meals)
-                count("Food Entries", summary.foodEntries)
+                count("Logged Foods", summary.foodEntries)
                 count("Weights", summary.weights)
                 count("Calorie Goals", summary.calorieGoals)
                 count("Days of Active Energy", summary.activityDays)
