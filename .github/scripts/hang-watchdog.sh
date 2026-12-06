@@ -14,12 +14,23 @@
 # busy past its 30-second query limit, and only on iOS. On macOS a stuck
 # event or screen query blocks the test runner itself, so nothing is
 # attached and the step just times out (runs 47497503280, 47498387303).
+#
+# Until LOG shows its first test output (a "Test Suite" or "Test Case"
+# line, or an XCTest "t = " step), the quiet period is STARTUP_SECONDS
+# (default 300) instead: on a busy runner xcodebuild can take minutes to
+# start. In run 47553863903 the iPhone step started at 22:00:56 and
+# xcodebuild first wrote at 22:04:23; in run 47576692716 the iPad log sat
+# at "Resolve Package Graph" for over 90 seconds. A 90-second limit took a
+# spindump of both healthy start-ups. A run that never starts testing
+# still hits the step's timeout.
 
 set -u
 log="$1"
 out="$2"
-quiet="${3:-90}"
+quiet_after_output="${3:-90}"
+quiet_before_output="${STARTUP_SECONDS:-300}"
 taken=0
+testing=0
 mkdir -p "$out"
 
 size() { stat -f %z "$1" 2>/dev/null || echo 0; }
@@ -37,6 +48,10 @@ while true; do
     continue
   fi
   idle=$((now - last_change))
+  if [ "$testing" = 0 ] && grep -qE '^(Test Suite|Test Case)|^ +t = ' "$log" 2>/dev/null; then
+    testing=1
+  fi
+  if [ "$testing" = 1 ]; then quiet=$quiet_after_output; else quiet=$quiet_before_output; fi
   if [ "$idle" -ge "$quiet" ] && [ "$taken" -lt 2 ] && [ "$idle" -ge $((quiet + taken * 60)) ]; then
     taken=$((taken + 1))
     stamp=$(date -u +%H%M%S)
