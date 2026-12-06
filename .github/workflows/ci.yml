@@ -426,12 +426,17 @@ jobs:
       # window, and the test runner was killed while still loading
       # accessibility ("The test runner crashed while preparing to run
       # tests: ... XCTWaiter(StallHandling) handleStalledWait").
+      #
+      # quiet-simulator.sh stops daemons the tests don't use as soon as the
+      # simulator's launchd answers. They cause most of the post-boot CPU
+      # storm, and apsd keeps the log daemons busy for the whole run.
       - name: Boot simulator
         if: steps.sim.outputs.udid != ''
         env:
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
           xcrun simctl boot "$UDID"
+          .github/scripts/quiet-simulator.sh "$UDID"
           time xcrun simctl bootstatus "$UDID" -b
 
       # A booted simulator can still starve background-priority work for
