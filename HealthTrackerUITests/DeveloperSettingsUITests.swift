@@ -28,8 +28,7 @@ final class DeveloperSettingsUITests: XCTestCase {
 
         // Fresh Start took a safety copy first.
         let previous = dataRow("data-restore-previous", in: app)
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: previous)
-        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: 15), .completed, "Restore Previous Data stayed disabled after the fill")
+        XCTAssertTrue(previous.wait(for: \.isEnabled, toEqual: true, timeout: 15), "Restore Previous Data stayed disabled after the fill")
         closeSettings(app)
 
         // Today's lunch always has whole wheat bread.
@@ -80,10 +79,7 @@ final class DeveloperSettingsUITests: XCTestCase {
         let form = element("settings-form", in: app)
         press(scroll(to: app.descendants(matching: .any).matching(identifier: "health-connect").firstMatch, in: form))
         let status = element("health-status", in: app)
-        let connected = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "label CONTAINS 'Connected' OR value CONTAINS 'Connected'"), object: status
-        )
-        XCTAssertEqual(XCTWaiter().wait(for: [connected], timeout: 30), .completed, "Apple Health didn't connect")
+        XCTAssertTrue(status.wait(for: \.[showing: "Connected"], toEqual: true, timeout: 30), "Apple Health didn't connect")
 
         press(scroll(to: app.descendants(matching: .any).matching(identifier: "developer-fill-sample-data").firstMatch, in: form))
         press(confirmButton(in: app))

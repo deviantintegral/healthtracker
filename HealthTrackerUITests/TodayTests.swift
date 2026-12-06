@@ -153,9 +153,7 @@ final class TodayTests: XCTestCase {
         let timeout: TimeInterval = 10
         #endif
         let row = app.descendants(matching: .any).matching(identifier: "today-meal-\(type)").firstMatch
-        let predicate = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: row)
-        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+        return row.wait(for: \.[showing: text], toEqual: true, timeout: timeout)
     }
 
     /// The element, scrolled into view on iOS, where rows below the fold
