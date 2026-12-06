@@ -83,9 +83,11 @@ struct PhotoPreviewRequest: Identifiable, Equatable {
     }
 }
 
-/// The temporary files Quick Look opens. They live in one fixed app-owned
-/// folder, emptied before each preview and when it closes, so at most one
-/// preview's files ever remain.
+/// The temporary files Quick Look opens. They live in one app-owned folder,
+/// one subfolder per preview, so two windows' previews never delete each
+/// other's files. A preview's subfolder is removed when it closes, and the
+/// whole folder is emptied before the first preview after launch, so files
+/// left by a quit never pile up.
 enum PhotoPreviewFiles {
     struct Written: Sendable {
         var urls: [URL]
@@ -139,6 +141,22 @@ enum PhotoPreviewFiles {
         try? FileManager.default.removeItem(at: folder)
     }
 
+    /// The subfolder for one preview.
+    nonisolated static func folder(for id: UUID) -> URL {
+        folder.appendingPathComponent(id.uuidString, isDirectory: true)
+    }
+
+    /// Empties the whole folder the first time it's called after launch,
+    /// removing files a previous run left while a preview was open.
+    nonisolated static func clearOnce() {
+        _ = clearedAtLaunch
+    }
+
+    private nonisolated static let clearedAtLaunch: Bool = {
+        clear()
+        return true
+    }()
+
     /// A name made safe as a file name: no `/` or `:`, trimmed, "Photo" if empty.
     nonisolated static func safeName(_ name: String) -> String {
         let spaced = String(name.map { $0 == "/" || $0 == ":" || $0.isNewline ? " " : $0 })
@@ -165,6 +183,8 @@ private struct PhotoPreviewModifier: ViewModifier {
     @State private var selection: URL?
     @State private var urls: [URL] = []
     @State private var failed = false
+    /// This preview's own subfolder, while it has files.
+    @State private var folder: URL?
 
     func body(content: Content) -> some View {
         content
@@ -177,7 +197,8 @@ private struct PhotoPreviewModifier: ViewModifier {
             .onChange(of: selection) { _, new in
                 if new == nil {
                     urls = []
-                    PhotoPreviewFiles.clear()
+                    if let folder { PhotoPreviewFiles.clear(folder) }
+                    folder = nil
                 }
             }
             .alert("The photo couldn't be opened.", isPresented: $failed) {
@@ -188,11 +209,16 @@ private struct PhotoPreviewModifier: ViewModifier {
     private func open(_ request: PhotoPreviewRequest) async {
         let photos = request.photos
         let index = request.initialIndex
+        let previous = folder
+        let subfolder = PhotoPreviewFiles.folder(for: request.id)
+        folder = subfolder
         let written = await Task.detached {
-            try? PhotoPreviewFiles.write(photos, initialIndex: index)
+            PhotoPreviewFiles.clearOnce()
+            if let previous { PhotoPreviewFiles.clear(previous) }
+            return try? PhotoPreviewFiles.write(photos, initialIndex: index, in: subfolder)
         }.value
         guard let written else {
-            PhotoPreviewFiles.clear()
+            PhotoPreviewFiles.clear(subfolder)
             failed = true
             return
         }

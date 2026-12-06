@@ -134,8 +134,9 @@ struct FoodsView: View {
                     ReferenceFoodActions.favorite(references, in: modelContext, undoManager: undoManager)
                 }
             }
-            // Hidden with no photo; disabled for several items.
-            if let photos = items.compactMap(previewRequest(for:)).first {
+            // Hidden with no photo; disabled for several items. Only the
+            // first item's photos are loaded, to keep the menu quick.
+            if let photos = previewRequest(for: items.first) {
                 Button(photos.photos.count > 1 || items.count > 1 ? String(localized: "Show Photos") : String(localized: "Show Photo"), systemImage: "photo") {
                     photoPreview = previewRequest(for: items.first)
                 }

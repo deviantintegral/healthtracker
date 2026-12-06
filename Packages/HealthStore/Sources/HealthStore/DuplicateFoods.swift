@@ -169,9 +169,12 @@ extension Food {
             switch field {
             case .thumbnail:
                 // Front and panel are one photo: the panel comes from the
-                // same food as the front, even when that food has none.
+                // same food as the front. A panel the kept food already has
+                // (a panel-only scan) stays, and a recipe never gets one.
                 kept.thumbnailData = donor.thumbnailData
-                kept.panelPhotoData = donor.panelPhotoData
+                if kept.panelPhotoData == nil, !kept.isRecipe {
+                    kept.panelPhotoData = donor.panelPhotoData
+                }
             case .brand: kept.brand = donor.brand
             case .notes: kept.notes = donor.notes
             case .recipeMethod: kept.recipeMethod = donor.recipeMethod

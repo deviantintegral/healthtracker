@@ -132,7 +132,7 @@ struct DuplicateFoodTests {
         third.thumbnailData = Data([1, 2, 3])
         third.panelPhotoData = Data([4, 5])
         // A panel with no front (a correction scan without a front photo)
-        // is replaced along with the front, so the two stay a pair.
+        // stays: it shows the kept food's own label, which the merge keeps.
         kept.panelPhotoData = Data([7])
         try edit {
             for food in [kept, zero, third] { context.insert(food) }
@@ -155,7 +155,7 @@ struct DuplicateFoodTests {
         #expect(survivor.brand == "Oikos")
         #expect(survivor.notes == "Blue tub")
         #expect(survivor.thumbnailData == Data([1, 2, 3]))
-        #expect(survivor.panelPhotoData == Data([4, 5]))
+        #expect(survivor.panelPhotoData == Data([7]))
         #expect(survivor.nutrients == NutrientValues([.energy: 100, .totalFat: 0, .protein: 18]))
         let entries = try stored(FoodEntry.self)
         #expect(entries.count == 4)
@@ -211,6 +211,22 @@ struct DuplicateFoodTests {
         let plain = yogurt("Plain Greek Yogurt", energy: 100)
         edit { context.insert(plain) }
         #expect(FoodMerge(keeping: plain, merging: [rated]).filled.isEmpty)
+    }
+
+    /// A recipe kept in a merge takes a scanned food's front photo but never
+    /// its nutrition panel: recipes have no panel.
+    @Test func mergeNeverGivesARecipeAPanel() throws {
+        let chili = Food(name: "Chili", labelBasis: .serving(ServingSize(name: "serving")), nutrients: NutrientValues([.energy: 200]))
+        chili.recipeServings = 4
+        let scanned = yogurt("Plain Greek Yogurt", energy: 100)
+        scanned.thumbnailData = Data([1])
+        scanned.panelPhotoData = Data([2])
+        edit { for food in [chili, scanned] { context.insert(food) } }
+
+        edit { Food.merge(FoodMerge(keeping: chili, merging: [scanned]), in: context) }
+        let survivor = try #require(try stored(Food.self).first)
+        #expect(survivor.thumbnailData == Data([1]))
+        #expect(survivor.panelPhotoData == nil)
     }
 
     /// A reference copy's source isn't moved to the kept food: the kept
