@@ -88,6 +88,7 @@ TrendsTests
 DuplicateFoodTests
 RecipeTests
 RecipeImportTests
+MealRecipeTests
 SiriTests
 ReferenceFoodsTests
 EmptyMealsTests
@@ -106,11 +107,11 @@ TodayInspectorTests
 # use, so it runs everything. Code that runs on every save in every test
 # (Siri's Spotlight indexing, the iPhone's watch link) maps to the classes
 # that save foods and entries.
-scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests"
+scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests MealRecipeTests"
 health="HealthUITests BackupUITests DeveloperSettingsUITests"
-log="AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests InspectorTests LoggingFlowTests QuickLoggingTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests TodayTests"
-foods="AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests FoodsWeightInspectorTests LoggingFlowTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ScanFlowTests SiriTests"
-recipes="RecipeTests RecipeImportTests FoodsWeightInspectorTests"
+log="AddFoodTests MealRecipeTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests InspectorTests LoggingFlowTests QuickLoggingTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests TodayTests"
+foods="AddFoodTests MealRecipeTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests FoodsWeightInspectorTests LoggingFlowTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ScanFlowTests SiriTests"
+recipes="RecipeTests MealRecipeTests RecipeImportTests FoodsWeightInspectorTests"
 
 # Changed path to gate classes (see the header). First match wins.
 gate_map() {

@@ -56,22 +56,32 @@ struct RecipeEditor: View {
     /// a slow load can't overwrite a later photo.
     @State private var photosLoad: UUID?
     @State private var fileImporterShown = false
+    /// A meal's foods to start a new recipe from (Save as Recipe…).
+    private let start: RecipeStart?
+    /// The name field's selection: all of a meal's default name, so typing
+    /// replaces it.
+    @State private var nameSelection: TextSelection?
+    @FocusState private var nameFocused: Bool
 
-    /// - Parameter imported: a recipe imported from a link or photos, to
-    ///   start a new recipe from. Nothing is saved until Save.
-    init(recipe: Food?, imported: RecipeImport? = nil, undoManager: UndoManager? = nil) {
+    /// - Parameters:
+    ///   - imported: a recipe imported from a link or photos, to start a
+    ///     new recipe from. Nothing is saved until Save.
+    ///   - start: a meal's foods to start a new recipe from, with no
+    ///     import review. Nothing is saved until Save.
+    init(recipe: Food?, imported: RecipeImport? = nil, start: RecipeStart? = nil, undoManager: UndoManager? = nil) {
         self.recipe = recipe
         self.windowUndoManager = undoManager
-        let start = RecipeImportReview.start(imported)
+        self.start = start
+        let review = RecipeImportReview.start(imported)
         _photo = State(initialValue: recipe?.thumbnailData)
         _rating = State(initialValue: RecipeRating.normalized(recipe?.rating))
-        _name = State(initialValue: recipe?.name ?? imported?.name ?? "")
-        _servings = State(initialValue: recipe?.recipeServings ?? imported?.servings)
+        _name = State(initialValue: recipe?.name ?? imported?.name ?? start?.name ?? "")
+        _servings = State(initialValue: recipe?.recipeServings ?? imported?.servings ?? start?.servings)
         _cookedWeightGrams = State(initialValue: recipe?.recipeCookedWeightGrams)
-        _ingredients = State(initialValue: recipe?.sortedIngredients.map(RecipeIngredientDraft.init) ?? start.ingredients)
+        _ingredients = State(initialValue: recipe?.sortedIngredients.map(RecipeIngredientDraft.init) ?? start?.ingredients ?? review.ingredients)
         _method = State(initialValue: recipe?.recipeMethod ?? imported?.method ?? "")
         _sourceLink = State(initialValue: recipe?.recipeSourceURL ?? imported?.sourceLink ?? "")
-        _review = State(initialValue: start.review)
+        _review = State(initialValue: review.review)
     }
 
     private var calculation: RecipeCalculation {
@@ -175,6 +185,9 @@ struct RecipeEditor: View {
             }
             #endif
         }
+        .task {
+            await startFromMeal()
+        }
         #if os(macOS)
         // Short enough that the sheet's button bar stays above the Dock on
         // a small screen; the form scrolls.
@@ -198,7 +211,8 @@ struct RecipeEditor: View {
 
     private var detailsSection: some View {
         Section {
-            TextField("Name", text: $name)
+            TextField("Name", text: $name, selection: $nameSelection)
+                .focused($nameFocused)
                 .accessibilityIdentifier("recipe-name")
             LabeledContent("Servings") {
                 NumberField(title: "Servings", value: $servings)
@@ -460,6 +474,25 @@ struct RecipeEditor: View {
     }
 
     // MARK: Actions
+
+    /// From a meal: selects the default name, so typing replaces it, then
+    /// asks the on-device model for a dish name, which replaces the
+    /// default only if the user hasn't changed it. Cancelled when the
+    /// editor closes; a failure leaves the default without a message.
+    private func startFromMeal() async {
+        guard let start, recipe == nil else { return }
+        selectName()
+        guard let suggestion = await start.suggestedName(), !Task.isCancelled,
+              let replacement = RecipeNameSuggestion.replacement(for: suggestion, current: name, defaultName: start.name)
+        else { return }
+        name = replacement
+        selectName()
+    }
+
+    private func selectName() {
+        nameFocused = true
+        nameSelection = TextSelection(range: name.startIndex..<name.endIndex)
+    }
 
     private func move(_ id: UUID, by offset: Int) {
         guard let index = ingredients.firstIndex(where: { $0.id == id }) else { return }

@@ -2,7 +2,7 @@
 id: 2
 group: "labelscanning"
 dependencies: [1]
-status: "pending"
+status: "in-progress"
 created: 2026-12-06
 skills:
   - swift

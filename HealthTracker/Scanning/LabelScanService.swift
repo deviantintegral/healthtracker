@@ -120,7 +120,13 @@ enum LabelScanService {
     /// readers in stub mode.
     static func scanModels() -> [ScanModel] {
         if isStubbed {
-            return [ScanModel(tier: .onDevice, availability: stubAvailability, reader: StubLabelReader(), recipeReader: RecipeImportSamples.StubRecipeReader())]
+            return [ScanModel(
+                tier: .onDevice,
+                availability: stubAvailability,
+                reader: StubLabelReader(),
+                recipeReader: RecipeImportSamples.StubRecipeReader(),
+                recipeNameSuggester: StubRecipeNameSuggester()
+            )]
         }
         var models = [ScanModel.onDevice()]
         #if HEALTHTRACKER_PCC
@@ -256,6 +262,20 @@ private struct StubLabelReader: LabelReader {
             ),
             strategy: .guidedWithImages
         )
+    }
+}
+
+/// A canned recipe name for UI tests, after the delay given by
+/// `-stub-recipe-name-delay <seconds>` (none by default), so a test can type
+/// before it arrives.
+private struct StubRecipeNameSuggester: RecipeNameSuggester {
+    static let name = "Peanut Butter Toast Plate"
+    static let delayKey = "stub-recipe-name-delay"
+
+    func suggestName(for foods: [String]) async throws -> String? {
+        let delay = UserDefaults.standard.double(forKey: Self.delayKey)
+        if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+        return Self.name
     }
 }
 

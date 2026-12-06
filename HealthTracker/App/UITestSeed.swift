@@ -50,6 +50,10 @@ enum UITestSeed {
     /// `-seed-stale-recipe YES`: overnight oats whose oats' amount no
     /// longer converts after the oats' label changed, and chia seeds.
     static let staleRecipeArgument = "-seed-stale-recipe"
+    /// `-seed-deleted-food-meal YES`: yesterday's dinner of blueberries and
+    /// homemade granola, whose food was deleted after logging, for Save as
+    /// Recipe….
+    static let deletedFoodMealArgument = "-seed-deleted-food-meal"
 
     @MainActor
     static func seedIfRequested(_ container: ModelContainer) {
@@ -64,6 +68,9 @@ enum UITestSeed {
         }
         if arguments.contains(quickLoggingArgument) {
             seedQuickLogging(in: context)
+        }
+        if arguments.contains(deletedFoodMealArgument) {
+            seedDeletedFoodMeal(in: context)
         }
         if arguments.contains(duplicateFoodsArgument) {
             seedDuplicateFoods(in: context)
@@ -110,6 +117,29 @@ enum UITestSeed {
             (peanutButter, .servings(1, servingName: "2 tbsp (32 g)")),
             (coffee, .servings(1, servingName: "1 mug (300 ml)")),
         ])
+    }
+
+    @MainActor
+    private static func seedDeletedFoodMeal(in context: ModelContext) {
+        let blueberries = Food(
+            name: "Blueberries",
+            labelBasis: .serving(ServingSize(name: "1 cup (148 g)", grams: 148)),
+            nutrients: NutrientValues([.energy: 84, .protein: 1.1, .totalCarbohydrate: 21, .totalFat: 0.5])
+        )
+        let granola = Food(
+            name: "Homemade granola",
+            labelBasis: .serving(ServingSize(name: "½ cup (60 g)", grams: 60)),
+            nutrients: NutrientValues([.energy: 270, .protein: 6, .totalCarbohydrate: 36, .totalFat: 12])
+        )
+        context.insert(blueberries)
+        context.insert(granola)
+        let yesterday = LoggedDay.today.adding(days: -1).start(in: .current)
+        meal(.dinner, hour: 18.5, day: yesterday, in: context, [
+            (granola, .servings(1, servingName: "½ cup (60 g)")),
+            (blueberries, .servings(1, servingName: "1 cup (148 g)")),
+        ])
+        // The entry keeps its logged label, as after any food delete.
+        RecipeStore.delete([granola], in: context)
     }
 
     @MainActor
