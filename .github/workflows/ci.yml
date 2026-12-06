@@ -11,13 +11,22 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels that PR's older run. Each push to
-# main gets its own group, so every merge is tested: with one group for
-# main, the next merge cancelled the run (a main run takes about an hour
-# with queueing), and four merges in a row had no finished run on main.
+# A new push to a pull request cancels that PR's older run.
+#
+# Main shares one group but never cancels a run in progress. A main run
+# always finishes, and while it runs GitHub keeps only the newest waiting
+# push, so a burst of merges tests the first and the latest commits and
+# skips the ones in between. Every PR was already tested before merging,
+# so the skipped commits cost little, and the macOS runners (about five
+# Apple jobs at once, shared with every PR) aren't spent on them.
+#
+# History: with one group and cancel-in-progress, each merge cancelled the
+# run in progress and four merges in a row had no finished main run. A
+# group per commit fixed that but tested every merge, and a burst of
+# merges queued hours of main jobs ahead of the PRs.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Decides whether the test jobs are needed. Pull requests and pushes to main
@@ -31,6 +40,7 @@ jobs:
     name: Detect app changes
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
@@ -43,17 +53,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
-          BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
         run: |
           # Paths that can't affect the app build or tests.
           skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
           if [ "$EVENT" = "pull_request" ]; then
             files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
-          elif [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+          elif [ "$EVENT" = "push" ]; then
+            # Main skips the commits that merged while a run was going (see
+            # `concurrency`), so compare with the newest main run that
+            # passed, not the previous commit. Otherwise a docs-only merge
+            # could hide app changes in the skipped commits.
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // empty') || base=""
+            if [ -z "$base" ]; then
+              echo "No passing main run to compare with; running every job."
+              echo "app=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Comparing with $base, the newest main run that passed."
             # The compare API lists at most 300 files, so a longer list may
             # be incomplete and every job runs.
-            if ! files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$SHA" --jq '.files[].filename') \
+            if ! files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$base...$SHA" --jq '.files[].filename') \
               || [ -z "$files" ] || [ "$(printf '%s\n' "$files" | wc -l)" -ge 300 ]; then
               echo "Couldn't list the push's changed files; running every job."
               echo "app=true" >> "$GITHUB_OUTPUT"
@@ -224,7 +245,7 @@ jobs:
   # authorization can't run in the simulator here. The iPad run takes only
   # the screenshots of iPad-relevant screens (quick logging, the backup
   # flow's export, restore and result, Siri's prefilled New Food, and
-  # reminders) for the PR's demo evidence.
+  # reminders, and the inspector) for the PR's demo evidence.
   simulator:
     name: iOS Simulator (${{ matrix.device }})
     needs: changes
@@ -315,8 +336,16 @@ jobs:
       # PR #55). We found nothing on our side to remove, so a retry absorbs
       # it, and every test that needed one is reported as a warning so
       # flakes stay visible.
+      #
+      # Passing runs take up to about 45 minutes (iPhone) and 40 (iPad), so
+      # 60 minutes ends a hung run instead of letting it hold a runner until
+      # the 6-hour job limit (run 47527074806 sat in this step for 3.5
+      # hours). The macOS step's watchdog also runs here: if the test output
+      # stops for 90 seconds it writes system-wide spindumps, which include
+      # the simulator's processes, to build/hang-diagnostics.
       - name: Test
         if: steps.sim.outputs.destination != ''
+        timeout-minutes: 60
         env:
           DESTINATION: ${{ steps.sim.outputs.destination }}
           DEVICE: ${{ matrix.device }}
@@ -330,14 +359,20 @@ jobs:
               -only-testing:HealthTrackerUITests/TrendsTests
               -only-testing:HealthTrackerUITests/DuplicateFoodTests
               -only-testing:HealthTrackerUITests/RecipeTests
+              -only-testing:HealthTrackerUITests/RecipeImportTests
               -only-testing:HealthTrackerUITests/SiriTests
               -only-testing:HealthTrackerUITests/ReferenceFoodsTests
               -only-testing:HealthTrackerUITests/EmptyMealsTests
+              -only-testing:HealthTrackerUITests/InspectorTests
               -only-testing:HealthTrackerUITests/ReminderTests
+              -only-testing:HealthTrackerUITests/TodayTests/testSummaryStates
             )
           fi
           set -o pipefail
           mkdir -p build
+          : > "build/$PLATFORM-test.log"
+          .github/scripts/hang-watchdog.sh "build/$PLATFORM-test.log" build/hang-diagnostics &
+          watchdog=$!
           status=0
           xcodebuild test-without-building \
             -project HealthTracker.xcodeproj \
@@ -349,6 +384,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "build/$PLATFORM-test.log" || status=$?
+          kill "$watchdog" 2>/dev/null || true
           { grep -E "^Test Case '.*' failed" "build/$PLATFORM-test.log" || true; } |
             sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
             while read -r test; do
@@ -371,6 +407,14 @@ jobs:
         with:
           name: xcresults-${{ matrix.platform }}
           path: build/results
+          if-no-files-found: ignore
+
+      - name: Upload hang diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hang-diagnostics-${{ matrix.platform }}
+          path: build/hang-diagnostics
           if-no-files-found: ignore
 
       - name: Export UI test media

@@ -8,7 +8,7 @@ A multiplatform SwiftUI health tracking app for iOS and macOS (deployment target
 - `Packages/HealthSync`: Apple-only Apple Health sync (HealthKit). It is linked into the iOS app only. See [Health integration](#health-integration).
 - `Packages/HealthIntents`: Apple-only Siri, Shortcuts and Spotlight support (App Intents and Core Spotlight). It imports no UI frameworks or HealthKit. See [Siri and Shortcuts](#siri-and-shortcuts).
 - The watch app (`HealthTrackerWatch/`): a SwiftUI companion embedded in the iOS app. It links HealthCore only. See [Apple Watch](#apple-watch).
-- The app (`HealthTracker/`): a native SwiftUI shell. iOS has a tab bar (a sidebar on iPad) with Today, Log, Foods, Weight and Trends. macOS has a sidebar window with View menu commands (⌘1–⌘5 for the sections, ⌥⌘1–⌥⌘4 for the Trends range), a Settings window (⌘,), undo and redo for data changes, and multiple windows that restore their state.
+- The app (`HealthTracker/`): a native SwiftUI shell. iOS has a tab bar (a sidebar on iPad) with Today, Log, Foods, Weight and Trends. macOS has a sidebar window with View menu commands (⌘1–⌘5 for the sections, ⌥⌘1–⌥⌘4 for the Trends range), a Settings window (⌘,), undo and redo for data changes, and multiple windows that restore their state. On the Mac and on iPad in regular width, each section has an inspector column on the right (View > Show/Hide Inspector, ⌃⌘I, or the toolbar button), shown in new windows: in the Log it edits the selected entry's amount or meal's time, type and note in place, saving each change as one undo step, where iPhone uses sheets.
 
 The sections are placeholders until the feature plans fill them in.
 
@@ -25,7 +25,7 @@ Repeat meals take a tap or two:
 - **Recent and favourite foods.** While its search is empty, Add Food shows Favourites (foods you starred) and Recent (the last 10 distinct foods logged, from the latest 200 entries) above All Foods. Choosing a food fills in the amount you logged last time, if it still fits the food's label. Star foods in Foods (context menu, a leading swipe on iOS, or the Food form), and filter Foods to favourites.
 - **Log Again.** Log Again Today on an entry, or Log Meal Again Today on a past meal's menu, adds it to today's meal of the same type, creating that meal if needed. On today's entries it adds another copy to the same meal. From another day the Log stays put and confirms where it went, with Show Today and Dismiss buttons. The confirmation stays until you use one of them or move to another day. Re-logged entries use the food's current label, or the old entry's snapshot if the food was deleted or the amount no longer fits.
 - **Copy and paste a meal.** Copy Meal in a meal's menu, then Paste Meal in the Log toolbar puts a copy on the day shown, at the same time of day. The copy is held in the app (shared by its windows), not on the system pasteboard.
-- **On the Mac**, select entries in the Log: Edit > Copy Meal (⌘C) and Paste Meal (⌘V) work while a window shows the Log with no sheet open; elsewhere ⌘C and ⌘V copy and paste text as usual. The Food menu has Log Again Today (⌘D), Log Meal Again Today (⇧⌘D) and Add to / Remove from Favourites (⇧⌘L) for the Log or Foods selection. Each can be undone.
+- **On the Mac**, select entries or meal headers in the Log: Edit > Copy Meal (⌘C) and Paste Meal (⌘V) work while a window shows the Log with no sheet open and no inspector field being edited; elsewhere ⌘C and ⌘V copy and paste text as usual. The Food menu has Log Again Today (⌘D), Log Meal Again Today (⇧⌘D) and Add to / Remove from Favourites (⇧⌘L) for the Log or Foods selection. Each can be undone.
 
 ### Recipes
 
@@ -37,6 +37,18 @@ Build a dish from foods you already have and log a portion of it like any other 
 - **Recalculate.** Saving a recipe, or editing any food in it, recalculates every recipe that contains it, nested ones included, in one undoable change. Logged portions don't change: each entry is a snapshot. If a food's new label can't convert an ingredient's amount (for example 80 g, after the serving loses its weight), that ingredient keeps its previous values and the recipe's row in Foods says "Check amount: <ingredient>" until the amount is fixed in the recipe editor or the label is changed back.
 - **Log.** A recipe logs in servings, and in grams too when it has a cooked weight. An ingredient that doesn't list a nutrient others do makes that nutrient incomplete ("≥") in the recipe and on Today after a portion is logged.
 - **Delete.** Deleting a food keeps it in the recipes that used it as "Name (deleted)", with unchanged nutrition. Deleting a recipe keeps its logged portions.
+- **Method and source.** Every recipe has a Method (plain text steps) and a Source link in the recipe editor, after its nutrition. A valid link shows Open Link, which opens it in the browser; the app never downloads a stored link by itself. A link that isn't a web link disables Save. Both sync, back up and undo with the rest of the recipe, and Merge Foods fills them from a merged recipe when the kept one has none.
+
+### Recipe import
+
+Start a recipe from a recipe web page or from photos of one, instead of adding each ingredient by hand: Import Recipe in the Foods toolbar, or File > Import Recipe… (⌥⇧⌘N) on the Mac.
+
+- **From a link.** Paste the page's link (there's a Paste button; on the Mac you can also drop or paste a link on the sheet). The app downloads that one page itself, over https, with no cookies kept: there's no server, account or fee. Most recipe sites include a schema.org recipe block for search engines, and it is read directly, with no AI. A page without one is read from its text by the on-device model. Pages built only with JavaScript may show "No recipe found".
+- **From photos.** Take or choose photos (a cookbook's ingredients and method pages, in order), from the camera, Photos or files; on the Mac also drop or paste them, or use Continuity Camera. Vision reads their text and the on-device Foundation Models model picks out the title, yield and ingredient lines, as for label scanning. Photos are never kept.
+- **Review.** The recipe editor opens pre-filled with the name, servings, ingredients, method and (for a link) the source link. Each line is matched to one of your foods or a reference food only when there's a single exact match whose serving sizes fit the amount (no guessed densities; cups and spoons are metric, 250, 15 and 5 mL). A matched ingredient shows the line it came from. Other lines stay under Needs a Food: choose one from the picker (which starts with the line's food words and fills in its amount when it fits), or remove the line. Save stays off until every line has a food. Nothing is saved until you tap Save.
+- **Without Apple Intelligence.** Link imports with a recipe block work fully. Otherwise only lines that start with an amount are read, and the editor says so.
+
+Parsing, matching, the recipe block reader and the method splitter are deterministic code in HealthCore, tested on Linux. UI tests use `-stub-label-scanner YES`, which also stubs the page download with a sample page.
 
 ### Reference foods
 
@@ -119,7 +131,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV10`, migrated from `SchemaV2` through `SchemaV9` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV11`, migrated from `SchemaV2` through `SchemaV10` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -155,10 +167,10 @@ The CloudKit path is not verified until someone enrolls and runs this check. Use
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV10`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV11`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
 - `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a small thumbnail of the product front when it was created by scanning a label, whether it is a favourite, and the reference food it was copied from (`referenceID`, such as `cnf:1696`). Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
-- Recipes: a recipe is a `Food` with a servings count, an optional cooked weight and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. A recipe can have a photo (in the Food's thumbnail) and a rating (`rating`, 1 to 5 stars or none; HealthCore's `RecipeRating` holds the range). Write recipes, their photos and ratings included, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
+- Recipes: a recipe is a `Food` with a servings count, an optional cooked weight, an optional method (plain text) and source link, and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. A recipe can have a photo (in the Food's thumbnail) and a rating (`rating`, 1 to 5 stars or none; HealthCore's `RecipeRating` holds the range). Write recipes, their photos and ratings included, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
 - `Meal`: a time-stamped group of entries with a type (breakfast, lunch, dinner or snack, defaulted from the hour) and the time zone it was logged in. Deleting a meal deletes its entries.
 - `FoodEntry`: one logged amount (servings, grams or millilitres) of a food. It stores a snapshot of the food's name and nutrients at the time it was logged, so editing or deleting the food later doesn't change history. Deleting a food leaves its entries in place.
 - `WeightEntry`: body weight in kilograms. Its origin is the app or Apple Health (with the Health source name and sample UUID).
@@ -167,13 +179,13 @@ Models live in `Packages/HealthStore` (`SchemaV10`). Nutrition maths lives in `P
 - `PendingScan`: a barcode scan's label photos waiting to be read or reviewed (see [Barcodes](#barcodes)): the device that runs it, the barcode, the food it checks (for a correction) and the result. Reviewing or dismissing it deletes it and its photos. Foods also keep the `barcode` they were found by.
 
 - `PendingHealthDeletion`: a synced tombstone left when an app weight or food entry is deleted, so whichever iPhone or iPad syncs next deletes its Health samples.
-- `HealthSyncState`: HealthKit query anchors, the version this device last wrote to Health for each record (keyed by sync identifier), the connected flag, the last sync time, the dietary types this device has been allowed to write, and food samples it may have left in Health while one of them was turned off. It is device-local: it lives in its own `SyncState` configuration that never mirrors to iCloud.
+- `HealthSyncState`: HealthKit query anchors, the version this device last wrote to Health for each record (keyed by sync identifier), the connected flag, the last sync time, the dietary types this device has been allowed to write, food samples it may have left in Health while one of them was turned off, and the Health weight samples this device imported (kept beside the anchors). It is device-local: it lives in its own `SyncState` configuration that never mirrors to iCloud.
 
 `WeightEntry` and `FoodEntry` also carry a stable `syncID` and a Health sync version for [Health integration](#health-integration).
 
 Daily totals are never stored. `DaySummary.load(day:in:)` computes them from the day's entries each time, and marks a nutrient total incomplete when some entries don't record it.
 
-Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings.
+Remaining calories = goal − eaten + active energy. With no goal, Today asks you to set one in Settings. Today shows Calories Remaining (or Calories Over, once you pass the goal) and Active Energy at the top in large type. Its Meals section shows each of today's meal types with its energy, and Add Food logs into today's meal of that type, using the same rule as the Log's empty meals: the latest meal of the type, or a new one saved with the food.
 
 Display units are preferences in `UserDefaults` (`PreferenceKey`): body weight in kg or lb, energy in kcal or kJ. Storage is always kg and kcal. Defaults follow the locale (lb in the US, kJ in Australia and New Zealand).
 
@@ -235,7 +247,7 @@ Nothing is asked at launch. The user connects from Settings > Apple Health, or f
 
 Settings > Apple Health shows each kind of data (weight, Active Energy, nutrition), the last sync time, first-sync progress and a Sync Now button. HealthKit doesn't tell apps whether reading is allowed, so Active Energy with no data shows "No data from Health" rather than "denied". A type the user stops the app writing shows "Writing turned off in Health", and its writes are skipped.
 
-HealthKit only lets an app delete or replace samples of types it may write. If a nutrient's write access is turned off after the app has written it, food deleted or edited meanwhile leaves that nutrient's old sample in Health. The device remembers these, and once access is back it deletes the stale samples and rewrites edited entries with their current values. If Health rejects the device's weight history position (its query anchor), the next sync reads every weight again and removes weights from other sources that were deleted in Health meanwhile. It doesn't when no weights from other sources come back at all, which is what turning off weight reading looks like.
+HealthKit only lets an app delete or replace samples of types it may write. If a nutrient's write access is turned off after the app has written it, food deleted or edited meanwhile leaves that nutrient's old sample in Health. The device remembers these, and once access is back it deletes the stale samples and rewrites edited entries with their current values. If Health rejects the device's weight history position (its query anchor), the next sync reads every weight again and removes weights from other sources that were deleted in Health meanwhile. It removes only weights that device imported itself: with iCloud on, a weight another device imported may never have been in this device's Health store, and removing it would remove it everywhere. A weight imported before the device kept this record is never removed this way, unless a later sync reads it from that device's Health again. It doesn't remove any when no weights from other sources come back at all, which is what turning off weight reading looks like.
 
 ### When sync runs
 
@@ -290,7 +302,7 @@ A Food can be created from two photos, the product front and its Nutrition Facts
 How it works, on iPhone and on Apple silicon Macs:
 
 1. Vision's document recognition reads the photos' text and the panel's table, on the device.
-2. Apple's on-device Foundation Models model reads the photos plus that text and fills in a structured draft: name, brand, label basis, serving sizes and nutrient rows as printed. It first asks for structured output with the photos attached. If that fails, it transcribes the photos to text and then structures the text. Photos are scaled down or dropped until the prompt fits the model's context window.
+2. Apple's on-device Foundation Models model reads the photos plus that text and fills in a structured draft: name, brand, label basis, serving sizes and nutrient rows as printed. It first asks for structured output with the photos attached. If that fails, it transcribes the photos to text and then structures the text. Photos are scaled down or dropped until the prompt fits the model's context window. The model picks its most likely answer rather than sampling one (greedy sampling), so the same photos give the same draft with the same model, and when a label prints the name or brand in two languages it uses the app's language (English today).
 3. HealthCore turns the rows into app values (English and French names, decimal commas, kJ to kcal, salt to sodium) and checks them: energy against 4/4/9 kcal per gram of carbohydrate, protein and fat, parts larger than the nutrient they belong to, impossible amounts per 100 g, a missing serving weight, unrecognised rows, and fields the model wasn't sure about.
 4. The usual food form opens pre-filled, with suspect fields marked and the photos alongside. Nothing is saved until you tap Save. Saving keeps a thumbnail of the front photo on the food, shown in the Foods list.
 
@@ -330,13 +342,13 @@ Scan Barcode (Foods toolbar, and the Log's Add Food picker) is the fast path for
 
 1. **Your own foods.** A food that already has the barcode opens straight away (from Add Food, at its amount). Your edits always win over bundled data.
 2. **The bundled barcode files**, the device region's own first:
-   - **Canada:** `Barcodes-CA.jsonl` in HealthCore (about 7.6 MB, 25,000 products) holds the products sold in Canada that were scanned most on [Open Food Facts](https://world.openfoodfacts.org). In the pinned snapshot, those products account for about 74% of scans of Canadian products.
+   - **Canada:** `Barcodes-CA.bin` in HealthCore (about 1.7 MB, 27,461 products) holds every eligible product sold in Canada that anyone scanned on [Open Food Facts](https://world.openfoodfacts.org) (the rules are under "Regenerating the barcode files"). In the pinned snapshot, those products account for about 78% of scans of Canadian products. That is as high as the file can go under those rules: of the other 22% of scans, about 13% are of products without energy per 100 g and 7% of products with Open Food Facts data-quality errors, and the rest are duplicate rows, invalid or in-store barcodes and products without a name. Adding the unscanned products would add size but no measured scans.
    - **United States:** `Barcodes-US.bin` (about 21.6 MB, 423,079 products) holds every product in USDA [FoodData Central](https://fdc.nal.usda.gov/)'s Branded Foods with a valid UPC or EAN: one row per barcode, the most recently published. Measured against Open Food Facts' most-scanned US products, about 46% of them are in it, so about half of US scans hit; the rest go to step 3.
 
-   Both files hold name, brand, serving and package size and nutrition per 100 g or 100 ml, and every device searches both. A device in the US searches the US file first, and every other region (Canada included) the Canadian file first. When both files have a barcode, the first file's product is used whole; values are never merged between files. A hit shows the product and its source: **Save** adds it as a food at once, and with a photo of the Nutrition Facts panel, **Check Label** saves it and checks it. The panel is read in the background and compared with the saved values. Any difference (or a new serving size) waits in To Review, where **Apply** replaces the food's nutrition with the scanned label's after confirming and adds its new serving sizes (logged entries keep their values, recipes are recalculated) and **Dismiss** drops it. Open Food Facts values are entered by volunteers, and Branded Foods values by manufacturers, and either can be wrong or out of date; the panel check is how they get corrected.
+   Both files hold name, brand, serving and package size and nutrition per 100 g or 100 ml, and every device searches both. A device in the US searches the US file first, and every other region (Canada included) the Canadian file first. When both files have a barcode, the first file's product is used whole; values are never merged between files. A hit shows the product and its source: **Save** adds it as a food at once, and with a photo of the Nutrition Facts panel, **Check Label** saves it and checks it. The panel is read in the background and compared with the saved values. Any difference (or a new serving size) waits in To Review, where **Apply**, after confirming, updates the nutrients the scan read, takes the label's basis and adds its new serving sizes (logged entries keep their values, recipes are recalculated) and **Dismiss** drops it. Nutrients the scan didn't read are listed as kept and keep their saved values, converted to the label's basis (for example from per 100 g to per serving). When they can't be converted, because the label's serving has no weight or volume, Apply isn't offered. Open Food Facts values are entered by volunteers, and Branded Foods values by manufacturers, and either can be wrong or out of date; the panel check is how they get corrected.
 3. **Neither.** Take the product front and panel photos and carry on. The label is read in the background, and the new food's draft waits in To Review, with Possible Duplicate as in Scan Label. The barcode is saved on the food, so the next scan finds it.
 
-The US file is too large to ship as plain lines, so it is stored as 1,653 DEFLATE-compressed blocks of 256 products with an index: a lookup decompresses one block (about 85 KB) and never the whole file.
+Both files are stored as DEFLATE-compressed blocks of 256 products with an index (1,653 blocks for the US, 108 for Canada): a lookup decompresses one block (about 85 KB) and never the whole file.
 
 The app never looks a barcode up over the network: everything is in the app. Codes for in-store items (variable-weight and coupon prefixes 02, 04 and 2x) are never looked up. UPC-A, UPC-E, EAN-8 and EAN-13 are normalised to 14-digit GTINs. A food's form shows its barcode, and the bundled source when the values came from it.
 
@@ -438,7 +450,7 @@ The reference foods and barcode data are data, not code, and stay under their ow
 | [USDA FoodData Central](https://fdc.nal.usda.gov/): Branded Foods (barcodes; October 2026) | U.S. Department of Agriculture, Agricultural Research Service, Beltsville Human Nutrition Research Center. FoodData Central. Available from https://fdc.nal.usda.gov/. | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain); USDA asks to be cited. FoodData Central's licensing statement covers Branded Foods with no further terms, although its values come from food industry data providers. Not endorsed by the USDA. |
 | [Open Food Facts](https://world.openfoodfacts.org) (barcodes; snapshot of 2026-12-04) | Open Food Facts contributors | Database: [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/); contents: [Database Contents License (DbCL) 1.0](https://opendatacommons.org/licenses/dbcl/1-0/). Contains information from Open Food Facts, made available under the ODbL 1.0. Not endorsed by Open Food Facts. |
 
-**Open Food Facts and the ODbL.** The bundled `Barcodes-CA.jsonl` is a derivative database of Open Food Facts, so it is offered under the ODbL 1.0 itself, as a separate file in this public repository; the app's code stays under the GPL. The ODbL asks for attribution (the credit above and on the Food Data Sources screen), for the derivative database to be shared under the ODbL (it is published here, and the generator and pin reproduce it), and that it not be wrapped in technical restrictions without also offering an unrestricted copy (the repository copy is that). App Store distribution with FairPlay therefore relies on the public copy. Product photos (CC BY-SA) are never bundled, and values are never merged with other sources, so the file can be removed cleanly. Values the user changes on their own device, such as an applied correction, are their data and aren't published. This is a reading of the licence, not legal advice; recheck it against the ODbL text and Open Food Facts' licence page before each release.
+**Open Food Facts and the ODbL.** The bundled `Barcodes-CA.bin` is a derivative database of Open Food Facts, so it is offered under the ODbL 1.0 itself, as a separate file in this public repository; the app's code stays under the GPL. The ODbL asks for attribution (the credit above and on the Food Data Sources screen), for the derivative database to be shared under the ODbL (it is published here in a documented format, JSON Lines in standard DEFLATE blocks as described in `BarcodeCatalogue`, and the generator and pin reproduce it), and that it not be wrapped in technical restrictions without also offering an unrestricted copy (the repository copy is that). App Store distribution with FairPlay therefore relies on the public copy. Product photos (CC BY-SA) are never bundled, and values are never merged with other sources, so the file can be removed cleanly. Values the user changes on their own device, such as an applied correction, are their data and aren't published. This is a reading of the licence, not legal advice; recheck it against the ODbL text and Open Food Facts' licence page before each release.
 
 The app shows the same credits on its Food Data Sources screen. They are defined, with the pinned downloads, in `Packages/HealthCore/Sources/ReferenceFoodSources/PinnedSources.swift`.
 
@@ -456,17 +468,27 @@ It downloads about 40 MB of pinned files (cached in `--cache DIR`, or the tempor
 
 ### Regenerating the barcode files
 
-`Barcodes-CA.jsonl` and `Barcodes-US.bin` are generated, never edited by hand, the same way.
+`Barcodes-CA.bin` and `Barcodes-US.bin` are generated, never edited by hand, the same way.
 
-`Barcodes-CA.jsonl`: The generator downloads Open Food Facts' pinned Parquet dump from Hugging Face (about 7.8 GB, cached like the others), checks its SHA-256, and extracts the Canadian rows with DuckDB, which it runs through [`uv`](https://docs.astral.sh/uv/) (`Scripts/extract-openfoodfacts.py`; DuckDB is a generator-only tool, MIT licensed, and isn't in the app). It needs `uv` and `curl`:
+`Barcodes-CA.bin`: The generator downloads Open Food Facts' pinned Parquet dump from Hugging Face (about 7.8 GB, cached like the others), checks its SHA-256, and extracts the Canadian rows with DuckDB, which it runs through [`uv`](https://docs.astral.sh/uv/) (`Scripts/extract-openfoodfacts.py`; DuckDB is a generator-only tool, MIT licensed, and isn't in the app). It needs `uv` and `curl`:
 
 ```sh
 cd Packages/HealthCore
 swift run -c release ReferenceFoodsGenerator --barcodes
-git diff --exit-code Sources/HealthCore/Resources/Barcodes-CA.jsonl
+git diff --exit-code Sources/HealthCore/Resources/Barcodes-CA.bin
 ```
 
-It keeps products sold in Canada that aren't obsolete, with a barcode that isn't an in-store code, a name, energy in kcal and no Open Food Facts data-quality errors, ranks them by unique scans, and writes the top 25,000 sorted by GTIN. Open Food Facts publishes a moving dump, so the pin is a dated snapshot: to move to a newer one, follow the comment on `openFoodFactsCanada` in `PinnedSources.swift`, regenerate, and review the diff.
+It keeps products sold in Canada that aren't obsolete, with a barcode that isn't an in-store code, a name, energy in kcal, no Open Food Facts data-quality errors and at least one unique scan, and writes them sorted by GTIN in the same compressed blocks as the US file. It reads the file back and checks every product before it finishes. `--curve` also prints the share of scans covered and the file size at a range of cut-offs; in the pinned snapshot:
+
+| Products kept | Scans covered | File size |
+| --- | --- | --- |
+| 1,110 (5 or more scans) | 19.6% | 0.09 MB |
+| 7,295 (2 or more) | 44.4% | 0.51 MB |
+| 25,000 (the old cut-off) | 73.6% | 1.53 MB |
+| 27,461 (1 or more; shipped) | 77.7% | 1.69 MB |
+| 95,627 (every eligible product) | 77.7% | 5.20 MB |
+
+Open Food Facts publishes a moving dump, so the pin is a dated snapshot: to move to a newer one, follow the comment on `openFoodFactsCanada` in `PinnedSources.swift`, regenerate, and review the counts it prints.
 
 `Barcodes-US.bin` comes from FoodData Central's pinned Branded Foods CSV download (about 450 MB, cached like the others, or given with `--zip FILE`). It needs `curl` and `unzip`; the 3 GB of CSV files are streamed out of the zip, never unpacked to disk:
 

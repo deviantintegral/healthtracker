@@ -17,6 +17,11 @@ public struct FoodMerge {
         case thumbnail
         case brand
         case notes
+        /// A recipe's method, filled only when the kept food is a recipe.
+        case recipeMethod
+        /// A recipe's source link, filled only when the kept food is a
+        /// recipe.
+        case recipeSourceURL
         /// A recipe's star rating, filled only from another recipe.
         case rating
     }
@@ -67,9 +72,19 @@ public struct FoodMerge {
         if kept.notes.isBlank, let donor = merged.first(where: { !$0.notes.isBlank }) {
             filled.append((.notes, donor))
         }
-        if kept.isRecipe, RecipeRating.normalized(kept.rating) == nil,
-           let donor = merged.first(where: { $0.isRecipe && RecipeRating.normalized($0.rating) != nil }) {
-            filled.append((.rating, donor))
+        // Only the recipe editor shows a method, link and rating, so a
+        // plain food never gets them.
+        if kept.isRecipe {
+            if kept.recipeMethod.isBlank, let donor = merged.first(where: { !$0.recipeMethod.isBlank }) {
+                filled.append((.recipeMethod, donor))
+            }
+            if kept.recipeSourceURL.isBlank, let donor = merged.first(where: { !$0.recipeSourceURL.isBlank }) {
+                filled.append((.recipeSourceURL, donor))
+            }
+            if RecipeRating.normalized(kept.rating) == nil,
+               let donor = merged.first(where: { $0.isRecipe && RecipeRating.normalized($0.rating) != nil }) {
+                filled.append((.rating, donor))
+            }
         }
         self.filled = filled
         if let context = kept.modelContext {
@@ -124,8 +139,9 @@ extension Food {
 
     /// Merges foods into the kept one: every log entry of a merged food
     /// points to the kept food (its logged snapshot is unchanged), the kept
-    /// food's blank thumbnail, brand and notes are filled from the merged
-    /// foods (most-logged first), and the merged foods are deleted. The kept
+    /// food's blank thumbnail, brand and notes (and a kept recipe's blank
+    /// method and source link) are filled from the merged foods
+    /// (most-logged first), and the merged foods are deleted. The kept
     /// food's other values are unchanged. Recipe ingredients that used a
     /// merged food use the kept one, and their recipes are recalculated.
     /// A merge that would make a recipe contain itself (`createsLoop`)
@@ -147,6 +163,8 @@ extension Food {
             case .thumbnail: kept.thumbnailData = donor.thumbnailData
             case .brand: kept.brand = donor.brand
             case .notes: kept.notes = donor.notes
+            case .recipeMethod: kept.recipeMethod = donor.recipeMethod
+            case .recipeSourceURL: kept.recipeSourceURL = donor.recipeSourceURL
             case .rating: kept.rating = RecipeRating.normalized(donor.rating)
             }
         }

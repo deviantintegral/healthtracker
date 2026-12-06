@@ -41,7 +41,13 @@ final class TrendsTests: XCTestCase {
 
         // The empty state's next step opens the Log.
         // By title: the empty state's identifier covers its button's.
-        press(app.buttons["Log a Meal"].firstMatch)
+        let logMeal = app.buttons["Log a Meal"].firstMatch
+        #if os(macOS)
+        // With the inspector open the cards stack in one column, and the
+        // button can sit below the window.
+        scrollIntoView(logMeal, in: app)
+        #endif
+        press(logMeal)
         _ = element("add-meal", in: app)
     }
 

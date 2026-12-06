@@ -347,6 +347,8 @@ public actor HealthSyncEngine: ModelActor {
         let entries = try modelContext.fetch(FetchDescriptor<WeightEntry>())
         let changes: HealthChanges
         let actions: [WeightAction]
+        // The samples this device imported, saved with the anchor.
+        let imported: Set<UUID>
         do {
             changes = try await gateway.changes(for: .bodyMass, since: anchor)
             // An own sample deleted in Health deletes its entry only if it
@@ -356,17 +358,24 @@ public actor HealthSyncEngine: ModelActor {
                 deleted: changes.deleted,
                 appEntries: snapshots(of: entries, in: state)
             )
+            imported = WeightReconciler.importedSamples(
+                state.importedWeightSamples, after: actions, deleted: changes.deleted.map(\.sampleUUID)
+            )
         } catch HealthGatewayError.invalidAnchor {
             // Start over from all current samples. Upserts are keyed by
             // sample UUID, so nothing is duplicated. Deletions made since
-            // the old anchor never arrive, so imported weights whose sample
-            // is gone are pruned. Never on a first pass (no anchor): a new
-            // device's Health may lack samples another device imported.
+            // the old anchor never arrive, so weights this device imported
+            // whose sample is gone are pruned; weights other devices
+            // imported are left alone, since this device's Health may never
+            // have had them. Never on a first pass (no anchor), for the same
+            // reason.
             changes = try await gateway.changes(for: .bodyMass, since: nil)
             actions = WeightReconciler.reconcileFullImport(
                 current: changes.added,
-                appEntries: snapshots(of: entries, in: state)
+                appEntries: snapshots(of: entries, in: state),
+                importedHere: state.importedWeightSamples
             )
+            imported = WeightReconciler.importedSamples(state.importedWeightSamples, afterFullImport: changes.added)
         }
 
         progress?(SyncProgress(phase: .weights, completed: 0, total: actions.count))
@@ -406,6 +415,7 @@ public actor HealthSyncEngine: ModelActor {
             }
             progress?(SyncProgress(phase: .weights, completed: index + 1, total: actions.count))
         }
+        state.importedWeightSamples = imported
         state.setAnchor(changes.anchor, for: key)
         try modelContext.save()
     }

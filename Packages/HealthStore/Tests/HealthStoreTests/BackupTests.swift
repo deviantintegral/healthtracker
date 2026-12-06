@@ -553,6 +553,7 @@ struct BackupTests {
         let porridge = try RecipeStore.save(
             nil, name: "Porridge", servings: 2, cookedWeightGrams: 600,
             photo: Data([0xFF, 0xD8, 0xFF, 0xD9]), rating: 4, ingredients: [RecipeIngredientDraft(food: oats, amount: .grams(80)), RecipeIngredientDraft(food: honey, amount: .grams(20))],
+            method: "Simmer the oats.\n\nStir in the honey.", sourceURL: "https://example.com/porridge",
             in: original
         )
         try RecipeStore.save(
@@ -576,6 +577,8 @@ struct BackupTests {
         #expect(exportedPorridge.recipeServings == 2)
         #expect(exportedPorridge.recipeCookedWeightGrams == 600)
         #expect(exportedPorridge.incompleteNutrients == ["sodium"])
+        #expect(exportedPorridge.recipeMethod == "Simmer the oats.\n\nStir in the honey.")
+        #expect(exportedPorridge.recipeSourceURL == "https://example.com/porridge")
         #expect(exportedPorridge.thumbnail == Data([0xFF, 0xD8, 0xFF, 0xD9]))
         #expect(exportedPorridge.rating == 4)
         #expect(backup.foods.first { $0.name == "Breakfast bowl" }?.rating == nil)
@@ -598,6 +601,10 @@ struct BackupTests {
         let bowl = try #require(foods.first { $0.name == "Breakfast bowl" })
         #expect(restoredPorridge.sortedIngredients.map { $0.food?.name } == ["Oats", nil])
         #expect(restoredPorridge.sortedIngredients.map(\.position) == [0, 1])
+        #expect(restoredPorridge.recipeMethod == "Simmer the oats.\n\nStir in the honey.")
+        #expect(restoredPorridge.recipeSourceURL == "https://example.com/porridge")
+        // The bowl was saved without a method or link and restores with neither.
+        #expect(bowl.recipeMethod == nil && bowl.recipeSourceURL == nil)
         #expect(bowl.sortedIngredients.first?.food === restoredPorridge)
         #expect(restoredPorridge.rating == 4)
         #expect(restoredPorridge.thumbnailData == Data([0xFF, 0xD8, 0xFF, 0xD9]))
@@ -612,6 +619,39 @@ struct BackupTests {
         try BackupRestorer.replaceAll(with: decoded, in: restored)
         #expect(try count(RecipeIngredient.self, in: restored) == 3)
         #expect(try count(Food.self, in: restored) == 3)
+    }
+
+    /// The file keeps dates to the millisecond, so records created within
+    /// one (a recipe saved right after another, a paste) tie after a
+    /// restore. The export must order them the same way before and after.
+    @Test func recordsWithinOneMillisecondExportInTheSameOrderAfterARestore() throws {
+        let original = try newContext()
+        let instant = Date(timeIntervalSince1970: 1_793_622_600.123)
+        // Created in the opposite order to their names, 0.2 ms apart.
+        let porridge = Food(name: "Porridge", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 100]))
+        let bowl = Food(name: "Breakfast bowl", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 200]))
+        porridge.createdAt = instant
+        bowl.createdAt = instant.addingTimeInterval(0.000_2)
+        for food in [porridge, bowl] {
+            food.modifiedAt = food.createdAt
+            original.insert(food)
+        }
+        let meal = Meal(timestamp: instant, timeZone: toronto, mealType: .breakfast)
+        original.insert(meal)
+        for (offset, food) in [bowl, porridge].enumerated() {
+            let entry = try FoodEntry.make(food: food, amount: .grams(100))
+            entry.createdAt = instant.addingTimeInterval(Double(offset) * 0.000_2)
+            original.insert(entry)
+            entry.meal = meal
+        }
+        try original.save()
+
+        let decoded = try HealthBackupCodec.decode(try HealthBackupCodec.encode(
+            try BackupExporter.backup(from: original, exportedAt: exportedAt)
+        )).backup
+        let restored = try newContext()
+        try BackupRestorer.replaceAll(with: decoded, in: restored)
+        #expect(try BackupExporter.backup(from: restored, exportedAt: exportedAt) == decoded)
     }
 
     @Test func aBackupFromBeforeRecipesRestoresPlainFoods() throws {
@@ -635,6 +675,25 @@ struct BackupTests {
         #expect(try count(RecipeIngredient.self, in: context) == 0)
     }
 
+    @Test func aRecipeFromBeforeMethodsAndLinksRestoresWithNeither() throws {
+        let file = """
+        {"format": "healthtracker-backup", "formatVersion": 1,
+         "foods": [
+           {"id": "food-1", "name": "Oats", "labelBasis": {"per100Grams": {}}, "nutrients": {"energy": 380}},
+           {"id": "food-2", "name": "Porridge", "recipeServings": 2, "labelBasis": {"serving": {"_0": {"name": "serving"}}}, "nutrients": {"energy": 152},
+            "ingredients": [{"foodID": "food-1", "name": "Oats", "amount": {"grams": {"_0": 80}}, "labelBasis": {"per100Grams": {}}, "nutrients": {"energy": 380}}]}
+         ],
+         "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": []}
+        """
+        let context = try newContext()
+        try BackupRestorer.replaceAll(with: try HealthBackupCodec.decode(Data(file.utf8)).backup, in: context)
+        let porridge = try #require(try context.fetch(FetchDescriptor<Food>()).first { $0.name == "Porridge" })
+        #expect(porridge.isRecipe)
+        #expect(porridge.sortedIngredients.map { $0.food?.name } == ["Oats"])
+        #expect(porridge.recipeMethod == nil)
+        #expect(porridge.recipeSourceURL == nil)
+    }
+
     /// Every stored attribute and relationship of every model must be in
     /// the backup, or listed here as deliberately left out. When this fails
     /// after a schema change, map the new field in `BackupExporter`,
@@ -646,6 +705,7 @@ struct BackupTests {
                 "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "isFavorite", "entries",
                 "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn", "referenceID", "barcode",
                 "pendingScans", "rating",
+                "recipeMethod", "recipeSourceURL",
             ],
             // `position` is the ingredient's order in its recipe's array.
             "RecipeIngredient": [

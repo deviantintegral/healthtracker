@@ -25,12 +25,20 @@ public struct LabelReaderInput: Sendable {
     public var panel: LabelPhoto?
     public var frontText: RecognizedPage
     public var panelText: RecognizedPage
+    /// The language the model gives the name, a bilingual brand and the
+    /// basis in: the app's.
+    public var language: ScanLanguage
 
-    public init(front: LabelPhoto?, panel: LabelPhoto?, frontText: RecognizedPage = RecognizedPage(), panelText: RecognizedPage = RecognizedPage()) {
+    public init(
+        front: LabelPhoto?, panel: LabelPhoto?,
+        frontText: RecognizedPage = RecognizedPage(), panelText: RecognizedPage = RecognizedPage(),
+        language: ScanLanguage = .english
+    ) {
         self.front = front
         self.panel = panel
         self.frontText = frontText
         self.panelText = panelText
+        self.language = language
     }
 }
 
@@ -66,11 +74,15 @@ public struct ScanModel: Sendable {
     public var tier: ModelTier
     public var availability: ModelAvailability
     public var reader: any LabelReader
+    /// Reads recipes for recipe import, with the same model. `nil` when
+    /// this model doesn't import recipes.
+    public var recipeReader: (any RecipeReader)?
 
-    public init(tier: ModelTier, availability: ModelAvailability, reader: any LabelReader) {
+    public init(tier: ModelTier, availability: ModelAvailability, reader: any LabelReader, recipeReader: (any RecipeReader)? = nil) {
         self.tier = tier
         self.availability = availability
         self.reader = reader
+        self.recipeReader = recipeReader
     }
 }
 
@@ -87,12 +99,18 @@ public enum ScanOutcome: Sendable {
 public struct LabelScanner: Sendable {
     private let models: [ScanModel]
     private let pageReader: any PageReading
+    private let language: ScanLanguage
 
-    /// - Parameter models: the on-device model, plus Private Cloud Compute
-    ///   when the app was built with it.
-    public init(models: [ScanModel], pageReader: any PageReading = DocumentReader()) {
+    /// - Parameters:
+    ///   - models: the on-device model, plus Private Cloud Compute when the
+    ///     app was built with it.
+    ///   - pageReader: OCR; `DocumentReader` in `language` when nil.
+    ///   - language: the app's language, which the model answers in and OCR
+    ///     tries first.
+    public init(models: [ScanModel], pageReader: (any PageReading)? = nil, language: ScanLanguage = .english) {
         self.models = models
-        self.pageReader = pageReader
+        self.pageReader = pageReader ?? DocumentReader(language: language)
+        self.language = language
     }
 
     public func scan(front: LabelPhoto?, panel: LabelPhoto?) async -> ScanOutcome {
@@ -109,7 +127,7 @@ public struct LabelScanner: Sendable {
 
         async let frontText = readText(front)
         async let panelText = readText(panel)
-        let input = LabelReaderInput(front: front, panel: panel, frontText: await frontText, panelText: await panelText)
+        let input = LabelReaderInput(front: front, panel: panel, frontText: await frontText, panelText: await panelText, language: language)
 
         var lastError: (any Error)?
         for tier in tiers {

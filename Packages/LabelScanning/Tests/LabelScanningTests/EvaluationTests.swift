@@ -41,13 +41,16 @@ struct ExpectedValuesTests {
     }
 }
 
-/// Measures scanning accuracy on the fixtures with the real on-device
-/// model. Needs Apple Intelligence, so it only runs when asked:
+/// Measures scanning accuracy and repeatability on the fixtures with the
+/// real on-device model. Needs Apple Intelligence, so it only runs when
+/// asked:
 ///
 ///     LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation
 ///
-/// The report goes to `LabelScanningEvaluation/latest-report.md` (not
-/// committed) and is attached to the test result.
+/// Each product is scanned `repeats` times, as in #163: accuracy is for
+/// the first run, and the report says whether OCR and the drafts matched
+/// across runs. The report goes to `LabelScanningEvaluation/latest-report.md`
+/// (not committed) and is attached to the test result.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["LABEL_SCANNING_EVALUATION"] == "1", "Set LABEL_SCANNING_EVALUATION=1 to run"))
 struct EvaluationTests {
     struct FieldResult {
@@ -57,41 +60,59 @@ struct EvaluationTests {
         var detail: String
     }
 
-    @Test(.timeLimit(.minutes(30)))
+    /// Scans per product: the number of times the user tried in #163.
+    static let repeats = 3
+
+    @Test(.timeLimit(.minutes(90)))
     func scanAccuracyOnFixtures() async throws {
         let model = ScanModel.onDevice()
         try #require(model.availability == .available, "The on-device model isn't available: \(model.availability)")
-        let scanner = LabelScanner(models: [model])
+        let language = ScanLanguage.english
+        let pageReader = DocumentReader(language: language)
+        let scanner = LabelScanner(models: [model], pageReader: pageReader, language: language)
 
-        var report = ["# Label scanning evaluation", "", "Run \(Date.now.formatted(.iso8601)). Model tier: on-device.", ""]
+        var report = [
+            "# Label scanning evaluation",
+            "",
+            "Run \(Date.now.formatted(.iso8601)) on macOS \(ProcessInfo.processInfo.operatingSystemVersionString). "
+                + "Model tier: on-device. Scan language: \(language.name). Scans per product: \(Self.repeats).",
+            "",
+        ]
         var all: [FieldResult] = []
-        let clock = ContinuousClock()
+        var identicalDrafts = 0
+        var identicalOCR = 0
+        let products = Fixtures.products()
 
-        for product in Fixtures.products() {
+        for product in products {
             let expected = try ExpectedValues.load(product)
             let front = LabelImage.load(contentsOf: product.appending(path: "front.jpg")).map(LabelPhoto.init)
             let panel = LabelImage.load(contentsOf: product.appending(path: "panel.jpg")).map(LabelPhoto.init)
 
-            let start = clock.now
-            let outcome = await scanner.scan(front: front, panel: panel)
-            let elapsed = clock.now - start
+            let scans = await RepeatScans.scan(times: Self.repeats, scanner: scanner, pageReader: pageReader, front: front, panel: panel)
+            if scans.draftsIdentical { identicalDrafts += 1 }
+            if scans.ocrIdentical { identicalOCR += 1 }
 
             report.append("## \(product.lastPathComponent) (expected values: \(expected.status.rawValue))")
             report.append("")
-            guard case .draft(let draft, let tier, let strategy) = outcome else {
-                report += ["Scan failed: \(outcome)", ""]
+            report += scans.report
+            report.append("")
+            guard let draft = scans.runs.first?.draft else {
+                report += ["First scan failed, so no accuracy.", ""]
                 continue
             }
             let results = Self.compare(draft, expected)
             all += results
-            let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
-            report.append("Latency \(String(format: "%.1f", seconds)) s, tier \(tier.rawValue), strategy \(strategy.rawValue).")
-            report += ["", "| Field | Result | Flagged | Detail |", "| --- | --- | --- | --- |"]
+            report += ["Accuracy of the first scan:", "", "| Field | Result | Flagged | Detail |", "| --- | --- | --- | --- |"]
             report += results.map { "| \($0.field.key) | \($0.correct ? "✓" : "✗") | \($0.flagged ? "yes" : "") | \($0.detail) |" }
             report.append("")
         }
 
         report += Self.summary(all)
+        report += [
+            "",
+            "Products with identical drafts across runs: \(identicalDrafts)/\(products.count).",
+            "Products with identical OCR text across runs: \(identicalOCR)/\(products.count).",
+        ]
         let text = report.joined(separator: "\n")
         let url = Fixtures.directory.deletingLastPathComponent().appending(path: "latest-report.md")
         try text.write(to: url, atomically: true, encoding: .utf8)

@@ -16,10 +16,11 @@ final class MealClipboard {
 }
 
 /// What the Food menu's Log Again items do with the focused window's Log
-/// selection. `logMealAgain` is `nil` when the selection spans meals or its
+/// selection. `logAgain` is `nil` when no entries are selected (only a meal),
+/// and `logMealAgain` when the selection spans meals or its
 /// meal is on today.
 struct LogSelectionActions {
-    let logAgain: () -> Void
+    let logAgain: (() -> Void)?
     let logMealAgain: (() -> Void)?
 }
 
@@ -38,10 +39,11 @@ extension FocusedValues {
 }
 
 /// Edit > Copy Meal (⌘C) and Paste Meal (⌘V), enabled only while the focused
-/// window shows a Log with no sheet open (Copy Meal also needs entries
-/// selected in one meal). Anywhere else they are disabled and the system's
-/// Copy and Paste handle ⌘C and ⌘V, so text fields in Foods, Settings and
-/// sheets copy and paste text as usual.
+/// window shows a Log with no sheet open and no inspector field focused
+/// (Copy Meal also needs a meal, or entries in one meal, selected).
+/// Anywhere else they are disabled and the system's
+/// Copy and Paste handle ⌘C and ⌘V, so text fields in Foods, Settings,
+/// sheets and inspectors copy and paste text as usual.
 ///
 /// The menu bar sends a shortcut to the first item that has it, even a
 /// disabled one, which then swallows it. So the items come before the
@@ -80,9 +82,9 @@ struct FoodCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Food") {
-            Button("Log Again Today") { log?.logAgain() }
+            Button("Log Again Today") { log?.logAgain?() }
                 .keyboardShortcut("d", modifiers: .command)
-                .disabled(log == nil)
+                .disabled(log?.logAgain == nil)
             Button("Log Meal Again Today") { log?.logMealAgain?() }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
                 .disabled(log?.logMealAgain == nil)

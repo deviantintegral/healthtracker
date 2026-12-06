@@ -229,12 +229,21 @@ public enum HealthBackupCodec {
 
     private static let fractionalISO8601 = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
 
+    /// `date` as a file keeps it: whole milliseconds since 1970, rounded.
+    /// Two dates within the same millisecond are equal once written, so
+    /// anything that orders records for a file (`BackupExporter`) compares
+    /// these rather than the dates: a restore would otherwise turn their
+    /// order into a tie and export them in a different order.
+    public static func milliseconds(_ date: Date) -> Int64 {
+        Int64((date.timeIntervalSince1970 * 1000).rounded())
+    }
+
     /// ISO 8601 in UTC, rounded to the millisecond. The fraction is written
     /// from whole milliseconds rather than by the formatter, which truncates
     /// the binary value: a date read back from a file could otherwise be
     /// written 1 ms earlier, drifting on every export and restore.
     static func millisecondString(_ date: Date) -> String {
-        let milliseconds = (date.timeIntervalSince1970 * 1000).rounded()
+        let milliseconds = Double(self.milliseconds(date))
         let seconds = (milliseconds / 1000).rounded(.down)
         let fraction = Int(milliseconds - seconds * 1000)
         let whole = Date(timeIntervalSince1970: seconds).formatted(.iso8601)

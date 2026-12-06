@@ -31,7 +31,7 @@ Each product folder has an `expected.json`. The first four products' values were
 
 ## Running the evaluation
 
-The evaluation scans every product with the real on-device model and reports per-field accuracy, flag precision and recall, latency and the prompting strategy used. It needs Apple Intelligence, so it doesn't run on CI. On an Apple silicon Mac with Apple Intelligence turned on:
+The evaluation scans every product 3 times with the real on-device model. It reports per-field accuracy for the first scan, flag precision and recall, latency and the prompting strategy used, and whether the OCR text and the drafts matched across the 3 scans, with the fields that differed. The report names the macOS version, because a model update in a new OS release can change the output. It needs Apple Intelligence, so it doesn't run on CI. On an Apple silicon Mac with Apple Intelligence turned on:
 
 ```sh
 LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation

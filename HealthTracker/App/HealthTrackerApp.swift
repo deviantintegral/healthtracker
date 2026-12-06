@@ -85,6 +85,8 @@ struct HealthTrackerApp: App {
         .handlesExternalEvents(matching: ["*"])
         .commands {
             SidebarCommands()
+            // View > Show/Hide Inspector (⌃⌘I) for the focused window.
+            InspectorCommands()
             NewItemCommands()
             DataCommands()
             SectionCommands()

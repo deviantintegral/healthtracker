@@ -6,13 +6,20 @@ import SwiftUI
 struct RootView: View {
     @SceneStorage("selectedSection") private var selection: AppSection = .today
 
+    /// The window's Show/Hide Inspector choice. New windows show it; each
+    /// section adds the column (`sectionInspector`) where there's room.
+    @SceneStorage("inspectorShown") private var inspectorShown = true
+
     #if os(macOS)
     @SceneStorage("sidebarHidden") private var sidebarHidden = false
-    @SceneStorage("inspectorShown") private var inspectorShown = false
     #else
     @State private var settingsShown = false
     /// Tapped reminders, shared by every window.
     @Environment(ReminderRouter.self) private var reminderRouter
+    /// The window's size classes, which decide whether sections have room
+    /// for the inspector (`inspectorAvailable`).
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
 
     /// Set by File menu commands. The section that owns the item shows its
@@ -124,13 +131,12 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName)
+                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, inspectorShown: $inspectorShown)
             }
         }
-        .inspector(isPresented: $inspectorShown) {
-            ContentUnavailableView("No Selection", systemImage: "sidebar.trailing")
-                .inspectorColumnWidth(min: 220, ideal: 260)
-        }
+        // One Show/Hide Inspector button per window, here rather than in
+        // each section (as on iPad): a section's own button moved about
+        // the toolbar as sections changed.
         .toolbar {
             ToolbarItem {
                 Button {
@@ -139,6 +145,7 @@ struct RootView: View {
                     Label(inspectorShown ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.trailing")
                 }
                 .help(inspectorShown ? "Hide Inspector" : "Show Inspector")
+                .accessibilityIdentifier("toggle-inspector")
             }
         }
         .frame(minWidth: 700, minHeight: 450)
@@ -160,7 +167,7 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName)
+                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, inspectorShown: $inspectorShown)
                             .toolbar {
                                 if section == .today {
                                     ToolbarItem {
@@ -180,6 +187,12 @@ struct RootView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // From the window, not each tab: a tab's own size class changes
+        // with its inspector column (see `inspectorAvailable`).
+        .environment(
+            \.inspectorAvailable,
+            InspectorLayout.isAvailable(horizontal: horizontalSizeClass, vertical: verticalSizeClass)
+        )
     }
     #endif
 }

@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import HealthCore
 import Vision
 
 /// The text Vision found in one photo.
@@ -24,7 +25,13 @@ public struct RecognizedPage: Equatable, Sendable {
 /// Reads text and tables from a photo on-device with Vision's document
 /// recognition.
 public struct DocumentReader: Sendable {
-    public init() {}
+    private let languages: [Locale.Language]
+
+    /// - Parameter language: tried first; English and French always follow,
+    ///   because Canadian labels are bilingual.
+    public init(language: ScanLanguage = .english) {
+        languages = language.recognitionLanguages.map { Locale.Language(identifier: $0) }
+    }
 
     public func read(_ photo: LabelPhoto) async throws -> RecognizedPage {
         try await read(photo.image)
@@ -45,7 +52,7 @@ public struct DocumentReader: Sendable {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.automaticallyDetectsLanguage = true
-        request.recognitionLanguages = [Locale.Language(identifier: "en"), Locale.Language(identifier: "fr")]
+        request.recognitionLanguages = languages
         let observations = try await request.perform(on: image, orientation: nil)
         let lines = observations.sorted { $0.boundingBox.height > $1.boundingBox.height }.map(\.transcript)
         return RecognizedPage(transcript: observations.map(\.transcript).joined(separator: "\n"), prominentLines: lines)
@@ -53,9 +60,8 @@ public struct DocumentReader: Sendable {
 
     private func readDocument(_ image: CGImage) async throws -> RecognizedPage {
         var request = RecognizeDocumentsRequest()
-        // Canadian labels are bilingual English and French.
         request.textRecognitionOptions.automaticallyDetectLanguage = true
-        request.textRecognitionOptions.recognitionLanguages = [Locale.Language(identifier: "en"), Locale.Language(identifier: "fr")]
+        request.textRecognitionOptions.recognitionLanguages = languages
         let observations = try await request.perform(on: image, orientation: nil)
         guard let document = observations.first?.document else { return RecognizedPage() }
 

@@ -73,7 +73,8 @@ public struct PromptPlan: Equatable, Sendable {
 /// or dropped, largest first, until the prompt fits. OCR text always goes in.
 public enum PromptBudget {
     /// Tokens kept free for the instructions, the output schema and the
-    /// response.
+    /// response. Recipe import also caps the text it sends at
+    /// HealthCore's `RecipePageText.modelTextLimit` characters.
     public static let reservedTokens = 2_000
 
     /// Prompt shapes to try, best first.

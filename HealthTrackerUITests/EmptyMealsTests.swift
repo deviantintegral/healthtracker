@@ -1,4 +1,7 @@
 import XCTest
+#if os(iOS)
+import UIKit
+#endif
 
 /// Empty meals in the Log: one per meal type the day hasn't logged, saved
 /// only with their first food, and extra unsaved meals from +.
@@ -115,10 +118,26 @@ final class EmptyMealsTests: XCTestCase {
         #endif
         XCTAssertTrue(edit.waitToExist(timeout: 10), "Edit Meal… missing")
         press(edit)
-        _ = element("meal-save", in: app)
-        attachScreenshot(named: "Dark Edit Meal for an empty Breakfast", app: app)
-        press("meal-save", in: app)
+        if hasInspector {
+            // The inspector edits it in place (InspectorTests covers it).
+            _ = element("inspector-meal-time", in: app)
+            attachScreenshot(named: "Dark Edit Meal for an empty Breakfast", app: app)
+        } else {
+            _ = element("meal-save", in: app)
+            attachScreenshot(named: "Dark Edit Meal for an empty Breakfast", app: app)
+            press("meal-save", in: app)
+        }
         _ = element("empty-meal-Breakfast", in: app)
+    }
+
+    /// Mac and iPad edit meals in the inspector; iPhone uses the sheet.
+    @MainActor
+    private var hasInspector: Bool {
+        #if os(macOS)
+        true
+        #else
+        UIDevice.current.userInterfaceIdiom == .pad
+        #endif
     }
 
     // MARK: Helpers
