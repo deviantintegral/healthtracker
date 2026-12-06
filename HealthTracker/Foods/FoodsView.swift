@@ -317,9 +317,7 @@ struct FoodsView: View {
             for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
         })
         .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
-        .focusedSceneValue(\.quickLookPhoto, sheet == nil && selectedPhotoRequest != nil ? QuickLookPhotoAction {
-            photoPreview = selectedPhotoRequest
-        } : nil)
+        .focusedSceneValue(\.quickLookPhoto, quickLookPhotoAction)
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
         .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
             _ = addToMyFoods(selectedReferences)
@@ -493,6 +491,14 @@ struct FoodsView: View {
     /// The photos of the one selected item, for Quick Look Photo and Space.
     private var selectedPhotoRequest: PhotoPreviewRequest? {
         selection.count == 1 ? previewRequest(for: selection.first) : nil
+    }
+
+    /// File > Quick Look Photo for the one selected item with a photo, while
+    /// no sheet is shown. It stays equal while the selection does.
+    private var quickLookPhotoAction: QuickLookPhotoAction? {
+        guard sheet == nil, selection.count == 1, let item = selection.first,
+              previewRequest(for: item) != nil else { return nil }
+        return QuickLookPhotoAction(id: item) { photoPreview = previewRequest(for: item) }
     }
 
     private func review(_ scan: PendingScan?) {
