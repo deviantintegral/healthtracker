@@ -1335,3 +1335,33 @@ Add Food strings live under Log (`EntryForm`), Foods (`ReferenceFoods`, `FoodFor
 - No menu command title, Siri invocation phrase or App Shortcut changed.
 - Chart plot labels in `TrendCards.swift` (`.value("Date" / "Series" / "Selected" ...)`) are Swift Charts identifiers, so marked drop. The y labels "Energy" on the Calories chart's Budget and Goal lines became "Calories" (glossary) because Charts can read them aloud.
 - "New Weight Entry" (toolbar, menu, Siri's "Weight Entry") stays: the glossary reserves "Log" for the verb, but UI tests find the button by that title.
+
+## Added after the review: plans 38 and 39
+
+Plans 38 (#204, full-size photos) and 39 (#188, Mac barcode camera) merged into `main` while this review ran. Their new strings were reviewed after merging `origin/main` (locations are on the merged tree).
+
+| Location | Kind | Current text | Verdict | New text | Rule |
+| --- | --- | --- | --- | --- | --- |
+| HealthTracker/Foods/FoodForm.swift:358 | VoiceOver | "Show the front photo" / "Show the nutrition panel photo" | keep |  |  |
+| HealthTracker/Foods/FoodInspector.swift:36 | VoiceOver | "Shows the photo full size." | keep |  |  |
+| HealthTracker/Foods/FoodsView.swift:391 | button | "Show Photos" / "Show Photo" | keep |  |  |
+| HealthTracker/Foods/RecipePhotoSection.swift:79 | VoiceOver | "Shows the photo full size" | change | Shows the photo full size. | 2 (hints are sentences, as in FoodInspector) |
+| HealthTracker/Scanning/PhotoSlotSection.swift:48 | VoiceOver | "Shows the photo full size" | change | Shows the photo full size. | 2 |
+| HealthTracker/Scanning/BarcodeCaptureSheet.swift:248 | description | "Scan the barcode with a camera or your iPhone, or add a photo of the product that shows its barcode: choose a file or a photo from Photos, drop or paste it here, or use File > Import from iPhone or iPad." | keep |  |  |
+| HealthTracker/Scanning/BarcodeCaptureSheet.swift:249 | description | "Add a photo of the product that shows its barcode: choose a file or a photo from Photos, drop or paste it here, or use File > Import from iPhone or iPad. To scan with a camera here, connect a camera or bring your iPhone close to this Mac, then open Scan Barcode again." | keep |  | (length tracked in #210) |
+| HealthTracker/Scanning/BarcodeCaptureSheet.swift:388 | other | "front photo" / "nutrition panel photo" | keep |  |  |
+| HealthTracker/Scanning/BarcodeCaptureSheet.swift:391 | alert | "This file isn't a photo HealthTracker can read." | keep |  |  |
+| HealthTracker/Scanning/BarcodeCaptureSheet.swift:512 | button | "Scan with Camera…" | keep |  |  |
+| HealthTracker/Scanning/BarcodeCaptureSheet.swift:514 | VoiceOver | "Scan the barcode with a camera" | change | (label removed: VoiceOver reads the visible "Scan with Camera…") | 12 (a label replacing visible text also breaks Voice Control) |
+| HealthTracker/Scanning/MacCamera.swift:55 | title | "Scan Barcode" / "Take Photo" | keep |  |  |
+| HealthTracker/Scanning/MacCamera.swift:81 | description | "Point the camera at the barcode." | keep |  |  |
+| HealthTracker/Scanning/MacCamera.swift:92 | VoiceOver | "Barcode found" | keep |  |  |
+| HealthTracker/Photos/PhotoPreview.swift:50 | title | "\(name) – Front" | keep |  |  |
+| HealthTracker/Photos/PhotoPreview.swift:51 | title | "\(name) – Nutrition Panel" | keep |  |  |
+| HealthTracker/Photos/PhotoPreview.swift:76 | title | "Front" | keep |  |  |
+| HealthTracker/Photos/PhotoPreview.swift:80 | title | "Nutrition Panel" | keep |  |  |
+| HealthTracker/Photos/PhotoPreview.swift:123 | other | ".jpg" | drop |  |  |
+| HealthTracker/Photos/PhotoPreview.swift:127 | other | "\(base) \(suffix).jpg" | drop |  |  |
+| HealthTracker/Photos/PhotoPreview.swift:167 | title | "Photo" | keep |  |  |
+| HealthTracker/Photos/PhotoPreview.swift:204 | alert | "The photo couldn't be opened." | keep |  |  |
+| HealthTracker/Photos/PhotoPreviewCommands.swift:32 | menu | "Quick Look Photo" | keep |  |  |

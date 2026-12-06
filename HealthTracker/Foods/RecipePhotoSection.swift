@@ -76,7 +76,7 @@ struct RecipePhotoSection: View {
                 RecipePhoto(data: photo)
                     .onTapGesture(perform: show)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityHint("Shows the photo full size")
+                    .accessibilityHint("Shows the photo full size.")
                     .contextMenu {
                         Button("Remove Photo", systemImage: "trash", role: .destructive, action: remove)
                     }

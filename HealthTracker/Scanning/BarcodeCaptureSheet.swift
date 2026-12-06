@@ -511,7 +511,6 @@ struct BarcodeCaptureSheet: View {
         if canTakePhoto {
             Button("Scan with Camera…") { choose(.camera, for: nil) }
                 .fixedSize()
-                .accessibilityLabel("Scan the barcode with a camera")
                 .accessibilityIdentifier("barcode-scan-camera")
         }
     }
