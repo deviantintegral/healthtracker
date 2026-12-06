@@ -67,6 +67,10 @@ final class TodayTests: XCTestCase {
         XCTAssertFalse(exists("goal-save", in: app), "Settings still has Save Goal")
 
         type("2000", into: "goal-value", in: app)
+        let history = app.descendants(matching: .any).matching(identifier: "goal-history-row").firstMatch
+        XCTAssertFalse(history.waitToExist(timeout: 3), "The goal was saved while it was typed")
+        // Wait for the last keystroke before closing (see `replaceGoal`).
+        expectGoalField("2000", in: app)
         attachScreenshot(named: "09 Goal typed in Settings", app: app)
         closeSettings(app)
 
@@ -113,11 +117,14 @@ final class TodayTests: XCTestCase {
         replaceGoal(with: "8000", in: app)
         app.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(goalHistoryRow(1, in: app).waitToExist(timeout: 10), "Return didn't save the goal")
-        // Out of the field, so Edit > Undo is the app's, not the field's.
-        app.typeKey(.tab, modifierFlags: [])
+        // Return also ends editing, so Edit > Undo is the goal's, not the
+        // field's.
         app.menuBars.menuBarItems["Edit"].click()
-        let undo = app.menuBars.menuItems["Undo Set Goal"]
-        XCTAssertTrue(undo.waitToExist(timeout: 10), "Edit has no Undo Set Goal")
+        let undo = visibleUndoItem(in: app)
+        XCTAssertTrue(undo.exists, "Edit > Undo missing")
+        // The screenshot shows "Undo Set Goal"; XCTest reads the item's
+        // title as plain "Undo", so the result is checked instead.
+        attachFullScreenshot(named: "Edit > Undo Set Goal")
         undo.click()
         XCTAssertTrue(goalHistoryRow(1, in: app).waitToDisappear(timeout: 10), "Undo didn't remove the new goal")
         let field = element("goal-value", in: app)
@@ -128,7 +135,12 @@ final class TodayTests: XCTestCase {
         replaceGoal(with: "8000", in: app)
         closeSettings(app)
         // 8,000 − 616 kcal (2,577.3 kJ).
-        XCTAssertEqual(displayedText("today-remaining", in: app), "5,423 kJ")
+        // Today already shows the old figure: wait for the new one.
+        let remaining = element("today-remaining", in: app)
+        XCTAssertTrue(
+            remaining.wait(for: \.stringValue, toEqual: "5,423 kJ", timeout: 30),
+            "Closing Settings didn't save the goal: Today shows \(remaining.stringValue ?? "nothing")"
+        )
         openSettings(app)
         expectGoalField("8000", in: app)
         XCTAssertEqual(goalHistoryCount(in: app), 2, "Closing Settings didn't save the new goal")
@@ -293,19 +305,13 @@ final class TodayTests: XCTestCase {
         XCTAssertTrue(field.waitToDisappear(timeout: 30), "Settings didn't close")
     }
 
-    /// Waits for the goal field to show `text` ("" when empty, which iOS
-    /// reports as the placeholder).
+    /// Waits for the goal field to show `text` ("" when empty).
     @MainActor
     private func expectGoalField(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        #if os(iOS)
-        let shown = text.isEmpty ? "Goal" : text
-        #else
-        let shown = text
-        #endif
         let field = element("goal-value", in: app, file: file, line: line)
         XCTAssertTrue(
-            field.wait(for: \.stringValue, toEqual: shown, timeout: 10),
-            "The goal field shows \(field.stringValue ?? "nothing"), not \(shown)",
+            field.wait(for: \.stringValue, toEqual: text, timeout: 10),
+            "The goal field shows \(field.stringValue ?? "nothing"), not \(text)",
             file: file, line: line
         )
     }
@@ -327,7 +333,24 @@ final class TodayTests: XCTestCase {
         let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2)
         field.typeText(deletes + text)
         #endif
+        // On iOS the last keystroke can still be on its way when typeText
+        // returns; closing Settings before it lands would save without it.
+        expectGoalField(text, in: app)
     }
+
+    #if os(macOS)
+    /// The open Edit menu's Undo item, or an element that doesn't exist.
+    @MainActor
+    private func visibleUndoItem(in app: XCUIApplication) -> XCUIElement {
+        let query = app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "Undo"))
+        let deadline = Date.now.addingTimeInterval(10)
+        repeat {
+            if let item = query.allElementsBoundByIndex.first(where: { $0.isHittable }) { return item }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        return app.menuItems["Undo (not shown)"]
+    }
+    #endif
 
     /// The Goal History row at `index`, newest first.
     @MainActor
@@ -343,8 +366,8 @@ final class TodayTests: XCTestCase {
     }
 
     @MainActor
-    private func launchToday(goal: Int, active: Int? = nil, appearance: String = "light", extra: [String] = []) -> XCUIApplication {
-        var arguments = ["-seed-empty-meals", "YES", "-ui-appearance", appearance, "-seed-today-goal", "\(goal)"]
+    private func launchToday(goal: Int, active: Int? = nil, extra: [String] = []) -> XCUIApplication {
+        var arguments = ["-seed-empty-meals", "YES", "-ui-appearance", "light", "-seed-today-goal", "\(goal)"]
         if let active { arguments += ["-seed-today-active", "\(active)"] }
         let app = launchApp(arguments: arguments + extra)
         select(section: "today", title: "Today", in: app)

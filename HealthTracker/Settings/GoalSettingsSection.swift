@@ -31,21 +31,34 @@ struct GoalSettingsSection: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            // On the row, not the Section: a Section's modifiers apply to its
+            // header and footer too, which on iPhone scroll in and out while
+            // the field is edited.
+            .onSubmit {
+                save()
+                #if os(macOS)
+                // Return ends editing, so Edit > Undo is Undo Set Goal rather
+                // than the field's own typing undo.
+                focused = false
+                #endif
+            }
+            .onChange(of: focused) { save() }
+            .onDisappear(perform: save)
+            .onAppear(perform: showTodaysGoal)
+            // Undo, sync or another window changed today's goal: show it, unless
+            // the user is typing a different number. Closing Settings then can't
+            // write the old number back.
+            .onChange(of: todaysGoal) {
+                // This section's own save already shows its value.
+                guard displayed(todaysGoal) != shownValue else { return }
+                if !focused || goalValue == shownValue { showTodaysGoal() }
+            }
+            // Choosing a unit moves focus first, which saves what was typed.
+            .onChange(of: energyUnit) { showTodaysGoal() }
         } header: {
             Text("Calorie Goal")
         } footer: {
             Text("A new goal applies from today. Past days keep the goal they had.")
-        }
-        .commitsOnSubmitOrFocusChange(focused, perform: save)
-        .onAppear(perform: showTodaysGoal)
-        // Undo, sync or another window changed today's goal, or the unit
-        // changed: show it, unless the user is typing. Closing Settings then
-        // can't write the old number back.
-        .onChange(of: todaysGoal) {
-            if !focused { showTodaysGoal() }
-        }
-        .onChange(of: energyUnit) {
-            if !focused { showTodaysGoal() }
         }
 
         if !goals.isEmpty {
@@ -74,9 +87,14 @@ struct GoalSettingsSection: View {
     /// Fills the field with today's goal as displayed: in the energy unit,
     /// rounded to whole numbers like the field.
     private func showTodaysGoal() {
-        let shown = todaysGoal.map { energyUnit.value(fromKilocalories: $0).rounded() }
+        let shown = displayed(todaysGoal)
         shownValue = shown
         goalValue = shown
+    }
+
+    /// A goal in kcal as the field shows it.
+    private func displayed(_ kilocalories: Double?) -> Double? {
+        kilocalories.map { energyUnit.value(fromKilocalories: $0).rounded() }
     }
 
     /// Saves the typed goal when it's above zero and differs from what the

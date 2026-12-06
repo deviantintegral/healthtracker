@@ -200,18 +200,51 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: App changes
+### ✅ Phase 1: App changes
 **Parallel Tasks:**
-- Task 001: Move Set a Goal to Today's Goal row
-- Task 002: Save the goal without Save Goal
+- ✔️ Task 001: Move Set a Goal to Today's Goal row
+- ✔️ Task 002: Save the goal without Save Goal
 
-### Phase 2: Tests and documentation
+### ✅ Phase 2: Tests and documentation
 **Parallel Tasks:**
-- Task 003: Update and add the goal UI tests (depends on: 001, 002)
-- Task 004: Update the README (depends on: 001, 002)
+- ✔️ Task 003: Update and add the goal UI tests (depends on: 001, 002)
+- ✔️ Task 004: Update the README (depends on: 001, 002)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 2
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+- Today: with no goal, the Goal row shows Set a Goal (`today-set-goal`; `SettingsLink` on the Mac, a borderless button presenting Settings on iOS) and Calories Remaining shows "No goal" (`today-remaining-no-goal`). With no goal and the button shown, `today-row-goal` sits on the row's "Goal" label instead of the row. Trends' inspector is unchanged.
+- Settings: Save Goal is gone. The goal field shows today's goal (rounded, in the energy unit) and saves a changed, positive value on focus loss, Return (focus then leaves the field on the Mac) and disappear, through `CalorieGoal.set` in `ModelContext.edit`, named "Set Goal". Empty or zero values restore the field. Outside changes refresh it unless the user is typing a different number; the section's own save doesn't refresh it.
+- `NumberField` (shared): typing now sets `value` in the text binding's setter, and its outside-change check compares with the live `value`. Before, fast typing could lose the last keystroke ("2000" became "200"); the new goal tests caught it on iOS.
+- Tests: `TodayTests` gains `testSetGoalFromTheGoalRow`, `testGoalSavesOnlyChanges` (kJ rounding, empty, Return and Undo on the Mac, close) and `testEvidenceNoGoalScreenshots`; its dark-mode evidence switches in place. `SmokeTests`, `LoggingFlowTests` and `BackupUITests` follow. New seed `-seed-earlier-goal`. Two TodayTests cases join the iPad list.
+- README: the Today bullet and the remaining-calories paragraph.
+
+### Noteworthy Events
+- Tasks were small, so they were implemented directly rather than through per-task sub-agents.
+- Review gate JSON line:
+
+  ```json
+  {"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. The shell command was stopped before it ran because writing a file in the workspace needs your approval.\n\nThis is the command I tried:\n\n```\nprintf 'strikethroo-readiness:a8492fb4-7946-4037-a9c3-bf255073423e\\n' > strikethroo-readiness.txt\n```\n\nIf you approve shell writes to this workspace when the prompt comes up, or add an allow rule for it, I'll run it again. I'll then check that the file holds exactly that content with a single trailing newline. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. The shell command was stopped before it ran because writing a file in the workspace needs your approval. This is the command I tried: ``` printf 'strikethroo-readiness:a8492fb4-7946-4037-a9c3-bf255073423e\\n' > strikethroo-readiness.txt ``` If you approve shell writes to this workspace when the prompt comes up, or add an allow rule for it, I'll run it again. I'll then check that the file holds exactly that content with a single trailing newline. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+  ```
+
+  This is expected here; the reviewer can't write its readiness file. The gate was run a second time by mistake; it skipped the same way.
+- Independent review (fresh sub-agent, `git diff origin/main...HEAD`). Fixed:
+  - Tab doesn't leave the field on a Mac without full keyboard access: Return now ends editing on the Mac, and the test checks Undo by its result (XCTest reads the item as plain "Undo").
+  - Return then ⌘Z while still focused left the field stale: it now refreshes while focused when the field still holds the shown value.
+  - The save triggers were on the Section, so they also ran for its header and footer: moved to the field's row.
+  - A unit change while focused left the typed number in the old unit: a unit change now always refreshes the field.
+  - Reading Today's figure before the save landed: the test waits for the new value.
+  Ignored: on iPhone, scrolling the goal row out of view saves the typed value (harmless: it's a valid save, and the row refills on return).
+- macOS runs on utm-mac-1 once failed across unrelated tests: a Finder window covered the app ("not hittable"). Reruns on utm-mac-2 passed.
+
+### Necessary follow-ups
+None.
