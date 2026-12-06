@@ -49,19 +49,6 @@ public final class ReferenceCatalogue: Sendable {
         byID = Dictionary(file.foods.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// The catalogue shipped in this package's resources, decoded on first
-    /// use. `nil` only if the resource is missing or corrupt.
-    public static let bundled: ReferenceCatalogue? = loadBundled()
-
-    /// Reads and decodes the bundled catalogue. `bundled` keeps the
-    /// result; tests call this to time a fresh load.
-    static func loadBundled() -> ReferenceCatalogue? {
-        guard let url = Bundle.module.url(forResource: "ReferenceFoods", withExtension: "json"),
-              let data = try? Data(contentsOf: url)
-        else { return nil }
-        return try? ReferenceCatalogue(data: data)
-    }
-
     public func food(id: String) -> ReferenceFood? {
         byID[id].map { foods[$0] }
     }

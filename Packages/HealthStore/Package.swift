@@ -13,7 +13,11 @@ let package = Package(
         .package(path: "../HealthCore"),
     ],
     targets: [
-        .target(name: "HealthStore", dependencies: ["HealthCore"]),
+        .target(name: "HealthStore", dependencies: [
+            "HealthCore",
+            // BarcodeFoodStore defaults to the bundled barcode files.
+            .product(name: "HealthCoreReferenceData", package: "HealthCore"),
+        ]),
         .testTarget(name: "HealthStoreTests", dependencies: ["HealthStore"]),
     ]
 )

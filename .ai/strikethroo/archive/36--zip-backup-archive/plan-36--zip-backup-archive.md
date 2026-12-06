@@ -269,3 +269,66 @@ HealthStore's model mapping is untouched. The format change is confined to `Heal
 - 2026-12-05 (refinement): A bare version-2 `backup.json` now restores without photos instead of being refused, which removes a special case. The committed version-2 fixture now doubles as a writer check (re-encoding reproduces its bytes), and Self Validation runs `unzip` and `zipfile` on it rather than on an unnamed helper's output. Added the zip-epoch fallback for entry timestamps when `exportedAt` is absent, and the in-memory risk.
 - 2026-12-05: Recorded the user's answers. The archive keeps one `backup.json` plus `photos/`. `.htbackup` becomes a document type that the app opens from Finder and Files. The zip code becomes a format-neutral `ZipArchive` for plan 40 to reuse. Added the "Opening Backups From Finder and Files" section: the iOS Inbox handling, the Mac routing, busy states, the `-open-backup` UI-test hook and the UI states. Also added file-opening risks, success criteria, Self Validation steps and videos, and the required ordering before plan 40. No Open rows remain.
 - 2026-12-05 (refinement after answers): The document type now covers `.htbackup` only, not `.json`. The confirmation stays the only way an opened file gets restored. The iOS Inbox copy is deleted after every outcome, with a sweep at launch. Added the case where another sheet is already open, and routing to a single window. Removed the out-of-date "opening from Finder is out of scope" note.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: ZipArchive and CRC-32] --> 002[Task 002: Version 2 archive codec]
+    002 --> 003[Task 003: Safety backups as .htbackup]
+    002 --> 004[Task 004: .htbackup file type wiring]
+    002 --> 006[Task 006: Documentation]
+    004 --> 005[Task 005: Open backups from Finder and Files]
+```
+
+### ✅ Phase 1: Zip Container
+**Parallel Tasks:**
+- ✔️ Task 001: Format-neutral ZipArchive and CRC-32 in HealthCore
+
+### ✅ Phase 2: Backup Archive Codec
+**Parallel Tasks:**
+- ✔️ Task 002: Version 2 backup archive in HealthBackupCodec (depends on: 001)
+
+### ✅ Phase 3: Store, App Type and Docs
+**Parallel Tasks:**
+- ✔️ Task 003: Safety backups as .htbackup alongside legacy .json (depends on: 002)
+- ✔️ Task 004: Declare .htbackup and use it for export and restore (depends on: 002)
+- ✔️ Task 006: Document the archive format (depends on: 002)
+
+### ✅ Phase 4: Opening Files
+**Parallel Tasks:**
+- ✔️ Task 005: Open .htbackup files from Finder and Files (depends on: 004)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-05
+
+### Results
+Backups are now `HealthTracker Backup <date>.htbackup` zip archives (format version 2): `backup.json` (deflated) plus stored JPEG photos under `photos/`, with photo fields holding archive paths. Version-1 `.json` backups and safety copies still restore. HealthCore gained a format-neutral `ZipArchive` and `CRC32` (`Sources/HealthCore/Archive/`) on the existing `Deflate`, with no dependency. Safety copies are `.htbackup` and are listed and pruned together with older `.json` copies. The app declares `ca.furrypaws.healthtracker.backup` and opens `.htbackup` files from Finder and Files through `RootView.onOpenURL`, showing the usual restore confirmation. Fixtures: `backup-v2.htbackup` (re-encoding reproduces its bytes) and `backup-v2-infozip.zip`. HealthCore: 305 tests pass on Linux after merging main; CI run 47559749299 was green on 8a35589 (all jobs, including macOS and iPhone/iPad UI tests).
+
+### Noteworthy Events
+- Code review gate JSON line: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. [...] codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}` (the harness's stdout about the blocked readiness-file write is shortened to `[...]`).
+- Independent review (fresh general-purpose agent over `git diff origin/main...HEAD`):
+  - Fixed: inflating had no output bound, so a small crafted zip could use up memory. `Deflate.decompress` now takes a `limit`, the reader passes each entry's declared size, and duplicate names are skipped before inflating (test added).
+  - Fixed: the writer truncated sizes, offsets and counts past zip limits. `ZipArchive.write` now throws `WriteError.tooLarge` (test added).
+  - Not fixed: a file opened while a sheet `BackupFlow` can't see (such as a food editor) is open may not present its confirmation. The plan records this as a known SwiftUI limit; the PR lists it as unverified.
+- Photo names are `photos/food-<n>.jpg` (the exporter's ids already read `food-<n>`), not `food-food-<n>`.
+- Leftover iOS Inbox files are swept when the app goes to the background instead of at launch: at a cold launch the file being opened is already in the Inbox before `onOpenURL` delivers it.
+- `LSSupportsOpeningDocumentsInPlace` is set through `Config/HealthTracker.xcconfig`: NO on iOS, YES on macOS (an explicit NO fails the macOS build).
+- Mac VMs: utm-mac-2's display is off-screen (every macOS UI test "not hittable"), and utm-mac-1 had a stuck system crash-report dialog that blocked `testExportRestoreAndRestorePreviousData`. CI passed the macOS suite.
+- Merged origin/main (#141, #144, #182, #190); one conflict in `docs/backup-format.md` (recipe method and source URL fields) resolved.
+
+### Necessary follow-ups
+- Check by hand: double-clicking a `.htbackup` in Finder (zero, one and two windows, cold launch), Files on iPhone and iPad, the Inbox copy being removed, and opening a file while a food editor is open. Record the videos the plan asks for.
