@@ -445,13 +445,35 @@ jobs:
       # window, and the test runner was killed while still loading
       # accessibility ("The test runner crashed while preparing to run
       # tests: ... XCTWaiter(StallHandling) handleStalledWait").
+      #
+      # quiet-simulator.sh stops daemons the tests don't use as soon as the
+      # simulator's launchd answers. They cause most of the post-boot CPU
+      # storm, and apsd keeps the log daemons busy for the whole run.
       - name: Boot simulator
         if: steps.sim.outputs.udid != ''
         env:
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
           xcrun simctl boot "$UDID"
+          .github/scripts/quiet-simulator.sh "$UDID"
           time xcrun simctl bootstatus "$UDID" -b
+
+      # A booted simulator can still starve background-priority work for
+      # minutes, and XCTest's testmanagerd hears about app launches on a
+      # background-priority queue. Run 47616165766 failed its first UI tests
+      # that way, then ran normally. This waits (up to 5 minutes) until a
+      # background-priority probe runs promptly, and records every sample
+      # and the top CPU users in the step summary. The unit tests run in
+      # the Test step, so this comes before them too. The script bounds
+      # every command, so it ends within about 7 minutes; if it ever hits
+      # the step limit anyway, the job still goes on to the tests.
+      - name: Wait for the simulator to settle
+        if: steps.sim.outputs.udid != ''
+        timeout-minutes: 8
+        continue-on-error: true
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: .github/scripts/settle-simulator.sh "$UDID"
 
       # Failed tests are retried once. On these runners the simulator's
       # testmanagerd is sometimes not scheduled for minutes: its
@@ -489,6 +511,7 @@ jobs:
           DEVICE: ${{ matrix.device }}
           PLATFORM: ${{ matrix.platform }}
           SELECTION: ${{ needs.changes.outputs.selection }}
+          UDID: ${{ steps.sim.outputs.udid }}
         run: |
           arguments=$(.github/scripts/ui-test-selection.sh "$PLATFORM" "$SELECTION") || exit 1
           selection=()
@@ -502,6 +525,12 @@ jobs:
           watchdog=$!
           .github/scripts/stop-on-critical-crash.sh "build/$PLATFORM-test.log" &
           crash_monitor=$!
+          # Diagnosis for the 60 s "App animations complete" waits; see the script.
+          animation_monitor=""
+          if [ -n "$UDID" ]; then
+            .github/scripts/capture-animation-waits.sh "build/$PLATFORM-test.log" "$UDID" build/hang-diagnostics &
+            animation_monitor=$!
+          fi
           status=0
           xcodebuild test-without-building \
             -project HealthTracker.xcodeproj \
@@ -516,7 +545,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "build/$PLATFORM-test.log" || status=$?
-          kill "$watchdog" "$crash_monitor" 2>/dev/null || true
+          kill "$watchdog" "$crash_monitor" $animation_monitor 2>/dev/null || true
           { grep -E "^Test Case '.*' failed" "build/$PLATFORM-test.log" || true; } |
             sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
             while read -r test; do

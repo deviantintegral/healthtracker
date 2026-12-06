@@ -151,3 +151,59 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 
 - 2026-12-04: Split out of plan 21 at the user's request so the Today inspector (#87) lands as its own PR. Its clarifications, design, risks, criteria, screenshots and the plan 22 overlap moved here unchanged; nothing was re-decided.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore nutrient breakdown] --> 002[Task 002: DaySummary keeps the inputs]
+    002 --> 003[Task 003: Today selection and inspector]
+    003 --> 004[Task 004: Today inspector UI tests]
+```
+
+### ✅ Phase 1: Breakdown in HealthCore
+**Parallel Tasks:**
+- ✔️ Task 001: HealthCore nutrient breakdown with Linux tests
+
+### ✅ Phase 2: DaySummary inputs
+**Parallel Tasks:**
+- ✔️ Task 002: DaySummary keeps the breakdown's inputs (depends on: 001)
+
+### ✅ Phase 3: Today UI
+**Parallel Tasks:**
+- ✔️ Task 003: Selectable Today rows and the inspector (depends on: 002)
+
+### ✅ Phase 4: UI tests
+**Parallel Tasks:**
+- ✔️ Task 004: Today inspector UI tests and screenshots (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+- HealthCore: `DayEntry` and `NutrientBreakdown` (`Daily/NutrientBreakdown.swift`) explain a day's nutrient total: contributions largest first with shares, grouped by meal in time order, the foods that don't list it, and an optional meal-type filter. 10 Linux tests; the total and "≥" rule match `DailyNutrition`.
+- HealthStore: `DaySummary` keeps the day's entries as `DayEntry` values (in a stable order), the goal's start day and Active Energy's `updatedAt`, plus `breakdown(of:mealType:)`. One new test in `QueryTests`; `BackupTests` pins `DailyActivity.updatedAt` to whole seconds, since summaries now compare it.
+- App: on the Mac and regular-width iPad, Today's Goal, Food, meal-type and nutrient rows are selectable, and the Calories Remaining and Active Energy figures select on click or tap (and by a VoiceOver action). `TodayInspector` explains each. iPhone and compact iPad keep a plain list.
+- UI tests: `TodayInspectorTests` (a gate test, an evidence test, an iPhone check), a `-seed-today-inspector` seed, and the class in the iPad list. README mentions the Today inspector.
+- Mac VM: package tests, macOS, iPad and iPhone builds (no warnings), and `TodayInspectorTests` plus `TodayTests` all pass.
+
+### Noteworthy Events
+- Code review gate JSON line (verbatim, long reviewer stderr elided by the gate's own output): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. …","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. …"}`
+- An independent review subagent reviewed the diff instead. Fixed: a nutrient no food lists showed "≥ 0" (now "Not listed", and `isIncomplete` follows `DailyNutrition`); a stale nutrient selection after its row disappears (now the empty state); meal-type filtering moved into HealthCore; "Nothing logged today." for an empty meal type; Remaining's Food term lacked "≥"; the figures had no VoiceOver action; the Mac footer claimed iCloud sync, which the default build lacks. Not changed: separately rounded Remaining terms can differ from the result by 1 (the result matches Today's own figure); arrow keys don't reach the two figures on the Mac, since they share one list row (click or VoiceOver selects them).
+- Task 4 found that an identifier on the Food row's `LabeledContent` hid `today-food` on macOS, which other UI tests read; the row identifier was dropped.
+
+### Necessary follow-ups
+- Plan 30 also changes `TodayView` (this plan moved the list into `rows(_:)`); whichever lands second merges.

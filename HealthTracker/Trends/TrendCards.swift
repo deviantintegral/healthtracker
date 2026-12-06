@@ -112,12 +112,37 @@ extension TrendReport {
     }
 }
 
+/// The bucket the inspector shows, and how a click selects one. The cards
+/// get it only while the inspector is shown.
+struct TrendInspection {
+    /// Marked on every chart.
+    let bucket: TrendBucket?
+    let select: (TrendBucket) -> Void
+}
+
+/// The inspected bucket's mark: wider than the pointer's, in the accent
+/// colour.
+private struct InspectedMark: ChartContent {
+    let bucket: TrendBucket
+    let unit: Calendar.Component
+
+    var body: some ChartContent {
+        RuleMark(x: .value("Inspected", bucket.start.chartDate, unit: unit))
+            .foregroundStyle(Color.accentColor.opacity(0.6))
+            .lineStyle(StrokeStyle(lineWidth: 2))
+            // The inspector names it.
+            .accessibilityHidden(true)
+    }
+}
+
 /// Selects the day or week under the pointer: hover on the Mac, tap on
 /// iOS (tap it again to clear). A tap doesn't compete with scrolling, as a
-/// drag would.
+/// drag would. While the inspector is shown, a click (Mac) or tap (iPad)
+/// also shows that bucket there.
 private struct BucketSelection: ViewModifier {
     let report: TrendReport
     @Binding var selection: TrendBucket?
+    let inspect: ((TrendBucket) -> Void)?
 
     func body(content: Content) -> some View {
         content.chartOverlay { proxy in
@@ -134,10 +159,18 @@ private struct BucketSelection: ViewModifier {
                             selection = nil
                         }
                     }
+                    .onTapGesture { location in
+                        if let inspect, let clicked = bucket(at: location, proxy: proxy, geometry: geometry) {
+                            inspect(clicked)
+                        }
+                    }
                     #else
                     .onTapGesture { location in
                         let tapped = bucket(at: location, proxy: proxy, geometry: geometry)
                         selection = tapped == selection ? nil : tapped
+                        if let inspect, let tapped {
+                            inspect(tapped)
+                        }
                     }
                     #endif
                     // VoiceOver reads the marks themselves.
@@ -157,8 +190,12 @@ private struct BucketSelection: ViewModifier {
 }
 
 extension View {
-    fileprivate func bucketSelection(_ selection: Binding<TrendBucket?>, in report: TrendReport) -> some View {
-        modifier(BucketSelection(report: report, selection: selection))
+    fileprivate func bucketSelection(
+        _ selection: Binding<TrendBucket?>,
+        in report: TrendReport,
+        inspection: TrendInspection?
+    ) -> some View {
+        modifier(BucketSelection(report: report, selection: selection, inspect: inspection?.select))
     }
 }
 
@@ -170,6 +207,7 @@ struct WeightCard: View {
     let report: TrendReport
     let unit: BodyWeightUnit
     @Binding var newItem: NewItem?
+    var inspection: TrendInspection?
     @State private var selection: TrendBucket?
 
     private let trendColor = Color.indigo
@@ -249,6 +287,9 @@ struct WeightCard: View {
                 .accessibilityLabel(String(localized: "Trend, \(point.bucket.title)"))
                 .accessibilityValue(unit.format(kilograms: point.kilograms))
             }
+            if let inspected = inspection?.bucket {
+                InspectedMark(bucket: inspected, unit: xUnit)
+            }
             if let selection {
                 RuleMark(x: .value("Selected", selection.start.chartDate, unit: xUnit))
                     .foregroundStyle(Color.secondary.opacity(0.35))
@@ -257,7 +298,7 @@ struct WeightCard: View {
         .chartXScale(domain: report.chartDomain)
         .chartYScale(domain: .automatic(includesZero: false))
         .chartYAxisLabel(unit.rawValue)
-        .bucketSelection($selection, in: report)
+        .bucketSelection($selection, in: report, inspection: inspection)
         .frame(height: chartHeight)
         .accessibilityLabel(String(localized: "Weight trend"))
         .accessibilityValue(accessibilitySummary)
@@ -295,6 +336,7 @@ struct WeightCard: View {
 struct CaloriesCard: View {
     let report: TrendReport
     let unit: EnergyUnit
+    var inspection: TrendInspection?
     @State private var selection: TrendBucket?
     #if os(iOS)
     @State private var settingsShown = false
@@ -380,6 +422,9 @@ struct CaloriesCard: View {
                 .accessibilityLabel(String(localized: "Goal, \(point.bucket.title)"))
                 .accessibilityValue(unit.format(kilocalories: point.goalKilocalories!))
             }
+            if let inspected = inspection?.bucket {
+                InspectedMark(bucket: inspected, unit: xUnit)
+            }
             if let selection {
                 RuleMark(x: .value("Selected", selection.start.chartDate, unit: xUnit))
                     .foregroundStyle(Color.secondary.opacity(0.35))
@@ -387,7 +432,7 @@ struct CaloriesCard: View {
         }
         .chartXScale(domain: report.chartDomain)
         .chartYAxisLabel(unit.rawValue)
-        .bucketSelection($selection, in: report)
+        .bucketSelection($selection, in: report, inspection: inspection)
         .frame(height: chartHeight)
         .accessibilityLabel(String(localized: "Calories eaten against budget"))
         .accessibilityValue("\(headlineValue), \(headlineCaption)")
@@ -473,6 +518,7 @@ extension Macro {
 
 struct MacrosCard: View {
     let report: TrendReport
+    var inspection: TrendInspection?
     @State private var selection: TrendBucket?
 
     var body: some View {
@@ -534,6 +580,9 @@ struct MacrosCard: View {
                     .accessibilityHidden(true)
                 }
             }
+            if let inspected = inspection?.bucket {
+                InspectedMark(bucket: inspected, unit: xUnit)
+            }
             if let selection {
                 RuleMark(x: .value("Selected", selection.start.chartDate, unit: xUnit))
                     .foregroundStyle(Color.secondary.opacity(0.35))
@@ -541,7 +590,7 @@ struct MacrosCard: View {
         }
         .chartXScale(domain: report.chartDomain)
         .chartYAxisLabel("g")
-        .bucketSelection($selection, in: report)
+        .bucketSelection($selection, in: report, inspection: inspection)
         .frame(height: chartHeight)
         .accessibilityLabel(String(localized: "Protein, carbohydrate and fat in grams"))
         .accessibilityValue(sharesSummary)

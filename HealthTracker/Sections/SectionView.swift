@@ -27,9 +27,8 @@ struct SectionView: View {
     private var content: some View {
         switch section {
         case .today:
-            TodayView(day: today)
+            TodayView(day: today, inspectorShown: $inspectorShown)
                 .id(today)
-                .sectionInspector(isPresented: $inspectorShown) { InspectorEmptyState() }
         case .log:
             LogView(newItem: $newItem, inspectorShown: $inspectorShown)
         case .foods:
@@ -37,8 +36,7 @@ struct SectionView: View {
         case .weight:
             WeightView(newItem: $newItem, inspectorShown: $inspectorShown)
         case .trends:
-            TrendsView(today: today, newItem: $newItem)
-                .sectionInspector(isPresented: $inspectorShown) { InspectorEmptyState() }
+            TrendsView(today: today, newItem: $newItem, inspectorShown: $inspectorShown)
         }
     }
 }
