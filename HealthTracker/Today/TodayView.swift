@@ -186,6 +186,8 @@ struct TodayView: View {
                 .onTapGesture { selection = row }
                 .accessibilityElement(children: .contain)
                 .accessibilityAddTraits(.isButton)
+                // VoiceOver can't reach the tap gesture.
+                .accessibilityAction(named: "Show Details") { selection = row }
                 .accessibilityIdentifier(identifier)
         } else {
             figure

@@ -30,11 +30,17 @@ struct TodayInspector: View {
         case nil:
             InspectorEmptyState(hint: "Select a row to see where its number came from.")
         case .food:
-            contributions(title: String(localized: "Food"), nutrient: .energy, entries: entries)
+            contributions(title: String(localized: "Food"), nutrient: .energy)
         case .meal(let mealType):
-            contributions(title: mealType.name, nutrient: .energy, entries: entries.filter { $0.mealType == mealType })
+            contributions(title: mealType.name, nutrient: .energy, mealType: mealType)
         case .nutrient(let nutrient):
-            contributions(title: nutrient.name, nutrient: nutrient, entries: entries)
+            // A nutrient whose row went away (its last food deleted, here
+            // or by sync) explains nothing.
+            if summary?.nutrition.totals[nutrient] == nil {
+                InspectorEmptyState(hint: "Select a row to see where its number came from.")
+            } else {
+                contributions(title: nutrient.name, nutrient: nutrient)
+            }
         case .activeEnergy:
             activeEnergy
         case .goal:
@@ -43,8 +49,6 @@ struct TodayInspector: View {
             remaining
         }
     }
-
-    private var entries: [DayEntry] { summary?.entries ?? [] }
 
     private func format(_ kilocalories: Double) -> String {
         energyUnit.format(kilocalories: kilocalories)
@@ -56,16 +60,16 @@ struct TodayInspector: View {
 
     // MARK: Nutrients, Food and meal types
 
-    private func contributions(title: String, nutrient: Nutrient, entries: [DayEntry]) -> some View {
-        let breakdown = NutrientBreakdown.compute(nutrient, entries: entries)
-        let hasEntries = !entries.isEmpty
+    private func contributions(title: String, nutrient: Nutrient, mealType: MealType? = nil) -> some View {
+        let breakdown = NutrientBreakdown.compute(nutrient, entries: summary?.entries ?? [], mealType: mealType)
+        let hasEntries = breakdown.isListed || !breakdown.notListed.isEmpty
         return InspectorPane(
             title: title,
-            summary: hasEntries ? (breakdown.isIncomplete ? "≥ " : "") + formatted(breakdown.total, of: nutrient) : nil
+            summary: summaryText(of: breakdown, hasEntries: hasEntries)
         ) {
             if !hasEntries {
                 Section {
-                    Text("Nothing logged today.")
+                    Text(emptyText(for: mealType))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -91,10 +95,27 @@ struct TodayInspector: View {
                 } header: {
                     Text("Not listed by")
                 } footer: {
-                    Text("These foods don't list \(nutrient.name), so the total is at least this much.")
+                    if breakdown.isListed {
+                        Text("These foods don't list \(nutrient.name), so the total is at least this much.")
+                    } else {
+                        Text("None of these foods list \(nutrient.name).")
+                    }
                 }
             }
         }
+    }
+
+    /// The total, with "≥" when it's a lower bound; "Not listed" when no
+    /// food lists the nutrient; nothing when there are no foods.
+    private func summaryText(of breakdown: NutrientBreakdown, hasEntries: Bool) -> String? {
+        guard hasEntries else { return nil }
+        guard breakdown.isListed else { return String(localized: "Not listed") }
+        return (breakdown.isIncomplete ? "≥ " : "") + formatted(breakdown.total, of: breakdown.nutrient)
+    }
+
+    private func emptyText(for mealType: MealType?) -> String {
+        guard let mealType else { return String(localized: "Nothing logged today.") }
+        return String(localized: "No \(mealType.name) logged today.")
     }
 
     // MARK: Active Energy
@@ -110,7 +131,7 @@ struct TodayInspector: View {
                     }
                 } footer: {
                     #if os(macOS)
-                    Text("Synced from your iPhone through iCloud.")
+                    Text("Recorded by Apple Health on iPhone.")
                     #endif
                 }
             } else {
@@ -169,7 +190,8 @@ struct TodayInspector: View {
         InspectorPane(title: title, summary: format(value)) {
             Section {
                 LabeledContent("Goal", value: summary?.goalKilocalories.map(format) ?? "")
-                LabeledContent("− Food", value: format(summary?.eatenKilocalories ?? 0))
+                // "≥" as on the Food row, when some foods don't list energy.
+                LabeledContent("− Food", value: (foodIsLowerBound ? "≥ " : "") + format(summary?.eatenKilocalories ?? 0))
                 LabeledContent("+ Active Energy", value: summary?.activeKilocalories.map(format) ?? String(localized: "None"))
                 LabeledContent(resultLabel, value: format(value))
                     .fontWeight(.semibold)
@@ -179,6 +201,10 @@ struct TodayInspector: View {
     }
 
     // MARK: Shared
+
+    private var foodIsLowerBound: Bool {
+        summary?.nutrition.incomplete.contains(.energy) ?? false
+    }
 
     /// Settings, where the goal is set: the Mac's Settings window, or
     /// Today's Settings sheet on iOS.
