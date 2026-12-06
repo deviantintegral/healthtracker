@@ -491,6 +491,7 @@ jobs:
           DEVICE: ${{ matrix.device }}
           PLATFORM: ${{ matrix.platform }}
           SELECTION: ${{ needs.changes.outputs.selection }}
+          UDID: ${{ steps.sim.outputs.udid }}
         run: |
           arguments=$(.github/scripts/ui-test-selection.sh "$PLATFORM" "$SELECTION") || exit 1
           selection=()
@@ -504,6 +505,12 @@ jobs:
           watchdog=$!
           .github/scripts/stop-on-critical-crash.sh "build/$PLATFORM-test.log" &
           crash_monitor=$!
+          # Diagnosis for the 60 s "App animations complete" waits; see the script.
+          animation_monitor=""
+          if [ -n "$UDID" ]; then
+            .github/scripts/capture-animation-waits.sh "build/$PLATFORM-test.log" "$UDID" build/hang-diagnostics &
+            animation_monitor=$!
+          fi
           status=0
           xcodebuild test-without-building \
             -project HealthTracker.xcodeproj \
@@ -518,7 +525,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             -enableCodeCoverage NO \
             COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | tee "build/$PLATFORM-test.log" || status=$?
-          kill "$watchdog" "$crash_monitor" 2>/dev/null || true
+          kill "$watchdog" "$crash_monitor" $animation_monitor 2>/dev/null || true
           { grep -E "^Test Case '.*' failed" "build/$PLATFORM-test.log" || true; } |
             sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
             while read -r test; do

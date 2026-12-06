@@ -69,7 +69,7 @@ top_cpu() {
   local rows
   echo "Top CPU users at $(date -u +%H:%M:%S):"
   rows=$(limited ps -Ao pid,pcpu,comm -r) || echo "(ps didn't finish within ${probe_limit}s)"
-  printf '%s\n' "$rows" | head -n 9 | sed -E 's#^( *[0-9]+ +[0-9.]+ ).*/#\1#'
+  printf '%s\n' "$rows" | sed -n '1,9p' | sed -E 's#^( *[0-9]+ +[0-9.]+ ).*/#\1#'
 }
 
 {
