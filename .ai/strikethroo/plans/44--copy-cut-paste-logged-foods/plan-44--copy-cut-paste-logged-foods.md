@@ -191,3 +191,36 @@ Cut Meal (user, 2026-12-06); pasting into other apps or from them; reordering fo
 - 2026-12-06: Created in autonomous mode from #193 and #114. One Open row (what Cut does).
 - 2026-12-06: Refined (autonomous baseline review). Moved entries now follow the target meal's existing entries (new `createdAt`); stated that multi-selection is iPad and Mac only; cut entries already in the target stay put; named the two UI tests that change.
 - 2026-12-06: Refined with the user's answers (interactive). Cut moves entries when pasted; no Cut Meal; ⌘V disabled with nothing selected; Paste added to food context menus (both the single-row and the selection menu). Moved foods keep `createdAt` and sort among the target meal's foods by it, with no schema change (`Meal.sortedEntries` unchanged; pasted copies still come after, as relog gives them a new `createdAt`); the earlier "renew `createdAt`" refinement is dropped. `Meal.paste(onto:)` is replaced by `Meal.paste(_:)` and CLAUDE.md updated to match. Stated the Mac ⌘C behaviour change, the stale `EmptyMealSection` comment, and the Today/Trends refresh risk for moved entries. Refreshed the summary, architecture, risks, success criteria, self validation and documentation.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 01: HealthCore clipboard rules] --> 003[Task 03: Log menus and Mac commands]
+    002[Task 02: HealthStore paste and move helpers] --> 003
+    003 --> 004[Task 04: UI tests and docs]
+```
+
+### ✅ Phase 1: Rules and Store Helpers
+**Parallel Tasks:**
+- ✔️ Task 01: HealthCore clipboard rules
+- ✔️ Task 02: HealthStore paste and move helpers
+
+### Phase 2: Log UI
+**Parallel Tasks:**
+- Task 03: Log menus, clipboard and Mac Edit commands (depends on: 01, 02)
+
+### Phase 3: Verification and Documentation
+**Parallel Tasks:**
+- Task 04: UI tests, evidence and documentation (depends on: 03)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4

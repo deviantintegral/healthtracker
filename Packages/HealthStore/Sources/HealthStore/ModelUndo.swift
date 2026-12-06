@@ -134,7 +134,7 @@ public final class ModelUndoRecorder {
         }
         let edit = UndoRecord(capturing: context)
         guard save(context), !edit.isEmpty else { return result }
-        let box = UndoBox(context: context, undoManager: undoManager, record: edit.withPermanentIdentifiers())
+        let box = UndoBox(context: context, undoManager: undoManager, record: edit.withPermanentIdentifiers(droppingSurvivorsIn: context))
         undoManager.registerUndo(withTarget: self) { recorder in
             MainActor.assumeIsolated {
                 recorder.reverse(box)
@@ -202,10 +202,17 @@ private struct UndoRecord {
         }
     }
 
-    func withPermanentIdentifiers() -> UndoRecord {
+    /// The record once the edit is saved. A model captured as deleted
+    /// through its parent's cascade rule but still in the store after the
+    /// save wasn't deleted: the edit moved it to another parent first (an
+    /// entry pasted into another meal, whose emptied meal was deleted). It
+    /// is left to its change record, so undo moves it back rather than
+    /// re-creating a copy.
+    func withPermanentIdentifiers(droppingSurvivorsIn context: ModelContext) -> UndoRecord {
         var record = self
         record.inserted = insertedModels.map(InsertedModel.init)
         record.insertedModels = []
+        record.deleted = deleted.filter { !$0.isLive(context) }
         return record
     }
 
@@ -270,6 +277,8 @@ private struct DeletedModel {
     let id: PersistentIdentifier
     let recreate: (ModelContext) -> any PersistentModel
     let apply: (any PersistentModel, ModelUndoResolver) -> Void
+    /// Whether the model is still in `context`, so wasn't deleted.
+    let isLive: (ModelContext) -> Bool
 
     /// Records `model`'s stored values, and those of the models its cascade
     /// rules delete with it.
@@ -301,6 +310,9 @@ private struct DeletedModel {
             },
             apply: { model, resolver in
                 (model as? M)?.applyUndoValues(values, resolver: resolver)
+            },
+            isLive: { context in
+                live(id, as: M.self, in: context) != nil
             }
         )
         return (record, stored.undoCascade)

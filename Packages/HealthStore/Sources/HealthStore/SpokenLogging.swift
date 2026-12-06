@@ -119,7 +119,6 @@ extension FoodEntry {
     /// Health sync version, since Health stores the meal time on the
     /// entry's samples. A meal left empty is deleted.
     public func move(to target: SpokenLogTarget<PersistentIdentifier>, timestamp: Date? = nil, timeZone: TimeZone, in context: ModelContext) {
-        let source = meal
         let destination: Meal
         if case .existing(let id) = target.meal, let existing = Meal.withID(id, in: context) {
             destination = existing
@@ -127,11 +126,31 @@ extension FoodEntry {
             destination = Meal(timestamp: timestamp ?? target.timestamp, timeZone: timeZone, mealType: target.mealType)
             context.insert(destination)
         }
-        guard destination !== source else { return }
-        let sourceEmptied = source.map { ($0.entries ?? []).allSatisfy { $0 === self } } ?? false
-        meal = destination
-        healthSyncVersion += 1
-        if sourceEmptied, let source {
+        Self.move([self], into: destination, in: context)
+    }
+
+    /// Moves `entries` into `destination`, the one place entries change
+    /// meals (Siri's move and the Log's Paste of cut foods). Entries keep
+    /// their identity and `createdAt`; each moved one's Health sync version
+    /// is bumped, since Health stores the meal time on its samples. Entries
+    /// already in `destination` stay put. A source meal left empty is
+    /// deleted; which ones are worked out before moving, so it doesn't
+    /// depend on when the inverse relationship updates.
+    static func move(_ entries: [FoodEntry], into destination: Meal, in context: ModelContext) {
+        var movingIDs = Set<PersistentIdentifier>()
+        let moving = entries.filter { $0.meal !== destination && movingIDs.insert($0.persistentModelID).inserted }
+        guard !moving.isEmpty else { return }
+        var emptied: [Meal] = []
+        for source in moving.compactMap(\.meal) where !emptied.contains(where: { $0 === source }) {
+            if (source.entries ?? []).allSatisfy({ movingIDs.contains($0.persistentModelID) }) {
+                emptied.append(source)
+            }
+        }
+        for entry in moving {
+            entry.meal = destination
+            entry.healthSyncVersion += 1
+        }
+        for source in emptied {
             context.delete(source)
         }
     }
