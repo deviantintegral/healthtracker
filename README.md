@@ -402,22 +402,27 @@ Workflow: `.github/workflows/ci.yml`, run on pull requests, on pushes to `main`,
 
 ### UI test selection
 
-A UI test is a **gate test** or an **evidence test**. An evidence test exists only to take screenshots of an appearance or a state (dark mode, larger text, an empty or denied state) and asserts nothing a gate test or a package test doesn't. Its name starts with `testEvidence`. Everything else is a gate test, so a test without the prefix always runs. `.github/scripts/ui-test-selection.sh` turns the rule into `xcodebuild` arguments, for CI and the Mac VM presets alike, and holds the iPad list.
+A UI test is a **gate test** or an **evidence test**. An evidence test exists only to take screenshots of an appearance or a state (dark mode, larger text, an empty or denied state) and asserts nothing a gate test or a package test doesn't. Its name starts with `testEvidence`. Everything else is a gate test, so a test without the prefix is never left out of a full run. `.github/scripts/ui-test-selection.sh` turns the rules into `xcodebuild` arguments, for CI and the Mac VM presets alike, and holds the iPad list and the map from changed files to gate test classes (below).
 
 | Run | macOS and iPhone | iPad |
 | --- | --- | --- |
-| Pull request | Gate tests, plus the evidence tests of the UI test classes the PR changes | Only if the PR changes a class in the iPad list; those classes |
+| Ready pull request | Unit tests, `SmokeTests` and the gate classes the PR's changed files reach (every gate test when a changed path is shared or unmapped), plus the evidence tests of the UI test classes the PR changes | Only if the PR changes a class in the iPad list; those classes |
+| Draft pull request | Not run | Not run |
 | Pull request with the `ui-evidence` label | Everything | The full iPad list |
-| Push to `main` | Gate tests | Not run |
+| Push to `main` | Every gate test | Not run |
 | Nightly, or a manual run | Everything | The full iPad list |
 
-- A changed class is a changed `HealthTrackerUITests/<Class>.swift` file, counted over the whole PR. Shared files such as `UITestSupport.swift` select nothing.
-- Add the `ui-evidence` label when a PR changes a screen without changing its test class, then re-run the workflow (adding a label doesn't start a run). The label is read when the run starts.
+- A changed class, for evidence, is a changed `HealthTrackerUITests/<Class>.swift` file, counted over the whole PR. `UITestSupport.swift` selects no evidence class, but it forces every gate test.
+- **Which gate tests a PR runs.** The map (`gate_map` in `ui-test-selection.sh`, kept by hand) takes each changed path, over the whole PR (a renamed file counts under both names), to the gate classes that reach it, found by reading the tests' sections and launch arguments. A narrow run is the unit tests, `SmokeTests` and those classes. Every gate test runs instead when any changed path is shared or unmapped: `HealthStore`, `UITestSupport.swift`, the app shell in `HealthTracker/App/` (except the seed files mapped to their classes), `Shared`, `Sections`, `Inspector`, `Settings`, `Today` (every test's landing screen), `project.yml`, `Config/`, and `.github/workflows`, `actions` and `scripts`. Changes to HealthCore, the unit tests, the watch app and docs run `SmokeTests` only; Siri and the iPhone's watch link, which run on every save, reach every class that saves foods or entries. A path the map doesn't list also runs every gate test, so a gap costs time, never coverage: a new test class is safe without a map entry, and a new feature folder should get an entry in `ui-test-selection.sh`.
+- The `changes` job runs `ui-test-selection.sh --check` (every entry matches a tracked path and names a class that exists; folders with no entry only warn) and `test-ui-test-selection.sh` (fixtures for the map) on every event, so a rename can't leave the map stale.
+- A narrow macOS or iPhone run fails if it ran no test at all. It always includes `SmokeTests`, so a stale class name in the map is caught by `--check`, not by this.
+- **Draft pull requests** run only `changes` and `linux`. The required check passes, with "draft PR" in its summary. Mark the PR ready for review to run the Apple jobs; converting it back to a draft cancels them.
+- Add the `ui-evidence` label to run everything (every evidence test, the full iPad list and every gate test), for example when a PR changes a screen without changing its test class, then re-run the workflow (adding a label doesn't start a run). The label is read when the run starts. It doesn't make a draft run the Apple jobs.
 - A skipped iPad job counts as passed. When evidence tests or the iPad job run, their failures fail the required check. An iPad job given classes that ran no test fails.
-- The nightly and manual runs have their own concurrency group, so they never cancel a `main` run. When one fails, the `report` job opens a "Full CI run failed" issue, or comments on the open one. Whoever fixes it closes the issue.
+- The nightly and manual runs have their own concurrency group, so they never cancel a `main` run. When one of them, or a push to `main`, fails, the `report` job opens a "Full CI run failed" issue, or comments on the open one. Whoever fixes it closes the issue.
 - Evidence tests launch once per seed and switch the colour scheme in place with `setAppearance(_:in:)` (`UITestSupport.swift`). Larger text keeps its `-UIPreferredContentSizeCategoryName` launch argument, because SwiftUI can't change what UIKit draws. On iOS a sheet that is already open keeps its scheme, so switch before presenting it, or present it again.
 
-- On pull requests, the `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. Pushes to `main` always run them.
+- The `linux` job and the Apple jobs are skipped when only docs, plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`) or release and Renovate config change. The `changes` job decides, and the required checks still pass. A pull request is judged over its whole diff. A push to `main` is compared with the newest passing `main` run, and runs every job if that comparison isn't available. Scheduled and manual runs always run everything.
 
 ### Build warnings
 

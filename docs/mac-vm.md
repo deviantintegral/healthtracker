@@ -136,6 +136,7 @@ scripts/mac-vm/run.sh build         # build for macOS and iPhone, and CI's warni
 scripts/mac-vm/run.sh macos         # build, warnings check, gate tests on macOS
 scripts/mac-vm/run.sh macos --evidence  # ... and every evidence test
 scripts/mac-vm/run.sh ios           # the same on an iPhone simulator (also takes --evidence)
+scripts/mac-vm/run.sh ios --changed # only the gate tests this branch's changes reach, as a PR run selects them (also macos)
 scripts/mac-vm/run.sh ipad          # ... on an iPad simulator, CI's full iPad list
 scripts/mac-vm/run.sh all           # packages, macos and ios
 scripts/mac-vm/run.sh ios -only-testing:HealthTrackerUITests/TrendsTests
@@ -158,6 +159,16 @@ The test presets choose tests as CI does (README "UI test selection"):
 `-only-testing:` arguments replace that choice. Each test has CI's execution
 time allowance (5 minutes, 10 at most), so a hung test fails as it does in CI.
 
+`--changed` (on `macos` and `ios`, not `ipad`) selects as a PR run would. The
+host lists the files changed since the merge base with `origin/main`, plus
+uncommitted and untracked ones, and sends them to the guest as
+`.changed-files`. The guest hands them to `.github/scripts/ui-test-selection.sh`,
+as CI's `changes` job does: the unit tests, `SmokeTests` and the gate classes
+those files reach, or every gate test when a path is shared or unmapped. With
+no merge base (fetch `origin/main`), it runs every gate test. `scripts/mac-vm/run.sh
+--print-changed` prints the list. A run with `-only-testing:` (from `--changed`
+or by hand) that ran no test fails, as in CI.
+
 Measured on `utm-mac-1` (6 cores, 16 GB) in December 2026:
 
 | Preset | Time | Where it goes |
@@ -166,8 +177,8 @@ Measured on `utm-mac-1` (6 cores, 16 GB) in December 2026:
 | `macos` | about 15 min (measured with 18 UI tests; there are now 43, gate and evidence) | Almost all UI tests; the build and unit tests take under 30 s |
 | `ios` | about 13 min (measured with 15 UI tests; now 44) | Almost all UI tests |
 
-So for a fast loop, run the package tests, and only the UI tests a change
-touches with `-only-testing:`. Leave the full UI suites to CI.
+So for a fast loop, run the package tests, and the UI tests a change reaches
+with `--changed`. Leave the full UI suites to CI.
 
 The flags match CI (`.github/workflows/ci.yml`). Result bundles stay on the
 guest in `~/healthtracker-jobs/<worktree>/build/results/`, and the build's in

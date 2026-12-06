@@ -6,7 +6,12 @@
 # Usage: scripts/mac-vm/run.sh PRESET [ARGS...]
 #   Presets: packages, build, macos, ios, ipad, all, sh CMD... (see
 #   guest-run.sh). macos and ios run the gate tests; add --evidence for
-#   every evidence test too.
+#   every evidence test too, or --changed to select as a PR would: the
+#   files this branch changed (since its merge base with origin/main, with
+#   uncommitted and untracked files) go to the guest's ui-test-selection.sh,
+#   as CI's `changes` job does. If no merge base is found, every gate test
+#   runs instead.
+#   scripts/mac-vm/run.sh --print-changed prints that file list and exits.
 #
 # Exit status:
 #   75  No Mac VM was reachable (or none freed up in time, or, for macos
@@ -30,9 +35,29 @@ read -r -a hosts <<< "${HEALTHTRACKER_MAC_HOSTS:-$default_hosts}"
 wait_seconds="${HEALTHTRACKER_MAC_WAIT:-1800}"
 unavailable=75
 
-[ $# -gt 0 ] || { sed -n '6,9p' "$0" >&2; exit 2; }
+[ $# -gt 0 ] || { sed -n '6,15p' "$0" >&2; exit 2; }
 
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) || exit 1
+
+# Prints the files this branch changed, one per line, sorted and unique:
+# tracked files that differ from the merge base with origin/main (committed
+# and uncommitted changes, including deletions, and both names of a
+# rename), plus untracked files that aren't ignored. Fails when there is
+# no merge base. These are the paths ui-test-selection.sh expects.
+changed_files() {
+  local base
+  base=$(git -C "$root" merge-base origin/main HEAD 2>/dev/null) || return 1
+  {
+    git -C "$root" -c core.quotePath=false diff -M --name-status "$base" |
+      awk -F'\t' '{ for (i = 2; i <= NF; i++) print $i }'
+    git -C "$root" -c core.quotePath=false ls-files --others --exclude-standard
+  } | sort -u
+}
+
+if [ "$1" = --print-changed ]; then
+  changed_files
+  exit
+fi
 # One directory per checkout, so worktrees keep their own build caches.
 name=$(basename "$root" | tr -c 'A-Za-z0-9._\n-' '_')
 remote_dir="healthtracker-jobs/$name"
@@ -98,14 +123,44 @@ echo "mac-vm: syncing $root to $chosen:$remote_dir" >&2
 if ! rsync -az --delete-after \
     -e "ssh ${ssh_opts[*]}" \
     --rsync-path=/opt/homebrew/bin/rsync \
-    --exclude=/.git --exclude=/.claude/worktrees --exclude=/.last-used \
+    --exclude=/.git --exclude=/.claude/worktrees --exclude=/.last-used --exclude=/.changed-files \
     --filter=':- .gitignore' \
     "$root/" "$chosen:$remote_dir/"; then
   echo "mac-vm: sync to $chosen failed; nothing was run. Fall back to pushing for CI." >&2
   exit "$unavailable"
 fi
 
-printf -v job '%q ' "$@"
+# --changed: the guest's copy has no .git, so compute the list here and
+# send it as a file. It goes over ssh after the sync rather than inside the
+# synced tree, so it never shows up in this checkout's git status, can't be
+# deleted by the sync, and has no command-line length limit. guest-run.sh
+# reads it from the checkout's root (.changed-files); the rsync above never
+# touches it.
+args=("$@")
+case "$1" in
+  macos | ios)
+    has_changed=""
+    for arg in "$@"; do [ "$arg" = --changed ] && has_changed=1; done
+    if [ -n "$has_changed" ]; then
+      if list=$(changed_files); then
+        # shellcheck disable=SC2029 # expanded here on purpose
+        if ! printf '%s' "$list" | ssh "${ssh_opts[@]}" "$chosen" "cat > $remote_dir/.changed-files"; then
+          echo "mac-vm: couldn't send the changed-file list to $chosen; nothing was run. Fall back to pushing for CI." >&2
+          exit "$unavailable"
+        fi
+        if [ -n "$list" ]; then count=$(printf '%s\n' "$list" | wc -l | tr -d ' '); else count=0; fi
+        echo "mac-vm: sent $count changed file(s) for test selection" >&2
+        [ "$count" -eq 0 ] && echo "mac-vm: no changes found, so every gate test will run" >&2
+      else
+        echo "mac-vm: no merge base with origin/main (fetch it?); running every gate test instead of a narrow selection" >&2
+        args=()
+        for arg in "$@"; do [ "$arg" = --changed ] || args+=("$arg"); done
+      fi
+    fi
+    ;;
+esac
+
+printf -v job '%q ' "${args[@]}"
 # The .last-used mark tells the guest's cleanup this checkout is in use,
 # also while the job waits for the lock (see guest-run.sh).
 # shellcheck disable=SC2029 # expanded here on purpose; $job is quoted

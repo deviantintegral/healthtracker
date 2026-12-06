@@ -12,15 +12,21 @@
 #                 HealthIntents, with warnings as errors (as in CI)
 #   build         build-for-testing for macOS and an iPhone simulator, and
 #                 CI's build warnings check on each; runs no tests
-#   macos [--evidence] [ARGS]
+#   macos [--evidence] [--changed] [ARGS]
 #                 build, warnings check, then the tests on macOS. Gate tests
 #                 only, unless --evidence (every evidence test too) or ARGS
-#                 has -only-testing:. ARGS go to xcodebuild (for example
-#                 -only-testing:HealthTrackerTests/SomeTests)
-#   ios [--evidence] [ARGS]
+#                 has -only-testing:. --changed selects as a PR would: it
+#                 hands the files listed in .changed-files (which run.sh
+#                 writes from the host's git; one path per line) to
+#                 .github/scripts/ui-test-selection.sh, as CI does. ARGS go
+#                 to xcodebuild (for example
+#                 -only-testing:HealthTrackerTests/SomeTests) and override
+#                 the selection. A run with -only-testing: that ran no test
+#                 fails.
+#   ios [--evidence] [--changed] [ARGS]
 #                 the same on an iPhone simulator
 #   ipad [ARGS]   the same on an iPad simulator, with CI's full iPad list
-#                 unless ARGS has -only-testing:
+#                 unless ARGS has -only-testing: (no --changed)
 #   all           packages, macos and ios, reporting every failure
 #   sh CMD...     any command, from the checkout's root
 #
@@ -259,17 +265,57 @@ build() {
 # Sets `selection` to the test selection for $1 (macos, ios or ipad): none
 # when the arguments already pick tests with -only-testing:, else CI's
 # selection script with $2 (none for the gate only, all for everything).
+# With $3 = changed, the files in .changed-files go to the script too, as
+# CI's changed files do (an empty list selects every gate test). Globbing
+# is off while the list is expanded, so a path is never a pattern.
 selection=""
 select_tests() {
-  local job="$1" which="$2" argument
-  shift 2
+  local job="$1" which="$2" changed="$3" argument words
+  shift 3
   selection=""
   for argument in "$@"; do
     case "$argument" in
       -only-testing:*) return 0 ;;
     esac
   done
-  selection=$(.github/scripts/ui-test-selection.sh "$job" "$which" | tr '\n' ' ')
+  if [ -n "$changed" ]; then
+    if [ ! -f .changed-files ]; then
+      echo "guest-run: --changed needs .changed-files (run it through run.sh)" >&2
+      return 1
+    fi
+    words=$(tr '\n' ' ' < .changed-files)
+    [ "$which" = all ] && words="all $words"
+    set -f
+    # shellcheck disable=SC2086
+    selection=$(.github/scripts/ui-test-selection.sh "$job" $words | tr '\n' ' ')
+    set +f
+  else
+    selection=$(.github/scripts/ui-test-selection.sh "$job" "$which" | tr '\n' ' ')
+  fi
+}
+
+# run_tests LOG COMMAND...: runs an xcodebuild test command, keeping its
+# output in LOG, and fails a run that picked tests with -only-testing: (the
+# narrow selection, or ARGS) but ran none: such a run exits 0 yet proves
+# nothing, for example when a selected class no longer exists. Output
+# streams as usual; pipefail keeps xcodebuild's own status.
+run_tests() {
+  local log="$1" status
+  shift
+  mkdir -p "$(dirname "$log")"
+  "$@" 2>&1 | tee "$log"
+  status=${PIPESTATUS[0]}
+  if [ "$status" -eq 0 ]; then
+    case "$selection $*" in
+      *-only-testing:*)
+        if ! grep -Eq "^Test Case '.*' (passed|failed)" "$log"; then
+          echo "guest-run: error: the selection ($selection) ran no test" >&2
+          return 1
+        fi
+        ;;
+    esac
+  fi
+  return "$status"
 }
 
 # CI starts every job on a fresh runner, so the app never finds data an
@@ -286,16 +332,26 @@ fresh_mac_app_data() {
 }
 
 macos() {
-  local which=none
-  if [ "${1:-}" = --evidence ]; then which=all; shift; fi
+  local which=none changed="" n=$# argument
+  # Rotate the arguments, dropping our flags; the rest go to xcodebuild.
+  while [ "$n" -gt 0 ]; do
+    argument="$1"
+    shift
+    case "$argument" in
+      --evidence) which=all ;;
+      --changed) changed=1 ;;
+      *) set -- "$@" "$argument" ;;
+    esac
+    n=$((n - 1))
+  done
   generate || return 1
-  select_tests macos "$which" "$@"
+  select_tests macos "$which" "$changed" "$@" || return 1
   build_for_testing macOS 'platform=macOS' "$mac_signing" || return 1
   rm -rf build/results/macos.xcresult
   fresh_mac_app_data
   # Ad-hoc signing, as in CI: macOS may refuse unsigned test bundles.
   # shellcheck disable=SC2086
-  xcodebuild test-without-building \
+  run_tests build/results/macos.log xcodebuild test-without-building \
     -project HealthTracker.xcodeproj \
     -scheme HealthTracker \
     -destination 'platform=macOS' \
@@ -330,16 +386,30 @@ pick_simulator() {
 # first, whose narrower toolbar hides buttons the iPad tests press, while
 # CI's runner gets iPad Pro 13-inch. clean_simulators keeps these two.
 simulator() {
-  local preferred="$1" device="$2" platform="$3" udid which=none
+  local preferred="$1" device="$2" platform="$3" udid which=none changed="" n argument
   shift 3
   [ "$platform" = ipad ] && which=all
-  if [ "${1:-}" = --evidence ]; then which=all; shift; fi
+  n=$#
+  while [ "$n" -gt 0 ]; do
+    argument="$1"
+    shift
+    case "$argument" in
+      --evidence) which=all ;;
+      --changed) changed=1 ;;
+      *) set -- "$@" "$argument" ;;
+    esac
+    n=$((n - 1))
+  done
+  if [ -n "$changed" ] && [ "$platform" = ipad ]; then
+    echo "guest-run: --changed isn't supported for ipad" >&2
+    return 2
+  fi
   udid=$(pick_simulator --exact "$preferred")
   [ -n "$udid" ] || udid=$(pick_simulator "$device")
   [ -n "$udid" ] || { echo "No available $device simulator" >&2; return 1; }
   echo "Simulator: $(xcrun simctl list devices | grep -F "$udid" | sed -E 's/^ +//')"
   generate || return 1
-  select_tests "$platform" "$which" "$@"
+  select_tests "$platform" "$which" "$changed" "$@" || return 1
   # Built before the simulator boots, as in CI, and stops on a warning.
   build_for_testing "$device" "platform=iOS Simulator,id=$udid" "$sim_signing" || return 1
   # Only one simulator at a time: each booted one holds 1-2 GB of the
@@ -355,7 +425,7 @@ simulator() {
   xcrun simctl uninstall "$udid" "$app_id" 2>/dev/null || true
   rm -rf "build/results/$platform.xcresult"
   # shellcheck disable=SC2086
-  xcodebuild test-without-building \
+  run_tests "build/results/$platform.log" xcodebuild test-without-building \
     -project HealthTracker.xcodeproj \
     -scheme HealthTracker \
     -destination "platform=iOS Simulator,id=$udid" \
@@ -383,7 +453,7 @@ case "$preset" in
     "$@" || status=$?
     ;;
   *)
-    sed -n '8,30p' "$0" >&2
+    sed -n '8,40p' "$0" >&2
     exit 2
     ;;
 esac
