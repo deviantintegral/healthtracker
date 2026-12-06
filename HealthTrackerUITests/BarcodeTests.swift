@@ -289,7 +289,7 @@ final class BarcodeTests: XCTestCase {
     func testMacCameraScansAProductLight() { scanProductWithTheMacCamera(appearance: "light") }
 
     @MainActor
-    func testMacCameraScansAProductDark() { scanProductWithTheMacCamera(appearance: "dark") }
+    func testEvidenceMacCameraScansAProductDark() { scanProductWithTheMacCamera(appearance: "dark") }
 
     @MainActor
     private func scanProductWithTheMacCamera(appearance: String) {
@@ -355,18 +355,7 @@ final class BarcodeTests: XCTestCase {
     /// sheet without a camera.
     @MainActor
     func testMacCameraScanningStateAndNoCamera() {
-        for appearance in ["light", "dark"] {
-            let app = launchApp(arguments: stub + ["-ui-appearance", appearance, "-stub-camera-barcode", "none"])
-            select(section: "foods", title: "Foods", in: app)
-            pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
-            press("barcode-scan-camera", in: app)
-            _ = element("camera-barcode-scanning", in: app)
-            attachScreenshot(named: "Barcode Mac 02 Scanning, \(appearance)", app: app)
-            press("camera-cancel", in: app)
-            waitUntilGone("camera-barcode-scanning", in: app)
-            _ = element("barcode-scan-camera", in: app)
-            app.terminate()
-        }
+        showScanningStateAndCancel(appearance: "light")
 
         let app = launchApp(arguments: stub + ["-stub-camera-state", "absent"])
         select(section: "foods", title: "Foods", in: app)
@@ -374,6 +363,26 @@ final class BarcodeTests: XCTestCase {
         _ = element("barcode-choose", in: app)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "barcode-scan-camera").firstMatch.exists, "Scan with Camera… shown without a camera")
         attachScreenshot(named: "Barcode Mac 06 Barcode step without a camera", app: app)
+    }
+
+    /// The scanning state in dark mode.
+    @MainActor
+    func testEvidenceMacCameraScanningStateDark() {
+        showScanningStateAndCancel(appearance: "dark")
+    }
+
+    @MainActor
+    private func showScanningStateAndCancel(appearance: String) {
+        let app = launchApp(arguments: stub + ["-ui-appearance", appearance, "-stub-camera-barcode", "none"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-barcode", label: "Scan Barcode", in: app)
+        press("barcode-scan-camera", in: app)
+        _ = element("camera-barcode-scanning", in: app)
+        attachScreenshot(named: "Barcode Mac 02 Scanning, \(appearance)", app: app)
+        press("camera-cancel", in: app)
+        waitUntilGone("camera-barcode-scanning", in: app)
+        _ = element("barcode-scan-camera", in: app)
+        app.terminate()
     }
     #endif
 
