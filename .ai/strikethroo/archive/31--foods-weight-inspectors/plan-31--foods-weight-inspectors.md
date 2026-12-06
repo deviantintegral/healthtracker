@@ -196,12 +196,33 @@ graph TD
 - ✔️ Task 001: Weight inspector
 - ✔️ Task 002: Foods inspector
 
-### Phase 2: Verification
+### ✅ Phase 2: Verification
 **Parallel Tasks:**
-- Task 003: Foods and Weight inspector UI tests and README (depends on: 001, 002)
+- ✔️ Task 003: Foods and Weight inspector UI tests and README (depends on: 001, 002)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 2
 - Total Tasks: 3
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+- Foods inspector (`FoodInspector.swift`): a food's or recipe's photo, favourite, label basis and serving sizes or servings, cooked weight and rating, logged count, stale-ingredient warning, ingredients and nutrients, with Edit… (at the top) opening the existing editor sheet. A reference food shows `ReferenceFoodDetail`'s shared sections (`ReferenceFoodSections`) with Add to My Foods; Show Details… and double-click show it in the inspector where available. `FoodsView` now owns its `.sectionInspector`.
+- Weight inspector (`WeightInspector.swift`): an app weight's value, time and note save in place through `WeightEntry.update`, one undo step each ("Change Weight"); a Health weight is read-only with its source. Edit… and double-click open the inspector and focus the value; compact width keeps `WeightForm`.
+- iPad: Foods and Weight lists select on tap outside edit mode where the inspector is available; a tapped scan still opens its review.
+- `-seed-health-weight` UI test seed; `FoodsWeightInspectorTests` (macOS and iPad list); `ReferenceFoodsTests` follows reference details into the inspector on Mac and iPad. README notes both inspectors.
+
+### Noteworthy Events
+- The first iPhone build failed on a ternary returning `nil` or a method reference for an optional closure (a compiler crash, "failed to produce diagnostic"); rewritten with `if`/`return`.
+- iPad's inspector form loads rows lazily, so Edit… and Add to My Foods moved to the top of their inspectors.
+- An identifier on the ingredients `Section` overrode the rows' identifiers; removed.
+- Code review gate: `{"kind":"skipped","reason":"no-reviewer-candidate","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ... codex/cursor/gemini/copilot/opencode: Harness executable not found on PATH."}` (detail abridged: the Claude harness was refused the readiness-file write, as expected here).
+- Independent review (fresh subagent) findings, all fixed: (1) a time or note change rewrote the weight from its rounded display value, drifting kilograms and syncing to Health — now only a changed value is passed; (2) `ReferenceFoodsTests.waitForDetail` read `label` (macOS puts text in `value`) — now `[showing:]`; (3) `FoodsContextMenu`'s `if/else` rebuilt the iPad list on entering edit mode — replaced by one `contextMenu` with an optional primary action; (4) two test assertions could pass vacuously — the Mac test now waits for the value field's keyboard focus, and the iPad value is cleared with deletes instead of a double tap that could select part of "84.3"; (5) the multiple-selection count included hidden rows — it now counts shown items. None ignored.
+
+### Necessary follow-ups
+- None required. Plan 24 (UI text review) may reword the inspector strings.
