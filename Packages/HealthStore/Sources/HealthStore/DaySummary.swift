@@ -22,9 +22,10 @@ public struct DaySummary: Equatable, Sendable {
         RemainingCalories.compute(goal: goalKilocalories, eaten: eatenKilocalories, active: activeKilocalories)
     }
 
-    /// Where the day's total of `nutrient` came from.
-    public func breakdown(of nutrient: Nutrient) -> NutrientBreakdown {
-        NutrientBreakdown.compute(nutrient, entries: entries)
+    /// Where the day's total of `nutrient` came from, or only its meals of
+    /// `mealType` when given.
+    public func breakdown(of nutrient: Nutrient, mealType: MealType? = nil) -> NutrientBreakdown {
+        NutrientBreakdown.compute(nutrient, entries: entries, mealType: mealType)
     }
 
     public static func load(day: LoggedDay, in context: ModelContext) throws -> DaySummary {

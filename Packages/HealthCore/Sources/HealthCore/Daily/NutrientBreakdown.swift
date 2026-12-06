@@ -64,13 +64,21 @@ public struct NutrientBreakdown: Equatable, Sendable {
     /// Entries with no value for the nutrient, in meal-time order.
     public let notListed: [DayEntry]
 
-    /// True when the total is a lower bound: some entry doesn't list the
-    /// nutrient, or a contribution is itself incomplete.
+    /// True when some entry lists the nutrient. When none does, there's no
+    /// total to show, only the entries that don't list it.
+    public var isListed: Bool { !contributions.isEmpty }
+
+    /// True when the total is a lower bound: some entry lists the nutrient,
+    /// and another doesn't or a contribution is itself incomplete. As in
+    /// `DailyNutrition`, a nutrient no entry lists isn't a lower bound.
     public var isIncomplete: Bool {
-        !notListed.isEmpty || contributions.contains(where: \.isIncomplete)
+        isListed && (!notListed.isEmpty || contributions.contains(where: \.isIncomplete))
     }
 
-    public static func compute(_ nutrient: Nutrient, entries: [DayEntry]) -> NutrientBreakdown {
+    /// The breakdown of `entries`, or of only those in meals of `mealType`
+    /// when given (a Today meal-type row).
+    public static func compute(_ nutrient: Nutrient, entries allEntries: [DayEntry], mealType: MealType? = nil) -> NutrientBreakdown {
+        let entries = mealType.map { type in allEntries.filter { $0.mealType == type } } ?? allEntries
         let total = DailyNutrition.total(logged: entries.map(\.nutrition)).totals[nutrient] ?? 0
 
         func contribution(_ entry: DayEntry) -> Contribution? {
