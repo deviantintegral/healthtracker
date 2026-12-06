@@ -434,6 +434,20 @@ jobs:
           xcrun simctl boot "$UDID"
           time xcrun simctl bootstatus "$UDID" -b
 
+      # A booted simulator can still starve background-priority work for
+      # minutes, and XCTest's testmanagerd hears about app launches on a
+      # background-priority queue. Run 47616165766 failed its first UI tests
+      # that way, then ran normally. This waits (up to 5 minutes) until a
+      # background-priority probe runs promptly, and records every sample
+      # and the top CPU users in the step summary. The unit tests run in
+      # the Test step, so this comes before them too.
+      - name: Wait for the simulator to settle
+        if: steps.sim.outputs.udid != ''
+        timeout-minutes: 8
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: .github/scripts/settle-simulator.sh "$UDID"
+
       # Failed tests are retried once. On these runners the simulator's
       # testmanagerd is sometimes not scheduled for minutes: its
       # background-priority threads sit runnable while the VM is about half
