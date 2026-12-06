@@ -14,6 +14,8 @@ public struct DuplicateFood {
 public struct FoodMerge {
     /// A blank field on the kept food that a merged food fills.
     public enum Field: Sendable, CaseIterable {
+        /// The photo: the front (`thumbnailData`) and, with it, the same
+        /// food's nutrition panel (`panelPhotoData`).
         case thumbnail
         case brand
         case notes
@@ -119,17 +121,21 @@ extension Food {
     }
 
     /// Update Existing: replaces the label (basis, serving sizes and
-    /// nutrients) with a reviewed scan's, and the thumbnail with the scan's
-    /// front photo when it has one. The name, brand and notes stay, and log
+    /// nutrients) with a reviewed scan's, the thumbnail with the scan's
+    /// front photo when it has one, and the panel photo with the scan's
+    /// nutrition panel when it has one. The name, brand and notes stay, and log
     /// entries keep their snapshots, so history doesn't change. Recipes
     /// containing the food are recalculated, as after any food edit.
     @MainActor
-    public func replaceLabel(basis: LabelBasis, servingSizes: [ServingSize], nutrients: NutrientValues, thumbnailData: Data?) {
+    public func replaceLabel(basis: LabelBasis, servingSizes: [ServingSize], nutrients: NutrientValues, thumbnailData: Data?, panelPhotoData: Data? = nil) {
         labelBasis = basis
         self.servingSizes = servingSizes
         self.nutrients = nutrients
         if let thumbnailData {
             self.thumbnailData = thumbnailData
+        }
+        if let panelPhotoData {
+            self.panelPhotoData = panelPhotoData
         }
         modifiedAt = .now
         if let modelContext {
@@ -139,7 +145,8 @@ extension Food {
 
     /// Merges foods into the kept one: every log entry of a merged food
     /// points to the kept food (its logged snapshot is unchanged), the kept
-    /// food's blank thumbnail, brand and notes (and a kept recipe's blank
+    /// food's blank thumbnail (with that food's panel photo), brand and
+    /// notes (and a kept recipe's blank
     /// method and source link) are filled from the merged foods
     /// (most-logged first), and the merged foods are deleted. The kept
     /// food's other values are unchanged. Recipe ingredients that used a
@@ -160,7 +167,11 @@ extension Food {
         let kept = merge.kept
         for (field, donor) in merge.filled {
             switch field {
-            case .thumbnail: kept.thumbnailData = donor.thumbnailData
+            case .thumbnail:
+                // Front and panel are one photo: the panel comes from the
+                // same food as the front, even when that food has none.
+                kept.thumbnailData = donor.thumbnailData
+                kept.panelPhotoData = donor.panelPhotoData
             case .brand: kept.brand = donor.brand
             case .notes: kept.notes = donor.notes
             case .recipeMethod: kept.recipeMethod = donor.recipeMethod

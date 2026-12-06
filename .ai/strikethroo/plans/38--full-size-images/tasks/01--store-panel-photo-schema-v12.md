@@ -2,7 +2,7 @@
 id: 1
 group: "storage"
 dependencies: []
-status: "in-progress"
+status: "completed"
 created: 2026-12-06
 skills:
   - swiftdata
@@ -20,13 +20,13 @@ Add `Food.panelPhotoData` in a new `SchemaV12` with a lightweight V11→V12 stag
 SwiftData versioned schemas and migrations; Swift Testing in `Packages/HealthStore`.
 
 ## Acceptance Criteria
-- [ ] `SchemaV12.swift` copies `SchemaV11` and adds `@Attribute(.externalStorage) public var panelPhotoData: Data?` on `Food` (optional, no default). Typealiases move to `SchemaV12`; `SchemaV11` is frozen with a doc comment like `SchemaV10`'s. `HealthStoreContainer` uses `SchemaV12`. `HealthStoreMigrationPlan` lists `SchemaV12` and a `migrateV11toV12` lightweight stage.
-- [ ] `UndoableModels.swift`: `Food.UndoValues`, `undoValues`, `applyUndoValues` and `undoPropertyNames` include `panelPhotoData`.
-- [ ] `Food.replaceLabel(... thumbnailData:panelPhotoData:)` and `PendingScan.applyCorrection(thumbnailData:panelPhotoData:in:)` replace the panel only when given (non-nil), as the front. Update all callers in HealthStore (tests too). App callers are updated in task 3; to keep the app building, give `panelPhotoData` a default of `nil` in both signatures.
-- [ ] Merge: when the kept food takes the photo from a merged food (both the automatic fill in `DuplicateFoods.swift` around line 66 and the `.thumbnail` field choice around line 163), it also takes that donor's `panelPhotoData` (set to the donor's value, even nil, so front and panel stay a pair).
-- [ ] `LabelImage.thumbnailLongestSide` = 1024 and `thumbnailJPEG`'s default quality 0.8 (`Packages/LabelScanning/Sources/LabelScanning/LabelImage.swift`). Update its doc comment.
-- [ ] Tests in `Packages/HealthStore/Tests/HealthStoreTests`: migration V11→V12 (food with thumbnail opens with the thumbnail intact and `panelPhotoData == nil`, following the existing V10→V11 test in `MigrationTests.swift`); correction/`replaceLabel` replaces the panel when given and keeps it otherwise; merge moves the panel with the front; undo of a food delete restores the panel. `undoCoversEveryStoredProperty` passes.
-- [ ] Verification: on a Mac VM, `scripts/mac-vm/run.sh packages` (or `sh swift test --package-path Packages/HealthStore`) passes with no warnings; `cd Packages/HealthCore && swift test` still passes on Linux.
+- [x] `SchemaV12.swift` copies `SchemaV11` and adds `@Attribute(.externalStorage) public var panelPhotoData: Data?` on `Food` (optional, no default). Typealiases move to `SchemaV12`; `SchemaV11` is frozen with a doc comment like `SchemaV10`'s. `HealthStoreContainer` uses `SchemaV12`. `HealthStoreMigrationPlan` lists `SchemaV12` and a `migrateV11toV12` lightweight stage.
+- [x] `UndoableModels.swift`: `Food.UndoValues`, `undoValues`, `applyUndoValues` and `undoPropertyNames` include `panelPhotoData`.
+- [x] `Food.replaceLabel(... thumbnailData:panelPhotoData:)` and `PendingScan.applyCorrection(thumbnailData:panelPhotoData:in:)` replace the panel only when given (non-nil), as the front. Update all callers in HealthStore (tests too). App callers are updated in task 3; to keep the app building, give `panelPhotoData` a default of `nil` in both signatures.
+- [x] Merge: when the kept food takes the photo from a merged food (both the automatic fill in `DuplicateFoods.swift` around line 66 and the `.thumbnail` field choice around line 163), it also takes that donor's `panelPhotoData` (set to the donor's value, even nil, so front and panel stay a pair).
+- [x] `LabelImage.thumbnailLongestSide` = 1024 and `thumbnailJPEG`'s default quality 0.8 (`Packages/LabelScanning/Sources/LabelScanning/LabelImage.swift`). Update its doc comment.
+- [x] Tests in `Packages/HealthStore/Tests/HealthStoreTests`: migration V11→V12 (food with thumbnail opens with the thumbnail intact and `panelPhotoData == nil`, following the existing V10→V11 test in `MigrationTests.swift`); correction/`replaceLabel` replaces the panel when given and keeps it otherwise; merge moves the panel with the front; undo of a food delete restores the panel. `undoCoversEveryStoredProperty` passes.
+- [x] Verification: on a Mac VM, `scripts/mac-vm/run.sh packages` (or `sh swift test --package-path Packages/HealthStore`) passes with no warnings; `cd Packages/HealthCore && swift test` still passes on Linux.
 
 ## Technical Requirements
 CloudKit rules from CLAUDE.md: optional, no unique, additive only. Never edit `SchemaV11`'s models except its doc comment. Code uses the `Food` typealias, never a pinned `SchemaV*`.

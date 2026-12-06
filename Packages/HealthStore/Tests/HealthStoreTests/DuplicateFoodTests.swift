@@ -77,9 +77,10 @@ struct DuplicateFoodTests {
         let entryBefore = try #require(try stored(FoodEntry.self).first)
         let snapshot = (entryBefore.labelNutrients, entryBefore.snapshotBasis, entryBefore.healthSyncVersion)
         let thumbnail = Data([0xFF, 0xD8, 0xFF])
+        let panel = Data([0xFF, 0xD8, 0xEE])
 
         edit {
-            food.replaceLabel(basis: cheeriosLabel, servingSizes: [ServingSize(name: "1 cup", grams: 44)], nutrients: cheeriosNutrients, thumbnailData: thumbnail)
+            food.replaceLabel(basis: cheeriosLabel, servingSizes: [ServingSize(name: "1 cup", grams: 44)], nutrients: cheeriosNutrients, thumbnailData: thumbnail, panelPhotoData: panel)
         }
 
         let updated = try #require(try stored(Food.self).first)
@@ -90,6 +91,7 @@ struct DuplicateFoodTests {
         #expect(updated.servingSizes == [ServingSize(name: "1 cup", grams: 44)])
         #expect(updated.nutrients == cheeriosNutrients)
         #expect(updated.thumbnailData == thumbnail)
+        #expect(updated.panelPhotoData == panel)
         let entry = try #require(try stored(FoodEntry.self).first)
         #expect(entry.labelNutrients == snapshot.0)
         #expect(entry.snapshotBasis == snapshot.1)
@@ -100,6 +102,19 @@ struct DuplicateFoodTests {
         let restored = try #require(try stored(Food.self).first)
         #expect(restored.nutrients == NutrientValues([.energy: 100]))
         #expect(restored.thumbnailData == nil)
+        #expect(restored.panelPhotoData == nil)
+
+        // A scan without photos replaces the label and keeps both photos.
+        edit {
+            food.replaceLabel(basis: cheeriosLabel, servingSizes: [], nutrients: cheeriosNutrients, thumbnailData: thumbnail, panelPhotoData: panel)
+        }
+        edit {
+            food.replaceLabel(basis: .per100Grams, servingSizes: [], nutrients: NutrientValues([.energy: 380]), thumbnailData: nil, panelPhotoData: nil)
+        }
+        let rescanned = try #require(try stored(Food.self).first)
+        #expect(rescanned.nutrients == NutrientValues([.energy: 380]))
+        #expect(rescanned.thumbnailData == thumbnail)
+        #expect(rescanned.panelPhotoData == panel)
     }
 
     private func logBreakfastWithServing(_ food: Food, serving: String) throws {
@@ -115,6 +130,10 @@ struct DuplicateFoodTests {
         let zero = yogurt("Greek yogurt, plain 0%", energy: 90, brand: "Oikos", notes: "Blue tub")
         let third = yogurt("Greek Yogurt Plain", energy: 95, brand: "Liberté")
         third.thumbnailData = Data([1, 2, 3])
+        third.panelPhotoData = Data([4, 5])
+        // A panel with no front (a correction scan without a front photo)
+        // is replaced along with the front, so the two stay a pair.
+        kept.panelPhotoData = Data([7])
         try edit {
             for food in [kept, zero, third] { context.insert(food) }
             // `zero` is the most logged, so it fills the brand before `third`.
@@ -136,6 +155,7 @@ struct DuplicateFoodTests {
         #expect(survivor.brand == "Oikos")
         #expect(survivor.notes == "Blue tub")
         #expect(survivor.thumbnailData == Data([1, 2, 3]))
+        #expect(survivor.panelPhotoData == Data([4, 5]))
         #expect(survivor.nutrients == NutrientValues([.energy: 100, .totalFat: 0, .protein: 18]))
         let entries = try stored(FoodEntry.self)
         #expect(entries.count == 4)
@@ -150,6 +170,7 @@ struct DuplicateFoodTests {
         kept.thumbnailData = Data([9])
         let other = yogurt("Greek yogurt, plain 0%", energy: 90, brand: "Oikos", notes: "Blue tub")
         other.thumbnailData = Data([1])
+        other.panelPhotoData = Data([2])
         edit { for food in [kept, other] { context.insert(food) } }
 
         let merge = FoodMerge(keeping: kept, merging: [other])
@@ -160,6 +181,8 @@ struct DuplicateFoodTests {
         #expect(survivor.brand == "Liberté")
         #expect(survivor.notes == "Fridge")
         #expect(survivor.thumbnailData == Data([9]))
+        // The panel goes with its front, so the kept food's photo has none.
+        #expect(survivor.panelPhotoData == nil)
         #expect(try stored(Food.self).count == 1)
     }
 

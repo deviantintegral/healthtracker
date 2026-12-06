@@ -243,10 +243,10 @@ graph TD
     005 --> 007[Task 007: README]
 ```
 
-### Phase 1: Storage and Preview Helper
+### ✅ Phase 1: Storage and Preview Helper
 **Parallel Tasks:**
-- Task 001: Store the panel photo (SchemaV12) and keep new food photos at 1024 px
-- Task 004: Photo preview helper and Quick Look modifier
+- ✔️ Task 001: Store the panel photo (SchemaV12) and keep new food photos at 1024 px
+- ✔️ Task 004: Photo preview helper and Quick Look modifier
 
 ### Phase 2: Backup, Scan Saves and Entry Points
 **Parallel Tasks:**

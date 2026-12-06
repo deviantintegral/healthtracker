@@ -2,7 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before the kept nutrition panel photo.
+/// Frozen: it is kept only so `HealthStoreMigrationPlan` can migrate older
+/// stores to `SchemaV12`.
 ///
 /// SchemaV11 adds two optional `Food` attributes for recipes:
 /// `recipeMethod`, the recipe's method as plain text, and
@@ -650,14 +652,3 @@ public enum SchemaV11: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV11.Food
-public typealias RecipeIngredient = SchemaV11.RecipeIngredient
-public typealias Meal = SchemaV11.Meal
-public typealias FoodEntry = SchemaV11.FoodEntry
-public typealias WeightEntry = SchemaV11.WeightEntry
-public typealias CalorieGoal = SchemaV11.CalorieGoal
-public typealias DailyActivity = SchemaV11.DailyActivity
-public typealias PendingHealthDeletion = SchemaV11.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV11.HealthSyncState
-public typealias PendingScan = SchemaV11.PendingScan
