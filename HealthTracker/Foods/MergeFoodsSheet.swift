@@ -109,11 +109,11 @@ struct MergeFoodsSheet: View {
         var sentences: [String] = []
         switch merge.repointedEntryCount {
         case 0:
-            sentences.append(String(localized: "No log entries need to move."))
+            sentences.append(String(localized: "No logged foods need to move."))
         case 1:
-            sentences.append(String(localized: "1 log entry will point to \(name). Its logged nutrition doesn't change."))
+            sentences.append(String(localized: "1 logged food will point to \(name). Its logged nutrition doesn't change."))
         case let count:
-            sentences.append(String(localized: "\(count) log entries will point to \(name). Their logged nutrition doesn't change."))
+            sentences.append(String(localized: "\(count) logged foods will point to \(name). Their logged nutrition doesn't change."))
         }
         switch merge.repointedIngredientCount {
         case 0:
@@ -125,8 +125,8 @@ struct MergeFoodsSheet: View {
         }
         let removed = merge.merged.count
         sentences.append(removed == 1
-            ? String(localized: "1 food will be removed.")
-            : String(localized: "\(removed) foods will be removed."))
+            ? String(localized: "1 food will be deleted.")
+            : String(localized: "\(removed) foods will be deleted."))
         for (field, donor) in merge.filled {
             let sentence = switch field {
             case .thumbnail: String(localized: "\(name) gets the photo from \(donor.name).")

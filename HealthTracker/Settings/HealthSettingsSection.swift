@@ -20,9 +20,9 @@ struct HealthSettingsSection: View {
             Text("Apple Health")
         } footer: {
             #if HEALTHTRACKER_CLOUDKIT
-            Text("The Mac has no Health store. Connect Apple Health in HealthTracker on your iPhone or iPad: weights and Active Energy it reads from Health arrive on this Mac through iCloud, and what you log here is written to Health from there.")
+            Text("Apple Health isn’t available on the Mac. Connect it in HealthTracker on your iPhone or iPad: its weights and Active Energy arrive here through iCloud, and what you log here is written to Apple Health from there.")
             #else
-            Text("The Mac has no Health store. Connect Apple Health in HealthTracker on your iPhone or iPad. iCloud sync is off in this build, so Health data won't reach this Mac.")
+            Text("Apple Health isn’t available on the Mac, and iCloud sync is off in this build, so Apple Health data won’t reach it.")
             #endif
         }
         #endif
@@ -55,7 +55,7 @@ private struct HealthConnectionSection: View {
         } header: {
             Text("Apple Health")
         } footer: {
-            Text("HealthTracker reads weight and Active Energy from Health, and writes the weights and food you log. Health doesn't tell apps whether they may read, so a type without data shows “No data from Health”. To change access, open the Health app, tap your profile, then Apps > HealthTracker.")
+            Text("HealthTracker reads weight and Active Energy from Apple Health, and writes the weights and food you log. If a type shows “No data from Apple Health”, check its access in the Health app: tap your profile, then Apps > HealthTracker.")
         }
     }
 
@@ -107,10 +107,10 @@ private struct HealthConnectionSection: View {
         case .notConnected:
             return String(localized: "Not connected")
         case .notAllowed:
-            return String(localized: "Writing turned off in Health")
+            return String(localized: "Writing turned off in Apple Health")
         case .connected:
             if category == .activeEnergy, healthSync.lastSyncDate != nil, activity.isEmpty {
-                return String(localized: "No data from Health")
+                return String(localized: "No data from Apple Health")
             }
             return String(localized: "Connected")
         }
@@ -133,7 +133,7 @@ private struct FirstSyncProgressView: View {
     private var title: String {
         switch progress.phase {
         case .deletions: String(localized: "First sync: removing deleted records…")
-        case .writes: String(localized: "First sync: writing to Health…")
+        case .writes: String(localized: "First sync: writing to Apple Health…")
         case .weights: String(localized: "First sync: reading weights…")
         case .activeEnergy: String(localized: "First sync: reading Active Energy…")
         }

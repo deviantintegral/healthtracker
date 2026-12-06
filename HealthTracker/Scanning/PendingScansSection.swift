@@ -258,7 +258,7 @@ private struct CorrectionReview: View {
                     } footer: {
                         Text(correction.isEmpty
                             ? "The scanned label agrees with the saved values."
-                            : "The scanned label differs from the saved values. Apply updates the values the scan read and keeps the rest; logged entries keep the values they were logged with.")
+                            : "The scanned label differs from the saved values. Apply updates the values the scan read and keeps the rest; logged foods keep the values they were logged with.")
                     }
                     if !correction.nutrients.isEmpty {
                         Section {
@@ -332,7 +332,7 @@ private struct CorrectionReview: View {
                 Button("Apply Scanned Label") { apply() }
                     .accessibilityIdentifier("correction-confirm-apply")
             } message: {
-                Text("The food takes the scanned values and serving, and keeps the values the scan didn't read. Recipes using it are recalculated; logged entries don't change.")
+                Text("The food takes the scanned values and serving, and keeps the values the scan didn't read. Recipes using it are recalculated; logged foods don't change.")
             }
             .scanPhotos(photos, isPresented: $photosShown)
             // The toolbar buttons set `confirmingApply` and `photosShown`;

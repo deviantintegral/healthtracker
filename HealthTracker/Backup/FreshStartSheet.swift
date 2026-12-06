@@ -77,7 +77,7 @@ struct FreshStartSheet: View {
         Form {
             Section {
                 Label("Foods and recipes", systemImage: "fork.knife")
-                Label("Meals and food entries", systemImage: "list.bullet")
+                Label("Meals and logged foods", systemImage: "list.bullet")
                 Label("Weights you entered", systemImage: "scalemass")
                 Label("Calorie goals", systemImage: "target")
                 Label("Active Energy", systemImage: "flame")
@@ -115,7 +115,7 @@ struct FreshStartSheet: View {
 
     private var healthFooter: String {
         if removingHealthSamples {
-            return String(localized: "The weights and food HealthTracker wrote to Apple Health are removed from Health too. Restore Previous Data writes them back.")
+            return String(localized: "The weights and food HealthTracker wrote to Apple Health are removed from it too. Restore Previous Data writes them back.")
         }
         return String(localized: "Nothing in Apple Health changes. What HealthTracker wrote there stays, and you can delete it in the Health app.")
     }

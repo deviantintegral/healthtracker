@@ -250,10 +250,10 @@ graph TD
 - ✔️ Task 001: Write the UI text rules and glossary
 - ✔️ Task 002: Write the UI string inventory script and generate the inventory
 
-### Phase 2: Review and apply
+### ✅ Phase 2: Review and apply
 **Parallel Tasks:**
-- Task 003: Review and apply text changes: logging and food screens (depends on: 001, 002)
-- Task 004: Review and apply text changes: settings, trends, menus, Siri and HealthCore text (depends on: 001, 002)
+- ✔️ Task 003: Review and apply text changes: logging and food screens (depends on: 001, 002)
+- ✔️ Task 004: Review and apply text changes: settings, trends, menus, Siri and HealthCore text (depends on: 001, 002)
 
 ### Post-phase Actions
 

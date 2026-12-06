@@ -13,7 +13,7 @@ import HealthStore
 /// Nutrition is never estimated.
 public struct LogFoodIntent: AppIntent {
     public static let title: LocalizedStringResource = "Log Food"
-    public static let description = IntentDescription("Logs foods from your library to a meal.")
+    public static let description = IntentDescription("Logs foods from My Foods to a meal.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     /// Runs in the background, and continues in the app only to open New
     /// Food for a food the library doesn't have.
@@ -112,7 +112,7 @@ public struct LogFoodIntent: AppIntent {
 /// synced to Apple Health like any weight entered in the app.
 public struct LogWeightIntent: AppIntent {
     public static let title: LocalizedStringResource = "Log Weight"
-    public static let description = IntentDescription("Records your body weight.")
+    public static let description = IntentDescription("Records your weight.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     public static let supportedModes: IntentModes = .background
 

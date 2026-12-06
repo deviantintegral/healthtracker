@@ -315,7 +315,7 @@ struct BarcodeCaptureSheet: View {
                 .accessibilityIdentifier("barcode-choose-\(name)")
                 #endif
                 PhotosPicker(selection: $pickerItem, matching: .images) {
-                    Label("Choose from Library", systemImage: "photo.on.rectangle")
+                    Label("Choose from Photos…", systemImage: "photo.on.rectangle")
                 }
                 .simultaneousGesture(TapGesture().onEnded { pickerSlot = slot })
                 .accessibilityIdentifier("barcode-library-\(name)")

@@ -373,7 +373,7 @@ struct ReferenceSourceSection: View {
                     .accessibilityIdentifier("food-source-excludes-fibre")
             }
         } footer: {
-            Text("Copied from a reference food. Your changes stay with your copy.")
+            Text("Copied from a Reference Food. Your changes stay with your copy.")
         }
         .task {
             catalogue = await ReferenceSearch.catalogue()
@@ -418,7 +418,7 @@ struct FoodDataSourcesView: View {
                     barcodeSection(source)
                 }
                 Section {
-                    Text("Reference foods are for general information only and are not medical advice. Values are shown as published.")
+                    Text("Reference Foods are for general information only and are not medical advice. Values are shown as published.")
                         .foregroundStyle(.secondary)
                 }
             } else {

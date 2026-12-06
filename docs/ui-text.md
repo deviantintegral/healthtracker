@@ -4,8 +4,8 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 
 ## Rules
 
-1. **Say what it does.** Buttons and menu items are a verb and an object. Never "OK", "Submit" or "Yes".
-   Good: "Delete Meal", "Scan Label". Bad: "OK", "Yes" (as a confirmation button).
+1. **Say what it does.** Buttons and menu items are a verb and an object. Never "Submit" or "Yes", and "OK" only to acknowledge an alert that only informs (as Apple's guidelines allow).
+   Good: "Delete Meal", "Scan Label". Bad: "OK" or "Yes" as the button that confirms an action.
 2. **Case.** Title case for titles, buttons, menu items, section headers, and picker and toggle labels. Sentence case, with a full stop, for descriptions, footers and alert messages.
    Good: "Log Meal Again Today"; "Star a food to keep it here and at the top of Add Food." Bad: "Log meal again today".
 3. **Ellipsis.** One "…" character, only when the command opens something that needs more input before it acts. Never "...".

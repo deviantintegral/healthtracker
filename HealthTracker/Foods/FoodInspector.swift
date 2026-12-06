@@ -46,7 +46,7 @@ struct FoodInspector: View {
         if let servings = food.recipeServings {
             LabeledContent("Servings", value: servings.formatted())
             if let grams = food.recipeCookedWeightGrams {
-                LabeledContent("Cooked weight", value: "\(grams.formatted()) g")
+                LabeledContent("Cooked Weight", value: "\(grams.formatted()) g")
             }
             if let rating = RecipeRating.normalized(food.rating) {
                 LabeledContent("Rating") {

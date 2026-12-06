@@ -84,7 +84,7 @@ struct RecipePhotoSection: View {
                 Button(photo == nil ? "Take Photo" : "Retake Photo", systemImage: "camera") { choose(.camera) }
                     .accessibilityIdentifier("recipe-photo-camera")
             }
-            Button(photo == nil ? "Choose from Library" : "Replace from Library", systemImage: "photo.on.rectangle") { choose(.library) }
+            Button(photo == nil ? "Choose from Photos…" : "Replace from Photos…", systemImage: "photo.on.rectangle") { choose(.library) }
                 .accessibilityIdentifier("recipe-photo-library")
             if photo != nil {
                 Button("Remove Photo", systemImage: "trash", role: .destructive, action: remove)
