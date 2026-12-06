@@ -67,9 +67,14 @@ private struct FoodPicker: View {
     var body: some View {
         NavigationStack {
             List {
+                // A field in the list rather than `.searchable`, so it's
+                // always the first thing on the screen.
+                TextField(text: $text, prompt: Text("Search your foods")) {
+                    Label("Search", systemImage: "magnifyingglass")
+                }
+                .accessibilityIdentifier("watch-food-search")
                 content
             }
-            .searchable(text: $text, prompt: "Search your foods")
             .navigationTitle("Log Food")
         }
         .task(id: text) {

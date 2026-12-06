@@ -147,7 +147,8 @@ public enum WatchMessageKey {
     public static let snapshot = "snapshot"
     public static let request = "request"
     public static let reply = "reply"
-    /// The watch asks for a fresh snapshot (value `true`).
+    /// The watch asks for a fresh snapshot (value `true`). The iPhone
+    /// replies with it under `snapshot` and updates the application context.
     public static let snapshotRequest = "wantsSnapshot"
     /// A `WatchSearchRequest`, answered with a `WatchSearchReply`.
     public static let searchRequest = "searchRequest"

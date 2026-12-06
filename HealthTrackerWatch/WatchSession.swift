@@ -68,7 +68,12 @@ final class WatchSession {
     func requestSnapshot() {
         let session = WCSession.default
         guard session.activationState == .activated, session.isReachable else { return }
-        session.sendMessage([WatchMessageKey.snapshotRequest: true], replyHandler: nil, errorHandler: nil)
+        // The iPhone replies with the snapshot and also updates the
+        // application context.
+        session.sendMessage([WatchMessageKey.snapshotRequest: true], replyHandler: { @Sendable [weak self] reply in
+            guard let data = reply[WatchMessageKey.snapshot] as? Data else { return }
+            Task { @MainActor in self?.receive(snapshotData: data) }
+        }, errorHandler: nil)
     }
 
     func log(_ food: WatchSnapshot.Food) {

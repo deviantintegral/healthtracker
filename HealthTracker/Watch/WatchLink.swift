@@ -69,6 +69,18 @@ final class WatchLink {
                     if let replyData = self?.search(requestData: data) { message[WatchMessageKey.searchReply] = replyData }
                     reply.send(message)
                 }
+            },
+            didRequestSnapshot: { [weak self] reply in
+                Task { @MainActor in
+                    // The snapshot goes back in the reply too, so the watch
+                    // gets it even while the application context can't be
+                    // updated (the Simulator reports the watch app as not
+                    // installed, for example).
+                    var message: [String: Any] = [:]
+                    if reply != nil, let snapshot = self?.snapshotData() { message[WatchMessageKey.snapshot] = snapshot }
+                    reply?.send(message)
+                    self?.sendSnapshot()
+                }
             }
         )
         self.delegate = delegate
@@ -235,15 +247,18 @@ final class WatchLink {
         let stateDidChange: @Sendable () -> Void
         let didReceiveRequest: @Sendable (Data, Reply?) -> Void
         let didReceiveSearch: @Sendable (Data, Reply) -> Void
+        let didRequestSnapshot: @Sendable (Reply?) -> Void
 
         init(
             stateDidChange: @escaping @Sendable () -> Void,
             didReceiveRequest: @escaping @Sendable (Data, Reply?) -> Void,
-            didReceiveSearch: @escaping @Sendable (Data, Reply) -> Void
+            didReceiveSearch: @escaping @Sendable (Data, Reply) -> Void,
+            didRequestSnapshot: @escaping @Sendable (Reply?) -> Void
         ) {
             self.stateDidChange = stateDidChange
             self.didReceiveRequest = didReceiveRequest
             self.didReceiveSearch = didReceiveSearch
+            self.didRequestSnapshot = didRequestSnapshot
         }
 
         func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?) {
@@ -279,10 +294,9 @@ final class WatchLink {
                 didReceiveRequest(data, reply)
             } else if let data = message[WatchMessageKey.searchRequest] as? Data, let reply {
                 didReceiveSearch(data, reply)
+            } else if message[WatchMessageKey.snapshotRequest] != nil {
+                didRequestSnapshot(reply)
             } else {
-                if message[WatchMessageKey.snapshotRequest] != nil {
-                    stateDidChange()
-                }
                 reply?.send([:])
             }
         }
