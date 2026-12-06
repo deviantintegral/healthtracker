@@ -62,14 +62,25 @@ struct RecipeImportReviewSheet: View {
     let shared: SharedRecipeImport
     /// Called after a successful import, with the new recipe.
     let imported: (Food) -> Void
+    /// The window's undo manager. A sheet's own is another window's on the
+    /// Mac, which Edit > Undo in the main window doesn't reach.
+    private let windowUndoManager: UndoManager?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
+    @Environment(\.undoManager) private var sheetUndoManager
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     /// File ids of the foods whose suggested match the user chose.
     @State private var chosen = Set<String>()
     @State private var failure: String?
+
+    init(shared: SharedRecipeImport, undoManager: UndoManager? = nil, imported: @escaping (Food) -> Void) {
+        self.shared = shared
+        self.windowUndoManager = undoManager
+        self.imported = imported
+    }
+
+    private var undoManager: UndoManager? { windowUndoManager ?? sheetUndoManager }
 
     private var plan: RecipeImportPlan { shared.plan }
     private var root: HealthBackup.Food? { plan.recipe.root }
@@ -139,6 +150,9 @@ struct RecipeImportReviewSheet: View {
                 }
             }
             .accessibilityElement(children: .combine)
+            // The combined element takes its own identifier: otherwise it
+            // is the children's, joined.
+            .accessibilityIdentifier("import-recipe-summary")
         }
     }
 
@@ -166,7 +180,6 @@ struct RecipeImportReviewSheet: View {
                     ? "Calculated from the foods that will be used."
                     : "Calculated from the foods that will be used. ≥ means some ingredients don’t list that nutrient, so the recipe has at least this much.")
             }
-            .accessibilityIdentifier("import-recipe-nutrition")
         }
     }
 
@@ -195,7 +208,6 @@ struct RecipeImportReviewSheet: View {
         } header: {
             Text("Recipes")
         }
-        .accessibilityIdentifier("import-recipes")
     }
 
     private var foods: some View {
@@ -209,7 +221,6 @@ struct RecipeImportReviewSheet: View {
         } footer: {
             Text("A food is added as new unless you choose one of your own.")
         }
-        .accessibilityIdentifier("import-foods")
     }
 
     private func choice(for id: String) -> Binding<Bool> {

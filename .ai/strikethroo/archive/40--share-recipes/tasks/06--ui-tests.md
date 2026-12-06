@@ -2,7 +2,7 @@
 id: 6
 group: "ui-tests"
 dependencies: [5]
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - xcuitest

@@ -2,7 +2,7 @@
 id: 7
 group: "docs"
 dependencies: [5]
-status: "pending"
+status: "completed"
 created: 2026-12-06
 skills:
   - technical-writing
@@ -18,8 +18,8 @@ A README "Recipes" Share bullet, a `docs/backup-format.md` "Shared recipe files"
 technical-writing
 
 ## Acceptance Criteria
-- [ ] README, `docs/backup-format.md` and CLAUDE.md updated as the plan's Documentation section lists.
-- [ ] Facts (names, shortcuts, fields) match the code (`grep` each named type in the sources).
+- [x] README, `docs/backup-format.md` and CLAUDE.md updated as the plan's Documentation section lists.
+- [x] Facts (names, shortcuts, fields) match the code (`grep` each named type in the sources).
 
 ## Technical Requirements
 Markdown.

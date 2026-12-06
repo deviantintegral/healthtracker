@@ -152,11 +152,54 @@ public enum ZipArchive {
         data.count >= 4 && data.prefix(4).elementsEqual([0x50, 0x4B, 0x03, 0x04])
     }
 
+    /// The names of the file entries, in directory order, read from the
+    /// central directory without inflating anything: a cheap way to tell
+    /// what kind of archive a file is.
+    public static func entryNames(_ data: Data) throws(ReadError) -> [String] {
+        try centralDirectory([UInt8](data)).records.map(\.name)
+    }
+
     /// Every file entry by name, CRC-checked. Directory entries (names
     /// ending in "/") are skipped. When a name appears twice, the first
     /// entry wins.
-    public static func read(_ data: Data) throws(ReadError) -> [String: Data] {
+    ///
+    /// - Parameter maximumTotalSize: when set, an archive whose entries
+    ///   declare more than this many bytes in all is refused as damaged
+    ///   before anything is inflated, so a small file can't expand into
+    ///   gigabytes (each entry is already bounded by its declared size).
+    public static func read(_ data: Data, maximumTotalSize: Int? = nil) throws(ReadError) -> [String: Data] {
         let bytes = [UInt8](data)
+        let directory = try centralDirectory(bytes)
+        if let maximumTotalSize {
+            let total = directory.records.reduce(0) { $0 + $1.size }
+            guard total <= maximumTotalSize else { throw .damaged }
+        }
+        var entries: [String: Data] = [:]
+        for record in directory.records where entries[record.name] == nil {
+            let content = try entryData(
+                bytes, localOffset: record.localOffset, compressedSize: record.compressedSize, size: record.size,
+                limit: directory.offset, method: record.method
+            )
+            guard content.count == record.size, CRC32.checksum(content) == record.crc else { throw .damaged }
+            entries[record.name] = Data(content)
+        }
+        return entries
+    }
+
+    /// One file entry's central directory record.
+    private struct CentralRecord {
+        var name: String
+        var method: UInt16
+        var crc: UInt32
+        var compressedSize: Int
+        var size: Int
+        var localOffset: Int
+    }
+
+    /// The file entries' records (directories and repeated names left out,
+    /// the first of a name kept) and where the central directory starts.
+    private static func centralDirectory(_ bytes: [UInt8]) throws(ReadError) -> (records: [CentralRecord], offset: Int) {
+        let data = Data(bytes.prefix(4))
         // An archive with no entries is only an end record.
         let startsLikeAZip = isZip(data) || (bytes.count >= 4 && bytes.le32(0) == endSignature)
         guard startsLikeAZip, let end = endRecordOffset(bytes) else { throw .notAZip }
@@ -171,7 +214,8 @@ public enum ZipArchive {
         guard totalEntries != 0xFFFF, centralSize != 0xFFFF_FFFF, centralOffset != 0xFFFF_FFFF else { throw .damaged }
         guard Int(centralOffset) + Int(centralSize) <= end else { throw .damaged }
 
-        var entries: [String: Data] = [:]
+        var records: [CentralRecord] = []
+        var names: Set<String> = []
         var position = Int(centralOffset)
         for _ in 0..<Int(totalEntries) {
             guard position + centralHeaderSize <= end, bytes.le32(position) == centralSignature else { throw .damaged }
@@ -193,15 +237,12 @@ public enum ZipArchive {
             guard let name = String(bytes: bytes[nameStart..<nameStart + nameLength], encoding: .utf8) else { throw .damaged }
             // Skipped before inflating, so many directory records pointing
             // at one large entry can't make it inflate again and again.
-            if name.hasSuffix("/") || entries[name] != nil { continue }
-            let content = try entryData(
-                bytes, localOffset: Int(localOffset), compressedSize: Int(compressedSize), size: Int(size),
-                limit: Int(centralOffset), method: method
-            )
-            guard content.count == Int(size), CRC32.checksum(content) == crc else { throw .damaged }
-            entries[name] = Data(content)
+            if name.hasSuffix("/") || !names.insert(name).inserted { continue }
+            records.append(CentralRecord(
+                name: name, method: method, crc: crc, compressedSize: Int(compressedSize), size: Int(size), localOffset: Int(localOffset)
+            ))
         }
-        return entries
+        return (records, Int(centralOffset))
     }
 
     /// The bytes of the entry whose local header starts at `localOffset`,

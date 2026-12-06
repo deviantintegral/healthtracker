@@ -257,13 +257,30 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 5: Import a recipe file and the import review sheet (depends on: 3, 4)
 
-### Phase 5: Tests and documentation
+### ✅ Phase 5: Tests and documentation
 **Parallel Tasks:**
-- Task 6: UI tests and screenshots (depends on: 5)
-- Task 7: Document recipe sharing (depends on: 5)
+- ✔️ Task 6: UI tests and screenshots (depends on: 5)
+- ✔️ Task 7: Document recipe sharing (depends on: 5)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 7
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+Recipes can be shared as `.htrecipe` files and imported after a review. HealthCore has the format (`SharedRecipe`, `SharedRecipeCodec`), built on plan 36's zip container and the backup codec's JSON and photo-path code, with whole-file validation, the import order and a preview calculation. HealthStore has `RecipeShareExporter` (private fields left out, with a shared-or-private field test) and `RecipeShareImporter` (reference and barcode matches, user-chosen suggestions, new foods, one undoable edit that rolls back on failure). The app declares the type, adds Share… (Foods context menu, recipe editor, File > Share Recipe… on the Mac), File > Import Recipe File… (⌘O) and an Import menu in Foods' toolbar, routes opened files by content, and shows the import review. `RecipeSharingTests` covers the round trip and the refused-backup message on macOS and iOS. README, `docs/backup-format.md` and CLAUDE.md are updated. No schema or backup format change.
+
+### Noteworthy Events
+- Code review gate result (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. ..."}` (the gate always skips in this environment; the full line is in the agent transcript).
+- Independent review by a fresh agent instead. Fixed: O(n²) walks and unbounded recursion on hostile files (index, recursion only into recipes, caps of 2,000 foods, 200 recipes, 500 ingredients); no total expansion cap on zip reads (`ZipArchive.read(_:maximumTotalSize:)`, names-only `entryNames` for sniffing opened files); nested recipes validated against their stored label rather than the calculated serving the import uses (now the calculated serving, plus a check that every preview calculation is valid and finite); unbounded or negative numbers and unchecked photos (bounds of 0 to 1,000,000; non-JPEG or over 1 MB photos dropped); an opened recipe not retained while waiting (now retained in `RootView.route`); a replaced failure message not releasing its file; a graph fetch per nested recipe in the share check (one fetch); a plain food's ingredients being followed; temporary share folders never deleted (older than a day removed). Not changed: new plain foods inserted directly rather than through `RecipeStore` (no recipe contains them yet; follows `BarcodeFoodStore`, now recorded in CLAUDE.md).
+- Task 6 found and fixed app bugs: the review sheet used its own undo manager (Edit > Undo did nothing on the Mac), the recipe editor's toolbar Share never appeared in a Mac sheet (now a form section on macOS), and section identifiers hid row identifiers.
+- The Foods toolbar's Import button became a plain menu (From a Link or Photos…, Import Recipe File…): a menu with a primary action lost that action in the iPhone toolbar's More submenu, breaking `RecipeImportTests` on iOS.
+
+### Necessary follow-ups
+- Check by hand on real devices: opening a `.htrecipe` from Files, Messages, Mail and AirDrop on iPhone and iPad, double-clicking one in Finder, and the share sheet and File > Share Recipe… submenu.

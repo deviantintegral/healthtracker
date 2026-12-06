@@ -228,6 +228,47 @@ struct SharedRecipeTests {
         try expectDamaged(duplicate)
     }
 
+    @Test func hostileValuesAreRefused() throws {
+        // Negative or huge numbers would store negative or infinite nutrition.
+        try expectDamaged(editing("food-4") { $0.nutrients = NutrientValues([.energy: -5]) })
+        try expectDamaged(editing("food-4") { $0.nutrients = NutrientValues([.energy: 1e308]) })
+        try expectDamaged(editing("food-2") { $0.ingredients?[0].amount = .grams(1e300) })
+        try expectDamaged(editing("food-2") { $0.recipeServings = 1e300 })
+        // A nested recipe is used by its calculated serving, which has no
+        // weight without a cooked weight: grams of it can't be calculated,
+        // whatever label the file stores for it.
+        var gramsOfStock = editing("food-2") {
+            $0.labelBasis = .per100Grams
+            $0.recipeCookedWeightGrams = nil
+        }
+        let soupIndex = try #require(gramsOfStock.foods.firstIndex { $0.id == "food-1" })
+        let stockIndex = try #require(gramsOfStock.foods[soupIndex].ingredients?.firstIndex { $0.foodID == "food-2" })
+        gramsOfStock.foods[soupIndex].ingredients?[stockIndex].amount = .grams(250)
+        try expectDamaged(gramsOfStock)
+        // Too many foods for a recipe.
+        var crowded = Self.lentilSoup
+        crowded.foods += (0..<2001).map { HealthBackup.Food(id: "extra-\($0)", name: "Extra") }
+        try expectDamaged(crowded)
+    }
+
+    @Test func aPhotoThatIsNotASmallJPEGIsDropped() throws {
+        let notAPhoto = editing("food-1") { $0.thumbnail = Data("<html>".utf8) }
+        let decoded = try SharedRecipeCodec.decode(try SharedRecipeCodec.encode(notAPhoto))
+        #expect(decoded.root?.thumbnail == nil)
+        #expect(decoded.root?.name == Self.lentilSoup.root?.name)
+    }
+
+    @Test func aPlainFoodsIngredientsAreNotFollowed() {
+        // Only recipes have ingredients; a plain food listing some doesn't
+        // pull more foods into the import.
+        var recipe = Self.lentilSoup
+        recipe.foods.append(HealthBackup.Food(id: "stray", name: "Stray", labelBasis: .per100Grams, nutrients: NutrientValues()))
+        if let index = recipe.foods.firstIndex(where: { $0.id == "food-4" }) {
+            recipe.foods[index].ingredients = [HealthBackup.RecipeIngredient(foodID: "stray", amount: .grams(1))]
+        }
+        #expect(!recipe.foodsInUse.contains { $0.id == "stray" })
+    }
+
     @Test func foodsTheRecipeDoesNotUseAreIgnored() throws {
         var recipe = Self.lentilSoup
         // Unused foods aren't validated (no name; a recipe containing

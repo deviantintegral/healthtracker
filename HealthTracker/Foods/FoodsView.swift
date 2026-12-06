@@ -240,15 +240,16 @@ struct FoodsView: View {
                     .accessibilityIdentifier("add-recipe")
             }
             ToolbarItem(placement: .primaryAction) {
-                // The button imports from a link or photos; the menu adds a
-                // recipe file shared from another HealthTracker.
+                // A plain menu rather than one with a primary action: when the
+                // toolbar overflows (iPhone), a primary action is lost in the
+                // More menu's submenu.
                 Menu("Import Recipe", systemImage: "square.and.arrow.down") {
+                    Button("From a Link or Photos…", systemImage: "link") { sheet = .importRecipe }
+                        .accessibilityIdentifier("import-recipe-link-or-photos")
                     Button("Import Recipe File…", systemImage: "doc.zipper") { chooseRecipeFile() }
                         .accessibilityIdentifier("import-recipe-file")
-                } primaryAction: {
-                    sheet = .importRecipe
                 }
-                .help("Import Recipe from a Link or Photos")
+                .help("Import a Recipe from a Link, Photos or a Shared File")
                 .accessibilityIdentifier("import-recipe")
             }
             #if os(iOS)
@@ -291,7 +292,7 @@ struct FoodsView: View {
             case .importRecipe:
                 RecipeImportSheet(undoManager: undoManager)
             case .reviewSharedRecipe(let shared):
-                RecipeImportReviewSheet(shared: shared) { recipe in
+                RecipeImportReviewSheet(shared: shared, undoManager: undoManager) { recipe in
                     self.sheet = nil
                     select(recipe)
                 }
@@ -447,6 +448,11 @@ struct FoodsView: View {
     /// be imported. The file is held until either closes, then released
     /// (an iOS Inbox copy is deleted).
     private func openRecipeFile(_ url: URL) {
+        // A message still up for an earlier file is replaced; let that file go.
+        if let earlier = recipeFileFailure?.url, earlier != url {
+            recipeFileFailure = nil
+            OpenedFiles.release(earlier)
+        }
         OpenedFiles.retain(url)
         switch RecipeImportFile.load(url, in: modelContext) {
         case .success(let shared):

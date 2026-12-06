@@ -28,11 +28,14 @@ public enum RecipeShareExporter {
     /// has a stale ingredient.
     public static func problem(for recipe: Food) -> RecipeShareProblem? {
         guard recipe.isRecipe else { return .notARecipe }
+        // One fetch of the stored recipes' links for the whole walk: menus
+        // and toolbars ask this on every render.
+        let graph = recipe.modelContext.flatMap { try? RecipeStore.graph(in: $0) }
         var visited: Set<PersistentIdentifier> = []
         var queue = [recipe]
         while let current = queue.popLast() {
             guard current.isRecipe, visited.insert(current.persistentModelID).inserted else { continue }
-            if let context = current.modelContext, RecipeStore.containsLoop(current, in: context) { return .loop }
+            if graph?.containsLoop(through: current.persistentModelID) ?? false { return .loop }
             if !RecipeStore.staleIngredients(of: current).isEmpty { return .staleIngredient(recipeName: current.name) }
             queue.append(contentsOf: current.sortedIngredients.compactMap(\.food))
         }

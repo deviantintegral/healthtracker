@@ -43,13 +43,31 @@ public enum SharedRecipeCodec {
         )
     }
 
+
+    /// The most foods a file may hold, recipes and plain foods together.
+    /// A real recipe uses a few dozen; the caps keep a hostile file from
+    /// making decoding or planning slow, and bound how deeply recipes nest.
+    static let maximumFoods = 2000
+    /// The most recipes (the shared one and those nested in it).
+    static let maximumRecipes = 200
+    /// The most ingredients in one recipe.
+    static let maximumIngredients = 500
+    /// The largest any number in the file may be: an amount, a serving's
+    /// weight or volume, a servings count, a cooked weight or a nutrient
+    /// value. Real values are far smaller; this keeps sums finite.
+    static let maximumValue = 1_000_000.0
+    /// The largest recipe photo kept. The app writes small thumbnails; a
+    /// larger photo, or one that isn't a JPEG, is dropped rather than
+    /// refusing the file.
+    static let maximumPhotoSize = 1024 * 1024
+
     /// Whether `data` is a zip archive holding `recipe.json` (at the top or
     /// in one folder), judged by content alone: what opening a file uses to
-    /// choose between a recipe and a backup. It doesn't validate the file;
-    /// `decode(_:)` does.
+    /// choose between a recipe and a backup. It reads only the archive's
+    /// list of names, and doesn't validate the file; `decode(_:)` does.
     public static func isRecipeFile(_ data: Data) -> Bool {
-        guard data.count <= maximumFileSize, ZipArchive.isZip(data), let entries = try? ZipArchive.read(data) else { return false }
-        return HealthBackupCodec.documentFolder(named: documentName, in: entries.keys) != nil
+        guard data.count <= maximumFileSize, ZipArchive.isZip(data), let names = try? ZipArchive.entryNames(data) else { return false }
+        return HealthBackupCodec.documentFolder(named: documentName, in: names) != nil
     }
 
     /// Decodes and validates a recipe file. The result holds only the
@@ -60,7 +78,8 @@ public enum SharedRecipeCodec {
         guard ZipArchive.isZip(data) else { throw .notARecipe }
         let entries: [String: Data]
         do {
-            entries = try ZipArchive.read(data)
+            // The entries may expand to a few times the file's size at most.
+            entries = try ZipArchive.read(data, maximumTotalSize: 4 * maximumFileSize)
         } catch {
             throw .damaged
         }
@@ -84,50 +103,114 @@ public enum SharedRecipeCodec {
         } catch {
             throw .damaged
         }
+        // Checked before any walk over the foods.
+        guard recipe.foods.count <= maximumFoods,
+              recipe.foods.filter(\.isRecipe).count <= maximumRecipes,
+              recipe.foods.allSatisfy({ ($0.ingredients?.count ?? 0) <= maximumIngredients })
+        else { throw .damaged }
         recipe.formatVersion = SharedRecipe.currentFormatVersion
         let inUse = Set(recipe.foodsInUse.compactMap(\.id))
         recipe.foods = recipe.foods.filter { $0.id.map(inUse.contains) ?? false }
         guard isValid(recipe) else { throw .damaged }
+        for index in recipe.foods.indices {
+            let food = recipe.foods[index]
+            if let photo = food.thumbnail, !food.isRecipe || !isAcceptablePhoto(photo) {
+                recipe.foods[index].thumbnail = nil
+            }
+        }
         return recipe
     }
 
     /// Whether every food in `recipe` (all reached from the root) can be
-    /// imported and calculated.
+    /// imported and calculated, with finite results.
     private static func isValid(_ recipe: SharedRecipe) -> Bool {
         guard let root = recipe.root, root.isRecipe else { return false }
         let ids = recipe.foods.compactMap(\.id)
         guard Set(ids).count == recipe.foods.count else { return false }
-        guard recipe.foods.allSatisfy({ isValid($0, in: recipe) }) else { return false }
+        let index = Dictionary(recipe.foods.compactMap { food in food.id.map { ($0, food) } }, uniquingKeysWith: { first, _ in first })
+        guard recipe.foods.allSatisfy({ isValid($0, index: index) }) else { return false }
         let graph = RecipeGraph(recipes: recipe.foods.filter(\.isRecipe).map { food in
             (recipe: food.id ?? "", ingredients: (food.ingredients ?? []).compactMap(\.foodID))
         })
-        return !recipe.importOrder.contains(where: graph.containsLoop(through:))
+        // A loop anywhere passes through the root's recipes, so checking
+        // each once finds it; the recipe count is capped above.
+        guard !recipe.importOrder.contains(where: graph.containsLoop(through:)) else { return false }
+        // What the import will calculate, from the file's own labels: every
+        // recipe must work out, with finite values.
+        return recipe.preview(labels: [:]).values.allSatisfy { calculation in
+            calculation.isValid && calculation.perServing.knownNutrients.allSatisfy { calculation.perServing[$0]?.isFinite ?? true }
+        }
     }
 
-    private static func isValid(_ food: HealthBackup.Food, in recipe: SharedRecipe) -> Bool {
+    private static func isValid(_ food: HealthBackup.Food, index: [String: HealthBackup.Food]) -> Bool {
         guard let name = food.name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              food.labelBasis != nil, food.nutrients != nil
+              let basis = food.labelBasis, isValid(basis), let nutrients = food.nutrients, isValid(nutrients),
+              (food.servingSizes ?? []).allSatisfy(isValid)
         else { return false }
         guard food.isRecipe else { return true }
-        guard let servings = food.recipeServings, servings > 0, servings.isFinite else { return false }
-        if let weight = food.recipeCookedWeightGrams, !(weight > 0 && weight.isFinite) { return false }
+        guard let servings = food.recipeServings, servings > 0, servings <= maximumValue else { return false }
+        if let weight = food.recipeCookedWeightGrams, !(weight > 0 && weight <= maximumValue) { return false }
         guard let ingredients = food.ingredients, !ingredients.isEmpty else { return false }
-        return ingredients.allSatisfy { isValid($0, in: recipe) }
+        return ingredients.allSatisfy { isValid($0, index: index) }
     }
 
-    /// The amount is above zero and converts against the ingredient's food
-    /// as the file stores it (a nested recipe's stored serving), or against
-    /// its snapshot when the sender had deleted the food.
-    private static func isValid(_ ingredient: HealthBackup.RecipeIngredient, in recipe: SharedRecipe) -> Bool {
-        guard let amount = ingredient.amount, amount.isAboveZero else { return false }
-        let label: SharedRecipe.Label?
+    /// The amount is above zero and converts against the label the import
+    /// will use for the ingredient's food: a nested recipe's calculated
+    /// serving (as `RecipeStore` stores it), a plain food's label in the
+    /// file, or the ingredient's snapshot when the sender had deleted the
+    /// food.
+    private static func isValid(_ ingredient: HealthBackup.RecipeIngredient, index: [String: HealthBackup.Food]) -> Bool {
+        guard let amount = ingredient.amount, amount.isAboveZero, amountValue(amount) <= maximumValue else { return false }
+        let basis: LabelBasis
+        let servings: [ServingSize]
         if let id = ingredient.foodID {
-            guard let food = recipe.food(id: id) else { return false }
-            label = SharedRecipe.Label(food)
+            guard let food = index[id], let label = SharedRecipe.Label(food) else { return false }
+            if food.isRecipe, let count = food.recipeServings, count > 0 {
+                basis = .serving(ServingSize(name: RecipeCalculator.servingName, grams: food.recipeCookedWeightGrams.map { $0 / count }))
+                servings = []
+            } else {
+                basis = label.basis
+                servings = label.servingSizes
+            }
         } else {
-            label = SharedRecipe.Label(snapshot: ingredient)
+            guard let snapshot = SharedRecipe.Label(snapshot: ingredient), isValid(snapshot.basis), isValid(snapshot.nutrients),
+                  snapshot.servingSizes.allSatisfy(isValid)
+            else { return false }
+            basis = snapshot.basis
+            servings = snapshot.servingSizes
         }
-        guard let label else { return false }
-        return ServingScaler.canScale(amount, basis: label.basis, servings: label.servingSizes)
+        return ServingScaler.canScale(amount, basis: basis, servings: servings)
+    }
+
+    private static func amountValue(_ amount: EntryAmount) -> Double {
+        switch amount {
+        case .servings(let count, _): count
+        case .grams(let value), .milliliters(let value): value
+        }
+    }
+
+    private static func isValid(_ basis: LabelBasis) -> Bool {
+        if case .serving(let serving) = basis { return isValid(serving) }
+        return true
+    }
+
+    /// A serving's weight and volume, when stated, are above zero and
+    /// within bounds.
+    private static func isValid(_ serving: ServingSize) -> Bool {
+        [serving.grams, serving.milliliters].allSatisfy { value in
+            value.map { $0 > 0 && $0 <= maximumValue } ?? true
+        }
+    }
+
+    /// Every value is zero or more and within bounds (NaN fails both).
+    private static func isValid(_ nutrients: NutrientValues) -> Bool {
+        nutrients.knownNutrients.allSatisfy { nutrient in
+            nutrients[nutrient].map { $0 >= 0 && $0 <= maximumValue } ?? true
+        }
+    }
+
+    /// A JPEG (by its start-of-image marker) no larger than the cap.
+    private static func isAcceptablePhoto(_ data: Data) -> Bool {
+        data.count <= maximumPhotoSize && data.prefix(3).elementsEqual([0xFF, 0xD8, 0xFF])
     }
 }

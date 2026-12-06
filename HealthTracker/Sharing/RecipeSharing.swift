@@ -29,13 +29,32 @@ struct SharedRecipeFile: Transferable {
 
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .healthTrackerRecipe) { file in
-            let folder = FileManager.default.temporaryDirectory
-                .appending(path: "SharedRecipes-\(UUID().uuidString)", directoryHint: .isDirectory)
+            SharedRecipeFile.removeOldSharedFiles()
+            // One folder per share, so two recipes with the same name
+            // never overwrite each other's file mid-share.
+            let folder = SharedRecipeFile.sharedFilesFolder.appending(path: UUID().uuidString, directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let (data, name) = try await file.build()
             let url = folder.appending(path: name)
             try data.write(to: url, options: .atomic)
             return SentTransferredFile(url)
+        }
+    }
+
+    /// Where shared files are written for the share sheet to send.
+    private static var sharedFilesFolder: URL {
+        FileManager.default.temporaryDirectory.appending(path: "SharedRecipes", directoryHint: .isDirectory)
+    }
+
+    /// Deletes files from shares more than a day old: by then the share
+    /// sheet has long finished with them.
+    private static func removeOldSharedFiles() {
+        let manager = FileManager.default
+        let folders = (try? manager.contentsOfDirectory(at: sharedFilesFolder, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        let cutoff = Date.now.addingTimeInterval(-24 * 3600)
+        for folder in folders {
+            let created = (try? folder.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast
+            if created < cutoff { try? manager.removeItem(at: folder) }
         }
     }
 

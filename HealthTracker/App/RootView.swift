@@ -82,6 +82,10 @@ struct RootView: View {
         case .backup(let url): openedBackup = url
         case .recipe(let url):
             selection = .foods
+            // Held from now, so the iOS Inbox sweep can't delete it while it
+            // waits for Foods; a file it replaces before Foods took it is let go.
+            if let waiting = openedRecipe, waiting != url { OpenedFiles.release(waiting) }
+            OpenedFiles.retain(url)
             openedRecipe = url
         case nil: break
         }

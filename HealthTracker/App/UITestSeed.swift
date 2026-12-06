@@ -46,6 +46,11 @@ enum UITestSeed {
     /// longer converts after the oats' label changed, and chia seeds.
     static let staleRecipeArgument = "-seed-stale-recipe"
 
+    /// `-seed-nested-recipe YES`: a taco soup that contains a taco
+    /// seasoning recipe and lentils, to share a recipe that contains another.
+    /// Stands alone, so Foods stays short.
+    static let nestedRecipeArgument = "-seed-nested-recipe"
+
     @MainActor
     static func seedIfRequested(_ container: ModelContainer) {
         guard isUITesting else { return }
@@ -53,6 +58,9 @@ enum UITestSeed {
         let context = container.mainContext
         if arguments.contains(recipesArgument) {
             seedRecipes(context)
+        }
+        if arguments.contains(nestedRecipeArgument) {
+            seedNestedRecipe(context)
         }
         if arguments.contains(staleRecipeArgument) {
             seedStaleRecipe(context)
@@ -237,6 +245,38 @@ enum UITestSeed {
             entry.meal = dinner
             entry.createdAt = dinner.timestamp
         }
+        try? context.save()
+    }
+
+    /// Taco soup (4 servings) holds 2 cups of lentils and a serving of the
+    /// taco seasoning recipe (2 tsp of chili powder over 6 servings).
+    @MainActor
+    private static func seedNestedRecipe(_ context: ModelContext) {
+        func food(_ name: String, serving: String, grams: Double, _ nutrients: [Nutrient: Double]) -> Food {
+            let food = Food(
+                name: name,
+                labelBasis: .serving(ServingSize(name: serving, grams: grams)),
+                nutrients: NutrientValues(nutrients)
+            )
+            context.insert(food)
+            return food
+        }
+        let lentils = food("Lentils, cooked", serving: "1 cup (200 g)", grams: 200, [.energy: 230, .protein: 18, .totalCarbohydrate: 40, .dietaryFiber: 15.6, .totalFat: 0.8])
+        let chili = food("Chili powder", serving: "1 tsp (2.7 g)", grams: 2.7, [.energy: 8, .totalCarbohydrate: 1.4, .dietaryFiber: 0.9, .totalFat: 0.4])
+        let seasoning = try? RecipeStore.save(
+            nil, name: "Taco seasoning", servings: 6, cookedWeightGrams: nil,
+            photo: nil, rating: nil,
+            ingredients: [RecipeIngredientDraft(food: chili, amount: .servings(2, servingName: "1 tsp (2.7 g)"))], in: context
+        )
+        guard let seasoning else { return }
+        _ = try? RecipeStore.save(
+            nil, name: "Taco soup", servings: 4, cookedWeightGrams: nil,
+            photo: nil, rating: nil,
+            ingredients: [
+                RecipeIngredientDraft(food: lentils, amount: .servings(2, servingName: "1 cup (200 g)")),
+                RecipeIngredientDraft(food: seasoning, amount: .servings(1, servingName: RecipeCalculator.servingName)),
+            ], in: context
+        )
         try? context.save()
     }
 

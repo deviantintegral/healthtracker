@@ -46,17 +46,29 @@ public struct SharedRecipe: Codable, Equatable, Sendable {
         foods.first { $0.id == id }
     }
 
-    /// The root and every food it reaches through ingredients, each once:
-    /// the root first, then depth-first in ingredient order.
+    /// Foods by `id`, the first of each, for the walks below.
+    private var index: [String: HealthBackup.Food] {
+        var index: [String: HealthBackup.Food] = [:]
+        for food in foods {
+            if let id = food.id, index[id] == nil { index[id] = food }
+        }
+        return index
+    }
+
+    /// The root and every food it reaches through recipes' ingredients,
+    /// each once: the root first, then depth-first in ingredient order. A
+    /// plain food's `ingredients` (only recipes have any) are ignored.
     public var foodsInUse: [HealthBackup.Food] {
         guard let root else { return [] }
+        let index = index
         var seen: Set<String> = []
         var found: [HealthBackup.Food] = []
         func visit(_ food: HealthBackup.Food) {
             guard let id = food.id, seen.insert(id).inserted else { return }
             found.append(food)
+            guard food.isRecipe else { return }
             for ingredient in food.ingredients ?? [] {
-                if let child = ingredient.foodID.flatMap(self.food(id:)) { visit(child) }
+                if let child = ingredient.foodID.flatMap({ index[$0] }) { visit(child) }
             }
         }
         visit(root)
@@ -67,12 +79,13 @@ public struct SharedRecipe: Codable, Equatable, Sendable {
     /// it contains, ending with the root: the order to save them in.
     public var importOrder: [String] {
         guard let root else { return [] }
+        let index = index
         var seen: Set<String> = []
         var order: [String] = []
         func visit(_ food: HealthBackup.Food) {
             guard food.isRecipe, let id = food.id, seen.insert(id).inserted else { return }
             for ingredient in food.ingredients ?? [] {
-                if let child = ingredient.foodID.flatMap(self.food(id:)) { visit(child) }
+                if let child = ingredient.foodID.flatMap({ index[$0] }) { visit(child) }
             }
             order.append(id)
         }
@@ -139,11 +152,14 @@ public struct SharedRecipe: Codable, Equatable, Sendable {
     ///   A nested recipe always uses its calculated serving, and an
     ///   ingredient without a food its snapshot.
     public func preview(labels: [String: Label]) -> [String: RecipeCalculation] {
+        let index = index
         var calculations: [String: RecipeCalculation] = [:]
         for id in importOrder {
-            guard let recipe = food(id: id) else { continue }
+            guard let recipe = index[id] else { continue }
             let ingredients = (recipe.ingredients ?? []).compactMap { ingredient -> RecipeIngredientValues? in
-                guard let amount = ingredient.amount, let label = label(for: ingredient, labels: labels, calculations: calculations) else {
+                guard let amount = ingredient.amount,
+                      let label = label(for: ingredient, index: index, labels: labels, calculations: calculations)
+                else {
                     return nil
                 }
                 return RecipeIngredientValues(
@@ -159,9 +175,10 @@ public struct SharedRecipe: Codable, Equatable, Sendable {
     }
 
     private func label(
-        for ingredient: HealthBackup.RecipeIngredient, labels: [String: Label], calculations: [String: RecipeCalculation]
+        for ingredient: HealthBackup.RecipeIngredient, index: [String: HealthBackup.Food],
+        labels: [String: Label], calculations: [String: RecipeCalculation]
     ) -> Label? {
-        guard let id = ingredient.foodID, let food = food(id: id) else { return Label(snapshot: ingredient) }
+        guard let id = ingredient.foodID, let food = index[id] else { return Label(snapshot: ingredient) }
         if food.isRecipe, let calculation = calculations[id] { return Label(calculation) }
         return labels[id] ?? Label(food)
     }

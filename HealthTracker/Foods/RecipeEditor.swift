@@ -109,6 +109,13 @@ struct RecipeEditor: View {
             || (RecipeLink.normalized(sourceLink) ?? blankToNil(sourceLink)) != blankToNil(recipe.recipeSourceURL)
     }
 
+    private func shareButton(for recipe: Food) -> some View {
+        ShareRecipeButton(
+            recipe: recipe,
+            blockedReason: hasUnsavedChanges ? String(localized: "Save your changes before sharing.") : nil
+        )
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             Form {
@@ -127,6 +134,15 @@ struct RecipeEditor: View {
                 ingredientsSection
                 nutritionSection
                 RecipeMethodSourceSections(method: $method, sourceLink: $sourceLink)
+                #if os(macOS)
+                // A Mac sheet shows only its Cancel and Save in the bottom
+                // bar, so Share is a row of the form there.
+                if let recipe, recipe.modelContext != nil, !recipe.isDeleted {
+                    Section {
+                        shareButton(for: recipe)
+                    }
+                }
+                #endif
             }
             .formStyle(.grouped)
             // The form UI tests scroll, which on iPad isn't the first list on screen.
@@ -141,14 +157,13 @@ struct RecipeEditor: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+                #if os(iOS)
                 if let recipe, recipe.modelContext != nil, !recipe.isDeleted {
                     ToolbarItem(placement: .primaryAction) {
-                        ShareRecipeButton(
-                            recipe: recipe,
-                            blockedReason: hasUnsavedChanges ? String(localized: "Save your changes before sharing.") : nil
-                        )
+                        shareButton(for: recipe)
                     }
                 }
+                #endif
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
                         .disabled(!canSave)

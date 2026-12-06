@@ -43,7 +43,7 @@ struct RecipeShareImporterTests {
         let muffin = Food(name: "Muffin", labelBasis: .serving(ServingSize(name: "1 muffin", grams: 80)), nutrients: NutrientValues([.energy: 300]))
         for food in [oil, tomatoes, muffin] { sender.insert(food) }
         let sauce = try RecipeStore.save(
-            nil, name: "Sauce", servings: 4, cookedWeightGrams: nil, photo: Data([7, 7]), rating: 3,
+            nil, name: "Sauce", servings: 4, cookedWeightGrams: nil, photo: Data([0xFF, 0xD8, 0xFF, 7]), rating: 3,
             ingredients: [
                 RecipeIngredientDraft(food: lentils, amount: .servings(1, servingName: "1 cup")),
                 RecipeIngredientDraft(food: oil, amount: .servings(1, servingName: "1 tbsp")),
@@ -122,7 +122,7 @@ struct RecipeShareImporterTests {
         let foods = try storedFoods()
         #expect(foods.count == 5)
         let sauce = try #require(foods.first { $0.name == "Sauce" })
-        #expect(sauce.thumbnailData == Data([7, 7]))
+        #expect(sauce.thumbnailData == Data([0xFF, 0xD8, 0xFF, 7]))
         #expect(sauce.recipeMethod == "Simmer.")
         #expect(sauce.rating == nil)
         #expect(foods.first { $0.name == "Lentils, boiled" }?.referenceID == "cnf:9001")
