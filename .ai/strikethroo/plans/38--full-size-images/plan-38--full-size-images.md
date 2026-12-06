@@ -224,3 +224,43 @@ The schema, migration, undo and backup work matches the `demanding` execution pr
 - 2026-12-05 (refinement): Added File > Quick Look Photo (⌘Y) per CLAUDE.md's menu-command rule, the no-photo, one-photo and failure states, a dark-mode screenshot, the helper's unit test, and the risk of previewing from behind a sheet.
 - 2026-12-05 (user answer): The storage question is resolved. New food and recipe photos are stored at 1024 px (quality 0.8), and a scanned food keeps its nutrition panel in a new optional `Food.panelPhotoData`, with a new schema version and migration, undo coverage, a backup field and CloudKit-compatible storage. The viewer shows both photos. Added the save, replace and merge rules for the panel, the plan 18 consistency check, ordering after plan 36 (with the fallback if it lands first), data and sync risks, matching tests and docs, and the task routing note (`demanding` for the storage work). No Open questions remain.
 - 2026-12-05 (refinement after the user answer): Baseline review of the revised plan. Covered Update Existing (`PossibleDuplicateSection` → `replaceLabel`), Edit Food keeping both photos, the row decoding cost of larger photos, deploying the CloudKit schema before release, and measuring the real JPEG sizes in the PR.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Panel photo, SchemaV12, 1024 px] --> 002[Task 002: Back up the panel photo]
+    001 --> 003[Task 003: Save the panel from scans]
+    001 --> 005[Task 005: Entry points]
+    004[Task 004: Preview helper] --> 005
+    003 --> 006[Task 006: UI tests and screenshots]
+    005 --> 006
+    005 --> 007[Task 007: README]
+```
+
+### Phase 1: Storage and Preview Helper
+**Parallel Tasks:**
+- Task 001: Store the panel photo (SchemaV12) and keep new food photos at 1024 px
+- Task 004: Photo preview helper and Quick Look modifier
+
+### Phase 2: Backup, Scan Saves and Entry Points
+**Parallel Tasks:**
+- Task 002: Back up the panel photo (depends on: 001)
+- Task 003: Save the panel photo from every scan path (depends on: 001)
+- Task 005: Open photos from the Foods list, Mac menu, Space and scan review (depends on: 001, 004)
+
+### Phase 3: Verification and Docs
+**Parallel Tasks:**
+- Task 006: UI tests and screenshots (depends on: 003, 005)
+- Task 007: README updates (depends on: 005)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 7
