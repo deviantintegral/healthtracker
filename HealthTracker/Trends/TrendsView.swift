@@ -8,18 +8,76 @@ import SwiftUI
 struct TrendsView: View {
     let today: LoggedDay
     @Binding var newItem: NewItem?
+    /// The window's Show/Hide Inspector choice.
+    @Binding var inspectorShown: Bool
 
     /// Per window, so two Mac windows can show different ranges and each
     /// window restores its own.
     @SceneStorage("trendRange") private var range: TrendRange = .month
+    @Environment(\.inspectorAvailable) private var inspectorAvailable
+
+    /// The day or week clicked in any chart, shown in the inspector; `nil`
+    /// shows the latest. Cleared when the range changes.
+    @State private var inspected: TrendBucket?
+    /// The content's report, for the inspector. Kept here, outside the
+    /// content rebuilt for each range, so the inspector column isn't
+    /// rebuilt with it.
+    @State private var loaded: TrendsLoad = .loading
 
     var body: some View {
-        TrendsContent(range: $range, today: today, newItem: $newItem)
-            // The queries are windowed on the range and day.
-            .id(TrendsContent.Key(range: range, today: today))
-            .navigationTitle(AppSection.trends.title)
-            .focusedSceneValue(\.trendRange, $range)
+        TrendsContent(
+            range: $range,
+            today: today,
+            newItem: $newItem,
+            inspected: $inspected,
+            published: $loaded,
+            inspecting: inspecting
+        )
+        // The queries are windowed on the range and day.
+        .id(TrendsContent.Key(range: range, today: today))
+        .navigationTitle(AppSection.trends.title)
+        .focusedSceneValue(\.trendRange, $range)
+        .sectionInspector(isPresented: $inspectorShown) { inspector }
+        // Stored bindings and an Equatable value only (see
+        // `SectionInspectorModifier.shown`).
+        .focusedSceneValue(\.trendInspected, steps == nil ? nil : $inspected)
+        .focusedSceneValue(\.trendSteps, steps)
+        .onChange(of: range) { inspected = nil }
     }
+
+    /// Whether clicks select a bucket for the inspector: only while it's
+    /// shown, so iPhone and compact iPad keep their in-card readouts alone.
+    private var inspecting: Bool { inspectorAvailable && inspectorShown }
+
+    /// The report for this range and day, once loaded.
+    private var report: TrendReport? {
+        guard case .loaded(let report) = loaded, report.range == range, report.today == today else { return nil }
+        return report
+    }
+
+    @ViewBuilder
+    private var inspector: some View {
+        if let report {
+            TrendsInspector(report: report, inspected: $inspected)
+        } else if case .failed = loaded {
+            InspectorEmptyState()
+        } else {
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private var steps: TrendSteps? {
+        guard inspecting, let report, let bucket = report.inspectedBucket(inspected) else { return nil }
+        return TrendSteps(report: report, inspected: bucket)
+    }
+}
+
+/// A Trends report as it loads.
+private enum TrendsLoad {
+    case loading
+    case loaded(TrendReport)
+    case failed
 }
 
 private struct TrendsContent: View {
@@ -33,10 +91,16 @@ private struct TrendsContent: View {
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Binding var range: TrendRange
     @Binding var newItem: NewItem?
+    /// The bucket clicked for the inspector (see `TrendsView`).
+    @Binding var inspected: TrendBucket?
+    /// Where the report goes for the inspector.
+    @Binding var published: TrendsLoad
+    /// Whether the inspector is shown, so clicks select for it.
+    let inspecting: Bool
     let today: LoggedDay
 
     /// The cached report. Rebuilt when `changeToken` changes.
-    @State private var loaded: Loaded = .loading
+    @State private var loaded: TrendsLoad = .loading
 
     // Not drawn directly: they make the view rebuild the report when the
     // range's records, any weight or any goal change.
@@ -46,9 +110,19 @@ private struct TrendsContent: View {
     @Query private var weights: [WeightEntry]
     @Query private var goals: [CalorieGoal]
 
-    init(range: Binding<TrendRange>, today: LoggedDay, newItem: Binding<NewItem?>) {
+    init(
+        range: Binding<TrendRange>,
+        today: LoggedDay,
+        newItem: Binding<NewItem?>,
+        inspected: Binding<TrendBucket?>,
+        published: Binding<TrendsLoad>,
+        inspecting: Bool
+    ) {
         _range = range
         _newItem = newItem
+        _inspected = inspected
+        _published = published
+        self.inspecting = inspecting
         self.today = today
         let first = range.wrappedValue.days(endingOn: today, firstWeekday: Calendar.current.firstWeekday).first ?? today
         let since = first.start(in: .current).addingTimeInterval(-DayWindowSlack.seconds)
@@ -74,11 +148,12 @@ private struct TrendsContent: View {
                     ProgressView()
                         .frame(maxWidth: .infinity, minHeight: 200)
                 case .loaded(let report):
+                    let inspection = chartInspection(in: report)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 16, alignment: .top)], spacing: 16) {
-                        WeightCard(report: report, unit: weightUnit, newItem: $newItem)
+                        WeightCard(report: report, unit: weightUnit, newItem: $newItem, inspection: inspection)
                         if report.hasLoggedDays {
-                            CaloriesCard(report: report, unit: energyUnit)
-                            MacrosCard(report: report)
+                            CaloriesCard(report: report, unit: energyUnit, inspection: inspection)
+                            MacrosCard(report: report, inspection: inspection)
                         } else {
                             NoMealsCard(range: report.range, newItem: $newItem)
                         }
@@ -103,20 +178,22 @@ private struct TrendsContent: View {
                 guard !Task.isCancelled else { return }
             }
             loaded = load()
+            published = loaded
         }
     }
 
-    private enum Loaded {
-        case loading
-        case loaded(TrendReport)
-        case failed
+    /// The inspected bucket and how a click selects one, while the
+    /// inspector is shown.
+    private func chartInspection(in report: TrendReport) -> TrendInspection? {
+        guard inspecting else { return nil }
+        return TrendInspection(bucket: report.inspectedBucket(inspected)) { inspected = $0 }
     }
 
     private var changeToken: Int {
         TrendLoader.changeToken(meals: meals, entries: entries, activities: activities, weights: weights, goals: goals)
     }
 
-    private func load() -> Loaded {
+    private func load() -> TrendsLoad {
         do {
             return .loaded(try TrendLoader.report(
                 range: range,

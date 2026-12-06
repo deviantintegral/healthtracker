@@ -14,8 +14,8 @@ import SwiftUI
 //    asked for it on the Mac (Weight). It adds the column, plus a Show/Hide
 //    Inspector toolbar button on iPad (the Mac's is in `RootView`, once per
 //    window), and hides both where there's no room (iPhone, compact iPad).
-//    Log, Foods and Weight apply it themselves; Today and Trends get theirs
-//    in `SectionView` until their plans move it into the view.
+//    Log, Foods, Weight and Trends apply it themselves; Today gets its
+//    in `SectionView` until its plan moves it into the view.
 // 2. Build the content from the shared parts, so every inspector looks the
 //    same: `InspectorPane` for one selected item (a title, a summary line,
 //    then `Section`s of `LabeledContent`), `InspectorMultipleSelection` for

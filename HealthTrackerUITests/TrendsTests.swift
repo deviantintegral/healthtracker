@@ -1,4 +1,7 @@
 import XCTest
+#if os(iOS)
+import UIKit
+#endif
 
 /// Trends with seven months of seeded sample data, in light and dark mode,
 /// and with an empty store. Attaches screenshots for PR review; CI also
@@ -7,6 +10,10 @@ import XCTest
 /// Launched with `-seed-trends YES`, the app fills its in-memory store with
 /// realistic weigh-ins, meals, goals and Active Energy before the window
 /// opens. `-ui-appearance` forces the colour scheme.
+///
+/// On the Mac and iPad, the inspector shows the clicked day or week.
+/// XCTest has no screen recording under `xcodebuild test`; the PR's flow
+/// video is made from the numbered screenshots in order.
 final class TrendsTests: XCTestCase {
     /// Each range's segment title, its ⌥⌘ shortcut, and words its weight
     /// headline caption contains.
@@ -37,6 +44,11 @@ final class TrendsTests: XCTestCase {
         openTrends(in: app)
         _ = element("trends-no-weights", in: app)
         _ = element("trends-no-meals", in: app)
+        if hasInspector {
+            // The inspector shows today, with nothing logged.
+            XCTAssertTrue(waitForText("Today", in: "inspector-summary", app: app), "The inspector doesn't default to today")
+            XCTAssertTrue(app.staticTexts["Nothing logged on this day."].waitToExist(timeout: 10), "The inspector doesn't show an empty day")
+        }
         attachScreenshot(named: "Trends empty states", app: app)
 
         // The empty state's next step opens the Log.
@@ -79,6 +91,113 @@ final class TrendsTests: XCTestCase {
             select(in: "trends-macros-chart", label: "trends-macros-selection", app: app)
             attachScreenshot(named: "\(name), macros", app: app)
         }
+    }
+
+    /// Click (Mac) or tap (iPad) a chart to see that day, or on 6 Months
+    /// that week, in the inspector; Previous and Next step through the
+    /// range.
+    @MainActor
+    func testInspectorShowsClickedDayAndWeek() throws {
+        try XCTSkipUnless(hasInspector, "iPhone has no inspector")
+        let app = launchApp(arguments: ["-seed-trends", "YES", "-ui-appearance", "light"])
+        openTrends(in: app)
+        _ = element("trends-calories-chart", in: app)
+
+        // With nothing clicked, the latest day: today.
+        XCTAssertTrue(waitForText("Today", in: "inspector-summary", app: app), "The inspector doesn't default to today")
+        let latest = displayedText("inspector-title", in: app)
+        _ = element("trends-inspector-food", in: app)
+        _ = element("trends-inspector-weight", in: app)
+        XCTAssertFalse(element("trends-inspector-next", in: app).isEnabled, "Next is enabled on the latest day")
+        attachScreenshot(named: "01 Trends inspector, latest day", app: app)
+
+        // A click shows another day.
+        click(chart: "trends-calories-chart", in: app)
+        let clicked = try XCTUnwrap(waitForTitle(in: app) { $0 != latest }, "A click didn't change the inspected day")
+        attachScreenshot(named: "02 Clicked day on Month", app: app)
+
+        // Next and Previous step through the range; VoiceOver reads them.
+        let next = element("trends-inspector-next", in: app)
+        let previous = element("trends-inspector-previous", in: app)
+        XCTAssertEqual(next.label, "Next Day")
+        XCTAssertEqual(previous.label, "Previous Day")
+        press(next)
+        XCTAssertNotNil(waitForTitle(in: app) { $0 != clicked }, "Next didn't step")
+        attachScreenshot(named: "03 Next day", app: app)
+        press(previous)
+        XCTAssertNotNil(waitForTitle(in: app) { $0 == clicked }, "Previous didn't step back")
+        attachScreenshot(named: "04 Previous day", app: app)
+
+        #if os(macOS)
+        // View > Next Day and Previous Day step it too.
+        app.typeKey("]", modifierFlags: .command)
+        XCTAssertNotNil(waitForTitle(in: app) { $0 != clicked }, "Command-] didn't step")
+        app.typeKey("[", modifierFlags: .command)
+        XCTAssertNotNil(waitForTitle(in: app) { $0 == clicked }, "Command-[ didn't step back")
+        #endif
+
+        // 6 Months: the latest week, then a clicked one, as averages.
+        choose(range: ranges[2], in: app)
+        let latestWeek = try XCTUnwrap(waitForTitle(in: app) { $0.hasPrefix("Week of") }, "6 Months doesn't inspect a week")
+        _ = element("trends-inspector-eaten", in: app)
+        XCTAssertEqual(element("trends-inspector-previous", in: app).label, "Previous Week")
+        attachScreenshot(named: "05 Latest week on 6 Months", app: app)
+        click(chart: "trends-calories-chart", in: app)
+        XCTAssertNotNil(waitForTitle(in: app) { $0 != latestWeek && $0.hasPrefix("Week of") }, "A click didn't change the inspected week")
+        attachScreenshot(named: "06 Clicked week on 6 Months", app: app)
+    }
+
+    /// Mac and iPad in regular width have the inspector.
+    @MainActor
+    private var hasInspector: Bool {
+        #if os(macOS)
+        true
+        #else
+        UIDevice.current.userInterfaceIdiom == .pad
+        #endif
+    }
+
+    /// Clicks (Mac) or taps (iOS) the middle of a chart.
+    @MainActor
+    private func click(chart: String, in app: XCUIApplication) {
+        let target = element(chart, in: app)
+        #if os(macOS)
+        scrollIntoView(target, in: app)
+        target.click()
+        #else
+        scroll(to: target, in: app, maxDrags: 3)
+        target.tap()
+        #endif
+    }
+
+    /// Waits until the inspector's title satisfies `condition`, and
+    /// returns it. It finds the title by identifier, then reads its text:
+    /// a predicate on label and value makes XCTest read them from every
+    /// element, which is slow with three charts on screen.
+    @MainActor
+    private func waitForTitle(in app: XCUIApplication, timeout: TimeInterval = 10, where condition: (String) -> Bool) -> String? {
+        let title = element("inspector-title", in: app)
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            let value = title.value as? String ?? ""
+            let text = value.isEmpty ? title.label : value
+            if condition(text) { return text }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        print("waitForTitle: inspector-title shows label \"\(title.label)\", value \"\(title.value ?? "")\"")
+        return nil
+    }
+
+    /// Waits until the element's label or value contains `text`.
+    @MainActor
+    private func waitForText(_ text: String, in identifier: String, app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
+        let found = element(identifier, in: app)
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if found.label.contains(text) || (found.value as? String)?.contains(text) == true { return true }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        return false
     }
 
     @MainActor

@@ -144,3 +144,59 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 
 - 2026-12-04: Split out of plan 21 at the user's request so the Trends inspector (#92) lands as its own PR. Its clarifications, design, risk, criteria and screenshots moved here unchanged; nothing was re-decided. Added the `TodayView` overlap created by the split.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: TrendReport inspection helpers] --> 003[Task 003: Trends inspector UI]
+    002[Task 002: Extract day-summary sections] --> 003
+    003 --> 004[Task 004: Trends inspector UI tests]
+```
+
+### ✅ Phase 1: Shared Pieces
+**Parallel Tasks:**
+- ✔️ Task 001: TrendReport inspection helpers
+- ✔️ Task 002: Extract the shared day-summary sections from TodayView
+
+### ✅ Phase 2: Trends Inspector
+**Parallel Tasks:**
+- ✔️ Task 003: Trends inspector UI (depends on: 001, 002)
+
+### ✅ Phase 3: UI Tests and Evidence
+**Parallel Tasks:**
+- ✔️ Task 004: Trends inspector UI tests (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+- HealthCore: `TrendReport.inspectedBucket(_:)`, `bucket(before:)` and `bucket(after:)` with Linux tests (`TrendInspectionTests`); `swift test` passes (292 tests).
+- Today's Calories and Nutrients sections moved, unchanged, into `DaySummarySections`; Today's private `NutrientTotalRow` was replaced by the identical shared `InspectorNutrientRow`.
+- Trends applies its own inspector (`TrendsInspector`): the clicked day (Today's rows plus weight) or week (average eaten, budget, goal, macros, weight), defaulting to the latest; Previous and Next buttons; View > Previous Day/Next Day (Previous Week/Next Week on weekly ranges) and Go to Today step it with their existing shortcuts (⌘[, ⌘], ⇧⌘T). Every chart marks the inspected bucket while the inspector is shown. iPhone and compact iPad are unchanged.
+- `TrendsTests.testInspectorShowsClickedDayAndWeek` (Mac and iPad) and an empty-day check in `testTrendsEmptyStates`. README's Trends section updated.
+- Mac VM: macOS `TrendsTests` and `TodayTests` passed (7 tests); iPad `TrendsTests` and `TodayTests/testSummaryStates` passed (5 tests). No new build warnings in the macOS log.
+
+### Noteworthy Events
+- Tasks 1 and 2 ran on Sonnet sub-agents (routed `native-override`); tasks 3 and 4 were written by the orchestrator, which already held the design context.
+- Code review gate JSON line:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. [...] codex, cursor, gemini, copilot, opencode: executable not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}`
+  (The readiness check fails because the reviewer can't write its readiness file in this environment; the shared brief says to record it and not fix it.)
+- An independent general-purpose review of `git diff origin/main...HEAD` found nothing serious. Acted on: `.id(bucket.start)` on the day details so their windowed queries follow Previous and Next; Go to Today disabled when already on the latest bucket; the week summary reworded to "Daily averages" (budget and goal average over days with a goal, not logged days); README mentions Go to Today. Ignored: a brief ProgressView in the inspector on range change (the report is rebuilt per range); a leftover `.failed` state from the previous range (only after a load failure, which already shows an error); the `staticTexts[...]` lookup for the empty-day text (TodayTests does the same); the iPad-with-keyboard risk that a hidden Log tab still publishes `logDay` (recorded as unverified; the existing range commands rely on the same assumption).
+
+### Necessary follow-ups
+- Check ⌘[ / ⌘] on an iPad with a hardware keyboard after visiting the Log tab.
+- Plan 29 changes the rows now in `DaySummarySections`; whichever PR lands second merges main.
