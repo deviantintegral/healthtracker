@@ -1,6 +1,7 @@
 import Foundation
 import HealthCore
 import Observation
+import Synchronization
 import WatchConnectivity
 
 /// The watch's end of the link to the iPhone. It keeps the last snapshot
@@ -25,6 +26,8 @@ final class WatchSession {
 
     private(set) var snapshot: WatchSnapshot?
     private(set) var states: [String: LogState] = [:]
+    /// The food logged last, whose state the Log page shows.
+    private(set) var lastLoggedFood: WatchSnapshot.Food?
     /// The latest queued request for each `states` key, until the
     /// snapshot's outcomes say what became of it.
     @ObservationIgnored private var queuedRequests: [String: UUID] = [:]
@@ -69,11 +72,37 @@ final class WatchSession {
     }
 
     func log(_ food: WatchSnapshot.Food) {
+        lastLoggedFood = food
         send(WatchLogRequest(tappedAt: .now, payload: .food(id: food.id, amount: food.amount)), key: food.id)
     }
 
     func logWeight(kilograms: Double) {
         send(WatchLogRequest(tappedAt: .now, payload: .weight(kilograms: kilograms)), key: Self.weightKey)
+    }
+
+    /// Searches the user's foods and recipes on the iPhone. `nil` when the
+    /// iPhone isn't reachable or doesn't answer within
+    /// `WatchFoodSearch.replyTimeout`, so the picker filters its own list.
+    func search(_ text: String) async -> [WatchSnapshot.Food]? {
+        let session = WCSession.default
+        let request = WatchSearchRequest(text: text)
+        guard session.activationState == .activated, session.isReachable, let data = try? request.encoded() else { return nil }
+        let id = request.id
+        return await withCheckedContinuation { continuation in
+            let wait = SearchWait(continuation)
+            // `@Sendable`: WatchConnectivity calls these on its own queue.
+            session.sendMessage([WatchMessageKey.searchRequest: data], replyHandler: { @Sendable reply in
+                let decoded = (reply[WatchMessageKey.searchReply] as? Data).flatMap { try? WatchSearchReply.decode($0) }
+                // A reply for another request isn't this search's answer.
+                wait.finish(decoded?.requestID == id ? decoded?.foods : nil)
+            }, errorHandler: { @Sendable _ in
+                wait.finish(nil)
+            })
+            Task {
+                try? await Task.sleep(for: WatchFoodSearch.replyTimeout)
+                wait.finish(nil)
+            }
+        }
     }
 
     // MARK: Internals
@@ -157,6 +186,24 @@ final class WatchSession {
             return
         }
         states[key] = reply.failure.map { .failed($0.message) } ?? .logged
+    }
+
+    /// Resumes a search once: with the reply, or `nil` on an error or the
+    /// timeout, whichever comes first.
+    private final class SearchWait: Sendable {
+        private let continuation: Mutex<CheckedContinuation<[WatchSnapshot.Food]?, Never>?>
+
+        init(_ continuation: CheckedContinuation<[WatchSnapshot.Food]?, Never>) {
+            self.continuation = Mutex(continuation)
+        }
+
+        func finish(_ foods: [WatchSnapshot.Food]?) {
+            let pending = continuation.withLock { pending in
+                defer { pending = nil }
+                return pending
+            }
+            pending?.resume(returning: foods)
+        }
     }
 
     /// WatchConnectivity calls this on its own queue. It passes on only

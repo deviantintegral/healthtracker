@@ -12,31 +12,41 @@ import SwiftData
 /// Builds the watch's snapshot. Not an extension of `WatchSnapshot`, whose
 /// nested `Food` would hide the model.
 public enum WatchSnapshotStore {
-    /// Today's snapshot from the store: the day's calories, the favourite
-    /// and recent foods with the amount a tap logs (`Food.suggestedAmount`),
-    /// and the latest weight. `foodID` turns a food's identifier into the
-    /// string the watch sends back; `amountText` describes an amount.
-    /// `requestOutcomes` passes on what happened to the latest requests.
+    /// Today's snapshot from the store: the day's calories and saved
+    /// meals, the favourite and recent foods with the amount a tap logs
+    /// (`Food.suggestedAmount`), and the latest weight. `identifier` turns
+    /// a model's identifier into the string the watch sends back;
+    /// `amountText` describes an amount. `requestOutcomes` passes on what
+    /// happened to the latest requests.
     public static func snapshot(
         now: Date = .now,
         timeZone: TimeZone = .current,
         energyUnit: EnergyUnit,
         weightUnit: SiriAnswers.WeightUnit,
-        foodID: (PersistentIdentifier) -> String,
+        identifier: (PersistentIdentifier) -> String,
         amountText: (EntryAmount) -> String,
         requestOutcomes: [WatchLogOutcome] = [],
         in context: ModelContext
     ) throws -> WatchSnapshot {
         let day = LoggedDay(date: now, timeZone: timeZone)
         let summary = try DaySummary.load(day: day, in: context)
-        func candidate(_ food: Food) -> WatchFoodCandidate {
-            WatchFoodCandidate(id: foodID(food.persistentModelID), name: food.name, brand: food.brand, amount: food.suggestedAmount)
-        }
         let foods = WatchFoodList.build(
-            favorites: try context.fetch(Food.favorites).map(candidate),
-            recents: try Food.recents(in: context, limit: WatchSnapshot.maximumFoods).map { candidate($0.food) },
+            favorites: try context.fetch(Food.favorites).map { candidate($0, identifier: identifier) },
+            recents: try Food.recents(in: context, limit: WatchSnapshot.maximumFoods).map { candidate($0.food, identifier: identifier) },
             amountText: amountText
         )
+        // From the meal records, not `DaySummary.entries`: two meals of the
+        // same type and time stay apart.
+        let meals = WatchMealList.build(try Meal.on(day, in: context).map { meal in
+            let entries = meal.sortedEntries.map { WatchSnapshot.Entry(name: $0.name, kilocalories: $0.nutrients[.energy] ?? 0) }
+            return WatchSnapshot.Meal(
+                id: identifier(meal.persistentModelID),
+                mealType: meal.mealType,
+                time: meal.timestamp,
+                kilocalories: entries.reduce(0) { $0 + $1.kilocalories },
+                entries: entries
+            )
+        })
         var latestWeight = WeightEntry.newestFirst
         latestWeight.fetchLimit = 1
         return WatchSnapshot(
@@ -48,9 +58,35 @@ public enum WatchSnapshotStore {
             energyUnit: energyUnit,
             weightUnit: weightUnit,
             latestWeightKilograms: try context.fetch(latestWeight).first?.kilograms,
+            meals: meals,
             foods: foods,
             requestOutcomes: requestOutcomes
         )
+    }
+
+    /// The watch picker's search: the user's own foods and recipes whose
+    /// name or brand match `text` (never the bundled reference catalogue),
+    /// recently logged first (`WatchFoodSearch.results`), each with the
+    /// amount a tap logs. Foods with no amount to suggest are left out, as
+    /// in the snapshot's list.
+    public static func search(
+        _ text: String,
+        identifier: (PersistentIdentifier) -> String,
+        amountText: (EntryAmount) -> String,
+        in context: ModelContext
+    ) throws -> [WatchSnapshot.Food] {
+        let matches = try Food.matching(text, in: context)
+        let recents = try Food.recents(in: context, limit: FoodEntry.recentHistoryLimit)
+        return WatchFoodSearch.results(
+            matches: matches.map { candidate($0, identifier: identifier) },
+            recentIDs: recents.map { identifier($0.food.persistentModelID) },
+            favoriteIDs: Set(matches.filter(\.isFavorite).map { identifier($0.persistentModelID) }),
+            amountText: amountText
+        )
+    }
+
+    private static func candidate(_ food: Food, identifier: (PersistentIdentifier) -> String) -> WatchFoodCandidate {
+        WatchFoodCandidate(id: identifier(food.persistentModelID), name: food.name, brand: food.brand, amount: food.suggestedAmount)
     }
 }
 

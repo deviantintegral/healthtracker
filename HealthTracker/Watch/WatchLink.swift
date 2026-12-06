@@ -10,7 +10,8 @@ import WatchConnectivity
 private let logger = Logger(subsystem: "ca.furrypaws.healthtracker", category: "Watch")
 
 /// The iPhone's end of the link to the Apple Watch app. The watch has no
-/// store, so this keeps its snapshot current and logs what it asks for.
+/// store, so this keeps its snapshot current, logs what it asks for and
+/// answers its food picker's searches.
 ///
 /// A snapshot goes out (as the application context, which keeps only the
 /// latest) at launch, when the app becomes active, shortly after any save
@@ -60,6 +61,13 @@ final class WatchLink {
                     if let snapshot = self.snapshotData() { message[WatchMessageKey.snapshot] = snapshot }
                     reply?.send(message)
                     self.sendSnapshot()
+                }
+            },
+            didReceiveSearch: { [weak self] data, reply in
+                Task { @MainActor in
+                    var message: [String: Any] = [:]
+                    if let replyData = self?.search(requestData: data) { message[WatchMessageKey.searchReply] = replyData }
+                    reply.send(message)
                 }
             }
         )
@@ -123,7 +131,7 @@ final class WatchLink {
             let snapshot = try WatchSnapshotStore.snapshot(
                 energyUnit: units.energy,
                 weightUnit: units.weight,
-                foodID: EntityID.string(for:),
+                identifier: EntityID.string(for:),
                 amountText: \.displayText,
                 requestOutcomes: Self.loadLedger().outcomes,
                 in: container.mainContext
@@ -131,6 +139,26 @@ final class WatchLink {
             return try snapshot.encoded()
         } catch {
             logger.error("Couldn't build the watch snapshot: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
+
+    // MARK: Search
+
+    /// Answers the watch picker's search, or `nil` (an empty reply, so the
+    /// watch filters its own list) if the request can't be read.
+    private func search(requestData data: Data) -> Data? {
+        do {
+            let request = try WatchSearchRequest.decode(data)
+            let foods = try WatchSnapshotStore.search(
+                request.text,
+                identifier: EntityID.string(for:),
+                amountText: \.displayText,
+                in: container.mainContext
+            )
+            return try WatchSearchReply(requestID: request.id, foods: foods).encoded()
+        } catch {
+            logger.error("Couldn't answer a watch search: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }
@@ -206,10 +234,16 @@ final class WatchLink {
     private final class Delegate: NSObject, WCSessionDelegate, Sendable {
         let stateDidChange: @Sendable () -> Void
         let didReceiveRequest: @Sendable (Data, Reply?) -> Void
+        let didReceiveSearch: @Sendable (Data, Reply) -> Void
 
-        init(stateDidChange: @escaping @Sendable () -> Void, didReceiveRequest: @escaping @Sendable (Data, Reply?) -> Void) {
+        init(
+            stateDidChange: @escaping @Sendable () -> Void,
+            didReceiveRequest: @escaping @Sendable (Data, Reply?) -> Void,
+            didReceiveSearch: @escaping @Sendable (Data, Reply) -> Void
+        ) {
             self.stateDidChange = stateDidChange
             self.didReceiveRequest = didReceiveRequest
+            self.didReceiveSearch = didReceiveSearch
         }
 
         func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?) {
@@ -243,6 +277,8 @@ final class WatchLink {
         private func handle(_ message: [String: Any], reply: Reply?) {
             if let data = message[WatchMessageKey.request] as? Data {
                 didReceiveRequest(data, reply)
+            } else if let data = message[WatchMessageKey.searchRequest] as? Data, let reply {
+                didReceiveSearch(data, reply)
             } else {
                 if message[WatchMessageKey.snapshotRequest] != nil {
                     stateDidChange()
