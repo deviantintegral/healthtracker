@@ -111,6 +111,8 @@ The tests use Swift Testing.
 
 Re-run `xcodegen generate` after changing `project.yml` or adding or removing source files. The generated project is not committed.
 
+Debug builds show the commit hash after the version (`0.1.0 (abc1234)`, with `-dirty` for uncommitted changes) in Settings > About and the Mac's About window. The Mac VMs and CI builds get it through `HEALTHTRACKER_GIT_COMMIT`.
+
 ### Running on your own iPhone
 
 There is no paid Apple Developer account, so there is no TestFlight. You can still install on your own device:

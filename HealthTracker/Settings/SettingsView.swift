@@ -1,3 +1,4 @@
+import HealthCore
 import SwiftUI
 
 /// Shared settings content: a tabbed Settings window on macOS (⌘,) and a
@@ -101,7 +102,8 @@ struct GeneralSettingsSection: View {
         GoalSettingsSection()
         UnitsSettingsSection()
         Section("About") {
-            LabeledContent("Version", value: Bundle.main.marketingVersion)
+            LabeledContent("Version", value: Bundle.main.displayVersion)
+                .accessibilityIdentifier("settings-version")
             #if os(iOS)
             // On the Mac it has its own Settings tab and Help menu item.
             NavigationLink("Food Data Sources") {
@@ -117,5 +119,15 @@ extension Bundle {
     /// The app's marketing version, such as "0.1.0".
     var marketingVersion: String {
         object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+    }
+
+    /// The version as shown to the user: the marketing version, followed by
+    /// the commit hash in Debug builds, such as "0.1.0 (abc1234-dirty)".
+    /// Backups record `marketingVersion`, not this.
+    var displayVersion: String {
+        BuildVersion.display(
+            marketingVersion: marketingVersion,
+            commit: object(forInfoDictionaryKey: "HTGitCommit") as? String
+        )
     }
 }
