@@ -57,7 +57,13 @@ while true; do
     stamp=$(date -u +%H%M%S)
     echo "hang-watchdog: no test output for ${idle}s; writing spindump-$stamp.txt" >&2
     tail -n 40 "$log" > "$out/log-tail-$stamp.txt" 2>/dev/null
-    sudo spindump 5 10 -file "$out/spindump-$stamp.txt" -noBulkSymbolication >/dev/null 2>&1 ||
-      echo "hang-watchdog: spindump failed" >&2
+    # -noTarget: spindump reads a leading number as a target pid or partial
+    # process name, so "spindump 5 10" exited 69 ("Cannot find process with
+    # pid or partial name 5") on the macOS runner, and every macOS spindump
+    # failed (run 47620638882). It only worked in the simulator jobs, where
+    # a process named Unity2025Poster matched "5".
+    sudo spindump -noTarget 5 10 -file "$out/spindump-$stamp.txt" -noBulkSymbolication \
+      >/dev/null 2>"$out/spindump-$stamp.err" ||
+      echo "hang-watchdog: spindump failed: $(tail -n 1 "$out/spindump-$stamp.err")" >&2
   fi
 done
