@@ -4,7 +4,7 @@ import SwiftData
 import SwiftUI
 
 /// Chooses which of several duplicate foods to keep and explains the merge:
-/// log entries move to the kept food with their logged nutrition unchanged,
+/// logged foods move to the kept food with their logged nutrition unchanged,
 /// its blank photo, brand and notes are filled from the others, it stays a
 /// favourite if any of them was one, and the others are removed.
 struct MergeFoodsSheet: View {
@@ -101,19 +101,19 @@ struct MergeFoodsSheet: View {
         dismiss()
     }
 
-    /// The merge in plain words: "3 log entries will point to Cheerios.
-    /// Their logged nutrition doesn't change. 1 food will be removed.
+    /// The merge in plain words: "3 logged foods will point to Cheerios.
+    /// Their logged nutrition doesn't change. 1 food will be deleted.
     /// Cheerios gets the photo from Cheerios Original."
     private func summary(of merge: FoodMerge) -> String {
         let name = merge.kept.name
         var sentences: [String] = []
         switch merge.repointedEntryCount {
         case 0:
-            sentences.append(String(localized: "No log entries need to move."))
+            sentences.append(String(localized: "No logged foods need to move."))
         case 1:
-            sentences.append(String(localized: "1 log entry will point to \(name). Its logged nutrition doesn't change."))
+            sentences.append(String(localized: "1 logged food will point to \(name). Its logged nutrition doesn't change."))
         case let count:
-            sentences.append(String(localized: "\(count) log entries will point to \(name). Their logged nutrition doesn't change."))
+            sentences.append(String(localized: "\(count) logged foods will point to \(name). Their logged nutrition doesn't change."))
         }
         switch merge.repointedIngredientCount {
         case 0:
@@ -125,8 +125,8 @@ struct MergeFoodsSheet: View {
         }
         let removed = merge.merged.count
         sentences.append(removed == 1
-            ? String(localized: "1 food will be removed.")
-            : String(localized: "\(removed) foods will be removed."))
+            ? String(localized: "1 food will be deleted.")
+            : String(localized: "\(removed) foods will be deleted."))
         for (field, donor) in merge.filled {
             let sentence = switch field {
             case .thumbnail: String(localized: "\(name) gets the photo from \(donor.name).")

@@ -11,6 +11,13 @@ private func candidate(_ id: String, amount: EntryAmount? = .grams(100)) -> Watc
     WatchFoodCandidate(id: id, name: "Food \(id)", brand: nil, amount: amount)
 }
 
+private let latest = WatchSnapshot.LatestWeight(
+    id: "x-coredata://4F1C2B7A-0000-0000-0000-000000000000/WeightEntry/p12",
+    kilograms: 82.4,
+    timestamp: noon.addingTimeInterval(-5 * 3600),
+    isEditable: true
+)
+
 private func snapshot(foods: [WatchSnapshot.Food] = [], remaining: RemainingCalories = .kilocalories(650)) -> WatchSnapshot {
     WatchSnapshot(
         day: march10,
@@ -20,7 +27,7 @@ private func snapshot(foods: [WatchSnapshot.Food] = [], remaining: RemainingCalo
         createdAt: noon,
         energyUnit: .kilojoules,
         weightUnit: .pounds,
-        latestWeightKilograms: 82.4,
+        latestWeight: latest,
         foods: foods
     )
 }
@@ -33,7 +40,7 @@ struct WatchSnapshotTests {
         #expect(decoded == original)
         #expect(decoded.energyUnit == .kilojoules)
         #expect(decoded.weightUnit == .pounds)
-        #expect(decoded.latestWeightKilograms == 82.4)
+        #expect(decoded.latestWeight == latest)
         #expect(decoded.remaining == .kilocalories(650))
         // Sorted keys: the same snapshot always encodes to the same bytes.
         #expect(try original.encoded() == decoded.encoded())
@@ -87,13 +94,16 @@ struct WatchSnapshotTests {
 }
 
 struct WatchLogRequestTests {
-    @Test func bothPayloadsRoundTrip() throws {
+    @Test func everyPayloadRoundTrips() throws {
         let food = WatchLogRequest(tappedAt: noon, payload: .food(id: "abc", amount: .servings(1.5, servingName: "1 cup")))
         let weight = WatchLogRequest(tappedAt: noon, payload: .weight(kilograms: 82.4))
-        #expect(try WatchLogRequest.decode(food.encoded()) == food)
-        #expect(try WatchLogRequest.decode(weight.encoded()) == weight)
-        #expect(food.validationFailure == nil)
-        #expect(weight.validationFailure == nil)
+        let update = WatchLogRequest(tappedAt: noon, payload: .updateWeight(id: latest.id, kilograms: 81.9))
+        for request in [food, weight, update] {
+            #expect(try WatchLogRequest.decode(request.encoded()) == request)
+            #expect(request.validationFailure == nil)
+        }
+        // A new payload doesn't change the request's format version.
+        #expect(update.formatVersion == 1)
     }
 
     @Test func anotherFormatVersionIsRejected() throws {
@@ -107,12 +117,20 @@ struct WatchLogRequestTests {
     @Test func aWeightOutsideThePickersRangeIsRejected() {
         for kilograms in [0, 19.9, 300.1, -5, .nan, .infinity] {
             #expect(WatchLogRequest(tappedAt: noon, payload: .weight(kilograms: kilograms)).validationFailure == .weightOutOfRange)
+            #expect(WatchLogRequest(tappedAt: noon, payload: .updateWeight(id: "w", kilograms: kilograms)).validationFailure == .weightOutOfRange)
         }
         // The pound picker's ends convert to kilograms inside the range.
         for pounds in [45.0, 660.0] {
             let kilograms = WatchWeightPicker.kilograms(fromDisplayValue: pounds, unit: .pounds)
             #expect(WatchLogRequest(tappedAt: noon, payload: .weight(kilograms: kilograms)).validationFailure == nil)
         }
+    }
+
+    @Test func aWeightEditsFailuresSayWhy() throws {
+        #expect(WatchLogFailure.weightNotFound.message == "This weight was deleted on your iPhone.")
+        #expect(WatchLogFailure.weightNotEditable.message == "Weights from Apple Health can't be changed here.")
+        let reply = WatchLogReply(requestID: UUID(), failure: .weightNotEditable)
+        #expect(try WatchLogReply.decode(reply.encoded()) == reply)
     }
 
     @Test func theLedgerRemembersTheLast100Requests() {
@@ -139,7 +157,7 @@ struct WatchLogRequestTests {
         #expect(ledger.outcomes == [WatchLogOutcome(requestID: id, failure: nil)])
 
         // The outcomes reach the watch in the snapshot.
-        let made = WatchSnapshot(day: march10, eatenKilocalories: 0, goalKilocalories: nil, remaining: .noGoal, createdAt: noon, energyUnit: .kilocalories, weightUnit: .kilograms, latestWeightKilograms: nil, foods: [], requestOutcomes: ledger.outcomes)
+        let made = WatchSnapshot(day: march10, eatenKilocalories: 0, goalKilocalories: nil, remaining: .noGoal, createdAt: noon, energyUnit: .kilocalories, weightUnit: .kilograms, latestWeight: nil, foods: [], requestOutcomes: ledger.outcomes)
         #expect(try WatchSnapshot.decode(made.encoded()).requestOutcomes == ledger.outcomes)
     }
 }
@@ -179,7 +197,145 @@ struct WatchWeightPickerTests {
         #expect(WatchWeightPicker.text(155, unit: .pounds, locale: Locale(identifier: "en_US")) == "155.0 lb")
     }
 
+    @Test func theLastLineShowsTodaysTimeOrAnEarlierDate() {
+        let locale = Locale(identifier: "en_US_POSIX")
+        // ICU puts a narrow no-break space before AM on some platforms.
+        func lastText(_ weight: WatchSnapshot.LatestWeight, unit: SiriAnswers.WeightUnit) -> String {
+            WatchWeightPicker.lastText(weight, unit: unit, now: noon, timeZone: toronto, locale: locale).replacingOccurrences(of: "\u{202F}", with: " ")
+        }
+        // 07:42 in Toronto.
+        var weight = WatchSnapshot.LatestWeight(id: "w", kilograms: 72.4, timestamp: try! Date("2026-03-10T11:42:00Z", strategy: .iso8601), isEditable: true)
+        #expect(lastText(weight, unit: .kilograms) == "Last: 72.4 kg · Today 7:42 AM")
+        // 72.4 kg is 159.6 lb.
+        #expect(lastText(weight, unit: .pounds) == "Last: 159.6 lb · Today 7:42 AM")
+        // 23:30 the evening before.
+        weight.timestamp = try! Date("2026-03-10T03:30:00Z", strategy: .iso8601)
+        #expect(lastText(weight, unit: .kilograms) == "Last: 72.4 kg · Mar 9")
+    }
+
     private func tenths(_ value: Double) -> Int {
         Int((value * 10).rounded())
+    }
+}
+
+private func meal(_ id: String, _ type: MealType, minutes: Double, entries count: Int, kilocalories: Double = 100) -> WatchSnapshot.Meal {
+    WatchSnapshot.Meal(
+        id: id,
+        mealType: type,
+        time: noon.addingTimeInterval(minutes * 60),
+        kilocalories: kilocalories * Double(count),
+        entries: (0..<count).map { WatchSnapshot.Entry(name: "\(id) food \($0)", kilocalories: kilocalories) }
+    )
+}
+
+private func food(_ id: String, name: String, brand: String? = nil) -> WatchSnapshot.Food {
+    WatchSnapshot.Food(id: id, name: name, brand: brand, amount: .grams(100), amountText: "100 g", isFavorite: false)
+}
+
+struct WatchMealListTests {
+    @Test func mealsAreInTimeOrderWithoutEmptyOnes() {
+        let meals = WatchMealList.build([
+            meal("lunch", .lunch, minutes: 0, entries: 2),
+            meal("empty", .snack, minutes: -60, entries: 0),
+            meal("breakfast", .breakfast, minutes: -240, entries: 1),
+            // Same type and time as lunch: kept apart.
+            meal("lunch2", .lunch, minutes: 0, entries: 1),
+        ])
+        #expect(meals.map(\.id) == ["breakfast", "lunch", "lunch2"])
+        #expect(meals.allSatisfy { $0.omittedEntryCount == 0 })
+    }
+
+    @Test func entriesAreTrimmedAcrossTheDayKeepingEveryMeal() {
+        let meals = WatchMealList.build([
+            meal("breakfast", .breakfast, minutes: -240, entries: 20),
+            meal("lunch", .lunch, minutes: 0, entries: 15),
+            meal("dinner", .dinner, minutes: 360, entries: 4, kilocalories: 250),
+        ])
+        #expect(meals.map(\.entries.count) == [20, 10, 0])
+        #expect(meals.map(\.omittedEntryCount) == [0, 5, 4])
+        #expect(meals.flatMap(\.entries).count == WatchSnapshot.maximumMealEntries)
+        // A meal's energy is the whole meal's, not just the entries shown.
+        #expect(meals.last?.kilocalories == 1000)
+    }
+
+    @Test func aFullSnapshotStaysUnder16KB() throws {
+        let longName = String(repeating: "Organic stone-ground whole wheat ", count: 3)
+        let foods = (0..<WatchSnapshot.maximumFoods).map {
+            WatchSnapshot.Food(id: "x-coredata://4F1C2B7A-0000-0000-0000-000000000000/Food/p\($0)", name: longName, brand: longName, amount: .servings(1.5, servingName: "1 slice (38 g)"), amountText: "1.5 × 1 slice (38 g)", isFavorite: $0 < 5)
+        }
+        let meals = WatchMealList.build((0..<6).map { index in
+            WatchSnapshot.Meal(
+                id: "x-coredata://4F1C2B7A-0000-0000-0000-000000000000/Meal/p\(index)",
+                mealType: .snack,
+                time: noon.addingTimeInterval(Double(index) * 600),
+                kilocalories: 1234.5678,
+                entries: (0..<10).map { _ in WatchSnapshot.Entry(name: longName, kilocalories: 123.4567) }
+            )
+        })
+        var made = snapshot(foods: foods)
+        made.meals = meals
+        made.requestOutcomes = (0..<WatchRequestLedger.outcomeCapacity).map { _ in WatchLogOutcome(requestID: UUID(), failure: .foodNotFound) }
+        let size = try made.encoded().count
+        #expect(size < 16 * 1024, "A full snapshot is \(size) bytes")
+        #expect(try WatchSnapshot.decode(made.encoded()) == made)
+    }
+
+    @Test func aVersion1SnapshotIsRejected() throws {
+        var old = snapshot()
+        old.formatVersion = 1
+        #expect(throws: WatchMessageError.unsupportedVersion(1)) {
+            try WatchSnapshot.decode(old.encoded())
+        }
+    }
+}
+
+struct WatchFoodSearchTests {
+    @Test func searchMessagesRoundTripAndRejectOtherVersions() throws {
+        let request = WatchSearchRequest(text: "crème")
+        #expect(try WatchSearchRequest.decode(request.encoded()) == request)
+        let reply = WatchSearchReply(requestID: request.id, foods: [food("a", name: "Crème fraîche")])
+        #expect(try WatchSearchReply.decode(reply.encoded()) == reply)
+
+        var newer = request
+        newer.formatVersion += 1
+        #expect(throws: WatchMessageError.unsupportedVersion(newer.formatVersion)) {
+            try WatchSearchRequest.decode(newer.encoded())
+        }
+        var newerReply = reply
+        newerReply.formatVersion += 1
+        #expect(throws: WatchMessageError.unsupportedVersion(newerReply.formatVersion)) {
+            try WatchSearchReply.decode(newerReply.encoded())
+        }
+    }
+
+    @Test func theOfflineFilterMatchesNameOrBrandIgnoringCaseAndAccents() {
+        let foods = [
+            food("1", name: "Crème Brûlée"),
+            food("2", name: "Greek yogurt", brand: "Oikos"),
+            food("3", name: "Apple, raw, with skin"),
+        ]
+        #expect(WatchFoodSearch.filter(foods, text: "creme").map(\.id) == ["1"])
+        #expect(WatchFoodSearch.filter(foods, text: "OIKOS").map(\.id) == ["2"])
+        #expect(WatchFoodSearch.filter(foods, text: "raw apple").map(\.id) == ["3"])
+        #expect(WatchFoodSearch.filter(foods, text: "  ").map(\.id) == ["1", "2", "3"])
+        #expect(WatchFoodSearch.filter(foods, text: "kale").isEmpty)
+    }
+
+    @Test func resultsPutRecentFoodsFirstAndLeaveOutFoodsWithNoAmount() {
+        let matches = [candidate("apple"), candidate("bagel"), candidate("cheese", amount: nil), candidate("dates"), candidate("eggs")]
+        let ranked = WatchFoodSearch.ranked(matches, id: \.id, recentIDs: ["eggs", "cheese", "bagel"])
+        #expect(ranked.map(\.id) == ["eggs", "cheese", "bagel", "apple", "dates"])
+        let foods = WatchFoodSearch.results(ranked: ranked, favoriteIDs: ["dates"]) { _ in "" }
+        #expect(foods.map(\.id) == ["eggs", "bagel", "apple", "dates"])
+        #expect(foods.map(\.isFavorite) == [false, false, false, true])
+
+        // A lazy sequence is read only as far as the capped list needs.
+        var read = 0
+        let capped = WatchFoodSearch.results(ranked: (0..<100).lazy.map { index in
+            read += 1
+            return candidate("f\(index)")
+        }, favoriteIDs: []) { _ in "" }
+        #expect(capped.count == WatchSnapshot.maximumFoods)
+        #expect(read <= WatchSnapshot.maximumFoods + 1)
     }
 }

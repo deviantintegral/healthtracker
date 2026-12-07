@@ -85,13 +85,13 @@ narrow "SmokeTests DeveloperSettingsUITests TrendsTests" HealthTracker/Trends/Tr
 narrow "SmokeTests ReminderTests" HealthTracker/Reminders/ReminderScheduler.swift
 # Siri's Spotlight indexing and the watch link run on every save, so they
 # reach every class that saves foods or entries.
-saves="SmokeTests AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests FoodsWeightInspectorTests InspectorTests LoggingFlowTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests SiriTests TodayTests"
+saves="SmokeTests AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests FoodsWeightInspectorTests InspectorTests LoggingFlowTests MealRecipeTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests SiriTests TodayTests"
 narrow "$saves" HealthTracker/Siri/SiriSupport.swift
 narrow "SmokeTests BackupUITests DeveloperSettingsUITests" HealthTracker/Backup/BackupFlow.swift
 narrow "SmokeTests FoodsWeightInspectorTests HealthUITests LoggingFlowTests" HealthTracker/Weight/WeightView.swift
 narrow "SmokeTests BarcodeTests" HealthTracker/App/UITestSeed+Barcodes.swift
 narrow "SmokeTests FoodsWeightInspectorTests TrendsTests" HealthTracker/App/UITestSeed+Trends.swift
-narrow "SmokeTests AddFoodTests BarcodeTests DuplicateFoodTests RecipeImportTests RecipeTests ScanFlowTests" Packages/LabelScanning/Package.swift
+narrow "SmokeTests AddFoodTests BarcodeTests DuplicateFoodTests MealRecipeTests RecipeImportTests RecipeTests ScanFlowTests" Packages/LabelScanning/Package.swift
 narrow "$saves" Packages/HealthIntents/Package.swift
 narrow "SmokeTests SiriTests" Packages/HealthIntents/Tests/HealthIntentsTests/SpotlightIndexerTests.swift
 narrow "SmokeTests BackupUITests DeveloperSettingsUITests HealthUITests" Packages/HealthSync/Package.swift
@@ -160,6 +160,79 @@ check "ipad test file with paths" "-only-testing:HealthTrackerUITests/SiriTests"
 check "ipad class name" "-only-testing:HealthTrackerUITests/TrendsTests" "$("$script" ipad TrendsTests)"
 [ "$("$script" ipad all | wc -l)" -ge 10 ] || fail "ipad all should list the iPad entries"
 
+# --- iPhone shards -------------------------------------------------------
+# Every selected class lands in exactly one shard, the unit tests in one,
+# and the shards together run what the single job runs.
+shard_lines() {
+  # shard_lines SCRIPT K N SELECTION...: one sorted argument per line.
+  local s="$1" k="$2" n="$3"
+  shift 3
+  "$s" --shard "$k/$n" ios "$@" 2>/dev/null | LC_ALL=C sort
+}
+declared=$(for f in "$root"/HealthTrackerUITests/*.swift; do
+  sed -nE 's/^.*class ([A-Za-z0-9_]+) *: *XCTestCase.*$/\1/p' "$f" | head -n 1
+done | LC_ALL=C sort)
+every="-only-testing:HealthTrackerTests
+$(printf '%s\n' "$declared" | sed 's#^#-only-testing:HealthTrackerUITests/#')"
+every=$(printf '%s\n' "$every" | LC_ALL=C sort)
+
+# union_check NAME SCRIPT EXPECTED_ONLY_TESTING_LINES SELECTION...
+union_check() {
+  local name="$1" s="$2" expected="$3" a b
+  shift 3
+  a=$(shard_lines "$s" 1 2 "$@")
+  b=$(shard_lines "$s" 2 2 "$@")
+  check "$name: the shards together run the expected classes" "$expected" "$(printf '%s\n%s\n' "$a" "$b" | grep '^-only-testing:' | LC_ALL=C sort)"
+  check "$name: no class in both shards" "" "$(printf '%s\n%s\n' "$a" "$b" | grep '^-only-testing:' | LC_ALL=C sort | uniq -d)"
+  grep -q '^-only-testing:HealthTrackerUITests' <<< "$a" || fail "$name: shard 1 is empty"
+  grep -q '^-only-testing:HealthTrackerUITests' <<< "$b" || fail "$name: shard 2 is empty"
+  # The evidence skips are the single job's, split between the shards.
+  check "$name: the shards' skips are the single job's" \
+    "$("$s" ios "$@" 2>/dev/null | grep '^-skip-testing:' | LC_ALL=C sort)" \
+    "$(printf '%s\n%s\n' "$a" "$b" | grep '^-skip-testing:' | LC_ALL=C sort)"
+}
+single_only() {
+  "$script" ios "$@" 2>/dev/null | grep '^-only-testing:' | LC_ALL=C sort
+}
+# A full run has no -only-testing: arguments, so its expectation is every
+# declared class. The skips of a full run are the single job's, too.
+union_check "none" "$script" "$every" none
+union_check "all" "$script" "$every" all
+union_check "fallback" "$script" "$every" project.yml
+union_check "evidence of a fallback" "$script" "$every" project.yml HealthTrackerUITests/SiriTests.swift
+narrow_expected=$(single_only HealthTracker/Trends/TrendsView.swift HealthTracker/Reminders/ReminderRouting.swift)
+union_check "narrow" "$script" "$narrow_expected" HealthTracker/Trends/TrendsView.swift HealthTracker/Reminders/ReminderRouting.swift
+union_check "narrow with a test file" "$script" "$(single_only HealthTracker/Siri/SiriSupport.swift HealthTrackerUITests/SiriTests.swift)" HealthTracker/Siri/SiriSupport.swift HealthTrackerUITests/SiriTests.swift
+check "the same split every time" "$(shard_lines "$script" 1 2 all)" "$(shard_lines "$script" 1 2 all)"
+# Balanced by the table: neither shard of a full run is more than a fifth
+# longer than the other.
+load() {
+  local total=0 class seconds
+  for class in $("$script" --shard "$1/2" ios all 2>/dev/null | sed -nE 's#^-only-testing:HealthTrackerUITests/##p'); do
+    seconds=$(awk -v c="$class" '$1 == c { print $2 + $3 }' "$here/ui-test-durations.txt")
+    total=$((total + ${seconds:-60}))
+  done
+  echo "$total"
+}
+a=$(load 1)
+b=$(load 2)
+if [ $((a * 5)) -gt $((b * 6)) ] || [ $((b * 5)) -gt $((a * 6)) ]; then
+  fail "unbalanced shards: $a s and $b s"
+fi
+# The count: a full run splits, a small one doesn't (the second runner would
+# cost more than it saves).
+check "shards for all" "2" "$("$script" --shard-count all 2>/dev/null)"
+check "shards for a fallback" "2" "$("$script" --shard-count project.yml 2>/dev/null)"
+check "shards for none" "2" "$("$script" --shard-count none 2>/dev/null)"
+check "shards for smoke only" "1" "$("$script" --shard-count README.md 2>/dev/null)"
+check "shards for a small narrow run" "1" "$("$script" --shard-count HealthTracker/Trends/TrendsView.swift 2>/dev/null)"
+# A class name alone is a fallback run too (see above).
+check "shards for a class name" "2" "$("$script" --shard-count SiriTests 2>/dev/null)"
+# Bad arguments.
+"$script" --shard 3/2 ios all >/dev/null 2>&1 && fail "--shard 3/2 should be refused"
+"$script" --shard 1/2 macos all >/dev/null 2>&1 && fail "--shard on macos should be refused"
+"$script" --shard 1/2 >/dev/null 2>&1 && fail "--shard without a job should be refused"
+
 # --- --check ------------------------------------------------------------
 "$script" --check 2>/dev/null || fail "--check fails on the tree"
 check "--check is quiet on the tree" "" "$("$script" --check 2>&1)"
@@ -174,6 +247,8 @@ mkdir -p "$fake/.github/scripts"
   git -C "$root" ls-files | tr '\n' '\0' | xargs -0 touch
 )
 cp "$root"/HealthTrackerUITests/*.swift "$fake/HealthTrackerUITests/"
+# An empty duration table: every class is unknown.
+: > "$fake/.github/scripts/ui-test-durations.txt"
 git -C "$fake" init -q
 git -C "$fake" add -A
 broken_check() {
@@ -194,6 +269,23 @@ cp "$script" "$fake/.github/scripts/ui-test-selection.sh"
 chmod +x "$fake/.github/scripts/ui-test-selection.sh"
 git -C "$fake" add -A
 "$fake/.github/scripts/ui-test-selection.sh" --check 2>/dev/null || fail "--check fails on the fake tree"
+# Classes the table doesn't list are dealt out by name, and none is dropped.
+union_check "unknown classes" "$fake/.github/scripts/ui-test-selection.sh" "$every" all
+unknown_a=$(shard_lines "$fake/.github/scripts/ui-test-selection.sh" 1 2 all | grep -c '^-only-testing:HealthTrackerUITests/')
+unknown_b=$(shard_lines "$fake/.github/scripts/ui-test-selection.sh" 2 2 all | grep -c '^-only-testing:HealthTrackerUITests/')
+if [ $((unknown_a - unknown_b)) -gt 1 ] || [ $((unknown_b - unknown_a)) -gt 1 ]; then
+  fail "round-robin split $unknown_a and $unknown_b classes"
+fi
+# A table line for a class that's gone fails --check.
+echo "GoneTests 10 0" > "$fake/.github/scripts/ui-test-durations.txt"
+if out=$("$fake/.github/scripts/ui-test-selection.sh" --check 2>&1); then
+  fail "--check passed with a stale table line"
+fi
+case "$out" in
+  *"lists GoneTests"*) ;;
+  *) fail "stale table line: [$out]" ;;
+esac
+: > "$fake/.github/scripts/ui-test-durations.txt"
 broken_check "missing class" 's#^HealthTracker/Trends/ .*#HealthTracker/Trends/ NoSuchTests#' "names NoSuchTests"
 broken_check "missing folder" 's#^HealthTracker/Reminders/ #HealthTracker/Gone/ #' "'HealthTracker/Gone/' matches no tracked path"
 

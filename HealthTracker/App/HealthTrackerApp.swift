@@ -91,6 +91,10 @@ struct HealthTrackerApp: App {
             InspectorCommands()
             NewItemCommands()
             DataCommands()
+            #if os(macOS)
+            // File > Share Recipe… (a share menu, so no shortcut).
+            ShareRecipeCommands()
+            #endif
             SectionCommands()
             TrendRangeCommands()
             DayCommands()
@@ -109,6 +113,8 @@ struct HealthTrackerApp: App {
             ImportFromDevicesCommands()
             // Help > Food Data Sources.
             FoodDataSourcesCommands()
+            // HealthTracker > About HealthTracker, with the commit hash in Debug builds.
+            AboutCommands()
             #endif
         }
         #if os(macOS)

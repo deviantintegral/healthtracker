@@ -43,18 +43,9 @@ extension Food {
         FetchDescriptor<Food>(sortBy: [SortDescriptor(\.name, comparator: .localizedStandard)])
     }
 
-    /// Case- and diacritic-insensitive match on name or brand: the text
-    /// anywhere in either, or every word of it starting a word of them in
-    /// any order, as reference food search matches ("apple raw" finds
-    /// "Apple, raw, with skin"). An empty search matches everything.
+    /// Whether the food's name or brand match `text` (`SearchText.matches`).
     public func matches(_ text: String) -> Bool {
-        let text = text.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return true }
-        if name.localizedStandardContains(text) || (brand?.localizedStandardContains(text) ?? false) { return true }
-        let queryWords = SearchText.words(in: text)
-        guard !queryWords.isEmpty else { return false }
-        let words = SearchText.words(in: name) + SearchText.words(in: brand ?? "")
-        return queryWords.allSatisfy { query in words.contains { $0.hasPrefix(query) } }
+        SearchText.matches(text, name: name, brand: brand)
     }
 
     /// Foods matching `text`, by name.

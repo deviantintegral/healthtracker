@@ -140,7 +140,7 @@ final class BackupUITests: XCTestCase {
         // Tap the switch itself, at the row's trailing edge.
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         XCTAssertTrue(toggle.wait(for: \.stringValue, toEqual: "1", timeout: 10), "The Apple Health option didn't turn on")
-        XCTAssertTrue(text(containing: "removed from Health too", in: app).waitToExist(timeout: 10), "The footer didn't follow the toggle")
+        XCTAssertTrue(text(containing: "removed from it too", in: app).waitToExist(timeout: 10), "The footer didn't follow the toggle")
         attachScreenshot(named: "Fresh Start, Apple Health option on", app: app)
         press("fresh-start-cancel", in: app)
     }

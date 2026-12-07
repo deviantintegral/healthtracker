@@ -16,6 +16,18 @@
 				<string>ca.furrypaws.healthtracker.backup</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>HealthTracker Recipe</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>ca.furrypaws.healthtracker.recipe</string>
+			</array>
+		</dict>
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
@@ -37,6 +49,24 @@
 				</array>
 			</dict>
 		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.zip-archive</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>HealthTracker Recipe</string>
+			<key>UTTypeIdentifier</key>
+			<string>ca.furrypaws.healthtracker.recipe</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>htrecipe</string>
+				</array>
+			</dict>
+		</dict>
 	</array>
 	<key>INAlternativeAppNames</key>
 	<array>
@@ -55,5 +85,7 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<key>HTGitCommit</key>
+	<string>HT_GIT_COMMIT</string>
 </dict>
 </plist>

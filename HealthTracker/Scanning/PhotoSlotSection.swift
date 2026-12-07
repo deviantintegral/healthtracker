@@ -45,7 +45,7 @@ struct PhotoSlotSection: View {
                         .accessibilityIdentifier("\(identifier)-photo")
                         .onTapGesture { show?() }
                         .accessibilityAddTraits(show == nil ? [] : .isButton)
-                        .accessibilityHint(show == nil ? Text("") : Text("Shows the photo full size"))
+                        .accessibilityHint(show == nil ? Text("") : Text("Shows the photo full size."))
                     Spacer()
                     VStack(alignment: .trailing) {
                         Menu("Replace") { sourceButtons(prefix: "replace") }

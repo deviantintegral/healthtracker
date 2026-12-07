@@ -94,7 +94,7 @@ struct EntryForm: View {
                     ContentUnavailableView {
                         Label("No Foods", systemImage: AppSection.foods.systemImage)
                     } description: {
-                        Text("Add foods in the Foods section, or search for common foods such as apples or flour.")
+                        Text("Add foods in the Foods section, or search for Reference Foods, such as apples or flour.")
                     } actions: {
                         scanButton(identifier: "entry-empty-scan-label")
                     }
