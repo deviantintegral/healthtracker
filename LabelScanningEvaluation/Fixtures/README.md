@@ -22,7 +22,7 @@ This repository is public, so every photo is processed before it is committed:
    exiftool -r -if '$gps:all' -p '$Directory/$FileName' LabelScanningEvaluation/Fixtures
    ```
 
-6. **Write the expected values.** Copy `expected.template.json` to `<product>/expected.json` and enter the label's values as printed, in canonical units (energy in kcal; fats, carbohydrate, fibre, sugars and protein in g; cholesterol, sodium, potassium, vitamin C, calcium and iron in mg; vitamins A and D in µg). Leave out nutrients the label doesn't state. Set `status` to `verified` once you've checked the values against the package.
+6. **Write the expected values.** Copy `expected.template.json` to `<product>/expected.json` and enter the label's values. `name` is the everyday name a shopper would use: the product line first, then the variety or flavour, using only words on the package, and repeating the brand when it is the product line ("Doritos Nacho Cheese", not "Nacho Cheese"; "WowButter Creamy"). Every other value is as printed, in canonical units (energy in kcal; fats, carbohydrate, fibre, sugars and protein in g; cholesterol, sodium, potassium, vitamin C, calcium and iron in mg; vitamins A and D in µg). Leave out nutrients the label doesn't state. Set `status` to `verified` once you've checked the values against the package.
 7. **Review before committing.** Look at each photo once more: git history keeps anything that is pushed. The LabelScanning tests fail if any fixture has GPS metadata or a malformed `expected.json`.
 
 ## Expected values
