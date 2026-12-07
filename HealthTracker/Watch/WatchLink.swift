@@ -189,13 +189,16 @@ final class WatchLink {
             } else {
                 let context = container.mainContext
                 var foodID: PersistentIdentifier?
-                if case .food(let id, _) = request.payload {
-                    foodID = EntityID.identifier(from: id)
+                var weightID: PersistentIdentifier?
+                switch request.payload {
+                case .food(let id, _): foodID = EntityID.identifier(from: id)
+                case .updateWeight(let id, _): weightID = EntityID.identifier(from: id)
+                case .weight: break
                 }
                 // No undo manager: like Siri, the watch isn't one of the
                 // windows whose Edit > Undo would reach it.
                 var failure = context.edit(undoManager: nil) {
-                    request.apply(food: foodID, in: context)
+                    request.apply(food: foodID, weight: weightID, in: context)
                 }
                 // `edit` saves without reporting an error. Save again to
                 // see one, so a log that didn't reach the store is neither

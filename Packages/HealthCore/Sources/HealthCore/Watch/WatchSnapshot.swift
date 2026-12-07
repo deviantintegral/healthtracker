@@ -71,6 +71,25 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         }
     }
 
+    /// The latest weight, of any origin (`WeightEntry.newestFirst`).
+    public struct LatestWeight: Codable, Hashable, Sendable, Identifiable {
+        /// Opaque to the watch: the iPhone's identifier for the weight,
+        /// which an edit request names.
+        public var id: String
+        public var kilograms: Double
+        public var timestamp: Date
+        /// Whether the watch may change it: only weights entered in
+        /// HealthTracker. Weights from Apple Health are read-only.
+        public var isEditable: Bool
+
+        public init(id: String, kilograms: Double, timestamp: Date, isEditable: Bool) {
+            self.id = id
+            self.kilograms = kilograms
+            self.timestamp = timestamp
+            self.isEditable = isEditable
+        }
+    }
+
     public var formatVersion: Int
     /// The day the totals describe, in the iPhone's time zone.
     public var day: LoggedDay
@@ -81,7 +100,7 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
     public var createdAt: Date
     public var energyUnit: EnergyUnit
     public var weightUnit: SiriAnswers.WeightUnit
-    public var latestWeightKilograms: Double?
+    public var latestWeight: LatestWeight?
     /// Today's meals in time order (`WatchMealList.build`).
     public var meals: [Meal]
     public var foods: [Food]
@@ -97,7 +116,7 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         createdAt: Date,
         energyUnit: EnergyUnit,
         weightUnit: SiriAnswers.WeightUnit,
-        latestWeightKilograms: Double?,
+        latestWeight: LatestWeight?,
         meals: [Meal] = [],
         foods: [Food],
         requestOutcomes: [WatchLogOutcome] = []
@@ -113,7 +132,7 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         self.createdAt = createdAt
         self.energyUnit = energyUnit
         self.weightUnit = weightUnit
-        self.latestWeightKilograms = latestWeightKilograms
+        self.latestWeight = latestWeight
         self.meals = meals
         self.foods = Array(foods.prefix(Self.maximumFoods))
         self.requestOutcomes = requestOutcomes

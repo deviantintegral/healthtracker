@@ -118,7 +118,9 @@ struct WatchLoggingTests {
         #expect(snapshot.remaining == .kilocalories(1605))
         #expect(snapshot.energyUnit == .kilojoules)
         #expect(snapshot.weightUnit == .pounds)
-        #expect(snapshot.latestWeightKilograms == 81.2)
+        #expect(snapshot.latestWeight?.kilograms == 81.2)
+        #expect(snapshot.latestWeight?.timestamp == now.addingTimeInterval(-3600))
+        #expect(snapshot.latestWeight?.isEditable == true)
         // The favourite first; the never-logged favourite has no amount to
         // log, so it's left out.
         #expect(snapshot.foods.map(\.name) == ["Apple", "Toast"])
@@ -127,6 +129,82 @@ struct WatchLoggingTests {
         #expect(snapshot.meals.map(\.mealType) == [.lunch])
         #expect(snapshot.meals.first?.entries.map(\.name) == ["Toast", "Apple"])
         #expect(snapshot.meals.first?.kilocalories == 395)
+    }
+
+    @Test func theSnapshotsLatestWeightIsAnyOriginButOnlyAnAppWeightIsEditable() throws {
+        let appWeight = WeightEntry.log(kilograms: 80, at: now.addingTimeInterval(-7200), in: context)
+        try context.save()
+        func latest() throws -> WatchSnapshot.LatestWeight? {
+            try WatchSnapshotStore.snapshot(
+                now: now, timeZone: toronto, energyUnit: .kilocalories, weightUnit: .kilograms,
+                identifier: { "\($0.hashValue)" }, amountText: { "\($0)" }, in: context
+            ).latestWeight
+        }
+        #expect(try latest() == WatchSnapshot.LatestWeight(
+            id: "\(appWeight.persistentModelID.hashValue)", kilograms: 80, timestamp: appWeight.timestamp, isEditable: true
+        ))
+
+        // A newer weight from a scale, through Apple Health.
+        try WeightEntry.upsertFromHealth(sampleUUID: UUID(), date: now.addingTimeInterval(-600), kilograms: 79.6, sourceName: "Scale", in: context)
+        try context.save()
+        #expect(try latest()?.kilograms == 79.6)
+        #expect(try latest()?.isEditable == false)
+    }
+
+    @Test func anUpdateChangesOnlyTheWeightsValueAndBumpsItsSyncVersion() throws {
+        let logged = now.addingTimeInterval(-3600)
+        let weight = WeightEntry.log(kilograms: 82.4, at: logged, in: context)
+        weight.note = "After a run"
+        try context.save()
+        let version = weight.healthSyncVersion
+        let update = request(.updateWeight(id: "w", kilograms: 81.9))
+
+        #expect(update.apply(food: nil, weight: weight.persistentModelID, in: context) == nil)
+        #expect(weight.kilograms == 81.9)
+        #expect(weight.timestamp == logged)
+        #expect(weight.note == "After a run")
+        #expect(weight.healthSyncVersion == version + 1)
+        #expect(try context.fetchCount(FetchDescriptor<WeightEntry>()) == 1)
+
+        // The same request again changes nothing more (the iPhone's ledger
+        // also skips a request it already applied).
+        #expect(update.apply(food: nil, weight: weight.persistentModelID, in: context) == nil)
+        #expect(weight.healthSyncVersion == version + 1)
+
+        // The watch's edit wins over a change made on the iPhone meanwhile.
+        try weight.update(kilograms: 83)
+        #expect(request(.updateWeight(id: "w", kilograms: 81.5)).apply(food: nil, weight: weight.persistentModelID, in: context) == nil)
+        #expect(weight.kilograms == 81.5)
+    }
+
+    @Test func anUpdateForADeletedOrHealthWeightChangesNothing() throws {
+        let deleted = WeightEntry.log(kilograms: 82.4, at: now, in: context)
+        try context.save()
+        let deletedID = deleted.persistentModelID
+        try HealthRecords.delete(deleted, in: context)
+        try context.save()
+        #expect(request(.updateWeight(id: "w", kilograms: 81)).apply(food: nil, weight: deletedID, in: context) == .weightNotFound)
+        // An identifier the iPhone couldn't decode.
+        #expect(request(.updateWeight(id: "garbage", kilograms: 81)).apply(food: nil, weight: nil, in: context) == .weightNotFound)
+
+        let fromHealth = try WeightEntry.upsertFromHealth(sampleUUID: UUID(), date: now, kilograms: 79.6, sourceName: "Scale", in: context)
+        try context.save()
+        #expect(request(.updateWeight(id: "w", kilograms: 81)).apply(food: nil, weight: fromHealth.persistentModelID, in: context) == .weightNotEditable)
+        #expect(fromHealth.kilograms == 79.6)
+
+        // A weight the watch saw as the app's that is now Health's (a
+        // restore or sync replaced it).
+        let became = WeightEntry.log(kilograms: 82, at: now, in: context)
+        try context.save()
+        became.origin = .health
+        became.healthSampleUUID = UUID()
+        let version = became.healthSyncVersion
+        #expect(request(.updateWeight(id: "w", kilograms: 81)).apply(food: nil, weight: became.persistentModelID, in: context) == .weightNotEditable)
+        #expect(became.kilograms == 82)
+        #expect(became.healthSyncVersion == version)
+
+        // Out of range is refused before the weight is looked up.
+        #expect(request(.updateWeight(id: "w", kilograms: 500)).apply(food: nil, weight: nil, in: context) == .weightOutOfRange)
     }
 
     @Test func theSnapshotListsTodaysMealsApartInTimeOrder() throws {

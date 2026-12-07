@@ -23,11 +23,17 @@ final class WatchSession {
     /// The `states` key of the weight's Log button. Food rows use the
     /// food's ID.
     static let weightKey = "weight"
+    /// The `states` key of an edit to the latest weight, apart from the
+    /// Log button's so neither overwrites the other.
+    static let weightEditKey = "weightEdit"
 
     private(set) var snapshot: WatchSnapshot?
     private(set) var states: [String: LogState] = [:]
     /// The food logged last, whose state the Log page shows.
     private(set) var lastLoggedFood: WatchSnapshot.Food?
+    /// The weight edited last, whose state (`weightEditKey`) the Weight
+    /// page shows while it's still the latest weight.
+    private(set) var editedWeightID: String?
     /// The latest queued request for each `states` key, until the
     /// snapshot's outcomes say what became of it.
     @ObservationIgnored private var queuedRequests: [String: UUID] = [:]
@@ -82,7 +88,19 @@ final class WatchSession {
     }
 
     func logWeight(kilograms: Double) {
+        // A new weight replaces the one an earlier edit's outcome was about.
+        if states[Self.weightEditKey] != .sending {
+            states[Self.weightEditKey] = nil
+            editedWeightID = nil
+        }
         send(WatchLogRequest(tappedAt: .now, payload: .weight(kilograms: kilograms)), key: Self.weightKey)
+    }
+
+    /// Asks the iPhone to change the value of a weight entered in
+    /// HealthTracker. Only the value changes; the iPhone keeps its time.
+    func editWeight(_ weight: WatchSnapshot.LatestWeight, kilograms: Double) {
+        editedWeightID = weight.id
+        send(WatchLogRequest(tappedAt: .now, payload: .updateWeight(id: weight.id, kilograms: kilograms)), key: Self.weightEditKey)
     }
 
     /// Searches the user's foods and recipes on the iPhone. `nil` when the
