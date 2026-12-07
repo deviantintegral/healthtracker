@@ -282,6 +282,19 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertTrue(waitForCount(1, of: "entry-row-Coffee with 2% milk", in: app), "⌘V copied the cut food")
         XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "The cut food can be pasted again")
 
+        // A copied food that's deleted has nothing to paste; undo restores
+        // it with a new identifier, and Paste follows it (issue #52).
+        press("entry-row-Banana", in: app)
+        app.typeKey("c", modifierFlags: .command)
+        element("entry-row-Banana", in: app).rightClick()
+        press(visibleMenuItem("Delete", in: app))
+        XCTAssertTrue(waitForCount(0, of: "entry-row-Banana", in: app), "Delete didn't delete the banana")
+        press("entry-row-\(bread)", in: app)
+        XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "Paste is enabled after the copied food was deleted")
+        app.typeKey("z", modifierFlags: .command)
+        _ = element("entry-row-Banana", in: app)
+        XCTAssertTrue(editMenuItemIsEnabled("Paste into Lunch", app: app), "Paste didn't follow the copied food undo restored")
+
         // With nothing selected (a day change clears the selection), Copy,
         // Cut and Paste are disabled.
         press("entry-row-\(peanutButter)", in: app)
@@ -292,14 +305,14 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "⌘V is enabled with nothing selected")
         XCTAssertFalse(editMenuItemIsEnabled("Copy Food", app: app), "⌘C is enabled with nothing selected")
 
-        // ⇧⌘L favourites the selected entry's food, and undoes.
+        // ⌥⌘L favourites the selected entry's food, and undoes.
         press("entry-row-\(peanutButter)", in: app)
-        app.typeKey("l", modifierFlags: [.command, .shift])
+        app.typeKey("l", modifierFlags: [.command, .option])
         select(section: "foods", title: "Foods", in: app)
         _ = element("food-favorite-\(peanutButter)", in: app)
         press("food-row-\(peanutButter)", in: app)
-        app.typeKey("l", modifierFlags: [.command, .shift])
-        XCTAssertTrue(waitForCount(0, of: "food-favorite-\(peanutButter)", in: app), "⇧⌘L didn't unfavourite in Foods")
+        app.typeKey("l", modifierFlags: [.command, .option])
+        XCTAssertTrue(waitForCount(0, of: "food-favorite-\(peanutButter)", in: app), "⌥⌘L didn't unfavourite in Foods")
         app.typeKey("z", modifierFlags: .command)
         _ = element("food-favorite-\(peanutButter)", in: app)
 
@@ -318,6 +331,22 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertTrue(search.wait(for: \.stringValue, toEqual: "", timeout: 10), "⌘X didn't cut the search text")
         app.typeKey("v", modifierFlags: .command)
         XCTAssertEqual(search.value as? String, "oats")
+
+        // Deleting a copied meal disables Paste even though the selection
+        // (in another meal) doesn't change. Last, because after Delete
+        // Meal's confirmation on macOS the window's Undo is disabled (also
+        // on main; a separate bug), which the steps above rely on.
+        select(section: "log", title: "Log", in: app)
+        app.typeKey("t", modifierFlags: [.command, .shift])
+        app.typeKey("[", modifierFlags: .command)
+        copyMeal("Breakfast", entry: "Rolled oats", app: app)
+        press("entry-row-\(bread)", in: app)
+        XCTAssertTrue(editMenuItemIsEnabled("Paste into Lunch", app: app), "Copy Meal left nothing to paste")
+        press(mealMenuItem("Breakfast", item: "Delete Meal…", app: app))
+        press(app.buttons["Delete Meal"].firstMatch)
+        XCTAssertTrue(waitForCount(0, of: "entry-row-Rolled oats", in: app), "Breakfast wasn't deleted")
+        XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "Paste stayed enabled after the copied meal was deleted")
+        XCTAssertTrue(editMenuItemIsEnabled("Copy Food", app: app), "Deleting the meal cleared the bread's selection")
     }
 
     /// Whether the Edit menu's item titled `title` is enabled; closes the

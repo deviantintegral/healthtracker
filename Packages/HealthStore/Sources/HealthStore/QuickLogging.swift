@@ -229,6 +229,30 @@ extension Meal {
         return try? context.fetch(descriptor).first
     }
 
+    /// The entries pasting `content` uses now, in order: the copied meal's
+    /// foods, or the copied or cut foods still logged. Follows a meal or
+    /// food that undo re-created after it was deleted. Empty when nothing
+    /// is left, which disables Paste.
+    @MainActor
+    public static func entriesToPaste(_ content: LogClipboardContent<PersistentIdentifier>, in context: ModelContext) -> [FoodEntry] {
+        var resolved: [PersistentIdentifier: FoodEntry] = [:]
+        let ids = content.entriesToPaste(
+            mealEntries: { id in
+                guard let meal = context.liveModel(id, as: Meal.self) else { return nil }
+                return meal.sortedEntries.map { entry in
+                    resolved[entry.persistentModelID] = entry
+                    return entry.persistentModelID
+                }
+            },
+            exists: { id in
+                guard let entry = context.liveModel(id, as: FoodEntry.self), entry.meal != nil else { return false }
+                resolved[id] = entry
+                return true
+            }
+        )
+        return ids.compactMap { resolved[$0] }
+    }
+
     /// Re-logs this meal's entries into `target`, keeping their order.
     private func relogEntries(into target: Meal, now: Date, in context: ModelContext) {
         Self.relog(sortedEntries, into: target, now: now, in: context)

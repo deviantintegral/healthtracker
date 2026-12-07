@@ -265,6 +265,43 @@ struct QuickLoggingTests {
         #expect(Meal.withID(id, in: ModelContext(context.container)) == nil)
     }
 
+    /// A copied meal has nothing to paste once deleted, and pastes again
+    /// once undo re-creates it with a new identifier (issue #52).
+    @Test func aCopiedMealPastesAgainAfterItsDeletionIsUndone() throws {
+        let banana = food("Banana", kcal: 105)
+        let oats = food("Rolled oats", kcal: 150)
+        let lunch = try meal(.lunch, on: yesterday, hour: 12, [(banana, .servings(1, servingName: "1 serving")), (oats, .servings(1, servingName: "1 serving"))])
+        try context.save()
+        let lunchID = lunch.persistentModelID
+        let copy = LogClipboardContent.copying(meal: lunchID)
+        #expect(Meal.entriesToPaste(copy, in: context).map(\.name) == ["Banana", "Rolled oats"])
+
+        let undoManager = try undoably { HealthRecords.delete(lunch, in: context) }
+        #expect(Meal.entriesToPaste(copy, in: context).isEmpty)
+
+        undoManager.undo()
+        let restored = try #require(try meals(on: yesterday).first)
+        #expect(restored.persistentModelID != lunchID)
+        #expect(Meal.entriesToPaste(copy, in: context).map(\.name) == ["Banana", "Rolled oats"])
+    }
+
+    /// Copied or cut foods: only those still logged paste, following any
+    /// that undo re-created.
+    @Test func copiedFoodsPasteOnlyWhileLoggedAndFollowUndo() throws {
+        let banana = food("Banana", kcal: 105)
+        let oats = food("Rolled oats", kcal: 150)
+        let lunch = try meal(.lunch, on: yesterday, hour: 12, [(banana, .servings(1, servingName: "1 serving")), (oats, .servings(1, servingName: "1 serving"))])
+        try context.save()
+        let entries = lunch.sortedEntries
+        let cut = try #require(LogClipboardContent.cutting(entries: entries.map(\.persistentModelID)))
+
+        let undoManager = try undoably { HealthRecords.delete(entries[0], in: context) }
+        #expect(Meal.entriesToPaste(cut, in: context).map(\.name) == ["Rolled oats"])
+
+        undoManager.undo()
+        #expect(Meal.entriesToPaste(cut, in: context).map(\.name) == ["Banana", "Rolled oats"])
+    }
+
     /// One undo puts moved entries back in their meal, restoring the meal
     /// the move deleted; redo moves them again.
     @Test func movingUndoesInOneStep() throws {

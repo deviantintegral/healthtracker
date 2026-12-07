@@ -187,3 +187,18 @@ struct PasteRuleTests {
         #expect(LoggedDay(date: pasted, timeZone: toronto) == today)
     }
 }
+
+struct FavoriteRuleTests {
+    @Test func theFoodFormKeepsAFavouriteChangedElsewhereUnlessTheUserChangedIt() {
+        // Starred elsewhere while the form was open, untouched in the form.
+        #expect(FavoriteRule.savedValue(form: false, whenOpened: false, current: true))
+        // Unstarred elsewhere, untouched in the form.
+        #expect(!FavoriteRule.savedValue(form: true, whenOpened: true, current: false))
+        // Changed in the form: the form wins.
+        #expect(FavoriteRule.savedValue(form: true, whenOpened: false, current: false))
+        #expect(!FavoriteRule.savedValue(form: false, whenOpened: true, current: true))
+        // A new food takes the form's value.
+        #expect(FavoriteRule.savedValue(form: true, whenOpened: nil, current: false))
+        #expect(!FavoriteRule.savedValue(form: false, whenOpened: nil, current: true))
+    }
+}

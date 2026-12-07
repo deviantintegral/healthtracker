@@ -90,6 +90,19 @@ func live<M: PersistentModel>(_ id: PersistentIdentifier, as type: M.Type, in co
     return (try? context.fetch(descriptor))?.first
 }
 
+extension ModelContext {
+    /// The live model for an identifier recorded earlier (a copy on the
+    /// Log's clipboard), or `nil` once it's gone. Undoing a deletion
+    /// re-creates the model with a new identifier; this follows it there.
+    @MainActor
+    public func liveModel<M: PersistentModel>(_ id: PersistentIdentifier, as type: M.Type = M.self) -> M? {
+        if let replacement = ModelUndoRecorder.shared.replacement(for: id) {
+            return live(replacement.persistentModelID, as: type, in: self)
+        }
+        return live(id, as: type, in: self)
+    }
+}
+
 /// Records app edits on an undo manager and reverses them on undo.
 @MainActor
 public final class ModelUndoRecorder {

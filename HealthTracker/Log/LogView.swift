@@ -248,25 +248,10 @@ struct LogView: View {
     }
 
     /// The entries Paste would use now: the copied meal's, or the copied or
-    /// cut entries that still exist. Empty disables Paste.
+    /// cut entries that still exist. Empty disables Paste. Follows store
+    /// changes, so Paste disables once what was copied is deleted.
     private var clipboardEntries: [FoodEntry] {
-        guard let content = LogClipboard.shared.content else { return [] }
-        var resolved: [PersistentIdentifier: FoodEntry] = [:]
-        let ids = content.entriesToPaste(
-            mealEntries: { id in
-                guard let meal = Meal.withID(id, in: modelContext) else { return nil }
-                return meal.sortedEntries.map { entry in
-                    resolved[entry.persistentModelID] = entry
-                    return entry.persistentModelID
-                }
-            },
-            exists: { id in
-                guard let entry = FoodEntry.withID(id, in: modelContext), entry.meal != nil else { return false }
-                resolved[id] = entry
-                return true
-            }
-        )
-        return ids.compactMap { resolved[$0] }
+        LogClipboard.shared.entriesToPaste(in: modelContext)
     }
 
     /// Paste into `meal`, in one undoable change: copies are re-logged
