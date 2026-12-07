@@ -191,3 +191,63 @@ Cut Meal (user, 2026-12-06); pasting into other apps or from them; reordering fo
 - 2026-12-06: Created in autonomous mode from #193 and #114. One Open row (what Cut does).
 - 2026-12-06: Refined (autonomous baseline review). Moved entries now follow the target meal's existing entries (new `createdAt`); stated that multi-selection is iPad and Mac only; cut entries already in the target stay put; named the two UI tests that change.
 - 2026-12-06: Refined with the user's answers (interactive). Cut moves entries when pasted; no Cut Meal; ⌘V disabled with nothing selected; Paste added to food context menus (both the single-row and the selection menu). Moved foods keep `createdAt` and sort among the target meal's foods by it, with no schema change (`Meal.sortedEntries` unchanged; pasted copies still come after, as relog gives them a new `createdAt`); the earlier "renew `createdAt`" refinement is dropped. `Meal.paste(onto:)` is replaced by `Meal.paste(_:)` and CLAUDE.md updated to match. Stated the Mac ⌘C behaviour change, the stale `EmptyMealSection` comment, and the Today/Trends refresh risk for moved entries. Refreshed the summary, architecture, risks, success criteria, self validation and documentation.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 01: HealthCore clipboard rules] --> 003[Task 03: Log menus and Mac commands]
+    002[Task 02: HealthStore paste and move helpers] --> 003
+    003 --> 004[Task 04: UI tests and docs]
+```
+
+### ✅ Phase 1: Rules and Store Helpers
+**Parallel Tasks:**
+- ✔️ Task 01: HealthCore clipboard rules
+- ✔️ Task 02: HealthStore paste and move helpers
+
+### ✅ Phase 2: Log UI
+**Parallel Tasks:**
+- ✔️ Task 03: Log menus, clipboard and Mac Edit commands (depends on: 01, 02)
+
+### ✅ Phase 3: Verification and Documentation
+**Parallel Tasks:**
+- ✔️ Task 04: UI tests, evidence and documentation (depends on: 03)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+
+- HealthCore: `LogClipboardContent` and `LogClipboardRule` (`QuickLogging/LogClipboard.swift`) hold the clipboard rules: a copied meal or copied/cut entries, which entries a paste uses (deleted ones skipped), clearing after a cut paste, the Log order, a selection's paste target and the Mac menu subjects. Tested on Linux (`LogClipboardTests`).
+- HealthStore: `Meal.paste(_:)` replaces `Meal.paste(onto:)`; `Meal.moveIn(_:)` moves entries keeping `createdAt`, bumping `healthSyncVersion` and deleting emptied source meals, through `FoodEntry.move(_:into:in:)`, which Siri's `move(to:)` now also uses; `Meal.paste(_:moving:intoNewMealAt:…)` stores an empty meal with its first pasted food.
+- App: food context menus (single-row and selection) have Copy, Cut and Paste; every meal's menu (empty meals too) and a meal header's context menu have Paste; cut rows are dimmed (VoiceOver value "Cut"); the toolbar Paste Meal button is gone. Edit > Cut/Copy/Paste (⌘X/⌘C/⌘V) act on the Log selection with shortcuts only while enabled. Today and the Trends inspector observe their meals' entries.
+- Docs: README "Quick logging" and CLAUDE.md's re-logging rule.
+
+### Noteworthy Events
+
+- Undo bug found and fixed: `ModelUndo` captured a deleted meal's cascade children from the store (before the edit), so undoing a move whose source meal was emptied re-created a copy of the moved entry (new identifier) and deleted the original with the target meal. Deleted records still live after the save are now dropped (`withPermanentIdentifiers(droppingSurvivorsIn:)`); a HealthStore test covers undo and redo, including no Health tombstones.
+- The Mac VM synced a half-edited test file once, giving a false build failure; rebuilt.
+- UI test fixes after VM runs: the Mac Log returns to today after a section switch (moved a check before it), and on iPhone a long press on a row reached by scrolling back up from Dinner opened no menu, so the food copy-and-paste steps now run before scrolling down to Dinner.
+- Code review gate JSON line:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. …","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. …"}` (the brief says this gate always skips here; full detail is the readiness-file permission refusal and no other harness on PATH).
+- Independent review (fresh subagent on `git diff origin/main...HEAD`): fixed (1) the undo action name was set even when a paste of cut foods into their own meal changed nothing; (2) a row count after scrolling to Dinner that could flake on iPhone (now Mac-only); (3) added tombstone and redo assertions to the move-undo test. Not acted on: (6) undoing a move restores the lower `healthSyncVersion`, which HealthKit ignores (pre-existing for every undoable synced edit, not this plan's); (7) the Mac Paste title is "Paste into Lunch" rather than "Paste" (deliberate, see Necessary follow-ups); (8) a safe force-unwrap in `logOrder`.
+
+### Necessary follow-ups
+
+- Decision for the user: the Mac Edit items are titled "Cut Food"/"Copy 2 Foods"/"Copy Meal"/"Paste into Lunch" (placeholders "Cut Food", "Copy Food", "Paste into Meal" when disabled) rather than plain "Paste", so they don't share titles with the system's Cut, Copy and Paste just below them.
+- Decision for the user: a meal header's own context menu (iPad regular width and the Mac) also has Paste, next to Edit Meal….
+- Possible issue: undoing any synced edit restores a lower Health sync version, which HealthKit ignores (pre-existing).

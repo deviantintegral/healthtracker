@@ -103,9 +103,9 @@ struct HealthTrackerApp: App {
             // File > Quick Look Photo (⌘Y).
             PhotoPreviewCommands()
             #if os(macOS)
-            // On iPad, Copy Meal and Paste Meal are in the meal menu and the
-            // Log toolbar; ⌘C and ⌘V stay with text editing.
-            MealPasteboardCommands()
+            // On iPad, Copy, Cut and Paste are in the food and meal menus;
+            // ⌘C, ⌘X and ⌘V stay with text editing.
+            LogPasteboardCommands()
             #endif
             #if os(macOS)
             // File > Import from iPhone or iPad (Continuity Camera). The

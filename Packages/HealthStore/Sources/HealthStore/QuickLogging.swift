@@ -2,9 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-// Quick logging: recent and favourite foods, re-logging an entry, Log Again
-// and pasting a meal. The rules live in HealthCore; these map the models to
-// them. Re-logged and pasted entries are made only by `FoodEntry.relog`, so
+// Quick logging: recent and favourite foods, re-logging an entry, Log Again,
+// and pasting or moving entries into a meal. The rules live in HealthCore;
+// these map the models to them. Re-logged and pasted entries are made only by `FoodEntry.relog`, so
 // the snapshot rule stays in one place.
 
 /// A recently logged food and the amount logged last time.
@@ -175,15 +175,50 @@ extension Meal {
         }
     }
 
-    /// Pastes a copy of this meal onto `day`: a new meal at this meal's time
-    /// of day, in `timeZone`, with its type and note, and every entry
-    /// re-logged. Returns the new meal.
+    /// Pastes copies of `sources` into this meal, after its entries, in
+    /// their order. Each is re-logged by `FoodEntry.relog` (the food's
+    /// current label, else the old snapshot) with new identity and Health
+    /// sync fields. The meal keeps its type, time and note. Returns the new
+    /// entries.
     @discardableResult
-    public func paste(onto day: LoggedDay, timeZone: TimeZone = .current, now: Date = .now, in context: ModelContext) -> Meal {
-        let timestamp = PasteRule.timestamp(of: self.timestamp, sourceTimeZone: self.timeZone, onto: day, timeZone: timeZone)
+    public func paste(_ sources: [FoodEntry], now: Date = .now, in context: ModelContext) -> [FoodEntry] {
+        Self.relog(sources, into: self, now: now, in: context)
+    }
+
+    /// Moves `entries` into this meal. They stay the same entries, keeping
+    /// their snapshot and logged time (`createdAt`, which Recents and Siri
+    /// read as "last logged"), so they sort among this meal's entries by
+    /// when they were first logged. Each moved entry's Health sync version
+    /// is bumped, since Health stores the meal time on its samples. Entries
+    /// already in this meal stay put, and a source meal left empty is
+    /// deleted.
+    public func moveIn(_ entries: [FoodEntry], in context: ModelContext) {
+        FoodEntry.move(entries, into: self, in: context)
+    }
+
+    /// Inserts a new meal for pasted or moved foods (the Log's empty meal
+    /// they're pasted into) and pastes or moves `entries` into it, so the
+    /// meal is never stored empty. Returns `nil`, inserting nothing, when
+    /// there are no entries.
+    @discardableResult
+    public static func paste(
+        _ entries: [FoodEntry],
+        moving: Bool,
+        intoNewMealAt timestamp: Date,
+        timeZone: TimeZone = .current,
+        mealType: MealType,
+        note: String? = nil,
+        now: Date = .now,
+        in context: ModelContext
+    ) -> Meal? {
+        guard !entries.isEmpty else { return nil }
         let meal = Meal(timestamp: timestamp, timeZone: timeZone, mealType: mealType, note: note)
         context.insert(meal)
-        relogEntries(into: meal, now: now, in: context)
+        if moving {
+            meal.moveIn(entries, in: context)
+        } else {
+            meal.paste(entries, now: now, in: context)
+        }
         return meal
     }
 
@@ -196,10 +231,18 @@ extension Meal {
 
     /// Re-logs this meal's entries into `target`, keeping their order.
     private func relogEntries(into target: Meal, now: Date, in context: ModelContext) {
-        for (index, source) in sortedEntries.enumerated() {
+        Self.relog(sortedEntries, into: target, now: now, in: context)
+    }
+
+    /// Re-logs `sources` into `target`, a millisecond apart from `now` so
+    /// they keep their order after the meal's existing entries.
+    @discardableResult
+    private static func relog(_ sources: [FoodEntry], into target: Meal, now: Date, in context: ModelContext) -> [FoodEntry] {
+        sources.enumerated().map { index, source in
             let entry = FoodEntry.relog(source, createdAt: now.addingTimeInterval(Double(index) / 1000))
             context.insert(entry)
             entry.meal = target
+            return entry
         }
     }
 }
