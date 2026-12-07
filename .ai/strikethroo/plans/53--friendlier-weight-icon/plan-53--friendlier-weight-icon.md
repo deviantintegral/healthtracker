@@ -121,3 +121,18 @@ A custom-drawn icon, changing other sections' icons, and the recipe editor's Edi
 - 2026-12-06: Created in autonomous mode from #113. One Open row (which symbol).
 - 2026-12-06: Refined (autonomous baseline review). Kept the recipe editor's scale (an amount, not body weight), and added the `ui-evidence` label since no test class changes.
 - 2026-12-06: Refined with the user's answers (interactive). The user chose `figure.arms.open`. Listed every place the icon appears, including the Weight and Trends empty states and the Trends weight card, which follow `AppSection`. Named real tests for Self Validation, gave `HealthShortcuts.swift`'s path in the app, and added Integration Strategy.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Symbol Change
+**Parallel Tasks:**
+- ✔️ Task 001: Swap the body-weight symbol to `figure.arms.open`
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 1
+- Total Tasks: 1

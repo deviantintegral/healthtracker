@@ -26,7 +26,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .today: "sun.max"
         case .log: "list.bullet.rectangle"
         case .foods: "fork.knife"
-        case .weight: "scalemass"
+        case .weight: "figure.arms.open"
         case .trends: "chart.xyaxis.line"
         }
     }

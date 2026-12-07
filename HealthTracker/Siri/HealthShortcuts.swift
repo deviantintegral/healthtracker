@@ -22,7 +22,7 @@ struct HealthShortcuts: AppShortcutsProvider {
                 "Record my weight in \(.applicationName)",
             ],
             shortTitle: "Log Weight",
-            systemImageName: "scalemass"
+            systemImageName: "figure.arms.open"
         )
         AppShortcut(
             intent: AskCaloriesLeftIntent(),
