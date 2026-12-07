@@ -106,7 +106,9 @@ final class AboutVersionTests: XCTestCase {
     @MainActor
     private func openAboutPanel(_ app: XCUIApplication) {
         app.menuBars.menuBarItems["HealthTracker"].click()
-        app.menuItems["About HealthTracker"].click()
+        let item = app.menuBars.menuItems["About HealthTracker"]
+        XCTAssertTrue(item.waitToExist(timeout: 10), "HealthTracker > About HealthTracker missing")
+        item.click()
         let anything = ".*" + Self.pattern + ".*"
         let version = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@ OR value MATCHES %@", anything, anything)).firstMatch
         XCTAssertTrue(version.waitToExist(timeout: 15), "The About panel doesn't show a version with a commit hash")
