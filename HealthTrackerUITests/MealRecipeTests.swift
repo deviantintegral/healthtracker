@@ -20,11 +20,15 @@ final class MealRecipeTests: XCTestCase {
     }
 
     @MainActor
-    private func launch(appearance: String = "light", nameDelay: Int = 0) -> XCUIApplication {
-        launchApp(arguments: [
+    /// - Parameter intelligenceOff: the stub reports Apple Intelligence as
+    ///   turned off, so no name is ever suggested.
+    private func launch(appearance: String = "light", nameDelay: Int = 0, intelligenceOff: Bool = false) -> XCUIApplication {
+        var arguments = [
             "-seed-quick-logging", "YES", "-seed-deleted-food-meal", "YES", "-stub-label-scanner", "YES",
             "-stub-recipe-name-delay", "\(nameDelay)", "-ui-appearance", appearance,
-        ])
+        ]
+        if intelligenceOff { arguments += ["-stub-apple-intelligence-off", "YES"] }
+        return launchApp(arguments: arguments)
     }
 
     /// The whole meal becomes a recipe: its foods in logged order, one
@@ -68,12 +72,12 @@ final class MealRecipeTests: XCTestCase {
         #endif
     }
 
-    /// A name typed before the suggestion arrives is kept. A food deleted
-    /// since logging stays as "(deleted)" and doesn't block Save. Cancel
-    /// saves nothing.
+    /// Without Apple Intelligence the default name (the meal's type and
+    /// date) stays, with no message. A food deleted since logging stays as
+    /// "(deleted)" and doesn't block Save. Cancel saves nothing.
     @MainActor
-    func testTypedNameWinsDeletedFoodStaysAndCancelSavesNothing() {
-        let app = launch(nameDelay: 4)
+    func testDefaultNameWithoutAppleIntelligenceDeletedFoodAndCancel() {
+        let app = launch(intelligenceOff: true)
         select(section: "log", title: "Log", in: app)
         previousDay(app)
         _ = element("entry-row-Homemade granola", in: app)
@@ -81,26 +85,43 @@ final class MealRecipeTests: XCTestCase {
         saveAsRecipe("Dinner", app: app)
         let name = element("recipe-name", in: app)
         XCTAssertTrue((name.value as? String ?? "").hasPrefix("Dinner, "), "default name was \(String(describing: name.value))")
-        // The default is focused and selected, so typing replaces it.
-        #if os(iOS)
-        XCTAssertTrue(app.keyboards.firstMatch.waitToExist(timeout: 10), "the name field didn't take focus")
-        #endif
-        name.typeText("Granola bowl")
-        XCTAssertTrue(name.wait(for: \.[showing: "Granola bowl"], toEqual: true, timeout: 10))
-        // Past the stub's 4-second delay (under the 5-second timeout), the typed name stays.
-        XCTAssertFalse(name.wait(for: \.[showing: suggested], toEqual: true, timeout: 10), "the suggestion overwrote the typed name")
-        XCTAssertEqual(name.value as? String, "Granola bowl")
+        XCTAssertFalse(name.wait(for: \.[showing: suggested], toEqual: true, timeout: 3), "a name was suggested without Apple Intelligence")
 
         let granola = scrolled(to: "recipe-ingredient-Homemade granola", in: app)
         XCTAssertTrue(granola.label.contains("Homemade granola (deleted)") || displayedText("recipe-ingredient-Homemade granola", in: app).contains("(deleted)"))
         _ = scrolled(to: "recipe-ingredient-Blueberries", in: app)
         XCTAssertTrue(element("recipe-save", in: app).isEnabled, "a deleted food blocked Save")
-        attachScreenshot(named: "Meal Recipe 05 Typed name and a deleted food", app: app)
+        attachScreenshot(named: "Meal Recipe 05 Default name and a deleted food", app: app)
 
         cancelSheet(app)
         select(section: "foods", title: "Foods", in: app)
         _ = element("food-row-Blueberries", in: app)
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "food-row-Granola bowl").firstMatch.exists, "Cancel saved a recipe")
+        let saved = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "food-row-Dinner, "))
+        XCTAssertEqual(saved.count, 0, "Cancel saved a recipe")
+    }
+
+    /// A typed name is kept. Whether the stub's suggestion (after 4
+    /// seconds, under the 5-second timeout) arrives before the typing (then
+    /// it is selected and typing replaces it) or after (then it is
+    /// dropped), the typed name stays; HealthCore's tests cover the rule.
+    @MainActor
+    func testTypedNameIsKept() {
+        let app = launch(nameDelay: 4)
+        select(section: "log", title: "Log", in: app)
+        previousDay(app)
+        _ = element("entry-row-Homemade granola", in: app)
+
+        saveAsRecipe("Dinner", app: app)
+        let name = element("recipe-name", in: app)
+        // The name is focused and selected, so typing replaces it.
+        #if os(iOS)
+        XCTAssertTrue(app.keyboards.firstMatch.waitToExist(timeout: 10), "the name field didn't take focus")
+        #endif
+        name.typeText("Granola bowl")
+        XCTAssertTrue(name.wait(for: \.[showing: "Granola bowl"], toEqual: true, timeout: 10))
+        XCTAssertFalse(name.wait(for: \.[showing: suggested], toEqual: true, timeout: 8), "the suggestion overwrote the typed name")
+        XCTAssertEqual(name.value as? String, "Granola bowl")
+        cancelSheet(app)
     }
 
     #if os(macOS)
@@ -188,7 +209,11 @@ final class MealRecipeTests: XCTestCase {
         let item = app.buttons["Save as Recipe…"].firstMatch
         #endif
         XCTAssertTrue(item.waitToExist(timeout: 10), "Save as Recipe… missing for \(meal)")
-        if let screenshot { attachFullScreenshot(named: screenshot) }
+        if let screenshot {
+            // Not mid-animation: iOS draws a menu opening as a blur.
+            waitUntilSettled(item)
+            attachFullScreenshot(named: screenshot)
+        }
         press(item)
         _ = element("recipe-name", in: app)
     }
