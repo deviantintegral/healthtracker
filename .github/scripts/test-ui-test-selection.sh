@@ -85,13 +85,13 @@ narrow "SmokeTests DeveloperSettingsUITests TrendsTests" HealthTracker/Trends/Tr
 narrow "SmokeTests ReminderTests" HealthTracker/Reminders/ReminderScheduler.swift
 # Siri's Spotlight indexing and the watch link run on every save, so they
 # reach every class that saves foods or entries.
-saves="SmokeTests AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests FoodsWeightInspectorTests InspectorTests LoggingFlowTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests SiriTests TodayTests"
+saves="SmokeTests AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests FoodsWeightInspectorTests InspectorTests LoggingFlowTests MealRecipeTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests SiriTests TodayTests"
 narrow "$saves" HealthTracker/Siri/SiriSupport.swift
 narrow "SmokeTests BackupUITests DeveloperSettingsUITests" HealthTracker/Backup/BackupFlow.swift
 narrow "SmokeTests FoodsWeightInspectorTests HealthUITests LoggingFlowTests" HealthTracker/Weight/WeightView.swift
 narrow "SmokeTests BarcodeTests" HealthTracker/App/UITestSeed+Barcodes.swift
 narrow "SmokeTests FoodsWeightInspectorTests TrendsTests" HealthTracker/App/UITestSeed+Trends.swift
-narrow "SmokeTests AddFoodTests BarcodeTests DuplicateFoodTests RecipeImportTests RecipeTests ScanFlowTests" Packages/LabelScanning/Package.swift
+narrow "SmokeTests AddFoodTests BarcodeTests DuplicateFoodTests MealRecipeTests RecipeImportTests RecipeTests ScanFlowTests" Packages/LabelScanning/Package.swift
 narrow "$saves" Packages/HealthIntents/Package.swift
 narrow "SmokeTests SiriTests" Packages/HealthIntents/Tests/HealthIntentsTests/SpotlightIndexerTests.swift
 narrow "SmokeTests BackupUITests DeveloperSettingsUITests HealthUITests" Packages/HealthSync/Package.swift

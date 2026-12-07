@@ -24,6 +24,9 @@
 #                            utm-mac-* hosts in ~/.ssh/config)
 #   HEALTHTRACKER_MAC_WAIT   Seconds to wait when every guest is busy
 #                            (default 1800)
+#   The job's build gets HEALTHTRACKER_GIT_COMMIT: the host's HEAD commit,
+#   with -dirty appended when there are uncommitted changes (the guest has
+#   no .git), so Debug builds on the guest show it.
 #
 # See docs/mac-vm.md.
 
@@ -161,11 +164,18 @@ case "$1" in
 esac
 
 printf -v job '%q ' "${args[@]}"
+# The guest's copy has no .git, so pass the host's commit (with -dirty when
+# there are uncommitted changes) for the Debug build to show (plan 50).
+commit=$(git -C "$root" rev-parse HEAD 2>/dev/null || true)
+if [ -n "$commit" ] && [ -n "$(git -C "$root" status --porcelain 2>/dev/null)" ]; then
+  commit="$commit-dirty"
+fi
+printf -v commit_q '%q' "$commit"
 # The .last-used mark tells the guest's cleanup this checkout is in use,
 # also while the job waits for the lock (see guest-run.sh).
 # shellcheck disable=SC2029 # expanded here on purpose; $job is quoted
 ssh "${ssh_opts[@]}" "$chosen" \
-  "touch $remote_dir/.last-used && exec /bin/bash $remote_dir/scripts/mac-vm/guest-run.sh --wait $wait_seconds $job"
+  "touch $remote_dir/.last-used && export HEALTHTRACKER_GIT_COMMIT=$commit_q && exec /bin/bash $remote_dir/scripts/mac-vm/guest-run.sh --wait $wait_seconds $job"
 status=$?
 if [ "$status" -eq 255 ]; then
   echo "mac-vm: lost the connection to $chosen; the job's result is unknown. Fall back to pushing for CI." >&2

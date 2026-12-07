@@ -125,6 +125,10 @@ struct LogView: View {
                     EntryForm(emptyMeal: meal, undoManager: undoManager) { addedMeals.removeAll { $0.id == meal.id } }
                 case .editEmptyMeal(let meal):
                     MealForm(emptyMeal: meal) { draft in _ = update(meal, with: draft) }
+                case .saveAsRecipe(let start):
+                    // Saves through RecipeStore in the window's undo; the
+                    // meal is unchanged.
+                    RecipeEditor(recipe: nil, start: start, undoManager: undoManager)
                 }
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
@@ -168,6 +172,7 @@ struct LogView: View {
             paste: paste,
             canPaste: { !clipboardEntries.isEmpty },
             isCut: { LogClipboard.shared.content?.isCut($0.persistentModelID) ?? false },
+            saveAsRecipe: saveAsRecipe,
             delete: delete
         )
     }
@@ -302,6 +307,13 @@ struct LogView: View {
             // Now stored, it fills its type's slot itself.
             addedMeals.removeAll { $0.id == empty.id }
         }
+    }
+
+    /// Opens the recipe editor with `entries` of `meal` as ingredients.
+    /// Nothing is saved until the editor's Save.
+    private func saveAsRecipe(_ meal: Meal, _ entries: [FoodEntry]) {
+        guard !entries.isEmpty else { return }
+        sheet = .saveAsRecipe(RecipeStart(meal: meal, entries: entries))
     }
 
     /// Edit Meal… on an empty meal. The day's empty meal for a type becomes
@@ -449,13 +461,17 @@ struct LogView: View {
     /// The one meal the selection is in: a selected stored meal, the meal
     /// holding the selected entries, or both when they agree.
     private var selectedMeal: Meal? {
-        let selectedMeals = selection.compactMap { item -> Meal? in
+        let meals = selectedSavedMeals + selectedEntries.compactMap(\.meal)
+        guard let first = meals.first, meals.allSatisfy({ $0 === first }) else { return nil }
+        return first
+    }
+
+    /// Selected stored meals (their header rows).
+    private var selectedSavedMeals: [Meal] {
+        selection.compactMap { item -> Meal? in
             guard case .meal(.saved(let id)) = item else { return nil }
             return Meal.withID(id, in: modelContext)
         }
-        let meals = selectedMeals + selectedEntries.compactMap(\.meal)
-        guard let first = meals.first, meals.allSatisfy({ $0 === first }) else { return nil }
-        return first
     }
 
     private var selectionActions: LogSelectionActions? {
@@ -466,9 +482,14 @@ struct LogView: View {
         if let meal, meal.canLogAgain() {
             logMealAgain = { self.logMealAgain(meal) }
         }
+        var saveAsRecipe: (() -> Void)?
+        if case .foods(let meal, let foods) = MealRecipeSelection(meals: selectedSavedMeals, entries: entries) {
+            saveAsRecipe = { self.saveAsRecipe(meal, foods) }
+        }
         return LogSelectionActions(
             logAgain: entries.isEmpty ? nil : { logAgain(entries) },
-            logMealAgain: logMealAgain
+            logMealAgain: logMealAgain,
+            saveAsRecipe: saveAsRecipe
         )
     }
 
@@ -540,7 +561,46 @@ private struct LogActions {
     let canPaste: () -> Bool
     /// Whether an entry is cut and not yet pasted, so it shows dimmed.
     let isCut: (FoodEntry) -> Bool
+    /// Opens the recipe editor with these foods of the meal (Save as
+    /// Recipe…).
+    let saveAsRecipe: (Meal, [FoodEntry]) -> Void
     let delete: ([FoodEntry]) -> Void
+}
+
+/// The foods Save as Recipe… uses for a Log selection: a whole meal when
+/// its header is selected, otherwise the selected foods, which must all be
+/// in one meal.
+private enum MealRecipeSelection {
+    case foods(Meal, [FoodEntry])
+    /// The selection is in more than one meal: the item is disabled.
+    case spansMeals
+    /// No stored meal or food is selected, or the meal has no foods.
+    case nothing
+
+    /// - Parameters:
+    ///   - meals: selected stored meals (header rows).
+    ///   - entries: selected entries, in logged order.
+    init(meals: [Meal], entries: [FoodEntry]) {
+        let all = meals + entries.compactMap(\.meal)
+        guard let meal = all.first else {
+            self = .nothing
+            return
+        }
+        guard all.allSatisfy({ $0 === meal }) else {
+            self = .spansMeals
+            return
+        }
+        let foods = meals.isEmpty ? entries : meal.sortedEntries
+        self = foods.isEmpty ? .nothing : .foods(meal, foods)
+    }
+
+    var isAvailable: Bool {
+        if case .foods = self { true } else { false }
+    }
+
+    var isNothing: Bool {
+        if case .nothing = self { true } else { false }
+    }
 }
 
 /// A selectable row in the Log, where the inspector is available: an entry,
@@ -548,6 +608,10 @@ private struct LogActions {
 private enum LogSelection: Hashable {
     case entry(PersistentIdentifier)
     case meal(LogMeal.ID)
+
+    var isMeal: Bool {
+        if case .meal = self { true } else { false }
+    }
 }
 
 /// A form the Log screen can show.
@@ -558,6 +622,7 @@ private enum LogSheet: Identifiable {
     case editEntry(FoodEntry)
     case addToEmptyMeal(EmptyMeal)
     case editEmptyMeal(EmptyMeal)
+    case saveAsRecipe(RecipeStart)
 
     enum ID: Hashable {
         case newMeal
@@ -566,6 +631,7 @@ private enum LogSheet: Identifiable {
         case editEntry(PersistentIdentifier)
         case addToEmptyMeal(EmptyMeal.ID)
         case editEmptyMeal(EmptyMeal.ID)
+        case saveAsRecipe(UUID)
     }
 
     var id: ID {
@@ -576,6 +642,7 @@ private enum LogSheet: Identifiable {
         case .editEntry(let entry): .editEntry(entry.persistentModelID)
         case .addToEmptyMeal(let meal): .addToEmptyMeal(meal.id)
         case .editEmptyMeal(let meal): .editEmptyMeal(meal.id)
+        case .saveAsRecipe(let start): .saveAsRecipe(start.id)
         }
     }
 
@@ -585,7 +652,7 @@ private enum LogSheet: Identifiable {
         case .editEntry(let entry): .entry(entry.persistentModelID)
         case .editMeal(let meal): .meal(.saved(meal.persistentModelID))
         case .editEmptyMeal(let meal): .meal(.empty(meal.id))
-        case .newMeal, .addEntry, .addToEmptyMeal: nil
+        case .newMeal, .addEntry, .addToEmptyMeal, .saveAsRecipe: nil
         }
     }
 }
@@ -723,20 +790,45 @@ private struct DayMealsList: View {
     @ViewBuilder
     private func menu(_ items: Set<LogSelection>) -> some View {
         let chosen = entries(for: items)
+        let recipe = MealRecipeSelection(meals: savedMeals(for: items), entries: chosen)
         if !chosen.isEmpty {
             Button("Edit Amount…") { actions.present(.editEntry(chosen[0])) }
                 .disabled(items.count != 1)
             Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain(chosen) }
                 .accessibilityIdentifier("entry-log-again")
+            saveAsRecipeButton(recipe)
             Divider()
             EntryClipboardItems(entries: chosen, target: pasteTarget(for: chosen), actions: actions)
             Divider()
             Button("Delete", role: .destructive) { actions.delete(chosen) }
-        } else if items.count == 1, let item = items.first, case .meal(let id) = item {
-            Button("Edit Meal…") { actions.inspect(item) }
-            if let meal = meals.first(where: { $0.id == id }) {
-                LogPasteButton(target: meal, actions: actions)
+        } else if items.allSatisfy(\.isMeal) {
+            if items.count == 1, let item = items.first, case .meal(let id) = item {
+                Button("Edit Meal…") { actions.inspect(item) }
+                if let meal = meals.first(where: { $0.id == id }) {
+                    LogPasteButton(target: meal, actions: actions)
+                }
             }
+            // Disabled for headers of several meals; absent for an empty
+            // meal, which has no foods.
+            if !recipe.isNothing {
+                saveAsRecipeButton(recipe)
+            }
+        }
+    }
+
+    /// Save as Recipe… for the chosen rows; disabled when they span meals.
+    private func saveAsRecipeButton(_ recipe: MealRecipeSelection) -> some View {
+        Button("Save as Recipe…", systemImage: "fork.knife") {
+            if case .foods(let meal, let foods) = recipe { actions.saveAsRecipe(meal, foods) }
+        }
+        .disabled(!recipe.isAvailable)
+        .accessibilityIdentifier("log-save-as-recipe")
+    }
+
+    private func savedMeals(for items: Set<LogSelection>) -> [Meal] {
+        items.compactMap { item -> Meal? in
+            guard case .meal(.saved(let id)) = item else { return nil }
+            return Meal.withID(id, in: modelContext)
         }
     }
 
@@ -826,6 +918,10 @@ private struct MealSection: View {
                 Button("Copy Meal", systemImage: "doc.on.doc") { actions.copyMeal(meal) }
                     .accessibilityIdentifier("meal-copy")
                 LogPasteButton(target: .saved(meal), actions: actions)
+                if !(meal.entries ?? []).isEmpty {
+                    Button("Save as Recipe…", systemImage: "fork.knife") { actions.saveAsRecipe(meal, meal.sortedEntries) }
+                        .accessibilityIdentifier("meal-save-as-recipe")
+                }
                 Divider()
                 Button("Delete Meal…", role: .destructive) { confirmingDelete = true }
             }

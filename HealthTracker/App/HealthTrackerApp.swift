@@ -113,6 +113,8 @@ struct HealthTrackerApp: App {
             ImportFromDevicesCommands()
             // Help > Food Data Sources.
             FoodDataSourcesCommands()
+            // HealthTracker > About HealthTracker, with the commit hash in Debug builds.
+            AboutCommands()
             #endif
         }
         #if os(macOS)

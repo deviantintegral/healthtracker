@@ -17,13 +17,17 @@ final class LogClipboard {
     private init() {}
 }
 
-/// What the Food menu's Log Again items do with the focused window's Log
-/// selection. `logAgain` is `nil` when no entries are selected (only a meal),
-/// and `logMealAgain` when the selection spans meals or its
-/// meal is on today.
+/// What the Food menu's Log Again and Save Meal as Recipe items do with the
+/// focused window's Log selection (`nil` when nothing is selected).
+/// `logAgain` is `nil` when no entries are selected (only a meal),
+/// `logMealAgain` when the selection spans meals or its meal is on today,
+/// and `saveAsRecipe` when it spans meals or has no foods.
 struct LogSelectionActions {
     let logAgain: (() -> Void)?
     let logMealAgain: (() -> Void)?
+    /// Opens the recipe editor with the selected meal's foods (all of
+    /// them when its header is selected).
+    let saveAsRecipe: (() -> Void)?
 }
 
 /// Copy, Cut and Paste in the focused window's Log. A `nil` item is
@@ -86,8 +90,8 @@ struct LogPasteboardCommands: Commands {
     }
 }
 
-/// The Food menu: repeat logged food, favourite foods and review scans in
-/// the focused window. ⌘D follows the Mac's Duplicate convention; ⇧⌘L
+/// The Food menu: repeat logged food, save a meal as a recipe, favourite
+/// foods and review scans in the focused window. ⌘D follows the Mac's Duplicate convention; ⇧⌘L
 /// matches Mail's Flag.
 struct FoodCommands: Commands {
     @FocusedValue(\.logSelectionActions) private var log
@@ -104,6 +108,10 @@ struct FoodCommands: Commands {
             Button("Log Meal Again Today") { log?.logMealAgain?() }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
                 .disabled(log?.logMealAgain == nil)
+            // ⌥⇧⌘R: next to Review Scan… (⇧⌘R) and Rescan (⌥⌘R).
+            Button("Save Meal as Recipe…") { log?.saveAsRecipe?() }
+                .keyboardShortcut("r", modifiers: [.command, .option, .shift])
+                .disabled(log?.saveAsRecipe == nil)
             Divider()
             Button(favorites.map { Favorites.title(for: $0.foods) } ?? String(localized: "Add to Favourites")) {
                 favorites?.toggle()
