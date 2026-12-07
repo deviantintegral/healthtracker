@@ -87,3 +87,4 @@ extension Reminder {
     }
 }
 #endif
+// scratch: exercises the single-class CI path; do not merge
