@@ -187,3 +187,38 @@ The prepared scan sits beside `LabelScanner.scan(front:panel:)` and shares its m
   - 2026-12-07: Created from issue #118 with the user's answers (scope, success measure, unchanged prompt, entry points).
   - 2026-12-07: Refined (interactive). The evaluation measures only the prepared path, with no second pass (user). OCR results are keyed to the photo, so Swap moves them (auto-resolved). The app passes the signposter (auto-resolved). Success criterion 6 compares the branch's time after Read Label with `main`'s total scan time.
 - Issue link for the PR: `Refs: #118`, not `Closes`, until the user confirms the speed is acceptable.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: Early scan work rules] --> 002[Task 2: Prepared label scan]
+    002 --> 003[Task 3: Evaluation timing]
+    002 --> 004[Task 4: Scan Label sheet]
+    002 --> 005[Task 5: README]
+```
+
+### ✅ Phase 1: Early Work Rules
+**Parallel Tasks:**
+- ✔️ Task 1: Early scan work rules in HealthCore
+
+### Phase 2: Prepared Scan
+**Parallel Tasks:**
+- Task 2: Prepared label scan, prompt budget once, prewarm and per-stage timing (depends on: 1)
+
+### Phase 3: Evaluation, App and Docs
+**Parallel Tasks:**
+- Task 3: Evaluation reports per-stage timing (depends on: 2)
+- Task 4: Wire the prepared scan into Scan Label (depends on: 2)
+- Task 5: README (depends on: 2)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 5
