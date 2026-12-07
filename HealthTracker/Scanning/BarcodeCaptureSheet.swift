@@ -185,9 +185,12 @@ struct BarcodeCaptureSheet: View {
                 Button("Cancel") { dismiss() }
             }
             ToolbarItem(placement: .confirmationAction) {
-                // No barcode on the package: photograph the label instead.
-                Button("No Barcode") { step = .photos(nil) }
-                    .accessibilityIdentifier("barcode-none")
+                // Nothing to save until a barcode is found (a scan moves on
+                // by itself), so Save stays disabled, as Scan Label's Read
+                // Label does until it has photos (issue #166).
+                Button("Save") {}
+                    .disabled(true)
+                    .accessibilityIdentifier("barcode-save-waiting")
             }
         case .found(let product):
             ToolbarItem(placement: .cancellationAction) {
@@ -244,9 +247,11 @@ struct BarcodeCaptureSheet: View {
         }
         #else
         Section {
+            // One sentence on what to do; the other ways to add a photo go
+            // in the footer (issue #210, rule 7 in docs/ui-text.md).
             Text(canTakePhoto
-                ? "Scan the barcode with a camera or your iPhone, or add a photo of the product that shows its barcode: choose a file or a photo from Photos, drop or paste it here, or use File > Import from iPhone or iPad."
-                : "Add a photo of the product that shows its barcode: choose a file or a photo from Photos, drop or paste it here, or use File > Import from iPhone or iPad. To scan with a camera here, connect a camera or bring your iPhone close to this Mac, then open Scan Barcode again.")
+                ? "Scan the barcode with a camera or your iPhone, or add a photo of the product that shows its barcode."
+                : "Add a photo of the product that shows its barcode.")
                 .foregroundStyle(.secondary)
             // One row when the buttons fit, else one each, so no title
             // truncates in a narrow sheet.
@@ -259,6 +264,10 @@ struct BarcodeCaptureSheet: View {
                     .foregroundStyle(.red)
                     .accessibilityIdentifier("barcode-message")
             }
+        } footer: {
+            Text(canTakePhoto
+                ? "You can also drop or paste a photo here, or use File > Import from iPhone or iPad."
+                : "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. To scan with a camera, connect a camera or bring your iPhone close to this Mac, then open Scan Barcode again.")
         }
         if noBarcodeFound {
             Section {

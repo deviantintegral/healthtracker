@@ -268,11 +268,15 @@ struct CaptureSheet: View {
     #else
     @ViewBuilder
     private var content: some View {
+        // One sentence on what to do; the other ways to add photos go in
+        // the footer (issue #210, rule 7 in docs/ui-text.md).
         Section {
-            Text(canTakePhoto
-                ? "Add a photo of the product's front and one of its Nutrition Facts panel. Use the buttons under each one to choose a file, choose from Photos, or take a photo with a camera or your iPhone. You can also drop or paste photos here, or use File > Import from iPhone or iPad."
-                : "Add a photo of the product's front and one of its Nutrition Facts panel. Use the buttons under each one to choose a file or choose from Photos. You can also drop or paste photos here, or use File > Import from iPhone or iPad. To take photos here, connect a camera or bring your iPhone close to this Mac, then open Scan Label again.")
+            Text("Add a photo of the product's front and one of its Nutrition Facts panel.")
                 .foregroundStyle(.secondary)
+        } footer: {
+            Text(canTakePhoto
+                ? "You can also drop or paste photos here, or use File > Import from iPhone or iPad."
+                : "You can also drop or paste photos here, or use File > Import from iPhone or iPad. To take photos, connect a camera or bring your iPhone close to this Mac, then open Scan Label again.")
         }
         slot(.front, title: "Front", accessibilityName: String(localized: "front photo"))
         slot(.panel, title: "Nutrition Panel", accessibilityName: String(localized: "nutrition panel photo"))
