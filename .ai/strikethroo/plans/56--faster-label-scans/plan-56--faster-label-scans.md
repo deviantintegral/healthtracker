@@ -207,9 +207,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: Early scan work rules in HealthCore
 
-### Phase 2: Prepared Scan
+### ✅ Phase 2: Prepared Scan
 **Parallel Tasks:**
-- Task 2: Prepared label scan, prompt budget once, prewarm and per-stage timing (depends on: 1)
+- ✔️ Task 2: Prepared label scan, prompt budget once, prewarm and per-stage timing (depends on: 1)
 
 ### Phase 3: Evaluation, App and Docs
 **Parallel Tasks:**

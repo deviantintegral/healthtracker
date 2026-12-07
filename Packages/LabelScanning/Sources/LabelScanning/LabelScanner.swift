@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import HealthCore
+import os
 
 /// A photo handed to the scanner. `CGImage` is immutable, so sharing one
 /// across tasks is safe.
@@ -67,6 +68,30 @@ public struct LabelReading: Sendable {
 /// the pipeline and a language model: tests and UI tests use stubs.
 public protocol LabelReader: Sendable {
     func read(_ input: LabelReaderInput) async throws -> LabelReading
+
+    /// This reader's work for one scan, in stages, so the early ones can run
+    /// before Read Label. Nil (the default) when it has none: `read(_:)`
+    /// does everything.
+    ///
+    /// - Parameters:
+    ///   - language: the scan's language, for a session made in advance.
+    ///   - prewarm: whether to load the model now, while the user is still
+    ///     taking photos.
+    func preparation(language: ScanLanguage, prewarm: Bool) -> (any LabelReadPreparation)?
+}
+
+extension LabelReader {
+    public func preparation(language: ScanLanguage, prewarm: Bool) -> (any LabelReadPreparation)? { nil }
+}
+
+/// A reader's work for one scan, split so the prompt budget can run as soon
+/// as the photos and their OCR are known. Together the two stages send the
+/// same prompt as the reader's `read(_:)`.
+public protocol LabelReadPreparation: Sendable {
+    /// The prompt-budget step: what to send for `input`.
+    func plan(for input: LabelReaderInput) async -> PlannedPrompt
+    /// Reads `input` with `planned`, from `plan(for:)` with the same input.
+    func read(_ input: LabelReaderInput, planned: PlannedPrompt) async throws -> LabelReading
 }
 
 /// One model the scanner may use.
@@ -105,12 +130,55 @@ public enum ScanOutcome: Sendable {
     case failed(String)
 }
 
+/// How long each stage of a scan took (plan 56), for the evaluation and
+/// Instruments. Not shown in the app or stored.
+public struct ScanTiming: Sendable {
+    /// One model's attempt at reading the label.
+    public struct ModelRequest: Sendable {
+        public var tier: ModelTier
+        /// How the model was prompted; nil when the attempt failed. A
+        /// fallback's two requests show as `transcribeThenGenerate`.
+        public var strategy: ReadingStrategy?
+        public var duration: Duration
+    }
+
+    /// OCR of the photo in each slot; nil without one. A photo read before
+    /// Read Label counts here too.
+    public var frontOCR: Duration?
+    public var panelOCR: Duration?
+    /// Choosing what to send (`PromptBudget`); nil when the reader does it
+    /// as part of its model request.
+    public var promptBudget: Duration?
+    public var modelRequests: [ModelRequest] = []
+    /// HealthCore's normalisation and checks.
+    public var draft: Duration?
+    /// From preparing the scan (Scan Label opening) to Read Label.
+    public var beforeReadLabel: Duration = .zero
+    /// From Read Label to the outcome: what the user waits for.
+    public var afterReadLabel: Duration = .zero
+
+    /// The model requests' total time.
+    public var model: Duration { modelRequests.reduce(.zero) { $0 + $1.duration } }
+}
+
+/// A scan's outcome and how long its stages took.
+public struct ScanReport: Sendable {
+    public var outcome: ScanOutcome
+    public var timing: ScanTiming
+}
+
 /// The scanning pipeline: OCR, model selection, the model, then
 /// HealthCore's normalisation and checks. Never saves anything.
+///
+/// Scan Label prepares a scan when it opens (`prepare()`), so OCR and the
+/// prompt budget run while the user takes photos, then reads it at Read
+/// Label (`scan(prepared:)`). Other scans read straight away
+/// (`scan(front:panel:)`), through the same stages.
 public struct LabelScanner: Sendable {
-    private let models: [ScanModel]
-    private let pageReader: any PageReading
-    private let language: ScanLanguage
+    let models: [ScanModel]
+    let pageReader: any PageReading
+    let language: ScanLanguage
+    let signposts: ScanSignposts
 
     /// - Parameters:
     ///   - models: the on-device model, plus Private Cloud Compute when the
@@ -118,47 +186,119 @@ public struct LabelScanner: Sendable {
     ///   - pageReader: OCR; `DocumentReader` in `language` when nil.
     ///   - language: the app's language, which the model answers in and OCR
     ///     tries first.
-    public init(models: [ScanModel], pageReader: (any PageReading)? = nil, language: ScanLanguage = .english) {
+    ///   - signposter: marks each stage as an interval in Instruments. The
+    ///     app passes its own subsystem's.
+    public init(
+        models: [ScanModel], pageReader: (any PageReading)? = nil, language: ScanLanguage = .english,
+        signposter: OSSignposter? = nil
+    ) {
         self.models = models
         self.pageReader = pageReader ?? DocumentReader(language: language)
         self.language = language
+        signposts = ScanSignposts(signposter: signposter)
     }
 
-    public func scan(front: LabelPhoto?, panel: LabelPhoto?) async -> ScanOutcome {
-        guard front != nil || panel != nil else { return .failed(String(localized: "No photos to scan.")) }
-
-        let tiers: [ModelTier]
-        switch ModelTierSelector.tiers(
+    /// The models to try, in order, or why none can run.
+    var tiers: Result<[ModelTier], ScanUnavailableReason> {
+        ModelTierSelector.tiers(
             privateCloudCompute: models.first { $0.tier == .privateCloudCompute }?.availability,
             onDevice: models.first { $0.tier == .onDevice }?.availability ?? .unavailable(.other)
-        ) {
-        case .success(let selected): tiers = selected
-        case .failure(let reason): return .unavailable(reason)
+        )
+    }
+
+    /// Starts a scan before the photos are in: the on-device model is
+    /// prewarmed now, and each photo is read as it's added
+    /// (`PreparedLabelScan.update(front:panel:)`).
+    public func prepare() -> PreparedLabelScan {
+        PreparedLabelScan(scanner: self, prewarm: true)
+    }
+
+    /// Reads a label straight away.
+    public func scan(front: LabelPhoto?, panel: LabelPhoto?) async -> ScanOutcome {
+        let prepared = PreparedLabelScan(scanner: self, prewarm: false)
+        prepared.update(front: front, panel: panel)
+        return await scan(prepared: prepared).outcome
+    }
+
+    /// Read Label: reads the label from the photos in `prepared`, a scan
+    /// this scanner prepared, waiting for any of its early work that isn't
+    /// finished. Cancelling the calling task cancels the prepared scan.
+    public func scan(prepared: PreparedLabelScan) async -> ScanReport {
+        let clock = ContinuousClock()
+        let readLabelAt = clock.now
+        let interval = signposts.begin("Read Label")
+        var timing = ScanTiming(beforeReadLabel: readLabelAt - prepared.preparedAt)
+        func finish(_ outcome: ScanOutcome) -> ScanReport {
+            timing.afterReadLabel = clock.now - readLabelAt
+            signposts.end("Read Label", interval)
+            return ScanReport(outcome: outcome, timing: timing)
         }
 
-        async let frontText = readText(front)
-        async let panelText = readText(panel)
-        let input = LabelReaderInput(front: front, panel: panel, frontText: await frontText, panelText: await panelText, language: language)
+        let (photos, early) = prepared.readLabel()
+        guard !photos.isEmpty else { return finish(.failed(String(localized: "No photos to scan."))) }
+        let tiers: [ModelTier]
+        switch self.tiers {
+        case .success(let selected): tiers = selected
+        case .failure(let reason): return finish(.unavailable(reason))
+        }
+        guard let early else { return finish(.failed(String(localized: "The label couldn't be read."))) }
+
+        let ready = await withTaskCancellationHandler {
+            await early.value
+        } onCancel: {
+            prepared.cancel()
+        }
+        timing.frontOCR = ready.frontOCR
+        timing.panelOCR = ready.panelOCR
+        timing.promptBudget = ready.promptBudget
+        // Cancelled work never reaches the model.
+        guard !ready.cancelled, !Task.isCancelled else { return finish(.failed(String(localized: "The label couldn't be read."))) }
 
         var lastError: (any Error)?
         for tier in tiers {
             guard let model = models.first(where: { $0.tier == tier }) else { continue }
+            let start = clock.now
+            let modelInterval = signposts.begin("Model")
             do {
-                let reading = try await model.reader.read(input)
-                return .draft(LabelDraftBuilder.build(from: reading.scanned), tier: tier, strategy: reading.strategy)
+                let reading: LabelReading
+                if let preparation = prepared.preparations[tier], let planned = ready.plans[tier] {
+                    reading = try await preparation.read(ready.input, planned: planned)
+                } else {
+                    reading = try await model.reader.read(ready.input)
+                }
+                signposts.end("Model", modelInterval)
+                timing.modelRequests.append(.init(tier: tier, strategy: reading.strategy, duration: clock.now - start))
+
+                let draftStart = clock.now
+                let draftInterval = signposts.begin("Draft")
+                let draft = LabelDraftBuilder.build(from: reading.scanned)
+                signposts.end("Draft", draftInterval)
+                timing.draft = clock.now - draftStart
+                return finish(.draft(draft, tier: tier, strategy: reading.strategy))
             } catch {
+                signposts.end("Model", modelInterval)
+                timing.modelRequests.append(.init(tier: tier, strategy: nil, duration: clock.now - start))
                 // A Private Cloud Compute quota or network error falls back
                 // to the on-device model.
                 lastError = error
             }
         }
-        return .failed(lastError.map { String(localized: "The label couldn't be read: \($0.localizedDescription)") }
-            ?? String(localized: "The label couldn't be read."))
+        return finish(.failed(lastError.map { String(localized: "The label couldn't be read: \($0.localizedDescription)") }
+            ?? String(localized: "The label couldn't be read.")))
+    }
+}
+
+/// Signpost intervals for a scan's stages, when the app passed a signposter.
+struct ScanSignposts: Sendable {
+    let signposter: OSSignposter?
+
+    func begin(_ name: StaticString) -> OSSignpostIntervalState? {
+        guard let signposter else { return nil }
+        return signposter.beginInterval(name, id: signposter.makeSignpostID())
     }
 
-    /// OCR failures leave the text empty; the model still gets the photo.
-    private func readText(_ photo: LabelPhoto?) async -> RecognizedPage {
-        guard let photo else { return RecognizedPage() }
-        return (try? await pageReader.read(photo.image)) ?? RecognizedPage()
+    func end(_ name: StaticString, _ state: OSSignpostIntervalState?) {
+        guard let signposter, let state else { return }
+        signposter.endInterval(name, state)
     }
 }
