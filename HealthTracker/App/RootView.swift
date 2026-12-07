@@ -8,7 +8,16 @@ struct RootView: View {
 
     /// The window's Show/Hide Inspector choice. New windows show it; each
     /// section adds the column (`sectionInspector`) where there's room.
-    @SceneStorage("inspectorShown") private var inspectorShown = true
+    @SceneStorage("inspectorShown") private var savedInspectorShown = true
+    /// `savedInspectorShown`, mirrored in state for the sections' binding.
+    /// The sections never get the `@SceneStorage` binding itself: SwiftUI
+    /// reported it changed on every update, with the same value, while
+    /// the window's traits were updating. On iPhone, Show Photos from a
+    /// context menu starts such updates, and each one re-rendered Foods,
+    /// whose list update changed the traits again: a loop that kept the
+    /// main thread busy (CI's "main thread busy" in BarcodeTests). A
+    /// state binding changes only with its value.
+    @State private var inspectorShown = true
 
     #if os(macOS)
     @SceneStorage("sidebarHidden") private var sidebarHidden = false
@@ -30,6 +39,9 @@ struct RootView: View {
     /// A backup opened from Finder or Files; `backupFlow` shows its
     /// restore confirmation in this window.
     @State private var openedBackup: URL?
+    /// A recipe file opened from Finder or Files; Foods shows its import
+    /// review and clears it.
+    @State private var openedRecipe: URL?
     @Environment(\.modelContext) private var modelContext
     /// A name Siri asked to open New Food with. Foods shows the form and
     /// clears it.
@@ -53,6 +65,12 @@ struct RootView: View {
             .onOpenURL(perform: route)
             .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
             .task { await openUITestFile() }
+            .onChange(of: savedInspectorShown, initial: true) { _, shown in
+                inspectorShown = shown
+            }
+            .onChange(of: inspectorShown) { _, shown in
+                savedInspectorShown = shown
+            }
             .onChange(of: newItem) { _, item in
                 if let item { selection = item.section }
             }
@@ -77,6 +95,13 @@ struct RootView: View {
     private func route(_ url: URL) {
         switch OpenedFile(url: url) {
         case .backup(let url): openedBackup = url
+        case .recipe(let url):
+            selection = .foods
+            // Held from now, so the iOS Inbox sweep can't delete it while it
+            // waits for Foods; a file it replaces before Foods took it is let go.
+            if let waiting = openedRecipe, waiting != url { OpenedFiles.release(waiting) }
+            OpenedFiles.retain(url)
+            openedRecipe = url
         case nil: break
         }
     }
@@ -131,7 +156,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, inspectorShown: $inspectorShown)
+                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
             }
         }
         // One Show/Hide Inspector button per window, here rather than in
@@ -167,7 +192,7 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, inspectorShown: $inspectorShown)
+                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
                             .toolbar {
                                 if section == .today {
                                     ToolbarItem {

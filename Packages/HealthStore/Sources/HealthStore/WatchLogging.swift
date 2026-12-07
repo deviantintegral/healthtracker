@@ -12,33 +12,52 @@ import SwiftData
 /// Builds the watch's snapshot. Not an extension of `WatchSnapshot`, whose
 /// nested `Food` would hide the model.
 public enum WatchSnapshotStore {
-    /// Today's snapshot from the store: the day's calories, the favourite
-    /// and recent foods with the amount a tap logs (`Food.suggestedAmount`),
-    /// and the latest weight. `foodID` turns a food's identifier into the
-    /// string the watch sends back; `amountText` describes an amount.
-    /// `requestOutcomes` passes on what happened to the latest requests.
+    /// Today's snapshot from the store: the day's calories and saved
+    /// meals, the favourite and recent foods with the amount a tap logs
+    /// (`Food.suggestedAmount`), and the latest weight of any origin, which
+    /// the watch may edit only if it was entered in HealthTracker. `identifier` turns
+    /// a model's identifier into the string the watch sends back;
+    /// `amountText` describes an amount. `requestOutcomes` passes on what
+    /// happened to the latest requests.
     public static func snapshot(
         now: Date = .now,
         timeZone: TimeZone = .current,
         energyUnit: EnergyUnit,
         weightUnit: SiriAnswers.WeightUnit,
-        foodID: (PersistentIdentifier) -> String,
+        identifier: (PersistentIdentifier) -> String,
         amountText: (EntryAmount) -> String,
         requestOutcomes: [WatchLogOutcome] = [],
         in context: ModelContext
     ) throws -> WatchSnapshot {
         let day = LoggedDay(date: now, timeZone: timeZone)
         let summary = try DaySummary.load(day: day, in: context)
-        func candidate(_ food: Food) -> WatchFoodCandidate {
-            WatchFoodCandidate(id: foodID(food.persistentModelID), name: food.name, brand: food.brand, amount: food.suggestedAmount)
-        }
         let foods = WatchFoodList.build(
-            favorites: try context.fetch(Food.favorites).map(candidate),
-            recents: try Food.recents(in: context, limit: WatchSnapshot.maximumFoods).map { candidate($0.food) },
+            favorites: try context.fetch(Food.favorites).map { candidate($0, identifier: identifier) },
+            recents: try Food.recents(in: context, limit: WatchSnapshot.maximumFoods).map { candidate($0.food, identifier: identifier) },
             amountText: amountText
         )
-        var latestWeight = WeightEntry.newestFirst
-        latestWeight.fetchLimit = 1
+        // From the meal records, not `DaySummary.entries`: two meals of the
+        // same type and time stay apart.
+        let meals = WatchMealList.build(try Meal.on(day, in: context).map { meal in
+            let entries = meal.sortedEntries.map { WatchSnapshot.Entry(name: $0.name, kilocalories: $0.nutrients[.energy] ?? 0) }
+            return WatchSnapshot.Meal(
+                id: identifier(meal.persistentModelID),
+                mealType: meal.mealType,
+                time: meal.timestamp,
+                kilocalories: meal.nutrients[.energy] ?? 0,
+                entries: entries
+            )
+        })
+        var newestWeight = WeightEntry.newestFirst
+        newestWeight.fetchLimit = 1
+        let latestWeight = try context.fetch(newestWeight).first.map { weight in
+            WatchSnapshot.LatestWeight(
+                id: identifier(weight.persistentModelID),
+                kilograms: weight.kilograms,
+                timestamp: weight.timestamp,
+                isEditable: weight.origin == .app
+            )
+        }
         return WatchSnapshot(
             day: day,
             eatenKilocalories: summary.eatenKilocalories,
@@ -47,21 +66,60 @@ public enum WatchSnapshotStore {
             createdAt: now,
             energyUnit: energyUnit,
             weightUnit: weightUnit,
-            latestWeightKilograms: try context.fetch(latestWeight).first?.kilograms,
+            latestWeight: latestWeight,
+            meals: meals,
             foods: foods,
             requestOutcomes: requestOutcomes
         )
+    }
+
+    /// The watch picker's search: the user's own foods and recipes whose
+    /// name or brand match `text` (never the bundled reference catalogue),
+    /// recently logged first (`WatchFoodSearch.results`), each with the
+    /// amount a tap logs. Foods with no amount to suggest are left out, as
+    /// in the snapshot's list.
+    public static func search(
+        _ text: String,
+        identifier: (PersistentIdentifier) -> String,
+        amountText: (EntryAmount) -> String,
+        in context: ModelContext
+    ) throws -> [WatchSnapshot.Food] {
+        let matches = try Food.matching(text, in: context)
+        let recents = try Food.recents(in: context, limit: FoodEntry.recentHistoryLimit)
+        let ranked = WatchFoodSearch.ranked(matches, id: { identifier($0.persistentModelID) }, recentIDs: recents.map { identifier($0.food.persistentModelID) })
+        // Lazy, so amounts (which read each food's entries) are worked out
+        // only for the foods the capped list reaches.
+        let favoriteIDs = Set(matches.filter(\.isFavorite).map { identifier($0.persistentModelID) })
+        return withoutActuallyEscaping(identifier) { identifier in
+            WatchFoodSearch.results(
+                ranked: ranked.lazy.map { candidate($0, identifier: identifier) },
+                favoriteIDs: favoriteIDs,
+                amountText: amountText
+            )
+        }
+    }
+
+    private static func candidate(_ food: Food, identifier: (PersistentIdentifier) -> String) -> WatchFoodCandidate {
+        WatchFoodCandidate(id: identifier(food.persistentModelID), name: food.name, brand: food.brand, amount: food.suggestedAmount)
     }
 }
 
 extension WatchLogRequest {
     /// Logs the request at its tap time: a food into the meal Siri would
     /// pick for that time (`SpokenLogTarget`), or an app-origin weight,
-    /// which the next Health sync writes to Apple Health. `food` is the
-    /// payload's food identifier, already decoded by the caller (`nil` if
-    /// it couldn't be). Returns why nothing was logged, or `nil`.
+    /// which the next Health sync writes to Apple Health. An `updateWeight`
+    /// changes only that weight's value, through `WeightEntry.update`, so
+    /// its Health sync version goes up; whatever value it has now is
+    /// overwritten. `food` and `weight` are the payload's identifiers,
+    /// already decoded by the caller (`nil` if they couldn't be, or the
+    /// payload has none). Returns why nothing was logged, or `nil`.
     @discardableResult
-    public func apply(food foodID: PersistentIdentifier?, timeZone: TimeZone = .current, in context: ModelContext) -> WatchLogFailure? {
+    public func apply(
+        food foodID: PersistentIdentifier?,
+        weight weightID: PersistentIdentifier? = nil,
+        timeZone: TimeZone = .current,
+        in context: ModelContext
+    ) -> WatchLogFailure? {
         if let failure = validationFailure { return failure }
         switch payload {
         case .food(_, let amount):
@@ -78,6 +136,15 @@ extension WatchLogRequest {
             }
         case .weight(let kilograms):
             WeightEntry.log(kilograms: kilograms, at: tappedAt, in: context)
+        case .updateWeight(_, let kilograms):
+            guard let weightID, let weight = WeightEntry.withID(weightID, in: context) else { return .weightNotFound }
+            do {
+                try weight.update(kilograms: kilograms)
+            } catch HealthRecordError.readOnly {
+                return .weightNotEditable
+            } catch {
+                return .notSaved
+            }
         }
         return nil
     }

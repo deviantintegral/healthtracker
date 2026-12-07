@@ -203,25 +203,39 @@ jobs:
           SELECTION: ${{ steps.filter.outputs.selection }}
         run: .github/scripts/ui-test-selection.sh ios "$SELECTION" > /dev/null
 
+      # The iPhone tests run as one job or as two shards on two runners
+      # (README "UI test shards"): the script says how many, from the
+      # estimated test time. A run too small to be worth a second runner
+      # gets no second job at all, so no runner starts for it.
+      #
       # The iPad run only takes screenshots for the PR description, so it
       # runs only when the selection includes a class in the iPad list
       # (never on a push to main). Skipped, it counts as passed in `apple`.
-      # `platform` names the result bundle and the folder in the ui-media
-      # artifact.
+      #
+      # Matrix fields: `job` is the selection script's job name, `shard` is
+      # K/N (empty when the job isn't sharded), `label` is the job's name
+      # and `platform` names the result bundle, the artifacts and the folder
+      # in the ui-media artifact. A lone iPhone job keeps `ios`, so its
+      # name and files are the ones it always had.
       - name: Pick simulators
         id: simulators
         env:
           SELECTION: ${{ steps.filter.outputs.selection }}
         run: |
-          iphone='{"device":"iPhone","platform":"ios"}'
-          ipad='{"device":"iPad","platform":"ipad"}'
+          shards=$(.github/scripts/ui-test-selection.sh --shard-count "$SELECTION" 2>/dev/null) || shards=1
+          if [ "$shards" = 2 ]; then
+            simulators='{"device":"iPhone","job":"ios","platform":"ios-1","label":"iPhone 1/2","shard":"1/2"},{"device":"iPhone","job":"ios","platform":"ios-2","label":"iPhone 2/2","shard":"2/2"}'
+          else
+            simulators='{"device":"iPhone","job":"ios","platform":"ios","label":"iPhone","shard":""}'
+          fi
           ipad_tests=$(.github/scripts/ui-test-selection.sh ipad "$SELECTION")
           if [ -n "$ipad_tests" ]; then
-            echo "simulators=[$iphone,$ipad]" >> "$GITHUB_OUTPUT"
+            simulators="$simulators"',{"device":"iPad","job":"ipad","platform":"ipad","label":"iPad","shard":""}'
           else
             echo "No iPad test selected; no iPad job."
-            echo "simulators=[$iphone]" >> "$GITHUB_OUTPUT"
           fi
+          echo "iPhone shards: $shards"
+          echo "simulators=[$simulators]" >> "$GITHUB_OUTPUT"
 
   linux:
     name: HealthCore (Linux)
@@ -246,9 +260,9 @@ jobs:
 
 
   # The Apple jobs run in parallel on separate runners: the macOS tests, the
-  # iPhone tests and the iPad screenshots each take 10-20 minutes, and one
-  # runner doing them in turn took about 48. The runner image is described
-  # in .github/actions/setup-xcode.
+  # iPhone tests (two shards in a full run) and the iPad screenshots, and one
+  # runner doing them in turn took about 48 minutes. The runner image is
+  # described in .github/actions/setup-xcode.
   #
   # Each Apple job builds, checks build warnings and stops there if there are
   # any, before a simulator boots or a test runs: a warning costs a few
@@ -420,13 +434,20 @@ jobs:
           path: build/ui-media
           if-no-files-found: ignore
 
+  # Each iPhone shard builds the app itself instead of sharing one build
+  # through build-for-testing, an artifact and test-without-building. The
+  # build takes about 2 minutes (run 47702127460), and a separate build job
+  # would put its runner start, build, upload and download ahead of both
+  # shards: slower than building twice, in parallel. The warnings check and
+  # the app bundle check stay in each job.
+  #
   # Unsigned, so the HealthKit entitlement isn't applied and HealthKit
   # authorization can't run in the simulator here. The iPad run takes only
   # the screenshots of iPad-relevant screens (quick logging, the backup
   # flow's export, restore and result, Siri's prefilled New Food, and
   # reminders, and the inspector) for the PR's demo evidence.
   simulator:
-    name: iOS Simulator (${{ matrix.device }})
+    name: iOS Simulator (${{ matrix.label }})
     needs: changes
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
@@ -509,8 +530,8 @@ jobs:
       - name: Check build warnings
         if: ${{ !cancelled() && hashFiles('build/build.xcresult/Info.plist') != '' }}
         env:
-          DEVICE: ${{ matrix.device }}
-        run: .github/scripts/check-build-warnings.sh build/build.xcresult "$DEVICE"
+          LABEL: ${{ matrix.label }}
+        run: .github/scripts/check-build-warnings.sh build/build.xcresult "$LABEL"
 
       # Boot the simulator and wait for it here, in the foreground, rather
       # than letting xcodebuild boot it. A cold boot takes 1-4 minutes on
@@ -582,12 +603,18 @@ jobs:
         timeout-minutes: ${{ needs.changes.outputs.selection == 'all' && 80 || 50 }}
         env:
           DESTINATION: ${{ steps.sim.outputs.destination }}
-          DEVICE: ${{ matrix.device }}
+          LABEL: ${{ matrix.label }}
+          JOB: ${{ matrix.job }}
           PLATFORM: ${{ matrix.platform }}
           SELECTION: ${{ needs.changes.outputs.selection }}
+          SHARD: ${{ matrix.shard }}
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
-          arguments=$(.github/scripts/ui-test-selection.sh "$PLATFORM" "$SELECTION") || exit 1
+          if [ -n "$SHARD" ]; then
+            arguments=$(.github/scripts/ui-test-selection.sh --shard "$SHARD" "$JOB" "$SELECTION") || exit 1
+          else
+            arguments=$(.github/scripts/ui-test-selection.sh "$JOB" "$SELECTION") || exit 1
+          fi
           selection=()
           while IFS= read -r argument; do
             [ -n "$argument" ] && selection+=("$argument")
@@ -623,14 +650,15 @@ jobs:
           { grep -E "^Test Case '.*' failed" "build/$PLATFORM-test.log" || true; } |
             sed -E "s/^Test Case '-\[([^]]*)\]' failed.*/\1/" | sort -u |
             while read -r test; do
-              echo "::warning::$DEVICE test failed at least once (retried): $test"
+              echo "::warning::$LABEL test failed at least once (retried): $test"
             done
           # The iPad job always runs a narrow list; iPhone only does for a
-          # narrow selection (-only-testing:, with SmokeTests always in it).
-          if { [ "$PLATFORM" = ipad ] || printf '%s\n' "${selection[@]}" | grep -q '^-only-testing:'; } &&
+          # narrow selection (-only-testing:, with SmokeTests always in it),
+          # and a shard always does.
+          if { [ "$JOB" = ipad ] || printf '%s\n' "${selection[@]}" | grep -q '^-only-testing:'; } &&
             [ "$status" -eq 0 ] &&
             ! grep -qE "^Test Case '.*' (passed|failed)" "build/$PLATFORM-test.log"; then
-            echo "::error::The $DEVICE job was given tests (${selection[*]}) and ran none. Check the test map and the iPad list in .github/scripts/ui-test-selection.sh."
+            echo "::error::The $LABEL job was given tests (${selection[*]}) and ran none. Check the test map and the iPad list in .github/scripts/ui-test-selection.sh."
             status=1
           fi
           exit "$status"

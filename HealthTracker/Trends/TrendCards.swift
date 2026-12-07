@@ -400,7 +400,7 @@ struct CaloriesCard: View {
             ForEach(points.filter { $0.budgetKilocalories != nil }) { point in
                 LineMark(
                     x: .value("Date", point.bucket.start.chartDate, unit: xUnit),
-                    y: .value("Energy", unit.value(fromKilocalories: point.budgetKilocalories!)),
+                    y: .value("Calories", unit.value(fromKilocalories: point.budgetKilocalories!)),
                     series: .value("Series", "Budget")
                 )
                 .foregroundStyle(budgetColor)
@@ -413,7 +413,7 @@ struct CaloriesCard: View {
             ForEach(points.filter { $0.goalKilocalories != nil }) { point in
                 LineMark(
                     x: .value("Date", point.bucket.start.chartDate, unit: xUnit),
-                    y: .value("Energy", unit.value(fromKilocalories: point.goalKilocalories!)),
+                    y: .value("Calories", unit.value(fromKilocalories: point.goalKilocalories!)),
                     series: .value("Series", "Goal")
                 )
                 .interpolationMethod(.stepCenter)

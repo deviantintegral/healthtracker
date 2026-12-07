@@ -86,6 +86,38 @@ struct RecipeEditor: View {
             && review.unmatched.isEmpty && RecipeLink.parse(sourceLink) != .invalid
     }
 
+    /// Whether the form differs from the saved recipe, so Share (which
+    /// sends the saved recipe) is offered only when they match. A new recipe
+    /// has nothing saved to share.
+    private var hasUnsavedChanges: Bool {
+        guard let recipe else { return true }
+        let stored = recipe.sortedIngredients
+        guard ingredients.count == stored.count else { return true }
+        for (draft, row) in zip(ingredients, stored) {
+            if draft.reference != nil || draft.liveFood?.persistentModelID != row.food?.persistentModelID || draft.amount != row.amount {
+                return true
+            }
+        }
+        func blankToNil(_ text: String?) -> String? {
+            let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed?.isEmpty == false ? trimmed : nil
+        }
+        return name.trimmed != recipe.name
+            || servings != recipe.recipeServings
+            || cookedWeightGrams != recipe.recipeCookedWeightGrams
+            || photo != recipe.thumbnailData
+            || rating != RecipeRating.normalized(recipe.rating)
+            || blankToNil(method) != blankToNil(recipe.recipeMethod)
+            || (RecipeLink.normalized(sourceLink) ?? blankToNil(sourceLink)) != blankToNil(recipe.recipeSourceURL)
+    }
+
+    private func shareButton(for recipe: Food) -> some View {
+        ShareRecipeButton(
+            recipe: recipe,
+            blockedReason: hasUnsavedChanges ? String(localized: "Save your changes before sharing.") : nil
+        )
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             Form {
@@ -104,6 +136,15 @@ struct RecipeEditor: View {
                 ingredientsSection
                 nutritionSection
                 RecipeMethodSourceSections(method: $method, sourceLink: $sourceLink)
+                #if os(macOS)
+                // A Mac sheet shows only its Cancel and Save in the bottom
+                // bar, so Share is a row of the form there.
+                if let recipe, recipe.modelContext != nil, !recipe.isDeleted {
+                    Section {
+                        shareButton(for: recipe)
+                    }
+                }
+                #endif
             }
             .formStyle(.grouped)
             .photoPreview($photoPreview)
@@ -119,6 +160,13 @@ struct RecipeEditor: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
+                #if os(iOS)
+                if let recipe, recipe.modelContext != nil, !recipe.isDeleted {
+                    ToolbarItem(placement: .primaryAction) {
+                        shareButton(for: recipe)
+                    }
+                }
+                #endif
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
                         .disabled(!canSave)
@@ -221,7 +269,7 @@ struct RecipeEditor: View {
         Section {
             if containsLoop {
                 Label {
-                    Text("This recipe contains itself through another recipe, so it can't be recalculated. Remove the recipe that contains it.")
+                    Text("This recipe contains itself through another recipe, so it can't be recalculated. Remove that recipe from this recipe's ingredients.")
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }
@@ -646,13 +694,13 @@ struct IngredientPicker: View {
                 ContentUnavailableView {
                     Label("Can't Add Ingredients", systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text("This recipe contains itself through another recipe. Remove that recipe from its ingredients first.")
+                    Text("This recipe contains itself through another recipe. Remove that recipe from this recipe's ingredients first.")
                 }
             } else if foods.isEmpty && !isSearching {
                 ContentUnavailableView {
                     Label("No Foods", systemImage: AppSection.foods.systemImage)
                 } description: {
-                    Text("Recipes are made from your foods. Add one from its nutrition label, or search for common foods such as flour.")
+                    Text("Recipes are made from your foods. Add one from its nutrition label, or search for Reference Foods, such as flour.")
                 } actions: {
                     Button("New Food") { addingFood = true }
                         .accessibilityIdentifier("ingredient-new-food")

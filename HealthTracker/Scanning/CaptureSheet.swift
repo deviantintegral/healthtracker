@@ -231,7 +231,7 @@ struct CaptureSheet: View {
                         .accessibilityIdentifier("capture-camera")
                 }
                 PhotosPicker(selection: $pickerItem, matching: .images) {
-                    Label("Choose from Library", systemImage: "photo.on.rectangle")
+                    Label("Choose from Photos…", systemImage: "photo.on.rectangle")
                 }
                 .accessibilityIdentifier("capture-library")
             }

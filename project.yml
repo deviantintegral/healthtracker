@@ -31,6 +31,9 @@ targets:
       - path: HealthTracker
         excludes:
           - Info.plist
+          # The icon's preview and notes stay out of the bundle.
+          - Resources/AppIcon/*.svg
+          - Resources/AppIcon/*.md
     dependencies:
       # The bundled reference food and barcode files come only with
       # HealthCoreReferenceData, which the watch app doesn't link.
@@ -72,6 +75,7 @@ targets:
         # rather than an App Store app); the rest of the Info.plist is
         # generated.
         INFOPLIST_FILE: HealthTracker/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker
         INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
         INFOPLIST_KEY_NSCameraUsageDescription: "HealthTracker uses the camera to photograph food packaging, so it can read the nutrition label."
@@ -104,11 +108,14 @@ targets:
     deploymentTarget: "26.0"
     sources:
       - HealthTrackerWatch
+      # The same temporary icon as the iPhone and Mac app.
+      - path: HealthTracker/Resources/AppIcon/AppIcon.icon
     dependencies:
       - package: HealthCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
         INFOPLIST_KEY_WKApplication: "YES"

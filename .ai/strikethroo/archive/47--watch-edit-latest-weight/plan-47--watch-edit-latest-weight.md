@@ -204,3 +204,64 @@ Editing older weights or a weight still queued on the watch, editing a weight's 
   - Success Criterion 2 asserts the unchanged `timestamp` and note.
   - Background notes that the snapshot's latest weight can be any origin.
   - Added Integration Strategy.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore formats] --> 002[Task 002: HealthStore snapshot and apply]
+    001 --> 003[Task 003: Watch edit sheet and WatchLink]
+    002 --> 003
+    003 --> 004[Task 004: README]
+```
+
+### ✅ Phase 1: HealthCore Formats
+**Parallel Tasks:**
+- ✔️ Task 001: Latest weight in the snapshot, the update request and its failures
+
+### ✅ Phase 2: iPhone Store
+**Parallel Tasks:**
+- ✔️ Task 002: Fill the latest weight and apply updateWeight in HealthStore (depends on: 001)
+
+### ✅ Phase 3: Watch Screen and Link
+**Parallel Tasks:**
+- ✔️ Task 003: Watch "Last" line, Edit sheet, and WatchLink decoding (depends on: 001, 002)
+
+### ✅ Phase 4: Documentation
+**Parallel Tasks:**
+- ✔️ Task 004: README "Apple Watch" (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+- HealthCore: `WatchSnapshot.latestWeight` (`LatestWeight`: identifier, kilograms, time, `isEditable`) replaces `latestWeightKilograms`. `WatchLogRequest.Payload.updateWeight(id:kilograms:)` uses the weight range check; the request's format version stays 1. New `WatchLogFailure.weightNotFound` and `.weightNotEditable`, and `WatchWeightPicker.lastText` for the "Last: 72.4 kg · Today 7:42" line.
+- HealthStore: `WatchSnapshotStore.snapshot` fills `latestWeight` (any origin, editable only when `origin == .app`), and `WatchLogRequest.apply(food:weight:timeZone:in:)` applies `updateWeight` through `WeightEntry.update(kilograms:)`, mapping a missing weight to `.weightNotFound` and `HealthRecordError.readOnly` to `.weightNotEditable`.
+- App: `WatchLink` decodes the weight identifier with `EntityID.identifier(from:)`.
+- Watch: the Weight page shows the "Last" line with Edit (or "From Apple Health"); Edit opens a sheet with its own crown picker and Save; the outcome shows under `WatchSession.weightEditKey` ("Saved", a failure, or "Sent, will save when your iPhone is nearby").
+- README "Apple Watch" updated.
+
+### Noteworthy Events
+- Tasks were executed by the plan agent directly rather than by sub-agents, as in plan 46, to keep the formats, store and screens consistent in one pass.
+- The snapshot keeps format version 2: plan 46 bumped it and no release has shipped since, so by the plan's rule the second plan keeps the first's number.
+- The plan named a separate `weightID` closure; the existing `identifier` closure (`EntityID.string(for:)`) already names foods and meals, so weights use it too, which removes the encoding-drift risk the plan raised.
+- Review gate JSON line: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code requires approval before a shell command writes a file in this workspace, and the approval wasn't granted, so the file doesn't exist.\n\nI didn't try a different write method, because that would get around the approval check rather than satisfy it.\n\nTo finish this, approve the command when it's offered again, or allow Bash writes in this directory in your permission settings. Then I'll re-run:\n\n```bash\nprintf 'strikethroo-readiness:f772b2bd-e2d8-409d-821a-86c33905be95\\n' > strikethroo-readiness.txt\n```\n\nAfter that I'll check the bytes with `od -c` to confirm the content matches exactly, including the single trailing newline. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code requires approval before a shell command writes a file in this workspace, and the approval wasn't granted, so the file doesn't exist. I didn't try a different write method, because that would get around the approval check rather than satisfy it. To finish this, approve the command when it's offered again, or allow Bash writes in this directory in your permission settings. Then I'll re-run: ```bash printf 'strikethroo-readiness:f772b2bd-e2d8-409d-821a-86c33905be95\\n' > strikethroo-readiness.txt ``` After that I'll check the bytes with `od -c` to confirm the content matches exactly, including the single trailing newline. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- Independent review (fresh sub-agent over `git diff origin/main...HEAD`): no serious findings. Fixed: Edit is now disabled while an edit is queued (a second edit would hide the first's outcome); a queued edit says "Sent, will save when your iPhone is nearby". Noted rather than changed: the HealthStore test shows a repeated update changes nothing more, while the real duplicate guard is `WatchLink`'s ledger, which has no test (app code); the plan's `weightID` closure drift (above).
+- Found while taking screenshots: an edit of a deleted weight comes back with a snapshot whose latest weight is another one, so a failure now stays shown even when the latest weight changed, and logging a new weight clears it.
+- Screenshots and a video came from a watchOS 26.4 Series 9 (41 mm) simulator paired with an iPhone 17 (iOS 27.2) simulator on `utm-mac-2`, with a temporary, uncommitted patch that opened the Weight page, scrolled to the bottom, opened the sheet, and sent an edit or a log from launch arguments. The deleted-weight failure came from an edit naming a weight identifier the iPhone's store doesn't have, which takes the same path as a deleted weight. The watch simulator ignores status bar overrides, so its clock shows the guest's time.
+
+### Necessary follow-ups
+- Confirm on a real iPhone and Apple Watch that an edit reaches Apple Health with the new value.

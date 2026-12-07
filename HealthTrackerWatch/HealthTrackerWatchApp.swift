@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Apple Watch companion: today's calories, one-tap logging of
-/// favourite and recent foods, and logging a weight. Everything comes from
-/// and goes to the iPhone app over WatchConnectivity.
+/// The Apple Watch companion: today's calories and meals, logging a
+/// favourite, recent or searched food, and logging a weight. Everything
+/// comes from and goes to the iPhone app over WatchConnectivity.
 @main
 struct HealthTrackerWatchApp: App {
     @State private var session = WatchSession()
@@ -14,7 +14,7 @@ struct HealthTrackerWatchApp: App {
             NavigationStack {
                 TabView {
                     TodayGlance()
-                    FoodLogList()
+                    FoodLogPage()
                     WeightLogView()
                 }
                 .tabViewStyle(.verticalPage)
@@ -39,9 +39,14 @@ struct OpenOnIPhoneView: View {
     }
 }
 
-/// A row's or the Log button's outcome, under it.
+/// The outcome of a logged food, the weight's Log button or a weight edit.
 struct LogStateLabel: View {
     let state: WatchSession.LogState?
+    /// What a success says: "Logged", or "Saved" for an edit.
+    var successText = "Logged"
+    /// What the iPhone will do with a queued request: "log", or "save"
+    /// for an edit.
+    var queuedVerb = "log"
 
     var body: some View {
         switch state {
@@ -49,10 +54,10 @@ struct LogStateLabel: View {
             ProgressView()
                 .accessibilityLabel("Sending")
         case .logged:
-            Label("Logged", systemImage: "checkmark.circle.fill")
+            Label(successText, systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         case .queued:
-            Text("Sent, will log when your iPhone is nearby")
+            Text("Sent, will \(queuedVerb) when your iPhone is nearby")
                 .foregroundStyle(.secondary)
         case .failed(let message):
             Text(message)
