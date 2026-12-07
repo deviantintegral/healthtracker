@@ -172,3 +172,54 @@ A hash in the watch app or in backups, build numbers from commit counts, and cha
 - 2026-12-06: Created in autonomous mode from #158. No Open rows.
 - 2026-12-06: Refined (autonomous baseline review). Added the warning-free script settings, script sandboxing, signing order, and the no-git fallback, each with a check.
 - 2026-12-06: Refined with the user's answers (interactive). Confirmed Debug-only, the "0.1.0 (a1b2c3d)" format and both places it is shown. Added the `-dirty` marker (removed from Out of Scope). Mac VM builds get the value from `run.sh` through `HEALTHTRACKER_GIT_COMMIT`. Fixed worktree handling (git resolves the repository and the script hard-codes no `.git` paths). CI passes the PR head SHA instead of the merge commit. Sandboxing is now explicitly off for the target. The formatter moved to HealthCore and ignores empty or malformed values. Recorded the About no-shortcut exception for CLAUDE.md. Corrected the Info.plist background line. Added a new `AboutVersionTests` UI test class (no existing test covered the Version row), the regex accepting `-dirty`, and Integration Strategy.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: BuildVersion formatter] --> 003[Task 003: Settings row, About command, UI tests, docs]
+    002[Task 002: Stamp script and feeds] --> 003
+```
+
+### ✅ Phase 1: Formatter and Build Stamp
+**Parallel Tasks:**
+- ✔️ Task 001: BuildVersion formatter in HealthCore
+- ✔️ Task 002: Debug-only stamp script, project.yml phase, run.sh and CI feed
+
+### ✅ Phase 2: Display and Tests
+**Parallel Tasks:**
+- ✔️ Task 003: Settings Version row, Mac About command, AboutVersionTests and docs (depends on: 001, 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 3
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+Debug builds show "0.1.0 (a1b2c3d)" or "0.1.0 (a1b2c3d-dirty)" in Settings > About (all platforms) and in the Mac's About window (new `AboutCommands`, replacing the About item). HealthCore's `BuildVersion` formats the value and ignores anything malformed, with Linux tests. `scripts/stamp-git-commit.sh` produces the value from `HEALTHTRACKER_GIT_COMMIT` (set by `scripts/mac-vm/run.sh` from the host and by CI from the PR head SHA) or from git. `AboutVersionTests` covers the row on iOS and macOS and the About panel on macOS, plus an evidence test. README, CLAUDE.md (About no-shortcut exception, preprocessor-safe Info.plist) and `docs/mac-vm.md` are updated.
+
+### Noteworthy Events
+- **Deviation from the plan's build mechanism.** The planned Debug-only post-build `PlistBuddy` edit of the built Info.plist failed on the Mac VM. It first raced Xcode's own `ProcessInfoPlistFile` (the stamp was overwritten). Once ordered after it, an incremental build where only the hash changed didn't re-sign the app, and the Mac app crashed at launch. The stamp now goes through Info.plist preprocessing, the standard Apple pattern: a pre-build script writes `$(DERIVED_FILE_DIR)/GitCommit.h` (only when its contents change), and `HealthTracker/Info.plist` has `<key>HTGitCommit</key><string>HT_GIT_COMMIT</string>`, so Xcode reprocesses the plist and re-signs the app itself. An `#ifdef` around the key broke the iOS build, because Xcode also reads the source plist unprocessed. So the key is always present, and Release and no-commit builds have `HTGitCommit = ""`, which `BuildVersion` ignores (the plan said Release has no key). The script runs in every configuration but only stamps in Debug. It cuts the full hash to 7 characters rather than using `--short=7`, which can return more. Mac VM checks: Debug has the host's hash with `-dirty`; an incremental build with a new hash updates it and `codesign --verify` passes; with no variable and no `.git` the value is empty; Release is empty; every other source key survives on macOS and iOS; `plutil -lint` passes; no build warnings.
+- Review gate JSON line (verbatim):
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. ..."}` (stderr and stdout excerpts trimmed: the reviewer couldn't write its readiness file, and no other harness was installed)
+- Independent review (two passes, the second after the mechanism change). Fixed:
+  - The About panel was asserted only in an evidence test, so a macOS gate test `testAboutPanelShowsTheCommitHash` was added.
+  - The `project.yml` comment gave the wrong reason for `-traditional`. It now explains it and lists what to avoid in the preprocessed plist, and CLAUDE.md records the rule.
+  - `HEALTHTRACKER_GIT_COMMIT` is now accepted only as a hex hash, so it can't break the preprocessed plist.
+  - The stale signature on incremental builds was resolved by the mechanism change.
+
+  Not acted on: none.
+
+### Necessary follow-ups
+None.
