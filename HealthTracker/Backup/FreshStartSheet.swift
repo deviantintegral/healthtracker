@@ -78,7 +78,7 @@ struct FreshStartSheet: View {
             Section {
                 Label("Foods and recipes", systemImage: "fork.knife")
                 Label("Meals and logged foods", systemImage: "list.bullet")
-                Label("Weights you entered", systemImage: "scalemass")
+                Label("Weights you entered", systemImage: "figure.arms.open")
                 Label("Calorie goals", systemImage: "target")
                 Label("Active Energy", systemImage: "flame")
             } header: {

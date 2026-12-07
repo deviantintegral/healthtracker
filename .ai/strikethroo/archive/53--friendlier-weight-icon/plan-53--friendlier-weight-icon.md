@@ -121,3 +121,36 @@ A custom-drawn icon, changing other sections' icons, and the recipe editor's Edi
 - 2026-12-06: Created in autonomous mode from #113. One Open row (which symbol).
 - 2026-12-06: Refined (autonomous baseline review). Kept the recipe editor's scale (an amount, not body weight), and added the `ui-evidence` label since no test class changes.
 - 2026-12-06: Refined with the user's answers (interactive). The user chose `figure.arms.open`. Listed every place the icon appears, including the Weight and Trends empty states and the Trends weight card, which follow `AppSection`. Named real tests for Self Validation, gave `HealthShortcuts.swift`'s path in the app, and added Integration Strategy.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Symbol Change
+**Parallel Tasks:**
+- ✔️ Task 001: Swap the body-weight symbol to `figure.arms.open`
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 1
+- Total Tasks: 1
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-07
+
+### Results
+`scalemass` became `figure.arms.open` in the three places it means body weight: `AppSection.weight.systemImage`, the Log Weight App Shortcut and Fresh Start's "Weights you entered" row. Through `AppSection` the icon also reaches the tab bar, sidebars, the Weight and Trends empty states and the Trends weight card. The recipe editor's Edit Amount… keeps `scalemass`. `grep` confirms both Self Validation checks, the Mac VM `build` job reported no warnings on macOS and iPhone, and HealthCore's `swift test` passed (362 tests).
+
+### Noteworthy Events
+- Code review gate JSON line, verbatim:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. ..."}`
+  (The reviewer couldn't write its readiness file, as expected in this environment; the stderr/stdout detail is trimmed here.)
+- Independent review instead: a fresh general-purpose subagent reviewed `git diff origin/main...HEAD`. It found no issues: every body-weight icon is covered (HealthIntents, the watch app, Today, Settings, menus, docs and UI tests have none), and each use has a text title for VoiceOver. Nothing to fix or ignore.
+- No new test: the change is three static SF Symbol names, checked by screenshots.
+
+### Necessary follow-ups
+- The Log Weight tile in Shortcuts and Spotlight isn't covered by any UI test; check it by hand on a device.
