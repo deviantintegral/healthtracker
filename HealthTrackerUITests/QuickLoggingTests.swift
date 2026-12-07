@@ -346,6 +346,7 @@ final class QuickLoggingTests: XCTestCase {
         press(app.buttons["Delete Meal"].firstMatch)
         XCTAssertTrue(waitForCount(0, of: "entry-row-Rolled oats", in: app), "Breakfast wasn't deleted")
         XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "Paste stayed enabled after the copied meal was deleted")
+        XCTAssertTrue(editMenuItemIsEnabled("Copy Food", app: app), "Deleting the meal cleared the bread's selection")
     }
 
     /// Whether the Edit menu's item titled `title` is enabled; closes the

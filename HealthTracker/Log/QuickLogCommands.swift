@@ -138,8 +138,8 @@ struct LogPasteboardCommands: Commands {
 /// foods and review scans in the focused window. ⌘D follows the Mac's
 /// Duplicate convention. Favourites use ⌥⌘L, not Mail's Flag (⇧⌘L): that is
 /// the system's Search With Google service, which a menu item here would
-/// take over even while disabled (issue #52). A service shortcut is always
-/// ⌘ or ⇧⌘, so ⌥⌘L can't clash with one.
+/// take over even while disabled (issue #52). Services' default shortcuts
+/// are ⌘ or ⇧⌘, so ⌥⌘L doesn't clash with one.
 struct FoodCommands: Commands {
     @FocusedValue(\.logSelectionActions) private var log
     @FocusedValue(\.favoriteTarget) private var favorites
