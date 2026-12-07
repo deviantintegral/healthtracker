@@ -282,19 +282,18 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertTrue(waitForCount(1, of: "entry-row-Coffee with 2% milk", in: app), "⌘V copied the cut food")
         XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "The cut food can be pasted again")
 
-        // Paste disables once the copied meal is deleted, and comes back
-        // when undo restores it with a new identifier (issue #52).
-        copyMeal("Breakfast", entry: "Rolled oats", app: app)
+        // A copied food that's deleted has nothing to paste; undo restores
+        // it with a new identifier, and Paste follows it (issue #52).
+        press("entry-row-Banana", in: app)
+        app.typeKey("c", modifierFlags: .command)
+        element("entry-row-Banana", in: app).rightClick()
+        press(visibleMenuItem("Delete", in: app))
+        XCTAssertTrue(waitForCount(0, of: "entry-row-Banana", in: app), "Delete didn't delete the banana")
         press("entry-row-\(bread)", in: app)
-        XCTAssertTrue(editMenuItemIsEnabled("Paste into Lunch", app: app), "Copy Meal left nothing to paste")
-        press(mealMenuItem("Breakfast", item: "Delete Meal…", app: app))
-        press(app.buttons["Delete Meal"].firstMatch)
-        XCTAssertTrue(waitForCount(0, of: "entry-row-Rolled oats", in: app), "Breakfast wasn't deleted")
-        press("entry-row-\(bread)", in: app)
-        XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "Paste stayed enabled after the copied meal was deleted")
+        XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "Paste is enabled after the copied food was deleted")
         app.typeKey("z", modifierFlags: .command)
-        _ = element("entry-row-Rolled oats", in: app)
-        XCTAssertTrue(editMenuItemIsEnabled("Paste into Lunch", app: app), "Paste didn't come back when undo restored the copied meal")
+        _ = element("entry-row-Banana", in: app)
+        XCTAssertTrue(editMenuItemIsEnabled("Paste into Lunch", app: app), "Paste didn't follow the copied food undo restored")
 
         // With nothing selected (a day change clears the selection), Copy,
         // Cut and Paste are disabled.
@@ -332,6 +331,20 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertTrue(search.wait(for: \.stringValue, toEqual: "", timeout: 10), "⌘X didn't cut the search text")
         app.typeKey("v", modifierFlags: .command)
         XCTAssertEqual(search.value as? String, "oats")
+
+        // Deleting a copied meal disables Paste even though the selection
+        // (in another meal) doesn't change. Last: after Delete Meal's
+        // confirmation the window's Undo and Food menu stop responding.
+        select(section: "log", title: "Log", in: app)
+        app.typeKey("t", modifierFlags: [.command, .shift])
+        app.typeKey("[", modifierFlags: .command)
+        copyMeal("Breakfast", entry: "Rolled oats", app: app)
+        press("entry-row-\(bread)", in: app)
+        XCTAssertTrue(editMenuItemIsEnabled("Paste into Lunch", app: app), "Copy Meal left nothing to paste")
+        press(mealMenuItem("Breakfast", item: "Delete Meal…", app: app))
+        press(app.buttons["Delete Meal"].firstMatch)
+        XCTAssertTrue(waitForCount(0, of: "entry-row-Rolled oats", in: app), "Breakfast wasn't deleted")
+        XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "Paste stayed enabled after the copied meal was deleted")
     }
 
     /// Whether the Edit menu's item titled `title` is enabled; closes the
