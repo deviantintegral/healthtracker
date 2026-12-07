@@ -269,7 +269,7 @@ struct RecipeEditor: View {
         Section {
             if containsLoop {
                 Label {
-                    Text("This recipe contains itself through another recipe, so it can't be recalculated. Remove the recipe that contains it.")
+                    Text("This recipe contains itself through another recipe, so it can't be recalculated. Remove that recipe from this recipe's ingredients.")
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }
@@ -694,13 +694,13 @@ struct IngredientPicker: View {
                 ContentUnavailableView {
                     Label("Can't Add Ingredients", systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text("This recipe contains itself through another recipe. Remove that recipe from its ingredients first.")
+                    Text("This recipe contains itself through another recipe. Remove that recipe from this recipe's ingredients first.")
                 }
             } else if foods.isEmpty && !isSearching {
                 ContentUnavailableView {
                     Label("No Foods", systemImage: AppSection.foods.systemImage)
                 } description: {
-                    Text("Recipes are made from your foods. Add one from its nutrition label, or search for common foods such as flour.")
+                    Text("Recipes are made from your foods. Add one from its nutrition label, or search for Reference Foods, such as flour.")
                 } actions: {
                     Button("New Food") { addingFood = true }
                         .accessibilityIdentifier("ingredient-new-food")

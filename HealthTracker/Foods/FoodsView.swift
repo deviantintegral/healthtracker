@@ -160,7 +160,7 @@ struct FoodsView: View {
                 ContentUnavailableView {
                     Label("No Foods", systemImage: AppSection.foods.systemImage)
                 } description: {
-                    Text("Add a food from its nutrition label, then build recipes from your foods. Searching also finds common foods, such as apples or flour.")
+                    Text("Add a food from its nutrition label, then build recipes from your foods. Searching also finds Reference Foods, such as apples or flour.")
                 }
             } else if isSearching {
                 // Wait for the reference search before saying nothing matched.
