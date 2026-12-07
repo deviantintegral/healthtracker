@@ -165,3 +165,34 @@ Renaming saved foods, hiding the repeated brand in the Foods list, names of food
 - 2026-12-06: Created in autonomous mode from #119. One Open row (how the name is improved).
 - 2026-12-06: Refined (autonomous baseline review). Added the "only printed words" guard, the duplicate-matcher check, the evaluation-only-on-real-Mac limit, and the overlap with #175.
 - 2026-12-06: Refined with the user's answers (interactive): the model's instructions change; the name repeats the brand when it is the product line, and the duplicated brand line in Foods is accepted; the Doritos scan's brand was right; Claude proposes fixture names for the user to confirm in the PR; the user supplies Doritos-style photos (recorded as a dependency). Fixed the fixture path, added the fixtures README step 6 change and draft status, scored both runs against the same new `expected.json`, reframed the matcher tests as regression plus the Frito-Lay case, edited README step 2 instead of adding a sentence, described the rejected display option accurately, and added Integration Strategy.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+```mermaid
+graph TD
+    001[Task 1: Everyday name guide] --> 003[Task 3: Fixture everyday names]
+    003 --> 004[Task 4: Doritos-style fixture]
+    002[Task 2: Duplicate matcher regression tests]
+```
+
+### Phase 1: Instructions and Matcher Tests
+**Parallel Tasks:**
+- Task 1: Ask the scan model for the everyday name
+- Task 2: Duplicate matcher regression tests for everyday names
+
+### Phase 2: Fixture Names
+**Parallel Tasks:**
+- Task 3: Everyday names for the existing fixtures (depends on: 1)
+
+### Phase 3: New Fixture
+**Parallel Tasks:**
+- Task 4: Doritos-style fixture from the user's photos (depends on: 3; needs the user's photos)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 4

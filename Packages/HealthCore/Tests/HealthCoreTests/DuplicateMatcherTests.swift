@@ -93,6 +93,45 @@ struct DuplicateMatcherTests {
         #expect(found.first?.reasons.name == .same)
     }
 
+    /// A bag of nacho cheese tortilla chips, as a Canadian label states it.
+    private func nachoCheeseChips(_ name: String, brand: String) -> FoodMatchDescription {
+        FoodMatchDescription(
+            name: name,
+            brand: brand,
+            labelBasis: .serving(ServingSize(name: "1 serving (28 g)", grams: 28)),
+            nutrients: NutrientValues([.energy: 150, .totalFat: 8, .saturatedFat: 1, .totalCarbohydrate: 18, .totalSugars: 1, .protein: 2, .sodium: 210])
+        )
+    }
+
+    /// Scans suggest the everyday name ("Doritos Nacho Cheese", #119), while
+    /// older foods kept the printed one ("Nacho Cheese"). With the product
+    /// line as the brand, both directions still match.
+    @Test func anEverydayNameMatchesThePrintedNameUnderTheSameBrand() {
+        let everyday = nachoCheeseChips("Doritos Nacho Cheese", brand: "Doritos")
+        let printed = nachoCheeseChips("Nacho Cheese", brand: "Doritos")
+
+        let scannedEveryday = candidates(everyday, [("printed", printed)])
+        #expect(scannedEveryday.map(\.id) == ["printed"])
+        #expect(scannedEveryday.first?.reasons.brand == .same)
+        #expect(scannedEveryday.first?.reasons.name == .same)
+
+        let scannedPrinted = candidates(printed, [("everyday", everyday)])
+        #expect(scannedPrinted.map(\.id) == ["everyday"])
+        #expect(scannedPrinted.first?.reasons.brand == .same)
+        #expect(scannedPrinted.first?.reasons.name == .same)
+    }
+
+    /// When the brand is the manufacturer, the product line is only in the
+    /// everyday name, so the names differ by a word but still match.
+    @Test func anEverydayNameMatchesThePrintedNameUnderAManufacturerBrand() {
+        let everyday = nachoCheeseChips("Doritos Nacho Cheese", brand: "Frito-Lay")
+        let printed = nachoCheeseChips("Nacho Cheese", brand: "Frito-Lay")
+
+        let found = candidates(everyday, [("printed", printed)])
+        #expect(found.map(\.id) == ["printed"])
+        #expect(found.first?.reasons.brand == .same)
+    }
+
     @Test func differentBrandsOfTheSameFoodDontMatch() {
         let found = candidates(yogurt("Plain Greek Yogurt", brand: "Oikos"), [("liberte", yogurt("Plain Greek Yogurt", brand: "Liberté"))])
         #expect(found.isEmpty)
