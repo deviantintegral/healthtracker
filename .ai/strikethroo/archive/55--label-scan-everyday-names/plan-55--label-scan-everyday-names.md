@@ -178,21 +178,45 @@ graph TD
     002[Task 2: Duplicate matcher regression tests]
 ```
 
-### Phase 1: Instructions and Matcher Tests
+### ✅ Phase 1: Instructions and Matcher Tests
 **Parallel Tasks:**
-- Task 1: Ask the scan model for the everyday name
-- Task 2: Duplicate matcher regression tests for everyday names
+- ✔️ Task 1: Ask the scan model for the everyday name
+- ✔️ Task 2: Duplicate matcher regression tests for everyday names
 
-### Phase 2: Fixture Names
+### ✅ Phase 2: Fixture Names
 **Parallel Tasks:**
-- Task 3: Everyday names for the existing fixtures (depends on: 1)
+- ✔️ Task 3: Everyday names for the existing fixtures (depends on: 1)
 
-### Phase 3: New Fixture
+### ✅ Phase 3: New Fixture
 **Parallel Tasks:**
-- Task 4: Doritos-style fixture from the user's photos (depends on: 3; needs the user's photos)
+- ✔️ Task 4: Doritos-style fixture from the user's photos (depends on: 3; needs the user's photos). **Skipped: photos not yet supplied; the Doritos case is unmeasured.**
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully (Doritos fixture skipped: photos not yet supplied)
+**Completed Date**: 2026-12-07
+
+### Results
+- The `name` `@Guide` and `FoundationModelLabelReader.instructions(for:)` ask for what a shopper would call the product: the product line first, then the variety, never only a flavour, the brand repeated when it is the product line, no separately printed manufacturer, only printed words, in the app's language. The brand guide is unchanged. README "Label scanning" step 2 says so.
+- `LabelScannerTests.theInstructionsNameTheScanLanguage` asserts the new wording.
+- `DuplicateMatcherTests`: the everyday name matches the printed one under the product-line brand in both directions (`.same` name and brand), and under a manufacturer brand (Frito-Lay, `.similar` name, `.same` brand). No matcher change was needed.
+- Fixture names (draft, for the user to confirm in PR #254): Dole "Pineapple Passion Mango Cocktail" → "Dole Pineapple Passion Mango Cocktail"; Just Soup "Creamy Broccoli & Cheese" → "Just Soup Creamy Broccoli & Cheese"; Old El Paso "Stand 'n Stuff Taco Dinner Kit" → "Old El Paso Stand 'n Stuff Taco Dinner Kit"; WowButter "Creamy Toasted Soy Spread" → "WowButter Creamy". Fixtures README step 6 describes the everyday name.
+
+### Noteworthy Events
+- Task 4 (Doritos-style fixture) was skipped: the user's photos weren't supplied during execution, and photos are never invented, generated or downloaded. Success criterion 1 is unmeasured.
+- Self Validation 3 and 4 (the Apple Intelligence evaluation before and after, and scanning the Doritos photos in the app) need an Apple Intelligence Mac, which isn't available to the agent, VMs or CI. Unmeasured.
+- Both Mac VMs were unreachable (run.sh exit 75), so the LabelScanning package tests ran only on CI.
+- The app's UI-test stub scan (`LabelScanService`) keeps the printed name "Pineapple Passion Mango Cocktail": it stands in for the model, and UI tests (including the duplicate review's brand-in-name match) depend on it.
+- Tasks were small, so the orchestrator executed them directly instead of dispatching sub-agents.
+- Review gate JSON line, verbatim: `{"kind":"skipped","reason":"base-commit-absent","detail":"No base commit was recorded at /home/andrew/github.com/deviantintegral/healthtracker/.claude/worktrees/agent-aed284cd442be5448/.ai/strikethroo/plans/55--label-scan-everyday-names/review/base-commit.json, so the review had no anchored diff scope and the review gate was skipped.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No base commit was recorded at /home/andrew/github.com/deviantintegral/healthtracker/.claude/worktrees/agent-aed284cd442be5448/.ai/strikethroo/plans/55--label-scan-everyday-names/review/base-commit.json, so the review had no anchored diff scope and the review gate was skipped."}`
+- Independent review (fresh sub-agent over `git diff origin/main...HEAD`): no significant findings. Fixed: the Frito-Lay test now also asserts the name is `.similar`. Ignored: putting the brand-repeat and manufacturer rules into `instructions(for:)` as well as the guide (the plan scopes those rules to the `name` guide; revisit if the evaluation shows the model adding a manufacturer); a comment on the UI-test stub name (not needed).
+
+### Necessary follow-ups
+- Add the Doritos-style fixture from the user's photos, per the fixtures README.
+- Run the evaluation on an Apple Intelligence Mac on `main` and on this change against the new `expected.json` names, and compare name matches.

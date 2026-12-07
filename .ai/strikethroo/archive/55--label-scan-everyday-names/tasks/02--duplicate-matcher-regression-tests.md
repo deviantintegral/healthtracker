@@ -2,7 +2,7 @@
 id: 2
 group: "duplicate-matching"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-07
 skills:
   - swift-testing

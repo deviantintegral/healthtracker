@@ -130,6 +130,7 @@ struct DuplicateMatcherTests {
         let found = candidates(everyday, [("printed", printed)])
         #expect(found.map(\.id) == ["printed"])
         #expect(found.first?.reasons.brand == .same)
+        #expect(found.first?.reasons.name == .similar)
     }
 
     @Test func differentBrandsOfTheSameFoodDontMatch() {

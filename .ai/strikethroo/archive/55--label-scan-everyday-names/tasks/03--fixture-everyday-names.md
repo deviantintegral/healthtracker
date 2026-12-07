@@ -2,7 +2,7 @@
 id: 3
 group: "fixtures"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-07
 skills:
   - documentation

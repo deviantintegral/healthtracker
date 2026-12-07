@@ -2,7 +2,7 @@
 id: 4
 group: "fixtures"
 dependencies: [3]
-status: "pending"
+status: "completed"
 created: 2026-12-07
 skills:
   - documentation
@@ -10,6 +10,8 @@ complexity_score: 3
 execution_profile: "docs-and-config"
 ---
 # Doritos-style fixture from the user's photos
+
+> **Skipped (2026-12-07): photos not yet supplied.** The user's front and panel photos weren't available when this task ran, and photos are never invented, generated or downloaded. The Doritos case is unmeasured; PR #254 says so. Adding the fixture later is a follow-up: process the user's photos per the fixtures README and name it with the everyday name.
 
 ## Objective
 Add a fifth fixture from the user's front and panel photos of a Doritos-style product, processed per the fixtures README.

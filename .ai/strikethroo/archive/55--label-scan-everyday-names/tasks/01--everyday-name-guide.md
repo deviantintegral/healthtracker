@@ -2,7 +2,7 @@
 id: 1
 group: "model-instructions"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-07
 skills:
   - foundation-models
