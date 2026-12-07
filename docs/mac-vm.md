@@ -158,6 +158,9 @@ The test presets choose tests as CI does (README "UI test selection"):
 (`testEvidence…`), and `ipad` runs CI's full iPad list. Explicit
 `-only-testing:` arguments replace that choice. Each test has CI's execution
 time allowance (5 minutes, 10 at most), so a hung test fails as it does in CI.
+`ios` runs all of the iPhone tests on the one VM, not in CI's two shards
+(README "UI test shards"); to run one shard, pass its
+`.github/scripts/ui-test-selection.sh --shard K/N ios` arguments.
 
 `--changed` (on `macos` and `ios`, not `ipad`) selects as a PR run would. The
 host lists the files changed since the merge base with `origin/main`, plus
