@@ -3,7 +3,8 @@
 # shards with it (README "UI test shards"); a class missing here is dealt out
 # round-robin by name. Made by ui-test-durations.sh from the Test step logs of
 # runs 47702127460 (a PR) and 47626441756 and 47616139529 (nightly), taking
-# each test's longest time. An evidence column is 0 when no log ran that
+# each test's longest time; QuickLoggingTests from run 47711101750 (a PR
+# that added its tests). An evidence column is 0 when no log ran that
 # class's evidence tests. Refresh it from a full run's logs when the balance
 # drifts; line order doesn't matter.
 AddFoodTests 81 0
@@ -16,7 +17,7 @@ FoodsWeightInspectorTests 0 0
 HealthUITests 55 0
 InspectorTests 33 0
 LoggingFlowTests 83 0
-QuickLoggingTests 125 0
+QuickLoggingTests 200 77
 RecipeImportTests 770 196
 RecipeTests 304 133
 ReferenceFoodsTests 115 0
