@@ -104,6 +104,14 @@ public struct RecipeIngredientDraft: Identifiable {
         self.amount = amount
     }
 
+    /// An ingredient with only a label, as when the sender of a shared
+    /// recipe had deleted its food.
+    public init(snapshot: IngredientSnapshot, amount: EntryAmount) {
+        self.food = nil
+        self.snapshot = snapshot
+        self.amount = amount
+    }
+
     /// The draft for an existing row: its food if that still exists,
     /// otherwise the row's snapshot.
     public init(_ row: RecipeIngredient) {

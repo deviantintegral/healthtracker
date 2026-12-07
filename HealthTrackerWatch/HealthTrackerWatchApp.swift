@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Apple Watch companion: today's calories, one-tap logging of
-/// favourite and recent foods, and logging a weight. Everything comes from
-/// and goes to the iPhone app over WatchConnectivity.
+/// The Apple Watch companion: today's calories and meals, logging a
+/// favourite, recent or searched food, and logging a weight. Everything
+/// comes from and goes to the iPhone app over WatchConnectivity.
 @main
 struct HealthTrackerWatchApp: App {
     @State private var session = WatchSession()
@@ -14,7 +14,7 @@ struct HealthTrackerWatchApp: App {
             NavigationStack {
                 TabView {
                     TodayGlance()
-                    FoodLogList()
+                    FoodLogPage()
                     WeightLogView()
                 }
                 .tabViewStyle(.verticalPage)
@@ -39,7 +39,7 @@ struct OpenOnIPhoneView: View {
     }
 }
 
-/// A row's or the Log button's outcome, under it.
+/// A logged food's or the weight's Log button's outcome.
 struct LogStateLabel: View {
     let state: WatchSession.LogState?
 

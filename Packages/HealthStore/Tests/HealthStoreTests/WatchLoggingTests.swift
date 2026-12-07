@@ -107,7 +107,7 @@ struct WatchLoggingTests {
             timeZone: toronto,
             energyUnit: .kilojoules,
             weightUnit: .pounds,
-            foodID: { "\($0.hashValue)" },
+            identifier: { "\($0.hashValue)" },
             amountText: { "\($0)" },
             in: context
         )
@@ -124,5 +124,64 @@ struct WatchLoggingTests {
         #expect(snapshot.foods.map(\.name) == ["Apple", "Toast"])
         #expect(snapshot.foods.map(\.isFavorite) == [true, false])
         #expect(snapshot.foods.last?.amount == .servings(2, servingName: serving))
+        #expect(snapshot.meals.map(\.mealType) == [.lunch])
+        #expect(snapshot.meals.first?.entries.map(\.name) == ["Toast", "Apple"])
+        #expect(snapshot.meals.first?.kilocalories == 395)
+    }
+
+    @Test func theSnapshotListsTodaysMealsApartInTimeOrder() throws {
+        let toast = food("Toast", kilocalories: 150)
+        let apple = food("Apple", kilocalories: 95)
+        let breakfastTime = now.addingTimeInterval(-4 * 3600)
+        // Two lunches at the same time, an empty meal, and one from
+        // yesterday.
+        let lunch1 = Meal(timestamp: now, timeZone: toronto, mealType: .lunch)
+        let lunch2 = Meal(timestamp: now, timeZone: toronto, mealType: .lunch)
+        let breakfast = Meal(timestamp: breakfastTime, timeZone: toronto, mealType: .breakfast)
+        let empty = Meal(timestamp: now, timeZone: toronto, mealType: .snack)
+        let yesterday = Meal(timestamp: now.addingTimeInterval(-86_400), timeZone: toronto, mealType: .dinner)
+        for meal in [lunch1, lunch2, breakfast, empty, yesterday] { context.insert(meal) }
+        for (food, servings, meal) in [(toast, 2.0, lunch1), (apple, 1, lunch2), (apple, 1, breakfast), (toast, 1, yesterday)] {
+            let entry = try FoodEntry.make(food: food, amount: .servings(servings, servingName: serving))
+            context.insert(entry)
+            entry.meal = meal
+        }
+        try context.save()
+
+        let snapshot = try WatchSnapshotStore.snapshot(
+            now: now, timeZone: toronto, energyUnit: .kilocalories, weightUnit: .kilograms,
+            identifier: { "\($0.hashValue)" }, amountText: { "\($0)" }, in: context
+        )
+
+        #expect(snapshot.meals.map(\.mealType) == [.breakfast, .lunch, .lunch])
+        #expect(snapshot.meals.map(\.kilocalories).sorted() == [95, 95, 300])
+        #expect(Set(snapshot.meals.map(\.id)).count == 3)
+        #expect(snapshot.meals[0].time == breakfastTime)
+    }
+
+    @Test func searchFindsTheUsersFoodsAndRecipesRecentFirst() throws {
+        let toast = food("Sourdough toast", kilocalories: 150)
+        let rye = food("Rye toast", kilocalories: 120)
+        rye.isFavorite = true
+        let unlogged = food("Toast crackers")
+        let soup = food("Tomato soup")
+        let recipe = try RecipeStore.save(
+            nil, name: "Toasted granola", servings: 4, cookedWeightGrams: nil, photo: nil, rating: nil,
+            ingredients: [RecipeIngredientDraft(food: soup, amount: .servings(1, servingName: serving))], in: context
+        )
+        let target = try Meal.spokenTarget(meal: nil, day: nil, now: now, timeZone: toronto, in: context)
+        try FoodEntry.log([SpokenLogItem(food: rye, amount: .servings(1, servingName: serving))], into: target, timeZone: toronto, now: now.addingTimeInterval(-7200), in: context)
+        try FoodEntry.log([SpokenLogItem(food: recipe, amount: .servings(1, servingName: RecipeCalculator.servingName))], into: target, timeZone: toronto, now: now.addingTimeInterval(-3600), in: context)
+        try FoodEntry.log([SpokenLogItem(food: toast, amount: .servings(2, servingName: serving))], into: target, timeZone: toronto, now: now, in: context)
+        try context.save()
+
+        let results = try WatchSnapshotStore.search("toast", identifier: { "\($0.hashValue)" }, amountText: { "\($0)" }, in: context)
+
+        // Most recently logged first; the never-logged food has no amount
+        // to suggest and the soup doesn't match.
+        #expect(results.map(\.name) == ["Sourdough toast", "Toasted granola", "Rye toast"])
+        #expect(results.map(\.isFavorite) == [false, false, true])
+        #expect(results.first?.amount == .servings(2, servingName: serving))
+        #expect(!results.contains { $0.name == unlogged.name })
     }
 }

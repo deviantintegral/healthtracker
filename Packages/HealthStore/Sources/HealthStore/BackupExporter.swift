@@ -45,48 +45,7 @@ public enum BackupExporter {
         return HealthBackup(
             exportedAt: exportedAt,
             appVersion: appVersion,
-            foods: foods.map { food in
-                HealthBackup.Food(
-                    id: foodIDs[food.persistentModelID],
-                    name: food.name,
-                    brand: food.brand,
-                    notes: food.notes,
-                    labelBasis: food.labelBasis,
-                    servingSizes: food.servingSizes,
-                    nutrients: food.nutrients,
-                    createdAt: food.createdAt,
-                    modifiedAt: food.modifiedAt,
-                    thumbnail: food.thumbnailData,
-                    isFavorite: food.isFavorite,
-                    recipeServings: food.recipeServings,
-                    recipeCookedWeightGrams: food.recipeCookedWeightGrams,
-                    incompleteNutrients: food.incompleteNutrients.backupValue,
-                    // Ingredients are written in the recipe's order, which a
-                    // restore numbers again from 0.
-                    ingredients: food.isRecipe
-                        ? food.sortedIngredients.map { ingredient in
-                            let snapshot = ingredient.snapshot
-                            return HealthBackup.RecipeIngredient(
-                                foodID: ingredient.food.flatMap { foodIDs[$0.persistentModelID] },
-                                amount: ingredient.amount,
-                                name: snapshot.name,
-                                brand: snapshot.brand,
-                                labelBasis: snapshot.basis,
-                                servingSizes: snapshot.servingSizes,
-                                nutrients: snapshot.nutrients,
-                                incompleteNutrients: snapshot.incomplete.backupValue,
-                                createdAt: ingredient.createdAt
-                            )
-                        }
-                        : nil,
-                    referenceID: food.referenceID,
-                    barcode: food.barcode,
-                    rating: food.rating,
-                    recipeMethod: food.recipeMethod,
-                    recipeSourceURL: food.recipeSourceURL,
-                    panelPhoto: food.panelPhotoData
-                )
-            },
+            foods: foods.map { record(for: $0, foodIDs: foodIDs) },
             meals: meals.map { meal in
                 HealthBackup.Meal(
                     timestamp: meal.timestamp,
@@ -184,4 +143,52 @@ private extension Meal {
 private extension Date {
     /// The date as a backup file keeps it, for sorting.
     var ms: Int64 { HealthBackupCodec.milliseconds(self) }
+}
+
+extension BackupExporter {
+    /// One food as the file stores it. `foodIDs` numbers the foods the file
+    /// holds; an ingredient of a food it doesn't hold keeps no link. Shared
+    /// with `RecipeShareExporter`.
+    static func record(for food: Food, foodIDs: [PersistentIdentifier: String]) -> HealthBackup.Food {
+        HealthBackup.Food(
+            id: foodIDs[food.persistentModelID],
+            name: food.name,
+            brand: food.brand,
+            notes: food.notes,
+            labelBasis: food.labelBasis,
+            servingSizes: food.servingSizes,
+            nutrients: food.nutrients,
+            createdAt: food.createdAt,
+            modifiedAt: food.modifiedAt,
+            thumbnail: food.thumbnailData,
+            isFavorite: food.isFavorite,
+            recipeServings: food.recipeServings,
+            recipeCookedWeightGrams: food.recipeCookedWeightGrams,
+            incompleteNutrients: food.incompleteNutrients.backupValue,
+            // Ingredients are written in the recipe's order, which a
+            // restore numbers again from 0.
+            ingredients: food.isRecipe
+                ? food.sortedIngredients.map { ingredient in
+                    let snapshot = ingredient.snapshot
+                    return HealthBackup.RecipeIngredient(
+                        foodID: ingredient.food.flatMap { foodIDs[$0.persistentModelID] },
+                        amount: ingredient.amount,
+                        name: snapshot.name,
+                        brand: snapshot.brand,
+                        labelBasis: snapshot.basis,
+                        servingSizes: snapshot.servingSizes,
+                        nutrients: snapshot.nutrients,
+                        incompleteNutrients: snapshot.incomplete.backupValue,
+                        createdAt: ingredient.createdAt
+                    )
+                }
+                : nil,
+            referenceID: food.referenceID,
+            barcode: food.barcode,
+            rating: food.rating,
+            recipeMethod: food.recipeMethod,
+            recipeSourceURL: food.recipeSourceURL,
+            panelPhoto: food.panelPhotoData
+        )
+    }
 }

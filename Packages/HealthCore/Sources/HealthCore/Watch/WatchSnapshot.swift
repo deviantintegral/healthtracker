@@ -1,15 +1,18 @@
 import Foundation
 
-/// What the iPhone tells the Apple Watch: today's calories, the display
-/// units, the latest weight and the foods one tap can log. The watch keeps
+/// What the iPhone tells the Apple Watch: today's calories and meals, the
+/// display units, the latest weight and the foods one tap can log. The watch keeps
 /// no store of its own; it shows the last snapshot it received.
 ///
 /// Both ends ship in one app bundle, so a snapshot with another format
 /// version is rejected rather than migrated.
 public struct WatchSnapshot: Codable, Hashable, Sendable {
-    public static let currentFormatVersion = 1
+    public static let currentFormatVersion = 2
     /// Keeps the application context small: no more foods than this.
     public static let maximumFoods = 20
+    /// Keeps the application context small: no more of today's entries
+    /// than this, across all meals (`WatchMealList.build`).
+    public static let maximumMealEntries = 30
 
     /// A food the watch can log with one tap.
     public struct Food: Codable, Hashable, Sendable, Identifiable {
@@ -33,6 +36,41 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         }
     }
 
+    /// One of today's saved meals, as Today lists it.
+    public struct Meal: Codable, Hashable, Sendable, Identifiable {
+        /// Opaque to the watch: the iPhone's identifier for the meal.
+        public var id: String
+        public var mealType: MealType
+        public var time: Date
+        /// The whole meal's energy, including entries left out.
+        public var kilocalories: Double
+        /// The meal's entries in the order they were logged, possibly cut
+        /// short to keep the snapshot small.
+        public var entries: [Entry]
+        /// How many entries were left out ("and N more").
+        public var omittedEntryCount: Int
+
+        public init(id: String, mealType: MealType, time: Date, kilocalories: Double, entries: [Entry], omittedEntryCount: Int = 0) {
+            self.id = id
+            self.mealType = mealType
+            self.time = time
+            self.kilocalories = kilocalories
+            self.entries = entries
+            self.omittedEntryCount = omittedEntryCount
+        }
+    }
+
+    /// A food logged in one of today's meals.
+    public struct Entry: Codable, Hashable, Sendable {
+        public var name: String
+        public var kilocalories: Double
+
+        public init(name: String, kilocalories: Double) {
+            self.name = name
+            self.kilocalories = kilocalories
+        }
+    }
+
     public var formatVersion: Int
     /// The day the totals describe, in the iPhone's time zone.
     public var day: LoggedDay
@@ -44,6 +82,8 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
     public var energyUnit: EnergyUnit
     public var weightUnit: SiriAnswers.WeightUnit
     public var latestWeightKilograms: Double?
+    /// Today's meals in time order (`WatchMealList.build`).
+    public var meals: [Meal]
     public var foods: [Food]
     /// The outcomes of the latest requests (`WatchRequestLedger`), so the
     /// watch can update a request it queued.
@@ -58,6 +98,7 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         energyUnit: EnergyUnit,
         weightUnit: SiriAnswers.WeightUnit,
         latestWeightKilograms: Double?,
+        meals: [Meal] = [],
         foods: [Food],
         requestOutcomes: [WatchLogOutcome] = []
     ) {
@@ -73,6 +114,7 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         self.energyUnit = energyUnit
         self.weightUnit = weightUnit
         self.latestWeightKilograms = latestWeightKilograms
+        self.meals = meals
         self.foods = Array(foods.prefix(Self.maximumFoods))
         self.requestOutcomes = requestOutcomes
     }
@@ -126,10 +168,20 @@ public enum WatchFoodList {
         limit: Int = WatchSnapshot.maximumFoods,
         amountText: (EntryAmount) -> String
     ) -> [WatchSnapshot.Food] {
+        list(favorites + recents, favoriteIDs: Set(favorites.map(\.id)), limit: limit, amountText: amountText)
+    }
+
+    /// `candidates` in order, without duplicates or foods with no amount
+    /// to log, up to `limit`.
+    static func list(
+        _ candidates: some Sequence<WatchFoodCandidate>,
+        favoriteIDs: Set<String>,
+        limit: Int,
+        amountText: (EntryAmount) -> String
+    ) -> [WatchSnapshot.Food] {
         var seen = Set<String>()
         var foods: [WatchSnapshot.Food] = []
-        let favoriteIDs = Set(favorites.map(\.id))
-        for candidate in favorites + recents {
+        for candidate in candidates {
             guard foods.count < limit else { break }
             guard let amount = candidate.amount, seen.insert(candidate.id).inserted else { continue }
             foods.append(WatchSnapshot.Food(
@@ -142,6 +194,30 @@ public enum WatchFoodList {
             ))
         }
         return foods
+    }
+}
+
+/// Today's meals as the watch's Today page lists them.
+public enum WatchMealList {
+    /// `meals` in time order, leaving out meals with no entries (the
+    /// iPhone's Log keeps empty meals as UI state only). Entries are kept
+    /// in order across the day until `limit`; each meal past it keeps its
+    /// type, time and energy and counts what was left out.
+    public static func build(_ meals: [WatchSnapshot.Meal], limit: Int = WatchSnapshot.maximumMealEntries) -> [WatchSnapshot.Meal] {
+        var remaining = max(limit, 0)
+        return meals
+            .filter { !$0.entries.isEmpty }
+            .enumerated()
+            // Meals at the same time keep the order given.
+            .sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }
+            .map { _, meal in
+                var trimmed = meal
+                let kept = min(remaining, meal.entries.count)
+                trimmed.entries = Array(meal.entries.prefix(kept))
+                trimmed.omittedEntryCount = meal.omittedEntryCount + meal.entries.count - kept
+                remaining -= kept
+                return trimmed
+            }
     }
 }
 

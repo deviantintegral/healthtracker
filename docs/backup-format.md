@@ -90,6 +90,28 @@ Not included: display unit preferences (per device), Health sync state such as q
 
 Version 1 is a single UTF-8 JSON file, `HealthTracker Backup <date>.json`, with photos as base64 strings in the same fields (a food's `thumbnail` and `panelPhoto`, a pending scan's `frontPhoto` and `panelPhoto`). Everything else is as above. The app still reads it, and restores it as before; the fixture `backup-v1.json` must keep passing.
 
+## Shared recipe files
+
+A recipe shared from the app is a `.htrecipe` file. It is the same container as a backup (`HealthBackupCodec`'s zip archive, with the same JSON conventions), with `recipe.json` first instead of `backup.json`. The types are `SharedRecipe` and `SharedRecipeCodec` in `Packages/HealthCore/Sources/HealthCore/Backup/`. A recipe file is imported whole or not at all, and it is never a backup: Restore from Backup refuses it with a pointer to Import Recipe File….
+
+Top level of `recipe.json`:
+
+- `format`: always `"healthtracker-recipe"`. A file without it isn't a recipe file, even when it holds a `recipe.json`.
+- `formatVersion`: `1`.
+- `exportedAt` and `appVersion`: when and by which app version the file was made, for people reading it.
+- `recipeID`: the `id` of the shared recipe among `foods`.
+- `foods`: the shared recipe, then every food its ingredients use, nested recipes included, each once, with `id`s `food-1`, `food-2`, … (unique within the file only).
+
+The records are the backup's `Food` and `RecipeIngredient` (see Records), so a recipe file reads like a small backup. Shared: `id`, `name`, `brand`, `labelBasis`, `servingSizes`, `nutrients`, `incompleteNutrients`, `referenceID`, `barcode`, the recipe fields (`recipeServings`, `recipeCookedWeightGrams`, `recipeMethod`, `recipeSourceURL`, `ingredients`) and, for recipes only, `thumbnail`. Left out, as private to the sender: a food's `notes`, `isFavorite`, `rating`, `createdAt` and `modifiedAt`, an ingredient's `createdAt`, the thumbnail of a plain food, and any food's `panelPhoto` (the label's values are in the record). A received `panelPhoto` is dropped. Nothing else from a backup (meals, entries, weights, goals, activity, scans) is in the file.
+
+Photos are archive entries as in a backup: `photos/food-<id>.jpg`, stored, one per recipe with a photo. A photo field that names a missing entry counts as absent, and a photo that isn't a JPEG, is over 1 MB or belongs to a plain food is dropped.
+
+Reading validates the whole file. It is refused as damaged when `recipeID` isn't a recipe in `foods`, a food reached from it lacks `name`, `labelBasis` or `nutrients`, a recipe lacks a positive `recipeServings` or any ingredients, an ingredient's `amount` isn't above zero or doesn't convert against the label the import will use (a nested recipe's calculated serving, a plain food's label, or the snapshot when its food was deleted), a number (amount, serving weight or volume, servings, cooked weight, nutrient) is negative or over 1,000,000, an `id` repeats, a recipe contains itself, or the file holds more than 2,000 foods, 200 recipes or 500 ingredients in one recipe. Foods the root doesn't reach (only recipes' ingredients are followed) are ignored. A file over 50 MB is refused as too large, before it is read, and one whose entries would expand past 200 MB is refused as damaged before anything is inflated.
+
+Versions follow the backup's rules (see Versions): an added optional field doesn't change `formatVersion`, every earlier version keeps decoding, and a higher version than the app knows is refused with a message to update. Opening a file decides between a recipe and a backup by its content (`recipe.json` or `backup.json`), not its name.
+
+The sample is `shared-recipe-v1.htrecipe` in the fixtures folder (re-encoding it reproduces its bytes); it must keep passing.
+
 ## CSV export
 
 Export as CSV writes two files into the chosen folder. Both are RFC 4180 CSV in UTF-8 (no byte-order mark), with CRLF line ends, `.` as the decimal separator, at most two decimals, and fields containing commas, quotes or line breaks quoted. Dates are `yyyy-MM-dd` and times `HH:mm`.
