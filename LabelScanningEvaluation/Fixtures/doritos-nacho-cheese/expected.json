@@ -1,0 +1,26 @@
+{
+  "status": "draft",
+  "note": "DRAFT: transcribed from panel.jpg and front.jpg by Claude (AI), not yet checked against the physical label. Verify every value, then set status to \"verified\".",
+  "name": "Doritos Nacho Cheese",
+  "brand": "Doritos",
+  "netQuantity": "28 g",
+  "basis": "serving",
+  "servingName": "package",
+  "servingGrams": 28,
+  "servingMilliliters": null,
+  "nutrients": {
+    "energy": 140,
+    "totalFat": 8,
+    "saturatedFat": 1,
+    "transFat": 0,
+    "totalCarbohydrate": 17,
+    "dietaryFiber": 1,
+    "totalSugars": 1,
+    "protein": 2,
+    "cholesterol": 0,
+    "sodium": 170,
+    "potassium": 100,
+    "calcium": 50,
+    "iron": 0.3
+  }
+}

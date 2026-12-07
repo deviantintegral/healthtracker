@@ -189,7 +189,7 @@ graph TD
 
 ### ✅ Phase 3: New Fixture
 **Parallel Tasks:**
-- ✔️ Task 4: Doritos-style fixture from the user's photos (depends on: 3; needs the user's photos). **Skipped: photos not yet supplied; the Doritos case is unmeasured.**
+- ✔️ Task 4: Doritos-style fixture from the user's photos (depends on: 3; needs the user's photos). Built from the user's photos as `doritos-nacho-cheese`.
 
 ### Post-phase Actions
 
@@ -199,7 +199,7 @@ graph TD
 
 ## Execution Summary
 
-**Status**: ✅ Completed Successfully (Doritos fixture skipped: photos not yet supplied)
+**Status**: ✅ Completed Successfully
 **Completed Date**: 2026-12-07
 
 ### Results
@@ -207,9 +207,10 @@ graph TD
 - `LabelScannerTests.theInstructionsNameTheScanLanguage` asserts the new wording.
 - `DuplicateMatcherTests`: the everyday name matches the printed one under the product-line brand in both directions (`.same` name and brand), and under a manufacturer brand (Frito-Lay, `.similar` name, `.same` brand). No matcher change was needed.
 - Fixture names (draft, for the user to confirm in PR #254): Dole "Pineapple Passion Mango Cocktail" → "Dole Pineapple Passion Mango Cocktail"; Just Soup "Creamy Broccoli & Cheese" → "Just Soup Creamy Broccoli & Cheese"; Old El Paso "Stand 'n Stuff Taco Dinner Kit" → "Old El Paso Stand 'n Stuff Taco Dinner Kit"; WowButter "Creamy Toasted Soy Spread" → "WowButter Creamy". Fixtures README step 6 describes the everyday name.
+- New fixture `doritos-nacho-cheese` (front and panel from the user's photos, processed per the fixtures README): expects "Doritos Nacho Cheese", brand "Doritos", per package (28 g), values as printed, `draft`.
 
 ### Noteworthy Events
-- Task 4 (Doritos-style fixture) was skipped: the user's photos weren't supplied during execution, and photos are never invented, generated or downloaded. Success criterion 1 is unmeasured.
+- Task 4 (Doritos-style fixture) waited for the user's photos, which arrived after the first pass; the fixture was then built from them. ImageMagick was installed with apt for cropping. Scanning it (success criterion 1) still needs an Apple Intelligence Mac.
 - Self Validation 3 and 4 (the Apple Intelligence evaluation before and after, and scanning the Doritos photos in the app) need an Apple Intelligence Mac, which isn't available to the agent, VMs or CI. Unmeasured.
 - Both Mac VMs were unreachable (run.sh exit 75), so the LabelScanning package tests ran only on CI.
 - The app's UI-test stub scan (`LabelScanService`) keeps the printed name "Pineapple Passion Mango Cocktail": it stands in for the model, and UI tests (including the duplicate review's brand-in-name match) depend on it.
@@ -218,5 +219,4 @@ graph TD
 - Independent review (fresh sub-agent over `git diff origin/main...HEAD`): no significant findings. Fixed: the Frito-Lay test now also asserts the name is `.similar`. Ignored: putting the brand-repeat and manufacturer rules into `instructions(for:)` as well as the guide (the plan scopes those rules to the `name` guide; revisit if the evaluation shows the model adding a manufacturer); a comment on the UI-test stub name (not needed).
 
 ### Necessary follow-ups
-- Add the Doritos-style fixture from the user's photos, per the fixtures README.
 - Run the evaluation on an Apple Intelligence Mac on `main` and on this change against the new `expected.json` names, and compare name matches.
