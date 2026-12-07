@@ -177,7 +177,8 @@ extension ScanModel {
             },
             recipeReader: FoundationModelRecipeReader(model: model, contextSize: model.contextSize) { prompt in
                 try await model.tokenCount(for: prompt)
-            }
+            },
+            recipeNameSuggester: FoundationModelRecipeNameSuggester(model: model)
         )
     }
 }

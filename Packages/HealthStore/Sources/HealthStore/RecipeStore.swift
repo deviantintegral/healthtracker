@@ -120,6 +120,33 @@ public struct RecipeIngredientDraft: Identifiable {
         self.amount = row.amount
     }
 
+    /// The draft for a logged entry (a meal's entry becoming an ingredient):
+    /// the entry's food and amount, or, when that food was deleted, the
+    /// label the entry logged (never a stale one).
+    public init(entry: FoodEntry) {
+        if let food = entry.food, food.modelContext != nil, !food.isDeleted {
+            self.food = food
+            self.snapshot = IngredientSnapshot(food: food)
+        } else {
+            self.food = nil
+            self.snapshot = IngredientSnapshot(
+                name: entry.name,
+                brand: entry.brand,
+                basis: entry.snapshotBasis,
+                servingSizes: entry.snapshotServingSizes,
+                nutrients: entry.labelNutrients,
+                incomplete: entry.incompleteNutrients
+            )
+        }
+        self.amount = entry.amount
+    }
+
+    /// One draft per entry, in logged order (`createdAt`), repeats kept
+    /// separate.
+    public static func drafts(from entries: [FoodEntry]) -> [RecipeIngredientDraft] {
+        entries.sorted { $0.createdAt < $1.createdAt }.map(RecipeIngredientDraft.init(entry:))
+    }
+
     /// The ingredient's food, unless it was deleted since, perhaps in
     /// another window while this recipe was being edited.
     public var liveFood: Food? {

@@ -209,3 +209,69 @@ Turning several meals or a whole day into one recipe, model suggestions beyond t
 - 2026-12-06: Refined (autonomous baseline review). Added deleted-food and nested-recipe handling from existing recipe rules, the changed-label note, and a check for the Mac shortcut.
 - 2026-12-06: Refined with the user's answers (interactive). The meal stays as logged; a selection of foods in one meal makes a recipe from only those; name from the note, else type and date, selected; 1 serving; deleted foods kept as "(deleted)" with their logged values; repeats kept separate. Fixed the type name (`RecipeIngredientDraft`), added `RecipeIngredientDraft(entry:)` from an entry's logged label, replaced the `imported:` reuse with a separate editor starting-content value, reused the Log's `selectedEntries`/`selectedMeal` and `LogSelectionActions` for the Food menu in `QuickLogCommands.swift`, limited iPhone (and iPad compact) to the meal's three-dot menu, aligned with refined plan 44's menus, and added Integration Strategy.
 - 2026-12-06: Added the user's decision to suggest the recipe name with the on-device Foundation Models model: default name shown at once, replaced by the suggestion only while untouched, fallback on unavailability, failure or timeout. Rules in HealthCore; a `RecipeNameSuggester` protocol and Foundation Models implementation in LabelScanning on `ScanModel` (on-device tier only), stubbed for tests; real-model check on an Apple Intelligence device.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore naming rules] --> 002[Task 002: LabelScanning name suggester]
+    001 --> 004[Task 004: App Save as Recipe]
+    002 --> 004
+    003[Task 003: HealthStore drafts from entries] --> 004
+    004 --> 005[Task 005: UI tests, evidence and docs]
+```
+
+### ✅ Phase 1: Rules and Drafts
+**Parallel Tasks:**
+- ✔️ Task 001: HealthCore default name and name-suggestion rules
+- ✔️ Task 003: HealthStore recipe ingredient drafts from logged entries
+
+### ✅ Phase 2: Name Suggester
+**Parallel Tasks:**
+- ✔️ Task 002: LabelScanning on-device recipe name suggester (depends on: 001)
+
+### ✅ Phase 3: App
+**Parallel Tasks:**
+- ✔️ Task 004: App Save as Recipe… with the pre-filled editor and name suggestion (depends on: 001, 002, 003)
+
+### ✅ Phase 4: Tests and Docs
+**Parallel Tasks:**
+- ✔️ Task 005: UI tests, evidence screenshots and README (depends on: 004)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+
+Save as Recipe… is in a logged meal's ••• menu, in the Log's selection context menu (whole meal from its header, or the selected foods of one meal; disabled across meals), and in the Mac's Food menu as Save Meal as Recipe… (⌥⇧⌘R). It opens `RecipeEditor` through a new `start: RecipeStart?` value, with no import review: the foods and logged amounts as ingredients, 1 serving, and the default name from HealthCore's `MealRecipeName`, selected. LabelScanning's `RecipeNameSuggester` (on `ScanModel`, on-device tier only) and `RecipeNamer` suggest a dish name under HealthCore's `RecipeNameSuggestion` rules, replacing the default only while it is untouched. HealthStore's `RecipeIngredientDraft(entry:)` keeps a deleted food's logged label. New `MealRecipeTests` (gate and evidence), selection map and iPad list entries, and README sections. No schema, backup or Health change.
+
+Verification: HealthCore `swift test` (325 passed); on the Mac VM, packages (HealthStore 136, LabelScanning with `RecipeNamerTests`), the warnings build (macOS and iPhone, no warnings), and `MealRecipeTests` on iOS (3/3) and macOS (4/4) with `--evidence`.
+
+### Noteworthy Events
+
+- The session was stopped mid-phase 1, which ended the task agents for tasks 1 and 3. Their code was already written; it was checked (HealthCore tests, then the Mac VM's package run) and kept. Tasks 2, 4 and 5 were then done directly by the plan agent rather than re-dispatched, since it already held the context.
+- iOS dropped a text selection set before the name field took focus, so typing appended to the default name. Fixed by selecting again once focus arrives (`onChange(of: nameFocused)`).
+- One macOS VM run had two "Not hittable" failures at the start of tests (the sidebar, a header menu) that passed on the same VM minutes earlier: a guest display problem, as the brief describes.
+- CI run 47709658315 failed only on the iPad job: on the slow runner the stub's 4-second suggestion arrived before the delayed test read the default name. The test was split: the default name is checked with Apple Intelligence reported off (deterministic, and covers the unavailable fallback), and the typed-name test asserts only what holds in either order. The meal-menu evidence screenshot now waits for the menu to settle. iPad, iPhone and macOS then passed on the Mac VMs.
+- Review gate result (verbatim):
+
+{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code needs your approval before a shell command can write files in this workspace, and that approval wasn't given.\n\nThis is the command I tried to run:\n\n```\nprintf 'strikethroo-readiness:60343096-22b8-44e1-bc2d-69e0f89848ad\\n' > strikethroo-readiness.txt\n```\n\nIt writes that exact text with one trailing newline. If you approve the write, I'll run it again and check the file's bytes. You can also run it yourself. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code needs your approval before a shell command can write files in this workspace, and that approval wasn't given. This is the command I tried to run: ``` printf 'strikethroo-readiness:60343096-22b8-44e1-bc2d-69e0f89848ad\\n' > strikethroo-readiness.txt ``` It writes that exact text with one trailing newline. If you approve the write, I'll run it again and check the file's bytes. You can also run it yourself. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+
+- The gate skipped, so an independent general-purpose review of `git diff origin/main...HEAD` was run instead. Acted on: (1) the suggestion re-focused the name field when it arrived, so it now selects only if the name is still focused; (2) the iOS typing test could race the stub and type without focus, so it now waits for the keyboard and uses a 4-second delay under the 5-second timeout; (3) the suggestion could be asked twice when the view reappears, so a run-once flag was added; (4) the timeout waited for a model that ignored cancellation, so it now resumes on whichever finishes first; (5) headers of several meals showed no item, so it now shows disabled; (7) a doc comment was reworded. Ignored: (6) an empty meal's header selected with another meal's foods isn't treated as spanning meals, because an empty meal has no foods and the selected foods are still all in one meal.
+
+### Necessary follow-ups
+
+- Check the real on-device suggestion on an Apple Intelligence iPhone or Mac (Self Validation 5).
