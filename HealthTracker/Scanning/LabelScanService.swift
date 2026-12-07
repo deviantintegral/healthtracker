@@ -3,6 +3,7 @@ import CoreText
 import Foundation
 import HealthCore
 import LabelScanning
+import os
 #if HEALTHTRACKER_PCC
 import FoundationModels
 #endif
@@ -40,6 +41,29 @@ enum LabelScanService {
 
     static func review(of photos: ScanPhotos) async -> ScanReview {
         let outcome = await makeScanner().scan(front: photos.front.map(LabelPhoto.init), panel: photos.panel.map(LabelPhoto.init))
+        return review(of: outcome, photos: photos)
+    }
+
+    /// Starts a scan when Scan Label opens (plan 56): the on-device model
+    /// is prewarmed, and `update(_:of:)` reads each photo as it's added.
+    static func prepareScan() -> PreparedLabelScan {
+        makeScanner().prepare()
+    }
+
+    /// Tells a prepared scan which photos are in the slots.
+    static func update(_ prepared: PreparedLabelScan, with photos: ScanPhotos) {
+        prepared.update(front: photos.front.map(LabelPhoto.init), panel: photos.panel.map(LabelPhoto.init))
+    }
+
+    /// Read Label for a prepared scan: reads `photos` with whatever early
+    /// work on them is done. Cancelling the task cancels the scan.
+    static func review(of photos: ScanPhotos, prepared: PreparedLabelScan) async -> ScanReview {
+        update(prepared, with: photos)
+        let report = await makeScanner().scan(prepared: prepared)
+        return review(of: report.outcome, photos: photos)
+    }
+
+    private static func review(of outcome: ScanOutcome, photos: ScanPhotos) -> ScanReview {
         switch outcome {
         case .draft(let draft, _, _):
             return ScanReview(draft: FoodDraft(labelDraft: draft), flags: draft.flags, photos: photos)
@@ -102,10 +126,13 @@ enum LabelScanService {
 
     private static func makeScanner() -> LabelScanner {
         if isStubbed {
-            return LabelScanner(models: scanModels(), pageReader: StubPageReader(), language: scanLanguage)
+            return LabelScanner(models: scanModels(), pageReader: StubPageReader(), language: scanLanguage, signposter: signposter)
         }
-        return LabelScanner(models: scanModels(), language: scanLanguage)
+        return LabelScanner(models: scanModels(), language: scanLanguage, signposter: signposter)
     }
+
+    /// Each scan stage as an interval in Instruments' os_signpost track.
+    private static let signposter = OSSignposter(subsystem: "ca.furrypaws.healthtracker", category: "LabelScanning")
 
     /// The app's own language, which a scan prefers for the product name:
     /// the bundle's preferred localization, so English until the app is

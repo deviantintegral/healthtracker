@@ -49,7 +49,12 @@ struct ExpectedValuesTests {
 ///
 /// Each product is scanned `repeats` times, as in #163: accuracy is for
 /// the first run, and the report says whether OCR and the drafts matched
-/// across runs. The report goes to `LabelScanningEvaluation/latest-report.md`
+/// across runs. Every scan is prepared as Scan Label prepares it (plan 56):
+/// the model is prewarmed and the photos' OCR and prompt budget finish
+/// before Read Label. Each run reports its wait after Read Label, which
+/// compares with the total scan time of reports before plan 56, with the
+/// time before it and each stage's time, and the report ends with each
+/// stage's average. The report goes to `LabelScanningEvaluation/latest-report.md`
 /// (not committed) and is attached to the test result.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["LABEL_SCANNING_EVALUATION"] == "1", "Set LABEL_SCANNING_EVALUATION=1 to run"))
 struct EvaluationTests {
@@ -81,6 +86,7 @@ struct EvaluationTests {
         var all: [FieldResult] = []
         var identicalDrafts = 0
         var identicalOCR = 0
+        var allRuns: [RepeatScans.Run] = []
         let products = Fixtures.products()
 
         for product in products {
@@ -91,6 +97,7 @@ struct EvaluationTests {
             let scans = await RepeatScans.scan(times: Self.repeats, scanner: scanner, pageReader: pageReader, front: front, panel: panel)
             if scans.draftsIdentical { identicalDrafts += 1 }
             if scans.ocrIdentical { identicalOCR += 1 }
+            allRuns += scans.runs
 
             report.append("## \(product.lastPathComponent) (expected values: \(expected.status.rawValue))")
             report.append("")
@@ -112,7 +119,9 @@ struct EvaluationTests {
             "",
             "Products with identical drafts across runs: \(identicalDrafts)/\(products.count).",
             "Products with identical OCR text across runs: \(identicalOCR)/\(products.count).",
+            "",
         ]
+        report += RepeatScans.timingReport(allRuns)
         let text = report.joined(separator: "\n")
         let url = Fixtures.directory.deletingLastPathComponent().appending(path: "latest-report.md")
         try text.write(to: url, atomically: true, encoding: .utf8)

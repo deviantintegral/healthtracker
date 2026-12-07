@@ -312,6 +312,8 @@ How it works, on iPhone and on Apple silicon Macs:
 
 If Apple Intelligence is off, unsupported or still downloading, the form opens blank with the photos and the reason.
 
+Scan Label starts the work it can before you tap Read Label: the on-device model is loaded when the sheet opens, each photo's text is read as soon as it's added, and the prompt is sized once both photos are in. Read Label then waits only for what isn't finished. Replacing, removing or swapping a photo redoes just the work that depended on it, and closing the sheet stops it all. The model gets exactly the same prompt either way.
+
 The on-device model also suggests names for recipes made from a meal ([Recipes](#recipes)): it gets only the foods' names, on the device, never over the network (not even in builds with Private Cloud Compute), and the name only pre-fills the recipe editor.
 
 **Privacy.** With the default build, the photos are read on the device. The product front and the nutrition panel photos (1024 pixels on the longest side, JPEG, quality 0.8) are kept with the food, whether it was saved or corrected from a scan. New photos only: photos kept earlier are unchanged. They sync through iCloud like the rest of the food when iCloud sync is on. Photos taken in Scan Label are dropped when the form closes. Photos taken for a barcode scan read in the background are different: the front and panel photos (2048 pixels on the longest side, JPEG) are **stored, and synced through iCloud when sync is on**, until the scan is reviewed, so a scan taken on the iPhone can be reviewed on the Mac. Reviewing (Save, Use Existing, Update Existing, Apply) or dismissing the scan deletes them. They are in backups while they wait, and never in CSV. A food's kept photos are in backups too (`photos/food-<n>-panel.jpg` for the panel).
@@ -341,6 +343,8 @@ To combine duplicates you already have, select two or more foods and choose Merg
 ```sh
 LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation
 ```
+
+The report's runs show the wait after Read Label, the time before it and each stage's time (OCR, prompt budget, model, draft), and a table at the end averages them. The evaluation prepares each scan as Scan Label does and taps Read Label once the early work is done. In Instruments, the app's `LabelScanning` signposts (subsystem `ca.furrypaws.healthtracker`) mark the same stages.
 
 CI runs the LabelScanning tests with a stubbed model (no Apple Intelligence on the runners), plus a check that no fixture has GPS metadata. UI tests launch with `-stub-label-scanner YES` to scan without a camera or model.
 
