@@ -1,4 +1,5 @@
 import HealthCore
+import HealthStore
 import Observation
 import SwiftData
 import SwiftUI
@@ -14,7 +15,50 @@ final class LogClipboard {
 
     var content: LogClipboardContent<PersistentIdentifier>?
 
-    private init() {}
+    /// Bumped when meals or foods change in the store while the clipboard
+    /// holds something. Deleting what was copied (here, in another window,
+    /// by undo or through iCloud) changes nothing a view observes, so
+    /// without this Paste would stay enabled with nothing to paste.
+    private var storeRevision = 0
+    @ObservationIgnored private var observers: [NSObjectProtocol] = []
+
+    private init() {
+        let center = NotificationCenter.default
+        // Any context, so the Health engine's and restores' saves count.
+        observers.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { [weak self] notification in
+            guard LogClipboard.touchesLog(notification.userInfo) else { return }
+            MainActor.assumeIsolated { self?.storeDidChange() }
+        })
+        // iCloud merges.
+        observers.append(center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.storeDidChange() }
+        })
+    }
+
+    /// The entries Paste would use now, in order; empty disables Paste.
+    /// A view calling this in its body follows the clipboard and the
+    /// store.
+    func entriesToPaste(in context: ModelContext) -> [FoodEntry] {
+        guard let content else { return [] }
+        _ = storeRevision
+        return Meal.entriesToPaste(content, in: context)
+    }
+
+    private func storeDidChange() {
+        if content != nil { storeRevision &+= 1 }
+    }
+
+    /// Whether a `ModelContext.didSave` notification inserted, updated or
+    /// deleted a meal or a logged food.
+    private nonisolated static func touchesLog(_ userInfo: [AnyHashable: Any]?) -> Bool {
+        guard let userInfo else { return false }
+        let keys: [ModelContext.NotificationKey] = [.insertedIdentifiers, .updatedIdentifiers, .deletedIdentifiers]
+        let names: Set<String> = [Schema.entityName(for: Meal.self), Schema.entityName(for: FoodEntry.self)]
+        return keys.contains { key in
+            let identifiers = userInfo[key.rawValue] as? [PersistentIdentifier] ?? []
+            return identifiers.contains { names.contains($0.entityName) }
+        }
+    }
 }
 
 /// What the Food menu's Log Again and Save Meal as Recipe items do with the
@@ -91,8 +135,11 @@ struct LogPasteboardCommands: Commands {
 }
 
 /// The Food menu: repeat logged food, save a meal as a recipe, favourite
-/// foods and review scans in the focused window. ⌘D follows the Mac's Duplicate convention; ⇧⌘L
-/// matches Mail's Flag.
+/// foods and review scans in the focused window. ⌘D follows the Mac's
+/// Duplicate convention. Favourites use ⌥⌘L, not Mail's Flag (⇧⌘L): that is
+/// the system's Search With Google service, which a menu item here would
+/// take over even while disabled (issue #52). A service shortcut is always
+/// ⌘ or ⇧⌘, so ⌥⌘L can't clash with one.
 struct FoodCommands: Commands {
     @FocusedValue(\.logSelectionActions) private var log
     @FocusedValue(\.favoriteTarget) private var favorites
@@ -116,7 +163,7 @@ struct FoodCommands: Commands {
             Button(favorites.map { Favorites.title(for: $0.foods) } ?? String(localized: "Add to Favourites")) {
                 favorites?.toggle()
             }
-            .keyboardShortcut("l", modifiers: [.command, .shift])
+            .keyboardShortcut("l", modifiers: [.command, .option])
             .disabled(favorites == nil)
             Button("Add to My Foods") { reference?.add() }
                 .keyboardShortcut("k", modifiers: [.command, .option])

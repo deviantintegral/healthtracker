@@ -181,3 +181,15 @@ public enum PasteRule {
         return calendar.date(from: components) ?? day.start(in: timeZone)
     }
 }
+
+public enum FavoriteRule {
+    /// The favourite flag Save in the food form writes: the form's value
+    /// when the user changed it there, otherwise the food's current value,
+    /// which another window or iCloud may have changed while the form was
+    /// open. `whenOpened` is `nil` for a new food, which takes the form's
+    /// value.
+    public static func savedValue(form: Bool, whenOpened: Bool?, current: Bool) -> Bool {
+        guard let whenOpened, form == whenOpened else { return form }
+        return current
+    }
+}

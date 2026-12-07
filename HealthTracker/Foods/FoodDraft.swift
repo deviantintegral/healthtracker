@@ -33,6 +33,10 @@ struct FoodDraft: Equatable {
     /// Label values in canonical units (energy in kcal).
     var nutrients = NutrientValues()
     var isFavorite = false
+    /// The food's favourite flag when the form opened (`nil` for a new
+    /// food). Save keeps a change made elsewhere meanwhile unless the user
+    /// changed the toggle (`FavoriteRule`).
+    private(set) var isFavoriteWhenOpened: Bool?
     /// The reference food this food was copied from. Read-only: the form
     /// shows it as the Source row, and `apply(to:)` never changes it.
     private(set) var referenceID: String?
@@ -55,6 +59,7 @@ struct FoodDraft: Equatable {
         self.init(name: food.name, brand: food.brand, labelBasis: food.labelBasis, servingSizes: food.servingSizes, nutrients: food.nutrients)
         notes = food.notes ?? ""
         isFavorite = food.isFavorite
+        isFavoriteWhenOpened = food.isFavorite
         referenceID = food.referenceID
         barcode = food.barcode
     }
@@ -101,7 +106,7 @@ struct FoodDraft: Equatable {
         food.labelBasis = labelBasis
         food.servingSizes = namedServingSizes
         food.nutrients = nutrients
-        food.isFavorite = isFavorite
+        food.isFavorite = FavoriteRule.savedValue(form: isFavorite, whenOpened: isFavoriteWhenOpened, current: food.isFavorite)
         food.modifiedAt = .now
     }
 
