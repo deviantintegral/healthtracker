@@ -88,6 +88,7 @@ TrendsTests
 DuplicateFoodTests
 RecipeTests
 RecipeImportTests
+RecipeSharingTests/testEvidenceSharingFlow
 SiriTests
 ReferenceFoodsTests
 EmptyMealsTests
@@ -151,7 +152,6 @@ HealthTracker/Inspector/ all
 HealthTracker/Settings/ all
 HealthTracker/Log/ $log
 HealthTracker/Foods/ $foods
-HealthTracker/Photos/ $foods
 HealthTracker/Today/ all
 HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests
 HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests
@@ -159,7 +159,9 @@ HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health
 HealthTracker/Reminders/ ReminderTests
 HealthTracker/Scanning/ $scan
+HealthTracker/Photos/ $foods $scan $recipes
 HealthTracker/RecipeImport/ RecipeImportTests RecipeTests
+HealthTracker/Sharing/ RecipeSharingTests $recipes
 HealthTracker/Siri/ SiriTests $log $foods
 HealthTracker/Resources/ smoke
 EOF

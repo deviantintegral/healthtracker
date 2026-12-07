@@ -368,6 +368,11 @@ private struct BackupFlow: ViewModifier {
                 title: String(localized: "Backup Is Damaged"),
                 message: String(localized: "“\(name)” is a HealthTracker backup, but parts of it are missing or damaged, so it can’t be restored. Try another backup.")
             ))
+        } catch HealthBackupError.isSharedRecipe {
+            return .message(BackupMessage(
+                title: String(localized: "This Is a Recipe"),
+                message: String(localized: "“\(name)” is a shared HealthTracker recipe, not a backup. To add it, choose Import Recipe File…")
+            ))
         } catch {
             return .message(BackupMessage(
                 title: String(localized: "Not a HealthTracker Backup"),
