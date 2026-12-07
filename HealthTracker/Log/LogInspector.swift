@@ -268,9 +268,9 @@ struct MealInspector: View {
 }
 
 private extension View {
-    /// Tells the Log whether a field here has focus, so Edit > Copy Meal
-    /// and Paste Meal leave ⌘C and ⌘V to the field. Those commands are
-    /// Mac-only, so iOS doesn't report it.
+    /// Tells the Log whether a field here has focus, so the Log's Edit >
+    /// Cut, Copy and Paste leave ⌘X, ⌘C and ⌘V to the field. Those
+    /// commands are Mac-only, so iOS doesn't report it.
     func reportsEditing(_ isFocused: Bool, to isEditing: Binding<Bool>) -> some View {
         #if os(macOS)
         onChange(of: isFocused) { _, focused in isEditing.wrappedValue = focused }

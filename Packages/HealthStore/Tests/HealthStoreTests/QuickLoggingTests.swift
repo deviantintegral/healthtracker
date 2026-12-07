@@ -179,27 +179,74 @@ struct QuickLoggingTests {
         #expect(newSnack.sortedEntries.map(\.name) == ["Coffee with milk", "Coffee with milk"])
     }
 
-    @Test func pasteCopiesAMealOntoAnotherDayAndOntoToday() throws {
+    @Test func pastingCopiesAddsThemAfterTheMealsOwnEntries() throws {
         let oats = food("Rolled oats", kcal: 150)
         let yogurt = food("Greek yogurt", kcal: 146)
-        let source = try meal(.dinner, on: yesterday, hour: 19, [(oats, .servings(1, servingName: "1 serving")), (yogurt, .servings(1, servingName: "1 serving"))])
-        source.note = "At home"
+        let banana = food("Banana", kcal: 105)
+        let lunch = try meal(.lunch, on: yesterday, hour: 12, [(oats, .servings(1, servingName: "1 serving")), (yogurt, .servings(1, servingName: "1 serving"))])
+        let dinner = try meal(.dinner, on: today, hour: 19, [(banana, .servings(1, servingName: "1 serving"))])
+        dinner.note = "At home"
         try context.save()
 
-        let earlier = LoggedDay(year: 2026, month: 3, day: 2)
-        let pasted = source.paste(onto: earlier, timeZone: toronto, now: now, in: context)
-        #expect(pasted.loggedDay == earlier)
-        #expect(pasted.mealType == .dinner)
-        #expect(pasted.note == "At home")
-        #expect(pasted.timestamp == earlier.start(in: toronto).addingTimeInterval(19 * 3600))
-        #expect(pasted.sortedEntries.map(\.name) == ["Rolled oats", "Greek yogurt"])
-        #expect(Set(pasted.sortedEntries.map(\.syncID)).isDisjoint(with: source.sortedEntries.map(\.syncID)))
+        // Pasted after dinner was logged, so after its banana.
+        let later = today.start(in: toronto).addingTimeInterval(20 * 3600)
+        let pasted = dinner.paste(lunch.sortedEntries, now: later, in: context)
+        #expect(pasted.count == 2)
+        #expect(dinner.sortedEntries.map(\.name) == ["Banana", "Rolled oats", "Greek yogurt"])
+        #expect(dinner.mealType == .dinner && dinner.note == "At home" && dinner.loggedDay == today)
+        #expect(Set(pasted.map(\.syncID)).isDisjoint(with: lunch.sortedEntries.map(\.syncID)))
+        // Lunch is unchanged.
+        #expect(lunch.sortedEntries.map(\.name) == ["Rolled oats", "Greek yogurt"])
 
-        // Onto today, a 19:00 dinner stays at 19:00 although it's 10:00.
-        let ontoToday = source.paste(onto: today, timeZone: toronto, now: now, in: context)
-        #expect(ontoToday.loggedDay == today)
-        #expect(ontoToday.timestamp == today.start(in: toronto).addingTimeInterval(19 * 3600))
-        #expect(source.entries?.count == 2)
+        // Copies can be pasted again.
+        dinner.paste(lunch.sortedEntries, now: later.addingTimeInterval(60), in: context)
+        #expect(dinner.sortedEntries.map(\.name) == ["Banana", "Rolled oats", "Greek yogurt", "Rolled oats", "Greek yogurt"])
+    }
+
+    @Test func pastingIntoAnEmptyMealStoresItWithItsFoods() throws {
+        let banana = food("Banana", kcal: 105)
+        let lunch = try meal(.lunch, on: yesterday, hour: 12, [(banana, .servings(1, servingName: "1 serving"))])
+        try context.save()
+        let time = today.start(in: toronto).addingTimeInterval(18 * 3600)
+
+        #expect(Meal.paste([], moving: false, intoNewMealAt: time, timeZone: toronto, mealType: .dinner, in: context) == nil)
+        #expect(try meals(on: today).isEmpty)
+
+        let dinner = try #require(Meal.paste(lunch.sortedEntries, moving: false, intoNewMealAt: time, timeZone: toronto, mealType: .dinner, note: "Leftovers", now: now, in: context))
+        #expect(dinner.timestamp == time && dinner.mealType == .dinner && dinner.note == "Leftovers")
+        #expect(dinner.sortedEntries.map(\.name) == ["Banana"])
+        #expect(lunch.entries?.count == 1)
+    }
+
+    @Test func movingCutEntriesKeepsThemAndTheirLoggedTime() throws {
+        let oats = food("Rolled oats", kcal: 150)
+        let banana = food("Banana", kcal: 105)
+        let coffee = food("Coffee", kcal: 45)
+        let breakfast = try meal(.breakfast, on: yesterday, hour: 8, [(oats, .servings(1, servingName: "1 serving")), (banana, .servings(1, servingName: "1 serving"))])
+        let snack = try meal(.snack, on: yesterday, hour: 15, [(coffee, .servings(1, servingName: "1 serving"))])
+        let dinner = try meal(.dinner, on: today, hour: 19, [(oats, .servings(2, servingName: "1 serving"))])
+        try context.save()
+        let movedBanana = try #require(breakfast.sortedEntries.last)
+        let movedCoffee = try #require(snack.sortedEntries.first)
+        let (bananaID, bananaLogged, bananaVersion) = (movedBanana.syncID, movedBanana.createdAt, movedBanana.healthSyncVersion)
+        let snackID = snack.persistentModelID
+
+        // Includes an entry already in dinner, which stays put.
+        let stay = try #require(dinner.sortedEntries.first)
+        let stayVersion = stay.healthSyncVersion
+        dinner.moveIn([movedBanana, movedCoffee, stay], in: context)
+        try context.save()
+
+        // Same entries with the same logged time, so they sort by it:
+        // yesterday's banana and coffee come before today's oats.
+        #expect(dinner.sortedEntries.map(\.name) == ["Banana", "Coffee", "Rolled oats"])
+        #expect(movedBanana.syncID == bananaID && movedBanana.createdAt == bananaLogged)
+        #expect(movedBanana.healthSyncVersion == bananaVersion + 1)
+        #expect(stay.healthSyncVersion == stayVersion)
+        #expect(breakfast.sortedEntries.map(\.name) == ["Rolled oats"])
+        // The snack was left empty, so it's gone; no entry was lost.
+        #expect(Meal.withID(snackID, in: ModelContext(context.container)) == nil)
+        #expect(try stored(FoodEntry.self) == 4)
     }
 
     @Test func aCopiedMealResolvesInAnotherContextUntilDeleted() throws {
@@ -209,13 +256,45 @@ struct QuickLoggingTests {
 
         let otherWindow = ModelContext(context.container)
         let resolved = try #require(Meal.withID(id, in: otherWindow))
-        resolved.paste(onto: today, timeZone: toronto, now: now, in: otherWindow)
+        Meal.paste(resolved.sortedEntries, moving: false, intoNewMealAt: now, timeZone: toronto, mealType: .snack, now: now, in: otherWindow)
         try otherWindow.save()
         #expect(try meals(on: today).first?.sortedEntries.map(\.name) == ["Banana"])
 
         context.delete(source)
         try context.save()
         #expect(Meal.withID(id, in: ModelContext(context.container)) == nil)
+    }
+
+    /// One undo puts moved entries back in their meal, restoring the meal
+    /// the move deleted; redo moves them again.
+    @Test func movingUndoesInOneStep() throws {
+        let oats = food("Rolled oats", kcal: 150)
+        let breakfast = try meal(.breakfast, on: yesterday, hour: 8, [(oats, .servings(1, servingName: "1 serving"))])
+        try context.save()
+        let entryID = try #require(breakfast.entries?.first).persistentModelID
+
+        let undoManager = try undoably {
+            Meal.paste(breakfast.sortedEntries, moving: true, intoNewMealAt: now, timeZone: toronto, mealType: .snack, now: now, in: context)
+        }
+        func mealType() throws -> MealType? {
+            try ModelContext(context.container).fetch(FetchDescriptor<FoodEntry>()).first { $0.persistentModelID == entryID }?.meal?.mealType
+        }
+        #expect(try mealType() == .snack)
+        #expect(try stored(Meal.self) == 1)
+
+        undoManager.undo()
+        #expect(try mealType() == .breakfast)
+        #expect(try stored(Meal.self) == 1)
+        #expect(try stored(FoodEntry.self) == 1)
+        // Undo deletes the meal it moved into, but not the entry's Health
+        // samples: the entry left that meal first.
+        #expect(try stored(PendingHealthDeletion.self) == 0)
+
+        undoManager.redo()
+        #expect(try mealType() == .snack)
+        #expect(try stored(Meal.self) == 1)
+        #expect(try stored(FoodEntry.self) == 1)
+        #expect(try stored(PendingHealthDeletion.self) == 0)
     }
 
     enum UndoableAction: CaseIterable {
@@ -235,7 +314,8 @@ struct QuickLoggingTests {
             switch action {
             case .logMealAgain: _ = try breakfast.logAgain(now: now, timeZone: toronto, in: context)
             case .logEntriesAgain: _ = try FoodEntry.logAgain(breakfast.sortedEntries, now: now, timeZone: toronto, in: context)
-            case .paste: _ = breakfast.paste(onto: today, timeZone: toronto, now: now, in: context)
+            case .paste:
+                Meal.paste(breakfast.sortedEntries, moving: false, intoNewMealAt: now, timeZone: toronto, mealType: .breakfast, now: now, in: context)
             }
         }
         #expect(try stored(Meal.self) == meals + 1)

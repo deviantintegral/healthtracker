@@ -132,7 +132,9 @@ struct TodayView: View {
     }
 
     private var refreshedSummary: DaySummary? {
-        _ = (meals.count, entries.count, goals.count, activities.count)
+        // The meals' entries too: a food moved here from another day keeps
+        // its old `createdAt`, so `entries` (a window by `createdAt`) misses it.
+        _ = (meals.count, entries.count, goals.count, activities.count, meals.map { $0.entries?.count ?? 0 })
         return try? DaySummary.load(day: day, in: modelContext)
     }
 
