@@ -11,10 +11,14 @@ final class LoggingFlowTests: XCTestCase {
     func testLogFoodAndSeeRemainingCaloriesInBothUnits() {
         let app = launchApp()
 
-        // Goal: 2000 kcal (en_CA defaults to kcal and kg).
+        // Goal: 2000 kcal (en_CA defaults to kcal and kg), saved when
+        // Settings closes.
         openSettings(app)
         type("2000", into: "goal-value", in: app)
-        press("goal-save", in: app)
+        // On iOS the last keystroke can still be on its way when typeText
+        // returns; closing Settings before it lands would save "200".
+        let goal = element("goal-value", in: app)
+        XCTAssertTrue(goal.wait(for: \.stringValue, toEqual: "2000", timeout: 10), "The goal field doesn't show 2000")
         attachScreenshot(named: "Settings", app: app)
         closeSettings(app)
 

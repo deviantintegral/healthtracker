@@ -126,7 +126,8 @@ struct TodayView: View {
             nothingLogged: "Nothing logged today.",
             incompleteFooter: "≥ means some of today's foods don't list that nutrient, so the total is at least this much.",
             foodIdentifier: "today-food",
-            rowIdentifierPrefix: "today"
+            rowIdentifierPrefix: "today",
+            setGoal: AnyView(setGoalButton)
         )
     }
 
@@ -151,7 +152,7 @@ struct TodayView: View {
     /// Where the inspector is available, a click or tap on the figure
     /// selects it, with a tinted background while selected. The figure
     /// shares a list row with the other, so the row itself has no tag. Its
-    /// own buttons (Set a Goal, Connect Apple Health) still take their taps.
+    /// own buttons (Connect Apple Health) still take their taps.
     @ViewBuilder
     private func selectable(_ figure: some View, as row: TodayRow, identifier: String) -> some View {
         if usesInspector {
@@ -171,13 +172,16 @@ struct TodayView: View {
     }
 
     /// Calories Remaining, or Calories Over once the day is past its goal.
-    /// With no goal, Set a Goal takes the number's place.
+    /// With no goal, "No goal" takes the number's place; Set a Goal is on
+    /// the Goal row.
     @ViewBuilder
     private func remainingFigure(_ summary: DaySummary?) -> some View {
         switch summary?.remaining.display ?? .noGoal {
         case .noGoal:
             SummaryFigure(title: String(localized: "Calories Remaining"), value: nil, identifier: "today-remaining", prominence: .primary) {
-                setGoalButton
+                Text("No goal")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("today-remaining-no-goal")
             }
         case .remaining(let value):
             SummaryFigure(title: String(localized: "Calories Remaining"), value: format(value), identifier: "today-remaining", prominence: .primary) {
@@ -209,16 +213,16 @@ struct TodayView: View {
         }
     }
 
-    /// Opens Settings, where the goal is set, with the gear the Settings
-    /// toolbar button uses.
+    /// The Goal row's button without a goal: opens Settings, where the goal
+    /// is set, with the gear the Settings toolbar button uses.
     @ViewBuilder
     private var setGoalButton: some View {
         #if os(macOS)
         SettingsLink { Label("Set a Goal", systemImage: "gearshape") }
             .accessibilityIdentifier("today-set-goal")
         #else
-        // Borderless, so a tap on the summary row presses only this
-        // button, not Connect Apple Health beside it.
+        // Borderless, so a tap presses only this button, not the Goal row
+        // it sits in.
         Button("Set a Goal", systemImage: "gearshape") { sheet = .settings }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("today-set-goal")
@@ -231,8 +235,8 @@ private enum TodaySheet: Identifiable {
     /// Add Food for today's meal of a type (`EmptyMeal.slot`).
     case addFood(EmptyMeal)
     #if os(iOS)
-    /// Settings, from Set a Goal. On macOS, Set a Goal opens the Settings
-    /// window instead.
+    /// Settings, from Set a Goal (the Goal row's or the inspector's). On
+    /// macOS, Set a Goal opens the Settings window instead.
     case settings
     #endif
 

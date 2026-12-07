@@ -12,25 +12,35 @@ struct NumberField: View {
     @State private var text = ""
 
     var body: some View {
-        TextField(title, text: $text)
+        // Typing sets `value` in the binding's setter, not in
+        // `onChange(of: text)`, so `value` is never behind the text. Fast
+        // typing could otherwise lose a keystroke: when the
+        // `onChange(of: value)` below ran for "200", the text was already
+        // "2000", so it was put back to "200".
+        TextField(title, text: Binding(get: { text }, set: typed))
             .multilineTextAlignment(.trailing)
             .labelsHidden()
             #if os(iOS)
             .keyboardType(.decimalPad)
             #endif
             .onAppear { text = format(value) }
-            .onChange(of: text) { _, newText in
-                // Text the field set itself (on appear or after an outside
-                // change) is rounded for display; don't store the rounding.
-                guard newText != format(value) else { return }
-                let parsed = parse(newText)
-                if !Self.same(parsed, value) { value = parsed }
-            }
-            .onChange(of: value) { _, newValue in
+            .onChange(of: value) {
                 // Reflect outside changes (a unit switch, a reset) without
-                // fighting the user's typing.
-                if !Self.same(parse(text), newValue) { text = format(newValue) }
+                // fighting the user's typing. Compares with `value` as it is
+                // now, not the change's new value, which can be a keystroke
+                // behind.
+                if !Self.same(parse(text), value) { text = format(value) }
             }
+    }
+
+    private func typed(_ newText: String) {
+        text = newText
+        // Text matching the shown value (the field echoing what `onAppear`
+        // or an outside change set) is rounded for display; don't store
+        // the rounding.
+        guard newText != format(value) else { return }
+        let parsed = parse(newText)
+        if !Self.same(parsed, value) { value = parsed }
     }
 
     /// Equal within rounding, so unit conversions (kJ to kcal and back)

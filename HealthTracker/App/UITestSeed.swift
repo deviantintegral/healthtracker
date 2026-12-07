@@ -27,6 +27,9 @@ enum UITestSeed {
     static let todayGoalKey = "seed-today-goal"
     /// `-seed-today-active 350`: today's Active Energy, in kcal.
     static let todayActiveKey = "seed-today-active"
+    /// `-seed-earlier-goal 2100`: a calorie goal, in kcal, that started a
+    /// week ago, so a goal set today adds a Goal History row.
+    static let earlierGoalKey = "seed-earlier-goal"
     /// `-ui-appearance dark` (or `light`) forces the colour scheme.
     static let appearanceKey = "ui-appearance"
 
@@ -250,6 +253,10 @@ enum UITestSeed {
     @MainActor
     private static func seedTodayFigures(in context: ModelContext) {
         let defaults = UserDefaults.standard
+        if let goal = defaults.string(forKey: earlierGoalKey).flatMap(Double.init) {
+            let weekAgo = LoggedDay(date: .now.addingTimeInterval(-7 * 24 * 60 * 60), timeZone: .current)
+            _ = try? CalorieGoal.set(kilocalories: goal, from: weekAgo, in: context)
+        }
         if let goal = defaults.string(forKey: todayGoalKey).flatMap(Double.init) {
             _ = try? CalorieGoal.set(kilocalories: goal, from: .today, in: context)
         }
