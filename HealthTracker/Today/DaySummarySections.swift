@@ -25,14 +25,18 @@ struct DaySummarySections: View {
     var body: some View {
         Section("Calories") {
             if summary?.goalKilocalories == nil, let setGoal {
-                // The identifier is on the label, not the row: on macOS a
-                // row identifier would hide the button's.
-                LabeledContent {
-                    setGoal
-                } label: {
+                // An HStack, not LabeledContent: with a button as its value,
+                // LabeledContent made the row far too tall on iPad and moved
+                // the row separator under the button. The identifier is on
+                // the label, not the row: on macOS a row identifier would
+                // hide the button's.
+                HStack {
                     Text("Goal")
                         .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
+                    Spacer()
+                    setGoal
                 }
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                 .tag(TodayRow.goal)
             } else {
                 LabeledContent("Goal", value: summary?.goalKilocalories.map(energyUnit.format(kilocalories:)) ?? String(localized: "No goal set"))
