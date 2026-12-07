@@ -1,6 +1,6 @@
 {
   "status": "draft",
-  "note": "Copy to <product>/expected.json. Values as printed on the label, in canonical units: energy in kcal; fats, carbohydrate, fibre, sugars and protein in g; cholesterol, sodium, potassium, vitamin C, calcium and iron in mg; vitamins A and D in µg. Leave out nutrients the label doesn't state. basis is serving, per100Grams or per100Milliliters. Set status to \"verified\" once checked against the package.",
+  "note": "Copy to <product>/expected.json. name is the everyday name a shopper would use (README step 6). Other values as printed on the label, in canonical units: energy in kcal; fats, carbohydrate, fibre, sugars and protein in g; cholesterol, sodium, potassium, vitamin C, calcium and iron in mg; vitamins A and D in µg. Leave out nutrients the label doesn't state. basis is serving, per100Grams or per100Milliliters. Set status to \"verified\" once checked against the package.",
   "name": "Product name",
   "brand": "Brand",
   "netQuantity": "500 g",

@@ -159,10 +159,11 @@ struct ScanLanguageAndRepeatTests {
     @Test func theInstructionsNameTheScanLanguage() {
         typealias Reader = FoundationModelLabelReader<SystemLanguageModel>
         let english = Reader.instructions(for: .english)
-        #expect(english.contains("Give the product name in English."))
+        #expect(english.contains("Give the product name in English, as a shopper would say it: the product line first, then the variety or flavour"))
+        #expect(english.contains("using only words printed on the package"))
         #expect(english.contains("in two languages, use the English one."))
         let french = Reader.instructions(for: ScanLanguage(identifier: "fr"))
-        #expect(french.contains("Give the product name in French."))
+        #expect(french.contains("Give the product name in French, as a shopper would say it"))
         #expect(french.contains("Give the basis as printed in French."))
         // Nutrient rows keep their English names whatever the language.
         #expect(french.contains("give each nutrient once, using the English name"))

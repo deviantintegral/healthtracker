@@ -3,10 +3,11 @@ import FoundationModels
 import HealthCore
 
 /// The structure the model fills in. Mirrors `ScannedLabel`: values stay as
-/// printed, and HealthCore interprets them.
+/// printed, and HealthCore interprets them. The name is the exception: it is
+/// what a shopper would call the product (#119).
 @Generable(description: "The product and nutrition facts read from a food package")
 struct GeneratedLabel {
-    @Guide(description: "Product name from the front, without the brand, in the language the instructions name. Empty if not visible.")
+    @Guide(description: "What a shopper would call the product, in the language the instructions name, using only words printed on the package: the product line people say first, then the variety or flavour, never only a flavour, for example \"Doritos Nacho Cheese\" or \"Cheerios Honey Nut\". Include the brand when it is the product line; never add a manufacturer printed apart from it. Empty if not visible.")
     var name: String
     @Guide(description: "Brand name. If it is printed in two languages, the form in the language the instructions name. Empty if not visible.")
     var brand: String
@@ -72,7 +73,7 @@ public struct FoundationModelLabelReader<Model: LanguageModel>: LabelReader {
         """
         You read food packaging photos and transcribe the nutrition facts table exactly as printed. \
         Never estimate or calculate values. \
-        Give the product name in \(language.name). \
+        Give the product name in \(language.name), as a shopper would say it: the product line first, then the variety or flavour (\"Doritos Nacho Cheese\", not \"Nacho Cheese\"), using only words printed on the package. \
         When the front prints the product name or the brand in two languages, use the \(language.name) one. \
         Give the basis as printed in \(language.name). \
         Labels may state values per serving (North America) or per 100 g or 100 ml (Europe). \
