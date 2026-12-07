@@ -333,8 +333,9 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertEqual(search.value as? String, "oats")
 
         // Deleting a copied meal disables Paste even though the selection
-        // (in another meal) doesn't change. Last: after Delete Meal's
-        // confirmation the window's Undo and Food menu stop responding.
+        // (in another meal) doesn't change. Last, because after Delete
+        // Meal's confirmation on macOS the window's Undo is disabled (also
+        // on main; a separate bug), which the steps above rely on.
         select(section: "log", title: "Log", in: app)
         app.typeKey("t", modifierFlags: [.command, .shift])
         app.typeKey("[", modifierFlags: .command)
