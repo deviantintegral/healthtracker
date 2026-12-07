@@ -204,6 +204,9 @@ final class RecipeImportTests: XCTestCase {
         }
         #else
         pressToolbarButton("import-recipe", label: "Import Recipe", in: app)
+        let item = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "import-recipe-link-or-photos", "From a Link or Photos…")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "Import Recipe > From a Link or Photos… missing")
+        press(item)
         #endif
         _ = element("recipe-import-link", in: app)
     }

@@ -121,9 +121,9 @@ private struct SampleDataFlow: ViewModifier {
 
     private static var confirmationText: String {
         #if os(iOS)
-        String(localized: "All foods, meals, goals, the weights you entered and Active Energy are replaced. A safety copy is saved first. Apple Health sync is turned off on this device, so the sample data stays out of Health.") + " " + wayBack
+        String(localized: "All foods, meals, goals, the weights you entered and Active Energy are replaced. A safety copy is saved first. Apple Health sync is turned off on this device, so the sample data stays out of Apple Health. \(wayBack)")
         #else
-        String(localized: "All foods, meals, goals, the weights you entered and Active Energy are replaced. A safety copy is saved first.") + " " + wayBack
+        String(localized: "All foods, meals, goals, the weights you entered and Active Energy are replaced. A safety copy is saved first. \(wayBack)")
         #endif
     }
 

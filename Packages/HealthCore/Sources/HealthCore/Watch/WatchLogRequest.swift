@@ -1,7 +1,7 @@
 import Foundation
 
 /// A log the watch asks the iPhone to make: a food from the snapshot's
-/// list, or a weight. The iPhone writes it to its own store, so Health
+/// list, a weight, or a new value for the snapshot's latest weight. The iPhone writes it to its own store, so Health
 /// sync, undo history and backups see it like any other entry.
 public struct WatchLogRequest: Codable, Hashable, Sendable {
     public static let currentFormatVersion = 1
@@ -11,6 +11,10 @@ public struct WatchLogRequest: Codable, Hashable, Sendable {
         case food(id: String, amount: EntryAmount)
         /// A weight, always in kilograms.
         case weight(kilograms: Double)
+        /// A new value for a weight entered in HealthTracker, by the
+        /// snapshot's identifier (`WatchSnapshot.LatestWeight.id`), always
+        /// in kilograms. Only the value changes; its time and note stay.
+        case updateWeight(id: String, kilograms: Double)
     }
 
     public var formatVersion: Int
@@ -43,7 +47,7 @@ public struct WatchLogRequest: Codable, Hashable, Sendable {
     public var validationFailure: WatchLogFailure? {
         switch payload {
         case .food: nil
-        case .weight(let kilograms): WatchWeightPicker.acceptsKilograms(kilograms) ? nil : .weightOutOfRange
+        case .weight(let kilograms), .updateWeight(_, let kilograms): WatchWeightPicker.acceptsKilograms(kilograms) ? nil : .weightOutOfRange
         }
     }
 }
@@ -55,6 +59,10 @@ public enum WatchLogFailure: String, Codable, Hashable, Sendable {
     /// The amount no longer fits the food's label.
     case amountDoesNotFit
     case weightOutOfRange
+    /// The weight to change was deleted on the iPhone.
+    case weightNotFound
+    /// The weight to change is from Apple Health, so it's read-only.
+    case weightNotEditable
     /// The watch and iPhone apps are different versions.
     case unsupportedVersion
     /// The iPhone couldn't read or save the request.
@@ -66,6 +74,8 @@ public enum WatchLogFailure: String, Codable, Hashable, Sendable {
         case .foodNotFound: "This food was deleted on your iPhone."
         case .amountDoesNotFit: "This amount no longer fits the food. Log it on your iPhone."
         case .weightOutOfRange: "That weight is out of range."
+        case .weightNotFound: "This weight was deleted on your iPhone."
+        case .weightNotEditable: "Weights from Apple Health can't be changed here."
         case .unsupportedVersion: "Update HealthTracker on your iPhone and watch."
         case .notSaved: "Couldn't log this. Try again on your iPhone."
         }
@@ -147,6 +157,10 @@ public enum WatchMessageKey {
     public static let snapshot = "snapshot"
     public static let request = "request"
     public static let reply = "reply"
-    /// The watch asks for a fresh snapshot (value `true`).
+    /// The watch asks for a fresh snapshot (value `true`). The iPhone
+    /// replies with it under `snapshot` and updates the application context.
     public static let snapshotRequest = "wantsSnapshot"
+    /// A `WatchSearchRequest`, answered with a `WatchSearchReply`.
+    public static let searchRequest = "searchRequest"
+    public static let searchReply = "searchReply"
 }

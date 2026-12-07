@@ -99,6 +99,19 @@ struct ZipArchiveTests {
         #expect(try Deflate.decompress(Deflate.compress([UInt8](repeating: 0, count: 5000)), limit: 5000).count == 5000)
     }
 
+    /// A caller can cap what all the entries expand to, checked before
+    /// anything is inflated; listing names inflates nothing.
+    @Test func theTotalSizeCanBeCappedAndNamesListedCheaply() throws {
+        let entries = [
+            ZipArchive.Entry(name: "a.bin", data: Data(count: 600), compressed: true),
+            ZipArchive.Entry(name: "folder/b.bin", data: Data(count: 600), compressed: true),
+        ]
+        let archive = try ZipArchive.write(entries, modified: nil)
+        #expect(try ZipArchive.entryNames(archive) == ["a.bin", "folder/b.bin"])
+        #expect(try ZipArchive.read(archive, maximumTotalSize: 1200).count == 2)
+        #expect(throws: ZipArchive.ReadError.damaged) { try ZipArchive.read(archive, maximumTotalSize: 1199) }
+    }
+
     @Test func entriesPastWhatAZipCanHoldAreRefused() {
         let tooMany = Array(repeating: ZipArchive.Entry(name: "a", data: Data(), compressed: false), count: 65_536)
         #expect(throws: ZipArchive.WriteError.tooLarge) { try ZipArchive.write(tooMany, modified: nil) }

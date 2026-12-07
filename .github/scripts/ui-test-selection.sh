@@ -4,6 +4,8 @@
 # the same tests everywhere.
 #
 # Usage: ui-test-selection.sh JOB [SELECTION...]
+#        ui-test-selection.sh --shard K/N ios [SELECTION...]
+#        ui-test-selection.sh --shard-count [SELECTION...]
 #        ui-test-selection.sh --check
 #
 #   JOB        macos, ios or ipad
@@ -43,6 +45,26 @@
 # other one (and UITestSupport.swift) to all, and a path no line matches
 # to all, so a gap costs time, never coverage.
 #
+# Shards (README "UI test shards"): the iPhone job's classes are split
+# between runners.
+#
+#   --shard K/N ios   The same tests as `ios`, as -only-testing: arguments for
+#                     shard K of N: the classes `ios` would run (every class
+#                     in a full run), split by estimated duration. The unit
+#                     tests go in one shard, and every class in exactly one.
+#   --shard-count     1 or 2: how many iPhone shards the selection needs. The
+#                     estimate is the duration table's seconds for the
+#                     classes the run includes, and the run is split when it
+#                     reaches `shard_threshold` seconds (below that, the
+#                     extra runner's build, boot and settle time cost more
+#                     than they save).
+#
+# The table is ui-test-durations.txt next to this script (made by
+# ui-test-durations.sh from a full run's log). A class it doesn't list takes
+# `unknown_seconds` and is dealt out round-robin by name, starting with the
+# lighter shard, so a new class is always run and never throws a shard off by
+# much. --check fails on a table line naming a class that no longer exists.
+#
 # stderr says which rule chose the selection; stdout is only the arguments.
 #
 # --check keeps the map honest: it fails when an entry's prefix matches no
@@ -62,15 +84,34 @@ usage() {
 }
 
 [ $# -ge 1 ] || usage
+shard=""
+if [ "$1" = --shard ]; then
+  [ $# -ge 3 ] || usage
+  shard="$2"
+  shift 2
+  case "$shard" in
+    [1-9]/[1-9]) [ "${shard%/*}" -le "${shard#*/}" ] || usage ;;
+    *) usage ;;
+  esac
+  [ "$1" = ios ] || usage
+fi
 job="$1"
 shift
 case "$job" in
-  macos|ios|ipad|--check) ;;
+  macos|ios|ipad|--check|--shard-count) ;;
   *) usage ;;
 esac
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 tests_dir="$root/HealthTrackerUITests"
+
+# Sharding (see the header). Seconds: a run is split when its estimate
+# reaches the threshold; the unit tests and a class the table doesn't list
+# count as the last two. The unit tests ran in about a second on iPhone.
+durations="$(cd "$(dirname "$0")" && pwd)/ui-test-durations.txt"
+shard_threshold=900
+unit_seconds=10
+unknown_seconds=60
 
 # The XCTestCase class a UI test file declares, if any.
 class_of() {
@@ -88,6 +129,7 @@ TrendsTests
 DuplicateFoodTests
 RecipeTests
 RecipeImportTests
+RecipeSharingTests/testEvidenceSharingFlow
 SiriTests
 ReferenceFoodsTests
 EmptyMealsTests
@@ -119,6 +161,7 @@ gate_map() {
 .ai/ smoke
 .claude/ smoke
 scripts/mac-vm/ smoke
+scripts/ui-strings.py smoke
 LICENSE smoke
 renovate.json smoke
 release-please-config.json smoke
@@ -151,7 +194,6 @@ HealthTracker/Inspector/ all
 HealthTracker/Settings/ all
 HealthTracker/Log/ $log
 HealthTracker/Foods/ $foods
-HealthTracker/Photos/ $foods
 HealthTracker/Today/ all
 HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests
 HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests
@@ -159,8 +201,11 @@ HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health
 HealthTracker/Reminders/ ReminderTests
 HealthTracker/Scanning/ $scan
+HealthTracker/Photos/ $foods $scan $recipes
 HealthTracker/RecipeImport/ RecipeImportTests RecipeTests
+HealthTracker/Sharing/ RecipeSharingTests $recipes
 HealthTracker/Siri/ SiriTests $log $foods
+HealthTracker/Resources/ smoke
 EOF
 }
 
@@ -254,6 +299,20 @@ if [ "$job" = --check ]; then
       esac
     done
   done <<< "$(gate_map)"
+  # The duration table keeps its classes honest too: a renamed or removed
+  # class would otherwise sit in it unnoticed.
+  while read -r class _; do
+    case "$class" in
+      ""|"#"*) continue ;;
+    esac
+    case "$declared" in
+      *" $class "*) ;;
+      *)
+        echo "error: ui-test-durations.txt lists $class, which no file in HealthTrackerUITests declares" >&2
+        status=1
+        ;;
+    esac
+  done < "$durations"
   # Folders with no entry fall back to every gate test: safe, but slow.
   for folder in $(echo "$tracked" | sed -nE 's#^((HealthTracker|Packages)/[^/]+)/.*#\1#p' | sort -u); do
     covered=false
@@ -324,7 +383,7 @@ print_skips() {
     [ -n "$class" ] || continue
     is_selected "$class" && continue
     case "$1" in
-      " "*" $class "*) ;;
+      *" $class "*) ;;
       " "*) continue ;;
     esac
     sed -nE 's/^[[:space:]]*func (testEvidence[A-Za-z0-9_]*)[[:space:]]*\(.*$/\1/p' "$file" |
@@ -342,26 +401,144 @@ every_gate_test() {
   exit 0
 }
 
-$all && every_gate_test "all selected"
-[ -n "$paths" ] || every_gate_test "no changed path to narrow by"
-
-# Narrow mode: the classes of every path, or the first path that forces
-# the fallback.
+# Sets run_mode to full (every gate test) or narrow. A full run's `rule` says
+# why (the first path that forces it); a narrow run's `run` lists its classes,
+# SmokeTests first, and `details` the rule of each path.
+run_mode=full
+rule=""
 run=" "
 details=""
-set -f
-for path in $paths; do
-  resolve "$path"
-  [ "$kind" = all ] && every_gate_test "$rule"
-  details="$details  $rule${classes:+ -> $classes}
+compute_run() {
+  local path
+  if $all; then
+    rule="all selected"
+    return 0
+  fi
+  if [ -z "$paths" ]; then
+    rule="no changed path to narrow by"
+    return 0
+  fi
+  # The classes of every path, or the first path that forces the fallback.
+  set -f
+  for path in $paths; do
+    resolve "$path"
+    if [ "$kind" = all ]; then
+      set +f
+      return 0
+    fi
+    details="$details  $rule${classes:+ -> $classes}
 "
-  run="$run$classes "
-done
-set +f
-# Class names given as words run too.
-run="$run$selected"
-# shellcheck disable=SC2086 # split on purpose
-run=" SmokeTests $(printf '%s\n' $run | grep -vx SmokeTests | sort -u | tr '\n' ' ')"
+    run="$run$classes "
+  done
+  set +f
+  # Class names given as words run too.
+  run="$run$selected"
+  # shellcheck disable=SC2086 # split on purpose
+  run=" SmokeTests $(printf '%s\n' $run | grep -vx SmokeTests | sort -u | tr '\n' ' ')"
+  run_mode=narrow
+}
+
+# Every UI test class the HealthTrackerUITests files declare, one per line.
+declared_classes() {
+  local file class
+  for file in "$tests_dir"/*.swift; do
+    [ -f "$file" ] || continue
+    class=$(class_of "$file")
+    if [ -n "$class" ]; then
+      echo "$class"
+    fi
+  done | sort -u
+}
+
+# The UI test classes the run includes, one per line: every class for a full
+# run, the narrow run's classes otherwise.
+run_classes() {
+  if [ "$run_mode" = narrow ]; then
+    # shellcheck disable=SC2086 # split on purpose
+    printf '%s\n' $run
+  else
+    declared_classes
+  fi
+}
+
+# shard_plan N: the run split over N shards, as lines of `SHARD NAME SECONDS`
+# for the unit tests (HealthTrackerTests) and every class the run includes.
+# A class takes its gate seconds from the table, plus its evidence seconds
+# when it is selected for evidence. Classes with a time go longest first onto
+# the lightest shard (ties to the lowest shard number). The ones without a
+# time are dealt out round-robin by name, starting with the lightest shard.
+# Nothing is dropped or repeated: every class becomes one line of output.
+shard_plan() {
+  local class evidence
+  {
+    for class in $(run_classes); do
+      if is_selected "$class"; then evidence=1; else evidence=0; fi
+      echo "$class $evidence"
+    done | awk -v table="$durations" -v unknown="$unknown_seconds" '
+      BEGIN {
+        while ((getline line < table) > 0) {
+          if (line ~ /^[ \t]*(#|$)/) continue
+          split(line, f, " ")
+          gate[f[1]] = f[2] + 0
+          evidence[f[1]] = f[3] + 0
+          known[f[1]] = 1
+        }
+      }
+      {
+        if ($1 in known) print "K", gate[$1] + ($2 ? evidence[$1] : 0), $1
+        else print "U", unknown, $1
+      }'
+    echo "K $unit_seconds HealthTrackerTests"
+  } | LC_ALL=C sort -k1,1 -k2,2nr -k3,3 | awk -v shards="$1" '
+    function lightest(   s, best) {
+      best = 1
+      for (s = 2; s <= shards; s++) if (load[s] < load[best]) best = s
+      return best
+    }
+    BEGIN { for (s = 1; s <= shards; s++) load[s] = 0 }
+    $1 == "K" { s = lightest(); load[s] += $2; print s, $3, $2; next }
+    {
+      if (!dealt) { turn = lightest(); dealt = 1 }
+      load[turn] += $2
+      print turn, $3, $2
+      turn = turn % shards + 1
+    }'
+}
+
+compute_run
+
+if [ "$job" = --shard-count ]; then
+  total=$(shard_plan 2 | awk '{ sum += $3 } END { print sum + 0 }')
+  if [ "$total" -ge "$shard_threshold" ]; then
+    count=2
+  else
+    count=1
+  fi
+  echo "ui-test-selection: about $total s of tests (split from $shard_threshold s): $count iPhone shard(s)" >&2
+  echo "$count"
+  exit 0
+fi
+
+if [ -n "$shard" ]; then
+  mine=$(shard_plan "${shard#*/}" | awk -v k="${shard%/*}" '$1 == k { print $2 }' | LC_ALL=C sort)
+  # shellcheck disable=SC2086 # split on purpose
+  names=" $(printf '%s ' $mine)"
+  echo "ui-test-selection: shard $shard:$names" >&2
+  for name in $mine; do
+    if [ "$name" = HealthTrackerTests ]; then
+      echo "-only-testing:HealthTrackerTests"
+    fi
+  done
+  for name in $mine; do
+    if [ "$name" != HealthTrackerTests ]; then
+      echo "-only-testing:HealthTrackerUITests/$name"
+    fi
+  done
+  print_skips "$names"
+  exit 0
+fi
+
+[ "$run_mode" = narrow ] || every_gate_test "$rule"
 echo "ui-test-selection: narrow:$run" >&2
 printf '%s' "$details" >&2
 

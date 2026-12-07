@@ -3,6 +3,7 @@ import HealthStore
 import LabelScanning
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The food library: search, add, edit, merge and delete foods and
 /// recipes.
@@ -15,10 +16,15 @@ struct FoodsView: View {
     @Binding var newItem: NewItem?
     /// A name Siri asked to open New Food with.
     @Binding var newFoodName: String?
+    /// A recipe file opened from outside the app, for the import review.
+    @Binding var openedRecipe: URL?
     /// The window's Show/Hide Inspector choice.
     @Binding var inspectorShown: Bool
     @Environment(\.inspectorAvailable) private var usesInspector
 
+    @State private var recipeFileImporterShown = false
+    /// Why the last recipe file couldn't be imported.
+    @State private var recipeFileFailure: RecipeImportFailure?
     @State private var searchText = ""
     @State private var selection = Set<FoodListItem>()
     @State private var sheet: FoodSheet?
@@ -34,6 +40,15 @@ struct FoodsView: View {
     private var filteredFoods: [Food] {
         foods.filter { (!favoritesOnly || $0.isFavorite) && $0.matches(searchText) }
     }
+
+    #if os(macOS)
+    /// The one selected recipe, when it can be shared (File > Share Recipe…).
+    private var shareableRecipe: ShareableRecipe? {
+        guard selection.count == 1, let recipe = selectedFoods.first, recipe.isRecipe,
+              RecipeShareExporter.problem(for: recipe) == nil else { return nil }
+        return ShareableRecipe(recipe, in: modelContext)
+    }
+    #endif
 
     private var selectedFoods: [Food] { foods.filter { selection.contains(.food($0.persistentModelID)) } }
 
@@ -72,7 +87,7 @@ struct FoodsView: View {
         }
     }
 
-    var body: some View {
+    private var foodList: some View {
         List(selection: $selection) {
             PendingScansSection(scans: shownScans) { scans in
                 PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
@@ -145,7 +160,7 @@ struct FoodsView: View {
                 ContentUnavailableView {
                     Label("No Foods", systemImage: AppSection.foods.systemImage)
                 } description: {
-                    Text("Add a food from its nutrition label, then build recipes from your foods. Searching also finds common foods, such as apples or flour.")
+                    Text("Add a food from its nutrition label, then build recipes from your foods. Searching also finds Reference Foods, such as apples or flour.")
                 }
             } else if isSearching {
                 // Wait for the reference search before saying nothing matched.
@@ -190,9 +205,17 @@ struct FoodsView: View {
                     .accessibilityIdentifier("add-recipe")
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("Import Recipe", systemImage: "square.and.arrow.down") { sheet = .importRecipe }
-                    .help("Import Recipe from a Link or Photos")
-                    .accessibilityIdentifier("import-recipe")
+                // A plain menu rather than one with a primary action: when the
+                // toolbar overflows (iPhone), a primary action is lost in the
+                // More menu's submenu.
+                Menu("Import Recipe", systemImage: "square.and.arrow.down") {
+                    Button("From a Link or Photos…", systemImage: "link") { sheet = .importRecipe }
+                        .accessibilityIdentifier("import-recipe-link-or-photos")
+                    Button("Import Recipe File…", systemImage: "doc.zipper") { chooseRecipeFile() }
+                        .accessibilityIdentifier("import-recipe-file")
+                }
+                .help("Import a Recipe from a Link, Photos or a Shared File")
+                .accessibilityIdentifier("import-recipe")
             }
             #if os(iOS)
             ToolbarItem(placement: .topBarLeading) {
@@ -236,6 +259,11 @@ struct FoodsView: View {
                 RecipeEditor(recipe: nil, undoManager: undoManager)
             case .importRecipe:
                 RecipeImportSheet(undoManager: undoManager)
+            case .reviewSharedRecipe(let shared):
+                RecipeImportReviewSheet(shared: shared, undoManager: undoManager) { recipe in
+                    self.sheet = nil
+                    select(recipe)
+                }
             case .editRecipe(let recipe):
                 RecipeEditor(recipe: recipe, undoManager: undoManager)
             case .scan(let start):
@@ -317,6 +345,9 @@ struct FoodsView: View {
             for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
         })
         .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
+        #if os(macOS)
+        .focusedSceneValue(\.shareableRecipe, shareableRecipe)
+        #endif
         .focusedSceneValue(\.quickLookPhoto, quickLookPhotoAction)
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
         .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
@@ -325,6 +356,7 @@ struct FoodsView: View {
         .onNewItem(.food, request: $newItem) { sheet = .new(FoodDraft()) }
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         .onNewItem(.importRecipe, request: $newItem) { sheet = .importRecipe }
+        .onNewItem(.importRecipeFile, request: $newItem) { chooseRecipeFile() }
         // The Mac reads the barcode from a photo, so the command opens the
         // file panel (not in stub mode: UI tests can't drive it). iPad
         // opens the live scanner.
@@ -347,8 +379,77 @@ struct FoodsView: View {
         .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: true)) }
         // The toolbar buttons (New Food, Scan Barcode, Scan Label, New
         // Recipe, Import Recipe, Merge) set
-        // `sheet`; see `observes(_:)`.
+        // `sheet`, and Import Recipe File… sets `recipeFileImporterShown`;
+        // see `observes(_:)`.
         .observes(sheet == nil)
+    }
+
+    var body: some View {
+        foodList
+        // A shared recipe file: opened from outside the app, or picked. It
+        // waits while another sheet or message is up, then shows its review.
+        .fileImporter(isPresented: $recipeFileImporterShown, allowedContentTypes: [.healthTrackerRecipe]) { result in
+            if case .success(let url) = result { openRecipeFile(url) }
+        }
+        .alert(
+            "Can’t Import Recipe",
+            isPresented: Binding(get: { recipeFileFailure != nil }, set: { if !$0 { closeRecipeFileFailure() } }),
+            presenting: recipeFileFailure
+        ) { _ in
+            Button("OK") {}
+                .accessibilityIdentifier("import-recipe-file-error-ok")
+        } message: { failure in
+            Text(failure.message)
+        }
+        .onAppear(perform: receiveOpenedRecipe)
+        .onChange(of: openedRecipe) { receiveOpenedRecipe() }
+        .onChange(of: sheet == nil) { receiveOpenedRecipe() }
+        .onChange(of: recipeFileFailure == nil) { receiveOpenedRecipe() }
+        .observes(recipeFileImporterShown)
+        .observes(recipeFileFailure?.id)
+    }
+
+    // MARK: Shared recipe files
+
+    /// Opens the file panel for a recipe file. Under UI testing, takes the
+    /// newest one from the test folder instead (the panel can't be driven).
+    private func chooseRecipeFile() {
+        if let folder = BackupFiles.uiTestFolder {
+            if let url = BackupFiles.newestFile(in: folder, pathExtension: "htrecipe") { openRecipeFile(url) }
+        } else {
+            recipeFileImporterShown = true
+        }
+    }
+
+    /// Shows the file waiting in `openedRecipe` once nothing else is up.
+    private func receiveOpenedRecipe() {
+        guard let url = openedRecipe, sheet == nil, recipeFileFailure == nil else { return }
+        openedRecipe = nil
+        openRecipeFile(url)
+    }
+
+    /// Reads the file and shows its review, or the message for why it can't
+    /// be imported. The file is held until either closes, then released
+    /// (an iOS Inbox copy is deleted).
+    private func openRecipeFile(_ url: URL) {
+        // A message still up for an earlier file is replaced; let that file go.
+        if let earlier = recipeFileFailure?.url, earlier != url {
+            recipeFileFailure = nil
+            OpenedFiles.release(earlier)
+        }
+        OpenedFiles.retain(url)
+        switch RecipeImportFile.load(url, in: modelContext) {
+        case .success(let shared):
+            sheet = .reviewSharedRecipe(shared)
+        case .failure(let failure):
+            recipeFileFailure = failure
+        }
+    }
+
+    private func closeRecipeFileFailure() {
+        guard let failure = recipeFileFailure else { return }
+        recipeFileFailure = nil
+        OpenedFiles.release(failure.url)
     }
 
     /// The context menu for the clicked or selected rows.
@@ -393,6 +494,9 @@ struct FoodsView: View {
             }
             .disabled(items.count != 1)
             .accessibilityIdentifier("show-photos")
+        }
+        if items.count == 1, let recipe = chosen.first, recipe.isRecipe {
+            ShareRecipeButton(recipe: recipe)
         }
         if chosen.count >= 2 {
             Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(chosen) }
@@ -554,6 +658,8 @@ private enum FoodSheet: Identifiable {
     case reviewScan(PendingScan)
     case newRecipe
     case importRecipe
+    /// The review of a shared recipe file.
+    case reviewSharedRecipe(SharedRecipeImport)
     case editRecipe(Food)
     case merge([Food])
     case reference(ReferenceFood)
@@ -572,6 +678,7 @@ private enum FoodSheet: Identifiable {
         case .reviewScan(let scan): AnyHashable(scan.persistentModelID)
         case .newRecipe: AnyHashable("newRecipe")
         case .importRecipe: AnyHashable("importRecipe")
+        case .reviewSharedRecipe(let shared): AnyHashable(shared.id)
         case .merge(let foods): AnyHashable(foods.map(\.persistentModelID))
         case .reference(let food): AnyHashable("reference-\(food.id)")
         }
@@ -580,7 +687,7 @@ private enum FoodSheet: Identifiable {
     /// The existing foods the sheet shows.
     var foods: [Food] {
         switch self {
-        case .new, .scan, .barcode, .reviewScan, .newRecipe, .importRecipe, .reference: []
+        case .new, .scan, .barcode, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference: []
         case .editFood(let food), .editRecipe(let food): [food]
         case .merge(let foods): foods
         }

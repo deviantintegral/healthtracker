@@ -57,6 +57,29 @@ public enum WatchWeightPicker {
         return "\(number) \(symbol(unit))"
     }
 
+    /// The Weight screen's line about the latest weight, for example
+    /// "Last: 72.4 kg · Today 7:42", or "Last: 72.4 kg · Mar 8" for an
+    /// earlier day.
+    public static func lastText(
+        _ weight: WatchSnapshot.LatestWeight,
+        unit: SiriAnswers.WeightUnit,
+        now: Date = .now,
+        timeZone: TimeZone = .current,
+        locale: Locale = .current
+    ) -> String {
+        let value = text(displayValue(kilograms: weight.kilograms, unit: unit), unit: unit, locale: locale)
+        var style = Date.FormatStyle(locale: locale, timeZone: timeZone)
+        let when: String
+        if LoggedDay(date: weight.timestamp, timeZone: timeZone) == LoggedDay(date: now, timeZone: timeZone) {
+            style = style.hour().minute()
+            when = "Today \(weight.timestamp.formatted(style))"
+        } else {
+            style = style.month(.abbreviated).day()
+            when = weight.timestamp.formatted(style)
+        }
+        return "Last: \(value) · \(when)"
+    }
+
     public static func symbol(_ unit: SiriAnswers.WeightUnit) -> String {
         switch unit {
         case .kilograms: "kg"

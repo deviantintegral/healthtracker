@@ -229,3 +229,59 @@ Suggested overall order: plan 28 first; then plans 15, 16, 17, 18, 20, 21, 22, 2
 - 2026-12-04: The user answered every "Open — needs user" row, choosing the recommended default each time; those rows are now marked **User**. The plan's scope is unchanged.
 - 2026-12-04: Plan 21 was split into plans 21, 29, 30 and 31 (PR #126); references to plan 21 now point at the plan that holds that work.
 - 2026-12-04: Added an "Ordering With Other Plans" section listing which plans this one lands before and after, from one dependency graph shared by plans 15 to 31.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: Rules and glossary] --> 003[Task 003: Review logging and food screens]
+    002[Task 002: Inventory script] --> 003
+    001 --> 004[Task 004: Review settings, trends, menus, Siri, HealthCore]
+    002 --> 004
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Rules and inventory
+**Parallel Tasks:**
+- ✔️ Task 001: Write the UI text rules and glossary
+- ✔️ Task 002: Write the UI string inventory script and generate the inventory
+
+### ✅ Phase 2: Review and apply
+**Parallel Tasks:**
+- ✔️ Task 003: Review and apply text changes: logging and food screens (depends on: 001, 002)
+- ✔️ Task 004: Review and apply text changes: settings, trends, menus, Siri and HealthCore text (depends on: 001, 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-06
+
+### Results
+- `docs/ui-text.md` holds the 14 rules and the glossary (Calories/Energy, Delete/Remove, Reference Foods, My Foods, Log/Add, logged food, Food, Weight, Apple Health). CLAUDE.md points to it.
+- `scripts/ui-strings.py` (Python standard library) generates the inventory. `ui-text-inventory.md` in this folder has 1,215 rows, every one with a verdict: 1,104 keep, 37 change, 74 drop (one row can hold several strings).
+- Changes are words only: one name per concept ("Reference Foods" instead of "common foods", "logged foods" instead of "log entries"/"food entries", "Apple Health" instead of a bare "Health", "Calories" on the Calories chart's lines), the Sample Data message as one localized sentence (rule 14), shorter Apple Health footers, "Choose from Photos…" for the Photos picker, and shorter or clearer messages in Recipes and Scanning.
+- Four problems that need more than words were filed: #208 (fragment sentence in recipe import), #209 (raw system error text), #210 (long scanning instructions), #211 (kcal typed into a label-check message and Siri's spoken unit).
+
+### Noteworthy Events
+- Review gate result, verbatim:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. The shell command that writes it was stopped at a permission check: Claude Code asks before any shell command creates or changes a file in the workspace, and it wasn't approved here.\n\nThis is the command I ran:\n\n```bash\nprintf 'strikethroo-readiness:7a341ab2-85d3-4575-8bca-9ada811ef24f\\n' > strikethroo-readiness.txt\n```\n\nTo finish, either approve shell file writes in this workspace and I'll run it again, or run it yourself. I didn't try another way to write the file, because that would just get around the same check. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. The shell command that writes it was stopped at a permission check: Claude Code asks before any shell command creates or changes a file in the workspace, and it wasn't approved here. This is the command I ran: ```bash printf 'strikethroo-readiness:7a341ab2-85d3-4575-8bca-9ada811ef24f\\n' > strikethroo-readiness.txt ``` To finish, either approve shell file writes in this workspace and I'll run it again, or run it yourself. I didn't try another way to write the file, because that would just get around the same check. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- Since the gate skipped, an independent review subagent reviewed `git diff origin/main...HEAD`. It found no bugs. Acted on: the Mac Apple Health footer without iCloud had lost its next step and an unclear "it" (restored); "its weights" in the iCloud footer read as if every weight came from Apple Health (now "the weights and Active Energy it reads"); the merge sheet's doc comments quoted the old text (updated); a dangling "first" in the recipe loop message (dropped); "adds it to your foods" in the Reference Foods footer (now "My Foods"). Ignored: mapping `EntryForm` to an Add Food area in the script (the inventory notes where Add Food strings live, and moving rows adds churn), and a `BrokenPipeError` when the script's output is cut short (harmless).
+- The orchestrator reverted task 4's "OK" → "Dismiss" on two informational alerts and refined rule 1 instead: Apple's guidelines allow "OK" to acknowledge an alert that only informs, and the change would have touched two UI tests for no clarity gain.
+- The orchestrator reworded the recipe loop message ("Remove that recipe from this recipe's ingredients") so it says which recipe to edit, and shortened the scan message when Apply isn't available (rule 7).
+- Plans 38 (#204) and 39 (#188) merged into `main` during the review. After merging `origin/main`, their 23 new strings were reviewed in an addendum to the inventory: two accessibility hints gained a full stop, and the Scan with Camera… button lost an accessibility label that replaced its visible title (rule 12).
+- Mac VM: `build` (macOS and iPhone, no warnings) and `BackupUITests` + `DeveloperSettingsUITests` on macOS (7 tests) and those plus `HealthUITests` on iOS (10 tests) passed. After the merge, `build` again (no warnings) and `BarcodeTests` on macOS (14 tests) passed. `swift test` in HealthCore passed (no HealthCore text changed).
+
+### Necessary follow-ups
+- Issues #208, #209, #210 and #211.
+- Decide whether the glossary allows "product" for a scanned package (scanning screens use it; left unchanged).
+- Plans 38, 39 and 40 (open PRs) follow `docs/ui-text.md` instead of being reviewed here.
