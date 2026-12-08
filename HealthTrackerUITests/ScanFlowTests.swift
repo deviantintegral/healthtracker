@@ -192,8 +192,29 @@ final class ScanFlowTests: XCTestCase {
         _ = element("capture-intelligence-notice", in: app)
         queueFromACameraPhoto(in: app)
 
-        let row = element("pending-scan-Scanned Label", in: app)
-        XCTAssertTrue(row.label.contains("Fill in from the photos"), "unexpected status: \(row.label)")
+        waitForStatus("Fill in from the photos", of: element("pending-scan-Scanned Label", in: app))
+    }
+
+    /// Favourites only hides To Review, so Scan Label turns it off to show
+    /// the queued scan.
+    @MainActor
+    func testQueuedScanTurnsOffAFavouritesFilterThatHidesToReview() {
+        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-stub-label-scanner", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        press("foods-favorites-filter", in: app)
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        press("capture-use-sample", in: app)
+        _ = element("pending-scans-header", in: app)
+        _ = element("pending-scan-\(Self.juice)", in: app)
+    }
+
+    /// Waits for a To Review row's status: it reads "Reading the label…"
+    /// until the runner has finished.
+    @MainActor
+    private func waitForStatus(_ status: String, of row: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let shows = NSPredicate(format: "label CONTAINS %@", status)
+        let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shows, object: row)], timeout: 30)
+        XCTAssertEqual(result, .completed, "unexpected status: \(row.label)", file: file, line: line)
     }
 
     /// Takes the front photo with the stub camera and presses Read Label
@@ -220,7 +241,7 @@ final class ScanFlowTests: XCTestCase {
     /// (iOS has no undo command to drive.)
     @MainActor
     func testUndoRightAfterReadLabelRemovesTheScan() {
-        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-label-read-delay", "3"])
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-label-read-delay", "20"])
         select(section: "foods", title: "Foods", in: app)
         pressToolbarButton("scan-label", label: "Scan Label", in: app)
         press("capture-use-sample", in: app)
@@ -228,8 +249,9 @@ final class ScanFlowTests: XCTestCase {
 
         app.typeKey("z", modifierFlags: .command)
         waitUntilGone("pending-scans-header", in: app)
-        // The stub finishes about three seconds in.
-        sleep(5)
+        // The long delay keeps the undo inside the reading, even when CI
+        // is slow to show the row. Wait until the reading has finished.
+        sleep(22)
         XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "pending-scan-")).firstMatch.exists, "The scan came back after undo")
     }
     #endif
@@ -288,8 +310,7 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "Waiting 02 Scan Label with Apple Intelligence off, dark", app: app)
         queueFromACameraPhoto(in: app)
 
-        let row = element("pending-scan-Scanned Label", in: app)
-        XCTAssertTrue(row.label.contains("Fill in from the photos"), "unexpected status: \(row.label)")
+        waitForStatus("Fill in from the photos", of: element("pending-scan-Scanned Label", in: app))
         attachScreenshot(named: "Waiting 03 Waiting in To Review, dark", app: app)
         setAppearance("light", in: app)
         attachScreenshot(named: "Waiting 04 Waiting in To Review, light", app: app)

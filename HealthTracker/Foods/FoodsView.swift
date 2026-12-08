@@ -103,7 +103,12 @@ struct FoodsView: View {
     private func scrollToRevealedScan(with proxy: ScrollViewProxy) {
         guard let id = revealedScan, shownScans.contains(where: { $0.persistentModelID == id }) else { return }
         revealedScan = nil
-        withAnimation { proxy.scrollTo(FoodListItem.pendingScan(id), anchor: .top) }
+        // On the next turn of the run loop: when a search or filter has just
+        // cleared, To Review is added in this same update and its row isn't
+        // laid out yet, so scrolling now could do nothing.
+        Task { @MainActor in
+            withAnimation { proxy.scrollTo(FoodListItem.pendingScan(id), anchor: .top) }
+        }
     }
 
     /// Shows a scan the Scan Label sheet just queued: To Review hides while
