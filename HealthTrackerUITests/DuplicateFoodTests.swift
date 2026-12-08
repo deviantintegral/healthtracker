@@ -79,6 +79,12 @@ final class DuplicateFoodTests: XCTestCase {
         #endif
         press("food-barcode-remove", in: app)
         waitUntilGone("food-barcode", in: app)
+        #if os(iOS)
+        // Possible Duplicate is at the top; on iPad the lazy form drops it
+        // once the barcode row is scrolled into view.
+        let useExisting = app.descendants(matching: .any).matching(identifier: "duplicate-use-\(juice)").firstMatch
+        scroll(to: useExisting, in: app, direction: .up, maxDrags: 10)
+        #endif
         press("duplicate-use-\(juice)", in: app)
         waitUntilGone("duplicate-section", in: app)
         #if os(macOS)
