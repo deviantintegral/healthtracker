@@ -522,10 +522,10 @@ struct ScanFoodSheet: View {
     }
 
     /// Photos from the file picker, a drop, a paste, the library or the
-    /// presenter. At the barcode step the first is read for a barcode (and
-    /// kept as the front); a second is kept as the panel. With no barcode
-    /// they fill the photo step's slots. Later, they fill `slot`, or the
-    /// slots as each step places them.
+    /// presenter. At the barcode step the first two are read for a barcode:
+    /// the one showing it is kept as the front, and the other as the panel.
+    /// With no barcode they fill the photo step's slots. Later, they fill
+    /// `slot`, or the slots as each step places them.
     private func add(_ images: [CGImage], to slot: ScanSlot? = nil) async {
         guard let first = images.first else { return }
         switch step {
@@ -534,10 +534,18 @@ struct ScanFoodSheet: View {
             #if os(macOS)
             barcodeUnreadable = false
             #endif
-            if let gtin = await BarcodeReader.gtin(in: first) {
-                await found(gtin, front: first)
+            var hit: (gtin: GTIN, index: Int)?
+            for (index, image) in images.prefix(2).enumerated() {
+                if let gtin = await BarcodeReader.gtin(in: image) {
+                    hit = (gtin, index)
+                    break
+                }
+            }
+            if let hit {
+                await found(hit.gtin, front: images[hit.index])
+                let other = hit.index == 0 ? 1 : 0
                 if images.count > 1, step != .barcode, photos.panel == nil {
-                    photos.panel = images[1]
+                    photos.panel = images[other]
                 }
             } else {
                 noBarcodeFound = true

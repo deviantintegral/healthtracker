@@ -9,8 +9,9 @@ struct DuplicateActions {
     /// Whether Update Existing also replaces the food's photo (the scan has
     /// a front photo).
     var replacesPhoto: Bool
-    /// Use Existing: discard the scan and use this food.
-    var useExisting: (Food) -> Void
+    /// Use Existing: discard the scan and use this food. It gets the
+    /// reviewed draft, whose barcode the user may have removed.
+    var useExisting: (Food, FoodDraft) -> Void
     /// Update Existing: replace this food's label (and photo) with the
     /// reviewed draft, keeping its name, brand and notes.
     var updateExisting: (Food, FoodDraft) -> Void
@@ -51,7 +52,7 @@ struct PossibleDuplicateSection: View {
                 // Updating copies the draft onto the food, so it needs a
                 // label the form itself would save.
                 DuplicateRow(duplicate: duplicate, energyUnit: energyUnit, canUpdate: draft.isValid) {
-                    actions.useExisting(duplicate.food)
+                    actions.useExisting(duplicate.food, draft)
                     finish()
                 } update: {
                     pendingUpdate = duplicate.food

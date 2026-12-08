@@ -102,12 +102,13 @@ struct ScanReviewSheet: View {
     private func duplicateActions(for review: ScanReview) -> DuplicateActions {
         DuplicateActions(
             replacesPhoto: review.photos.front != nil || review.photos.panel != nil,
-            useExisting: { food in
+            useExisting: { food, draft in
                 // The scan's photos and draft are dropped with the sheet.
-                // The food takes the barcode, as a queued scan's would.
-                if food.barcode == nil, review.draft.barcode != nil {
+                // The food takes the reviewed draft's barcode, as a queued
+                // scan's would, unless the user removed it.
+                if food.barcode == nil, draft.barcode != nil {
                     modelContext.edit(undoManager: undoManager) {
-                        keepBarcode(of: review.draft, on: food)
+                        keepBarcode(of: draft, on: food)
                     }
                 }
                 onChoose?(food)
