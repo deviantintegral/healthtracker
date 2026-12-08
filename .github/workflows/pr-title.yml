@@ -1,7 +1,8 @@
 name: PR title
 
 # PRs are squash-merged and the PR title becomes the commit on main that
-# release-please reads, so it must be a conventional commit.
+# release-please reads, so it must be a conventional commit of at most
+# 64 characters.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
@@ -24,5 +25,12 @@ jobs:
           else
             echo "::error::PR title is not a conventional commit: \"$TITLE\""
             echo "Expected: type(optional-scope): summary, e.g. \"feat(log): add meal editing\"."
+            exit 1
+          fi
+          # GitHub cuts a commit subject at 72 characters, and the squash
+          # merge appends " (#NNN)", so keep the title to 64.
+          length=$(printf '%s' "$TITLE" | wc -m)
+          if [ "$length" -gt 64 ]; then
+            echo "::error::PR title is $length characters; keep it to 64 so the squashed commit subject fits in 72."
             exit 1
           fi
