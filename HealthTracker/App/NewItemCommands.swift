@@ -6,11 +6,8 @@ import SwiftUI
 enum NewItem: Hashable, Identifiable {
     case meal
     case food
-    /// A food scanned from photos (File > New Food from Photos…).
-    case foodFromPhotos
-    /// A food found by its barcode: File > New Food from Barcode Photo… on
-    /// the Mac, Scan Barcode on iPad.
-    case foodFromBarcode
+    /// Scan Food (File > Scan Food…): a barcode first, then the label.
+    case scanFood
     case recipe
     /// A recipe imported from a link or photos (File > Import Recipe…).
     case importRecipe
@@ -27,7 +24,7 @@ enum NewItem: Hashable, Identifiable {
     var section: AppSection {
         switch self {
         case .meal, .addFood: .log
-        case .food, .foodFromPhotos, .foodFromBarcode, .recipe, .importRecipe, .importRecipeFile: .foods
+        case .food, .scanFood, .recipe, .importRecipe, .importRecipeFile: .foods
         case .weight: .weight
         }
     }
@@ -54,20 +51,10 @@ extension FocusedValues {
 /// File menu: New Meal takes ⌘N as the primary action (as New Message does
 /// in Mail), so New Window moves to ⌥⌘N. New Recipe takes ⇧⌘N, and Import
 /// Recipe… ⌥⇧⌘N. Import Recipe File… takes ⌘O, as Open does elsewhere,
-/// since the app has no documents to open. New Food from Photos takes ⇧⌘O
-/// and its barcode variant ⌥⌘O.
+/// since the app has no documents to open. Scan Food… takes ⇧⌘O.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @Environment(\.openWindow) private var openWindow
-
-    /// The Mac reads the barcode from a photo; iPad scans it with the camera.
-    private static var barcodeTitle: LocalizedStringKey {
-        #if os(macOS)
-        "New Food from Barcode Photo…"
-        #else
-        "Scan Barcode…"
-        #endif
-    }
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
@@ -76,11 +63,8 @@ struct NewItemCommands: Commands {
                 .disabled(newItem == nil)
             Button("New Food") { newItem?.wrappedValue = .food }
                 .disabled(newItem == nil)
-            Button("New Food from Photos…") { newItem?.wrappedValue = .foodFromPhotos }
+            Button("Scan Food…") { newItem?.wrappedValue = .scanFood }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
-                .disabled(newItem == nil)
-            Button(Self.barcodeTitle) { newItem?.wrappedValue = .foodFromBarcode }
-                .keyboardShortcut("o", modifiers: [.command, .option])
                 .disabled(newItem == nil)
             Button("New Recipe") { newItem?.wrappedValue = .recipe }
                 .keyboardShortcut("n", modifiers: [.command, .shift])

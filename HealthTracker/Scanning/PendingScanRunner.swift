@@ -85,12 +85,19 @@ final class PendingScanRunner {
         scan.begin()
         save()
         let photos = ScanPhotoData.photos(of: scan)
+        // A scan with no barcode (Skip) and no food may show one in its
+        // photos: look for it while the label is read, so the new food
+        // keeps it and the next scan finds it.
+        let photoBarcode = scan.barcode == nil && !scan.isCorrection
+            ? Task { await BarcodeReader.gtin(in: photos) }
+            : nil
         let result = await LabelScanService.result(of: photos)
+        let barcode = await photoBarcode?.value
         // The user may have dismissed it, or undone queueing it, meanwhile.
         guard let live = try? context.fetch(FetchDescriptor<PendingScan>(predicate: #Predicate { $0.persistentModelID == id })).first,
               live.state == .scanning
         else { return }
-        live.finish(with: result)
+        live.finish(with: result, photoBarcode: barcode)
         save()
         #if os(iOS)
         if isInBackground {

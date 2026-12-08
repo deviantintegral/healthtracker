@@ -17,7 +17,7 @@ enum RecipePhotoSource {
 /// itself, outside the form (issue #56), and holds the values until Save.
 ///
 /// On the Mac the photo is plan 20's `PhotoSlotSection` (Choose File…,
-/// Choose from Photos…, Take Photo…, Replace and Remove), as in Scan Label;
+/// Choose from Photos…, Take Photo…, Replace and Remove), as in Scan Food;
 /// the editor's form takes drops and pastes.
 struct RecipePhotoSection: View {
     /// The photo as stored: a JPEG thumbnail.

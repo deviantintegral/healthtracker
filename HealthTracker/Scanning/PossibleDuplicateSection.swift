@@ -139,9 +139,11 @@ private struct DuplicateRow: View {
 
 extension DuplicateReasons {
     /// Why a food matched, for people: "Same name and brand; nutrition
-    /// within 5%".
+    /// within 5%", or "Same barcode; …" when the barcode matched, whatever
+    /// the name.
     var explanation: String {
         let identity = switch (name, brand) {
+        case _ where barcode: String(localized: "Same barcode")
         case (.same, .same): String(localized: "Same name and brand")
         case (.same, _): String(localized: "Same name")
         case (.similar, .same): String(localized: "Similar name, same brand")

@@ -198,10 +198,10 @@ graph TD
 - ✔️ Task 002: One barcode-first Scan Food sheet
 - ✔️ Task 006: Document Scan Food
 
-### Phase 2: Entry points and skipped-photo barcodes
+### ✅ Phase 2: Entry points and skipped-photo barcodes
 **Parallel Tasks:**
-- Task 003: Scan Food entry points and menus (depends on: 002)
-- Task 004: Keep the barcode from a skipped scan's photos (depends on: 001, 002)
+- ✔️ Task 003: Scan Food entry points and menus (depends on: 002)
+- ✔️ Task 004: Keep the barcode from a skipped scan's photos (depends on: 001, 002)
 
 ### Phase 3: UI tests
 **Parallel Tasks:**

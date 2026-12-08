@@ -182,7 +182,7 @@ private struct PendingDraftReview: View {
                     food.panelPhotoData = panelPhoto(of: review)
                     modelContext.edit(undoManager: undoManager) {
                         modelContext.insert(food)
-                        scan.resolve(with: food, in: modelContext)
+                        scan.resolve(with: food, keepsBarcode: draft.barcode != nil, in: modelContext)
                     }
                     onChoose?(food)
                 }

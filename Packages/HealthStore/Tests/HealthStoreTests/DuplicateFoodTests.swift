@@ -68,6 +68,27 @@ struct DuplicateFoodTests {
         #expect(found.first?.reasons.brand == .notCompared)
     }
 
+    /// A food with the scan's barcode comes first, whatever its name; a
+    /// recipe with it is never a candidate.
+    @Test func aFoodWithTheDraftsBarcodeComesFirstAndARecipeNever() throws {
+        let code = try #require(GTIN("065633073296")).digits
+        let typed = Food(name: "Cheerios", labelBasis: cheeriosLabel, nutrients: cheeriosNutrients)
+        let barcoded = Food(name: "Breakfast cereal", labelBasis: cheeriosLabel, nutrients: cheeriosNutrients)
+        barcoded.barcode = code
+        let recipe = Food(name: "Cheerios", labelBasis: cheeriosLabel, nutrients: cheeriosNutrients)
+        recipe.recipeServings = 4
+        recipe.barcode = code
+        for food in [typed, recipe, barcoded] { context.insert(food) }
+        try context.save()
+
+        let draft = FoodMatchDescription(name: "Cheerios", labelBasis: cheeriosLabel, nutrients: cheeriosNutrients, barcode: code)
+        let found = try Food.duplicateCandidates(for: draft, in: context)
+        #expect(found.map(\.food.name) == ["Breakfast cereal", "Cheerios"])
+        #expect(found.first?.reasons.barcode == true)
+        #expect(found.last?.reasons.barcode == false)
+        #expect(!found.contains { $0.food.isRecipe })
+    }
+
     @Test func updateExistingReplacesTheLabelAndKeepsNameAndHistory() throws {
         let food = Food(name: "Cheerios", brand: "General Mills", notes: "Kids' bowl", labelBasis: .serving(ServingSize(name: "1 cup (27 g)", grams: 27)), nutrients: NutrientValues([.energy: 100]))
         try edit {

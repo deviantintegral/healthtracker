@@ -55,14 +55,26 @@ enum BarcodeReader {
     static var visionSymbologies: [VNBarcodeSymbology] { [.ean13, .ean8, .upce] }
 
     /// The first retail barcode (UPC or EAN) in `image` with a valid check
-    /// digit, or `nil`.
+    /// digit, or `nil`. The stubbed scanner finds none, unless a UI test
+    /// passes `-stub-photo-barcode` (`LabelScanService.stubPhotoBarcode`).
     @MainActor
     static func gtin(in image: CGImage) async -> GTIN? {
-        if LabelScanService.isStubbed { return nil }
+        if LabelScanService.isStubbed { return LabelScanService.stubPhotoBarcode }
         var request = DetectBarcodesRequest()
         request.symbologies = symbologies
         guard let observations = try? await request.perform(on: image) else { return nil }
         return gtin(in: observations)
+    }
+
+    /// The barcode a scan's front and panel photos show, for a scan with
+    /// none (Skip): each photo is read, and HealthCore's
+    /// `ScanBarcodes.choose` picks (the front's wins). On-device only; the
+    /// barcode is never looked up over the network.
+    @MainActor
+    static func gtin(in photos: ScanPhotos) async -> GTIN? {
+        let front: GTIN? = if let image = photos.front { await gtin(in: image) } else { nil }
+        let panel: GTIN? = if let image = photos.panel { await gtin(in: image) } else { nil }
+        return ScanBarcodes.choose(front: front, panel: panel)
     }
 
     /// The first observation that makes a valid GTIN (check digit
@@ -126,6 +138,8 @@ struct BarcodeSourceSection: View {
     /// The food's name when the form opened: when both bundled files have
     /// the barcode, the source is the one whose product has this name.
     let name: String
+    /// Removes the barcode from a scan's draft, when given.
+    var onRemove: (() -> Void)?
 
     @State private var source: BarcodeSourceInfo?
 
@@ -143,6 +157,10 @@ struct BarcodeSourceSection: View {
                         .multilineTextAlignment(.trailing)
                 }
                 .accessibilityIdentifier("food-barcode-source")
+            }
+            if let onRemove {
+                Button("Remove Barcode", systemImage: "minus.circle", role: .destructive, action: onRemove)
+                    .accessibilityIdentifier("food-barcode-remove")
             }
         } footer: {
             if source != nil {

@@ -75,7 +75,13 @@ struct FoodForm: View {
                 }
 
                 if let barcode = draft.barcode.flatMap({ GTIN($0) }) {
-                    BarcodeSourceSection(barcode: barcode, name: draft.name)
+                    // A scan's review can drop a barcode read from the
+                    // wrong thing in a photo; a saved food's stays.
+                    BarcodeSourceSection(
+                        barcode: barcode,
+                        name: draft.name,
+                        onRemove: duplicateActions == nil ? nil : { draft.barcode = nil }
+                    )
                 }
 
                 Section {

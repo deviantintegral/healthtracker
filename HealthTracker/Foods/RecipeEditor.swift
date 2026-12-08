@@ -166,7 +166,7 @@ struct RecipeEditor: View {
             .accessibilityIdentifier("recipe-form")
             #if os(macOS)
             // Photos dropped, pasted or imported from an iPhone become the
-            // recipe's photo, as in Scan Label.
+            // recipe's photo, as in Scan Food.
             .importsImages { images in setPhoto(images.first) }
             #endif
             .navigationTitle(recipe == nil ? String(localized: "New Recipe") : String(localized: "Edit Recipe"))

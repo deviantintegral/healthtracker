@@ -56,8 +56,15 @@ extension PendingScan {
 
     /// Stores the scan's result. A failed scan can be scanned again; any
     /// other result waits for review.
-    public func finish(with result: PendingScanResult) {
+    ///
+    /// - Parameter photoBarcode: a barcode found in the photos (HealthCore's
+    ///   `ScanBarcodes.choose`). It's kept only when the scan has no barcode
+    ///   and isn't a correction, so the reviewed food can be saved with it.
+    public func finish(with result: PendingScanResult, photoBarcode: GTIN? = nil) {
         self.result = result
+        if barcode == nil, !isCorrection, let photoBarcode {
+            barcode = photoBarcode.digits
+        }
         if case .failed = result {
             state = .failed
         } else {
@@ -121,11 +128,14 @@ extension PendingScan {
 
     /// Finishes a draft with the food the user ended with: the new food
     /// they saved, or an existing one they used or updated instead. The
-    /// food takes the scan's barcode if it has none, so scanning the
-    /// product again finds it. The scan and its photos are deleted.
-    public func resolve(with food: Food, in context: ModelContext) {
-        if food.barcode == nil {
-            food.barcode = barcode
+    /// food takes the scan's barcode as `BarcodeFoodStore.keep` allows (it
+    /// has none, and no other food has this one), so scanning the product
+    /// again finds one food. `keepsBarcode` is false when the user removed
+    /// the barcode in the review. The scan and its photos are deleted.
+    @MainActor
+    public func resolve(with food: Food, keepsBarcode: Bool = true, in context: ModelContext) {
+        if keepsBarcode, let gtin {
+            BarcodeFoodStore.keep(gtin, on: food, in: context)
         }
         context.delete(self)
     }

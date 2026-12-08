@@ -8,7 +8,7 @@ import os
 import FoundationModels
 #endif
 
-/// The photos of one scan, in memory. Scan Label never stores them: saving
+/// The photos of one scan, in memory. Scan Food never stores them: saving
 /// keeps just a small thumbnail of the front. A barcode scan read in the
 /// background keeps them on its `PendingScan` until it's reviewed
 /// (`ScanPhotoData`).
@@ -39,7 +39,7 @@ enum LabelScanService {
 
     nonisolated static var isStubbed: Bool { ProcessInfo.processInfo.arguments.contains(stubArgument) }
 
-    /// Starts a scan when Scan Label opens (plan 56): the on-device model
+    /// Starts a scan when Scan Food reaches its photo step (plan 56): the on-device model
     /// is prewarmed, and `update(_:with:)` reads each photo as it's added.
     static func prepareScan() -> PreparedLabelScan {
         makeScanner().prepare()
@@ -74,6 +74,17 @@ enum LabelScanService {
     /// With the stub, UI tests pass this to see Apple Intelligence as
     /// turned off.
     static let stubIntelligenceOffArgument = "-stub-apple-intelligence-off"
+
+    /// With the stub, `-stub-photo-barcode <digits>` makes every photo show
+    /// that barcode to `BarcodeReader`, so UI tests can cover a barcode in
+    /// a skipped scan's photos. Without it, stubbed photos show none.
+    nonisolated static let stubPhotoBarcodeArgument = "-stub-photo-barcode"
+
+    nonisolated static var stubPhotoBarcode: GTIN? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let index = arguments.firstIndex(of: stubPhotoBarcodeArgument), arguments.indices.contains(index + 1) else { return nil }
+        return GTIN(arguments[index + 1])
+    }
 
     private static var stubAvailability: ModelAvailability {
         ProcessInfo.processInfo.arguments.contains(stubIntelligenceOffArgument) ? .unavailable(.appleIntelligenceNotEnabled) : .available

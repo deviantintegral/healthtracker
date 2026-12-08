@@ -43,7 +43,7 @@ struct EntryForm: View {
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
-    @State private var scanning: EntryScan?
+    @State private var scanning = false
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
 
@@ -87,7 +87,7 @@ struct EntryForm: View {
                     }
                 }
             }
-            // When there's nothing to pick, scanning a label is the next
+            // When there's nothing to pick, scanning the food is the next
             // step, so both empty states offer it.
             .overlay {
                 if foods.isEmpty && !isSearching {
@@ -96,7 +96,7 @@ struct EntryForm: View {
                     } description: {
                         Text("Add foods in the Foods section, or search for Reference Foods, such as apples or flour.")
                     } actions: {
-                        scanButton(identifier: "entry-empty-scan-label")
+                        scanButton(identifier: "entry-empty-scan-food")
                     }
                 } else if isSearching && !foods.contains(where: { $0.matches(searchText) })
                             && referenceFoods.isEmpty && referenceResults.isCurrent(for: searchText) {
@@ -104,9 +104,9 @@ struct EntryForm: View {
                     ContentUnavailableView {
                         Label("No Results for “\(searchText.trimmed)”", systemImage: "magnifyingglass")
                     } description: {
-                        Text("Check the spelling or try a new search, or scan the food's label.")
+                        Text("Check the spelling or try a new search, or scan the food.")
                     } actions: {
-                        scanButton(identifier: "entry-no-results-scan-label")
+                        scanButton(identifier: "entry-no-results-scan-food")
                     }
                 }
             }
@@ -150,44 +150,34 @@ struct EntryForm: View {
                     Button("Cancel") { dismiss() }
                 }
                 #if os(macOS)
-                // One item: a macOS sheet's button row may show only one of
-                // several items in the same placement, so two separate
-                // items could hide Scan Label.
-                ToolbarItem(placement: .automatic) {
-                    HStack {
-                        scanBarcodeButton
-                        scanLabelButton
-                    }
-                }
+                ToolbarItem(placement: .automatic) { scanFoodButton }
                 #else
-                ToolbarItem(placement: .primaryAction) { scanBarcodeButton }
-                ToolbarItem(placement: .primaryAction) { scanLabelButton }
+                ToolbarItem(placement: .primaryAction) { scanFoodButton }
                 #endif
             }
             // The scan's food (new, or an existing one used or updated
             // instead, or the one a barcode found) goes straight to
             // choosing its amount. One sheet modifier: two on one view don't
             // reliably present on macOS.
-            .sheet(item: $scanning) { _ in
-                // Both buttons open Scan Food until plan 58's task 3 makes
-                // them one. Its photos are read now, for the review.
+            .sheet(isPresented: $scanning) {
+                // Its photos are read now, for the review.
                 ScanFoodSheet(reads: .now, undoManager: undoManager) { food in
-                    scanning = nil
+                    scanning = false
                     chosenFood = food
                 }
             }
-            // The Scan toolbar buttons set `scanning`; see `observes(_:)`.
-            .observes(scanning == nil)
+            // The Scan Food buttons set `scanning`; see `observes(_:)`.
+            .observes(scanning)
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif
     }
 
-    /// Scan Label in an empty state. It sets the same `scanning` as the
+    /// Scan Food in an empty state. It sets the same `scanning` as the
     /// toolbar button, so the scan goes on to the amount the same way.
     private func scanButton(identifier: String) -> some View {
-        Button("Scan Label", systemImage: "text.viewfinder") { scanning = .label }
+        Button("Scan Food", systemImage: "barcode.viewfinder") { scanning = true }
             .accessibilityIdentifier(identifier)
     }
 
@@ -493,21 +483,9 @@ struct EntryAmountEditor: View {
 }
 
 extension EntryForm {
-    fileprivate var scanBarcodeButton: some View {
-        Button("Scan Barcode", systemImage: "barcode.viewfinder") { scanning = .barcode }
-            .accessibilityIdentifier("entry-scan-barcode")
-    }
-
-    fileprivate var scanLabelButton: some View {
-        Button("Scan Label", systemImage: "text.viewfinder") { scanning = .label }
-            .accessibilityIdentifier("entry-scan-label")
+    fileprivate var scanFoodButton: some View {
+        Button("Scan Food", systemImage: "barcode.viewfinder") { scanning = true }
+            .accessibilityIdentifier("entry-scan-food")
     }
 }
 
-/// Which scan Add Food's toolbar started.
-private enum EntryScan: Identifiable {
-    case label
-    case barcode
-
-    var id: Self { self }
-}

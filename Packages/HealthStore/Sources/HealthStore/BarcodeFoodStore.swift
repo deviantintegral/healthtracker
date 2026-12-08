@@ -61,6 +61,22 @@ public enum BarcodeFoodStore {
         }
     }
 
+    /// Gives `food` a scanned barcode, unless it already has one or another
+    /// food has this one (which then keeps it, so scanning the product
+    /// finds one food). For a food saved or chosen from a label scan's
+    /// review. It doesn't save.
+    ///
+    /// - Returns: whether the food has the barcode afterwards.
+    @discardableResult
+    public static func keep(_ gtin: GTIN, on food: Food, in context: ModelContext) -> Bool {
+        if let barcode = food.barcode { return barcode == gtin.digits }
+        if let other = existingFood(for: gtin, in: context), other.persistentModelID != food.persistentModelID {
+            return false
+        }
+        food.barcode = gtin.digits
+        return true
+    }
+
     /// The bundled product for a barcode, without touching the user's foods.
     /// With a saved food's `name`, the product it most likely came from
     /// (`BarcodeCatalogue.origin`), for showing where its values came from.
