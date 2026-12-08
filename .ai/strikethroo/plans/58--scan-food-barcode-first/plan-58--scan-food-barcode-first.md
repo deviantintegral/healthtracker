@@ -203,9 +203,9 @@ graph TD
 - ✔️ Task 003: Scan Food entry points and menus (depends on: 002)
 - ✔️ Task 004: Keep the barcode from a skipped scan's photos (depends on: 001, 002)
 
-### Phase 3: UI tests
+### ✅ Phase 3: UI tests
 **Parallel Tasks:**
-- Task 005: Scan Food UI tests and evidence (depends on: 002, 003, 004)
+- ✔️ Task 005: Scan Food UI tests and evidence (depends on: 002, 003, 004)
 
 ### Post-phase Actions
 

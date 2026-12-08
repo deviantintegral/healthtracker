@@ -22,13 +22,12 @@ final class ScanFlowTests: XCTestCase {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
 
         select(section: "foods", title: "Foods", in: app)
-        attachScreenshot(named: "Foods with Scan Label", app: app)
+        attachScreenshot(named: "Foods with Scan Food", app: app)
 
-        // Scan Barcode sits beside it, so on narrow toolbars it can be in
-        // the More menu.
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        // On narrow toolbars Scan Food can be in the More menu.
+        openScanFoodPhotos(in: app)
         _ = element("capture-use-sample", in: app)
-        attachScreenshot(named: "Scan Label sheet", app: app)
+        attachScreenshot(named: "Scan Food photo step", app: app)
         press("capture-use-sample", in: app)
 
         // Foods reads the label in the background: the sheet closes and the
@@ -60,7 +59,7 @@ final class ScanFlowTests: XCTestCase {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
         select(section: "foods", title: "Foods", in: app)
 
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         #if os(iOS)
         let takePhoto = "capture-camera", photo = "capture-retake"
         #else
@@ -73,7 +72,7 @@ final class ScanFlowTests: XCTestCase {
         press("capture-cancel", in: app)
         waitUntilGone("capture-cancel", in: app)
 
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         _ = element(takePhoto, in: app)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: photo).firstMatch.exists, "The cancelled scan's photo came back")
         press("capture-use-sample", in: app)
@@ -103,7 +102,7 @@ final class ScanFlowTests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
         #endif
 
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         press("capture-use-sample", in: app)
         openQueuedScan(in: app)
         _ = element("food-name", in: app)
@@ -155,7 +154,7 @@ final class ScanFlowTests: XCTestCase {
     }
 
     #if os(macOS)
-    /// A search that hides To Review is cleared when Scan Label queues a
+    /// A search that hides To Review is cleared when Scan Food queues a
     /// scan, so the new row is on screen and can be opened. Mac only: on
     /// iPhone an active search replaces the whole toolbar, so Scan Label
     /// can't be pressed while searching.
@@ -167,7 +166,7 @@ final class ScanFlowTests: XCTestCase {
         _ = element("food-row-Natural peanut butter", in: app)
         attachScreenshot(named: "Scan queue 01 Searching Foods", app: app)
 
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         press("capture-use-sample", in: app)
 
         let row = element("pending-scan-\(Self.juice)", in: app)
@@ -188,7 +187,7 @@ final class ScanFlowTests: XCTestCase {
     func testAppleIntelligenceOffQueuesTheScanToFillInByHand() {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-apple-intelligence-off", "YES"])
         select(section: "foods", title: "Foods", in: app)
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         _ = element("capture-intelligence-notice", in: app)
         queueFromACameraPhoto(in: app)
 
@@ -202,7 +201,7 @@ final class ScanFlowTests: XCTestCase {
         let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-stub-label-scanner", "YES"])
         select(section: "foods", title: "Foods", in: app)
         press("foods-favorites-filter", in: app)
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         press("capture-use-sample", in: app)
         _ = element("pending-scans-header", in: app)
         _ = element("pending-scan-\(Self.juice)", in: app)
@@ -243,7 +242,7 @@ final class ScanFlowTests: XCTestCase {
     func testUndoRightAfterReadLabelRemovesTheScan() {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-label-read-delay", "20"])
         select(section: "foods", title: "Foods", in: app)
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         press("capture-use-sample", in: app)
         _ = element("pending-scan-Scanned Label", in: app)
 
@@ -264,7 +263,7 @@ final class ScanFlowTests: XCTestCase {
     func testEvidenceBackgroundReadingLightAndDark() {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-label-read-delay", "8", "-ui-appearance", "light"])
         select(section: "foods", title: "Foods", in: app)
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         _ = element("capture-use-sample", in: app)
         attachScreenshot(named: "Background 01 Scan Label from Foods", app: app)
         press("capture-use-sample", in: app)
@@ -299,13 +298,13 @@ final class ScanFlowTests: XCTestCase {
     func testEvidenceAppleIntelligenceOffWaitingLightAndDark() {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-apple-intelligence-off", "YES", "-ui-appearance", "light"])
         select(section: "foods", title: "Foods", in: app)
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         _ = element("capture-intelligence-notice", in: app)
         attachScreenshot(named: "Waiting 01 Scan Label with Apple Intelligence off, light", app: app)
         press("capture-cancel", in: app)
         waitUntilGone("capture-cancel", in: app)
         setAppearance("dark", in: app)
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         _ = element("capture-intelligence-notice", in: app)
         attachScreenshot(named: "Waiting 02 Scan Label with Apple Intelligence off, dark", app: app)
         queueFromACameraPhoto(in: app)
@@ -327,7 +326,8 @@ final class ScanFlowTests: XCTestCase {
 
         select(section: "log", title: "Log", in: app)
         press("empty-meal-add-Lunch", in: app)
-        press("entry-scan-label", in: app)
+        press("entry-scan-food", in: app)
+        press("scan-skip", in: app)
 
         // Step 1: the front.
         press("capture-camera", in: app)
@@ -403,7 +403,7 @@ final class ScanFlowTests: XCTestCase {
     private func takeBothPhotosWithTheCamera(appearance: String) {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-ui-appearance", appearance])
         select(section: "foods", title: "Foods", in: app)
-        press("scan-label", in: app)
+        openScanFoodPhotos(in: app)
         _ = element("capture-front-take-photo", in: app)
         attachScreenshot(named: "1 Scan Label, no photos, \(appearance)", app: app)
 
@@ -429,8 +429,8 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "5 Review pre-filled from both photos, \(appearance)", app: app)
     }
 
-    /// File > New Food from Photos… opens the file panel for the front
-    /// (issue #80: it sometimes never opened), and each slot's Choose File…
+    /// File > Scan Food… and Skip reach the photo step (issue #80: the
+    /// file panel sometimes never opened), and each slot's Choose File…
     /// fills that slot. A file that isn't a readable photo shows the slot's
     /// message and leaves it empty.
     @MainActor
@@ -438,9 +438,11 @@ final class ScanFlowTests: XCTestCase {
         let folder = try writeFixtures()
         let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
         app.menuBars.menuBarItems["File"].click()
-        let item = app.menuBars.menuItems["New Food from Photos…"]
-        XCTAssertTrue(item.waitToExist(timeout: 10), "File > New Food from Photos… missing")
+        let item = app.menuBars.menuItems["Scan Food…"]
+        XCTAssertTrue(item.waitToExist(timeout: 10), "File > Scan Food… missing")
         item.click()
+        press("scan-skip", in: app)
+        press("capture-front-choose-file", in: app)
 
         choose(folder.appendingPathComponent("front.png"), in: app)
         _ = element("capture-front-photo", in: app)
@@ -479,7 +481,7 @@ final class ScanFlowTests: XCTestCase {
         for state in ["none", "denied"] {
             let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-camera-state", state, "-ui-appearance", appearance])
             select(section: "foods", title: "Foods", in: app)
-            press("scan-label", in: app)
+            openScanFoodPhotos(in: app)
             press("capture-front-take-photo", in: app)
             _ = element("camera-\(state)", in: app)
             attachScreenshot(named: "7 Camera \(state == "none" ? "with no camera" : "access denied"), \(appearance)", app: app)
@@ -487,6 +489,63 @@ final class ScanFlowTests: XCTestCase {
             waitUntilGone("camera-cancel", in: app)
             app.terminate()
         }
+    }
+
+    /// File > Scan Food… (⇧⌘O) is the only scan command: the old New Food
+    /// from Photos… and New Food from Barcode Photo… are gone. Light is a
+    /// gate, dark the evidence.
+    @MainActor
+    func testFileMenuHasOnlyScanFood() { checkFileMenu(appearance: "light") }
+
+    @MainActor
+    func testEvidenceFileMenuHasOnlyScanFoodDark() { checkFileMenu(appearance: "dark") }
+
+    @MainActor
+    private func checkFileMenu(appearance: String) {
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-ui-appearance", appearance])
+        select(section: "foods", title: "Foods", in: app)
+        app.menuBars.menuBarItems["File"].click()
+        let item = app.menuBars.menuItems["Scan Food…"]
+        XCTAssertTrue(item.waitToExist(timeout: 10), "File > Scan Food… missing")
+        XCTAssertTrue(item.isEnabled, "File > Scan Food… is disabled")
+        for old in ["New Food from Photos…", "New Food from Barcode Photo…", "Scan Barcode…"] {
+            XCTAssertFalse(app.menuBars.menuItems[old].exists, "File > \(old) is still there")
+        }
+        attachFullScreenshot(named: "Scan Food File menu, \(appearance)")
+        app.typeKey(.escape, modifierFlags: [])
+
+        // The shortcut opens the sheet on its barcode step.
+        app.typeKey("o", modifierFlags: [.command, .shift])
+        _ = element("scan-skip", in: app)
+        attachScreenshot(named: "Scan Food opened with the shortcut, \(appearance)", app: app)
+    }
+
+    /// A photo chosen at the barcode step (the path a drop, a paste and
+    /// Import from iPhone share): with no barcode in it, the sheet says so
+    /// and goes on to the photo step with the photo in the front slot; with
+    /// one (`-stub-photo-barcode`), it finds the product.
+    @MainActor
+    func testAPhotoAtTheBarcodeStepWithAndWithoutABarcode() throws {
+        let folder = try writeFixtures()
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-barcode-region", "CA"])
+        app.menuBars.menuBarItems["File"].click()
+        app.menuBars.menuItems["Scan Food…"].click()
+        press("barcode-choose", in: app)
+        choose(folder.appendingPathComponent("front.png"), in: app)
+        _ = element("barcode-not-found", in: app)
+        _ = element("capture-front-photo", in: app)
+        attachScreenshot(named: "Photo without a barcode goes to the photo step", app: app)
+        press("capture-cancel", in: app)
+        waitUntilGone("capture-cancel", in: app)
+
+        app.terminate()
+        let withBarcode = launchApp(arguments: ["-stub-label-scanner", "YES", "-barcode-region", "CA", "-stub-photo-barcode", "068100084665"])
+        withBarcode.menuBars.menuBarItems["File"].click()
+        withBarcode.menuBars.menuItems["Scan Food…"].click()
+        press("barcode-choose", in: withBarcode)
+        choose(folder.appendingPathComponent("front.png"), in: withBarcode)
+        let found = element("barcode-found-name", in: withBarcode)
+        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains("PEANUT BUTTER"), "the photo's barcode didn't find the peanut butter")
     }
 
     /// Two readable photos and a file named like one that isn't.

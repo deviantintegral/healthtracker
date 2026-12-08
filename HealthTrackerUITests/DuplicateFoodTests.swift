@@ -64,6 +64,30 @@ final class DuplicateFoodTests: XCTestCase {
         _ = element("food-row-\(juice)", in: app)
     }
 
+    /// A barcode removed in the review stays off the food: Use Existing
+    /// doesn't give the existing food the photo's barcode.
+    @MainActor
+    func testUseExistingAfterRemovingTheBarcodeLeavesItOff() {
+        let app = launchSeeded(["-stub-photo-barcode", "006200000017"])
+        select(section: "foods", title: "Foods", in: app)
+        scanSample(app)
+        #if os(iOS)
+        // The form loads lower rows lazily.
+        let remove = app.descendants(matching: .any).matching(identifier: "food-barcode-remove").firstMatch
+        _ = remove.waitToExist(timeout: 2)
+        scroll(to: remove, in: app, maxDrags: 10)
+        #endif
+        press("food-barcode-remove", in: app)
+        waitUntilGone("food-barcode", in: app)
+        press("duplicate-use-\(juice)", in: app)
+        waitUntilGone("duplicate-section", in: app)
+        #if os(macOS)
+        element("food-row-\(juice)", in: app).doubleClick()
+        _ = element("food-name", in: app)
+        XCTAssertFalse(exists("food-barcode", in: app), "Use Existing gave the food a removed barcode")
+        #endif
+    }
+
     /// From Add Food, Use Existing goes straight to the amount, and the
     /// entry is logged against the existing food.
     @MainActor
@@ -71,7 +95,8 @@ final class DuplicateFoodTests: XCTestCase {
         let app = launchSeeded()
         select(section: "log", title: "Log", in: app)
         press("add-entry", in: app)
-        press("entry-scan-label", in: app)
+        press("entry-scan-food", in: app)
+        press("scan-skip", in: app)
         press("capture-use-sample", in: app)
         press("duplicate-use-\(juice)", in: app)
         _ = element("entry-amount", in: app)
@@ -171,12 +196,12 @@ final class DuplicateFoodTests: XCTestCase {
         launchApp(arguments: ["-stub-label-scanner", "YES", "-seed-duplicate-foods", "YES"] + arguments)
     }
 
-    /// Opens Scan Label from Foods and queues the sample photos, then opens
+    /// Opens Scan Food from Foods, skips the barcode and queues the sample photos, then opens
     /// the read scan from To Review; the review shows the Possible
     /// Duplicate section.
     @MainActor
     private func scanSample(_ app: XCUIApplication) {
-        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        openScanFoodPhotos(in: app)
         press("capture-use-sample", in: app)
         let row = element("pending-scan-\(scannedJuice)", in: app)
         #if os(macOS)

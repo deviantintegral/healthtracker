@@ -139,6 +139,12 @@ extension XCTestCase {
         press(identifier, in: app, file: file, line: line)
     }
 
+    /// Opens Scan Food from Foods and skips the barcode, to the photo step.
+    func openScanFoodPhotos(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        pressToolbarButton("scan-food", label: "Scan Food", in: app, file: file, line: line)
+        press("scan-skip", in: app, file: file, line: line)
+    }
+
     func type(_ text: String, into identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let field = element(identifier, in: app, file: file, line: line)
         press(field)
