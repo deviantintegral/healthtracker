@@ -178,9 +178,9 @@ graph TD
 - ✔️ Task 001: Queue Scan Label from Foods and reveal the waiting scan
 - ✔️ Task 003: Document background reading for Scan Label
 
-### Phase 2: UI tests
+### ✅ Phase 2: UI tests
 **Parallel Tasks:**
-- Task 002: Update Scan Label UI tests and add evidence tests (depends on: 001)
+- ✔️ Task 002: Update Scan Label UI tests and add evidence tests (depends on: 001)
 
 ### Post-phase Actions
 

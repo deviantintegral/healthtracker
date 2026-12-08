@@ -2,7 +2,7 @@
 id: 2
 group: "scan-label-background"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-08
 skills:
   - xctest-ui-testing
