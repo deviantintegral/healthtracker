@@ -88,6 +88,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for every commit and PR title, for example `feat(log): add meal editing` or `fix(ci): …`. release-please builds the changelog and version from them.
+- Keep every PR title and commit subject to 64 characters or fewer, type and scope included. GitHub cuts a subject at 72 characters and moves the rest into the description, and squash-merging appends ` (#NNN)`. Name the one main change and put the rest in the body: `fix(scanning): disable Save until a barcode is found`, not `… and shorten scan instructions`. Count with `printf '%s' "$TITLE" | wc -m` before creating or renaming a PR; CI's PR title check fails longer titles.
 - Never push to `main`. Every change goes through a PR, even when self-merging.
 - Open PRs as drafts and iterate with the Mac VMs. Mark the PR ready (`gh pr ready`) when the work is done, at once if `run.sh` exits 75: only ready PRs run the Apple jobs.
 - PRs are squash-merged (the only merge method enabled). The PR title becomes the commit on `main`, and the PR body becomes its message, so write both for someone reading the history later.
