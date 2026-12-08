@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Where the model runs.
@@ -114,5 +115,68 @@ public enum PromptBudget {
             }
         }
         return .textOnly
+    }
+}
+
+/// A prompt plan with its photos scaled as it says, ready to send.
+public struct PlannedPrompt: Sendable {
+    public var plan: PromptPlan
+    /// The front photo, scaled to the plan's size; nil when the plan
+    /// leaves it out.
+    public var front: LabelPhoto?
+    /// The panel photo, scaled to the plan's size; nil when the plan
+    /// leaves it out.
+    public var panel: LabelPhoto?
+
+    public init(plan: PromptPlan, front: LabelPhoto?, panel: LabelPhoto?) {
+        self.plan = plan
+        self.front = front
+        self.panel = panel
+    }
+}
+
+extension PromptBudget {
+    /// The plan `choose` picks for `input`, with its photos. Each photo is
+    /// scaled at most once per size, however many candidates are counted,
+    /// and the chosen plan keeps the images it was counted with.
+    ///
+    /// - Parameters:
+    ///   - scale: makes a photo's copy with the given longest side
+    ///     (`LabelImage.downscaled`; tests count the calls).
+    ///   - tokenCount: counts a candidate's prompt with its photos. Without
+    ///     it, the best candidate is sent as is (for large-context models).
+    public static func plan(
+        for input: LabelReaderInput,
+        contextSize: Int,
+        scale: (CGImage, Int) -> CGImage = { LabelImage.downscaled($0, longestSide: $1) },
+        tokenCount: ((PlannedPrompt) async throws -> Int)?
+    ) async -> PlannedPrompt {
+        let candidates = candidates(
+            hasFront: input.front != nil,
+            hasPanel: input.panel != nil,
+            panelHasTable: input.panelText.tableRows.count >= 4
+        )
+        var scaledFront: [Int: LabelPhoto] = [:]
+        var scaledPanel: [Int: LabelPhoto] = [:]
+        func sized(_ photo: LabelPhoto, _ side: Int?, _ cache: inout [Int: LabelPhoto]) -> LabelPhoto {
+            guard let side else { return photo }
+            if let scaled = cache[side] { return scaled }
+            let scaled = LabelPhoto(scale(photo.image, side))
+            cache[side] = scaled
+            return scaled
+        }
+        func prompt(for plan: PromptPlan) -> PlannedPrompt {
+            PlannedPrompt(
+                plan: plan,
+                front: plan.includeFront ? input.front.map { sized($0, plan.maxImageSide, &scaledFront) } : nil,
+                panel: plan.includePanel ? input.panel.map { sized($0, plan.maxImageSide, &scaledPanel) } : nil
+            )
+        }
+        guard let tokenCount else { return prompt(for: candidates[0]) }
+        let chosen = await choose(from: candidates, contextSize: contextSize) { plan in
+            try await tokenCount(prompt(for: plan))
+        }
+        // Its photos come from the cache.
+        return prompt(for: chosen)
     }
 }

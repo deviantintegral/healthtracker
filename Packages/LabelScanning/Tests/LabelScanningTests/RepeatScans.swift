@@ -12,21 +12,71 @@ struct RepeatScans {
         var frontText: RecognizedPage
         var panelText: RecognizedPage
         var outcome: ScanOutcome
-        /// How long the scan took, in seconds.
-        var seconds: Double
+        /// How long each stage took (plan 56).
+        var timing: ScanTiming
 
         var draft: LabelDraft? {
             if case .draft(let draft, _, _) = outcome { draft } else { nil }
         }
 
-        /// The strategy, or why there's no draft.
+        /// The strategy and timing, or why there's no draft. The first
+        /// figure is the wait after Read Label, which compares with the
+        /// total scan time reports gave before plan 56.
         var summary: String {
             switch outcome {
-            case .draft(_, let tier, let strategy): "\(tier.rawValue), \(strategy.rawValue), \(String(format: "%.1f", seconds)) s"
+            case .draft(_, let tier, let strategy): "\(tier.rawValue), \(strategy.rawValue), \(timingSummary)"
             case .unavailable(let reason): "unavailable (\(reason))"
-            case .failed(let message): "failed (\(message))"
+            case .failed(let message): "failed (\(message)), \(timingSummary)"
             }
         }
+
+        private var timingSummary: String {
+            let stages: [(String, Duration?)] = [
+                ("front OCR", timing.frontOCR), ("panel OCR", timing.panelOCR), ("prompt budget", timing.promptBudget),
+                ("model", timing.modelRequests.isEmpty ? nil : timing.model), ("draft", timing.draft),
+            ]
+            let timed = stages.compactMap { name, duration in duration.map { "\(name) \(Self.format($0))" } }
+            return "\(Self.format(timing.afterReadLabel)) s after Read Label (before: \(Self.format(timing.beforeReadLabel)) s; "
+                + timed.joined(separator: ", ") + ")"
+        }
+
+        static func format(_ duration: Duration) -> String {
+            String(format: "%.2f", duration.seconds)
+        }
+    }
+
+    /// One row of the timing table: a stage's average over the runs that
+    /// had it.
+    struct StageAverage: Equatable {
+        var stage: String
+        var seconds: Double
+        var runs: Int
+    }
+
+    /// Each stage's average time over `runs`, then the time before Read
+    /// Label, after it, and both together.
+    static func stageAverages(_ runs: [Run]) -> [StageAverage] {
+        let stages: [(String, (ScanTiming) -> Duration?)] = [
+            ("Front OCR", { $0.frontOCR }),
+            ("Panel OCR", { $0.panelOCR }),
+            ("Prompt budget", { $0.promptBudget }),
+            ("Model", { $0.modelRequests.isEmpty ? nil : $0.model }),
+            ("Draft", { $0.draft }),
+            ("Before Read Label", { $0.beforeReadLabel }),
+            ("After Read Label (the wait)", { $0.afterReadLabel }),
+            ("Total", { $0.beforeReadLabel + $0.afterReadLabel }),
+        ]
+        return stages.compactMap { name, duration in
+            let values = runs.compactMap { duration($0.timing)?.seconds }
+            guard !values.isEmpty else { return nil }
+            return StageAverage(stage: name, seconds: values.reduce(0, +) / Double(values.count), runs: values.count)
+        }
+    }
+
+    /// The report's timing table over every run of every product.
+    static func timingReport(_ runs: [Run]) -> [String] {
+        ["## Timing", "", "Average seconds per scan, over \(runs.count) scans.", "", "| Stage | Average (s) | Scans |", "| --- | --- | --- |"]
+            + stageAverages(runs).map { "| \($0.stage) | \(String(format: "%.2f", $0.seconds)) | \($0.runs) |" }
     }
 
     /// A field whose value differed between runs.
@@ -43,15 +93,16 @@ struct RepeatScans {
         front: LabelPhoto?, panel: LabelPhoto?
     ) async -> RepeatScans {
         var runs: [Run] = []
-        let clock = ContinuousClock()
         for _ in 0..<times {
             let frontText = await read(front, with: pageReader)
             let panelText = await read(panel, with: pageReader)
-            let start = clock.now
-            let outcome = await scanner.scan(front: front, panel: panel)
-            let elapsed = clock.now - start
-            let seconds = Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18
-            runs.append(Run(frontText: frontText, panelText: panelText, outcome: outcome, seconds: seconds))
+            // As in Scan Label (plan 56): prepared when the sheet opens, with
+            // the photos' early work done while the user takes them.
+            let prepared = scanner.prepare()
+            prepared.update(front: front, panel: panel)
+            await prepared.waitForEarlyWork()
+            let report = await scanner.scan(prepared: prepared)
+            runs.append(Run(frontText: frontText, panelText: panelText, outcome: report.outcome, timing: report.timing))
         }
         return RepeatScans(runs: runs)
     }
@@ -113,4 +164,8 @@ struct RepeatScans {
         }
         return lines
     }
+}
+
+extension Duration {
+    var seconds: Double { Double(components.seconds) + Double(components.attoseconds) / 1e18 }
 }

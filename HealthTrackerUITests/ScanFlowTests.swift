@@ -48,6 +48,35 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "Foods after scan", app: app)
     }
 
+    /// Scan Label starts reading a photo as soon as it's added (plan 56).
+    /// Cancelling the sheet with a photo in stops that work, and the next
+    /// Scan Label starts empty and still reads a label.
+    @MainActor
+    func testCancellingAScanWithAPhotoLeavesTheNextOneUnaffected() {
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        #if os(iOS)
+        let takePhoto = "capture-camera", photo = "capture-retake"
+        #else
+        let takePhoto = "capture-front-take-photo", photo = "capture-front-photo"
+        #endif
+        press(takePhoto, in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element(photo, in: app)
+        press("capture-cancel", in: app)
+        waitUntilGone("capture-cancel", in: app)
+
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        _ = element(takePhoto, in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: photo).firstMatch.exists, "The cancelled scan's photo came back")
+        press("capture-use-sample", in: app)
+        let name = element("food-name", in: app)
+        XCTAssertEqual(name.value as? String, "Pineapple Passion Mango Cocktail")
+    }
+
     /// A saved scan keeps its front and nutrition panel photos, and Show
     /// Photos in the food's context menu opens them in Quick Look. On the
     /// Mac, File > Quick Look Photo is disabled with nothing selected and

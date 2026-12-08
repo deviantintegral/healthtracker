@@ -1,6 +1,7 @@
 import CoreGraphics
 import FoundationModels
 import HealthCore
+import Synchronization
 
 /// The structure the model fills in. Mirrors `ScannedLabel`: values stay as
 /// printed, and HealthCore interprets them. The name is the exception: it is
@@ -85,18 +86,42 @@ public struct FoundationModelLabelReader<Model: LanguageModel>: LabelReader {
     }
 
     public func read(_ input: LabelReaderInput) async throws -> LabelReading {
-        let plan = await promptPlan(for: input)
-        let front = plan.includeFront ? input.front.map { scaled($0, plan) } : nil
-        let panel = plan.includePanel ? input.panel.map { scaled($0, plan) } : nil
+        try await read(input, planned: plannedPrompt(for: input), session: nil)
+    }
+
+    /// The prompt-budget step: the plan for `input`, with its photos scaled.
+    func plannedPrompt(for input: LabelReaderInput) async -> PlannedPrompt {
+        guard let tokenCount else {
+            return await PromptBudget.plan(for: input, contextSize: contextSize, tokenCount: nil)
+        }
+        let text = Self.ocrText(input)
+        return await PromptBudget.plan(for: input, contextSize: contextSize) { planned in
+            let prompt = Prompt {
+                text
+                if let front = planned.front { Attachment(front.image) }
+                if let panel = planned.panel { Attachment(panel.image) }
+            }
+            return try await tokenCount(prompt)
+        }
+    }
+
+    /// Reads the label with `planned`, from `plannedPrompt(for:)`.
+    ///
+    /// - Parameter session: for the first request, a session with this
+    ///   reader's instructions in `input`'s language (prewarmed). The
+    ///   fallback's requests get new sessions, as before.
+    func read(_ input: LabelReaderInput, planned: PlannedPrompt, session: LanguageModelSession?) async throws -> LabelReading {
+        let front = planned.front?.image
+        let panel = planned.panel?.image
         let text = Self.ocrText(input)
         let instructions = Self.instructions(for: input.language)
+        let firstSession = session ?? LanguageModelSession(model: model, instructions: instructions)
 
         if front != nil || panel != nil {
             do {
                 // Spike outcome unverified: whether guided generation accepts
                 // image attachments. If it throws, the two-step path runs.
-                let session = LanguageModelSession(model: model, instructions: instructions)
-                let response = try await session.respond(generating: GeneratedLabel.self, options: Self.options) {
+                let response = try await firstSession.respond(generating: GeneratedLabel.self, options: Self.options) {
                     "Read this food package. \(text)"
                     if let front { Attachment(front).label("product front") }
                     if let panel { Attachment(panel).label("nutrition panel") }
@@ -117,36 +142,53 @@ public struct FoundationModelLabelReader<Model: LanguageModel>: LabelReader {
             }
         }
 
-        let session = LanguageModelSession(model: model, instructions: instructions)
-        let response = try await session.respond(generating: GeneratedLabel.self, options: Self.options) {
+        let response = try await firstSession.respond(generating: GeneratedLabel.self, options: Self.options) {
             "Read this food package from its OCR text. \(text)"
         }
         return LabelReading(scanned: response.content.scanned, strategy: .textOnly)
     }
 
-    private func promptPlan(for input: LabelReaderInput) async -> PromptPlan {
-        let candidates = PromptBudget.candidates(
-            hasFront: input.front != nil,
-            hasPanel: input.panel != nil,
-            panelHasTable: input.panelText.tableRows.count >= 4
-        )
-        guard let tokenCount else { return candidates[0] }
-        let text = Self.ocrText(input)
-        return await PromptBudget.choose(from: candidates, contextSize: contextSize) { plan in
-            let front = plan.includeFront ? input.front.map { scaled($0, plan) } : nil
-            let panel = plan.includePanel ? input.panel.map { scaled($0, plan) } : nil
-            let prompt = Prompt {
-                text
-                if let front { Attachment(front) }
-                if let panel { Attachment(panel) }
-            }
-            return try await tokenCount(prompt)
-        }
+    public func preparation(language: ScanLanguage, prewarm: Bool) -> (any LabelReadPreparation)? {
+        Preparation(reader: self, language: language, prewarm: prewarm)
     }
 
-    private func scaled(_ photo: LabelPhoto, _ plan: PromptPlan) -> CGImage {
-        guard let side = plan.maxImageSide else { return photo.image }
-        return LabelImage.downscaled(photo.image, longestSide: side)
+    /// One scan's work with this reader, in stages: the session is created
+    /// (and prewarmed) straight away, the prompt budget runs once the photos
+    /// are known, and the model reads at Read Label.
+    public final class Preparation: LabelReadPreparation {
+        /// The language the session's instructions name.
+        public let language: ScanLanguage
+        /// The session's instructions: what `read(_:)` gives the model.
+        public let instructions: String
+        private let reader: FoundationModelLabelReader
+        /// The prewarmed session, until the first read takes it: a session
+        /// keeps its transcript, so it serves one request.
+        private let session: Mutex<LanguageModelSession?>
+
+        init(reader: FoundationModelLabelReader, language: ScanLanguage, prewarm: Bool) {
+            self.reader = reader
+            self.language = language
+            instructions = FoundationModelLabelReader.instructions(for: language)
+            if prewarm {
+                let session = LanguageModelSession(model: reader.model, instructions: instructions)
+                session.prewarm()
+                self.session = Mutex(session)
+            } else {
+                session = Mutex(nil)
+            }
+        }
+
+        public func plan(for input: LabelReaderInput) async -> PlannedPrompt {
+            await reader.plannedPrompt(for: input)
+        }
+
+        public func read(_ input: LabelReaderInput, planned: PlannedPrompt) async throws -> LabelReading {
+            let prewarmed = session.withLock { session in
+                defer { session = nil }
+                return session
+            }
+            return try await reader.read(input, planned: planned, session: input.language == language ? prewarmed : nil)
+        }
     }
 
     /// OCR output as prompt text.

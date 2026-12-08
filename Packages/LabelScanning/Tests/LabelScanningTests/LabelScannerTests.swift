@@ -192,6 +192,57 @@ struct ScanLanguageAndRepeatTests {
         #expect(report.contains("| name | Pineapple Passion Mango Cocktail | Cocktail ananas passion mangue | Pineapple Passion Mango Cocktail |"))
     }
 
+    /// OCR and a model that take a fixed time.
+    struct SlowPages: PageReading {
+        func read(_ image: CGImage) async throws -> RecognizedPage {
+            try await Task.sleep(for: .seconds(1))
+            return RecognizedPage(transcript: "Nutrition Facts")
+        }
+    }
+
+    struct SlowReader: LabelReader {
+        func read(_ input: LabelReaderInput) async throws -> LabelReading {
+            try await Task.sleep(for: .milliseconds(100))
+            return LabelReading(scanned: LabelScannerTests.cannedLabel, strategy: .guidedWithImages)
+        }
+    }
+
+    @Test func repeatScansTimeEachStageBeforeAndAfterReadLabel() async {
+        let scanner = LabelScanner(
+            models: [ScanModel(tier: .onDevice, availability: .available, reader: SlowReader())],
+            pageReader: SlowPages()
+        )
+        let scans = await RepeatScans.scan(
+            times: 2, scanner: scanner, pageReader: LabelScannerTests.StubPages(),
+            front: LabelScannerTests.photo, panel: LabelScannerTests.photo
+        )
+        for run in scans.runs {
+            let timing = run.timing
+            // OCR (1 s) finished before Read Label, so the wait is the
+            // model's 100 ms and not the OCR's.
+            #expect(timing.frontOCR.map { $0 >= .seconds(1) } == true)
+            #expect(timing.panelOCR.map { $0 >= .seconds(1) } == true)
+            #expect(timing.beforeReadLabel >= .seconds(1))
+            #expect(timing.model >= .milliseconds(100))
+            #expect(timing.afterReadLabel >= timing.model)
+            #expect(timing.afterReadLabel < timing.model + .milliseconds(800), "Read Label waited for OCR")
+            #expect(timing.modelRequests.map(\.strategy) == [.guidedWithImages])
+            #expect(timing.promptBudget == nil, "This reader has no separate prompt budget")
+            #expect(timing.draft != nil)
+            #expect(run.summary.hasPrefix("onDevice, guidedWithImages, \(RepeatScans.Run.format(timing.afterReadLabel)) s after Read Label (before: "))
+        }
+
+        let averages = RepeatScans.stageAverages(scans.runs)
+        #expect(averages.map(\.stage) == [
+            "Front OCR", "Panel OCR", "Model", "Draft", "Before Read Label", "After Read Label (the wait)", "Total",
+        ])
+        #expect(averages.allSatisfy { $0.runs == 2 })
+        let after = scans.runs.map(\.timing.afterReadLabel.seconds).reduce(0, +) / 2
+        #expect(averages.first { $0.stage == "After Read Label (the wait)" }?.seconds == after)
+        let table = RepeatScans.timingReport(scans.runs).joined(separator: "\n")
+        #expect(table.contains("| After Read Label (the wait) | \(String(format: "%.2f", after)) | 2 |"))
+    }
+
     @Test func repeatScansOfAConstantReaderAreIdentical() async {
         let scanner = LabelScanner(
             models: [ScanModel(tier: .onDevice, availability: .available, reader: LabelScannerTests.StubReader(label: LabelScannerTests.cannedLabel))],

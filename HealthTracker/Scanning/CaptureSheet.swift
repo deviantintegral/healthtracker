@@ -1,5 +1,6 @@
 import HealthCore
 import HealthStore
+import LabelScanning
 import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
@@ -25,6 +26,11 @@ struct CaptureSheet: View {
     var onChoose: ((Food) -> Void)?
 
     @State private var photos = ScanPhotos()
+    /// The scan, started when the sheet opens so the model is prewarmed and
+    /// each photo is read as it's added (plan 56). Read Label hands it to
+    /// the review. Cancel cancels it, and so does closing the sheet, which
+    /// releases it.
+    @State private var preparedScan: PreparedLabelScan?
     @State private var reviewing = false
     @State private var pickerItem: PhotosPickerItem?
     @State private var cameraShown = false
@@ -50,7 +56,8 @@ struct CaptureSheet: View {
 
     var body: some View {
         if reviewing {
-            ScanReviewSheet(photos: photos, undoManager: undoManager, onChoose: onChoose)
+            // The sheet prepared its scan when it appeared.
+            ScanReviewSheet(photos: photos, preparedScan: preparedScan ?? LabelScanService.prepareScan(), undoManager: undoManager, onChoose: onChoose)
         } else {
             NavigationStack {
                 Form {
@@ -72,11 +79,31 @@ struct CaptureSheet: View {
                 .navigationTitle("Scan Label")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { dismiss() }
+                        Button("Cancel") {
+                            preparedScan?.cancel()
+                            dismiss()
+                        }
+                        .accessibilityIdentifier("capture-cancel")
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         confirmButton
                     }
+                }
+            }
+            // Not cancelled on disappearing: presenting the camera can make
+            // the form disappear on iOS.
+            .onAppear {
+                if preparedScan == nil {
+                    let scan = LabelScanService.prepareScan()
+                    LabelScanService.update(scan, with: photos)
+                    preparedScan = scan
+                }
+            }
+            // Every way a slot changes (camera, Photos, files, drop, paste,
+            // Retake, Replace, Remove, Swap) changes a photo's identity.
+            .onChange(of: photoIdentities) {
+                if let preparedScan {
+                    LabelScanService.update(preparedScan, with: photos)
                 }
             }
             #if os(iOS)
@@ -156,6 +183,11 @@ struct CaptureSheet: View {
             .frame(minWidth: 460, minHeight: 520)
             #endif
         }
+    }
+
+    /// Which photo is in each slot, to notice any change.
+    private var photoIdentities: [ObjectIdentifier?] {
+        [photos.front.map { ObjectIdentifier($0) }, photos.panel.map { ObjectIdentifier($0) }]
     }
 
     /// The system camera, or in stub mode (UI tests; the Simulator and CI's
