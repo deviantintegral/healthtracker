@@ -65,6 +65,11 @@ jobs:
   #   schedule, manual   `all`
   # When a PR's files can't be listed, it's `all`.
   #
+  # It also outputs `full`: `true` when the run covers every gate test (the
+  # selection is `all`, or the script's fallback chose every gate test, as for
+  # a change under HealthTracker/App/). The Apple jobs give those runs the
+  # longer time limits, because they run far more tests than a narrow run.
+  #
   # It also outputs `draft`, read together with the labels in one call so a
   # re-run sees the current state: the Apple jobs skip a draft PR.
   changes:
@@ -78,6 +83,7 @@ jobs:
     outputs:
       app: ${{ steps.filter.outputs.app }}
       selection: ${{ steps.filter.outputs.selection }}
+      full: ${{ steps.rule.outputs.full }}
       draft: ${{ steps.filter.outputs.draft }}
       simulators: ${{ steps.simulators.outputs.simulators }}
     steps:
@@ -198,10 +204,22 @@ jobs:
       # Logs which rule chose the tests (the script's stderr line, "narrow:
       # ..." or "every gate test: ..."), so a run's log shows why. The macOS
       # and iPhone jobs pick the same tests, so one call covers both.
+      #
+      # It also sets `full` (see the job's outputs) from that line: every
+      # gate test is "every gate test: ..." on stderr, so the Apple jobs' time
+      # limits follow the tests that run, not only the `all` selection.
       - name: Log the UI test selection rule
+        id: rule
         env:
           SELECTION: ${{ steps.filter.outputs.selection }}
-        run: .github/scripts/ui-test-selection.sh ios "$SELECTION" > /dev/null
+        run: |
+          rule=$(.github/scripts/ui-test-selection.sh ios "$SELECTION" 2>&1 > /dev/null)
+          printf '%s\n' "$rule"
+          if [ "$SELECTION" = all ] || printf '%s\n' "$rule" | grep -q '^ui-test-selection: every gate test'; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # The iPhone tests run as one job or as two shards on two runners
       # (README "UI test shards"): the script says how many, from the
@@ -285,7 +303,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
-    timeout-minutes: ${{ needs.changes.outputs.selection == 'all' && 70 || 50 }}
+    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 70 || 50 }}
     env:
       # Debug builds show this commit after the version (plan 50). A PR's checkout is GitHub's merge commit, so pass the PR head instead.
       HEALTHTRACKER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -367,7 +385,7 @@ jobs:
       # apart, the watchdog annotates the step and stops xcodebuild, so
       # this hang fails in about 5 minutes instead of 35.
       - name: Test (macOS)
-        timeout-minutes: ${{ needs.changes.outputs.selection == 'all' && 55 || 35 }}
+        timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 55 || 35 }}
         env:
           SELECTION: ${{ needs.changes.outputs.selection }}
         run: |
@@ -451,7 +469,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
-    timeout-minutes: ${{ needs.changes.outputs.selection == 'all' && 90 || 60 }}
+    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 90 || 60 }}
     env:
       # Debug builds show this commit after the version (plan 50). A PR's checkout is GitHub's merge commit, so pass the PR head instead.
       HEALTHTRACKER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -600,7 +618,7 @@ jobs:
       # during an app install; the evidence is in the PR that added it).
       - name: Test
         if: steps.sim.outputs.destination != ''
-        timeout-minutes: ${{ needs.changes.outputs.selection == 'all' && 80 || 50 }}
+        timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 80 || 50 }}
         env:
           DESTINATION: ${{ steps.sim.outputs.destination }}
           LABEL: ${{ matrix.label }}
