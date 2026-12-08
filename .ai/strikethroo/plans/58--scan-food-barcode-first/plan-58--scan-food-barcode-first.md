@@ -173,3 +173,42 @@ The Mac VMs or CI for app builds and UI tests; a real iPhone for the camera and 
     - User: a barcode in skipped photos that the user's food already has is offered in Possible Duplicate and kept off a new food; a bundled-only barcode is just kept; the front's barcode wins; Add Food has no Read Later.
     - Auto-resolved: the stub gets a sample barcode for photos; Scan Food extends the barcode sheet and replaces `CaptureSheet`.
     - Updated the approach, risks, tests and success criteria to match.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: HealthCore barcode rules] --> 004[Task 004: Barcodes from skipped photos]
+    002[Task 002: Scan Food sheet] --> 003[Task 003: Entry points and menus]
+    002 --> 004
+    003 --> 005[Task 005: UI tests and evidence]
+    004 --> 005
+    002 --> 005
+    006[Task 006: Docs]
+```
+
+### ✅ Phase 1: Rules, sheet and docs
+**Parallel Tasks:**
+- ✔️ Task 001: HealthCore barcode rules for skipped scans
+- ✔️ Task 002: One barcode-first Scan Food sheet
+- ✔️ Task 006: Document Scan Food
+
+### Phase 2: Entry points and skipped-photo barcodes
+**Parallel Tasks:**
+- Task 003: Scan Food entry points and menus (depends on: 002)
+- Task 004: Keep the barcode from a skipped scan's photos (depends on: 001, 002)
+
+### Phase 3: UI tests
+**Parallel Tasks:**
+- Task 005: Scan Food UI tests and evidence (depends on: 002, 003, 004)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 6

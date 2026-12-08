@@ -11,10 +11,13 @@ import SwiftUI
 /// it from the scan (Update Existing).
 struct ScanReviewSheet: View {
     let photos: ScanPhotos
-    /// The scan Scan Label started when it opened, with any early work on
+    /// The scan Scan Food started on its photo step, with any early work on
     /// these photos. Closing the sheet cancels it.
     let preparedScan: PreparedLabelScan
-    /// The presenting window's undo manager (see `CaptureSheet`).
+    /// The barcode Scan Food scanned before the photos, if any. It goes on
+    /// the draft, so the new food keeps it.
+    var barcode: GTIN?
+    /// The presenting window's undo manager (see `ScanFoodSheet`).
     let undoManager: UndoManager?
     /// Called with the food the review ends with: the new one, or an
     /// existing one the user chose or updated instead.
@@ -62,7 +65,11 @@ struct ScanReviewSheet: View {
         .task {
             guard review == nil else { return }
             // Closing the sheet cancels this task, and with it the scan.
-            review = await LabelScanService.review(of: photos, prepared: preparedScan)
+            var review = await LabelScanService.review(of: photos, prepared: preparedScan)
+            if let barcode {
+                review.draft.barcode = barcode.digits
+            }
+            self.review = review
         }
     }
 

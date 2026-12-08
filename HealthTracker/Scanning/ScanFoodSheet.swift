@@ -9,55 +9,88 @@ import AVFoundation
 import VisionKit
 #endif
 
-/// The fast path for a packaged food: scan its barcode, and when the user
-/// already has the food, or the bundled barcode data has the product, the
-/// food is ready at once. The label scan that checks it runs in the
-/// background, from a photo of the Nutrition Facts panel, and any
-/// differences wait in To Review. When the barcode is unknown, the user
-/// takes the front and panel photos and goes back to what they were doing;
-/// the draft waits in To Review.
+/// Scan Food: adds a packaged food, barcode first. When the user already
+/// has the food, or the bundled barcode data has the product, the food is
+/// ready at once; a photo of the Nutrition Facts panel checks a bundled
+/// product in the background. Skip, or an unknown barcode, goes on to the
+/// front and panel photos, which are read in the background or right away,
+/// as the presenter chooses (`reads`).
 ///
-/// iOS scans the barcode with the live camera scanner. The Mac reads it
-/// from a photo of the product (opened, dropped, pasted or taken with an
-/// iPhone through Continuity Camera), which is also the scan's front photo.
-struct BarcodeCaptureSheet: View {
-    /// The presenting window's undo manager, which records the save.
-    var undoManager: UndoManager?
-    /// Opens the file picker straight away (File > New Food from Barcode
-    /// Photo…).
+/// iOS scans the barcode with the live camera scanner and guides the user
+/// through the two photos. The Mac reads the barcode from a photo of the
+/// product (opened, dropped, pasted or taken with a camera or an iPhone),
+/// which is also the scan's front photo, and shows both photo slots at once.
+/// Dropped, pasted or initial photos are checked for a barcode first.
+struct ScanFoodSheet: View {
+    /// What the photo step's Read Label does. Each presenter chooses: there
+    /// is no default.
+    enum ReadLabel {
+        /// Reads the label now, for review in this sheet (Add Food, which
+        /// is waiting for a food). The early work starts on the photo step.
+        case now
+        /// Queues the photos as a scan that waits in To Review, and closes
+        /// the sheet (Foods).
+        case inBackground
+    }
+
+    let reads: ReadLabel
+    /// Photos to start with, for example dropped on the Foods window. They're
+    /// checked for a barcode first, as photos added at the barcode step are.
+    var initialImages: [CGImage] = []
+    /// Opens the file panel for the barcode step straight away (a File menu
+    /// command).
     var choosesFiles = false
-    /// Called with the food a barcode found, or that a hit saved.
+    /// The presenting window's undo manager, which records the save. A
+    /// sheet's own may not be its window's on macOS.
+    var undoManager: UndoManager?
+    /// Called with the food the scan ends with: the user's own food a
+    /// barcode found, a saved bundled product, or (reading now) the review's
+    /// new or existing food.
     var onChoose: ((Food) -> Void)?
+    /// Called with the queued scan's ID, in `inBackground` mode, just before
+    /// the sheet closes.
+    var onQueue: ((PersistentIdentifier) -> Void)?
 
     private enum Step: Equatable {
         /// Waiting for a barcode.
         case barcode
         /// A bundled product: its panel photo checks it.
         case found(BarcodeProduct)
-        /// An unknown barcode (or none): both photos, read in the background.
+        /// The front and panel photos, with the scanned barcode if any (nil
+        /// after Skip).
         case photos(GTIN?)
     }
 
     @State private var step = Step.barcode
     @State private var photos = ScanPhotos()
-    /// The Mac's photo read for a barcode that had none.
+    /// The scan, when reading now: started on entering the photo step so the
+    /// model is prewarmed and each photo is read as it's added (plan 56).
+    /// Read Label hands it to the review. Cancel cancels it, and so does
+    /// closing the sheet, which releases it.
+    @State private var preparedScan: PreparedLabelScan?
+    @State private var reviewing = false
+    /// A photo added at the barcode step had no barcode, so it moved on to
+    /// the photo step.
     @State private var noBarcodeFound = false
-    /// The Mac's last file or Photos item for the barcode step that couldn't
-    /// be read.
-    @State private var barcodeUnreadable = false
     @State private var fileImporterShown = false
     @State private var pickerItem: PhotosPickerItem?
-    @State private var scannedGTIN: GTIN?
     /// The barcode file a found product came from.
     @State private var foundSource: BarcodeSourceInfo?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
     #if os(iOS)
+    /// The photo step's guided shots.
+    private enum PhotoStep { case front, panel }
+    @State private var photoStep = PhotoStep.front
+    /// The slot the Photos picker was opened for; nil is the barcode step.
     @State private var pickerSlot: ScanSlot?
+    /// The slot the camera fills while it's open.
     @State private var cameraSlot: ScanSlot?
-    /// The camera's photo, held until the camera has finished closing.
+    /// The camera's photo and slot, held until the camera has finished
+    /// closing.
     @State private var capturedPhoto: CGImage?
+    @State private var capturedSlot: ScanSlot?
     #else
     /// The slot the file panel, Photos picker or camera was opened for; nil
     /// is the barcode step.
@@ -68,15 +101,33 @@ struct BarcodeCaptureSheet: View {
     /// closing (issue #56).
     @State private var capturedPhoto: CGImage?
     @State private var scannedBarcode: ScannedBarcode?
+    /// The Mac's last file or Photos item for the barcode step that couldn't
+    /// be read.
+    @State private var barcodeUnreadable = false
     /// Slots whose last file or Photos item couldn't be read.
     @State private var unreadable: Set<ScanSlot> = []
-    /// The Photos item each slot is still loading. A newer choice or Remove
-    /// drops it, so a slow load can't overwrite a later photo.
+    /// The Photos item each slot is still loading. A newer choice, Remove or
+    /// Swap drops it, so a slow load can't overwrite a later photo.
     @State private var photosLoads: [ScanSlot: UUID] = [:]
     @State private var canTakePhoto = LabelScanService.isStubbed && StubCamera.hasCamera
     #endif
 
     var body: some View {
+        if reviewing {
+            // The photo step prepared the scan when it appeared.
+            ScanReviewSheet(
+                photos: photos,
+                preparedScan: preparedScan ?? LabelScanService.prepareScan(),
+                barcode: photosBarcode,
+                undoManager: undoManager,
+                onChoose: onChoose
+            )
+        } else {
+            scanner
+        }
+    }
+
+    private var scanner: some View {
         NavigationStack {
             Form {
                 switch step {
@@ -95,6 +146,13 @@ struct BarcodeCaptureSheet: View {
             .navigationTitle(title)
             .toolbar { toolbar }
         }
+        // Every way a slot changes (camera, Photos, files, drop, paste,
+        // Retake, Replace, Remove, Swap) changes a photo's identity.
+        .onChange(of: photoIdentities) {
+            if let preparedScan {
+                LabelScanService.update(preparedScan, with: photos)
+            }
+        }
         #if os(iOS)
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
@@ -106,24 +164,30 @@ struct BarcodeCaptureSheet: View {
                 }
             }
         }
-        // File > New Food from Barcode Photo… on an iPad with a keyboard.
+        // A File menu command on an iPad with a keyboard.
         .fileImporter(isPresented: $fileImporterShown, allowedContentTypes: [.image]) { result in
             guard case .success(let url) = result, let image = ImageImport.image(contentsOf: url) else { return }
             Task { await add([image]) }
         }
         .task {
-            if choosesFiles {
+            if !initialImages.isEmpty {
+                await add(initialImages)
+            } else if choosesFiles {
                 fileImporterShown = true
             }
         }
-        // One presenter outside the form, as in `CaptureSheet` (issue #56).
-        .fullScreenCover(isPresented: cameraShown, onDismiss: addCapturedPhoto) {
+        // One presenter, outside the form (issue #56). Inside, every row of
+        // a section got its own camera cover, and taking a photo removed the
+        // rows that presented it while it was closing, which could dismiss
+        // this sheet and the one under it. The photo is added only once the
+        // camera has gone, so the form doesn't change under a presentation.
+        .fullScreenCover(isPresented: cameraCoverShown, onDismiss: addCapturedPhoto) {
             camera
         }
         #else
         // One file panel, Photos picker and camera for the barcode step and
-        // both slots, outside the form (the issue #56 rule). Each serves
-        // what opened it, `target`.
+        // the slots, outside the form (the issue #56 rule). Each serves what
+        // opened it, `target`.
         .fileImporter(isPresented: $fileImporterShown, allowedContentTypes: [.image]) { result in
             let slot = target
             guard case .success(let url) = result else { return }
@@ -161,7 +225,9 @@ struct BarcodeCaptureSheet: View {
             if !LabelScanService.isStubbed {
                 canTakePhoto = MacCamera.hasCamera
             }
-            if choosesFiles {
+            if !initialImages.isEmpty {
+                await add(initialImages)
+            } else if choosesFiles {
                 choose(.file, for: nil)
             }
         }
@@ -171,31 +237,40 @@ struct BarcodeCaptureSheet: View {
 
     private var title: LocalizedStringKey {
         switch step {
-        case .barcode: "Scan Barcode"
+        case .barcode: "Scan Food"
         case .found: "Check the Label"
-        case .photos: "New Food from Photos"
+        case .photos: "Scan Label"
         }
+    }
+
+    /// The barcode the photos go with: the scanned one, or nil after Skip.
+    private var photosBarcode: GTIN? {
+        if case .photos(let gtin) = step { gtin } else { nil }
+    }
+
+    /// Which photo is in each slot, to notice any change.
+    private var photoIdentities: [ObjectIdentifier?] {
+        [photos.front.map { ObjectIdentifier($0) }, photos.panel.map { ObjectIdentifier($0) }]
     }
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") {
+                preparedScan?.cancel()
+                dismiss()
+            }
+            .accessibilityIdentifier("capture-cancel")
+        }
         switch step {
         case .barcode:
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
             ToolbarItem(placement: .confirmationAction) {
-                // Nothing to save until a barcode is found (a scan moves on
-                // by itself), so Save stays disabled, as Scan Label's Read
-                // Label does until it has photos (issue #166).
-                Button("Save") {}
-                    .disabled(true)
-                    .accessibilityIdentifier("barcode-save-waiting")
+                // For products with no barcode, or one that won't scan. Not
+                // the default action: a scan moves on by itself.
+                Button("Skip") { showPhotos(barcode: nil) }
+                    .accessibilityIdentifier("scan-skip")
             }
         case .found(let product):
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
             // Saves the food, and with a panel photo also queues its check.
             ToolbarItem(placement: .confirmationAction) {
                 if photos.panel == nil {
@@ -208,20 +283,14 @@ struct BarcodeCaptureSheet: View {
                         .accessibilityIdentifier("barcode-check-label")
                 }
             }
-        case .photos(let gtin):
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
+        case .photos:
             ToolbarItem(placement: .confirmationAction) {
-                Button("Read Later") { queueDraft(barcode: gtin) }
-                    .disabled(photos.isEmpty)
-                    .keyboardShortcut(.defaultAction)
-                    .accessibilityIdentifier("barcode-read-later")
+                readLabelButton
             }
         }
     }
 
-    // MARK: Steps
+    // MARK: Barcode and found steps
 
     @ViewBuilder
     private var barcodeStep: some View {
@@ -240,10 +309,10 @@ struct BarcodeCaptureSheet: View {
             PhotosPicker(selection: $pickerItem, matching: .images) {
                 Label("Choose Photo of Barcode", systemImage: "photo.on.rectangle")
             }
-            .simultaneousGesture(TapGesture().onEnded { pickerSlot = .front })
+            .simultaneousGesture(TapGesture().onEnded { pickerSlot = nil })
             .accessibilityIdentifier("barcode-library")
         } footer: {
-            Text("Packages without a known barcode can still be added from photos of the label. They're read in the background.")
+            Text("No barcode, or it won't scan? Tap Skip to take photos of the label instead.")
         }
         #else
         Section {
@@ -266,15 +335,8 @@ struct BarcodeCaptureSheet: View {
             }
         } footer: {
             Text(canTakePhoto
-                ? "You can also drop or paste a photo here, or use File > Import from iPhone or iPad."
-                : "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. To scan with a camera, connect a camera or bring your iPhone close to this Mac, then open Scan Barcode again.")
-        }
-        if noBarcodeFound {
-            Section {
-                Label("No barcode was found in that photo.", systemImage: "barcode.viewfinder")
-                    .accessibilityIdentifier("barcode-not-found")
-                Button("Add from Photos Instead") { step = .photos(nil) }
-            }
+                ? "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. No barcode? Click Skip to add photos of the label."
+                : "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. To scan with a camera, connect a camera or bring your iPhone close to this Mac, then open Scan Food again. No barcode? Click Skip to add photos of the label.")
         }
         #endif
     }
@@ -302,46 +364,28 @@ struct BarcodeCaptureSheet: View {
         } footer: {
             Text("Save adds this food from a product database. Add a photo of the Nutrition Facts panel to check it: the label is read in the background, and anything that differs waits in To Review.")
         }
+        // The check is always read in the background, whatever `reads` is.
         intelligenceNotice
-        samplePhotosButton
-        photoSection(.panel, title: "Nutrition Panel")
-    }
-
-    /// UI tests can't use the camera on the Mac or the file panel: this
-    /// fills the empty photo slots with the drawn samples.
-    @ViewBuilder
-    private var samplePhotosButton: some View {
         if LabelScanService.isStubbed {
+            // UI tests can't use the camera on the Mac or the file panel.
             Section {
                 Button("Use Sample Photos") {
-                    let sample = LabelScanService.samplePhotos()
-                    if case .photos = step, photos.front == nil { photos.front = sample.front }
-                    if photos.panel == nil { photos.panel = sample.panel }
+                    photos.panel = LabelScanService.samplePhotos().panel
                 }
                 .accessibilityIdentifier("barcode-use-sample-photos")
             }
         }
-    }
-
-    @ViewBuilder
-    private var photosStep: some View {
-        Section {
-            if case .photos(let gtin?) = step {
-                LabeledContent("Barcode") {
-                    Text(verbatim: gtin.displayCode).monospacedDigit()
-                }
-                .accessibilityIdentifier("barcode-unknown-code")
-            }
-            Text("Take a photo of the product's front and one of its Nutrition Facts panel. The label is read in the background; the new food waits in To Review for you to check and save.")
-                .foregroundStyle(.secondary)
+        #if os(iOS)
+        Section("Nutrition Panel") {
+            photoRow(.panel, retake: "Remove", identifier: "barcode")
         }
-        intelligenceNotice
-        samplePhotosButton
-        photoSection(.front, title: "Front")
-        photoSection(.panel, title: "Nutrition Panel")
+        #else
+        slot(.panel, title: "Nutrition Panel", identifier: "barcode-panel")
+        #endif
     }
 
-    /// Says up front when the label can't be read here.
+    /// Says up front when the label can't be read here, so the photos will
+    /// wait in To Review.
     @ViewBuilder
     private var intelligenceNotice: some View {
         if let reason = LabelScanService.unavailableReason {
@@ -352,7 +396,7 @@ struct BarcodeCaptureSheet: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.yellow)
                 }
-                .accessibilityIdentifier("barcode-intelligence-notice")
+                .accessibilityIdentifier("capture-intelligence-notice")
                 #if os(iOS)
                 if reason.canOpenSettings, let url = URL(string: UIApplication.openSettingsURLString) {
                     Link("Open Settings", destination: url)
@@ -362,59 +406,82 @@ struct BarcodeCaptureSheet: View {
         }
     }
 
-    #if os(iOS)
-    private func photoSection(_ slot: ScanSlot, title: LocalizedStringKey) -> some View {
-        let image = photos[slot]
-        let name = slot.rawValue
-        return Section(title) {
-            if let image {
-                HStack(alignment: .top) {
-                    Image(decorative: image, scale: 1)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxHeight: 200)
-                    Spacer()
-                    Button("Remove", role: .destructive) { set(slot, nil) }
-                        .accessibilityIdentifier("barcode-remove-\(name)")
+    // MARK: Photo step
+
+    @ViewBuilder
+    private var photosStep: some View {
+        if reads == .inBackground {
+            intelligenceNotice
+        }
+        if case .photos(let gtin?) = step {
+            Section {
+                LabeledContent("Barcode") {
+                    Text(verbatim: gtin.displayCode).monospacedDigit()
                 }
-            } else {
-                if UIImagePickerController.isSourceTypeAvailable(.camera) || LabelScanService.isStubbed {
-                    Button("Take Photo", systemImage: "camera") { cameraSlot = slot }
-                        .accessibilityIdentifier("barcode-camera-\(name)")
-                }
-                PhotosPicker(selection: $pickerItem, matching: .images) {
-                    Label("Choose from Photos…", systemImage: "photo.on.rectangle")
-                }
-                .simultaneousGesture(TapGesture().onEnded { pickerSlot = slot })
-                .accessibilityIdentifier("barcode-library-\(name)")
+                .accessibilityIdentifier("barcode-unknown-code")
+            } footer: {
+                Text("This barcode isn't in your foods or the product data. Add photos of the label to make a new food.")
+            }
+        } else if noBarcodeFound {
+            Section {
+                Label("No barcode was found in that photo.", systemImage: "barcode.viewfinder")
+                    .accessibilityIdentifier("barcode-not-found")
             }
         }
-    }
-    #else
-    private func photoSection(_ slot: ScanSlot, title: LocalizedStringKey) -> some View {
-        PhotoSlotSection(
-            title: title,
-            accessibilityName: slot == .front ? String(localized: "front photo") : String(localized: "nutrition panel photo"),
-            identifier: "barcode-\(slot.rawValue)",
-            image: photos[slot],
-            message: unreadable.contains(slot) ? String(localized: "This file isn't a photo HealthTracker can read.") : nil,
-            canTakePhoto: canTakePhoto,
-            choose: { source in choose(source, for: slot) },
-            remove: {
-                photos[slot] = nil
-                unreadable.remove(slot)
-                photosLoads[slot] = nil
+        if LabelScanService.isStubbed {
+            // UI tests can't use the camera on the Mac or the file panel:
+            // this reads the drawn samples.
+            Section {
+                Button("Use Sample Photos") {
+                    photos = LabelScanService.samplePhotos()
+                    readLabel()
+                }
+                .accessibilityIdentifier("capture-use-sample")
             }
-        )
+        }
+        photosContent
     }
-    #endif
+
+    /// Reads the label: now, for review here, or in the background, where
+    /// the scan waits in To Review with the scanned barcode, if any.
+    /// Background reading skips the early work `preparedScan` does.
+    private func readLabel() {
+        switch reads {
+        case .now:
+            reviewing = true
+        case .inBackground:
+            let barcode = photosBarcode
+            let scan = modelContext.edit(undoManager: undoManager) {
+                PendingScan.queue(
+                    deviceID: ScanDevice.id,
+                    barcode: barcode,
+                    frontPhotoData: ScanPhotoData.jpeg(photos.front),
+                    panelPhotoData: ScanPhotoData.jpeg(photos.panel),
+                    in: modelContext
+                )
+            }
+            PendingScanRunner.shared?.runWaitingScans()
+            onQueue?(scan.persistentModelID)
+            dismiss()
+        }
+    }
 
     // MARK: Actions
+
+    /// Moves on to the front and panel photos. Reading now, the scan starts
+    /// here, so the model is warm by Read Label.
+    private func showPhotos(barcode: GTIN?) {
+        step = .photos(barcode)
+        if reads == .now, preparedScan == nil {
+            let scan = LabelScanService.prepareScan()
+            LabelScanService.update(scan, with: photos)
+            preparedScan = scan
+        }
+    }
 
     /// A barcode was read: the user's own food, a bundled product, or a
     /// miss. Nothing is saved yet.
     private func found(_ gtin: GTIN, front: CGImage?) async {
-        scannedGTIN = gtin
         if front != nil { photos.front = front }
         if let food = BarcodeFoodStore.existingFood(for: gtin, in: modelContext) {
             onChoose?(food)
@@ -423,7 +490,7 @@ struct BarcodeCaptureSheet: View {
             foundSource = source
             step = .found(product)
         } else {
-            step = .photos(gtin)
+            showPhotos(barcode: gtin)
         }
     }
 
@@ -454,60 +521,210 @@ struct BarcodeCaptureSheet: View {
         dismiss()
     }
 
-    /// Queues the photos to be read in the background, as a draft that
-    /// waits in To Review.
-    private func queueDraft(barcode: GTIN?) {
-        _ = modelContext.edit(undoManager: undoManager) {
-            PendingScan.queue(
-                deviceID: ScanDevice.id,
-                barcode: barcode,
-                frontPhotoData: ScanPhotoData.jpeg(photos.front),
-                panelPhotoData: ScanPhotoData.jpeg(photos.panel),
-                in: modelContext
-            )
-        }
-        PendingScanRunner.shared?.runWaitingScans()
-        dismiss()
-    }
-
-    private func set(_ slot: ScanSlot, _ image: CGImage?) {
-        photos[slot] = image
-    }
-
-    /// Photos from the file picker, a drop, a paste or the library. While
-    /// waiting for a barcode, the first is read for one (and kept as the
-    /// front). Otherwise they fill `slot`, or the empty slots in order.
+    /// Photos from the file picker, a drop, a paste, the library or the
+    /// presenter. At the barcode step the first is read for a barcode (and
+    /// kept as the front); a second is kept as the panel. With no barcode
+    /// they fill the photo step's slots. Later, they fill `slot`, or the
+    /// slots as each step places them.
     private func add(_ images: [CGImage], to slot: ScanSlot? = nil) async {
         guard let first = images.first else { return }
-        if step == .barcode {
+        switch step {
+        case .barcode:
             noBarcodeFound = false
+            #if os(macOS)
             barcodeUnreadable = false
+            #endif
             if let gtin = await BarcodeReader.gtin(in: first) {
                 await found(gtin, front: first)
+                if images.count > 1, step != .barcode, photos.panel == nil {
+                    photos.panel = images[1]
+                }
             } else {
-                photos.front = first
-                #if os(iOS)
-                step = .photos(nil)
-                #else
                 noBarcodeFound = true
-                #endif
+                showPhotos(barcode: nil)
+                await addPhotos(images)
             }
-            return
+        case .found:
+            photos.panel = first
+        case .photos:
+            if let slot {
+                photos[slot] = first
+            } else {
+                await addPhotos(images)
+            }
         }
-        if let slot {
-            set(slot, first)
-            return
-        }
-        var remaining = images[...]
-        if case .found = step {
-            photos.panel = remaining.first
-            return
-        }
-        if photos.front == nil, let image = remaining.popFirst() { photos.front = image }
-        if photos.panel == nil, let image = remaining.popFirst() { photos.panel = image }
     }
 
-    #if os(macOS)
+    #if os(iOS)
+    // MARK: iOS photos
+
+    @ViewBuilder
+    private var photosContent: some View {
+        Section {
+            Text(photoStep == .front
+                ? "Take a photo of the product's front, so the name and brand can be read. You can skip this."
+                : "Now take a photo of the Nutrition Facts panel. Fill the frame with it and avoid glare.")
+        } header: {
+            Text(photoStep == .front ? "Step 1 of 2: Front" : "Step 2 of 2: Nutrition Panel")
+        }
+        Section {
+            photoRow(photoStep == .front ? .front : .panel, retake: "Retake", identifier: nil)
+        }
+    }
+
+    /// One slot's photo with a way to take it again, or its camera and
+    /// Photos buttons. `identifier` nil gives the photo step's identifiers
+    /// (`capture-camera`, `capture-library`, `capture-retake`), else
+    /// `<identifier>-camera-<slot>` and so on.
+    @ViewBuilder
+    private func photoRow(_ slot: ScanSlot, retake: LocalizedStringKey, identifier: String?) -> some View {
+        let id: (String) -> String = { action in
+            identifier.map { "\($0)-\(action)-\(slot.rawValue)" } ?? "capture-\(action)"
+        }
+        if let image = photos[slot] {
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .scaledToFit()
+                .frame(maxHeight: identifier == nil ? 320 : 200)
+                .frame(maxWidth: .infinity)
+            Button(retake, systemImage: "arrow.counterclockwise", role: .destructive) { photos[slot] = nil }
+                .accessibilityIdentifier(identifier == nil ? "capture-retake" : id("remove"))
+        } else {
+            if UIImagePickerController.isSourceTypeAvailable(.camera) || LabelScanService.isStubbed {
+                Button("Take Photo", systemImage: "camera") { cameraSlot = slot }
+                    .accessibilityIdentifier(id("camera"))
+            }
+            PhotosPicker(selection: $pickerItem, matching: .images) {
+                Label("Choose from Photos…", systemImage: "photo.on.rectangle")
+            }
+            .simultaneousGesture(TapGesture().onEnded { pickerSlot = slot })
+            .accessibilityIdentifier(id("library"))
+        }
+    }
+
+    @ViewBuilder
+    private var readLabelButton: some View {
+        switch photoStep {
+        case .front:
+            Button(photos.front == nil ? "Skip" : "Next") { photoStep = .panel }
+                .accessibilityIdentifier("capture-next")
+        case .panel:
+            Button(photos.panel == nil ? "Skip" : "Read Label") { readLabel() }
+                .disabled(photos.isEmpty)
+                .accessibilityIdentifier("capture-read")
+        }
+    }
+
+    /// Photos that come without a slot: the first fills the current shot; a
+    /// second, the panel.
+    private func addPhotos(_ images: [CGImage]) async {
+        guard let first = images.first else { return }
+        photos[photoStep == .front ? .front : .panel] = first
+        if photoStep == .front, images.count > 1 {
+            photos.panel = images[1]
+            photoStep = .panel
+        }
+    }
+
+    private var cameraCoverShown: Binding<Bool> {
+        Binding(get: { cameraSlot != nil }, set: { if !$0 { cameraSlot = nil } })
+    }
+
+    /// The system camera, or in stub mode (UI tests; the Simulator has no
+    /// camera) a stand-in that returns a sample photo for the slot.
+    @ViewBuilder
+    private var camera: some View {
+        if LabelScanService.isStubbed {
+            let sample = LabelScanService.samplePhotos()
+            StubCamera(photo: sample[cameraSlot ?? .front], onFinish: finishCapture)
+        } else {
+            CameraPicker(onFinish: finishCapture)
+                .ignoresSafeArea()
+        }
+    }
+
+    /// Closes the camera, keeping its photo for `addCapturedPhoto`.
+    private func finishCapture(_ image: CGImage?) {
+        capturedPhoto = image
+        capturedSlot = cameraSlot
+        cameraSlot = nil
+    }
+
+    /// Runs once the camera has finished closing.
+    private func addCapturedPhoto() {
+        guard let capturedPhoto, let slot = capturedSlot else { return }
+        self.capturedPhoto = nil
+        capturedSlot = nil
+        photos[slot] = capturedPhoto
+    }
+    #else
+    // MARK: Mac photos
+
+    @ViewBuilder
+    private var photosContent: some View {
+        // One sentence on what to do; the other ways to add photos go in
+        // the footer (issue #210, rule 7 in docs/ui-text.md).
+        Section {
+            Text("Add a photo of the product's front and one of its Nutrition Facts panel.")
+                .foregroundStyle(.secondary)
+        } footer: {
+            Text(canTakePhoto
+                ? "You can also drop or paste photos here, or use File > Import from iPhone or iPad."
+                : "You can also drop or paste photos here, or use File > Import from iPhone or iPad. To take photos, connect a camera or bring your iPhone close to this Mac, then open Scan Food again.")
+        }
+        slot(.front, title: "Front", identifier: "capture-front")
+        slot(.panel, title: "Nutrition Panel", identifier: "capture-panel")
+        Section {
+            // A row of its own, so the label never truncates in the sheet.
+            Button("Swap Front and Panel", systemImage: "arrow.up.arrow.down") {
+                photos.swap()
+                unreadable = []
+                photosLoads = [:]
+            }
+            .disabled(photos.isEmpty)
+            .accessibilityIdentifier("capture-swap")
+        }
+    }
+
+    private func slot(_ slot: ScanSlot, title: LocalizedStringKey, identifier: String) -> some View {
+        PhotoSlotSection(
+            title: title,
+            accessibilityName: slot == .front ? String(localized: "front photo") : String(localized: "nutrition panel photo"),
+            identifier: identifier,
+            image: photos[slot],
+            message: unreadable.contains(slot) ? String(localized: "This file isn't a photo HealthTracker can read.") : nil,
+            canTakePhoto: canTakePhoto,
+            choose: { source in choose(source, for: slot) },
+            remove: {
+                photos[slot] = nil
+                unreadable.remove(slot)
+                photosLoads[slot] = nil
+            }
+        )
+    }
+
+    private var readLabelButton: some View {
+        Button("Read Label") { readLabel() }
+            .disabled(photos.isEmpty)
+            .keyboardShortcut(.defaultAction)
+            .accessibilityIdentifier("capture-read")
+    }
+
+    /// Dropped, pasted or imported photos, which come without a slot
+    /// (`ScanSlots.placement(forAdding:)`).
+    private func addPhotos(_ images: [CGImage]) async {
+        switch photos.placement(forAdding: images.count) {
+        case .slot(let slot):
+            set(images[0], in: slot)
+        case .guess:
+            photos = await ImageImport.assign(Array(images.prefix(2)))
+            unreadable = []
+            photosLoads = [:]
+        case nil:
+            break
+        }
+    }
+
     /// The barcode step's sources, shown at their full width.
     @ViewBuilder
     private var barcodeSourceButtons: some View {
@@ -600,38 +817,6 @@ struct BarcodeCaptureSheet: View {
             capturedPhoto = nil
             set(photo, in: slot)
         }
-    }
-    #endif
-
-    #if os(iOS)
-    private var cameraShown: Binding<Bool> {
-        Binding(get: { cameraSlot != nil }, set: { if !$0 { cameraSlot = nil } })
-    }
-
-    /// The system camera, or in stub mode a stand-in that returns a sample
-    /// photo for the slot.
-    @ViewBuilder
-    private var camera: some View {
-        if LabelScanService.isStubbed {
-            let sample = LabelScanService.samplePhotos()
-            StubCamera(photo: cameraSlot == .front ? sample.front : sample.panel, onFinish: finishCapture)
-        } else {
-            CameraPicker(onFinish: finishCapture)
-                .ignoresSafeArea()
-        }
-    }
-
-    private func finishCapture(_ image: CGImage?) {
-        capturedPhoto = image
-        pickerSlot = cameraSlot
-        cameraSlot = nil
-    }
-
-    /// Runs once the camera has finished closing.
-    private func addCapturedPhoto() {
-        guard let capturedPhoto, let slot = pickerSlot else { return }
-        self.capturedPhoto = nil
-        set(slot, capturedPhoto)
     }
     #endif
 }

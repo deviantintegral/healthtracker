@@ -8,13 +8,16 @@ public struct FoodMatchDescription: Sendable {
     public var labelBasis: LabelBasis
     public var servingSizes: [ServingSize]
     public var nutrients: NutrientValues
+    /// The product's barcode as GTIN-14 digits (`GTIN.digits`), if known.
+    public var barcode: String?
 
-    public init(name: String, brand: String? = nil, labelBasis: LabelBasis, servingSizes: [ServingSize] = [], nutrients: NutrientValues) {
+    public init(name: String, brand: String? = nil, labelBasis: LabelBasis, servingSizes: [ServingSize] = [], nutrients: NutrientValues, barcode: String? = nil) {
         self.name = name
         self.brand = brand
         self.labelBasis = labelBasis
         self.servingSizes = servingSizes
         self.nutrients = nutrients
+        self.barcode = barcode
     }
 }
 
@@ -52,11 +55,15 @@ public struct DuplicateReasons: Equatable, Sendable {
     public var name: Name
     public var brand: Brand
     public var nutrition: Nutrition
+    /// Both have the same barcode. Such a food is a candidate whatever its
+    /// name or nutrition.
+    public var barcode: Bool
 
-    public init(name: Name, brand: Brand, nutrition: Nutrition) {
+    public init(name: Name, brand: Brand, nutrition: Nutrition, barcode: Bool = false) {
         self.name = name
         self.brand = brand
         self.nutrition = nutrition
+        self.barcode = barcode
     }
 }
 
@@ -85,6 +92,9 @@ public enum DuplicateMatcher {
     public static let threshold = 0.8
     /// At most this many candidates are returned.
     public static let maxCandidates = 3
+    /// The score of a barcode match: above any name-based score, so those
+    /// candidates come first.
+    public static let barcodeScore = 10.0
 
     /// Brand adjustments. A different brand outweighs identical names and
     /// close nutrition: two brands of plain yogurt are different foods.
@@ -148,6 +158,10 @@ public enum DuplicateMatcher {
         }
 
         let nameSimilarity = FoodNameTokens.similarity(draftName, foodName)
+        if let code = draft.barcode, !code.isEmpty, code == food.barcode {
+            let reasons = DuplicateReasons(name: nameSimilarity >= 0.999 ? .same : .similar, brand: brand, nutrition: compareNutrition(draft, food), barcode: true)
+            return DuplicateCandidate(id: id, score: barcodeScore, reasons: reasons)
+        }
         guard nameSimilarity >= nameFloor else { return nil }
 
         let nutrition = compareNutrition(draft, food)

@@ -303,14 +303,19 @@ struct FoodsView: View {
                 }
             case .editRecipe(let recipe):
                 RecipeEditor(recipe: recipe, undoManager: undoManager)
-            case .scan(let start):
-                // The label is read in the background: the sheet queues a scan
-                // and closes, and the list shows it in To Review.
-                CaptureSheet(
+            case .scan(let start), .barcode(let start):
+                // Scan Food. Photos are read in the background: the sheet
+                // queues a scan and closes, and the list shows it in To
+                // Review. Task 3 of plan 58 folds these two cases into one.
+                ScanFoodSheet(
                     reads: .inBackground,
                     initialImages: start.images,
                     choosesFiles: start.choosesFiles,
                     undoManager: undoManager,
+                    onChoose: { food in
+                        self.sheet = nil
+                        select(food)
+                    },
                     onQueue: { id in
                         // Close the sheet here too, as the other scan
                         // sheets do: on macOS its own dismiss can leave it
@@ -319,11 +324,6 @@ struct FoodsView: View {
                         reveal(id)
                     }
                 )
-            case .barcode(let start):
-                BarcodeCaptureSheet(undoManager: undoManager, choosesFiles: start.choosesFiles) { food in
-                    self.sheet = nil
-                    select(food)
-                }
             case .reviewScan(let scan):
                 PendingScanReview(scan: scan, undoManager: undoManager) { food in
                     self.sheet = nil

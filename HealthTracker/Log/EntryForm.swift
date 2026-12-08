@@ -168,15 +168,12 @@ struct EntryForm: View {
             // instead, or the one a barcode found) goes straight to
             // choosing its amount. One sheet modifier: two on one view don't
             // reliably present on macOS.
-            .sheet(item: $scanning) { scan in
-                switch scan {
-                case .label:
-                    CaptureSheet(reads: .now, undoManager: undoManager) { food in chosenFood = food }
-                case .barcode:
-                    BarcodeCaptureSheet(undoManager: undoManager) { food in
-                        scanning = nil
-                        chosenFood = food
-                    }
+            .sheet(item: $scanning) { _ in
+                // Both buttons open Scan Food until plan 58's task 3 makes
+                // them one. Its photos are read now, for the review.
+                ScanFoodSheet(reads: .now, undoManager: undoManager) { food in
+                    scanning = nil
+                    chosenFood = food
                 }
             }
             // The Scan toolbar buttons set `scanning`; see `observes(_:)`.
