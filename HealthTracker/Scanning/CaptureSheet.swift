@@ -56,7 +56,8 @@ struct CaptureSheet: View {
 
     var body: some View {
         if reviewing {
-            ScanReviewSheet(photos: photos, preparedScan: preparedScan, undoManager: undoManager, onChoose: onChoose)
+            // The sheet prepared its scan when it appeared.
+            ScanReviewSheet(photos: photos, preparedScan: preparedScan ?? LabelScanService.prepareScan(), undoManager: undoManager, onChoose: onChoose)
         } else {
             NavigationStack {
                 Form {

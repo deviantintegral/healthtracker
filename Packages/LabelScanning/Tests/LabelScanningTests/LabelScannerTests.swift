@@ -195,7 +195,7 @@ struct ScanLanguageAndRepeatTests {
     /// OCR and a model that take a fixed time.
     struct SlowPages: PageReading {
         func read(_ image: CGImage) async throws -> RecognizedPage {
-            try await Task.sleep(for: .milliseconds(200))
+            try await Task.sleep(for: .seconds(1))
             return RecognizedPage(transcript: "Nutrition Facts")
         }
     }
@@ -218,14 +218,14 @@ struct ScanLanguageAndRepeatTests {
         )
         for run in scans.runs {
             let timing = run.timing
-            // OCR (200 ms) finished before Read Label, so the wait is the
+            // OCR (1 s) finished before Read Label, so the wait is the
             // model's 100 ms and not the OCR's.
-            #expect(timing.frontOCR.map { $0 >= .milliseconds(200) } == true)
-            #expect(timing.panelOCR.map { $0 >= .milliseconds(200) } == true)
-            #expect(timing.beforeReadLabel >= .milliseconds(200))
+            #expect(timing.frontOCR.map { $0 >= .seconds(1) } == true)
+            #expect(timing.panelOCR.map { $0 >= .seconds(1) } == true)
+            #expect(timing.beforeReadLabel >= .seconds(1))
             #expect(timing.model >= .milliseconds(100))
             #expect(timing.afterReadLabel >= timing.model)
-            #expect(timing.afterReadLabel < timing.model + .milliseconds(200))
+            #expect(timing.afterReadLabel < timing.model + .milliseconds(800), "Read Label waited for OCR")
             #expect(timing.modelRequests.map(\.strategy) == [.guidedWithImages])
             #expect(timing.promptBudget == nil, "This reader has no separate prompt budget")
             #expect(timing.draft != nil)

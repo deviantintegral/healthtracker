@@ -220,9 +220,11 @@ public struct LabelScanner: Sendable {
         return await scan(prepared: prepared).outcome
     }
 
-    /// Read Label: reads the label from the photos in `prepared`, a scan
-    /// this scanner prepared, waiting for any of its early work that isn't
-    /// finished. Cancelling the calling task cancels the prepared scan.
+    /// Read Label: reads the label from the photos in `prepared`, waiting
+    /// for any of its early work that isn't finished. This scanner's models
+    /// are tried, so a model that became available since the scan was
+    /// prepared reads it too (without a preparation). Cancelling the
+    /// calling task cancels the prepared scan.
     public func scan(prepared: PreparedLabelScan) async -> ScanReport {
         let clock = ContinuousClock()
         let readLabelAt = clock.now
@@ -281,6 +283,8 @@ public struct LabelScanner: Sendable {
                 // A Private Cloud Compute quota or network error falls back
                 // to the on-device model.
                 lastError = error
+                // A cancelled scan tries no other model.
+                if Task.isCancelled { break }
             }
         }
         return finish(.failed(lastError.map { String(localized: "The label couldn't be read: \($0.localizedDescription)") }

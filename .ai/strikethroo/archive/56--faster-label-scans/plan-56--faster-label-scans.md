@@ -211,14 +211,41 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 2: Prepared label scan, prompt budget once, prewarm and per-stage timing (depends on: 1)
 
-### Phase 3: Evaluation, App and Docs
+### ✅ Phase 3: Evaluation, App and Docs
 **Parallel Tasks:**
-- Task 3: Evaluation reports per-stage timing (depends on: 2)
-- Task 4: Wire the prepared scan into Scan Label (depends on: 2)
-- Task 5: README (depends on: 2)
+- ✔️ Task 3: Evaluation reports per-stage timing (depends on: 2)
+- ✔️ Task 4: Wire the prepared scan into Scan Label (depends on: 2)
+- ✔️ Task 5: README (depends on: 2)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-07
+
+### Results
+- HealthCore `EarlyScanWork` decides which early work is stale (OCR follows the photo, the prompt budget the slots); Linux tests.
+- LabelScanning: `LabelScanner.prepare()`, `PreparedLabelScan` and `scan(prepared:)`; `scan(front:panel:)` runs the same stages. `LabelReader.preparation(language:prewarm:)` splits the Foundation Models reader into a prompt-budget stage (`PromptBudget.plan`, each size scaled once) and a read stage that uses the prewarmed session. The prompt is unchanged. `ScanTiming`/`ScanReport` and `OSSignposter` intervals per stage.
+- The evaluation runs every scan through the prepared path and reports per-stage, before and after Read Label times, with an average table.
+- App: `CaptureSheet` prepares the scan on appear, updates it on every slot change, and cancels it on Cancel; releasing it on dismissal cancels its work. `ScanReviewSheet` reads through it. Signposter subsystem `ca.furrypaws.healthtracker`, category `LabelScanning`.
+- Tests: HealthCore on Linux; LabelScanning on a Mac VM (41 tests, no warnings); app build on a Mac VM (macOS and iPhone, no warnings); ScanFlowTests on macOS and iOS (VM), including a new cancel-then-scan-again test.
+
+### Noteworthy Events
+- Tasks were executed by the plan agent directly, not by dispatched sub-agents: they shared one new API and its concurrency design, so splitting them would have cost more context than it saved.
+- Deviation from the plan's Background note ("no new HealthCore rules"): the staleness bookkeeping went into HealthCore (`EarlyScanWork`) so it's tested on Linux, as CLAUDE.md asks of label scanning rules.
+- Review gate JSON line (verbatim):
+
+```
+{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create the file. Claude Code blocked the shell command before it ran, because writing to a file in the workspace needs your approval and that approval wasn't given. I haven't tried another way around that check, and I haven't used a file editing tool.\n\nThis is the command I tried to run:\n\n```bash\nprintf 'strikethroo-readiness:57f98888-05c1-4c32-b606-14f06da6ebd5\\n' > strikethroo-readiness.txt\n```\n\nIf you approve it when the prompt appears, I'll run it again and check that the file holds exactly those bytes. You can also run it yourself in the workspace. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create the file. Claude Code blocked the shell command before it ran, because writing to a file in the workspace needs your approval and that approval wasn't given. I haven't tried another way around that check, and I haven't used a file editing tool. This is the command I tried to run: ```bash printf 'strikethroo-readiness:57f98888-05c1-4c32-b606-14f06da6ebd5\\n' > strikethroo-readiness.txt ``` If you approve it when the prompt appears, I'll run it again and check that the file holds exactly those bytes. You can also run it yourself in the workspace. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+```
+
+- Independent review (fresh general-purpose subagent over `git diff origin/main...HEAD`). Fixed: (1) bug: a model that became available after Scan Label opened made Read Label fail, because no OCR had been started; OCR now runs regardless of availability and Read Label uses a scanner made then, as before; (2) a cancelled scan now tries no further model tier; (3) a stale doc reference (`update(_:of:)`); (4) a timing upper bound likely to flake on CI was widened (OCR 1 s, bound 800 ms). Ignored: keeping the preparing scanner inside `PreparedLabelScan` (the app deliberately makes a new scanner at Read Label so availability is fresh, which is the fix for (1)); extra tests for a budget dropped mid-count, `update()` during a scan and a second `scan(prepared:)` (behaviour reviewed as correct and guarded by the cancelled flags); a direct test of `read(_:planned:session:)` (needs the real model; prompt equivalence rests on review, noted in the PR).
+- Cleanup: the review sheet's unprepared fallback (`LabelScanService.review(of:)`) was removed; Scan Label always reads through a prepared scan.
+
+### Necessary follow-ups
+- The user runs the evaluation on `main` and on the branch on an Apple Intelligence Mac, and tries a scan on the iPhone (with an Instruments signpost trace if wanted), to judge success criterion 6 and whether to close #118.

@@ -39,13 +39,8 @@ enum LabelScanService {
 
     nonisolated static var isStubbed: Bool { ProcessInfo.processInfo.arguments.contains(stubArgument) }
 
-    static func review(of photos: ScanPhotos) async -> ScanReview {
-        let outcome = await makeScanner().scan(front: photos.front.map(LabelPhoto.init), panel: photos.panel.map(LabelPhoto.init))
-        return review(of: outcome, photos: photos)
-    }
-
     /// Starts a scan when Scan Label opens (plan 56): the on-device model
-    /// is prewarmed, and `update(_:of:)` reads each photo as it's added.
+    /// is prewarmed, and `update(_:with:)` reads each photo as it's added.
     static func prepareScan() -> PreparedLabelScan {
         makeScanner().prepare()
     }
@@ -56,7 +51,9 @@ enum LabelScanService {
     }
 
     /// Read Label for a prepared scan: reads `photos` with whatever early
-    /// work on them is done. Cancelling the task cancels the scan.
+    /// work on them is done. The scanner is made now, so a model that
+    /// became available since the sheet opened reads it. Cancelling the
+    /// task cancels the scan.
     static func review(of photos: ScanPhotos, prepared: PreparedLabelScan) async -> ScanReview {
         update(prepared, with: photos)
         let report = await makeScanner().scan(prepared: prepared)

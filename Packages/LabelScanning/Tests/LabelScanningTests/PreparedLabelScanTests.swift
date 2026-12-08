@@ -309,22 +309,31 @@ struct PreparedLabelScanTests {
         #expect(pages.cancelled == [10, 20])
     }
 
-    @Test func noWorkStartsWhenNoModelCanRead() async {
+    /// The app makes a new scanner at Read Label, as before plan 56, so a
+    /// model that finished downloading while the sheet was open reads the
+    /// label, and one still unavailable says why.
+    @Test func readLabelUsesTheModelsAvailableThen() async {
         let pages = Pages()
         let reader = Reader(preparing: true)
-        let scanner = LabelScanner(
-            models: [ScanModel(tier: .onDevice, availability: .unavailable(.appleIntelligenceNotEnabled), reader: reader)],
-            pageReader: pages
-        )
-        let scan = scanner.prepare()
+        func scanner(_ availability: ModelAvailability) -> LabelScanner {
+            LabelScanner(models: [ScanModel(tier: .onDevice, availability: availability, reader: reader)], pageReader: pages)
+        }
+        let notReady = scanner(.unavailable(.modelNotReady))
+        let scan = notReady.prepare()
         scan.update(front: Self.photo(width: 10), panel: Self.photo(width: 20))
-        guard case .unavailable(.appleIntelligenceNotEnabled) = await scanner.scan(prepared: scan).outcome else {
+        guard case .unavailable(.modelNotReady) = await notReady.scan(prepared: scan).outcome else {
             Issue.record("Expected unavailable")
             return
         }
-        #expect(pages.started.isEmpty)
+        // Not prepared, so no prewarm or budget; read as before.
         #expect(reader.events.isEmpty)
-        guard case .failed = await scanner.scan(prepared: scanner.prepare()).outcome else {
+        guard case .draft = await scanner(.available).scan(prepared: scan).outcome else {
+            Issue.record("Expected the model that became available to read the label")
+            return
+        }
+        #expect(reader.events == ["read 10/20"])
+        #expect(pages.started.sorted() == [10, 20])
+        guard case .failed = await notReady.scan(prepared: notReady.prepare()).outcome else {
             Issue.record("Expected no photos to fail")
             return
         }

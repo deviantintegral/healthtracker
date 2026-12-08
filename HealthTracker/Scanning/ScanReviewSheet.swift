@@ -13,7 +13,7 @@ struct ScanReviewSheet: View {
     let photos: ScanPhotos
     /// The scan Scan Label started when it opened, with any early work on
     /// these photos. Closing the sheet cancels it.
-    var preparedScan: PreparedLabelScan?
+    let preparedScan: PreparedLabelScan
     /// The presenting window's undo manager (see `CaptureSheet`).
     let undoManager: UndoManager?
     /// Called with the food the review ends with: the new one, or an
@@ -62,11 +62,7 @@ struct ScanReviewSheet: View {
         .task {
             guard review == nil else { return }
             // Closing the sheet cancels this task, and with it the scan.
-            if let preparedScan {
-                review = await LabelScanService.review(of: photos, prepared: preparedScan)
-            } else {
-                review = await LabelScanService.review(of: photos)
-            }
+            review = await LabelScanService.review(of: photos, prepared: preparedScan)
         }
     }
 

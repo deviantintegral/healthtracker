@@ -19,14 +19,14 @@ import Synchronization
 public final class PreparedLabelScan: Sendable {
     /// When the scan was prepared, for `ScanTiming.beforeReadLabel`.
     let preparedAt = ContinuousClock.now
-    /// Each available model's preparation, by tier.
+    /// Each model's preparation, by tier, for the models available when the
+    /// scan was prepared. OCR runs whatever the models' availability: a
+    /// model that becomes available before Read Label (Apple Intelligence
+    /// finishing its download) reads without a preparation, as before.
     let preparations: [ModelTier: any LabelReadPreparation]
     private let pageReader: any PageReading
     private let language: ScanLanguage
     private let signposts: ScanSignposts
-    /// Whether any model can run. When none can, no work starts: the scan
-    /// says why at Read Label.
-    private let canRead: Bool
     private let state = Mutex(State())
 
     private struct State {
@@ -52,9 +52,6 @@ public final class PreparedLabelScan: Sendable {
                     preparations[tier] = preparation
                 }
             }
-            canRead = true
-        } else {
-            canRead = false
         }
         self.preparations = preparations
     }
@@ -96,7 +93,7 @@ public final class PreparedLabelScan: Sendable {
     }
 
     /// Read Label: the photos in the slots, and their early work (started
-    /// now if it hadn't). Nil work when no model can read.
+    /// now if it hadn't). Nil work when the slots are empty.
     func readLabel() -> (photos: ScanSlots<LabelPhoto>, early: Task<EarlyResult, Never>?) {
         state.withLock { state in
             apply(state.work.readLabel(), to: &state)
@@ -117,7 +114,6 @@ public final class PreparedLabelScan: Sendable {
             state.early?.cancel()
             state.early = nil
         }
-        guard canRead else { return }
         for id in changes.startReading {
             guard let photo = state.photos[id] else { continue }
             state.reads[id] = read(photo)
