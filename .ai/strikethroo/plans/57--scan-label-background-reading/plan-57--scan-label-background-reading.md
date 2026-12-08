@@ -38,6 +38,9 @@ The user's direction (2026-12-08), after plan 56 (#260):
 | What happens to a scan that's never reviewed? | User (2026-12-08): it stays in To Review indefinitely, with no expiry, until reviewed or dismissed. It only becomes a food when the user reviews and saves it (never auto-saved AI output, per CLAUDE.md). |
 | Combine Scan Label and the barcode scanner into one "Scan Food", reading the barcode from the photos, with a third photo for a barcode on another face? | User (2026-12-08): yes, but as a separate plan (58) built on this one. Not in this plan. |
 | Is backwards compatibility needed? | Auto-resolved: no. `PendingScan.barcode` is already optional (`SchemaV12.swift`), so a scan without a barcode needs no schema, backup or format change. |
+| How does the user see that Read Label worked? | User (2026-12-08, refinement): after queueing, the Foods list that presented the sheet clears its search and its favourites filter if either is hiding To Review, and scrolls to the new scan's row, so its "Reading the label…" row is in view. Only that window's Foods changes; other windows are left alone. Rejected: leaving the list as it is (the sheet could close with no visible sign), and a separate confirmation message. |
+| What if the user undoes or dismisses a scan while it's being read? | Auto-resolved (refinement) from `PendingScanRunner.run`: it re-fetches the scan after reading and drops the result unless the scan still exists and is still scanning. No change needed; a UI test covers undo right after Read Label. |
+| How long do several queued scans take? | Auto-resolved (refinement) from `PendingScanRunner`: it reads one scan at a time, oldest first, so with two or three items for a meal the last is ready about 10 s per scan after the first starts. Accepted as is: the user isn't waiting on the sheet. README says scans are read one at a time. |
 | Does plan 56's early work stay? | Proposed and accepted in the scope review (2026-12-08): the prewarm and early OCR run only where the sheet still reads right away (Add Food). From Foods, the runner reads the stored photos later, so early work there would be thrown away. |
 
 ## Executive Summary
@@ -73,7 +76,8 @@ There is no schema change and no new UI beyond the button's behaviour and the do
 flowchart LR
     F[Foods: Scan Label / New Food from Photos / drop / paste] --> C[CaptureSheet]
     A[Log: Add Food] --> C
-    C -- "from Foods: Read Label" --> Q[PendingScan.queue, no barcode] --> R[PendingScanRunner] --> T[To Review: Review Scan]
+    C -- "from Foods: Read Label" --> Q[PendingScan.queue, no barcode] --> V[Foods clears hiding search or filter, scrolls to the row] --> T[To Review: Review Scan]
+    Q --> R[PendingScanRunner reads, one at a time] --> T
     C -- "from Add Food: Read Label" --> S[ScanReviewSheet, reads now] --> E[Amount form]
 ```
 
@@ -82,7 +86,7 @@ flowchart LR
 
 `CaptureSheet` gets an explicit choice of what Read Label does, set by the presenter: Foods' `.scan` sheet queues; `EntryForm` reads now. Queueing mirrors `BarcodeCaptureSheet.queueDraft` with no barcode: one undoable `edit(undoManager:)` that queues the `PendingScan`, then `runWaitingScans()`, then dismiss. The sheet's title, slots and Read Label button stay as they are. When Apple Intelligence is unavailable, Scan Label from Foods behaves as the barcode flow does: it still queues, and says the photos will wait in To Review.
 
-After queueing, Foods doesn't select anything (there's no food yet); To Review shows the new scan at the top. If To Review is hidden by a search or the favourites filter, the scan still waits there; no change to that rule.
+After queueing, Foods doesn't select anything (there's no food yet). The presenting Foods list shows the new scan (see Plan Clarifications): if a search or the favourites filter is hiding To Review, it clears them, then scrolls to the new scan's row. To Review's own rule (hidden while searching or showing favourites) is unchanged. The sheet hands the queued scan's identity back to Foods when it closes, so Foods scrolls to the right row even with several scans waiting. On the Mac, only the window that presented the sheet changes.
 
 ### Early work only where the sheet reads now
 **Objective**: Don't prewarm or OCR work that will be thrown away.
@@ -92,7 +96,7 @@ Plan 56's `prepareScan()` and per-photo `update` run only when the sheet reads r
 ### Docs and tests
 **Objective**: Keep README and the UI tests true to the new behaviour.
 
-UI tests for Scan Label from Foods change from "Read Label opens the review" to "Read Label adds a waiting scan to To Review, which reviews and saves", using the stubbed scanner, and a test keeps covering Add Food's read-now path. Tests that only exercise the capture sheet itself (slots, camera, files, cancelling) are unaffected except where they press Read Label.
+UI tests for Scan Label from Foods change from "Read Label opens the review" to "Read Label adds a waiting scan to To Review, which reviews and saves", using the stubbed scanner, and a test keeps covering Add Food's read-now path. New gate tests: Read Label from a searched Foods list clears the search and shows the new row; undo right after Read Label removes the waiting scan. Tests that only exercise the capture sheet itself (slots, camera, files, cancelling) are unaffected except where they press Read Label.
 
 ## Risk Considerations and Mitigation Strategies
 
@@ -101,6 +105,10 @@ UI tests for Scan Label from Foods change from "Read Label opens the review" to 
 
 - **Photos are now stored and synced**: Scan Label from Foods used to drop its photos when the sheet closed; now they're kept (2048 px) until review, synced through iCloud and included in backups, like barcode scans.
     - **Mitigation**: State it in README's Privacy paragraph; the existing dismiss and review paths delete the photos.
+- **Undo or dismiss while the scan is being read**: the runner could otherwise store a result for a scan that's gone.
+    - **Mitigation**: already handled. `PendingScanRunner.run` re-fetches the scan and drops the result unless it still exists and is scanning (see Plan Clarifications). A UI test undoes right after Read Label.
+- **Clearing the user's search or filter is surprising**: the user loses what they had typed.
+    - **Mitigation**: it happens only when the search or filter is hiding To Review, and only right after the user's own Read Label, in the window that presented the sheet (user's choice, see Plan Clarifications).
 - **The Mac reads only while the app is open**: a scan queued and left with the app quit waits until next launch.
     - **Mitigation**: Existing behaviour for barcode scans, documented in To Review; no change.
 - **UI tests relied on Read Label opening the review**: several Scan Label tests press Read Label (or Use Sample Photos) and expect the review.
@@ -117,7 +125,7 @@ UI tests for Scan Label from Foods change from "Read Label opens the review" to 
 ## Success Criteria
 
 ### Primary Success Criteria
-1. From Foods (Scan Label button, and on the Mac File > New Food from Photos…, drop and paste), Read Label closes the sheet at once and a waiting scan appears in To Review, reading in the background; reviewing it opens the pre-filled food form with Possible Duplicate, and Save creates the food.
+1. From Foods (Scan Label button, and on the Mac File > New Food from Photos…, drop and paste), Read Label closes the sheet at once and a waiting scan appears in To Review, in view (a hiding search or favourites filter is cleared, and the list scrolls to it), reading in the background; reviewing it opens the pre-filled food form with Possible Duplicate, and Save creates the food.
 2. Add Food in the Log still reads right away and goes on to the amount form, as before.
 3. Read Label from Foods is undoable (the queued scan is removed) and works with Apple Intelligence off (the scan waits with its photos).
 4. No schema change; HealthCore tests, package tests and CI pass with no warnings.
@@ -128,13 +136,13 @@ UI tests for Scan Label from Foods change from "Read Label opens the review" to 
 1. Run `swift test` in `Packages/HealthCore` on Linux.
 2. On a Mac VM (`scripts/mac-vm/run.sh packages`, `build`, then `macos --changed` and `ios --changed`), or CI if none is free (exit 75), confirm the updated Scan Label and To Review UI tests pass, including Add Food's read-now path.
 3. Look at the UI test screenshots and the flow video from CI's `ui-media` artifact (add the `ui-evidence` label if no evidence test class changed) on iOS and macOS: To Review reading, ready and waiting with Apple Intelligence off, and the review sheet opened from To Review. Check each against the Demo Readiness checklist in `POST_EXECUTION.md` and embed them in the PR per its "Pull Request UI Evidence" section.
-4. On an Apple Intelligence Mac or iPhone (the user; not CI or the VMs), scan a product from Foods and confirm the sheet closes at once and the draft is ready in To Review about 10 s later.
+4. On an Apple Intelligence Mac or iPhone (the user; not CI or the VMs), scan a product from Foods and confirm the sheet closes at once and the draft is ready in To Review about 10 s later. Then scan two more in a row and confirm they're read one after another, each about 10 s after the one before.
 
 ## Documentation
 
 - README "Label scanning": Read Label from Foods reads in the background and the draft waits in To Review; Add Food reads right away. The plan 56 paragraph about early work applies to Add Food only.
 - README Privacy paragraph: Scan Label photos from Foods are stored and synced until review, as barcode scans' are; only Add Food's are dropped when the sheet closes.
-- README data model (`PendingScan`) and "To Review": no longer barcode-only.
+- README data model (`PendingScan`) and "To Review": no longer barcode-only. Scans are read one at a time, and after Read Label, Foods shows the new scan (clearing a search or favourites filter that hides To Review).
 - CLAUDE.md: add one rule under label scanning, so later changes keep the split: Scan Label from Foods queues through `PendingScan.queue` and `PendingScanRunner` (never reads in the sheet); only Add Food reads right away.
 
 ## Resource Requirements
@@ -148,4 +156,6 @@ The Mac VMs or CI for app builds and UI tests; an Apple Intelligence device for 
 ## Notes
 
 - Plan 58 (separate) will merge Scan Label and the barcode scanner into one "Scan Food" that reads the barcode from the photos, with an optional third photo for a barcode on another face. It builds on this plan.
+- Change log:
+  - 2026-12-08: Refined (interactive). After Read Label, Foods clears a search or favourites filter that hides To Review and scrolls to the new scan (user). Recorded that undo or dismiss during reading is already handled, and that scans are read one at a time (auto-resolved). Added the matching tests, risks, success criterion and docs.
 - Issue #118 stays open until the user decides this resolves it.
