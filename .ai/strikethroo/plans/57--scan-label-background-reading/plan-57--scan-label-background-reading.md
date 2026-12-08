@@ -159,3 +159,31 @@ The Mac VMs or CI for app builds and UI tests; an Apple Intelligence device for 
 - Change log:
   - 2026-12-08: Refined (interactive). After Read Label, Foods clears a search or favourites filter that hides To Review and scrolls to the new scan (user). Recorded that undo or dismiss during reading is already handled, and that scans are read one at a time (auto-resolved). Added the matching tests, risks, success criterion and docs.
 - Issue #118 stays open until the user decides this resolves it.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Queue Scan Label from Foods and reveal the scan] --> 002[Task 002: UI tests and evidence]
+    003[Task 003: Document background reading]
+```
+
+### ✅ Phase 1: Behaviour and docs
+**Parallel Tasks:**
+- ✔️ Task 001: Queue Scan Label from Foods and reveal the waiting scan
+- ✔️ Task 003: Document background reading for Scan Label
+
+### Phase 2: UI tests
+**Parallel Tasks:**
+- Task 002: Update Scan Label UI tests and add evidence tests (depends on: 001)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 3

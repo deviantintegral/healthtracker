@@ -26,6 +26,10 @@ struct FoodsView: View {
     /// Why the last recipe file couldn't be imported.
     @State private var recipeFileFailure: RecipeImportFailure?
     @State private var searchText = ""
+    /// Whether the search field is open (iOS), so a queued scan can close it.
+    @State private var searchPresented = false
+    /// A just-queued scan to scroll to, once the list has its row.
+    @State private var revealedScan: PersistentIdentifier?
     @State private var selection = Set<FoodListItem>()
     @State private var sheet: FoodSheet?
     /// The photos being shown full size in Quick Look.
@@ -88,11 +92,39 @@ struct FoodsView: View {
     }
 
     private var foodList: some View {
+        ScrollViewReader { proxy in
+            list
+                .onChange(of: shownScans.map(\.persistentModelID)) { scrollToRevealedScan(with: proxy) }
+                .onChange(of: revealedScan) { scrollToRevealedScan(with: proxy) }
+        }
+    }
+
+    /// Scrolls to the queued scan once the list shows it, then forgets it.
+    private func scrollToRevealedScan(with proxy: ScrollViewProxy) {
+        guard let id = revealedScan, shownScans.contains(where: { $0.persistentModelID == id }) else { return }
+        revealedScan = nil
+        withAnimation { proxy.scrollTo(FoodListItem.pendingScan(id), anchor: .top) }
+    }
+
+    /// Shows a scan the Scan Label sheet just queued: To Review hides while
+    /// searching or showing favourites, so those filters clear. The
+    /// selection is left alone.
+    private func reveal(_ id: PersistentIdentifier) {
+        if isSearching || favoritesOnly {
+            searchText = ""
+            searchPresented = false
+            favoritesOnly = false
+        }
+        revealedScan = id
+    }
+
+    private var list: some View {
         List(selection: $selection) {
             PendingScansSection(scans: shownScans) { scans in
                 PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
             } row: { scan in
                 PendingScanRow(scan: scan)
+                    .id(FoodListItem.pendingScan(scan.persistentModelID))
                     .tag(FoodListItem.pendingScan(scan.persistentModelID))
             }
             ForEach(filteredFoods) { food in
@@ -154,7 +186,7 @@ struct FoodsView: View {
             if !images.isEmpty { sheet = .scan(ScanStart(images: images)) }
         }
         #endif
-        .searchable(text: $searchText, prompt: "Search Foods")
+        .searchable(text: $searchText, isPresented: $searchPresented, prompt: "Search Foods")
         .overlay {
             if foods.isEmpty && pendingScans.isEmpty && !isSearching {
                 ContentUnavailableView {
@@ -267,12 +299,21 @@ struct FoodsView: View {
             case .editRecipe(let recipe):
                 RecipeEditor(recipe: recipe, undoManager: undoManager)
             case .scan(let start):
-                CaptureSheet(initialImages: start.images, choosesFiles: start.choosesFiles, undoManager: undoManager) { food in
-                    // Close the sheet here too: on macOS, the review's own
-                    // dismiss can leave it open once the selection changes.
-                    self.sheet = nil
-                    select(food)
-                }
+                // The label is read in the background: the sheet queues a scan
+                // and closes, and the list shows it in To Review.
+                CaptureSheet(
+                    reads: .inBackground,
+                    initialImages: start.images,
+                    choosesFiles: start.choosesFiles,
+                    undoManager: undoManager,
+                    onQueue: { id in
+                        // Close the sheet here too, as the other scan
+                        // sheets do: on macOS its own dismiss can leave it
+                        // open once the list changes.
+                        self.sheet = nil
+                        reveal(id)
+                    }
+                )
             case .barcode(let start):
                 BarcodeCaptureSheet(undoManager: undoManager, choosesFiles: start.choosesFiles) { food in
                     self.sheet = nil
