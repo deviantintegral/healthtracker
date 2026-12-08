@@ -266,9 +266,15 @@ enum LabelScanService {
 /// A canned reading for UI tests: Dole's panel, with fat misread as 5 g so
 /// the energy check flags it (4×35 + 9×5 = 185 kcal, label says 150), and
 /// the brand reported as uncertain so a flag shows at the top of the form.
+/// It answers after the delay given by `-stub-label-read-delay <seconds>`
+/// (none by default), so a test can see a scan while it is reading.
 private struct StubLabelReader: LabelReader {
+    static let delayKey = "stub-label-read-delay"
+
     func read(_ input: LabelReaderInput) async throws -> LabelReading {
-        LabelReading(
+        let delay = UserDefaults.standard.double(forKey: Self.delayKey)
+        if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+        return LabelReading(
             scanned: ScannedLabel(
                 name: "Pineapple Passion Mango Cocktail",
                 brand: "Dole",

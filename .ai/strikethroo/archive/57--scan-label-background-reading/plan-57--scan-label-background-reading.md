@@ -159,3 +159,50 @@ The Mac VMs or CI for app builds and UI tests; an Apple Intelligence device for 
 - Change log:
   - 2026-12-08: Refined (interactive). After Read Label, Foods clears a search or favourites filter that hides To Review and scrolls to the new scan (user). Recorded that undo or dismiss during reading is already handled, and that scans are read one at a time (auto-resolved). Added the matching tests, risks, success criterion and docs.
 - Issue #118 stays open until the user decides this resolves it.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Queue Scan Label from Foods and reveal the scan] --> 002[Task 002: UI tests and evidence]
+    003[Task 003: Document background reading]
+```
+
+### ✅ Phase 1: Behaviour and docs
+**Parallel Tasks:**
+- ✔️ Task 001: Queue Scan Label from Foods and reveal the waiting scan
+- ✔️ Task 003: Document background reading for Scan Label
+
+### ✅ Phase 2: UI tests
+**Parallel Tasks:**
+- ✔️ Task 002: Update Scan Label UI tests and add evidence tests (depends on: 001)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 3
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-08
+
+### Results
+Scan Label from Foods (the button, File > New Food from Photos…, drop and paste) now queues a `PendingScan` with no barcode and closes the sheet. `CaptureSheet` takes an explicit `reads: .now | .inBackground`, and plan 56's early work runs only in `.now` (Add Food). With Apple Intelligence off, the sheet still queues and shows `capture-intelligence-notice`. Foods clears a search or favourites filter that hides To Review and scrolls to the new scan. UI tests were updated, and new ones added for search, favourites, undo while reading and Apple Intelligence off, plus light and dark evidence. README and CLAUDE.md were updated. PR #263: CI green on every job; Mac VM `ScanFlowTests` passed 14 tests on macOS and 8 on iOS.
+
+### Noteworthy Events
+- Code review gate JSON line (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ... codex/cursor/gemini/copilot/opencode: Harness executable not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}` (the child Claude session was refused permission to write its readiness file).
+- In its place, an independent agent reviewed the diff against the plan. It found no app-code defects. Acted on: the scroll waits one runloop so the row exists after a search or filter clears; a favourites-filter reveal test was added; the status checks wait for text; the undo test uses a 20 s stub delay so the undo always lands while reading. Not acted on: `DuplicateFoodTests` reviews an older restored scan after Cmd-Z (the test still passes, and the behaviour is correct).
+- The search-clearing test is macOS-only: on iPhone an active search replaces the toolbar, so Scan Label can't be pressed while searching.
+- Added the test-only `-stub-label-read-delay` launch argument so tests can see the reading state.
+- No video: the suite has no screen recording, so the evidence is screenshots of each step.
+
+### Necessary follow-ups
+- The user should check on an Apple Intelligence iPhone or Mac (Self Validation 4) that the sheet closes at once, the draft is ready about 10 s later, and three scans in a row are read one after another.
+- Issue #118 stays open until the user decides this resolves it.

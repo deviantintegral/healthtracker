@@ -31,6 +31,10 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "Scan Label sheet", app: app)
         press("capture-use-sample", in: app)
 
+        // Foods reads the label in the background: the sheet closes and the
+        // scan waits in To Review until it's opened.
+        openQueuedScan(in: app)
+
         // The stub's reading pre-fills the form, and its uncertain brand is
         // flagged at the top.
         let name = element("food-name", in: app)
@@ -73,6 +77,7 @@ final class ScanFlowTests: XCTestCase {
         _ = element(takePhoto, in: app)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: photo).firstMatch.exists, "The cancelled scan's photo came back")
         press("capture-use-sample", in: app)
+        openQueuedScan(in: app)
         let name = element("food-name", in: app)
         XCTAssertEqual(name.value as? String, "Pineapple Passion Mango Cocktail")
     }
@@ -100,6 +105,7 @@ final class ScanFlowTests: XCTestCase {
 
         pressToolbarButton("scan-label", label: "Scan Label", in: app)
         press("capture-use-sample", in: app)
+        openQueuedScan(in: app)
         _ = element("food-name", in: app)
         press("food-save", in: app)
         let row = element("food-row-\(juice)", in: app)
@@ -129,6 +135,185 @@ final class ScanFlowTests: XCTestCase {
         attachFullScreenshot(named: "Photos 5 Quick Look from the File menu")
         closeQuickLook(panel, in: app)
         #endif
+    }
+
+    // MARK: Read Label from Foods queues the scan (plan 57)
+
+    private static let juice = "Pineapple Passion Mango Cocktail"
+
+    /// Opens the finished scan's row in To Review. The row is called
+    /// "Scanned Label" while it reads and takes the food's name once read,
+    /// so waiting for the name waits for the reading.
+    @MainActor
+    private func openQueuedScan(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let row = element("pending-scan-\(Self.juice)", in: app, file: file, line: line)
+        #if os(macOS)
+        row.doubleClick()
+        #else
+        row.tap()
+        #endif
+    }
+
+    #if os(macOS)
+    /// A search that hides To Review is cleared when Scan Label queues a
+    /// scan, so the new row is on screen and can be opened. Mac only: on
+    /// iPhone an active search replaces the whole toolbar, so Scan Label
+    /// can't be pressed while searching.
+    @MainActor
+    func testQueuedScanClearsASearchThatHidesToReview() {
+        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-stub-label-scanner", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        search("peanut", in: app)
+        _ = element("food-row-Natural peanut butter", in: app)
+        attachScreenshot(named: "Scan queue 01 Searching Foods", app: app)
+
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        press("capture-use-sample", in: app)
+
+        let row = element("pending-scan-\(Self.juice)", in: app)
+        XCTAssertTrue(row.isHittable, "The queued scan's row isn't on screen")
+        let field = app.searchFields.firstMatch
+        if field.exists {
+            let text = field.value as? String ?? ""
+            XCTAssertTrue(text.isEmpty || text == field.placeholderValue, "The search wasn't cleared: \(text)")
+        }
+        attachScreenshot(named: "Scan queue 02 Search cleared, scan in To Review", app: app)
+    }
+    #endif
+
+    /// Apple Intelligence off: Scan Label from Foods says the photos will
+    /// wait, Read Label still queues, and the row waits to be filled in by
+    /// hand.
+    @MainActor
+    func testAppleIntelligenceOffQueuesTheScanToFillInByHand() {
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-apple-intelligence-off", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        _ = element("capture-intelligence-notice", in: app)
+        queueFromACameraPhoto(in: app)
+
+        waitForStatus("Fill in from the photos", of: element("pending-scan-Scanned Label", in: app))
+    }
+
+    /// Favourites only hides To Review, so Scan Label turns it off to show
+    /// the queued scan.
+    @MainActor
+    func testQueuedScanTurnsOffAFavouritesFilterThatHidesToReview() {
+        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-stub-label-scanner", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        press("foods-favorites-filter", in: app)
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        press("capture-use-sample", in: app)
+        _ = element("pending-scans-header", in: app)
+        _ = element("pending-scan-\(Self.juice)", in: app)
+    }
+
+    /// Waits for a To Review row's status: it reads "Reading the label…"
+    /// until the runner has finished.
+    @MainActor
+    private func waitForStatus(_ status: String, of row: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let shows = NSPredicate(format: "label CONTAINS %@", status)
+        let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: shows, object: row)], timeout: 30)
+        XCTAssertEqual(result, .completed, "unexpected status: \(row.label)", file: file, line: line)
+    }
+
+    /// Takes the front photo with the stub camera and presses Read Label
+    /// (on iOS, past the panel step, which Skip leaves empty).
+    @MainActor
+    private func queueFromACameraPhoto(in app: XCUIApplication) {
+        #if os(iOS)
+        press("capture-camera", in: app)
+        #else
+        press("capture-front-take-photo", in: app)
+        #endif
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        #if os(iOS)
+        press("capture-next", in: app)
+        #endif
+        press("capture-read", in: app)
+        waitUntilGone("capture-read", in: app)
+    }
+
+    #if os(macOS)
+    /// Undo right after Read Label, while the scan is still reading, removes
+    /// the scan, and the reading finishing afterwards doesn't bring it back.
+    /// (iOS has no undo command to drive.)
+    @MainActor
+    func testUndoRightAfterReadLabelRemovesTheScan() {
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-label-read-delay", "20"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        press("capture-use-sample", in: app)
+        _ = element("pending-scan-Scanned Label", in: app)
+
+        app.typeKey("z", modifierFlags: .command)
+        waitUntilGone("pending-scans-header", in: app)
+        // The long delay keeps the undo inside the reading, even when CI
+        // is slow to show the row. Wait until the reading has finished.
+        sleep(22)
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "pending-scan-")).firstMatch.exists, "The scan came back after undo")
+    }
+    #endif
+
+    /// The queued scan in To Review while it reads and when it's ready, in
+    /// light and dark, then the review and Save. The suite has no screen
+    /// recording, so each step of Scan Label, Read Label, the sheet closing,
+    /// ready, Review Scan and Save is a screenshot.
+    @MainActor
+    func testEvidenceBackgroundReadingLightAndDark() {
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-label-read-delay", "8", "-ui-appearance", "light"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        _ = element("capture-use-sample", in: app)
+        attachScreenshot(named: "Background 01 Scan Label from Foods", app: app)
+        press("capture-use-sample", in: app)
+
+        let reading = element("pending-scan-Scanned Label", in: app)
+        XCTAssertTrue(reading.label.contains("Reading the label"), "unexpected status: \(reading.label)")
+        attachScreenshot(named: "Background 02 Reading in To Review, light", app: app)
+        setAppearance("dark", in: app)
+        attachScreenshot(named: "Background 03 Reading in To Review, dark", app: app)
+
+        let ready = element("pending-scan-\(Self.juice)", in: app)
+        attachScreenshot(named: "Background 04 Ready to review, dark", app: app)
+        setAppearance("light", in: app)
+        attachScreenshot(named: "Background 05 Ready to review, light", app: app)
+
+        #if os(macOS)
+        ready.doubleClick()
+        #else
+        ready.tap()
+        #endif
+        _ = element("food-name", in: app)
+        attachScreenshot(named: "Background 06 Review Scan, light", app: app)
+        press("food-save", in: app)
+        _ = element("food-row-\(Self.juice)", in: app)
+        waitUntilGone("pending-scans-header", in: app)
+        attachScreenshot(named: "Background 07 Saved, To Review empty", app: app)
+    }
+
+    /// Waiting for the user with Apple Intelligence off: the Scan Label
+    /// notice and the To Review row, in light and dark.
+    @MainActor
+    func testEvidenceAppleIntelligenceOffWaitingLightAndDark() {
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-apple-intelligence-off", "YES", "-ui-appearance", "light"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        _ = element("capture-intelligence-notice", in: app)
+        attachScreenshot(named: "Waiting 01 Scan Label with Apple Intelligence off, light", app: app)
+        press("capture-cancel", in: app)
+        waitUntilGone("capture-cancel", in: app)
+        setAppearance("dark", in: app)
+        pressToolbarButton("scan-label", label: "Scan Label", in: app)
+        _ = element("capture-intelligence-notice", in: app)
+        attachScreenshot(named: "Waiting 02 Scan Label with Apple Intelligence off, dark", app: app)
+        queueFromACameraPhoto(in: app)
+
+        waitForStatus("Fill in from the photos", of: element("pending-scan-Scanned Label", in: app))
+        attachScreenshot(named: "Waiting 03 Waiting in To Review, dark", app: app)
+        setAppearance("light", in: app)
+        attachScreenshot(named: "Waiting 04 Waiting in To Review, light", app: app)
     }
 
     #if os(iOS)
@@ -238,6 +423,7 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "4 Both photos taken, \(appearance)", app: app)
 
         press("capture-read", in: app)
+        openQueuedScan(in: app)
         let name = element("food-name", in: app)
         XCTAssertEqual(name.value as? String, "Pineapple Passion Mango Cocktail")
         attachScreenshot(named: "5 Review pre-filled from both photos, \(appearance)", app: app)

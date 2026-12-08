@@ -171,12 +171,19 @@ final class DuplicateFoodTests: XCTestCase {
         launchApp(arguments: ["-stub-label-scanner", "YES", "-seed-duplicate-foods", "YES"] + arguments)
     }
 
-    /// Opens Scan Label from Foods and reads the sample photos; the review
-    /// shows the Possible Duplicate section.
+    /// Opens Scan Label from Foods and queues the sample photos, then opens
+    /// the read scan from To Review; the review shows the Possible
+    /// Duplicate section.
     @MainActor
     private func scanSample(_ app: XCUIApplication) {
         pressToolbarButton("scan-label", label: "Scan Label", in: app)
         press("capture-use-sample", in: app)
+        let row = element("pending-scan-\(scannedJuice)", in: app)
+        #if os(macOS)
+        row.doubleClick()
+        #else
+        row.tap()
+        #endif
         _ = element("duplicate-section", in: app)
     }
 

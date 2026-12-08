@@ -171,7 +171,7 @@ struct EntryForm: View {
             .sheet(item: $scanning) { scan in
                 switch scan {
                 case .label:
-                    CaptureSheet(undoManager: undoManager) { food in chosenFood = food }
+                    CaptureSheet(reads: .now, undoManager: undoManager) { food in chosenFood = food }
                 case .barcode:
                     BarcodeCaptureSheet(undoManager: undoManager) { food in
                         scanning = nil

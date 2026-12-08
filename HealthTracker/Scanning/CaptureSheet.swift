@@ -2,17 +2,30 @@ import HealthCore
 import HealthStore
 import LabelScanning
 import PhotosUI
+import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
 /// Collects the two photos of a scan, the product front and the nutrition
-/// panel, then reads the label for review.
+/// panel, then reads the label for review (Add Food) or queues it to be
+/// read in the background and reviewed from To Review (Foods).
 ///
 /// iOS guides the user through the two shots, each from the camera or the
 /// photo library. macOS shows both slots at once, each with its own Choose
 /// File…, Choose from Photos… and Take Photo… buttons, and the whole sheet
 /// takes drag and drop, paste and File > Import from iPhone or iPad.
 struct CaptureSheet: View {
+    /// What Read Label does. Each presenter chooses: there is no default.
+    enum ReadLabel {
+        /// Reads the label now, for review in this sheet (Add Food, which
+        /// is waiting for a food).
+        case now
+        /// Queues the photos as a scan that waits in To Review, and closes
+        /// the sheet (Foods).
+        case inBackground
+    }
+
+    let reads: ReadLabel
     /// Photos to start with, for example dropped on the Foods window.
     var initialImages: [CGImage] = []
     /// Opens the file panel for the front photo straight away (File > New
@@ -24,10 +37,14 @@ struct CaptureSheet: View {
     /// Called with the food the scan ends with: the new one, or an existing
     /// one the review chose or updated instead.
     var onChoose: ((Food) -> Void)?
+    /// Called with the queued scan's ID, in `inBackground` mode, just before
+    /// the sheet closes.
+    var onQueue: ((PersistentIdentifier) -> Void)?
 
     @State private var photos = ScanPhotos()
-    /// The scan, started when the sheet opens so the model is prewarmed and
-    /// each photo is read as it's added (plan 56). Read Label hands it to
+    /// The scan, when reading now: started when the sheet opens so the
+    /// model is prewarmed and each photo is read as it's added (plan 56).
+    /// Read Label hands it to
     /// the review. Cancel cancels it, and so does closing the sheet, which
     /// releases it.
     @State private var preparedScan: PreparedLabelScan?
@@ -38,6 +55,7 @@ struct CaptureSheet: View {
     @State private var capturedPhoto: CGImage?
     @State private var fileImporterShown = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
 
     #if os(iOS)
     private enum Step { case front, panel }
@@ -61,11 +79,14 @@ struct CaptureSheet: View {
         } else {
             NavigationStack {
                 Form {
+                    if reads == .inBackground {
+                        intelligenceNotice
+                    }
                     if LabelScanService.isStubbed {
                         Section {
                             Button("Use Sample Photos") {
                                 photos = LabelScanService.samplePhotos()
-                                reviewing = true
+                                readLabel()
                             }
                             .accessibilityIdentifier("capture-use-sample")
                         }
@@ -93,7 +114,7 @@ struct CaptureSheet: View {
             // Not cancelled on disappearing: presenting the camera can make
             // the form disappear on iOS.
             .onAppear {
-                if preparedScan == nil {
+                if reads == .now, preparedScan == nil {
                     let scan = LabelScanService.prepareScan()
                     LabelScanService.update(scan, with: photos)
                     preparedScan = scan
@@ -182,6 +203,50 @@ struct CaptureSheet: View {
             }
             .frame(minWidth: 460, minHeight: 520)
             #endif
+        }
+    }
+
+    /// Reads the label: now, for review here, or in the background, where
+    /// the scan waits in To Review (the same queue as Scan Barcode's Read
+    /// Later). Background reading skips the early work `preparedScan` does.
+    private func readLabel() {
+        switch reads {
+        case .now:
+            reviewing = true
+        case .inBackground:
+            let scan = modelContext.edit(undoManager: undoManager) {
+                PendingScan.queue(
+                    deviceID: ScanDevice.id,
+                    barcode: nil,
+                    frontPhotoData: ScanPhotoData.jpeg(photos.front),
+                    panelPhotoData: ScanPhotoData.jpeg(photos.panel),
+                    in: modelContext
+                )
+            }
+            PendingScanRunner.shared?.runWaitingScans()
+            onQueue?(scan.persistentModelID)
+            dismiss()
+        }
+    }
+
+    /// Says up front when the label can't be read here.
+    @ViewBuilder
+    private var intelligenceNotice: some View {
+        if let reason = LabelScanService.unavailableReason {
+            Section {
+                Label {
+                    Text("\(reason.message) The photos will wait in To Review.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.yellow)
+                }
+                .accessibilityIdentifier("capture-intelligence-notice")
+                #if os(iOS)
+                if reason.canOpenSettings, let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link("Open Settings", destination: url)
+                }
+                #endif
+            }
         }
     }
 
@@ -277,7 +342,7 @@ struct CaptureSheet: View {
                 Button(photos.front == nil ? "Skip" : "Next") { step = .panel }
                     .accessibilityIdentifier("capture-next")
             case .panel:
-                Button(photos.panel == nil ? "Skip" : "Read Label") { reviewing = true }
+                Button(photos.panel == nil ? "Skip" : "Read Label") { readLabel() }
                     .disabled(photos.isEmpty)
                     .accessibilityIdentifier("capture-read")
             }
@@ -364,7 +429,7 @@ struct CaptureSheet: View {
     }
 
     private var confirmButton: some View {
-        Button("Read Label") { reviewing = true }
+        Button("Read Label") { readLabel() }
             .disabled(photos.isEmpty)
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier("capture-read")
