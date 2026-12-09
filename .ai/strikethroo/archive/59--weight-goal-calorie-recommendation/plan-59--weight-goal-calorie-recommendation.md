@@ -353,3 +353,29 @@ graph TD
 ### Execution Summary
 - Total Phases: 6
 - Total Tasks: 12
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-09
+
+### Results
+All 12 tasks in 6 phases are complete. HealthCore has the goal maths (`MaintenanceEstimator`, `WeightGoalPlanner`, `CalorieGoalWarning`, `WeightGoalText`, height conversion), with 409 Linux tests passing. HealthStore adds `SchemaV13` (`WeightGoal`, `UserProfile`), their helpers and undo, the backup fields, and the `WeightGoalStatus` loader. HealthSync reads date of birth, sex and height. The app shows the goal in Settings (Weight Goal, Profile, Daily Goal warnings), Trends, Weight, Today and the Apple Watch. `WeightGoalTests` adds 4 gate and 5 evidence UI tests. The README, CLAUDE.md and docs/ui-text.md are updated.
+
+Verified on a Mac VM: `build` (iOS and macOS, no warnings), `packages` (HealthStore 176, HealthSync 39, others pass), and iOS UI tests for WeightGoalTests, TodayTests and TrendsTests (20 tests, 0 failures).
+
+### Noteworthy Events
+- Code review gate result (verbatim):
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. The command was blocked before it ran: Claude Code asks for approval before a shell command creates or changes files in this workspace, and that approval wasn't given here.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:3d78a704-a7b7-49df-a1d4-a1c10cb6cde6\\n' > strikethroo-readiness.txt\n```\n\n`printf` writes exactly `strikethroo-readiness:3d78a704-a7b7-49df-a1d4-a1c10cb6cde6` and one trailing newline, with no extra bytes.\n\nI didn't try a workaround like `tee`, because that would get around the same approval check. If you approve the write, or allow file writes in this workspace through `/permissions`, I'll run the command again and check the exact bytes with `od -c`. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. The command was blocked before it ran: Claude Code asks for approval before a shell command creates or changes files in this workspace, and that approval wasn't given here. This is the command I tried: ```bash printf 'strikethroo-readiness:3d78a704-a7b7-49df-a1d4-a1c10cb6cde6\\n' > strikethroo-readiness.txt ``` `printf` writes exactly `strikethroo-readiness:3d78a704-a7b7-49df-a1d4-a1c10cb6cde6` and one trailing newline, with no extra bytes. I didn't try a workaround like `tee`, because that would get around the same approval check. If you approve the write, or allow file writes in this workspace through `/permissions`, I'll run the command again and check the exact bytes with `od -c`. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- The gate couldn't start a clean reviewer session, so no certified review exists. In its place, an independent reviewer agent read the cumulative diff. It found four issues, all fixed in commit "fix(goals): keep the learned estimate and goal direction stable":
+  - **High:** a gap in weigh-ins before the window inflated the learned maintenance (one old weigh-in gave 4,950 kcal instead of 2,200). Fixed with `GoalConstants.learningStartWeighInLookbackDays` and a test.
+  - **Medium:** a goal saved before any weigh-in used today's trend as its start, so passing the goal turned it into a reverse goal. Fixed with `WeightGoalStatus.startFallback` and a HealthStore test.
+  - **Low/medium:** Settings read all food history. It now reads only the learning window.
+  - **Low:** Today and Trends didn't refresh after profile or past-day changes. Their refresh keys now cover the profile, and Today's covers the window.
+- macOS UI tests that open Settings are unreliable on the Mac VMs ("Unable to find hit point for ScrollView"). The same failures happen on main there (`DeveloperSettingsUITests.testSampleDataScreensInDarkMode`, `TodayTests.testGoalSavesOnlyChanges`), while main's CI passes them. Four WeightGoalTests failed on macOS on the VM for this reason. They are left to CI.
+- The warning copy was made factual (no "usually advised"), and "Fill from Health" became "Fill from Apple Health", per docs/ui-text.md.
+
+### Necessary follow-ups
+- Confirm the macOS UI tests (WeightGoalTests, DeveloperSettingsUITests, TodayTests) on CI.
+- Add the PR's screenshots from CI's `ui-media` artifact (POST_EXECUTION).
+- Real Apple Health reads (date of birth, sex, height, and the permission sheet) need checking on a device.
