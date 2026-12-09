@@ -285,3 +285,71 @@ Yes, this plan updates documentation:
 
 - 2026-12-08: Plan created with interactive clarifications.
 - 2026-12-08 (refinement): Added `startKilograms` so a goal keeps its direction and Goal reached is detected after passing the goal. Height follows the body weight unit. The Trends y-axis always includes the goal. Corrected the Settings tab (General, not Goals). Named the watch's `LatestWeightLine` as the goal line's place. Added the "no calorie goal" projection case and the Health sex mapping.
+
+## Execution Blueprint
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: Maintenance estimator] --> 002[Task 2: Planner, warnings, carriers]
+    001 --> 003[Task 3: SchemaV13 and helpers]
+    001 --> 006[Task 6: Health profile reads]
+    003 --> 004[Task 4: Backup fields]
+    002 --> 005[Task 5: Goal loader]
+    003 --> 005
+    005 --> 007[Task 7: Settings Weight Goal]
+    005 --> 009[Task 9: Trends and Weight]
+    003 --> 008[Task 8: Settings Profile]
+    006 --> 008
+    007 --> 008
+    005 --> 010[Task 10: Today and watch]
+    009 --> 010
+    007 --> 011[Task 11: UI tests]
+    008 --> 011
+    009 --> 011
+    010 --> 011
+    007 --> 012[Task 12: Documentation]
+    008 --> 012
+    009 --> 012
+    010 --> 012
+```
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### Phase 1: HealthCore maintenance
+**Parallel Tasks:**
+- Task 001: Goal types, trend-on-day and MaintenanceEstimator
+
+### Phase 2: Planner, storage and Health reads
+**Parallel Tasks:**
+- Task 002: WeightGoalPlanner, warnings and display carriers (depends on: 001)
+- Task 003: SchemaV13 with WeightGoal and UserProfile (depends on: 001)
+- Task 006: HealthSync profile reads (depends on: 001)
+
+### Phase 3: Backup and loader
+**Parallel Tasks:**
+- Task 004: Backup weightGoal and userProfile (depends on: 003)
+- Task 005: Goal loader, Trends goal and watch snapshot (depends on: 002, 003)
+
+### Phase 4: Settings goal and Trends/Weight
+**Parallel Tasks:**
+- Task 007: Settings Weight Goal and Daily Goal warnings (depends on: 005)
+- Task 009: Trends goal line and Weight header (depends on: 005)
+
+### Phase 5: Profile, Today and watch
+**Parallel Tasks:**
+- Task 008: Settings Profile with Fill from Health (depends on: 003, 006, 007)
+- Task 010: Today row and watch line (depends on: 005, 009)
+
+### Phase 6: Tests and docs
+**Parallel Tasks:**
+- Task 011: Weight goal UI tests (depends on: 007, 008, 009, 010)
+- Task 012: Documentation (depends on: 007, 008, 009, 010)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 6
+- Total Tasks: 12
