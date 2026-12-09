@@ -189,6 +189,7 @@ Packages/HealthIntents/ SiriTests $log $foods
 Packages/HealthSync/ $health
 HealthTracker/App/UITestSeed+Trends.swift TrendsTests FoodsWeightInspectorTests
 HealthTracker/App/UITestSeed+Barcodes.swift BarcodeTests
+HealthTracker/App/UITestSeed+WeightGoal.swift WeightGoalTests
 HealthTracker/App/SampleDishPhoto.swift $recipes
 HealthTracker/App/ all
 HealthTracker/Shared/ all
@@ -198,8 +199,8 @@ HealthTracker/Settings/ all
 HealthTracker/Log/ $log
 HealthTracker/Foods/ $foods
 HealthTracker/Today/ all
-HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests
-HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests
+HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests WeightGoalTests
+HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests WeightGoalTests
 HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health
 HealthTracker/Reminders/ ReminderTests

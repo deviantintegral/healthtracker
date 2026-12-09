@@ -343,10 +343,10 @@ graph TD
 - ✔️ Task 008: Settings Profile with Fill from Health (depends on: 003, 006, 007)
 - ✔️ Task 010: Today row and watch line (depends on: 005, 009)
 
-### Phase 6: Tests and docs
+### ✅ Phase 6: Tests and docs
 **Parallel Tasks:**
-- Task 011: Weight goal UI tests (depends on: 007, 008, 009, 010)
-- Task 012: Documentation (depends on: 007, 008, 009, 010)
+- ✔️ Task 011: Weight goal UI tests (depends on: 007, 008, 009, 010)
+- ✔️ Task 012: Documentation (depends on: 007, 008, 009, 010)
 
 ### Post-phase Actions
 

@@ -46,6 +46,7 @@ struct HealthTrackerApp: App {
         let container = AppStore.makeContainer()
         UITestSeed.seedIfRequested(container)
         UITestSeed.seedTrendsIfRequested(container)
+        UITestSeed.seedWeightGoalIfRequested(container)
         UITestSeed.seedPendingScansIfRequested(container)
         self.container = container
         AppStore.prepareForUITesting(container)
