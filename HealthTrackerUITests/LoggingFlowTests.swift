@@ -116,6 +116,11 @@ final class LoggingFlowTests: XCTestCase {
     /// Picks `option` from the picker with `identifier`.
     @MainActor
     private func choose(_ option: String, in identifier: String, app: XCUIApplication) {
+        #if os(iOS)
+        // Units sits below the goal and profile sections, off screen in the
+        // lazily loaded Settings list until scrolled to.
+        scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: app)
+        #endif
         press(identifier, in: app)
         #if os(macOS)
         let item = app.menuItems[option].firstMatch

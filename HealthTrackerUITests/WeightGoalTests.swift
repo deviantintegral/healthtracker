@@ -61,6 +61,11 @@ final class WeightGoalTests: XCTestCase {
         XCTAssertFalse(["", "2000"].contains(recommended), "Use This Goal didn't change the Daily Goal: \(recommended)")
 
         #if os(macOS)
+        // Settings focuses its first field, whose own typing undo would take
+        // ⌘Z. Return on the unchanged Daily Goal ends editing without saving,
+        // so ⌘Z is Undo Set Goal.
+        press("goal-value", in: app)
+        app.typeKey(.return, modifierFlags: [])
         app.typeKey("z", modifierFlags: .command)
         expectField("goal-value", "2000", in: app)
         waitForUseThisGoal(enabled: true, in: app)

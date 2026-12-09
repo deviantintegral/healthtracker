@@ -202,6 +202,13 @@ struct WeightGoalSettingsSection: View {
         }
     }
 
+    /// Today's calorie goal, read straight from the query as the Daily Goal
+    /// field does, so the button follows an undo at once rather than after
+    /// the status's debounced reload.
+    private var todaysCalorieGoal: Double? {
+        CalorieGoalSelector.goal(for: .today, in: calorieGoals.map(\.record))?.kilocalories
+    }
+
     /// Disabled when today's goal already is `kilocalories`, so it can't
     /// record the same goal again.
     private func useThisGoal(_ kilocalories: Double) -> some View {
@@ -212,7 +219,7 @@ struct WeightGoalSettingsSection: View {
             }
             undoManager?.setActionName(String(localized: "Set Goal"))
         }
-        .disabled(status?.calorieGoal == kilocalories)
+        .disabled(todaysCalorieGoal == kilocalories)
         .accessibilityIdentifier("weightGoal.useThisGoal")
     }
 
