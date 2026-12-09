@@ -338,10 +338,10 @@ graph TD
 - ✔️ Task 007: Settings Weight Goal and Daily Goal warnings (depends on: 005)
 - ✔️ Task 009: Trends goal line and Weight header (depends on: 005)
 
-### Phase 5: Profile, Today and watch
+### ✅ Phase 5: Profile, Today and watch
 **Parallel Tasks:**
-- Task 008: Settings Profile with Fill from Health (depends on: 003, 006, 007)
-- Task 010: Today row and watch line (depends on: 005, 009)
+- ✔️ Task 008: Settings Profile with Fill from Health (depends on: 003, 006, 007)
+- ✔️ Task 010: Today row and watch line (depends on: 005, 009)
 
 ### Phase 6: Tests and docs
 **Parallel Tasks:**

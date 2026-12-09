@@ -116,6 +116,27 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
     public var goalDate: LoggedDay?
     /// Whether the goal is reached; `nil` when there's no goal.
     public var goalReached: Bool?
+    /// Whether `goalDate` is the target day (true) or a projected one (false);
+    /// `nil` without a date. Optional, for snapshots from before this field.
+    public var goalDateIsTarget: Bool?
+    /// Why there's no date: `"notMovingTowardsGoal"` or `"moreThanTwoYears"`;
+    /// `nil` otherwise. Optional, for snapshots from before this field.
+    public var goalUnreachableReason: String?
+
+    /// `goalDate` as the goal text takes it.
+    public var goalDisplayDate: WeightGoalSummary.DisplayDate? {
+        guard let goalDate else { return nil }
+        return goalDateIsTarget == true ? .target(goalDate) : .projected(goalDate)
+    }
+
+    /// `goalUnreachableReason` as the goal text takes it.
+    public var goalUnreachable: WeightGoalSummary.Unreachable? {
+        switch goalUnreachableReason {
+        case "notMovingTowardsGoal": .notMovingTowardsGoal
+        case "moreThanTwoYears": .moreThanTwoYears
+        default: nil
+        }
+    }
 
     public init(
         day: LoggedDay,
@@ -150,6 +171,13 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         weightToGoKilograms = weightGoal?.weightToGoKilograms
         goalDate = weightGoal?.date?.day
         goalReached = weightGoal?.isReached
+        goalDateIsTarget = weightGoal?.date.map { if case .target = $0 { true } else { false } }
+        goalUnreachableReason = weightGoal?.unreachable.map {
+            switch $0 {
+            case .notMovingTowardsGoal: "notMovingTowardsGoal"
+            case .moreThanTwoYears: "moreThanTwoYears"
+            }
+        }
     }
 
     public var remaining: RemainingCalories {

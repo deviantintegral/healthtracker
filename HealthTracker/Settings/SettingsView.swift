@@ -105,6 +105,7 @@ struct GeneralSettingsSection: View {
     var body: some View {
         GoalSettingsSection(status: weightGoalStatus)
         WeightGoalSettingsSection(status: $weightGoalStatus)
+        ProfileSettingsSection()
         UnitsSettingsSection()
         Section("About") {
             LabeledContent("Version", value: Bundle.main.displayVersion)

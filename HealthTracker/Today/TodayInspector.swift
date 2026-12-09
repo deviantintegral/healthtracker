@@ -9,6 +9,8 @@ enum TodayRow: Hashable {
     /// The Active Energy figure.
     case activeEnergy
     case goal
+    /// The Weight Goal row.
+    case weightGoal
     /// The day's energy, from the Calories section's Food row.
     case food
     case meal(MealType)
@@ -21,6 +23,9 @@ struct TodayInspector: View {
     let selection: TodayRow?
     let summary: DaySummary?
     let energyUnit: EnergyUnit
+    /// The weight goal's progress; `nil` without a goal.
+    var weightGoal: WeightGoalSummary?
+    var weightUnit: BodyWeightUnit = .localeDefault
     /// Presents Settings, where the goal is set (iOS; the Mac opens its
     /// Settings window with a `SettingsLink`).
     let openSettings: () -> Void
@@ -45,6 +50,8 @@ struct TodayInspector: View {
             activeEnergy
         case .goal:
             goal
+        case .weightGoal:
+            weightGoalPane
         case .remaining:
             remaining
         }
@@ -163,6 +170,29 @@ struct TodayInspector: View {
                 }
                 setGoalLink
             }
+        }
+    }
+
+    // MARK: Weight Goal
+
+    @ViewBuilder
+    private var weightGoalPane: some View {
+        if let weightGoal {
+            InspectorPane(
+                title: String(localized: "Weight Goal"),
+                summary: WeightGoalText.goal(weightGoal.goalKilograms, unit: weightUnit.goalTextUnit)
+            ) {
+                if let progress = weightGoal.progressText(unit: weightUnit) {
+                    Section {
+                        Text(progress)
+                            .accessibilityValue(weightGoal.progressText(unit: weightUnit, style: .spoken) ?? progress)
+                            .accessibilityIdentifier("todayInspector.weightGoal")
+                    }
+                }
+            }
+        } else {
+            // The goal was removed (here or by sync) while its row was selected.
+            InspectorEmptyState(hint: "Select a row to see where its number came from.")
         }
     }
 

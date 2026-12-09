@@ -194,7 +194,7 @@ struct WeightGoalPlannerTests {
         #expect(old.goalKilograms == nil && old.goalReached == nil)
         // JSON from before the fields existed still decodes.
         var json = try #require(JSONSerialization.jsonObject(with: old.encoded()) as? [String: Any])
-        for key in ["goalKilograms", "weightToGoKilograms", "goalDate", "goalReached"] { json.removeValue(forKey: key) }
+        for key in ["goalKilograms", "weightToGoKilograms", "goalDate", "goalReached", "goalDateIsTarget", "goalUnreachableReason"] { json.removeValue(forKey: key) }
         let decodedOld = try WatchSnapshot.decode(JSONSerialization.data(withJSONObject: json))
         #expect(decodedOld.goalKilograms == nil && decodedOld.weightToGoKilograms == nil && decodedOld.goalDate == nil && decodedOld.goalReached == nil)
 
@@ -204,5 +204,15 @@ struct WeightGoalPlannerTests {
         let decoded = try WatchSnapshot.decode(new.encoded())
         #expect(decoded == new)
         #expect(decoded.goalKilograms == 75 && decoded.weightToGoKilograms == 5 && decoded.goalDate == target && decoded.goalReached == false)
+        #expect(decoded.goalDisplayDate == .target(target) && decoded.goalUnreachable == nil)
+        #expect(decodedOld.goalDisplayDate == nil && decodedOld.goalUnreachable == nil)
+
+        let projected = snapshot(WeightGoalSummary(goalKilograms: 75, weightToGoKilograms: 5, date: .projected(target), isReached: false))
+        #expect(try WatchSnapshot.decode(projected.encoded()).goalDisplayDate == .projected(target))
+        for reason in [WeightGoalSummary.Unreachable.notMovingTowardsGoal, .moreThanTwoYears] {
+            let none = snapshot(WeightGoalSummary(goalKilograms: 75, weightToGoKilograms: 5, date: nil, isReached: false, unreachable: reason))
+            let back = try WatchSnapshot.decode(none.encoded())
+            #expect(back.goalUnreachable == reason && back.goalDisplayDate == nil)
+        }
     }
 }
