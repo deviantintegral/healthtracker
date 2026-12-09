@@ -14,13 +14,11 @@ public struct WatchComplication: Equatable, Sendable {
     public var label: String
     /// The main figure with its unit, for example "820 kcal".
     public var value: String
-    /// The figure alone, for a circular centre, for example "820".
+    /// The figure alone, for a circular centre or a corner, for example "820".
     public var shortValue: String
-    /// The word under the circular centre's figure: "left", "over" or
+    /// The word with the figure in the circular and corner families: "left", "over" or
     /// "eaten"; empty with no snapshot.
     public var caption: String
-    /// The corner family's text, for example "820 left" or "120 over".
-    public var compact: String
     /// One line for the inline family, for example "820 kcal left".
     public var inline: String
     /// The rectangular family's first line, for example "Left 820 kcal".
@@ -46,7 +44,6 @@ public struct WatchComplication: Equatable, Sendable {
             value = dash
             shortValue = dash
             caption = ""
-            compact = dash
             inline = dash
             title = "Calories"
             // As the watch app's Today page says.
@@ -75,7 +72,6 @@ public struct WatchComplication: Equatable, Sendable {
             shortValue = number(amount)
             isOver = left.label == "Over"
             caption = left.label.lowercased()
-            compact = "\(shortValue) \(caption)"
             inline = "\(left.value) \(caption)"
             title = "\(left.label) \(left.value)"
             detail = "\(number(snapshot.eatenKilocalories)) eaten · \(number(goal)) goal"
@@ -91,7 +87,6 @@ public struct WatchComplication: Equatable, Sendable {
             value = eaten
             shortValue = number(snapshot.eatenKilocalories)
             caption = "eaten"
-            compact = "\(shortValue) eaten"
             isOver = false
             inline = "\(eaten) eaten"
             title = "Eaten \(eaten)"

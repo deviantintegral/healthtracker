@@ -137,21 +137,28 @@ struct CaloriesComplicationView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// "820 left" or "120 over" on the curve, with the gauge along the
-    /// edge. Without a goal or data the edge says "Calories" instead.
+    /// The figure on the curve (it fits about five characters), with the
+    /// gauge along the edge ending in "left" or "over". Without a goal the
+    /// edge says "eaten"; with no data, "Calories".
     private var corner: some View {
-        Text(complication.compact)
+        Text(complication.shortValue)
             .widgetCurvesContent()
             .widgetAccentable()
             .widgetLabel {
                 if let fraction = complication.gaugeFraction {
                     Gauge(value: fraction) {
                         Text(complication.label)
+                    } currentValueLabel: {
+                        Text(complication.shortValue)
+                    } minimumValueLabel: {
+                        // Both ends share a type; only the far end has a word.
+                        Text(verbatim: "")
+                    } maximumValueLabel: {
+                        Text(complication.caption)
                     }
                     .tint(complication.isOver ? .orange : .green)
                 } else {
-                    // The curve already says "eaten".
-                    Text("Calories")
+                    Text(complication.hasData ? complication.caption : complication.label)
                 }
             }
     }

@@ -36,7 +36,6 @@ struct WatchComplicationTests {
         #expect(left.title == "Left 820 kcal")
         #expect(left.detail == "1,180 eaten · 2,000 goal")
         #expect(left.caption == "left")
-        #expect(left.compact == "820 left")
         #expect(left.gaugeFraction == 0.59)
         #expect(!left.isOver)
         #expect(left.hasData)
@@ -48,7 +47,6 @@ struct WatchComplicationTests {
         #expect(over.value == "120 kcal")
         #expect(over.shortValue == "120")
         #expect(over.caption == "over")
-        #expect(over.compact == "120 over")
         #expect(over.inline == "120 kcal over")
         #expect(over.gaugeFraction == 1)
         #expect(over.isOver)
@@ -64,7 +62,6 @@ struct WatchComplicationTests {
         #expect(noGoal.value == "1,850 kcal")
         #expect(noGoal.inline == "1,850 kcal eaten")
         #expect(noGoal.caption == "eaten")
-        #expect(noGoal.compact == "1,850 eaten")
         #expect(noGoal.detail == nil)
         #expect(noGoal.gaugeFraction == nil)
 
@@ -77,7 +74,7 @@ struct WatchComplicationTests {
 
     @Test func noSnapshotAndOldDay() {
         let none = WatchComplication(snapshot: nil, locale: us)
-        #expect([none.value, none.shortValue, none.compact, none.inline].allSatisfy { $0 == "—" })
+        #expect([none.value, none.shortValue, none.inline].allSatisfy { $0 == "—" })
         #expect(!none.hasData)
         #expect(none.caption.isEmpty)
         // Rectangular and corner say what it is and what to do.
