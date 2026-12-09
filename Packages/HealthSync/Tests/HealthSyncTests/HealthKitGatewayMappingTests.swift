@@ -9,11 +9,29 @@ import Testing
 /// reads and writes need an authorized device and are checked by hand (see
 /// the README's on-device checklist).
 struct HealthKitGatewayMappingTests {
-    @Test func everyCatalogueIdentifierIsAHealthKitQuantityType() throws {
-        for type in HealthDataType.shareTypes.union(HealthDataType.readTypes) {
+    @Test func everyCatalogueIdentifierIsAHealthKitType() throws {
+        for type in HealthDataType.shareTypes {
             let quantityType = try HealthKitGateway.quantityType(type)
             #expect(quantityType.identifier == type.identifier)
         }
+        for type in HealthDataType.readTypes {
+            let objectType = try HealthKitGateway.objectType(type)
+            #expect(objectType.identifier == type.identifier)
+            #expect((objectType is HKCharacteristicType) == type.isCharacteristic, "\(type)")
+        }
+    }
+
+    @Test func profileValuesMapToTheProfile() {
+        #expect(HealthKitGateway.bodySex(.female) == .female)
+        #expect(HealthKitGateway.bodySex(.male) == .male)
+        #expect(HealthKitGateway.bodySex(.other) == .notSet)
+        #expect(HealthKitGateway.bodySex(.notSet) == .notSet)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let expected = calendar.date(from: DateComponents(year: 1985, month: 6, day: 15))
+        #expect(HealthKitGateway.birthDate(from: DateComponents(year: 1985, month: 6, day: 15)) == expected)
+        #expect(HealthKitGateway.birthDate(from: DateComponents(year: 1985, month: 6)) == nil)
     }
 
     @Test func nutrientUnitsMatchTheirHealthKitTypes() throws {

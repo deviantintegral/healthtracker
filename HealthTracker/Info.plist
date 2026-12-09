@@ -78,7 +78,7 @@
 	<key>NSCameraUseContinuityCameraDeviceType</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>HealthTracker reads your active energy to work out your remaining calories, and your weight to keep it in sync with Apple Health.</string>
+	<string>HealthTracker reads your Active Energy to work out your remaining calories, your weight to keep it in sync with Apple Health, and your birth date, sex and height to estimate the calories that keep your weight steady.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>HealthTracker saves the weights and food you log to Apple Health.</string>
 	<key>UIBackgroundModes</key>

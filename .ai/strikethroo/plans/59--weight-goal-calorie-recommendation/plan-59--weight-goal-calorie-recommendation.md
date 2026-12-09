@@ -322,11 +322,11 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Goal types, trend-on-day and MaintenanceEstimator
 
-### Phase 2: Planner, storage and Health reads
+### ✅ Phase 2: Planner, storage and Health reads
 **Parallel Tasks:**
-- Task 002: WeightGoalPlanner, warnings and display carriers (depends on: 001)
-- Task 003: SchemaV13 with WeightGoal and UserProfile (depends on: 001)
-- Task 006: HealthSync profile reads (depends on: 001)
+- ✔️ Task 002: WeightGoalPlanner, warnings and display carriers (depends on: 001)
+- ✔️ Task 003: SchemaV13 with WeightGoal and UserProfile (depends on: 001)
+- ✔️ Task 006: HealthSync profile reads (depends on: 001)
 
 ### Phase 3: Backup and loader
 **Parallel Tasks:**

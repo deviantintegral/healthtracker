@@ -4,9 +4,9 @@ import SwiftData
 /// Lists every schema version in order. Each schema change adds a new
 /// `VersionedSchema` here and, when needed, a migration stage.
 public enum HealthStoreMigrationPlan: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self, SchemaV9.self, SchemaV10.self, SchemaV11.self, SchemaV12.self] }
+    public static var schemas: [any VersionedSchema.Type] { [SchemaV2.self, SchemaV3.self, SchemaV4.self, SchemaV5.self, SchemaV6.self, SchemaV7.self, SchemaV8.self, SchemaV9.self, SchemaV10.self, SchemaV11.self, SchemaV12.self, SchemaV13.self] }
 
-    public static var stages: [MigrationStage] { [migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8, migrateV8toV9, migrateV9toV10, migrateV10toV11, migrateV11toV12] }
+    public static var stages: [MigrationStage] { [migrateV2toV3, migrateV3toV4, migrateV4toV5, migrateV5toV6, migrateV6toV7, migrateV7toV8, migrateV8toV9, migrateV9toV10, migrateV10toV11, migrateV11toV12, migrateV12toV13] }
 
     /// V2 → V3 adds columns and models only. A lightweight migration would
     /// give every existing row the same `syncID` default, so afterwards each
@@ -113,5 +113,12 @@ public enum HealthStoreMigrationPlan: SchemaMigrationPlan {
     /// a lightweight migration is enough.
     static var migrateV11toV12: MigrationStage {
         .lightweight(fromVersion: SchemaV11.self, toVersion: SchemaV12.self)
+    }
+
+    /// V12 → V13 adds the `WeightGoal` and `UserProfile` models. Existing
+    /// stores have neither (no goal, no profile), so a lightweight migration
+    /// is enough.
+    static var migrateV12toV13: MigrationStage {
+        .lightweight(fromVersion: SchemaV12.self, toVersion: SchemaV13.self)
     }
 }

@@ -52,6 +52,9 @@ public struct WeightSeries: Equatable, Sendable {
     /// range when history is shorter) to today, in kg.
     public let change: Double?
     public let hasAnyWeighIns: Bool
+    /// The weight goal in kg, drawn as a flat line; nil when there's no goal.
+    /// The chart's y-axis always includes it.
+    public var goalKilograms: Double?
 
     private let today: LoggedDay
     /// The smoothed trend after each day with weigh-ins, oldest first.

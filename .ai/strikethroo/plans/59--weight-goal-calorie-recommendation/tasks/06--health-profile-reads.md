@@ -2,7 +2,7 @@
 id: 6
 group: "health"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - healthkit
