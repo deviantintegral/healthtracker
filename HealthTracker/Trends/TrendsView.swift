@@ -117,6 +117,7 @@ private struct TrendsContent: View {
     @Query private var weights: [WeightEntry]
     @Query private var goals: [CalorieGoal]
     @Query private var weightGoals: [WeightGoal]
+    @Query private var profiles: [UserProfile]
 
     init(
         range: Binding<TrendRange>,
@@ -201,7 +202,8 @@ private struct TrendsContent: View {
         TrendLoader.changeToken(meals: meals, entries: entries, activities: activities, weights: weights, goals: goals)
     }
 
-    /// `changeToken` and the weight goal, which the token doesn't cover.
+    /// `changeToken`, the weight goal and the profile (behind the goal's
+    /// maintenance estimate), which the token doesn't cover.
     private var reloadKey: Int {
         var hasher = Hasher()
         hasher.combine(changeToken)
@@ -210,6 +212,10 @@ private struct TrendsContent: View {
             hasher.combine(goal.startKilograms)
             hasher.combine(goal.targetDay)
             hasher.combine(goal.updatedAt)
+        }
+        for profile in profiles {
+            hasher.combine(profile.persistentModelID)
+            hasher.combine(profile.updatedAt)
         }
         return hasher.finalize()
     }

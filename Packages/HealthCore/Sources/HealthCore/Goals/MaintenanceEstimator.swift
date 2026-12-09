@@ -53,9 +53,10 @@ public enum MaintenanceEstimator {
     /// day with no Active Energy entry counts as 0), minus the trend's change
     /// × 7,700 ÷ the days it spans. The trend change runs from the trend on
     /// `today − 29` (the end of the day before the window) to the trend on
-    /// `today − 1`, a span of 28 days. With no weigh-in on or before `today − 29`
-    /// it starts at the first weigh-in day in the window instead, and the span is
-    /// the days from there. The trend is `WeightSeries`' own smoothing over all
+    /// `today − 1`, a span of 28 days. Without a weigh-in in the 7 days up to
+    /// `today − 29` it starts at the first weigh-in day in the window instead, and
+    /// the span is the days from there, so a gap in weigh-ins isn't counted as
+    /// change inside the window. The trend is `WeightSeries`' own smoothing over all
     /// weigh-ins.
     ///
     /// **Formula.** `(10 × kg + 6.25 × cm − 5 × age + s) × 1.2`, from the trend
@@ -123,7 +124,10 @@ public enum MaintenanceEstimator {
         let beforeWindow = windowStart.adding(days: -1)
         let startDay: LoggedDay
         let startTrend: Double
-        if let earlier = series.trendKilograms(on: beforeWindow) {
+        let recentBeforeWindow = !series.weighInDays(
+            from: beforeWindow.adding(days: 1 - GoalConstants.learningStartWeighInLookbackDays), through: beforeWindow
+        ).isEmpty
+        if recentBeforeWindow, let earlier = series.trendKilograms(on: beforeWindow) {
             startDay = beforeWindow
             startTrend = earlier
         } else if let value = series.trendKilograms(on: first) {

@@ -62,7 +62,7 @@ struct WeightGoalStoreTests {
 
     @Test func aChangedGoalWeightRecordsTheTrendAsItsStart() throws {
         let first = try WeightGoal.set(goalKilograms: 75, trendKilograms: 82, targetDay: june1, timeZone: toronto, in: context)
-        #expect(first.record(currentTrendKilograms: 80) == WeightGoalRecord(goalKilograms: 75, startKilograms: 82, targetDay: june1))
+        #expect(first.record(fallbackStartKilograms: 80) == WeightGoalRecord(goalKilograms: 75, startKilograms: 82, targetDay: june1))
 
         // A new goal weight restarts from today's trend.
         try WeightGoal.set(goalKilograms: 73, trendKilograms: 80, targetDay: june1, timeZone: toronto, in: context)
@@ -70,14 +70,14 @@ struct WeightGoalStoreTests {
         try WeightGoal.set(goalKilograms: 73, trendKilograms: 78, targetDay: nil, timeZone: toronto, in: context)
         let goal = try #require(try WeightGoal.current(in: context))
         #expect(try count(WeightGoal.self) == 1)
-        #expect(goal.record(currentTrendKilograms: 78) == WeightGoalRecord(goalKilograms: 73, startKilograms: 80))
+        #expect(goal.record(fallbackStartKilograms: 78) == WeightGoalRecord(goalKilograms: 73, startKilograms: 80))
     }
 
     @Test func aGoalSetWithoutATrendTakesTheFirstTrendAsItsStart() throws {
         let goal = try WeightGoal.set(goalKilograms: 60, trendKilograms: nil, targetDay: nil, in: context)
         #expect(goal.startKilograms == nil)
-        #expect(goal.record(currentTrendKilograms: nil) == nil)
-        #expect(goal.record(currentTrendKilograms: 64)?.startKilograms == 64)
+        #expect(goal.record(fallbackStartKilograms: nil) == nil)
+        #expect(goal.record(fallbackStartKilograms: 64)?.startKilograms == 64)
 
         try WeightGoal.set(goalKilograms: 60, trendKilograms: 65, targetDay: nil, in: context)
         #expect(goal.startKilograms == 65)

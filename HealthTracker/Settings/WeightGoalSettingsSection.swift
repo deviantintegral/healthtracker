@@ -24,10 +24,22 @@ struct WeightGoalSettingsSection: View {
     @Query(sort: [SortDescriptor(\WeightGoal.updatedAt, order: .reverse), SortDescriptor(\WeightGoal.createdAt)])
     private var weightGoals: [WeightGoal]
     @Query private var profiles: [UserProfile]
+    // Food and Active Energy only from the learning window (as Trends scopes
+    // its range); weights all, because the trend smooths every weigh-in.
     @Query private var meals: [Meal]
     @Query private var entries: [FoodEntry]
     @Query private var activities: [DailyActivity]
     @Query private var weights: [WeightEntry]
+
+    init(status: Binding<WeightGoalStatus?>) {
+        _status = status
+        let today = LoggedDay(date: .now, timeZone: .current)
+        let since = today.adding(days: -GoalConstants.learningWindowDays).start(in: .current)
+            .addingTimeInterval(-DayWindowSlack.seconds)
+        _meals = Query(filter: #Predicate<Meal> { $0.timestamp >= since })
+        _entries = Query(filter: #Predicate<FoodEntry> { $0.createdAt >= since })
+        _activities = Query(filter: #Predicate<DailyActivity> { $0.day >= since })
+    }
     @Query private var calorieGoals: [CalorieGoal]
 
     @State private var goalValue: Double?

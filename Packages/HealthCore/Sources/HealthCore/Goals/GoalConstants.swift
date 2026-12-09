@@ -21,6 +21,12 @@ public enum GoalConstants {
     /// trend's change to mean something rather than noise. Half the window.
     public static let learningMinimumWeighInSpanDays = 14
 
+    /// How recent a weigh-in before the window must be for the trend on the day
+    /// before the window to count as its start. An older trend would charge a
+    /// jump across a gap in weigh-ins (the smoothing catches up almost at once
+    /// after a long gap) to the window's 28 days.
+    public static let learningStartWeighInLookbackDays = 7
+
     /// Sedentary activity factor applied to Mifflin-St Jeor resting energy to
     /// get maintenance (the standard 1.2 multiplier for little exercise).
     public static let sedentaryActivityFactor = 1.2

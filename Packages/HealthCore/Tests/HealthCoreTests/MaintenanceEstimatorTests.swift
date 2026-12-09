@@ -112,6 +112,15 @@ struct MaintenanceEstimatorTests {
         #expect(abs(kilocalories(result) - 2000) < 0.001)
     }
 
+    @Test func aGapInWeighInsBeforeTheWindowIsNotCountedAsChange() {
+        // One old weigh-in of 90 kg, then 80 kg daily from day −20: the trend jumps
+        // across the gap, but the window's own weight is steady.
+        let weighIns = [weighIn(400, 90)] + (1...20).map { weighIn($0, 80) }
+        let result = estimate(food: daily(2200), weighIns: weighIns)
+        #expect(result.estimate?.source == .learned)
+        #expect(abs(kilocalories(result) - 2200) < 1)
+    }
+
     @Test func unavailableListsWhatIsMissing() {
         let none = estimate()
         #expect(none.estimate == nil)

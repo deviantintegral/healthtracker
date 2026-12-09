@@ -41,13 +41,15 @@ public struct WeightGoalStatus: Equatable, Sendable {
             today: today,
             timeZone: timeZone
         )
-        let trend = WeightSeries.make(buckets: [], weighIns: weighIns, today: today, timeZone: timeZone).trendKilograms(on: today)
+        let series = WeightSeries.make(buckets: [], weighIns: weighIns, today: today, timeZone: timeZone)
+        let trend = series.trendKilograms(on: today)
         let calorieGoal = try CalorieGoal.inEffect(on: today, in: context)?.kilocalories
 
         var record: WeightGoalRecord?
         var plan: WeightGoalPlan?
         var summary: WeightGoalSummary?
-        if let goal = try WeightGoal.current(in: context), let goalRecord = goal.record(currentTrendKilograms: trend) {
+        if let goal = try WeightGoal.current(in: context),
+           let goalRecord = goal.record(fallbackStartKilograms: startFallback(for: goal, weighIns: weighIns, series: series, timeZone: timeZone)) {
             let result = WeightGoalPlanner.plan(
                 goal: goalRecord, trendKilograms: trend, maintenance: maintenance,
                 calorieGoal: calorieGoal, sex: profile.sex, today: today
@@ -75,5 +77,18 @@ public struct WeightGoalStatus: Equatable, Sendable {
             logged[day, default: []] += (meal.entries ?? []).map(\.loggedNutrition)
         }
         return logged.mapValues { DailyNutrition.total(logged: $0).totals[.energy] ?? 0 }
+    }
+
+    /// The start weight for a goal saved without one (before any weigh-in, or
+    /// before the trend had loaded): the trend on the day the goal was set, or
+    /// on the first weigh-in day after it. Fixed in time, so the goal keeps its
+    /// direction once the trend passes it, where today's trend would not.
+    static func startFallback(for goal: WeightGoal, weighIns: [WeighIn], series: WeightSeries, timeZone: TimeZone) -> Double? {
+        let setDay = LoggedDay(date: goal.createdAt, timeZone: timeZone)
+        if let trend = series.trendKilograms(on: setDay) {
+            return trend
+        }
+        let firstAfter = weighIns.map { LoggedDay(date: $0.date, timeZone: timeZone) }.filter { $0 >= setDay }.min()
+        return firstAfter.flatMap { series.trendKilograms(on: $0) }
     }
 }

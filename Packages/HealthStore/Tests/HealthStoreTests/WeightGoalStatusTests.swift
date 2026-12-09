@@ -93,12 +93,32 @@ struct WeightGoalStatusTests {
         #expect(status.summary?.date?.day == target)
     }
 
-    @Test func aGoalWithoutAStartUsesTheCurrentTrend() throws {
+    @Test func aGoalWithoutAStartUsesTheTrendWhenItWasSet() throws {
         seedSteadyWeight()
         try WeightGoal.set(goalKilograms: 75, trendKilograms: nil, targetDay: nil, timeZone: toronto, in: context)
 
         let goal = try #require(try load().goal)
         #expect(abs(goal.startKilograms - 80) < 0.001)
+    }
+
+    @Test func aGoalSetBeforeAnyWeighInKeepsItsDirectionOncePassed() throws {
+        // Set 40 days ago with no weigh-ins, then weight falls daily from 80 to
+        // 64 kg, so today's trend is below the 70 kg goal.
+        let goal = try WeightGoal.set(goalKilograms: 70, trendKilograms: nil, targetDay: nil, timeZone: toronto, in: context)
+        goal.createdAt = noon(today.adding(days: -40))
+        for offset in 0...39 {
+            WeightEntry.log(kilograms: 64 + 16 * Double(offset) / 39, at: noon(today.adding(days: -offset)), in: context)
+        }
+
+        let status = try load()
+        #expect(try #require(status.trendKilograms) < 69.5)
+        // The start is the trend at the first weigh-in after the goal was set
+        // (80 kg), not today's trend, so passing the goal reads as reached.
+        #expect(abs(try #require(status.goal).startKilograms - 80) < 0.001)
+        guard case .reached = try #require(status.plan) else {
+            Issue.record("expected Goal Reached, got \(String(describing: status.plan))")
+            return
+        }
     }
 
     @Test func trendsAndTheWatchSnapshotCarryTheGoal() throws {

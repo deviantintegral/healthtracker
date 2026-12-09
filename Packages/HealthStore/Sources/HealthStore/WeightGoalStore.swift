@@ -76,10 +76,11 @@ extension WeightGoal {
     }
 
     /// The goal as HealthCore's planner sees it. A goal set before there was
-    /// a trend has no start, so `currentTrendKilograms` stands in for it;
-    /// `nil` when neither is known.
-    public func record(currentTrendKilograms: Double?) -> WeightGoalRecord? {
-        guard let start = startKilograms ?? currentTrendKilograms else { return nil }
+    /// a trend has no start, so `fallbackStartKilograms` stands in for it
+    /// (`WeightGoalStatus` passes the trend when the goal was set); `nil` when
+    /// neither is known.
+    public func record(fallbackStartKilograms: Double?) -> WeightGoalRecord? {
+        guard let start = startKilograms ?? fallbackStartKilograms else { return nil }
         return WeightGoalRecord(goalKilograms: goalKilograms, startKilograms: start, targetDay: targetLoggedDay)
     }
 }

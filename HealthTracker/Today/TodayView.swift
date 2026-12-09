@@ -19,6 +19,11 @@ struct TodayView: View {
     // Not drawn: they make the weight goal row reload when the goal or a
     // weight changes.
     @Query private var weightGoals: [WeightGoal]
+    @Query private var profiles: [UserProfile]
+    // The goal's learning window (the 28 days before today), for its refresh.
+    @Query private var windowMeals: [Meal]
+    @Query private var windowEntries: [FoodEntry]
+    @Query private var windowActivities: [DailyActivity]
     @Query(WeightEntry.newestFirst) private var weights: [WeightEntry]
     @AppStorage(PreferenceKey.bodyWeightUnit) private var weightUnit: BodyWeightUnit = .localeDefault
     /// The weight goal's progress; `nil` without a goal.
@@ -40,6 +45,11 @@ struct TodayView: View {
         let since = day.start(in: .current).addingTimeInterval(-DayWindowSlack.seconds)
         _entries = Query(filter: #Predicate<FoodEntry> { $0.createdAt >= since })
         _activities = Query(filter: #Predicate<DailyActivity> { $0.day >= since })
+        let windowSince = day.adding(days: -GoalConstants.learningWindowDays).start(in: .current)
+            .addingTimeInterval(-DayWindowSlack.seconds)
+        _windowMeals = Query(filter: #Predicate<Meal> { $0.timestamp >= windowSince })
+        _windowEntries = Query(filter: #Predicate<FoodEntry> { $0.createdAt >= windowSince })
+        _windowActivities = Query(filter: #Predicate<DailyActivity> { $0.day >= windowSince })
     }
 
     var body: some View {
@@ -85,9 +95,17 @@ struct TodayView: View {
     }
 
     /// Changes when anything the Weight Goal row reads does: the goals,
-    /// weights, and the food and activity behind the calorie estimate.
+    /// weights, the profile, and the learning window's food and activity
+    /// behind the maintenance estimate.
     private var weightGoalKey: Int {
         var hasher = Hasher()
+        hasher.combine(TrendLoader.changeToken(
+            meals: windowMeals, entries: windowEntries, activities: windowActivities, weights: [], goals: []
+        ))
+        for profile in profiles {
+            hasher.combine(profile.persistentModelID)
+            hasher.combine(profile.updatedAt)
+        }
         for goal in weightGoals {
             hasher.combine(goal.goalKilograms)
             hasher.combine(goal.startKilograms)
