@@ -31,6 +31,8 @@ struct TrendSteps: Equatable {
 /// the range. With nothing clicked it shows the latest day or week.
 struct TrendsInspector: View {
     let report: TrendReport
+    /// The weight goal's progress as of today; `nil` without a goal.
+    var goalSummary: WeightGoalSummary?
     /// The clicked bucket, shared with the charts; `nil` for the latest.
     @Binding var inspected: TrendBucket?
 
@@ -144,6 +146,9 @@ struct TrendsInspector: View {
             }
             if let trend = values.trendKilograms {
                 LabeledContent("Trend", value: weightUnit.format(kilograms: trend))
+            }
+            if let goalSummary {
+                WeightGoalHeader(summary: goalSummary, unit: weightUnit, identifier: "trends.inspectorWeightGoal")
             }
         }
     }

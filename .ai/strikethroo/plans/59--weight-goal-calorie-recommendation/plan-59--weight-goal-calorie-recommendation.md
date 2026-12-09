@@ -333,10 +333,10 @@ graph TD
 - ✔️ Task 004: Backup weightGoal and userProfile (depends on: 003)
 - ✔️ Task 005: Goal loader, Trends goal and watch snapshot (depends on: 002, 003)
 
-### Phase 4: Settings goal and Trends/Weight
+### ✅ Phase 4: Settings goal and Trends/Weight
 **Parallel Tasks:**
-- Task 007: Settings Weight Goal and Daily Goal warnings (depends on: 005)
-- Task 009: Trends goal line and Weight header (depends on: 005)
+- ✔️ Task 007: Settings Weight Goal and Daily Goal warnings (depends on: 005)
+- ✔️ Task 009: Trends goal line and Weight header (depends on: 005)
 
 ### Phase 5: Profile, Today and watch
 **Parallel Tasks:**

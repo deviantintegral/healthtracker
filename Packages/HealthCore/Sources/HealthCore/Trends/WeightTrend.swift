@@ -67,6 +67,17 @@ public struct WeightSeries: Equatable, Sendable {
 
     public var hasWeighInsInRange: Bool { !readings.isEmpty }
 
+    /// The y-axis range in kg when there's a goal: every reading, trend point
+    /// and the goal, with a margin so the line isn't on the edge. `nil` without
+    /// a goal (the chart then fits the data) or without data.
+    public var chartRangeKilograms: ClosedRange<Double>? {
+        guard let goalKilograms else { return nil }
+        let values = readings.map(\.kilograms) + trend.map(\.kilograms) + [goalKilograms]
+        guard let low = values.min(), let high = values.max() else { return nil }
+        let margin = max((high - low) * 0.08, 0.5)
+        return (low - margin)...(high + margin)
+    }
+
     public func selection(for bucket: TrendBucket) -> WeightSelection {
         WeightSelection(
             weighIns: readings.filter { $0.bucket == bucket }.map(\.kilograms),

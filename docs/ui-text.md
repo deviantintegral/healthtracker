@@ -49,6 +49,7 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Logged food | A food in a meal in the Log, in prose and counts ("Logged Foods"). | "Food Entry", "Item". |
 | Food | Any food or recipe the user can log. | "Item", "Product" (except a scanned "product" barcode, where the label says so). |
 | Weight | A weight the user records, as in "Log Weight". | "Body Weight", except where it must be told apart from food weight (the Units picker). |
+| Goal Weight | The weight the user is aiming for, as on the Weight screen and Trends. Progress is one line from `WeightGoalText`: "2.4 kg to go · by Mar 12" (target date), "2.4 kg to go · Projected Mar 12", or "Goal Reached". | "Target Weight", "Ideal Weight". |
 | Apple Health | The service, in labels and footers. "Health app" only where it names the iOS app to open. | A bare "Health" for the service. |
 
 ## What never changes

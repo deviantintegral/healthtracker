@@ -8,9 +8,14 @@ import SwiftUI
 /// closes; there's no Save button. A save sets the goal from today; earlier
 /// days keep the goal they had.
 struct GoalSettingsSection: View {
+    /// The weight-goal status (loaded by `WeightGoalSettingsSection`), for the
+    /// pace warning; without it only the floor warning shows.
+    let status: WeightGoalStatus?
+
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+    @AppStorage(PreferenceKey.bodyWeightUnit) private var weightUnit: BodyWeightUnit = .localeDefault
     @Query(CalorieGoal.history) private var goals: [CalorieGoal]
 
     @State private var goalValue: Double?
@@ -55,6 +60,12 @@ struct GoalSettingsSection: View {
             }
             // Choosing a unit moves focus first, which saves what was typed.
             .onChange(of: energyUnit) { showTodaysGoal() }
+
+            // For the goal in the field, as it's typed. Warnings never block saving.
+            ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
+                CalorieGoalWarningRow(warning: warning, energyUnit: energyUnit, weightUnit: weightUnit)
+                    .accessibilityIdentifier("dailyGoal.warning")
+            }
         } header: {
             Text("Calorie Goal")
         } footer: {
@@ -82,6 +93,25 @@ struct GoalSettingsSection: View {
     /// changes.
     private var todaysGoal: Double? {
         CalorieGoalSelector.goal(for: .today, in: goals.map(\.record))?.kilocalories
+    }
+
+    /// The floor warning, and the pace warning when maintenance is known, for
+    /// the goal in the field (today's goal when it's empty).
+    private var warnings: [CalorieGoalWarning] {
+        let kilocalories: Double
+        if let goalValue, goalValue > 0 {
+            kilocalories = energyUnit.kilocalories(from: goalValue)
+        } else if let todaysGoal {
+            kilocalories = todaysGoal
+        } else {
+            return []
+        }
+        return CalorieGoalWarning.warnings(
+            forGoal: kilocalories,
+            maintenance: status?.maintenance.estimate,
+            trendKilograms: status?.trendKilograms,
+            sex: status?.sex ?? .notSet
+        )
     }
 
     /// Fills the field with today's goal as displayed: in the energy unit,

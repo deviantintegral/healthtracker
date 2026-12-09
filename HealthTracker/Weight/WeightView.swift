@@ -1,3 +1,4 @@
+import HealthCore
 import HealthStore
 import SwiftData
 import SwiftUI
@@ -8,6 +9,12 @@ struct WeightView: View {
     @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.bodyWeightUnit) private var unit: BodyWeightUnit = .localeDefault
     @Query(WeightEntry.newestFirst) private var weights: [WeightEntry]
+    // Not drawn: they make the goal header reload when the goal, the calorie
+    // goal (a projection uses it) or a weight changes. Logged food isn't
+    // watched (it only sharpens the maintenance estimate); the header
+    // reloads whenever the screen appears.
+    @Query private var weightGoals: [WeightGoal]
+    @Query private var calorieGoals: [CalorieGoal]
     @Binding var newItem: NewItem?
     /// The window's Show/Hide Inspector choice (see `sectionInspector`).
     @Binding var inspectorShown: Bool
@@ -17,9 +24,15 @@ struct WeightView: View {
     @State private var selection = Set<PersistentIdentifier>()
     @State private var sheet: WeightSheet?
     @State private var pendingFocus: WeightInspectorField?
+    /// The weight goal's progress; `nil` without a goal.
+    @State private var goalSummary: WeightGoalSummary?
 
     var body: some View {
         List(selection: $selection) {
+            if let goalSummary {
+                WeightGoalHeader(summary: goalSummary, unit: unit, identifier: "weight.goalHeader")
+                    .selectionDisabled()
+            }
             ForEach(weights) { weight in
                 WeightRow(weight: weight, unit: unit)
                     .siriEntity(weight)
@@ -65,6 +78,9 @@ struct WeightView: View {
         .onNewItem(.weight, request: $newItem) { sheet = .new }
         // The toolbar button sets `sheet`; see `observes(_:)`.
         .observes(sheet == nil)
+        .task(id: goalKey) {
+            goalSummary = try? WeightGoalStatus.load(today: .today, in: modelContext).summary
+        }
         .onChange(of: usesInspector) { _, available in
             if !available { selection.removeAll() }
         }
@@ -73,6 +89,27 @@ struct WeightView: View {
             let remaining = selection.intersection(ids)
             if remaining != selection { selection = remaining }
         }
+    }
+
+    /// Changes when anything the goal header reads does.
+    private var goalKey: Int {
+        var hasher = Hasher()
+        for goal in weightGoals {
+            hasher.combine(goal.goalKilograms)
+            hasher.combine(goal.startKilograms)
+            hasher.combine(goal.targetDay)
+            hasher.combine(goal.updatedAt)
+        }
+        for goal in calorieGoals {
+            hasher.combine(goal.persistentModelID)
+            hasher.combine(goal.kilocalories)
+        }
+        for weight in weights {
+            hasher.combine(weight.persistentModelID)
+            hasher.combine(weight.kilograms)
+            hasher.combine(weight.timestamp)
+        }
+        return hasher.finalize()
     }
 
     /// The selected weight, or what to show for none or several.

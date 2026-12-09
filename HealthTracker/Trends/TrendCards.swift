@@ -205,6 +205,8 @@ private let chartHeight: CGFloat = 200
 
 struct WeightCard: View {
     let report: TrendReport
+    /// The weight goal's progress; `nil` without a goal.
+    var goalSummary: WeightGoalSummary?
     let unit: BodyWeightUnit
     @Binding var newItem: NewItem?
     var inspection: TrendInspection?
@@ -212,6 +214,7 @@ struct WeightCard: View {
 
     private let trendColor = Color.indigo
     private let readingColor = Color.secondary
+    private let goalColor = Color.orange
 
     var body: some View {
         let weight = report.weight
@@ -250,6 +253,9 @@ struct WeightCard: View {
                         LegendItem(title: String(localized: "Trend"), systemImage: "line.diagonal", color: trendColor)
                     }
                 }
+                if let goalSummary {
+                    WeightGoalHeader(summary: goalSummary, unit: unit, identifier: "trends.weightGoalSummary")
+                }
                 chart
             }
         }
@@ -287,6 +293,19 @@ struct WeightCard: View {
                 .accessibilityLabel(String(localized: "Trend, \(point.bucket.title)"))
                 .accessibilityValue(unit.format(kilograms: point.kilograms))
             }
+            if let goal = weight.goalKilograms {
+                RuleMark(y: .value("Goal", unit.value(fromKilograms: goal)))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .foregroundStyle(goalColor)
+                    .annotation(position: .top, alignment: .trailing, spacing: 2) {
+                        Text("Goal")
+                            .font(.caption2)
+                            .foregroundStyle(goalColor)
+                    }
+                    .accessibilityLabel(String(localized: "Goal"))
+                    .accessibilityValue(unit.format(kilograms: goal))
+                    .accessibilityIdentifier("trends.weightGoalLine")
+            }
             if let inspected = inspection?.bucket {
                 InspectedMark(bucket: inspected, unit: xUnit)
             }
@@ -296,7 +315,11 @@ struct WeightCard: View {
             }
         }
         .chartXScale(domain: report.chartDomain)
-        .chartYScale(domain: .automatic(includesZero: false))
+        // With a goal the axis spans the data and the goal, so the line is
+        // always in view; without one it fits the data.
+        .modifier(WeightYScale(range: weight.chartRangeKilograms.map {
+            unit.value(fromKilograms: $0.lowerBound)...unit.value(fromKilograms: $0.upperBound)
+        }))
         .chartYAxisLabel(unit.rawValue)
         .bucketSelection($selection, in: report, inspection: inspection)
         .frame(height: chartHeight)
@@ -328,6 +351,21 @@ struct WeightCard: View {
             return String(localized: "Trend up \(amount) \(report.range.periodPhrase)")
         }
         return String(localized: "Trend unchanged \(report.range.periodPhrase)")
+    }
+}
+
+/// The weight chart's y-axis: `range` (in the display unit) when there is a
+/// goal, else fitted to the data without forcing zero.
+private struct WeightYScale: ViewModifier {
+    let range: ClosedRange<Double>?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let range {
+            content.chartYScale(domain: range)
+        } else {
+            content.chartYScale(domain: .automatic(includesZero: false))
+        }
     }
 }
 
