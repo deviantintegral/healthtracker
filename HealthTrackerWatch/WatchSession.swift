@@ -48,21 +48,18 @@ final class WatchSession {
     /// WatchConnectivity has handed over that `receive` hasn't saved yet,
     /// so the background task doesn't end before they're saved.
     @ObservationIgnored private let deliveries = Deliveries()
-    /// Where builds before the complication cached the snapshot. Still
-    /// used if the App Group isn't available (`WatchSnapshotFile.url` is
-    /// `nil`); otherwise read once, then removed after the first save to
-    /// the group, so an existing install opens with its last snapshot.
-    @ObservationIgnored private let legacyCacheURL = URL.applicationSupportDirectory.appending(path: "WatchSnapshot.json")
-
-    /// The figures of the App Group snapshot the complications last
-    /// loaded, so timelines are reloaded only when they change.
+    /// Where the last snapshot is kept: the App Group file the
+    /// complications read, or Application Support when there's no group
+    /// (then there are no complications either).
+    @ObservationIgnored private let cacheURL = WatchSnapshotFile.url
+        ?? URL.applicationSupportDirectory.appending(path: WatchSnapshotFile.fileName)
+    /// The figures of the saved snapshot, so the complications' timelines
+    /// are reloaded only when they change.
     @ObservationIgnored private var complicationFigures: WatchComplication.Figures?
 
     init() {
-        let shared = WatchSnapshotFile.load()
-        complicationFigures = shared.map(WatchComplication.Figures.init)
-        snapshot = shared
-            ?? (try? Data(contentsOf: legacyCacheURL)).flatMap { try? WatchSnapshot.decode($0) }
+        snapshot = (try? Data(contentsOf: cacheURL)).flatMap { try? WatchSnapshot.decode($0) }
+        complicationFigures = snapshot.map(WatchComplication.Figures.init)
     }
 
     /// Activates the session. Called at launch (also a background launch
@@ -192,7 +189,8 @@ final class WatchSession {
             states[key] = outcome.failure.map { .failed($0.message) } ?? .logged
             queuedRequests[key] = nil
         }
-        save(data)
+        try? FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard (try? data.write(to: cacheURL, options: .atomic)) != nil else { return }
         // Only when what the complications draw changed: background
         // reloads count against WidgetKit's budget, and a snapshot comes
         // after every change on the iPhone.
@@ -200,19 +198,6 @@ final class WatchSession {
         if figures != complicationFigures {
             complicationFigures = figures
             WidgetCenter.shared.reloadAllTimelines()
-        }
-    }
-
-    /// Saves the snapshot to the App Group file the complications read, or
-    /// to the old Application Support file when there's no group.
-    private func save(_ data: Data) {
-        let fileManager = FileManager.default
-        if WatchSnapshotFile.url != nil {
-            guard (try? WatchSnapshotFile.save(data)) != nil else { return }
-            try? fileManager.removeItem(at: legacyCacheURL)
-        } else {
-            try? fileManager.createDirectory(at: legacyCacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: legacyCacheURL, options: .atomic)
         }
     }
 

@@ -208,9 +208,9 @@ graph TD
 - ✔️ Task 004: Watch app background snapshots and open Today (depends on: 002)
 - ✔️ Task 005: iPhone complication push (depends on: 001)
 
-### Phase 3: Documentation
+### ✅ Phase 3: Documentation
 **Parallel Tasks:**
-- Task 006: Document the complications (depends on: 002, 003, 004, 005)
+- ✔️ Task 006: Document the complications (depends on: 002, 003, 004, 005)
 
 ### Post-phase Actions
 

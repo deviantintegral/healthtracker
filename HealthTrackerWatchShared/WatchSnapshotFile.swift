@@ -26,12 +26,6 @@ enum WatchSnapshotFile {
         return container.appending(path: fileName)
     }
 
-    /// Writes the encoded snapshot atomically. Does nothing without the group.
-    static func save(_ data: Data) throws {
-        guard let url else { return }
-        try data.write(to: url, options: .atomic)
-    }
-
     /// The saved snapshot, or `nil` when there is none, it can't be read, or
     /// it has another format version.
     static func load() -> WatchSnapshot? {
