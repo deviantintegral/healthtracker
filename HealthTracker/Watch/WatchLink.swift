@@ -34,7 +34,9 @@ final class WatchLink {
     private var pendingSend: Task<Void, Never>?
     private var sentUnits: SiriAnswers.Units?
     /// The figures of the last complication push (in memory: a launch costs
-    /// at most one extra push).
+    /// at most one extra push). Recorded when the transfer is queued; if it
+    /// later fails, the application context still carries the snapshot and
+    /// the next change of figures pushes again.
     private var lastPushedFigures: WatchComplication.Figures?
 
     /// `nil` where WatchConnectivity isn't supported (iPad).

@@ -96,22 +96,28 @@ public struct WatchComplication: Equatable, Sendable {
         }
     }
 
-    /// The figures a complication push depends on. Anything else in a
-    /// snapshot (meals, foods, weight, times) doesn't change what the
-    /// complications draw.
+    /// The figures a complication push depends on, as whole numbers in the
+    /// snapshot's unit, as the complications show them: a change that moves
+    /// no shown digit (Active Energy adding a fraction) doesn't spend
+    /// watchOS's daily push budget. Anything else in a snapshot (meals,
+    /// foods, weight, times) doesn't change what the complications draw.
     public struct Figures: Equatable, Sendable {
-        public var eatenKilocalories: Double
-        public var goalKilocalories: Double?
-        public var remainingKilocalories: Double?
+        public var eaten: Double
+        public var goal: Double?
+        public var remaining: Double?
         public var day: LoggedDay
         public var energyUnit: EnergyUnit
 
         public init(_ snapshot: WatchSnapshot) {
-            eatenKilocalories = snapshot.eatenKilocalories
-            goalKilocalories = snapshot.goalKilocalories
-            remainingKilocalories = snapshot.remainingKilocalories
+            let unit = snapshot.energyUnit
+            func shown(_ kilocalories: Double) -> Double {
+                unit.value(fromKilocalories: kilocalories).rounded()
+            }
+            eaten = shown(snapshot.eatenKilocalories)
+            goal = snapshot.goalKilocalories.map(shown)
+            remaining = snapshot.remainingKilocalories.map(shown)
             day = snapshot.day
-            energyUnit = snapshot.energyUnit
+            energyUnit = unit
         }
     }
 

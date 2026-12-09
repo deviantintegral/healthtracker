@@ -108,6 +108,10 @@ struct WatchComplicationTests {
         other.createdAt = base.createdAt.addingTimeInterval(600)
         other.meals = []
         #expect(!WatchComplication.needsPush(other, lastPushed: figures))
+        // A change that doesn't move a shown digit (Active Energy adding a
+        // fraction, a re-save) doesn't spend the daily push budget.
+        #expect(!WatchComplication.needsPush(snapshot(eaten: 1180.3, remaining: 819.9), lastPushed: figures))
+        #expect(WatchComplication.needsPush(snapshot(eaten: 1180, remaining: 821), lastPushed: figures))
         #expect(WatchComplication.needsPush(snapshot(eaten: 1200), lastPushed: figures))
         #expect(WatchComplication.needsPush(snapshot(eaten: 1180, goal: 2100), lastPushed: figures))
         #expect(WatchComplication.needsPush(snapshot(eaten: 1180, goal: nil), lastPushed: figures))

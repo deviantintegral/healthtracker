@@ -125,7 +125,8 @@ targets:
       Release: Config/HealthTrackerWatch.xcconfig
     settings:
       base:
-        # Only HealthTrackerAppGroup; the rest of the Info.plist is generated.
+        # HealthTrackerAppGroup and the complication's URL scheme; the rest of
+        # the Info.plist is generated.
         INFOPLIST_FILE: HealthTrackerWatch/Info.plist
         CODE_SIGN_ENTITLEMENTS: HealthTrackerWatch/HealthTrackerWatch.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.watchkitapp

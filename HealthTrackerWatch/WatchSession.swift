@@ -107,13 +107,20 @@ final class WatchSession {
         start()
         guard WCSession.isSupported() else { return }
         let deadline = ContinuousClock.now + .seconds(10)
+        // Done only when two polls in a row agree, in case
+        // `hasContentPending` clears just before the delegate's callback
+        // counts the delivery.
+        var settledPolls = 0
         while ContinuousClock.now < deadline {
             // `hasContentPending` is only meaningful once activated. The
             // delegate's own flag, set after it has counted the
             // activation's application context, avoids reading
             // `activationState` before that context is counted.
             if deliveries.isActivated, !WCSession.default.hasContentPending, !deliveries.inFlight {
-                return
+                settledPolls += 1
+                if settledPolls == 2 { return }
+            } else {
+                settledPolls = 0
             }
             try? await Task.sleep(for: .milliseconds(100))
         }
