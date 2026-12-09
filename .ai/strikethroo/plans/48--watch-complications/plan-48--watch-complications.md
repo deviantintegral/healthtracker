@@ -202,11 +202,11 @@ graph TD
 - ✔️ Task 001: Complication display and push rules in HealthCore
 - ✔️ Task 002: Widget extension target, App Group setting and shared snapshot file
 
-### Phase 2: Complication, watch app and iPhone
+### ✅ Phase 2: Complication, watch app and iPhone
 **Parallel Tasks:**
-- Task 003: The calories complication widget (depends on: 001, 002)
-- Task 004: Watch app background snapshots and open Today (depends on: 002)
-- Task 005: iPhone complication push (depends on: 001)
+- ✔️ Task 003: The calories complication widget (depends on: 001, 002)
+- ✔️ Task 004: Watch app background snapshots and open Today (depends on: 002)
+- ✔️ Task 005: iPhone complication push (depends on: 001)
 
 ### Phase 3: Documentation
 **Parallel Tasks:**

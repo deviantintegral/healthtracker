@@ -2,7 +2,7 @@
 id: 5
 group: "iphone-link"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - watchconnectivity

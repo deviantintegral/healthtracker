@@ -33,6 +33,9 @@ final class WatchLink {
     private var observers: [any NSObjectProtocol] = []
     private var pendingSend: Task<Void, Never>?
     private var sentUnits: SiriAnswers.Units?
+    /// The figures of the last complication push (in memory: a launch costs
+    /// at most one extra push).
+    private var lastPushedFigures: WatchComplication.Figures?
 
     /// `nil` where WatchConnectivity isn't supported (iPad).
     static func make(container: ModelContainer) -> WatchLink? {
@@ -127,7 +130,7 @@ final class WatchLink {
 
     private func sendSnapshot() {
         let units = SiriSetup.spokenUnits
-        guard canSend, let data = snapshotData(units: units) else { return }
+        guard canSend, let (snapshot, data) = buildSnapshot(units: units) else { return }
         do {
             try session.updateApplicationContext([WatchMessageKey.snapshot: data])
             // Only once it's sent, so a failed send is retried on the next
@@ -136,9 +139,29 @@ final class WatchLink {
         } catch {
             logger.error("Couldn't send the watch snapshot: \(error.localizedDescription, privacy: .public)")
         }
+        pushComplication(snapshot, data: data)
+    }
+
+    /// Also pushes the snapshot as a complication update when the watch has
+    /// an active complication and its figures changed. watchOS allows about
+    /// 50 of these a day (`remainingComplicationUserInfoTransfers`); past
+    /// that the application context alone carries the snapshot.
+    private func pushComplication(_ snapshot: WatchSnapshot, data: Data) {
+        guard session.isComplicationEnabled,
+              WatchComplication.needsPush(snapshot, lastPushed: lastPushedFigures) else { return }
+        guard session.remainingComplicationUserInfoTransfers > 0 else {
+            logger.debug("Complication budget used up; not pushing the snapshot.")
+            return
+        }
+        session.transferCurrentComplicationUserInfo([WatchMessageKey.snapshot: data])
+        lastPushedFigures = WatchComplication.Figures(snapshot)
     }
 
     private func snapshotData(units: SiriAnswers.Units = SiriSetup.spokenUnits) -> Data? {
+        buildSnapshot(units: units)?.data
+    }
+
+    private func buildSnapshot(units: SiriAnswers.Units) -> (snapshot: WatchSnapshot, data: Data)? {
         do {
             let snapshot = try WatchSnapshotStore.snapshot(
                 energyUnit: units.energy,
@@ -148,7 +171,7 @@ final class WatchLink {
                 requestOutcomes: Self.loadLedger().outcomes,
                 in: container.mainContext
             )
-            return try snapshot.encoded()
+            return (snapshot, try snapshot.encoded())
         } catch {
             logger.error("Couldn't build the watch snapshot: \(error.localizedDescription, privacy: .public)")
             return nil

@@ -4,5 +4,16 @@
 <dict>
 	<key>HealthTrackerAppGroup</key>
 	<string>$(HEALTHTRACKER_WATCH_APP_GROUP)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>ca.furrypaws.healthtracker.watchkitapp</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>healthtracker-watch</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

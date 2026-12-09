@@ -2,7 +2,7 @@
 id: 3
 group: "watch-widget"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - swiftui
