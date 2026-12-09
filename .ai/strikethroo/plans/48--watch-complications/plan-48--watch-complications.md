@@ -197,10 +197,10 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Rules and project setup
+### ✅ Phase 1: Rules and project setup
 **Parallel Tasks:**
-- Task 001: Complication display and push rules in HealthCore
-- Task 002: Widget extension target, App Group setting and shared snapshot file
+- ✔️ Task 001: Complication display and push rules in HealthCore
+- ✔️ Task 002: Widget extension target, App Group setting and shared snapshot file
 
 ### Phase 2: Complication, watch app and iPhone
 **Parallel Tasks:**

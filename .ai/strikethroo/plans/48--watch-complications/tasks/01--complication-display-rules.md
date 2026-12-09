@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore-rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - swift
@@ -19,14 +19,14 @@ Add `WatchComplication` to HealthCore's `Watch/` folder: it turns a `WatchSnapsh
 Swift (Foundation only) and Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `Packages/HealthCore/Sources/HealthCore/Watch/WatchComplication.swift` exists, imports Foundation only, and is public.
-- [ ] With a goal: main figure is what's left (e.g. "820 kcal"), label "Left"; over the goal: label "Over" and the excess; inline "820 kcal left" / "120 kcal over"; rectangular shows "Left 820 kcal" plus eaten and goal; gauge fraction = eaten / goal clamped to 0...1.
-- [ ] Without a goal: eaten only (label "Eaten", inline "1,850 kcal eaten"), gauge fraction `nil`.
-- [ ] kJ snapshots format in kJ via `WatchGlanceText`.
-- [ ] No snapshot: every text is "—" and the gauge fraction is nil.
-- [ ] An old day's snapshot is shown as is (no staleness hiding).
-- [ ] A push decision (e.g. `WatchComplication.Figures(snapshot)`, Equatable over eaten, goal, remaining, day and energy unit; `needsPush(_:lastPushed:)`): changed figures push, unchanged don't, a nil "last pushed" pushes.
-- [ ] `cd Packages/HealthCore && swift test --filter WatchComplication` passes, and the full `swift test` passes with no warnings in the new files.
+- [x] `Packages/HealthCore/Sources/HealthCore/Watch/WatchComplication.swift` exists, imports Foundation only, and is public.
+- [x] With a goal: main figure is what's left (e.g. "820 kcal"), label "Left"; over the goal: label "Over" and the excess; inline "820 kcal left" / "120 kcal over"; rectangular shows "Left 820 kcal" plus eaten and goal; gauge fraction = eaten / goal clamped to 0...1.
+- [x] Without a goal: eaten only (label "Eaten", inline "1,850 kcal eaten"), gauge fraction `nil`.
+- [x] kJ snapshots format in kJ via `WatchGlanceText`.
+- [x] No snapshot: every text is "—" and the gauge fraction is nil.
+- [x] An old day's snapshot is shown as is (no staleness hiding).
+- [x] A push decision (e.g. `WatchComplication.Figures(snapshot)`, Equatable over eaten, goal, remaining, day and energy unit; `needsPush(_:lastPushed:)`): changed figures push, unchanged don't, a nil "last pushed" pushes.
+- [x] `cd Packages/HealthCore && swift test --filter WatchComplication` passes, and the full `swift test` passes with no warnings in the new files.
 
 Use your internal Todo tool to track these and keep on track.
 

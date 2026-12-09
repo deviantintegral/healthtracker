@@ -100,20 +100,34 @@ targets:
   # The Apple Watch companion: today's calories, one-tap logging of
   # favourite and recent foods, and logging a weight, all through the iPhone
   # over WatchConnectivity. It links HealthCore only (never HealthStore or
-  # HealthCoreReferenceData, so it carries no data files) and has no store
-  # and no entitlements.
+  # HealthCoreReferenceData, so it carries no data files) and has no store.
+  # It keeps only its latest snapshot in an App Group file, for the
+  # complications of its widget extension (HealthTrackerWatchWidgets).
   HealthTrackerWatch:
     type: application
     platform: watchOS
     deploymentTarget: "26.0"
     sources:
-      - HealthTrackerWatch
+      - path: HealthTrackerWatch
+        excludes:
+          - Info.plist
+      # Locates, writes and reads the App Group snapshot file; also compiled
+      # into the widget extension.
+      - HealthTrackerWatchShared
       # The same temporary icon as the iPhone and Mac app.
       - path: HealthTracker/Resources/AppIcon/AppIcon.icon
     dependencies:
       - package: HealthCore
+      - target: HealthTrackerWatchWidgets
+    # The App Group (HEALTHTRACKER_WATCH_APP_GROUP) lives in the xcconfig.
+    configFiles:
+      Debug: Config/HealthTrackerWatch.xcconfig
+      Release: Config/HealthTrackerWatch.xcconfig
     settings:
       base:
+        # Only HealthTrackerAppGroup; the rest of the Info.plist is generated.
+        INFOPLIST_FILE: HealthTrackerWatch/Info.plist
+        CODE_SIGN_ENTITLEMENTS: HealthTrackerWatch/HealthTrackerWatch.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: "YES"
@@ -121,6 +135,36 @@ targets:
         INFOPLIST_KEY_WKApplication: "YES"
         INFOPLIST_KEY_WKCompanionAppBundleIdentifier: ca.furrypaws.healthtracker
         # Bumped with the iOS app's by release-please.
+        MARKETING_VERSION: "0.1.0" # x-release-please-version
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        SKIP_INSTALL: "YES"
+
+  # The Apple Watch complications (WidgetKit). They read the watch app's
+  # latest snapshot from the App Group file. HealthCore only, like the app.
+  HealthTrackerWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: HealthTrackerWatchWidgets
+        excludes:
+          - Info.plist
+      - HealthTrackerWatchShared
+    dependencies:
+      - package: HealthCore
+    configFiles:
+      Debug: Config/HealthTrackerWatch.xcconfig
+      Release: Config/HealthTrackerWatch.xcconfig
+    settings:
+      base:
+        # HealthTrackerAppGroup and NSExtension (which INFOPLIST_KEY_ can't
+        # express); the rest of the Info.plist is generated.
+        INFOPLIST_FILE: HealthTrackerWatchWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: HealthTrackerWatchWidgets/HealthTrackerWatchWidgets.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.watchkitapp.widgets
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
         MARKETING_VERSION: "0.1.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
