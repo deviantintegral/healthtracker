@@ -213,7 +213,51 @@ graph TD
 - ✔️ Task 006: Document the complications (depends on: 002, 003, 004, 005)
 
 ### Post-phase Actions
+- ✔️ Task 007: Fix the complication's over and no-data states (added by POST_EXECUTION's Demo Readiness gate)
 
 ### Execution Summary
 - Total Phases: 3
-- Total Tasks: 6
+- Total Tasks: 7 (6 planned, 1 added by the validation gate)
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-09
+
+### Results
+The watch app has one Calories complication in the circular, rectangular, inline and corner families (PR #271).
+- **What it shows:** what's left of today's goal ("820 left", "120 over"), or what's eaten without a goal, in the iPhone's unit. With no snapshot it shows "—", and the rectangular family says "Open HealthTracker on your iPhone". A tap opens Today.
+- **Display rules:** HealthCore's `WatchComplication` (Linux-tested) holds the text, the gauge (eaten against the day's allowance) and the push decision. The push decision compares whole numbers as shown.
+- **Extension and App Group:** the `HealthTrackerWatchWidgets` extension links HealthCore only and reads the latest snapshot from an App Group file. The group is set by `HEALTHTRACKER_WATCH_APP_GROUP` in `Config/HealthTrackerWatch.xcconfig`.
+- **Watch app:** it activates WatchConnectivity at launch, handles the `.watchConnectivity` background task, saves accepted snapshots to the group, and reloads timelines only when the figures change.
+- **iPhone:** it pushes `transferCurrentComplicationUserInfo` when the figures change, within the budget.
+- **Also changed:** the README and CLAUDE.md, and `check-app-bundles.sh` now checks that the extension is present.
+
+Verification:
+- HealthCore `swift test` on Linux passed (413 + 31 tests).
+- `scripts/mac-vm/run.sh packages` passed. LabelScanning's OCR test is a known issue in a VM.
+- `scripts/mac-vm/run.sh build` built TEST BUILD SUCCEEDED with no warnings on macOS and iPhone.
+- Watch-face screenshots from a watchOS 26.4 simulator are in the PR.
+
+### Noteworthy Events
+- **Plans 46 and 47 had already landed.** The snapshot is at format version 2 with meals and the latest weight. This plan added no snapshot field.
+- **Gauge semantics changed from the first draft.** eaten/goal could show a full ring while the label said calories were left, because Active Energy raises the allowance. The ring now measures eaten against eaten plus what's left, so it's full only when the label says "Over".
+- **The one-time cache migration was removed** under POST_EXECUTION's Cleanup rule, since no backwards compatibility is needed. Task 4 had added a read-then-delete of the old Application Support cache. One cache URL remains: the App Group file, or Application Support when there's no group, which covers the signing fallback.
+- **The Demo Readiness gate failed on the first screenshots.** Over the goal, circular and corner showed a bare "120" with a full ring, which read as left. No data showed stacked dashes. Task 7 fixed both. A first corner fix ("820 left" on the curve) was cut off, so the word moved to the gauge's far end.
+- **How the screenshots were made:** a temporary, uncommitted patch wrote sample snapshots, and the simulator's `face.json` was edited to place the complications. `simctl` can't configure faces. Inline couldn't be placed on a face, so it was rendered in the app. Paired simulators don't deliver the iPhone's snapshots (seen in plan 46), so there's no video of a push updating the face.
+- **Code review gate:** it printed this line, verbatim:
+
+  ```json
+  {"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. My shell command stopped before it ran because the session needs your approval for any shell command that writes a file in the workspace, and no approval came through.\n\nThis is the command I tried:\n\n```\nprintf 'strikethroo-readiness:3ea504a9-04ae-455e-9078-7156ce6ac9f5\\n' > strikethroo-readiness.txt\n```\n\nIt writes exactly that UTF-8 line with one trailing newline. I'll run it again once you approve it, or once you allow shell writes in this directory, for example with an allow rule in the project's `.claude/settings.json`. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. My shell command stopped before it ran because the session needs your approval for any shell command that writes a file in the workspace, and no approval came through. This is the command I tried: ``` printf 'strikethroo-readiness:3ea504a9-04ae-455e-9078-7156ce6ac9f5\\n' > strikethroo-readiness.txt ``` It writes exactly that UTF-8 line with one trailing newline. I'll run it again once you approve it, or once you allow shell writes in this directory, for example with an allow rule in the project's `.claude/settings.json`. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+  ```
+
+  No certified review ran, so no findings were recorded.
+- **Uncertified independent review:** a fresh agent read the diff instead and reported no high-confidence defects. Acted on:
+  - Push budget: `Figures` compared raw doubles, so sub-digit Active Energy changes spent the ~50 daily pushes. Fixed with a test.
+  - The background task could exit between `hasContentPending` clearing and the delivery being counted. It now needs two settled polls.
+  - A stale `project.yml` comment.
+- **Accepted, not changed:** a queued push that later fails isn't retried until the figures change. The application context still carries the snapshot. This is documented in `WatchLink`.
+
+### Necessary follow-ups
+- #270: check App Group signing with a free personal team on a real iPhone and Apple Watch. Also check, on the device, that background complication updates arrive and that a tap opens Today. If signing fails, gate the App Group and extension behind `Config/Local.xcconfig`.
+- CI must run the full gate suites (a changed `Config/` selects all) once PR #271 is ready.
