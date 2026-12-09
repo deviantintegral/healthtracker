@@ -35,13 +35,20 @@ struct WatchComplicationTests {
         #expect(left.inline == "820 kcal left")
         #expect(left.title == "Left 820 kcal")
         #expect(left.detail == "1,180 eaten · 2,000 goal")
+        #expect(left.caption == "left")
+        #expect(left.compact == "820 left")
         #expect(left.gaugeFraction == 0.59)
         #expect(!left.isOver)
+        #expect(left.hasData)
 
+        // The circular and corner families say "over" too, so a full ring
+        // with 120 doesn't read as 120 left.
         let over = WatchComplication(snapshot: snapshot(eaten: 2120), locale: us)
         #expect(over.label == "Over")
         #expect(over.value == "120 kcal")
         #expect(over.shortValue == "120")
+        #expect(over.caption == "over")
+        #expect(over.compact == "120 over")
         #expect(over.inline == "120 kcal over")
         #expect(over.gaugeFraction == 1)
         #expect(over.isOver)
@@ -56,6 +63,8 @@ struct WatchComplicationTests {
         #expect(noGoal.label == "Eaten")
         #expect(noGoal.value == "1,850 kcal")
         #expect(noGoal.inline == "1,850 kcal eaten")
+        #expect(noGoal.caption == "eaten")
+        #expect(noGoal.compact == "1,850 eaten")
         #expect(noGoal.detail == nil)
         #expect(noGoal.gaugeFraction == nil)
 
@@ -68,8 +77,13 @@ struct WatchComplicationTests {
 
     @Test func noSnapshotAndOldDay() {
         let none = WatchComplication(snapshot: nil, locale: us)
-        #expect([none.label, none.value, none.shortValue, none.inline, none.title].allSatisfy { $0 == "—" })
-        #expect(none.detail == nil)
+        #expect([none.value, none.shortValue, none.compact, none.inline].allSatisfy { $0 == "—" })
+        #expect(!none.hasData)
+        #expect(none.caption.isEmpty)
+        // Rectangular and corner say what it is and what to do.
+        #expect(none.label == "Calories")
+        #expect(none.title == "Calories")
+        #expect(none.detail == "Open HealthTracker on your iPhone")
         #expect(none.gaugeFraction == nil)
         #expect(!none.isOver)
 

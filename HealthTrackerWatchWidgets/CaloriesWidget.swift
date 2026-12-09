@@ -76,16 +76,15 @@ struct CaloriesComplicationView: View {
     }
 
     /// The ring fills as the day's allowance is eaten (full when over), with
-    /// what is left in the middle. Without a goal there is no ring: the
-    /// eaten figure alone.
+    /// what is left and "left" or "over" in the middle. Without a goal there
+    /// is no ring: the eaten figure and "eaten". With no data, one dash.
     @ViewBuilder
     private var circular: some View {
         if let fraction = complication.gaugeFraction {
             Gauge(value: fraction) {
                 Text(complication.label)
             } currentValueLabel: {
-                Text(complication.shortValue)
-                    .minimumScaleFactor(0.5)
+                figureWithCaption
             }
             .gaugeStyle(.accessoryCircularCapacity)
             .tint(complication.isOver ? .orange : .green)
@@ -93,20 +92,32 @@ struct CaloriesComplicationView: View {
         } else {
             ZStack {
                 AccessoryWidgetBackground()
-                VStack(spacing: 0) {
+                if complication.hasData {
+                    figureWithCaption
+                } else {
                     Text(complication.shortValue)
                         .font(.headline)
-                        .minimumScaleFactor(0.5)
-                        .widgetAccentable()
-                    Text(complication.label)
-                        .font(.caption2)
                 }
             }
         }
     }
 
+    private var figureWithCaption: some View {
+        VStack(spacing: -2) {
+            Text(complication.shortValue)
+                .font(.system(.body, design: .rounded, weight: .semibold))
+                .minimumScaleFactor(0.5)
+                .widgetAccentable()
+            Text(complication.caption)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 2)
+    }
+
     /// "Left 820 kcal", then "1,180 eaten · 2,000 goal". Without a goal only
-    /// the eaten line, and with no data a dash.
+    /// the eaten line; with no data "Calories" and what to do.
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(complication.title)
@@ -114,20 +125,22 @@ struct CaloriesComplicationView: View {
                 .foregroundStyle(complication.isOver ? Color.orange : Color.primary)
                 .widgetAccentable()
                 .minimumScaleFactor(0.7)
+                .lineLimit(1)
             if let detail = complication.detail {
                 Text(detail)
                     .font(.caption)
                     .minimumScaleFactor(0.7)
+                    // The no-data hint may wrap; the figures fit one line.
+                    .lineLimit(complication.hasData ? 1 : 2)
             }
         }
-        .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The number on the curve, with the gauge along the edge. Without a
-    /// goal the edge carries the label instead.
+    /// "820 left" or "120 over" on the curve, with the gauge along the
+    /// edge. Without a goal or data the edge says "Calories" instead.
     private var corner: some View {
-        Text(complication.shortValue)
+        Text(complication.compact)
             .widgetCurvesContent()
             .widgetAccentable()
             .widgetLabel {
@@ -137,7 +150,8 @@ struct CaloriesComplicationView: View {
                     }
                     .tint(complication.isOver ? .orange : .green)
                 } else {
-                    Text(complication.label)
+                    // The curve already says "eaten".
+                    Text("Calories")
                 }
             }
     }
