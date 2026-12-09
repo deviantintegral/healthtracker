@@ -328,10 +328,10 @@ graph TD
 - ✔️ Task 003: SchemaV13 with WeightGoal and UserProfile (depends on: 001)
 - ✔️ Task 006: HealthSync profile reads (depends on: 001)
 
-### Phase 3: Backup and loader
+### ✅ Phase 3: Backup and loader
 **Parallel Tasks:**
-- Task 004: Backup weightGoal and userProfile (depends on: 003)
-- Task 005: Goal loader, Trends goal and watch snapshot (depends on: 002, 003)
+- ✔️ Task 004: Backup weightGoal and userProfile (depends on: 003)
+- ✔️ Task 005: Goal loader, Trends goal and watch snapshot (depends on: 002, 003)
 
 ### Phase 4: Settings goal and Trends/Weight
 **Parallel Tasks:**

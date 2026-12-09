@@ -2,7 +2,7 @@
 id: 5
 group: "healthstore"
 dependencies: [2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - swiftdata

@@ -36,6 +36,13 @@ public struct HealthBackup: Codable, Equatable, Sendable {
     /// Label scans waiting for review, with their photos. Optional: files
     /// from before barcode scanning have none.
     public var pendingScans: [PendingScan]?
+    /// The user's weight goal. Absent when none is set, and in files from
+    /// before weight goals; both restore as no goal.
+    public var weightGoal: WeightGoal?
+    /// The birth date, sex and height the maintenance estimate uses. Absent
+    /// when never saved, and in files from before weight goals; both restore
+    /// as no profile.
+    public var userProfile: UserProfile?
 
     public init(
         exportedAt: Date? = nil,
@@ -45,7 +52,9 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         weights: [Weight] = [],
         calorieGoals: [CalorieGoal] = [],
         dailyActivity: [DailyActivity] = [],
-        pendingScans: [PendingScan]? = nil
+        pendingScans: [PendingScan]? = nil,
+        weightGoal: WeightGoal? = nil,
+        userProfile: UserProfile? = nil
     ) {
         self.format = Self.formatMarker
         self.formatVersion = Self.currentFormatVersion
@@ -57,6 +66,26 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         self.calorieGoals = calorieGoals
         self.dailyActivity = dailyActivity
         self.pendingScans = pendingScans
+        self.weightGoal = weightGoal
+        self.userProfile = userProfile
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        format = try c.decode(String.self, forKey: .format)
+        formatVersion = try c.decode(Int.self, forKey: .formatVersion)
+        exportedAt = try c.decodeIfPresent(Date.self, forKey: .exportedAt)
+        appVersion = try c.decodeIfPresent(String.self, forKey: .appVersion)
+        foods = try c.decode([Food].self, forKey: .foods)
+        meals = try c.decode([Meal].self, forKey: .meals)
+        weights = try c.decode([Weight].self, forKey: .weights)
+        calorieGoals = try c.decode([CalorieGoal].self, forKey: .calorieGoals)
+        dailyActivity = try c.decode([DailyActivity].self, forKey: .dailyActivity)
+        pendingScans = try c.decodeIfPresent([PendingScan].self, forKey: .pendingScans)
+        // Single records added after version 2: a damaged one reads as
+        // absent (then skipped as unreadable) rather than failing the file.
+        weightGoal = c.lenient(WeightGoal.self, .weightGoal)
+        userProfile = c.lenient(UserProfile.self, .userProfile)
     }
 
     /// A reusable food and its label.
@@ -450,6 +479,71 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         }
     }
 
+    /// The user's one weight goal.
+    public struct WeightGoal: Codable, Equatable, Sendable {
+        /// The weight to reach, in kg.
+        public var goalKilograms: Double?
+        /// The trend weight when the goal weight was set or last changed, in
+        /// kg. Absent when there was no trend yet.
+        public var startKilograms: Double?
+        /// Start of the day to reach the goal by, in `timeZone`. Absent
+        /// without a target date.
+        public var targetDay: Date?
+        public var timeZone: String?
+        public var createdAt: Date?
+        public var updatedAt: Date?
+
+        public init(
+            goalKilograms: Double? = nil, startKilograms: Double? = nil, targetDay: Date? = nil, timeZone: String? = nil,
+            createdAt: Date? = nil, updatedAt: Date? = nil
+        ) {
+            self.goalKilograms = goalKilograms
+            self.startKilograms = startKilograms
+            self.targetDay = targetDay
+            self.timeZone = timeZone
+            self.createdAt = createdAt
+            self.updatedAt = updatedAt
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            goalKilograms = c.lenient(Double.self, .goalKilograms)
+            startKilograms = c.lenient(Double.self, .startKilograms)
+            targetDay = c.lenient(Date.self, .targetDay)
+            timeZone = c.lenient(String.self, .timeZone)
+            createdAt = c.lenient(Date.self, .createdAt)
+            updatedAt = c.lenient(Date.self, .updatedAt)
+        }
+    }
+
+    /// What the maintenance estimate knows about the user. Every field is
+    /// optional; an absent one restores as not set.
+    public struct UserProfile: Codable, Equatable, Sendable {
+        public var birthDate: Date?
+        /// A `BodySex` raw value (`female` or `male`); absent when not set.
+        public var sex: String?
+        public var heightCentimetres: Double?
+        public var createdAt: Date?
+        public var updatedAt: Date?
+
+        public init(birthDate: Date? = nil, sex: String? = nil, heightCentimetres: Double? = nil, createdAt: Date? = nil, updatedAt: Date? = nil) {
+            self.birthDate = birthDate
+            self.sex = sex
+            self.heightCentimetres = heightCentimetres
+            self.createdAt = createdAt
+            self.updatedAt = updatedAt
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            birthDate = c.lenient(Date.self, .birthDate)
+            sex = c.lenient(String.self, .sex)
+            heightCentimetres = c.lenient(Double.self, .heightCentimetres)
+            createdAt = c.lenient(Date.self, .createdAt)
+            updatedAt = c.lenient(Date.self, .updatedAt)
+        }
+    }
+
     /// What the restore confirmation shows.
     public var summary: Summary {
         Summary(
@@ -462,7 +556,9 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             calorieGoals: calorieGoals.count,
             activityDays: dailyActivity.count,
             recipeIngredients: foods.reduce(0) { $0 + ($1.ingredients?.count ?? 0) },
-            pendingScans: pendingScans?.count ?? 0
+            pendingScans: pendingScans?.count ?? 0,
+            weightGoals: weightGoal == nil ? 0 : 1,
+            userProfiles: userProfile == nil ? 0 : 1
         )
     }
 
@@ -479,10 +575,15 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var recipeIngredients: Int
         /// Label scans waiting for review.
         public var pendingScans: Int
+        /// 1 with a weight goal, else 0.
+        public var weightGoals: Int
+        /// 1 with a profile, else 0.
+        public var userProfiles: Int
 
         public init(
             exportedAt: Date?, appVersion: String?, foods: Int, meals: Int, foodEntries: Int, weights: Int,
-            calorieGoals: Int, activityDays: Int, recipeIngredients: Int = 0, pendingScans: Int = 0
+            calorieGoals: Int, activityDays: Int, recipeIngredients: Int = 0, pendingScans: Int = 0,
+            weightGoals: Int = 0, userProfiles: Int = 0
         ) {
             self.exportedAt = exportedAt
             self.appVersion = appVersion
@@ -494,11 +595,18 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.activityDays = activityDays
             self.recipeIngredients = recipeIngredients
             self.pendingScans = pendingScans
+            self.weightGoals = weightGoals
+            self.userProfiles = userProfiles
         }
 
         /// Whether the backup holds no records at all.
         public var isEmpty: Bool {
-            foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients + pendingScans == 0
+            recordCount == 0
+        }
+
+        /// Every record, food entries included.
+        var recordCount: Int {
+            foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients + pendingScans + weightGoals + userProfiles
         }
     }
 }

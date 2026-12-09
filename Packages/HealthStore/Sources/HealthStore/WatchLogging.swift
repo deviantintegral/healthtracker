@@ -58,6 +58,7 @@ public enum WatchSnapshotStore {
                 isEditable: weight.origin == .app
             )
         }
+        let weightGoal = try WeightGoalStatus.load(today: day, timeZone: timeZone, in: context).summary
         return WatchSnapshot(
             day: day,
             eatenKilocalories: summary.eatenKilocalories,
@@ -69,7 +70,8 @@ public enum WatchSnapshotStore {
             latestWeight: latestWeight,
             meals: meals,
             foods: foods,
-            requestOutcomes: requestOutcomes
+            requestOutcomes: requestOutcomes,
+            weightGoal: weightGoal
         )
     }
 

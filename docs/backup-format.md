@@ -31,6 +31,8 @@ Readers ignore entries they don't know, and accept all entries inside one top-le
 | `calorieGoals` | array | yes | Calorie goals. |
 | `dailyActivity` | array | yes | Daily Active Energy. |
 | `pendingScans` | array | no | Label scans waiting for review, with their photos. Absent when there are none, and in files from before barcode scanning. |
+| `weightGoal` | object | no | The weight goal. Absent when none is set, and in files from before weight goals; either restores as no goal. |
+| `userProfile` | object | no | The birth date, sex and height the maintenance estimate uses. Absent when never saved, and in files from before weight goals; either restores as no profile. |
 
 Keys are written in sorted order and pretty-printed, so two backups diff cleanly.
 
@@ -58,6 +60,8 @@ Every record field is optional when read, so one odd value never makes the whole
 | Calorie goal | `effectiveFrom`, `kilocalories` |
 | Daily activity | `day`, `activeKilocalories` |
 | Pending scan | `frontPhoto`, `panelPhoto` or `result`; for a correction, a `foodID` of a restored food |
+| Weight goal | `goalKilograms` (above zero) |
+| User profile | nothing |
 
 **Food**: `id` (unique within the file only), `name`, `brand`, `notes`, `labelBasis`, `servingSizes` (besides the label's own), `nutrients` (for `labelBasis`), `createdAt`, `modifiedAt`, `thumbnail` (the archive path of a JPEG, such as `photos/food-1.jpg`: the product front from a label scan, or a recipe's photo; up to 1024 px for photos saved since foods kept their panel photo, smaller before; absent in files from before label scanning), `panelPhoto` (the archive path of a JPEG of the scanned nutrition panel, such as `photos/food-1-panel.jpg`; absent for recipes, for foods saved before foods kept their panel photo, and in older files), `isFavorite` (`true` when starred; absent in files from before favourites, which restore as not favourite), and for recipes `recipeServings`, `recipeCookedWeightGrams`, `incompleteNutrients` and `ingredients` (all absent in files from before recipes, which restore as plain foods), and `referenceID` (the bundled reference food it was copied from, such as `cnf:1696`; absent for other foods and in files from before reference foods), and `barcode` (the product's 14-digit GTIN, such as `00055577102145`, for a food saved from a barcode scan; absent for other foods and in files from before barcodes), and for recipes `rating` (whole stars from 1 to 5; absent when unrated and in files from before ratings, which restore as unrated; a value outside 1 to 5 restores as unrated), and for recipes `recipeMethod` (the method, as plain text) and `recipeSourceURL` (the link the recipe came from, as a string, exactly as the recipe editor shows it), each absent when the recipe has none and in files from before recipe methods and source links, which restore with neither.
 
@@ -76,6 +80,10 @@ A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one servin
 **Daily activity**: `day` (start of the day, in `timeZone`), `timeZone`, `activeKilocalories`, `updatedAt`.
 
 **Pending scan**: a label scan running in the background or waiting for the user's review. `createdAt`, `modifiedAt`, `deviceID` (the installation that took the photos and runs the scan), `barcode` (the scanned GTIN, if any), `isCorrection` (`true` when it checks an existing food rather than drafting a new one), `foodID` (for a correction, the food's `id`), `frontPhoto` and `panelPhoto` (archive paths of JPEGs, such as `photos/scan-1-front.jpg`), `state` (`waiting`, `scanning`, `ready` or `failed`) and `result` (once read: `{"draft": {"_0": {"label": …, "flags": […]}}}` with the scanned label in the app's value types and the fields to check, `{"unavailable": {"message": …, "canOpenSettings": …}}` or `{"failed": {"message": …}}`). The result is AI output that the user hasn't reviewed: a restore brings the scan back for review, and never applies it. Pending scans aren't in the CSV export.
+
+**Weight goal**: `goalKilograms` (the weight to reach), `startKilograms` (the trend weight when the goal weight was set or last changed; absent when there was no trend yet), `targetDay` (start of the day to reach the goal by, in `timeZone`; absent without a target date), `timeZone`, `createdAt`, `updatedAt`. There is at most one. A restore replaces the device's goal with the file's, keeping its start weight.
+
+**User profile**: `birthDate`, `sex` (`female` or `male`; absent when not set, and any other value restores as not set), `heightCentimetres`, `createdAt`, `updatedAt`. Every field is optional. There is at most one, and a restore replaces the device's.
 
 Not included: display unit preferences (per device), Health sync state such as query anchors and written versions (per device), and pending Health deletions (sync bookkeeping).
 

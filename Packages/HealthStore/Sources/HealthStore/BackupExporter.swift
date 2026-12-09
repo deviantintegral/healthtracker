@@ -42,6 +42,11 @@ public enum BackupExporter {
             ($0.createdAt.ms, $0.modifiedAt.ms, $0.barcode ?? "") < ($1.createdAt.ms, $1.modifiedAt.ms, $1.barcode ?? "")
         }
 
+        // One of each; sync can make duplicates, and the file keeps the one
+        // the app reads (`WeightGoalStore.swift`).
+        let weightGoal = try WeightGoal.current(in: context)
+        let profile = try UserProfile.current(in: context)
+
         return HealthBackup(
             exportedAt: exportedAt,
             appVersion: appVersion,
@@ -109,6 +114,25 @@ public enum BackupExporter {
                     panelPhoto: scan.panelPhotoData,
                     state: scan.stateRaw,
                     result: scan.result
+                )
+            },
+            weightGoal: weightGoal.map { goal in
+                HealthBackup.WeightGoal(
+                    goalKilograms: goal.goalKilograms,
+                    startKilograms: goal.startKilograms,
+                    targetDay: goal.targetDay,
+                    timeZone: goal.timeZoneIdentifier,
+                    createdAt: goal.createdAt,
+                    updatedAt: goal.updatedAt
+                )
+            },
+            userProfile: profile.map { profile in
+                HealthBackup.UserProfile(
+                    birthDate: profile.birthDate,
+                    sex: profile.sexRaw,
+                    heightCentimetres: profile.heightCentimetres,
+                    createdAt: profile.createdAt,
+                    updatedAt: profile.updatedAt
                 )
             }
         )

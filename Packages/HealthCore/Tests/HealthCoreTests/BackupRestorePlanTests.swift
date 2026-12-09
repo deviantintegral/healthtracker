@@ -43,6 +43,35 @@ struct BackupRestorePlanTests {
         #expect(backup.restorePlan.records.pendingScans == nil)
     }
 
+    @Test func aWeightGoalNeedsItsGoalWeightAndAProfileIsKeptAsItIs() throws {
+        let missing = try decode("""
+        {"format": "healthtracker-backup", "formatVersion": 2, "foods": [], "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": [],
+         "weightGoal": {"startKilograms": 82, "targetDay": "2027-06-01T04:00:00Z"},
+         "userProfile": {"sex": "male"}}
+        """)
+        #expect(missing.restorePlan.records.weightGoal == nil)
+        #expect(missing.restorePlan.records.userProfile == HealthBackup.UserProfile(sex: "male"))
+        #expect(missing.restorePlan.unreadable == 1)
+
+        let zero = HealthBackup(weightGoal: HealthBackup.WeightGoal(goalKilograms: 0))
+        #expect(zero.restorePlan.records.weightGoal == nil)
+        #expect(zero.restorePlan.unreadable == 1)
+
+        // Only the goal weight is required.
+        let bare = HealthBackup(weightGoal: HealthBackup.WeightGoal(goalKilograms: 75))
+        #expect(bare.restorePlan.records == bare)
+        #expect(bare.restorePlan.unreadable == 0)
+    }
+
+    @Test func aBackupFromBeforeWeightGoalsHasNoGoalOrProfile() throws {
+        let backup = try decode("""
+        {"format": "healthtracker-backup", "formatVersion": 2, "foods": [], "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": []}
+        """)
+        #expect(backup.restorePlan.records.weightGoal == nil)
+        #expect(backup.restorePlan.records.userProfile == nil)
+        #expect(backup.summary.isEmpty)
+    }
+
     @Test func recordsWithUnreadableRequiredFieldsAreSkippedNotDefaulted() throws {
         // Each kind has one good record and bad ones: a string weight, a
         // missing date, an entry with no amount, an unknown label basis.

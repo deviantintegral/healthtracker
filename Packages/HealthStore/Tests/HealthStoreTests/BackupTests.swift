@@ -704,6 +704,54 @@ struct BackupTests {
         #expect(porridge.recipeSourceURL == nil)
     }
 
+    @Test func theWeightGoalAndProfileRoundTripAndARestoreOrFreshStartReplacesThem() throws {
+        let original = try newContext()
+        try WeightGoal.set(goalKilograms: 75, trendKilograms: 82.4, targetDay: LoggedDay(year: 2027, month: 6, day: 1), timeZone: toronto, in: original)
+        try UserProfile.update(in: original) {
+            $0.birthDate = date("1985-04-12T00:00:00Z")
+            $0.sex = .female
+            $0.heightCentimetres = 170.5
+        }
+        try original.save()
+        let backup = try BackupExporter.backup(from: original, exportedAt: exportedAt)
+        #expect(backup.weightGoal?.goalKilograms == 75)
+        #expect(backup.weightGoal?.startKilograms == 82.4)
+        #expect(backup.weightGoal?.timeZone == toronto.identifier)
+        #expect(backup.weightGoal?.targetDay == LoggedDay(year: 2027, month: 6, day: 1).start(in: toronto))
+        #expect(backup.userProfile?.sex == "female")
+        #expect(backup.userProfile?.heightCentimetres == 170.5)
+
+        // Through the file, into a store that already has another goal and
+        // profile (and a sync duplicate): the backup's replace them.
+        let decoded = try HealthBackupCodec.decode(HealthBackupCodec.encode(backup)).backup
+        let restored = try newContext()
+        try WeightGoal.set(goalKilograms: 90, trendKilograms: 95, targetDay: nil, in: restored)
+        restored.insert(WeightGoal(goalKilograms: 60, startKilograms: nil, targetDay: nil, timeZone: tokyo))
+        try UserProfile.update(in: restored) { $0.sex = .male }
+        try restored.save()
+        try BackupRestorer.replaceAll(with: decoded, in: restored)
+        #expect(try count(WeightGoal.self, in: restored) == 1)
+        #expect(try count(UserProfile.self, in: restored) == 1)
+        let goal = try #require(try WeightGoal.current(in: restored))
+        #expect(goal.goalKilograms == 75)
+        #expect(goal.startKilograms == 82.4)
+        #expect(goal.targetLoggedDay == LoggedDay(year: 2027, month: 6, day: 1))
+        #expect(try UserProfile.bodyProfile(in: restored) == BodyProfile(birthDate: date("1985-04-12T00:00:00Z"), sex: .female, heightCentimetres: 170.5))
+        #expect(try BackupExporter.backup(from: restored, exportedAt: exportedAt) == decoded)
+
+        // A backup from before weight goals restores as no goal and no profile.
+        try BackupRestorer.replaceAll(with: HealthBackup(), in: restored)
+        #expect(try WeightGoal.current(in: restored) == nil)
+        #expect(try UserProfile.current(in: restored) == nil)
+
+        // Fresh Start empties them too.
+        try BackupRestorer.replaceAll(with: decoded, in: restored)
+        try BackupRestorer.eraseAll(removingHealthSamples: false, in: restored)
+        let reread = ModelContext(restored.container)
+        #expect(try count(WeightGoal.self, in: reread) == 0)
+        #expect(try count(UserProfile.self, in: reread) == 0)
+    }
+
     /// Every stored attribute and relationship of every model must be in
     /// the backup, or listed here as deliberately left out. When this fails
     /// after a schema change, map the new field in `BackupExporter`,
@@ -733,6 +781,8 @@ struct BackupTests {
             "PendingScan": [
                 "createdAt", "modifiedAt", "deviceID", "barcode", "isCorrection", "food", "frontPhotoData", "panelPhotoData", "stateRaw", "resultData",
             ],
+            "WeightGoal": ["goalKilograms", "startKilograms", "targetDay", "timeZoneIdentifier", "createdAt", "updatedAt"],
+            "UserProfile": ["birthDate", "sexRaw", "heightCentimetres", "createdAt", "updatedAt"],
         ]
         // Health sync bookkeeping, not user data: tombstones are consumed by
         // the next sync, and sync state is device-local.

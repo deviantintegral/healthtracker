@@ -200,6 +200,9 @@ struct BackupFormatTests {
         #expect(backup.foods.allSatisfy { $0.rating == nil })
         // And before recipe methods and source links.
         #expect(backup.foods.allSatisfy { $0.recipeMethod == nil && $0.recipeSourceURL == nil })
+        // And before weight goals: no goal and no profile.
+        #expect(backup.weightGoal == nil)
+        #expect(backup.userProfile == nil)
     }
 
     /// Rewrites the committed version-2 fixtures from `version2Backup`. Run
@@ -227,6 +230,9 @@ struct BackupFormatTests {
         #expect(backup.weights.first?.kilograms == 72.4)
         #expect(backup.pendingScans?.first?.frontPhoto == Self.green)
         #expect(backup.pendingScans?.first?.panelPhoto == Self.blue)
+        // Written before weight goals.
+        #expect(backup.weightGoal == nil)
+        #expect(backup.userProfile == nil)
         // Encoding is deterministic, so the fixture also checks the writer.
         #expect(try HealthBackupCodec.encode(backup) == file)
 
@@ -390,6 +396,41 @@ struct BackupFormatTests {
         #expect(decoded.formatVersion == 1)
         #expect(decoded.backup.foods == [HealthBackup.Food(id: "f", name: "Pear")])
         #expect(decoded.backup.weights.first?.kilograms == 70)
+    }
+
+    @Test func aWeightGoalAndProfileRoundTripAsSingleObjects() throws {
+        let backup = HealthBackup(
+            exportedAt: date("2026-12-09T12:00:00Z"),
+            weightGoal: HealthBackup.WeightGoal(
+                goalKilograms: 75, startKilograms: 82.4, targetDay: date("2027-06-01T04:00:00Z"), timeZone: "America/Toronto",
+                createdAt: date("2026-12-01T15:00:00Z"), updatedAt: date("2026-12-02T15:00:00Z")
+            ),
+            userProfile: HealthBackup.UserProfile(
+                birthDate: date("1985-04-12T00:00:00Z"), sex: "female", heightCentimetres: 170.5,
+                createdAt: date("2026-12-01T15:00:00Z"), updatedAt: date("2026-12-01T15:00:00Z")
+            )
+        )
+        let archive = try HealthBackupCodec.encode(backup)
+        #expect(try HealthBackupCodec.decode(archive).backup == backup)
+        let text = try #require(String(data: try document(archive), encoding: .utf8))
+        #expect(text.contains("\"goalKilograms\" : 75"))
+        #expect(text.contains("\"targetDay\" : \"2027-06-01T04:00:00.000Z\""))
+        #expect(text.contains("\"sex\" : \"female\""))
+        #expect(backup.summary.weightGoals == 1)
+        #expect(backup.summary.userProfiles == 1)
+        #expect(!backup.summary.isEmpty)
+        // Without them, the keys are left out, as older files have them.
+        let plain = String(data: try document(HealthBackupCodec.encode(HealthBackup())), encoding: .utf8) ?? ""
+        #expect(!plain.contains("weightGoal") && !plain.contains("userProfile"))
+    }
+
+    @Test func aDamagedWeightGoalOrProfileReadsAsAbsentWithoutFailingTheFile() throws {
+        let decoded = try HealthBackupCodec.decode(json("""
+        {"format": "healthtracker-backup", "formatVersion": 2, "foods": [], "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": [],
+         "weightGoal": 75, "userProfile": {"heightCentimetres": "tall", "sex": "female"}}
+        """))
+        #expect(decoded.backup.weightGoal == nil)
+        #expect(decoded.backup.userProfile == HealthBackup.UserProfile(sex: "female"))
     }
 
     @Test func datesSurviveRepeatedRoundTripsUnchanged() throws {
