@@ -318,9 +318,9 @@ graph TD
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: HealthCore maintenance
+### ✅ Phase 1: HealthCore maintenance
 **Parallel Tasks:**
-- Task 001: Goal types, trend-on-day and MaintenanceEstimator
+- ✔️ Task 001: Goal types, trend-on-day and MaintenanceEstimator
 
 ### Phase 2: Planner, storage and Health reads
 **Parallel Tasks:**

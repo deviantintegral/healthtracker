@@ -76,6 +76,19 @@ public struct WeightSeries: Equatable, Sendable {
         smoothed.last { $0.day <= day }?.kilograms
     }
 
+    /// The chart's own smoothed trend weight on `day` (the last value on or
+    /// before it, so a day without a weigh-in carries the previous trend).
+    /// `nil` before the first weigh-in. Weigh-ins after the series' `today`
+    /// are ignored, so later days carry today's trend.
+    public func trendKilograms(on day: LoggedDay) -> Double? {
+        trend(on: day)
+    }
+
+    /// The days with weigh-ins from `start` through `end`, oldest first.
+    func weighInDays(from start: LoggedDay, through end: LoggedDay) -> [LoggedDay] {
+        smoothed.map(\.day).filter { $0 >= start && $0 <= end }
+    }
+
     public static func make(buckets: [TrendBucket], weighIns: [WeighIn], today: LoggedDay, timeZone: TimeZone) -> WeightSeries {
         let dated = weighIns
             .map { (day: LoggedDay(date: $0.date, timeZone: timeZone), weighIn: $0) }
