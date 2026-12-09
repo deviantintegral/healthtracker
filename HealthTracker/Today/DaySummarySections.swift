@@ -19,6 +19,10 @@ struct DaySummarySections: View {
     /// Takes "No goal set"'s place in the Goal row when there's no goal:
     /// Today's Set a Goal. The Trends inspector has none.
     var setGoal: AnyView?
+    /// Today's Weight Goal row; `nil` (no row) with no goal and on the Trends
+    /// inspector's read-only day details.
+    var weightGoal: WeightGoalSummary?
+    var weightUnit: BodyWeightUnit = .localeDefault
 
     // The rows carry `TodayRow` tags, which Today's selectable list uses
     // to select them. Elsewhere (the Trends inspector) they do nothing.
@@ -49,6 +53,24 @@ struct DaySummarySections: View {
                     .accessibilityIdentifier(foodIdentifier)
             }
             .tag(TodayRow.food)
+        }
+
+        if let weightGoal, let progress = weightGoal.progressText(unit: weightUnit) {
+            Section {
+                // One element with the identifier on the row: a LabeledContent
+                // value would be hidden by it on macOS.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Weight Goal")
+                    Text(progress)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .tag(TodayRow.weightGoal)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Weight Goal")
+                .accessibilityValue(weightGoal.progressText(unit: weightUnit, style: .spoken) ?? progress)
+                .accessibilityIdentifier("today.weightGoalRow")
+            }
         }
 
         Section {

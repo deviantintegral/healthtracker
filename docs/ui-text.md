@@ -49,6 +49,16 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Logged food | A food in a meal in the Log, in prose and counts ("Logged Foods"). | "Food Entry", "Item". |
 | Food | Any food or recipe the user can log. | "Item", "Product" (except a scanned "product" barcode, where the label says so). |
 | Weight | A weight the user records, as in "Log Weight". | "Body Weight", except where it must be told apart from food weight (the Units picker). |
+| Goal Weight | The weight the user is aiming for, as on the Weight screen and Trends. Progress is one line from `WeightGoalText`: "2.4 kg to go · by Mar 12" (target date), "2.4 kg to go · Projected Mar 12", or "Goal Reached". | "Target Weight", "Ideal Weight". |
+| Weight Goal | The feature and its Settings section, Today row and inspector heading. The goal itself is the Goal Weight. | "Target", "Weight Target". |
+| Target Date | The optional date the user wants to reach the Goal Weight by. Progress shows it as "by Mar 12". | "Deadline", "End Date". |
+| Projected Date | When the current Daily Goal would reach the Goal Weight, when there is no Target Date: "Projected Mar 12", "around Mar 12" in Settings. When it never does: "No projected date", "Over 2 years away". | "Estimated Date", "ETA". |
+| Maintenance | The daily energy that keeps weight steady, in Settings' weight goal footer ("Maintenance is about 2,100 kcal a day, from your last 28 days." or "…estimated from your profile."), always followed by "These numbers are estimates." | "TDEE", "Baseline", "Maintenance calories" as a label. |
+| Use This Goal | The button that saves the recommended daily goal. | "Apply", "Set Goal" for this button (Set Goal is the undo name). |
+| Goal Reached | The progress line once the Goal Weight is reached (spoken: "Goal reached"). | "Goal Achieved", "Done". |
+| Profile | Settings' section for birth date, sex and height, used to estimate Maintenance. | "Body Profile", "About You". |
+| Fill from Apple Health | The Profile button that reads birth date, sex and height from Apple Health (iPhone and iPad). | "Import", "Sync from Health". |
+| Goal warnings | Never blocking, in a sentence with the number. Floor: "This is below 1,200 kcal a day." (1,500 for male). Pace: "At this goal you would lose or gain about 0.8 kg a week, more than 1% of your weight (0.7 kg)." | "Unsafe", "Dangerous", "You must". |
 | Apple Health | The service, in labels and footers. "Health app" only where it names the iOS app to open. | A bare "Health" for the service. |
 
 ## What never changes

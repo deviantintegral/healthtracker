@@ -52,6 +52,9 @@ public struct WeightSeries: Equatable, Sendable {
     /// range when history is shorter) to today, in kg.
     public let change: Double?
     public let hasAnyWeighIns: Bool
+    /// The weight goal in kg, drawn as a flat line; nil when there's no goal.
+    /// The chart's y-axis always includes it.
+    public var goalKilograms: Double?
 
     private let today: LoggedDay
     /// The smoothed trend after each day with weigh-ins, oldest first.
@@ -64,6 +67,17 @@ public struct WeightSeries: Equatable, Sendable {
 
     public var hasWeighInsInRange: Bool { !readings.isEmpty }
 
+    /// The y-axis range in kg when there's a goal: every reading, trend point
+    /// and the goal, with a margin so the line isn't on the edge. `nil` without
+    /// a goal (the chart then fits the data) or without data.
+    public var chartRangeKilograms: ClosedRange<Double>? {
+        guard let goalKilograms else { return nil }
+        let values = readings.map(\.kilograms) + trend.map(\.kilograms) + [goalKilograms]
+        guard let low = values.min(), let high = values.max() else { return nil }
+        let margin = max((high - low) * 0.08, 0.5)
+        return (low - margin)...(high + margin)
+    }
+
     public func selection(for bucket: TrendBucket) -> WeightSelection {
         WeightSelection(
             weighIns: readings.filter { $0.bucket == bucket }.map(\.kilograms),
@@ -74,6 +88,19 @@ public struct WeightSeries: Equatable, Sendable {
     /// The trend in effect on `day`: the last smoothed value on or before it.
     private func trend(on day: LoggedDay) -> Double? {
         smoothed.last { $0.day <= day }?.kilograms
+    }
+
+    /// The chart's own smoothed trend weight on `day` (the last value on or
+    /// before it, so a day without a weigh-in carries the previous trend).
+    /// `nil` before the first weigh-in. Weigh-ins after the series' `today`
+    /// are ignored, so later days carry today's trend.
+    public func trendKilograms(on day: LoggedDay) -> Double? {
+        trend(on: day)
+    }
+
+    /// The days with weigh-ins from `start` through `end`, oldest first.
+    func weighInDays(from start: LoggedDay, through end: LoggedDay) -> [LoggedDay] {
+        smoothed.map(\.day).filter { $0 >= start && $0 <= end }
     }
 
     public static func make(buckets: [TrendBucket], weighIns: [WeighIn], today: LoggedDay, timeZone: TimeZone) -> WeightSeries {

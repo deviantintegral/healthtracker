@@ -51,14 +51,20 @@ struct TrendsView: View {
 
     /// The report for this range and day, once loaded.
     private var report: TrendReport? {
-        guard case .loaded(let report) = loaded, report.range == range, report.today == today else { return nil }
+        guard case .loaded(let report, _) = loaded, report.range == range, report.today == today else { return nil }
         return report
+    }
+
+    /// The weight goal's progress for the inspector; `nil` without a goal.
+    private var goalSummary: WeightGoalSummary? {
+        guard report != nil, case .loaded(_, let summary) = loaded else { return nil }
+        return summary
     }
 
     @ViewBuilder
     private var inspector: some View {
         if let report {
-            TrendsInspector(report: report, inspected: $inspected)
+            TrendsInspector(report: report, goalSummary: goalSummary, inspected: $inspected)
         } else if case .failed = loaded {
             InspectorEmptyState()
         } else {
@@ -76,7 +82,8 @@ struct TrendsView: View {
 /// A Trends report as it loads.
 private enum TrendsLoad {
     case loading
-    case loaded(TrendReport)
+    /// The report, and the weight goal's progress for the weight card and inspector.
+    case loaded(TrendReport, WeightGoalSummary?)
     case failed
 }
 
@@ -109,6 +116,8 @@ private struct TrendsContent: View {
     @Query private var activities: [DailyActivity]
     @Query private var weights: [WeightEntry]
     @Query private var goals: [CalorieGoal]
+    @Query private var weightGoals: [WeightGoal]
+    @Query private var profiles: [UserProfile]
 
     init(
         range: Binding<TrendRange>,
@@ -147,10 +156,10 @@ private struct TrendsContent: View {
                 case .loading:
                     ProgressView()
                         .frame(maxWidth: .infinity, minHeight: 200)
-                case .loaded(let report):
+                case .loaded(let report, let goalSummary):
                     let inspection = chartInspection(in: report)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 16, alignment: .top)], spacing: 16) {
-                        WeightCard(report: report, unit: weightUnit, newItem: $newItem, inspection: inspection)
+                        WeightCard(report: report, goalSummary: goalSummary, unit: weightUnit, newItem: $newItem, inspection: inspection)
                         if report.hasLoggedDays {
                             CaloriesCard(report: report, unit: energyUnit, inspection: inspection)
                             MacrosCard(report: report, inspection: inspection)
@@ -172,7 +181,7 @@ private struct TrendsContent: View {
         // body pass. A burst of changes (a Health import or an iCloud
         // catch-up saving in batches) cancels the pending rebuild, so it
         // runs once the burst settles.
-        .task(id: changeToken) {
+        .task(id: reloadKey) {
             if case .loaded = loaded {
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
@@ -193,14 +202,35 @@ private struct TrendsContent: View {
         TrendLoader.changeToken(meals: meals, entries: entries, activities: activities, weights: weights, goals: goals)
     }
 
+    /// `changeToken`, the weight goal and the profile (behind the goal's
+    /// maintenance estimate), which the token doesn't cover.
+    private var reloadKey: Int {
+        var hasher = Hasher()
+        hasher.combine(changeToken)
+        for goal in weightGoals {
+            hasher.combine(goal.goalKilograms)
+            hasher.combine(goal.startKilograms)
+            hasher.combine(goal.targetDay)
+            hasher.combine(goal.updatedAt)
+        }
+        for profile in profiles {
+            hasher.combine(profile.persistentModelID)
+            hasher.combine(profile.updatedAt)
+        }
+        return hasher.finalize()
+    }
+
     private func load() -> TrendsLoad {
         do {
-            return .loaded(try TrendLoader.report(
+            let report = try TrendLoader.report(
                 range: range,
                 today: today,
                 firstWeekday: Calendar.current.firstWeekday,
                 in: modelContext
-            ))
+            )
+            // The goal's text is optional: a failed read only hides it.
+            let summary = try? WeightGoalStatus.load(today: today, in: modelContext).summary
+            return .loaded(report, summary)
         } catch {
             return .failed
         }

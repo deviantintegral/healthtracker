@@ -331,6 +331,71 @@ extension CalorieGoal: UndoableModel {
     }
 }
 
+extension WeightGoal: UndoableModel {
+    public struct UndoValues {
+        var goalKilograms: Double
+        var startKilograms: Double?
+        var targetDay: Date?
+        var timeZoneIdentifier: String
+        var createdAt: Date
+        var updatedAt: Date
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(
+            goalKilograms: goalKilograms, startKilograms: startKilograms, targetDay: targetDay,
+            timeZoneIdentifier: timeZoneIdentifier, createdAt: createdAt, updatedAt: updatedAt
+        )
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        goalKilograms = values.goalKilograms
+        startKilograms = values.startKilograms
+        targetDay = values.targetDay
+        timeZoneIdentifier = values.timeZoneIdentifier
+        createdAt = values.createdAt
+        updatedAt = values.updatedAt
+    }
+
+    public static func makeForUndo() -> WeightGoal {
+        WeightGoal(goalKilograms: 0, startKilograms: nil, targetDay: nil, timeZone: .current)
+    }
+
+    public static var undoPropertyNames: Set<String> {
+        ["goalKilograms", "startKilograms", "targetDay", "timeZoneIdentifier", "createdAt", "updatedAt"]
+    }
+}
+
+extension UserProfile: UndoableModel {
+    public struct UndoValues {
+        var birthDate: Date?
+        var sexRaw: String?
+        var heightCentimetres: Double?
+        var createdAt: Date
+        var updatedAt: Date
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(birthDate: birthDate, sexRaw: sexRaw, heightCentimetres: heightCentimetres, createdAt: createdAt, updatedAt: updatedAt)
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        birthDate = values.birthDate
+        sexRaw = values.sexRaw
+        heightCentimetres = values.heightCentimetres
+        createdAt = values.createdAt
+        updatedAt = values.updatedAt
+    }
+
+    public static func makeForUndo() -> UserProfile {
+        UserProfile()
+    }
+
+    public static var undoPropertyNames: Set<String> {
+        ["birthDate", "sexRaw", "heightCentimetres", "createdAt", "updatedAt"]
+    }
+}
+
 extension PendingScan: UndoableModel {
     public struct UndoValues {
         var createdAt: Date

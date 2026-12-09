@@ -1,0 +1,272 @@
+import Foundation
+
+/// What the planner works out for a weight goal. Exactly one case; screens switch over it.
+public enum WeightGoalPlan: Equatable, Sendable {
+    /// A target date in the future: the daily goal that reaches it.
+    case recommendation(Recommendation)
+    /// No target date, or it has passed: where today's calorie goal leads.
+    case projection(Projection)
+    /// The trend is at the goal, or past it in the direction of travel.
+    case reached(Reached)
+    /// Something needed is missing.
+    case unavailable(Unavailable)
+
+    public struct Recommendation: Equatable, Sendable {
+        public let maintenance: MaintenanceEstimate
+        /// The daily goal to reach the target date, to the nearest 10 kcal.
+        public let recommendedKilocalories: Double
+        /// Daily change from maintenance, in kcal, before rounding. Negative when losing.
+        public let dailyChangeKilocalories: Double
+        public let daysLeft: Int
+        public let targetDay: LoggedDay
+        /// Kilograms between the trend and the goal (always positive here).
+        public let weightToGoKilograms: Double
+        /// Warnings about the recommended goal.
+        public let warnings: [CalorieGoalWarning]
+    }
+
+    public struct Projection: Equatable, Sendable {
+        public enum Outcome: Equatable, Sendable {
+            case date(LoggedDay)
+            /// The change is zero or the wrong way for the goal: no date.
+            case notMovingTowardsGoal
+            /// The date would be beyond `GoalConstants.projectionCapYears`.
+            case moreThanTwoYears
+        }
+
+        public let maintenance: MaintenanceEstimate
+        /// Today's calorie goal, which the projection uses.
+        public let calorieGoal: Double
+        /// Today's goal minus maintenance, in kcal. Negative when eating below maintenance.
+        public let dailyChangeKilocalories: Double
+        public let outcome: Outcome
+        public let weightToGoKilograms: Double
+        /// Whether the goal has a target date that is today or earlier.
+        public let targetDatePassed: Bool
+        /// Warnings about today's calorie goal.
+        public let warnings: [CalorieGoalWarning]
+    }
+
+    public struct Reached: Equatable, Sendable {
+        /// Known when maintenance could be estimated.
+        public let maintenance: MaintenanceEstimate?
+        /// Maintenance to the nearest 10 kcal, offered as the new daily goal.
+        public let suggestedKilocalories: Double?
+        /// Kilograms still between the trend and the goal; 0 once passed.
+        public let weightToGoKilograms: Double
+        public let targetDatePassed: Bool
+    }
+
+    public struct Unavailable: Equatable, Sendable {
+        public enum Reason: Equatable, Sendable {
+            /// No weigh-in yet.
+            case noTrendWeight
+            /// Everything missing for a maintenance estimate (`MaintenanceResult.missing`).
+            case maintenance(missing: [MaintenanceMissingInput])
+            /// A projection needs today's daily calorie goal.
+            case noCalorieGoal
+        }
+
+        public let reason: Reason
+        /// Known whenever there is a trend weight.
+        public let weightToGoKilograms: Double?
+        public let targetDatePassed: Bool
+
+        public init(reason: Reason, weightToGoKilograms: Double?, targetDatePassed: Bool) {
+            self.reason = reason
+            self.weightToGoKilograms = weightToGoKilograms
+            self.targetDatePassed = targetDatePassed
+        }
+    }
+
+    /// The maintenance estimate in use, where the case has one (for Settings' footnote).
+    public var maintenance: MaintenanceEstimate? {
+        switch self {
+        case .recommendation(let value): value.maintenance
+        case .projection(let value): value.maintenance
+        case .reached(let value): value.maintenance
+        case .unavailable: nil
+        }
+    }
+
+    /// The warnings the case carries; none for reached and unavailable.
+    public var warnings: [CalorieGoalWarning] {
+        switch self {
+        case .recommendation(let value): value.warnings
+        case .projection(let value): value.warnings
+        case .reached, .unavailable: []
+        }
+    }
+
+    /// Kilograms from the trend to the goal; nil without a trend weight.
+    public var weightToGoKilograms: Double? {
+        switch self {
+        case .recommendation(let value): value.weightToGoKilograms
+        case .projection(let value): value.weightToGoKilograms
+        case .reached(let value): value.weightToGoKilograms
+        case .unavailable(let value): value.weightToGoKilograms
+        }
+    }
+
+    /// Whether the goal's target date is today or earlier.
+    public var targetDatePassed: Bool {
+        switch self {
+        case .recommendation: false
+        case .projection(let value): value.targetDatePassed
+        case .reached(let value): value.targetDatePassed
+        case .unavailable(let value): value.targetDatePassed
+        }
+    }
+}
+
+public enum WeightGoalPlanner {
+    /// Works out what a weight goal means for the daily calorie goal.
+    ///
+    /// Order of checks: no trend weight is unavailable; a goal within 0.5 kg
+    /// (or passed in the direction from `startKilograms` to the goal) is
+    /// reached; then maintenance is needed. A target date after `today` gives a
+    /// recommendation; otherwise (no date, or today or earlier) a projection from
+    /// `calorieGoal`, which is unavailable without one.
+    ///
+    /// - Parameters:
+    ///   - trendKilograms: the trend weight today, if any.
+    ///   - maintenance: `MaintenanceEstimator`'s result, so the unavailable reason carries what's missing.
+    ///   - calorieGoal: today's daily calorie goal, if set.
+    ///   - sex: picks the calorie floor for warnings.
+    public static func plan(
+        goal: WeightGoalRecord,
+        trendKilograms: Double?,
+        maintenance: MaintenanceResult,
+        calorieGoal: Double?,
+        sex: BodySex,
+        today: LoggedDay
+    ) -> WeightGoalPlan {
+        let targetPassed = goal.targetDay.map { $0 <= today } ?? false
+
+        guard let trend = trendKilograms else {
+            return .unavailable(.init(reason: .noTrendWeight, weightToGoKilograms: nil, targetDatePassed: targetPassed))
+        }
+
+        let needed = goal.goalKilograms - trend
+        if let remaining = reachedDistance(goal: goal, trend: trend) {
+            let suggested = maintenance.estimate.map { roundedToTen($0.kilocaloriesPerDay) }
+            return .reached(.init(
+                maintenance: maintenance.estimate, suggestedKilocalories: suggested,
+                weightToGoKilograms: remaining, targetDatePassed: targetPassed
+            ))
+        }
+        let toGo = abs(needed)
+
+        guard let estimate = maintenance.estimate else {
+            return .unavailable(.init(reason: .maintenance(missing: maintenance.missing), weightToGoKilograms: toGo, targetDatePassed: targetPassed))
+        }
+
+        if let target = goal.targetDay, !targetPassed {
+            let days = today.days(to: target)
+            let change = needed * GoalConstants.kilocaloriesPerKilogram / Double(days)
+            let recommended = roundedToTen(estimate.kilocaloriesPerDay + change)
+            return .recommendation(.init(
+                maintenance: estimate, recommendedKilocalories: recommended, dailyChangeKilocalories: change,
+                daysLeft: days, targetDay: target, weightToGoKilograms: toGo,
+                warnings: CalorieGoalWarning.warnings(forGoal: recommended, maintenance: estimate, trendKilograms: trend, sex: sex)
+            ))
+        }
+
+        guard let calorieGoal else {
+            return .unavailable(.init(reason: .noCalorieGoal, weightToGoKilograms: toGo, targetDatePassed: targetPassed))
+        }
+        let change = calorieGoal - estimate.kilocaloriesPerDay
+        let outcome: WeightGoalPlan.Projection.Outcome
+        if change == 0 || (change < 0) != (needed < 0) {
+            outcome = .notMovingTowardsGoal
+        } else {
+            let days = (needed * GoalConstants.kilocaloriesPerKilogram / change).rounded(.up)
+            outcome = days > Double(GoalConstants.projectionCapYears * 365)
+                ? .moreThanTwoYears
+                : .date(today.adding(days: max(Int(days), 1)))
+        }
+        return .projection(.init(
+            maintenance: estimate, calorieGoal: calorieGoal, dailyChangeKilocalories: change, outcome: outcome,
+            weightToGoKilograms: toGo, targetDatePassed: targetPassed,
+            warnings: CalorieGoalWarning.warnings(forGoal: calorieGoal, maintenance: estimate, trendKilograms: trend, sex: sex)
+        ))
+    }
+
+    /// The distance left when the goal counts as reached (0 once passed), else nil.
+    /// The direction comes from the start weight, so passing the goal never flips it.
+    private static func reachedDistance(goal: WeightGoalRecord, trend: Double) -> Double? {
+        let distance = abs(goal.goalKilograms - trend)
+        if distance <= GoalConstants.reachedToleranceKilograms { return distance }
+        if goal.goalKilograms < goal.startKilograms, trend < goal.goalKilograms { return 0 }
+        if goal.goalKilograms > goal.startKilograms, trend > goal.goalKilograms { return 0 }
+        return nil
+    }
+
+    private static func roundedToTen(_ kilocalories: Double) -> Double {
+        (kilocalories / 10).rounded() * 10
+    }
+}
+
+/// The goal as every screen and the watch show it, so they all agree.
+public struct WeightGoalSummary: Equatable, Sendable {
+    /// The date to show: the target date, else the projected one.
+    public enum DisplayDate: Equatable, Sendable {
+        case target(LoggedDay)
+        case projected(LoggedDay)
+
+        public var day: LoggedDay {
+            switch self {
+            case .target(let day), .projected(let day): day
+            }
+        }
+    }
+
+    /// Why a projection has no date.
+    public enum Unreachable: Equatable, Sendable {
+        case notMovingTowardsGoal
+        case moreThanTwoYears
+    }
+
+    public let goalKilograms: Double
+    /// Kilograms from the trend to the goal; nil without a trend weight.
+    public let weightToGoKilograms: Double?
+    public let date: DisplayDate?
+    public let isReached: Bool
+    /// Set when today's calorie goal gives no projected date.
+    public let unreachable: Unreachable?
+
+    public init(
+        goalKilograms: Double, weightToGoKilograms: Double?, date: DisplayDate?,
+        isReached: Bool, unreachable: Unreachable? = nil
+    ) {
+        self.goalKilograms = goalKilograms
+        self.weightToGoKilograms = weightToGoKilograms
+        self.date = date
+        self.isReached = isReached
+        self.unreachable = unreachable
+    }
+
+    /// The target day if it's still ahead, else the projected day (none when
+    /// reached or when the projection has no date).
+    public static func make(goal: WeightGoalRecord, plan: WeightGoalPlan) -> WeightGoalSummary {
+        var date: DisplayDate?
+        var unreachable: Unreachable?
+        var isReached = false
+        if case .reached = plan { isReached = true }
+        if !isReached {
+            if let target = goal.targetDay, !plan.targetDatePassed {
+                date = .target(target)
+            } else if case .projection(let projection) = plan {
+                switch projection.outcome {
+                case .date(let day): date = .projected(day)
+                case .notMovingTowardsGoal: unreachable = .notMovingTowardsGoal
+                case .moreThanTwoYears: unreachable = .moreThanTwoYears
+                }
+            }
+        }
+        return WeightGoalSummary(
+            goalKilograms: goal.goalKilograms, weightToGoKilograms: plan.weightToGoKilograms,
+            date: date, isReached: isReached, unreachable: unreachable
+        )
+    }
+}

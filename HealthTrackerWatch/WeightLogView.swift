@@ -11,7 +11,7 @@ struct WeightLogView: View {
     var body: some View {
         Group {
             if let snapshot = session.snapshot {
-                WeightPicker(unit: snapshot.weightUnit, latest: snapshot.latestWeight)
+                WeightPicker(unit: snapshot.weightUnit, latest: snapshot.latestWeight, goalText: Self.goalText(snapshot))
             } else {
                 // The unit isn't known until the iPhone sends it.
                 OpenOnIPhoneView()
@@ -19,11 +19,28 @@ struct WeightLogView: View {
         }
         .navigationTitle("Weight")
     }
+
+    /// "2.4 kg to go · by Mar 12" or "Goal Reached", worded on the iPhone's
+    /// rules (`WeightGoalText`) from the snapshot; `nil` with no goal. The
+    /// watch computes nothing else.
+    private static func goalText(_ snapshot: WatchSnapshot) -> String? {
+        guard snapshot.goalKilograms != nil else { return nil }
+        return WeightGoalText.progress(
+            weightToGoKilograms: snapshot.weightToGoKilograms,
+            date: snapshot.goalDisplayDate,
+            isReached: snapshot.goalReached ?? false,
+            unreachable: snapshot.goalUnreachable,
+            unit: snapshot.weightUnit,
+            today: snapshot.day
+        )
+    }
 }
 
 private struct WeightPicker: View {
     let unit: SiriAnswers.WeightUnit
     let latest: WatchSnapshot.LatestWeight?
+    /// The weight goal's progress line; `nil` with no goal.
+    let goalText: String?
 
     @Environment(WatchSession.self) private var session
     @State private var value: Double = 0
@@ -56,6 +73,13 @@ private struct WeightPicker: View {
                 if let latest {
                     LatestWeightLine(weight: latest, unit: unit) { editing = latest }
                         .padding(.top, 4)
+                }
+                if let goalText {
+                    Text(goalText)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("watch.weightGoalLine")
                 }
             }
         }

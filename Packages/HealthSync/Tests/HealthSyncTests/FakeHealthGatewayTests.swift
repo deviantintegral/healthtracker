@@ -178,4 +178,28 @@ struct FakeHealthGatewayTests {
         await health.sendObserverUpdate(for: .activeEnergy)
         #expect(await handler.value == [.bodyMass, .activeEnergy])
     }
+
+    @Test func theProfileReadsWhatHealthHasAndUnsetWhenUnreadable() async {
+        let birthDate = Date(timeIntervalSince1970: 500_000_000)
+        let health = FakeHealthGateway(authorized: true)
+        let gateway: any HealthGateway = health
+        // Nothing in Health yet.
+        #expect(await gateway.readProfile() == BodyProfile())
+
+        await health.setProfile(BodyProfile(birthDate: birthDate, sex: .female, heightCentimetres: 168))
+        #expect(await gateway.readProfile() == BodyProfile(birthDate: birthDate, sex: .female, heightCentimetres: 168))
+
+        // A type the user doesn't share reads as unset; the others still read.
+        await health.setUnreadableTypes([.biologicalSex, .height])
+        #expect(await gateway.readProfile() == BodyProfile(birthDate: birthDate))
+
+        // No Health store (a Mac): nothing, and no error.
+        let mac: any HealthGateway = FakeHealthGateway(available: false)
+        #expect(await mac.readProfile() == BodyProfile())
+    }
+
+    @Test func connectingAsksToReadTheProfile() {
+        #expect(HealthDataType.profileTypes.isSubset(of: HealthDataType.readTypes))
+        #expect(HealthDataType.profileTypes.isDisjoint(with: HealthDataType.shareTypes))
+    }
 }

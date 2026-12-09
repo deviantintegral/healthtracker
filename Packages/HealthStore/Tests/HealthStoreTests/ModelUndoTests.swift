@@ -170,6 +170,32 @@ struct ModelUndoTests {
         #expect(try stored(CalorieGoal.self).isEmpty)
     }
 
+    @Test func undoingWeightGoalAndProfileEditsRestoresThem() throws {
+        let day = LoggedDay(year: 2027, month: 3, day: 1)
+        try edit { _ = try WeightGoal.set(goalKilograms: 75, trendKilograms: 82, targetDay: day, in: context) }
+        try edit { _ = try WeightGoal.set(goalKilograms: 72, trendKilograms: 80, targetDay: nil, in: context) }
+        #expect(try stored(WeightGoal.self).map(\.goalKilograms) == [72])
+
+        undoManager.undo()
+        let restored = try #require(try stored(WeightGoal.self).first)
+        #expect(restored.goalKilograms == 75)
+        #expect(restored.startKilograms == 82)
+        #expect(restored.targetLoggedDay == day)
+
+        // Undoing a clear brings the goal back; undoing the first set removes it.
+        try edit { try WeightGoal.clear(in: context) }
+        #expect(try stored(WeightGoal.self).isEmpty)
+        undoManager.undo()
+        #expect(try stored(WeightGoal.self).map(\.startKilograms) == [82])
+        undoManager.undo()
+        #expect(try stored(WeightGoal.self).isEmpty)
+
+        try edit { try UserProfile.update(in: context) { $0.sex = .female; $0.heightCentimetres = 165 } }
+        try edit { try UserProfile.update(in: context) { $0.heightCentimetres = nil } }
+        undoManager.undo()
+        #expect(try stored(UserProfile.self).map(\.profile) == [BodyProfile(sex: .female, heightCentimetres: 165)])
+    }
+
     @Test func anEditWithoutAnUndoManagerIsSaved() throws {
         context.edit(undoManager: nil) { context.insert(WeightEntry(kilograms: 70)) }
         #expect(try stored(WeightEntry.self).map(\.kilograms) == [70])
@@ -179,7 +205,7 @@ struct ModelUndoTests {
     /// Every user-edited model is undoable, and its `UndoValues` cover every
     /// stored property. When this fails after a schema change, add the new
     /// property to the model's extension in UndoableModels.swift.
-    @Test(arguments: ["Food", "RecipeIngredient", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion", "PendingScan"])
+    @Test(arguments: ["Food", "RecipeIngredient", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion", "PendingScan", "WeightGoal", "UserProfile"])
     func undoCoversEveryStoredProperty(entityName: String) throws {
         let covered: [String: Set<String>] = [
             "Food": Food.undoPropertyNames,
@@ -190,6 +216,8 @@ struct ModelUndoTests {
             "CalorieGoal": CalorieGoal.undoPropertyNames,
             "PendingHealthDeletion": PendingHealthDeletion.undoPropertyNames,
             "PendingScan": PendingScan.undoPropertyNames,
+            "WeightGoal": WeightGoal.undoPropertyNames,
+            "UserProfile": UserProfile.undoPropertyNames,
         ]
         let entity = try #require(HealthStoreContainer.schema.entities.first { $0.name == entityName })
         let stored = Set(entity.attributes.map(\.name)).union(entity.relationships.map(\.name))
@@ -198,7 +226,7 @@ struct ModelUndoTests {
 
     @Test func onlySyncEngineModelsAreNotUndoable() {
         let notUndoable = HealthStoreContainer.schema.entities.map(\.name).filter {
-            !["Food", "RecipeIngredient", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion", "PendingScan"].contains($0)
+            !["Food", "RecipeIngredient", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion", "PendingScan", "WeightGoal", "UserProfile"].contains($0)
         }
         #expect(Set(notUndoable) == ["DailyActivity", "HealthSyncState"])
     }

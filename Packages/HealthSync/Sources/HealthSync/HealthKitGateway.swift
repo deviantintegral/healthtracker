@@ -25,7 +25,7 @@ public final class HealthKitGateway: HealthGateway, @unchecked Sendable {
     public func requestAuthorization(toShare: Set<HealthDataType>, read: Set<HealthDataType>) async throws {
         try requireAvailable()
         let share = Set(try toShare.map { try Self.quantityType($0) as HKSampleType })
-        let read = Set(try read.map { try Self.quantityType($0) as HKObjectType })
+        let read = Set(try read.map { try Self.objectType($0) })
         try await store.requestAuthorization(toShare: share, read: read)
     }
 
@@ -100,6 +100,26 @@ public final class HealthKitGateway: HealthGateway, @unchecked Sendable {
                 }
             }
             .sorted { $0.date < $1.date }
+    }
+
+    public func readProfile() async -> BodyProfile {
+        guard isAvailable() else { return BodyProfile() }
+        // Each read fails on its own (unset, or not allowed) without
+        // losing the others.
+        let birthDate = (try? store.dateOfBirthComponents()).flatMap { Self.birthDate(from: $0) }
+        let sex = (try? store.biologicalSex()).map { Self.bodySex($0.biologicalSex) } ?? .notSet
+        let height = try? await latestHeightCentimetres()
+        return BodyProfile(birthDate: birthDate, sex: sex, heightCentimetres: height)
+    }
+
+    /// The most recent height sample, in centimetres.
+    private func latestHeightCentimetres() async throws -> Double? {
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: HKQuantityType(.height))],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)],
+            limit: 1
+        )
+        return try await descriptor.result(for: store).first?.quantity.doubleValue(for: .meterUnit(with: .centi))
     }
 
     // MARK: Writing
@@ -245,6 +265,37 @@ public final class HealthKitGateway: HealthGateway, @unchecked Sendable {
             throw .unknownType(type.identifier)
         }
         return quantityType
+    }
+
+    /// The type to ask read access for: a characteristic type for date of
+    /// birth and biological sex, otherwise a quantity type.
+    static func objectType(_ type: HealthDataType) throws(HealthGatewayError) -> HKObjectType {
+        guard type.isCharacteristic else { return try quantityType(type) }
+        let identifier = HKCharacteristicTypeIdentifier(rawValue: type.identifier)
+        guard let characteristicType = HKObjectType.characteristicType(forIdentifier: identifier) else {
+            throw .unknownType(type.identifier)
+        }
+        return characteristicType
+    }
+
+    /// Health's biological sex as the profile's. "Other" and not set are
+    /// both `.notSet`: the formula has no constant for "other".
+    static func bodySex(_ sex: HKBiologicalSex) -> BodySex {
+        switch sex {
+        case .female: .female
+        case .male: .male
+        case .notSet, .other: .notSet
+        @unknown default: .notSet
+        }
+    }
+
+    /// Health's date of birth (Gregorian year, month and day) as the start
+    /// of that day in the current time zone, or `nil` if it's incomplete.
+    static func birthDate(from components: DateComponents) -> Date? {
+        guard let year = components.year, let month = components.month, let day = components.day else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar.date(from: DateComponents(year: year, month: month, day: day))
     }
 
     static func unit(for unit: NutrientUnit) -> HKUnit {

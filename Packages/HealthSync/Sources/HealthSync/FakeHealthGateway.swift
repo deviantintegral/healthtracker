@@ -15,7 +15,8 @@ import HealthCore
 ///   identifiers, so a sample of a type left out of a later version stays;
 ///   deleting a food deletes its nutrient samples only of the types the app
 ///   may still write, and deleting one type's sample needs write access;
-/// - unreadable types look empty except for the app's own samples.
+/// - unreadable types look empty except for the app's own samples, and an
+///   unreadable profile type reads as unset.
 public actor FakeHealthGateway: HealthGateway {
     /// The source name of samples the app saves through the gateway.
     public static let appSourceName = "HealthTracker"
@@ -79,6 +80,7 @@ public actor FakeHealthGateway: HealthGateway {
     private var storedNutrientSamples: [NutrientSample] = []
     private var deletions: [HealthAnchoredType: [Deletion]] = [:]
     private var activeEnergy: [DailyEnergy] = []
+    private var profile = BodyProfile()
 
     private var writeBudget: Int?
     private var failingDeletions: Set<String> = []
@@ -168,6 +170,13 @@ public actor FakeHealthGateway: HealthGateway {
     /// Replaces the Active Energy daily totals.
     public func setActiveEnergy(_ days: [DailyEnergy]) {
         activeEnergy = days.sorted { $0.date < $1.date }
+    }
+
+    /// Replaces the date of birth, sex and height in the store. A sex the
+    /// app has no value for ("other" in Health) is `.notSet`, as
+    /// `HealthKitGateway` maps it.
+    public func setProfile(_ profile: BodyProfile) {
+        self.profile = profile
     }
 
     /// Delivers a background update to every observer and waits until each
@@ -297,6 +306,15 @@ public actor FakeHealthGateway: HealthGateway {
             Task { await self?.removeObserver(id) }
         }
         return stream
+    }
+
+    public func readProfile() -> BodyProfile {
+        guard available else { return BodyProfile() }
+        return BodyProfile(
+            birthDate: unreadableTypes.contains(.dateOfBirth) ? nil : profile.birthDate,
+            sex: unreadableTypes.contains(.biologicalSex) ? .notSet : profile.sex,
+            heightCentimetres: unreadableTypes.contains(.height) ? nil : profile.heightCentimetres
+        )
     }
 
     // MARK: Internals

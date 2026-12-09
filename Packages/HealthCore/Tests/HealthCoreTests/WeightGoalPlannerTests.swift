@@ -1,0 +1,218 @@
+import Foundation
+import Testing
+@testable import HealthCore
+
+@Suite("Weight goal planner and warnings")
+struct WeightGoalPlannerTests {
+    let today = LoggedDay(year: 2026, month: 12, day: 9)
+    let formula = MaintenanceResult(estimate: MaintenanceEstimate(kilocaloriesPerDay: 2300, source: .formula))
+    let learned = MaintenanceResult(estimate: MaintenanceEstimate(kilocaloriesPerDay: 2200, source: .learned))
+
+    private func plan(
+        goal: WeightGoalRecord, trend: Double? = 80, maintenance: MaintenanceResult? = nil,
+        calorieGoal: Double? = nil, sex: BodySex = .notSet
+    ) -> WeightGoalPlan {
+        WeightGoalPlanner.plan(
+            goal: goal, trendKilograms: trend, maintenance: maintenance ?? learned,
+            calorieGoal: calorieGoal, sex: sex, today: today
+        )
+    }
+
+    @Test func recommendationForLosingRoundsToTenAndCarriesMaintenance() {
+        // (75 - 80) x 7700 / 100 = -385; 2200 - 385 = 1815, rounded to 1820.
+        let target = today.adding(days: 100)
+        let result = plan(goal: WeightGoalRecord(goalKilograms: 75, startKilograms: 80, targetDay: target))
+        guard case .recommendation(let rec) = result else { Issue.record("\(result)"); return }
+        #expect(rec.recommendedKilocalories == 1820)
+        #expect(rec.dailyChangeKilocalories == -385)
+        #expect(rec.daysLeft == 100)
+        #expect(rec.weightToGoKilograms == 5)
+        #expect(rec.maintenance == MaintenanceEstimate(kilocaloriesPerDay: 2200, source: .learned))
+        #expect(rec.warnings.isEmpty)
+        #expect(result.maintenance?.source == .learned)
+        #expect(!result.targetDatePassed)
+    }
+
+    @Test func recommendationForGainingAndWarnings() {
+        // (82 - 80) x 7700 / 70 = 220; 2300 + 220 = 2520.
+        let gain = plan(
+            goal: WeightGoalRecord(goalKilograms: 82, startKilograms: 80, targetDay: today.adding(days: 70)),
+            maintenance: formula
+        )
+        guard case .recommendation(let up) = gain else { Issue.record("\(gain)"); return }
+        #expect(up.recommendedKilocalories == 2520)
+        #expect(up.dailyChangeKilocalories == 220)
+
+        // 80 to 74 in 30 days asks for 1,540 kcal a day less: 660 kcal, below the floor and too fast.
+        let hard = plan(goal: WeightGoalRecord(goalKilograms: 74, startKilograms: 80, targetDay: today.adding(days: 30)))
+        guard case .recommendation(let down) = hard else { Issue.record("\(hard)"); return }
+        #expect(down.recommendedKilocalories == 660)
+        #expect(down.warnings.contains(.belowMinimum(kilocalories: 1200)))
+        #expect(down.warnings.contains { if case .fastPace = $0 { true } else { false } })
+    }
+
+    @Test func warningRules() {
+        let maintenance = MaintenanceEstimate(kilocaloriesPerDay: 2300, source: .formula)
+        // Floor needs no maintenance; female and not set use 1,200, male 1,500.
+        #expect(CalorieGoalWarning.warnings(forGoal: 1190, maintenance: nil, trendKilograms: nil, sex: .female)
+            == [.belowMinimum(kilocalories: 1200)])
+        #expect(CalorieGoalWarning.warnings(forGoal: 1200, maintenance: nil, trendKilograms: nil, sex: .notSet).isEmpty)
+        #expect(CalorieGoalWarning.warnings(forGoal: 1400, maintenance: nil, trendKilograms: nil, sex: .male)
+            == [.belowMinimum(kilocalories: 1500)])
+        // (1900 - 2300) x 7 / 7700 = -0.36 kg a week, under 1% of 80 kg (0.8).
+        #expect(CalorieGoalWarning.warnings(forGoal: 1900, maintenance: maintenance, trendKilograms: 80, sex: .female).isEmpty)
+        // (1600 - 2300) x 7 / 7700 = -0.636 kg a week: fine at 80 kg (0.8), too fast at 60 kg (0.6).
+        #expect(CalorieGoalWarning.warnings(forGoal: 1600, maintenance: maintenance, trendKilograms: 80, sex: .female).isEmpty)
+        let fast = CalorieGoalWarning.warnings(forGoal: 1600, maintenance: maintenance, trendKilograms: 60, sex: .female)
+        #expect(fast.count == 1)
+        if case .fastPace(let weekly, let limit) = fast[0] {
+            #expect(abs(weekly - (-0.6363636)) < 0.0001)
+            #expect(abs(limit - 0.6) < 0.0001)
+        } else { Issue.record("\(fast)") }
+        // Gaining too fast warns the same way; without maintenance or trend there's no pace warning.
+        #expect(!CalorieGoalWarning.warnings(forGoal: 3000, maintenance: maintenance, trendKilograms: 60, sex: .male).isEmpty)
+        #expect(CalorieGoalWarning.warnings(forGoal: 3000, maintenance: nil, trendKilograms: 60, sex: .male).isEmpty)
+    }
+
+    @Test func projectionDateAndOutcomes() {
+        let goal = WeightGoalRecord(goalKilograms: 75, startKilograms: 80)
+        // 2000 vs 2300 is -300 a day; 5 x 7700 / 300 = 128.3 days, so day 129.
+        let normal = plan(goal: goal, maintenance: formula, calorieGoal: 2000)
+        guard case .projection(let projection) = normal else { Issue.record("\(normal)"); return }
+        #expect(projection.outcome == .date(today.adding(days: 129)))
+        #expect(projection.dailyChangeKilocalories == -300)
+        #expect(projection.calorieGoal == 2000)
+        #expect(!projection.targetDatePassed)
+
+        func outcome(_ calories: Double) -> WeightGoalPlan.Projection.Outcome? {
+            if case .projection(let p) = plan(goal: goal, maintenance: formula, calorieGoal: calories) { return p.outcome }
+            return nil
+        }
+        #expect(outcome(2300) == .notMovingTowardsGoal)   // zero change
+        #expect(outcome(2500) == .notMovingTowardsGoal)   // wrong sign
+        #expect(outcome(2250) == .moreThanTwoYears)       // 5 x 7700 / 50 = 770 days
+
+        // A gain goal projects from a surplus: 2 x 7700 / 300 = 51.3 days, so 52.
+        let gain = plan(goal: WeightGoalRecord(goalKilograms: 82, startKilograms: 80), maintenance: formula, calorieGoal: 2600)
+        if case .projection(let p) = gain { #expect(p.outcome == .date(today.adding(days: 52))) } else { Issue.record("\(gain)") }
+
+        // Warnings are about today's goal.
+        if case .projection(let p) = plan(goal: goal, maintenance: formula, calorieGoal: 1100) {
+            #expect(p.warnings.contains(.belowMinimum(kilocalories: 1200)))
+        } else { Issue.record("expected projection") }
+    }
+
+    @Test func passedTargetDateProjectsFromTodaysGoal() {
+        let goal = WeightGoalRecord(goalKilograms: 75, startKilograms: 80, targetDay: today.adding(days: -3))
+        let result = plan(goal: goal, maintenance: formula, calorieGoal: 2000)
+        guard case .projection(let p) = result else { Issue.record("\(result)"); return }
+        #expect(p.targetDatePassed)
+        #expect(result.targetDatePassed)
+        #expect(p.outcome == .date(today.adding(days: 129)))
+        // A target of today has no days left, so it counts as passed too.
+        let same = plan(goal: WeightGoalRecord(goalKilograms: 75, startKilograms: 80, targetDay: today), maintenance: formula, calorieGoal: 2000)
+        #expect(same.targetDatePassed)
+    }
+
+    @Test func unavailableReasons() {
+        let goal = WeightGoalRecord(goalKilograms: 75, startKilograms: 80)
+        let missing = MaintenanceResult(estimate: nil, missing: [.birthDate, .height])
+        #expect(plan(goal: goal, trend: nil, calorieGoal: 2000) ==
+            .unavailable(.init(reason: .noTrendWeight, weightToGoKilograms: nil, targetDatePassed: false)))
+        #expect(plan(goal: goal, maintenance: missing, calorieGoal: 2000) ==
+            .unavailable(.init(reason: .maintenance(missing: [.birthDate, .height]), weightToGoKilograms: 5, targetDatePassed: false)))
+        #expect(plan(goal: goal, calorieGoal: nil) ==
+            .unavailable(.init(reason: .noCalorieGoal, weightToGoKilograms: 5, targetDatePassed: false)))
+        // A recommendation needs no calorie goal.
+        let dated = WeightGoalRecord(goalKilograms: 75, startKilograms: 80, targetDay: today.adding(days: 50))
+        if case .recommendation = plan(goal: dated, calorieGoal: nil) {} else { Issue.record("expected recommendation") }
+    }
+
+    @Test func reachedWithinToleranceOrPassed() {
+        // Within 0.5 kg.
+        let near = plan(goal: WeightGoalRecord(goalKilograms: 79.6, startKilograms: 85), calorieGoal: 2000)
+        guard case .reached(let reached) = near else { Issue.record("\(near)"); return }
+        #expect(reached.maintenance?.kilocaloriesPerDay == 2200)
+        #expect(reached.suggestedKilocalories == 2200)
+        // Losing, then passing the goal is reached, not a gain goal.
+        let passed = plan(goal: WeightGoalRecord(goalKilograms: 78, startKilograms: 85, targetDay: today.adding(days: 30)), trend: 76)
+        if case .reached(let r) = passed { #expect(r.weightToGoKilograms == 0) } else { Issue.record("\(passed)") }
+        // Gaining, then passing it.
+        let gained = plan(goal: WeightGoalRecord(goalKilograms: 82, startKilograms: 75), trend: 83)
+        if case .reached = gained {} else { Issue.record("\(gained)") }
+        // Not yet: a gain goal still above the trend.
+        let notYet = plan(goal: WeightGoalRecord(goalKilograms: 85, startKilograms: 75), trend: 80, calorieGoal: 2500)
+        if case .projection = notYet {} else { Issue.record("\(notYet)") }
+        // Reached needs no maintenance.
+        let noMaintenance = plan(goal: WeightGoalRecord(goalKilograms: 80, startKilograms: 85),
+                                 maintenance: MaintenanceResult(estimate: nil, missing: [.birthDate]))
+        if case .reached(let r) = noMaintenance { #expect(r.maintenance == nil && r.suggestedKilocalories == nil) } else { Issue.record("\(noMaintenance)") }
+    }
+
+    @Test func summaryPicksTargetElseProjectedDate() {
+        let target = today.adding(days: 40)
+        let dated = WeightGoalRecord(goalKilograms: 75, startKilograms: 80, targetDay: target)
+        let rec = WeightGoalSummary.make(goal: dated, plan: plan(goal: dated))
+        #expect(rec.date == .target(target))
+        #expect(rec.weightToGoKilograms == 5)
+        #expect(!rec.isReached)
+
+        let open = WeightGoalRecord(goalKilograms: 75, startKilograms: 80)
+        let proj = WeightGoalSummary.make(goal: open, plan: plan(goal: open, maintenance: formula, calorieGoal: 2000))
+        #expect(proj.date == .projected(today.adding(days: 129)))
+
+        let passed = WeightGoalRecord(goalKilograms: 75, startKilograms: 80, targetDay: today.adding(days: -1))
+        let after = WeightGoalSummary.make(goal: passed, plan: plan(goal: passed, maintenance: formula, calorieGoal: 2000))
+        #expect(after.date == .projected(today.adding(days: 129)))
+
+        // Unavailable still shows a future target date and the weight to go.
+        let unavailable = WeightGoalSummary.make(goal: dated, plan: plan(goal: dated, maintenance: MaintenanceResult(estimate: nil, missing: [.height])))
+        #expect(unavailable.date == .target(target))
+        #expect(unavailable.weightToGoKilograms == 5)
+
+        let none = WeightGoalSummary.make(goal: open, plan: plan(goal: open, maintenance: formula, calorieGoal: 2300))
+        #expect(none.date == nil)
+
+        let done = WeightGoalSummary.make(goal: open, plan: plan(goal: open, trend: 75))
+        #expect(done.isReached)
+        #expect(done.date == nil)
+    }
+
+    @Test func trendReportAndSnapshotCarryTheGoal() throws {
+        let report = TrendReport.make(range: .week, today: today, firstWeekday: 1, days: [], weighIns: [], timeZone: .gmt, goalKilograms: 72)
+        #expect(report.weight.goalKilograms == 72)
+        #expect(TrendReport.make(range: .week, today: today, firstWeekday: 1, days: [], weighIns: [], timeZone: .gmt).weight.goalKilograms == nil)
+
+        func snapshot(_ summary: WeightGoalSummary? = nil) -> WatchSnapshot {
+            WatchSnapshot(
+                day: today, eatenKilocalories: 0, goalKilocalories: nil, remaining: .noGoal,
+                createdAt: Date(timeIntervalSince1970: 0), energyUnit: .kilocalories, weightUnit: .kilograms,
+                latestWeight: nil, foods: [], weightGoal: summary
+            )
+        }
+        let old = snapshot()
+        #expect(old.goalKilograms == nil && old.goalReached == nil)
+        // JSON from before the fields existed still decodes.
+        var json = try #require(JSONSerialization.jsonObject(with: old.encoded()) as? [String: Any])
+        for key in ["goalKilograms", "weightToGoKilograms", "goalDate", "goalReached", "goalDateIsTarget", "goalUnreachableReason"] { json.removeValue(forKey: key) }
+        let decodedOld = try WatchSnapshot.decode(JSONSerialization.data(withJSONObject: json))
+        #expect(decodedOld.goalKilograms == nil && decodedOld.weightToGoKilograms == nil && decodedOld.goalDate == nil && decodedOld.goalReached == nil)
+
+        let target = today.adding(days: 40)
+        let summary = WeightGoalSummary(goalKilograms: 75, weightToGoKilograms: 5, date: .target(target), isReached: false)
+        let new = snapshot(summary)
+        let decoded = try WatchSnapshot.decode(new.encoded())
+        #expect(decoded == new)
+        #expect(decoded.goalKilograms == 75 && decoded.weightToGoKilograms == 5 && decoded.goalDate == target && decoded.goalReached == false)
+        #expect(decoded.goalDisplayDate == .target(target) && decoded.goalUnreachable == nil)
+        #expect(decodedOld.goalDisplayDate == nil && decodedOld.goalUnreachable == nil)
+
+        let projected = snapshot(WeightGoalSummary(goalKilograms: 75, weightToGoKilograms: 5, date: .projected(target), isReached: false))
+        #expect(try WatchSnapshot.decode(projected.encoded()).goalDisplayDate == .projected(target))
+        for reason in [WeightGoalSummary.Unreachable.notMovingTowardsGoal, .moreThanTwoYears] {
+            let none = snapshot(WeightGoalSummary(goalKilograms: 75, weightToGoKilograms: 5, date: nil, isReached: false, unreachable: reason))
+            let back = try WatchSnapshot.decode(none.encoded())
+            #expect(back.goalUnreachable == reason && back.goalDisplayDate == nil)
+        }
+    }
+}

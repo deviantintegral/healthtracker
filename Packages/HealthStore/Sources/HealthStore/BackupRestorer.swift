@@ -43,8 +43,8 @@ public enum BackupRestorer {
     ///
     /// It restores an empty backup with every rule above, and also deletes
     /// every day of Active Energy, all in the same save:
-    /// - Foods, recipes, meals, food entries, calorie goals and the app's
-    ///   weights are gone.
+    /// - Foods, recipes, meals, food entries, calorie goals, the weight
+    ///   goal, the profile and the app's weights are gone.
     /// - `removingHealthSamples` decides what happens in Apple Health.
     ///   When true, each removed app weight and food entry gets a
     ///   `PendingHealthDeletion` tombstone, as a restore does, so its
@@ -137,6 +137,10 @@ public enum BackupRestorer {
         // rows whose recipe sync never delivered.
         for record in try context.fetch(FetchDescriptor<RecipeIngredient>()) { context.delete(record) }
         for record in try context.fetch(FetchDescriptor<Food>()) { context.delete(record) }
+        // Duplicates from sync included; a backup without them restores as
+        // no goal and no profile.
+        for record in try context.fetch(FetchDescriptor<WeightGoal>()) { context.delete(record) }
+        for record in try context.fetch(FetchDescriptor<UserProfile>()) { context.delete(record) }
     }
 
     /// Inserts the backup's foods with their recipe ingredients, meals with
@@ -255,6 +259,32 @@ public enum BackupRestorer {
             weight.healthSyncVersion = record.healthSyncVersion ?? 1
             weight.origin = .app
             context.insert(weight)
+        }
+
+        // Inserted as stored rather than through `WeightGoal.set`, which
+        // would take a new start weight from today's trend.
+        if let record = backup.weightGoal, let goalKilograms = record.goalKilograms {
+            let timeZone = zone(record.timeZone)
+            let goal = WeightGoal(
+                goalKilograms: goalKilograms,
+                startKilograms: record.startKilograms,
+                targetDay: record.targetDay.map { LoggedDay(date: $0, timeZone: timeZone) },
+                timeZone: timeZone
+            )
+            goal.createdAt = record.createdAt ?? now
+            goal.updatedAt = record.updatedAt ?? goal.createdAt
+            context.insert(goal)
+        }
+
+        if let record = backup.userProfile {
+            let profile = UserProfile()
+            profile.birthDate = record.birthDate
+            // An unknown value reads as not set.
+            profile.sex = record.sex.flatMap(BodySex.init(rawValue:)) ?? .notSet
+            profile.heightCentimetres = record.heightCentimetres
+            profile.createdAt = record.createdAt ?? now
+            profile.updatedAt = record.updatedAt ?? profile.createdAt
+            context.insert(profile)
         }
     }
 

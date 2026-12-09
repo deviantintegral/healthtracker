@@ -11,6 +11,12 @@ public enum HealthDataType: Hashable, Sendable {
     /// A dietary quantity type, by its HealthKit identifier (see
     /// `Nutrient.healthKitIdentifier`): write only.
     case dietary(String)
+    /// Height: read only, for the profile.
+    case height
+    /// Date of birth, a characteristic: read only, for the profile.
+    case dateOfBirth
+    /// Biological sex, a characteristic: read only, for the profile.
+    case biologicalSex
 
     /// The HealthKit type identifier.
     public var identifier: String {
@@ -18,6 +24,18 @@ public enum HealthDataType: Hashable, Sendable {
         case .bodyMass: "HKQuantityTypeIdentifierBodyMass"
         case .activeEnergy: "HKQuantityTypeIdentifierActiveEnergyBurned"
         case .dietary(let identifier): identifier
+        case .height: "HKQuantityTypeIdentifierHeight"
+        case .dateOfBirth: "HKCharacteristicTypeIdentifierDateOfBirth"
+        case .biologicalSex: "HKCharacteristicTypeIdentifierBiologicalSex"
+        }
+    }
+
+    /// Whether HealthKit keeps this type as a characteristic (one value per
+    /// person, not samples).
+    public var isCharacteristic: Bool {
+        switch self {
+        case .dateOfBirth, .biologicalSex: true
+        case .bodyMass, .activeEnergy, .dietary, .height: false
         }
     }
 
@@ -31,9 +49,15 @@ public enum HealthDataType: Hashable, Sendable {
         Set([.bodyMass] + dietaryTypes)
     }
 
-    /// The types the app asks to read: body mass and Active Energy.
+    /// The types the profile reads: date of birth, biological sex and height.
+    public static var profileTypes: Set<HealthDataType> {
+        [.dateOfBirth, .biologicalSex, .height]
+    }
+
+    /// The types the app asks to read: body mass, Active Energy and the
+    /// profile types.
     public static var readTypes: Set<HealthDataType> {
-        [.bodyMass, .activeEnergy]
+        Set([.bodyMass, .activeEnergy]).union(profileTypes)
     }
 }
 
@@ -183,4 +207,9 @@ public protocol HealthGateway: Sendable {
     /// Background updates for body mass and Active Energy, until the stream
     /// is cancelled.
     func observeChanges() async -> AsyncStream<HealthObserverEvent>
+
+    /// The date of birth, biological sex and latest height in Health. Never
+    /// throws: anything unreadable or unset (including no Health store, and
+    /// a sex other than female or male) comes back as `nil` or `.notSet`.
+    func readProfile() async -> BodyProfile
 }

@@ -693,6 +693,55 @@ struct MigrationTests {
         #expect(cheerios.panelPhotoData == Data([9, 9]))
     }
 
+    @Test func v12StoreMigratesToV13WithNoGoalOrProfile() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV13MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let day = LoggedDay(year: 2026, month: 12, day: 1)
+
+        // A store written by the V12 app, with a calorie goal.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV12.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV12.mainStoreModels, version: SchemaV12.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV12.deviceLocalModels, version: SchemaV12.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            context.insert(SchemaV12.CalorieGoal(effectiveFrom: day, kilocalories: 2000))
+            try context.save()
+        }
+
+        // The current container migrates it: the goal is intact, and there
+        // is no weight goal or profile until the user sets them.
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            #expect(try context.fetch(FetchDescriptor<CalorieGoal>()).map(\.kilocalories) == [2000])
+            #expect(try WeightGoal.current(in: context) == nil)
+            #expect(try UserProfile.current(in: context) == nil)
+
+            try WeightGoal.set(goalKilograms: 70, trendKilograms: 80, targetDay: day.adding(days: 90), in: context)
+            try UserProfile.update(in: context) { $0.heightCentimetres = 170 }
+            try context.save()
+        }
+
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        #expect(try WeightGoal.current(in: reopened)?.goalKilograms == 70)
+        #expect(try UserProfile.current(in: reopened)?.heightCentimetres == 170)
+    }
+
     @Test func newRowsGetTheirOwnSyncIDs() throws {
         let context = ModelContext(try HealthStoreContainer.make(.inMemory))
         let first = WeightEntry(kilograms: 80)

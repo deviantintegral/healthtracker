@@ -41,22 +41,26 @@ public struct TrendReport: Equatable, Sendable {
     ///   - weighIns: all weigh-ins, including history before the range.
     ///   - timeZone: assigns weigh-ins to days. Weights record no time zone,
     ///     so this is the device's current zone.
+    ///   - goalKilograms: the weight goal, carried on the weight section for the chart.
     public static func make(
         range: TrendRange,
         today: LoggedDay,
         firstWeekday: Int,
         days: [TrendDayInput],
         weighIns: [WeighIn],
-        timeZone: TimeZone
+        timeZone: TimeZone,
+        goalKilograms: Double? = nil
     ) -> TrendReport {
         let buckets = range.buckets(endingOn: today, firstWeekday: firstWeekday)
+        var weight = WeightSeries.make(buckets: buckets, weighIns: weighIns, today: today, timeZone: timeZone)
+        weight.goalKilograms = goalKilograms
         return TrendReport(
             range: range,
             today: today,
             buckets: buckets,
             calories: CalorieSeries.make(buckets: buckets, days: days, today: today),
             macros: MacroSeries.make(buckets: buckets, days: days, today: today),
-            weight: WeightSeries.make(buckets: buckets, weighIns: weighIns, today: today, timeZone: timeZone)
+            weight: weight
         )
     }
 }

@@ -16,6 +16,18 @@ struct TodayView: View {
     @Query private var entries: [FoodEntry]
     @Query(CalorieGoal.history) private var goals: [CalorieGoal]
     @Query private var activities: [DailyActivity]
+    // Not drawn: they make the weight goal row reload when the goal or a
+    // weight changes.
+    @Query private var weightGoals: [WeightGoal]
+    @Query private var profiles: [UserProfile]
+    // The goal's learning window (the 28 days before today), for its refresh.
+    @Query private var windowMeals: [Meal]
+    @Query private var windowEntries: [FoodEntry]
+    @Query private var windowActivities: [DailyActivity]
+    @Query(WeightEntry.newestFirst) private var weights: [WeightEntry]
+    @AppStorage(PreferenceKey.bodyWeightUnit) private var weightUnit: BodyWeightUnit = .localeDefault
+    /// The weight goal's progress; `nil` without a goal.
+    @State private var weightGoalSummary: WeightGoalSummary?
     @State private var sheet: TodaySheet?
     @Environment(\.inspectorAvailable) private var usesInspector
     /// The row or figure the inspector explains. Set only where the
@@ -33,6 +45,11 @@ struct TodayView: View {
         let since = day.start(in: .current).addingTimeInterval(-DayWindowSlack.seconds)
         _entries = Query(filter: #Predicate<FoodEntry> { $0.createdAt >= since })
         _activities = Query(filter: #Predicate<DailyActivity> { $0.day >= since })
+        let windowSince = day.adding(days: -GoalConstants.learningWindowDays).start(in: .current)
+            .addingTimeInterval(-DayWindowSlack.seconds)
+        _windowMeals = Query(filter: #Predicate<Meal> { $0.timestamp >= windowSince })
+        _windowEntries = Query(filter: #Predicate<FoodEntry> { $0.createdAt >= windowSince })
+        _windowActivities = Query(filter: #Predicate<DailyActivity> { $0.day >= windowSince })
     }
 
     var body: some View {
@@ -45,6 +62,8 @@ struct TodayView: View {
                     selection: selection,
                     summary: summary,
                     energyUnit: energyUnit,
+                    weightGoal: weightGoalSummary,
+                    weightUnit: weightUnit,
                     openSettings: openSettings
                 )
             }
@@ -70,6 +89,42 @@ struct TodayView: View {
             }
             // Buttons set `sheet`; see `observes(_:)`.
             .observes(sheet == nil)
+            .task(id: weightGoalKey) {
+                weightGoalSummary = try? WeightGoalStatus.load(today: day, in: modelContext).summary
+            }
+    }
+
+    /// Changes when anything the Weight Goal row reads does: the goals,
+    /// weights, the profile, and the learning window's food and activity
+    /// behind the maintenance estimate.
+    private var weightGoalKey: Int {
+        var hasher = Hasher()
+        hasher.combine(TrendLoader.changeToken(
+            meals: windowMeals, entries: windowEntries, activities: windowActivities, weights: [], goals: []
+        ))
+        for profile in profiles {
+            hasher.combine(profile.persistentModelID)
+            hasher.combine(profile.updatedAt)
+        }
+        for goal in weightGoals {
+            hasher.combine(goal.goalKilograms)
+            hasher.combine(goal.startKilograms)
+            hasher.combine(goal.targetDay)
+            hasher.combine(goal.updatedAt)
+        }
+        for goal in goals {
+            hasher.combine(goal.persistentModelID)
+            hasher.combine(goal.kilocalories)
+        }
+        for weight in weights {
+            hasher.combine(weight.persistentModelID)
+            hasher.combine(weight.kilograms)
+            hasher.combine(weight.timestamp)
+        }
+        hasher.combine(meals.count)
+        hasher.combine(entries.count)
+        hasher.combine(activities.count)
+        return hasher.finalize()
     }
 
     /// Where the inspector is available the rows are selectable; elsewhere
@@ -127,7 +182,9 @@ struct TodayView: View {
             incompleteFooter: "≥ means some of today's foods don't list that nutrient, so the total is at least this much.",
             foodIdentifier: "today-food",
             rowIdentifierPrefix: "today",
-            setGoal: AnyView(setGoalButton)
+            setGoal: AnyView(setGoalButton),
+            weightGoal: weightGoalSummary,
+            weightUnit: weightUnit
         )
     }
 

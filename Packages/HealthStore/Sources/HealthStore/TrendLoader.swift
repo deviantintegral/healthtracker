@@ -17,9 +17,10 @@ public enum TrendLoader {
         timeZone: TimeZone = .current,
         in context: ModelContext
     ) throws -> TrendReport {
+        let goalKilograms = try WeightGoal.current(in: context)?.goalKilograms
         let days = range.days(endingOn: today, firstWeekday: firstWeekday)
         guard let first = days.first, let last = days.last else {
-            return TrendReport.make(range: range, today: today, firstWeekday: firstWeekday, days: [], weighIns: [], timeZone: timeZone)
+            return TrendReport.make(range: range, today: today, firstWeekday: firstWeekday, days: [], weighIns: [], timeZone: timeZone, goalKilograms: goalKilograms)
         }
 
         let (start, end) = DayWindow.bounds(from: first, through: last)
@@ -42,7 +43,10 @@ public enum TrendLoader {
         let weighIns = deduplicated(try context.fetch(FetchDescriptor<WeightEntry>())).map {
             WeighIn(date: $0.timestamp, kilograms: $0.kilograms)
         }
-        return TrendReport.make(range: range, today: today, firstWeekday: firstWeekday, days: inputs, weighIns: weighIns, timeZone: timeZone)
+        return TrendReport.make(
+            range: range, today: today, firstWeekday: firstWeekday, days: inputs, weighIns: weighIns, timeZone: timeZone,
+            goalKilograms: goalKilograms
+        )
     }
 
     /// Health weights that two devices imported at once share a sample UUID

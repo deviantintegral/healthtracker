@@ -35,6 +35,7 @@ public struct BackupRestorePlan: Equatable, Sendable {
         records.pendingScans = backup.pendingScans.map { scans in
             scans.filter { $0.isRestorable(foodIDs: foodIDs) }
         }
+        records.weightGoal = backup.weightGoal.flatMap { $0.isRestorable ? $0 : nil }
         self.records = records
         healthWeights = backup.weights.count - appWeights.count
         unreadable = backup.summary.recordCount - records.summary.recordCount - healthWeights
@@ -48,13 +49,6 @@ public struct BackupRestorePlan: Equatable, Sendable {
 extension HealthBackup {
     /// The records a restore writes; see `BackupRestorePlan`.
     public var restorePlan: BackupRestorePlan { BackupRestorePlan(self) }
-}
-
-extension HealthBackup.Summary {
-    /// Every record, food entries included.
-    var recordCount: Int {
-        foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients + pendingScans
-    }
 }
 
 private extension Double {
@@ -127,6 +121,14 @@ private extension HealthBackup.CalorieGoal {
 private extension HealthBackup.DailyActivity {
     var isRestorable: Bool {
         day != nil && activeKilocalories?.isPlausibleAmount == true
+    }
+}
+
+private extension HealthBackup.WeightGoal {
+    /// A goal needs its goal weight; the start and target day are optional.
+    var isRestorable: Bool {
+        guard let goalKilograms else { return false }
+        return goalKilograms.isFinite && goalKilograms > 0
     }
 }
 

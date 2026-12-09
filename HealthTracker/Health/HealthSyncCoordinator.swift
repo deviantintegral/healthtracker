@@ -1,5 +1,6 @@
 #if os(iOS)
 import Foundation
+import HealthCore
 import HealthStore
 import HealthSync
 import Observation
@@ -197,6 +198,24 @@ final class HealthSyncCoordinator {
         await startBackgroundUpdates()
         await refreshStatuses()
         await syncNow()
+    }
+
+    /// Reads the date of birth, biological sex and height from Apple Health
+    /// for Settings' Fill from Health. Connections made before the profile
+    /// types existed haven't been asked for them, so this asks first (the
+    /// system sheet shows only for types not yet asked about), read-only.
+    /// Nothing is written to Health. Returns nil when Health isn't connected
+    /// or the permission request fails.
+    func readProfile() async -> BodyProfile? {
+        await preparation?.value
+        guard isAvailable, isConnected else { return nil }
+        do {
+            try await gateway.requestAuthorization(toShare: [], read: HealthDataType.profileTypes)
+        } catch {
+            lastError = error
+            return nil
+        }
+        return await gateway.readProfile()
     }
 
     /// Turns sync off on this device, as if Apple Health had never been

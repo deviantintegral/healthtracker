@@ -1,4 +1,5 @@
 import HealthCore
+import HealthStore
 import SwiftUI
 
 /// Shared settings content: a tabbed Settings window on macOS (⌘,) and a
@@ -98,8 +99,13 @@ extension SettingsView {
 
 /// General settings: calorie goal, units and app information.
 struct GeneralSettingsSection: View {
+    /// Loaded by the Weight Goal section; the Daily Goal warnings read it too.
+    @State private var weightGoalStatus: WeightGoalStatus?
+
     var body: some View {
-        GoalSettingsSection()
+        GoalSettingsSection(status: weightGoalStatus)
+        WeightGoalSettingsSection(status: $weightGoalStatus)
+        ProfileSettingsSection()
         UnitsSettingsSection()
         Section("About") {
             LabeledContent("Version", value: Bundle.main.displayVersion)
