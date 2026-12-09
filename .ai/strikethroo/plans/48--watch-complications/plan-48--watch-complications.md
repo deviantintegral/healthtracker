@@ -176,3 +176,44 @@ Log launcher and weight complications (the user chose calories only), iPhone Hom
 - 2026-12-06: Created in autonomous mode from #177. One Open row (what the complications show).
 - 2026-12-06: Refined (autonomous baseline review). Added the App Group signing risk with a flag fallback, the stale midnight entry, the complication transfer budget, and the bundle check for the new extension.
 - 2026-12-06: Refined with the user's answers (interactive): calories left only; App Group in the default build with a Local.xcconfig fallback, merging with the device check unverified and tracked by an issue; iPhone pushes on real changes with a budget fallback; previous day's numbers kept after midnight (midnight "—" entry removed). Added the WatchConnectivity background task, the group ID build setting, the `widgetURL` to Today, "—" for an unreadable file, the existing recursive bundle check, the `project.yml` comment, and Integration Strategy.
+- 2026-12-09: Tasks generated (6) and Execution Blueprint added.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 001: Complication rules in HealthCore] --> 003[Task 003: Complication widget]
+    002[Task 002: Extension target and App Group] --> 003
+    002 --> 004[Task 004: Watch app hand-off and open Today]
+    001 --> 005[Task 005: iPhone complication push]
+    002 --> 006[Task 006: Documentation]
+    003 --> 006
+    004 --> 006
+    005 --> 006
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: Rules and project setup
+**Parallel Tasks:**
+- Task 001: Complication display and push rules in HealthCore
+- Task 002: Widget extension target, App Group setting and shared snapshot file
+
+### Phase 2: Complication, watch app and iPhone
+**Parallel Tasks:**
+- Task 003: The calories complication widget (depends on: 001, 002)
+- Task 004: Watch app background snapshots and open Today (depends on: 002)
+- Task 005: iPhone complication push (depends on: 001)
+
+### Phase 3: Documentation
+**Parallel Tasks:**
+- Task 006: Document the complications (depends on: 002, 003, 004, 005)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 6
