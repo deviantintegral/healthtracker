@@ -242,6 +242,78 @@ struct BarcodeFoodStoreTests {
         #expect(BarcodeFoodStore.existingFood(for: gtin, in: context)?.name == "Cheerios")
     }
 
+    /// A barcode the user removed in the review stays off the new food.
+    @Test func aBarcodeRemovedInTheReviewIsntKept() throws {
+        let photoCode = try #require(GTIN("4006381333931"))
+        let scan = PendingScan.queue(deviceID: "phone", barcode: nil, frontPhotoData: Data([1]), panelPhotoData: Data([2]), in: context)
+        scan.finish(with: .draft(scannedLabel), photoBarcode: photoCode)
+        try context.save()
+
+        let saved = Food(name: "Pencils")
+        _ = try undoably {
+            context.insert(saved)
+            scan.resolve(with: saved, keepsBarcode: false, in: context)
+        }
+        #expect(saved.barcode == nil)
+        #expect(BarcodeFoodStore.existingFood(for: photoCode, in: context) == nil)
+    }
+
+    /// A barcode found in a skipped scan's photos is kept on the scan, but
+    /// never replaces a scanned barcode or goes on a correction.
+    @Test func aPhotoBarcodeIsKeptOnlyOnADraftWithoutOne() throws {
+        let photoCode = try #require(GTIN("4006381333931"))
+        let skipped = PendingScan.queue(deviceID: "phone", barcode: nil, frontPhotoData: Data([1]), panelPhotoData: Data([2]), in: context)
+        skipped.finish(with: .draft(scannedLabel), photoBarcode: photoCode)
+        #expect(skipped.gtin == photoCode)
+
+        let scanned = PendingScan.queue(deviceID: "phone", barcode: cheerios.gtin, frontPhotoData: Data([1]), panelPhotoData: nil, in: context)
+        scanned.finish(with: .draft(scannedLabel), photoBarcode: photoCode)
+        #expect(scanned.gtin == cheerios.gtin)
+
+        let correction = PendingScan.queue(deviceID: "phone", barcode: nil, food: Food(name: "Cheerios"), frontPhotoData: nil, panelPhotoData: Data([2]), in: context)
+        correction.finish(with: .draft(scannedLabel), photoBarcode: photoCode)
+        #expect(correction.barcode == nil)
+    }
+
+    /// Saving a new food from a scan whose barcode another food has keeps
+    /// the barcode on that food only; using that food resolves cleanly.
+    @Test func aNewFoodIsSavedWithoutABarcodeAnotherFoodHas() throws {
+        let existing = Food(name: "Cheerios")
+        existing.barcode = cheerios.gtin.digits
+        context.insert(existing)
+        let first = PendingScan.queue(deviceID: "phone", barcode: nil, frontPhotoData: Data([1]), panelPhotoData: Data([2]), in: context)
+        first.finish(with: .draft(scannedLabel), photoBarcode: cheerios.gtin)
+        let second = PendingScan.queue(deviceID: "phone", barcode: nil, frontPhotoData: Data([1]), panelPhotoData: Data([2]), in: context)
+        second.finish(with: .draft(scannedLabel), photoBarcode: cheerios.gtin)
+        try context.save()
+
+        let saved = Food(name: "Cheerios (scanned)")
+        _ = try undoably {
+            context.insert(saved)
+            first.resolve(with: saved, in: context)
+        }
+        _ = try undoably { second.resolve(with: existing, in: context) }
+        let foods = try stored(Food.self)
+        #expect(foods.first { $0.name == "Cheerios (scanned)" }?.barcode == nil)
+        #expect(foods.first { $0.name == "Cheerios" }?.barcode == cheerios.gtin.digits)
+        #expect(try stored(PendingScan.self).isEmpty)
+    }
+
+    @Test func keepGivesABarcodeOnlyToAFoodWithoutOneWhenNoOtherFoodHasIt() throws {
+        let other = try #require(GTIN("4006381333931"))
+        let food = Food(name: "Cheerios")
+        context.insert(food)
+        #expect(BarcodeFoodStore.keep(cheerios.gtin, on: food, in: context))
+        #expect(food.barcode == cheerios.gtin.digits)
+        #expect(!BarcodeFoodStore.keep(other, on: food, in: context))
+        #expect(food.barcode == cheerios.gtin.digits)
+
+        let second = Food(name: "Cheerios again")
+        context.insert(second)
+        #expect(!BarcodeFoodStore.keep(cheerios.gtin, on: second, in: context))
+        #expect(second.barcode == nil)
+    }
+
     @Test func deletingAFoodDeletesItsCorrectionsAndUndoRestoresBoth() throws {
         let (food, _) = try correctionScan()
         let undoManager = try undoably {

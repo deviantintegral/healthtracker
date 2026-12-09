@@ -88,14 +88,16 @@ struct FoodDraft: Equatable {
     /// Other serving sizes that have a name; blank rows are dropped on save.
     var namedServingSizes: [ServingSize] { servingSizes.filter { !$0.name.trimmed.isEmpty } }
 
-    /// The draft as the duplicate matcher sees it.
+    /// The draft as the duplicate matcher sees it. A scan's barcode puts a
+    /// food that has it first.
     var matchDescription: FoodMatchDescription {
         FoodMatchDescription(
             name: name.trimmed,
             brand: brand.trimmed.isEmpty ? nil : brand.trimmed,
             labelBasis: labelBasis,
             servingSizes: namedServingSizes,
-            nutrients: nutrients
+            nutrients: nutrients,
+            barcode: barcode
         )
     }
 

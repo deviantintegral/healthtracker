@@ -182,7 +182,7 @@ private struct PendingDraftReview: View {
                     food.panelPhotoData = panelPhoto(of: review)
                     modelContext.edit(undoManager: undoManager) {
                         modelContext.insert(food)
-                        scan.resolve(with: food, in: modelContext)
+                        scan.resolve(with: food, keepsBarcode: draft.barcode != nil, in: modelContext)
                     }
                     onChoose?(food)
                 }
@@ -210,9 +210,9 @@ private struct PendingDraftReview: View {
     private func duplicateActions(for review: ScanReview) -> DuplicateActions {
         DuplicateActions(
             replacesPhoto: review.photos.front != nil || review.photos.panel != nil,
-            useExisting: { food in
+            useExisting: { food, draft in
                 modelContext.edit(undoManager: undoManager) {
-                    scan.resolve(with: food, in: modelContext)
+                    scan.resolve(with: food, keepsBarcode: draft.barcode != nil, in: modelContext)
                 }
                 onChoose?(food)
             },
@@ -230,7 +230,7 @@ private struct PendingDraftReview: View {
                     if draft.isFavorite {
                         food.isFavorite = true
                     }
-                    scan.resolve(with: food, in: modelContext)
+                    scan.resolve(with: food, keepsBarcode: draft.barcode != nil, in: modelContext)
                 }
                 onChoose?(food)
             }

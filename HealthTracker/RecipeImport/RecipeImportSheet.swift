@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 /// The link field has a Paste button on iOS and the Mac; on the Mac, links
 /// and photos can also be dropped or pasted on the sheet. Photos come from
 /// the camera (on the Mac, a connected camera or Continuity Camera), Photos
-/// or files, through the same pieces as Scan Label.
+/// or files, through the same pieces as Scan Food.
 struct RecipeImportSheet: View {
     /// The presenting window's undo manager, passed on to the recipe editor
     /// so ⌘Z in the window undoes its Save.

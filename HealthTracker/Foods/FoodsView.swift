@@ -111,7 +111,7 @@ struct FoodsView: View {
         }
     }
 
-    /// Shows a scan the Scan Label sheet just queued: To Review hides while
+    /// Shows a scan the Scan Food sheet just queued: To Review hides while
     /// searching or showing favourites, so those filters clear. The
     /// selection is left alone.
     private func reveal(_ id: PersistentIdentifier) {
@@ -186,9 +186,10 @@ struct FoodsView: View {
             }
             selection.removeAll()
         }
-        // Photos dropped, pasted or imported from an iPhone start a scan.
+        // Photos dropped, pasted or imported from an iPhone open Scan Food
+        // with them.
         .importsImages { images in
-            if !images.isEmpty { sheet = .scan(ScanStart(images: images)) }
+            if !images.isEmpty { sheet = .scan(images: images, choosesFiles: false) }
         }
         #endif
         .searchable(text: $searchText, isPresented: $searchPresented, prompt: "Search Foods")
@@ -229,12 +230,8 @@ struct FoodsView: View {
                     .accessibilityIdentifier("add-food")
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("Scan Barcode", systemImage: "barcode.viewfinder") { sheet = .barcode(ScanStart()) }
-                    .accessibilityIdentifier("scan-barcode")
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button("Scan Label", systemImage: "text.viewfinder") { sheet = .scan(ScanStart()) }
-                    .accessibilityIdentifier("scan-label")
+                Button("Scan Food", systemImage: "barcode.viewfinder") { sheet = .scan(images: [], choosesFiles: false) }
+                    .accessibilityIdentifier("scan-food")
             }
             ToolbarItem(placement: .primaryAction) {
                 Button("New Recipe", systemImage: "frying.pan") { sheet = .newRecipe }
@@ -303,14 +300,19 @@ struct FoodsView: View {
                 }
             case .editRecipe(let recipe):
                 RecipeEditor(recipe: recipe, undoManager: undoManager)
-            case .scan(let start):
-                // The label is read in the background: the sheet queues a scan
-                // and closes, and the list shows it in To Review.
-                CaptureSheet(
+            case .scan(let images, let choosesFiles):
+                // Scan Food. Photos are read in the background: the sheet
+                // queues a scan and closes, and the list shows it in To
+                // Review.
+                ScanFoodSheet(
                     reads: .inBackground,
-                    initialImages: start.images,
-                    choosesFiles: start.choosesFiles,
+                    initialImages: images,
+                    choosesFiles: choosesFiles,
                     undoManager: undoManager,
+                    onChoose: { food in
+                        self.sheet = nil
+                        select(food)
+                    },
                     onQueue: { id in
                         // Close the sheet here too, as the other scan
                         // sheets do: on macOS its own dismiss can leave it
@@ -319,11 +321,6 @@ struct FoodsView: View {
                         reveal(id)
                     }
                 )
-            case .barcode(let start):
-                BarcodeCaptureSheet(undoManager: undoManager, choosesFiles: start.choosesFiles) { food in
-                    self.sheet = nil
-                    select(food)
-                }
             case .reviewScan(let scan):
                 PendingScanReview(scan: scan, undoManager: undoManager) { food in
                     self.sheet = nil
@@ -406,11 +403,11 @@ struct FoodsView: View {
         // The Mac reads the barcode from a photo, so the command opens the
         // file panel (not in stub mode: UI tests can't drive it). iPad
         // opens the live scanner.
-        .onNewItem(.foodFromBarcode, request: $newItem) {
+        .onNewItem(.scanFood, request: $newItem) {
             #if os(macOS)
-            sheet = .barcode(ScanStart(choosesFiles: !LabelScanService.isStubbed))
+            sheet = .scan(images: [], choosesFiles: !LabelScanService.isStubbed)
             #else
-            sheet = .barcode(ScanStart())
+            sheet = .scan(images: [], choosesFiles: false)
             #endif
         }
         // Siri found no food with a name and the user chose to add it: only
@@ -422,8 +419,7 @@ struct FoodsView: View {
             draft.name = name
             sheet = .new(draft)
         }
-        .onNewItem(.foodFromPhotos, request: $newItem) { sheet = .scan(ScanStart(choosesFiles: true)) }
-        // The toolbar buttons (New Food, Scan Barcode, Scan Label, New
+        // The toolbar buttons (New Food, Scan Food, New
         // Recipe, Import Recipe, Merge) set
         // `sheet`, and Import Recipe File… sets `recipeFileImporterShown`;
         // see `observes(_:)`.
@@ -699,8 +695,9 @@ struct FoodsView: View {
 private enum FoodSheet: Identifiable {
     case new(FoodDraft)
     case editFood(Food)
-    case scan(ScanStart)
-    case barcode(ScanStart)
+    /// Scan Food, with photos already chosen (dropped, pasted or imported)
+    /// or the file panel open.
+    case scan(images: [CGImage], choosesFiles: Bool)
     case reviewScan(PendingScan)
     case newRecipe
     case importRecipe
@@ -720,7 +717,7 @@ private enum FoodSheet: Identifiable {
         switch self {
         case .new(let draft): AnyHashable("new-\(draft.name)")
         case .editFood(let food), .editRecipe(let food): AnyHashable(food.persistentModelID)
-        case .scan(let start), .barcode(let start): AnyHashable(start.id)
+        case .scan: AnyHashable("scan")
         case .reviewScan(let scan): AnyHashable(scan.persistentModelID)
         case .newRecipe: AnyHashable("newRecipe")
         case .importRecipe: AnyHashable("importRecipe")
@@ -733,7 +730,7 @@ private enum FoodSheet: Identifiable {
     /// The existing foods the sheet shows.
     var foods: [Food] {
         switch self {
-        case .new, .scan, .barcode, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference: []
+        case .new, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference: []
         case .editFood(let food), .editRecipe(let food): [food]
         case .merge(let foods): foods
         }
@@ -747,13 +744,6 @@ private enum FoodListItem: Hashable {
     case reference(String)
     /// A scan in To Review.
     case pendingScan(PersistentIdentifier)
-}
-
-/// How a scan starts: empty, with photos, or with the file picker open.
-struct ScanStart: Identifiable {
-    let id = UUID()
-    var images: [CGImage] = []
-    var choosesFiles = false
 }
 
 /// The New Food form, used by the Foods toolbar and File > New Food.

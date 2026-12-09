@@ -11,10 +11,16 @@ import SwiftUI
 /// it from the scan (Update Existing).
 struct ScanReviewSheet: View {
     let photos: ScanPhotos
-    /// The scan Scan Label started when it opened, with any early work on
+    /// The scan Scan Food started on its photo step, with any early work on
     /// these photos. Closing the sheet cancels it.
     let preparedScan: PreparedLabelScan
-    /// The presenting window's undo manager (see `CaptureSheet`).
+    /// The barcode Scan Food scanned before the photos, if any. Without one
+    /// (Skip), the photos are checked for one while the label is read. It
+    /// goes on the draft, so the new food keeps it, unless another food has
+    /// it: Possible Duplicate offers that food first, and a new food is
+    /// saved without the barcode.
+    var barcode: GTIN?
+    /// The presenting window's undo manager (see `ScanFoodSheet`).
     let undoManager: UndoManager?
     /// Called with the food the review ends with: the new one, or an
     /// existing one the user chose or updated instead.
@@ -40,6 +46,7 @@ struct ScanReviewSheet: View {
                     food.panelPhotoData = panelPhoto(of: review)
                     modelContext.edit(undoManager: undoManager) {
                         modelContext.insert(food)
+                        keepBarcode(of: draft, on: food)
                     }
                     onChoose?(food)
                 }
@@ -62,7 +69,23 @@ struct ScanReviewSheet: View {
         .task {
             guard review == nil else { return }
             // Closing the sheet cancels this task, and with it the scan.
-            review = await LabelScanService.review(of: photos, prepared: preparedScan)
+            // Barcode detection is quick beside the model, so it runs
+            // alongside the read rather than after it.
+            let photoBarcode = barcode == nil ? Task { await BarcodeReader.gtin(in: photos) } : nil
+            var review = await LabelScanService.review(of: photos, prepared: preparedScan)
+            let found = await photoBarcode?.value
+            if let gtin = barcode ?? found {
+                review.draft.barcode = gtin.digits
+            }
+            self.review = review
+        }
+    }
+
+    /// The draft's barcode goes on the food unless another food has it
+    /// (`BarcodeFoodStore.keep`), so scanning the product finds one food.
+    private func keepBarcode(of draft: FoodDraft, on food: Food) {
+        if let gtin = draft.barcode.flatMap({ GTIN($0) }) {
+            BarcodeFoodStore.keep(gtin, on: food, in: modelContext)
         }
     }
 
@@ -79,8 +102,15 @@ struct ScanReviewSheet: View {
     private func duplicateActions(for review: ScanReview) -> DuplicateActions {
         DuplicateActions(
             replacesPhoto: review.photos.front != nil || review.photos.panel != nil,
-            useExisting: { food in
+            useExisting: { food, draft in
                 // The scan's photos and draft are dropped with the sheet.
+                // The food takes the reviewed draft's barcode, as a queued
+                // scan's would, unless the user removed it.
+                if food.barcode == nil, draft.barcode != nil {
+                    modelContext.edit(undoManager: undoManager) {
+                        keepBarcode(of: draft, on: food)
+                    }
+                }
                 onChoose?(food)
             },
             updateExisting: { food, draft in
@@ -99,6 +129,7 @@ struct ScanReviewSheet: View {
                     if draft.isFavorite {
                         food.isFavorite = true
                     }
+                    keepBarcode(of: draft, on: food)
                 }
                 onChoose?(food)
             }

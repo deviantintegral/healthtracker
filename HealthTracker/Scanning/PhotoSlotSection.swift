@@ -8,7 +8,7 @@ enum PhotoSource {
     case camera
 }
 
-/// One photo slot of a Mac sheet that collects photos, such as Scan Label's
+/// One photo slot of a Mac sheet that collects photos, such as Scan Food's
 /// Front and Nutrition Panel: the photo or a placeholder, and buttons that
 /// fill this slot only. Empty, it offers Choose File…, Choose from Photos…
 /// and Take Photo…; with a photo, Replace (the same three) and Remove.

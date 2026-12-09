@@ -98,9 +98,10 @@ public struct FoodMerge {
 }
 
 extension Food {
-    /// The food as the duplicate matcher sees it.
+    /// The food as the duplicate matcher sees it, barcode included, so a
+    /// food with a scan's barcode is offered first.
     public var matchDescription: FoodMatchDescription {
-        FoodMatchDescription(name: name, brand: brand, labelBasis: labelBasis, servingSizes: servingSizes, nutrients: nutrients)
+        FoodMatchDescription(name: name, brand: brand, labelBasis: labelBasis, servingSizes: servingSizes, nutrients: nutrients, barcode: barcode)
     }
 
     /// How many log entries point to this food.

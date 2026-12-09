@@ -19,7 +19,7 @@ final class AddFoodTests: XCTestCase {
     }
 
     /// With the quick-logging foods: the sheet's layout, Return in the
-    /// search field on macOS, and the no-results Scan Label opening the
+    /// search field on macOS, and the no-results Scan Food opening the
     /// scan.
     @MainActor
     func testAddFoodWithFoodsAndNoResults() {
@@ -27,7 +27,7 @@ final class AddFoodTests: XCTestCase {
         select(section: "log", title: "Log", in: app)
         press("empty-meal-add-Lunch", in: app)
         _ = element("entry-favorite-\(yogurt)", in: app)
-        _ = element("entry-scan-label", in: app)
+        _ = element("entry-scan-food", in: app)
         attachScreenshot(named: "Add Food 1 with foods, light", app: app)
 
         #if os(macOS)
@@ -35,19 +35,21 @@ final class AddFoodTests: XCTestCase {
         search("yogurt", in: app)
         _ = element("entry-food-\(yogurt)", in: app)
         app.typeKey(.return, modifierFlags: [])
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "capture-use-sample").firstMatch.waitToExist(timeout: 3), "Return in the search field started a scan")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "scan-skip").firstMatch.waitToExist(timeout: 3), "Return in the search field started a scan")
         _ = element("entry-food-\(yogurt)", in: app)
         #endif
 
         search(noMatch, in: app)
-        let scan = element("entry-no-results-scan-label", in: app)
+        let scan = element("entry-no-results-scan-food", in: app)
         attachScreenshot(named: "Add Food 2 no results, light", app: app)
         waitUntilSettled(scan)
         press(scan)
+        _ = element("scan-skip", in: app)
+        press("scan-skip", in: app)
         _ = element("capture-use-sample", in: app)
     }
 
-    /// With no foods: "No Foods" offers Scan Label, and a scan from a search
+    /// With no foods: "No Foods" offers Scan Food, and a scan from a search
     /// with no results goes on to the amount and is logged. Dark, and a
     /// larger Dynamic Type size on iOS.
     @MainActor
@@ -61,19 +63,20 @@ final class AddFoodTests: XCTestCase {
         press("empty-meal-add-Lunch", in: app)
 
         // No foods: Scan Label opens the scan.
-        let emptyScan = element("entry-empty-scan-label", in: app)
+        let emptyScan = element("entry-empty-scan-food", in: app)
         attachScreenshot(named: "Add Food 3 no foods, dark", app: app)
         waitUntilSettled(emptyScan)
         press(emptyScan)
-        _ = element("capture-use-sample", in: app)
+        _ = element("scan-skip", in: app)
         closeScanSheet(app)
 
         // No results: the scan's food goes to its amount and is logged.
         search(noMatch, in: app)
-        let scan = element("entry-no-results-scan-label", in: app)
+        let scan = element("entry-no-results-scan-food", in: app)
         attachScreenshot(named: "Add Food 4 no results, dark", app: app)
         waitUntilSettled(scan)
         press(scan)
+        press("scan-skip", in: app)
         press("capture-use-sample", in: app)
         XCTAssertEqual(element("food-name", in: app).value as? String, scannedFood)
         press("food-save", in: app)
@@ -85,15 +88,11 @@ final class AddFoodTests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Cancels the Scan Label sheet, leaving Add Food open.
+    /// Cancels the Scan Food sheet, leaving Add Food open.
     @MainActor
     private func closeScanSheet(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey(.escape, modifierFlags: [])
-        #else
-        press(app.navigationBars["Scan Label"].buttons["Cancel"].firstMatch)
-        #endif
-        let sample = app.descendants(matching: .any).matching(identifier: "capture-use-sample").firstMatch
-        XCTAssertTrue(sample.waitToDisappear(timeout: 10), "The scan sheet didn't close")
+        press("capture-cancel", in: app)
+        let skip = app.descendants(matching: .any).matching(identifier: "scan-skip").firstMatch
+        XCTAssertTrue(skip.waitToDisappear(timeout: 10), "The scan sheet didn't close")
     }
 }

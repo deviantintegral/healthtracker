@@ -248,4 +248,34 @@ struct DuplicateMatcherTests {
         #expect(candidates(cheerios, []).isEmpty)
         #expect(candidates(FoodMatchDescription(name: "", labelBasis: .per100Grams, nutrients: NutrientValues()), [("c", cheerios)]).isEmpty)
     }
+
+    // MARK: Barcodes
+
+    private func withBarcode(_ food: FoodMatchDescription, _ barcode: String?) -> FoodMatchDescription {
+        var copy = food
+        copy.barcode = barcode
+        return copy
+    }
+
+    @Test func aFoodWithTheSameBarcodeIsFirstWhateverItsNameOrNutrition() {
+        let code = "00036000291452"
+        let draft = withBarcode(cheerios, code)
+        let unrelated = withBarcode(yogurt("Something else entirely"), code)
+        let found = candidates(draft, [
+            ("name", cheeriosPer100Grams),
+            ("barcode", unrelated),
+            ("other code", withBarcode(yogurt("Something else entirely"), "04006381333931")),
+        ])
+        #expect(found.map(\.id) == ["barcode", "name"])
+        #expect(found.first?.reasons.barcode == true)
+        #expect(found.last?.reasons.barcode == false)
+    }
+
+    @Test func nilBarcodesChangeNothing() {
+        let foods = [("a", cheeriosPer100Grams), ("b", honeyNutCheerios)]
+        let plain = candidates(cheerios, foods)
+        #expect(candidates(withBarcode(cheerios, "00036000291452"), foods) == plain)
+        #expect(candidates(cheerios, foods.map { ($0.0, withBarcode($0.1, "00036000291452")) }) == plain)
+        #expect(plain.allSatisfy { $0.reasons.barcode == false })
+    }
 }
