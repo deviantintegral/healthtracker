@@ -167,6 +167,24 @@ final class ReferenceFoodsTests: XCTestCase {
         cancelSheet(app)
     }
 
+    #if os(iOS)
+    /// Foods shown first at launch (as when iOS restores the window to it)
+    /// shows its search field on iPhone, and still does after another tab.
+    /// It used to start collapsed under the navigation bar until the list
+    /// was pulled down.
+    @MainActor
+    func testFoodsFirstAtLaunchShowsItsSearchField() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "iPad searches from the toolbar")
+        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-start-section", "foods"])
+        _ = element("food-row-Apple", in: app)
+        XCTAssertTrue(app.searchFields.firstMatch.waitToExist(timeout: 10), "no search field on Foods at launch")
+        select(section: "today", title: "Today", in: app)
+        select(section: "foods", title: "Foods", in: app)
+        _ = element("food-row-Apple", in: app)
+        XCTAssertTrue(app.searchFields.firstMatch.waitToExist(timeout: 10), "no search field on Foods after Today")
+    }
+    #endif
+
     #if os(macOS)
     /// Food > Add to My Foods and ⌥⌘K act on the selected reference row,
     /// are disabled without one, and undo.
