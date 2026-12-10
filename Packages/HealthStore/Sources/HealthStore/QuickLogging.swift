@@ -121,8 +121,10 @@ extension Food {
         RecentFoods.lastAmount(in: (entries ?? []).map(\.loggedFoodUse))
     }
 
-    /// The amount to start the amount screen with: the last amount if it
-    /// still scales against this food's label, otherwise `nil`.
+    /// The amount to start the amount screen with (`AmountRules`): the last
+    /// amount, in grams or millilitres, if it still scales against this
+    /// food's label; otherwise the label's serving, 100 g or 100 ml, or one
+    /// of a serving with no weight. `nil` only when nothing can be logged.
     public var suggestedAmount: EntryAmount? {
         AmountPrefill.initialAmount(lastAmount: lastLoggedAmount, basis: labelBasis, servingSizes: servingSizes)
     }

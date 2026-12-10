@@ -85,10 +85,7 @@ public enum SpokenFoodMatcher {
         let servings = ServingScaler.allServings(basis: basis, servings: servingSizes)
         let words = SpokenText.words(spoken ?? "")
         guard !words.isEmpty else {
-            if let last = AmountPrefill.initialAmount(lastAmount: lastAmount, basis: basis, servingSizes: servingSizes) {
-                return last
-            }
-            return servings.first.map { .servings(1, servingName: $0.name) }
+            return AmountPrefill.initialAmount(lastAmount: lastAmount, basis: basis, servingSizes: servingSizes)
         }
 
         let (parsed, rest) = SpokenText.leadingQuantity(words)

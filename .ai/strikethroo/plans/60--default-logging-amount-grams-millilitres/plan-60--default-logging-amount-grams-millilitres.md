@@ -250,10 +250,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: Add a serving/package kind to ServingSize and set it at its HealthCore sources
 
-### Phase 2: Amount rules and food form
+### ✅ Phase 2: Amount rules and food form
 **Parallel Tasks:**
-- Task 2: Add amount units, presets, conversion, same-amount and the new default in HealthCore (depends on: 1)
-- Task 4: Add a Package toggle to the food form (depends on: 1)
+- ✔️ Task 2: Add amount units, presets, conversion, same-amount and the new default in HealthCore (depends on: 1)
+- ✔️ Task 4: Add a Package toggle to the food form (depends on: 1)
 
 ### Phase 3: Amount screen
 **Parallel Tasks:**

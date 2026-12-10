@@ -182,6 +182,8 @@ struct FoodForm: View {
                     TextField("Name", text: $draft.servingSizes[index].name)
                     amountField("Weight", value: $draft.servingSizes[index].grams, unit: "g")
                     amountField("Volume", value: $draft.servingSizes[index].milliliters, unit: "ml")
+                    Toggle("Package", isOn: packageBinding(at: index))
+                        .accessibilityIdentifier("food-serving-package-\(index)")
                 }
             }
             .onDelete { draft.servingSizes.remove(atOffsets: $0) }
@@ -193,6 +195,25 @@ struct FoodForm: View {
         } footer: {
             Text("For example \"1 cup\" weighing 80 g. Per-100 ml foods need the volume.")
         }
+    }
+
+    /// Marks one serving size as the package: turning it on clears the
+    /// others, so a food has at most one.
+    private func packageBinding(at index: Int) -> Binding<Bool> {
+        Binding(
+            get: { draft.servingSizes.indices.contains(index) && draft.servingSizes[index].kind == .package },
+            set: { isOn in
+                guard draft.servingSizes.indices.contains(index) else { return }
+                if isOn {
+                    for other in draft.servingSizes.indices where draft.servingSizes[other].kind == .package {
+                        draft.servingSizes[other].kind = nil
+                    }
+                    draft.servingSizes[index].kind = .package
+                } else {
+                    draft.servingSizes[index].kind = nil
+                }
+            }
+        )
     }
 
     private func amountField(_ label: LocalizedStringKey, value: Binding<Double?>, unit: String, identifier: String = "") -> some View {
