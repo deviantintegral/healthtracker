@@ -63,6 +63,12 @@ enum UITestSeed {
     /// Stands alone, so Foods stays short.
     static let nestedRecipeArgument = "-seed-nested-recipe"
 
+    /// `-seed-amounts YES`: oat crackers with a 30 g serving, a 500 g
+    /// package and a 1 cup (60 g) size, sourdough with a "1 slice" serving
+    /// and no weight, and a chicken chili with a 310 g serving and a 900 g
+    /// package, logged today at lunch as 1 serving (stored as servings).
+    static let amountsArgument = "-seed-amounts"
+
     @MainActor
     static func seedIfRequested(_ container: ModelContainer) {
         guard isUITesting else { return }
@@ -92,8 +98,41 @@ enum UITestSeed {
         if arguments.contains(todayInspectorArgument) {
             seedTodayInspector(in: context)
         }
+        if arguments.contains(amountsArgument) {
+            seedAmounts(in: context)
+        }
         seedTodayFigures(in: context)
         try? context.save()
+    }
+
+    @MainActor
+    private static func seedAmounts(in context: ModelContext) {
+        let crackers = Food(
+            name: "Oat crackers",
+            labelBasis: .serving(ServingSize(name: "1 serving (30 g)", grams: 30, kind: .serving)),
+            servingSizes: [
+                ServingSize(name: "1 box (500 g)", grams: 500, kind: .package),
+                ServingSize(name: "1 cup (60 g)", grams: 60),
+            ],
+            nutrients: NutrientValues([.energy: 130, .protein: 3, .totalCarbohydrate: 20, .totalFat: 4])
+        )
+        // No weight or volume, so it stays in slices.
+        let sourdough = Food(
+            name: "Sourdough toast",
+            labelBasis: .serving(ServingSize(name: "1 slice")),
+            nutrients: NutrientValues([.energy: 90, .protein: 3, .totalCarbohydrate: 17, .totalFat: 1])
+        )
+        let chili = Food(
+            name: "Chicken chili",
+            labelBasis: .serving(ServingSize(name: "1 bowl (310 g)", grams: 310, kind: .serving)),
+            servingSizes: [ServingSize(name: "1 pot (900 g)", grams: 900, kind: .package)],
+            nutrients: NutrientValues([.energy: 470, .protein: 34, .totalCarbohydrate: 18, .totalFat: 29])
+        )
+        for food in [crackers, sourdough, chili] { context.insert(food) }
+        // UI tests run between 12:00 and 13:00, so Lunch is already past.
+        meal(.lunch, hour: 12, day: LoggedDay.today.start(in: .current), in: context, [
+            (chili, .servings(1, servingName: "1 bowl (310 g)")),
+        ])
     }
 
     @MainActor

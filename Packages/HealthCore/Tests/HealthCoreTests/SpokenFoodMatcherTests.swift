@@ -41,9 +41,9 @@ struct SpokenFoodMatcherTests {
             food("berries", "Mixed Berries", servings: [halfCup]),
             food("padThai", "Pad Thai!", servings: [slice]),
         ]
-        #expect(SpokenFoodMatcher.match(food: "the creme brulees", amount: nil, candidates: foods) == .single("brulee", .servings(1, servingName: medium.name)))
-        #expect(SpokenFoodMatcher.match(food: "mixed berry", amount: nil, candidates: foods) == .single("berries", .servings(1, servingName: halfCup.name)))
-        #expect(SpokenFoodMatcher.match(food: "pad-thai", amount: nil, candidates: foods) == .single("padThai", .servings(1, servingName: slice.name)))
+        #expect(SpokenFoodMatcher.match(food: "the creme brulees", amount: nil, candidates: foods) == .single("brulee", .grams(100)))
+        #expect(SpokenFoodMatcher.match(food: "mixed berry", amount: nil, candidates: foods) == .single("berries", .grams(100)))
+        #expect(SpokenFoodMatcher.match(food: "pad-thai", amount: nil, candidates: foods) == .single("padThai", .grams(100)))
     }
 
     @Test func brandInEitherOrderIsExact() {
@@ -51,8 +51,8 @@ struct SpokenFoodMatcherTests {
             food("dempster", "Bagel", brand: "Dempster's", servings: [medium]),
             food("plain", "Bagel", servings: [medium]),
         ]
-        #expect(SpokenFoodMatcher.match(food: "dempsters bagel", amount: nil, candidates: foods) == .single("dempster", .servings(1, servingName: medium.name)))
-        #expect(SpokenFoodMatcher.match(food: "bagel dempster's", amount: nil, candidates: foods) == .single("dempster", .servings(1, servingName: medium.name)))
+        #expect(SpokenFoodMatcher.match(food: "dempsters bagel", amount: nil, candidates: foods) == .single("dempster", .grams(100)))
+        #expect(SpokenFoodMatcher.match(food: "bagel dempster's", amount: nil, candidates: foods) == .single("dempster", .grams(100)))
         // Two exact matches are never a single.
         #expect(SpokenFoodMatcher.match(food: "bagel", amount: nil, candidates: foods) == .several(["dempster", "plain"]))
     }
@@ -113,11 +113,11 @@ struct SpokenFoodMatcherTests {
         #expect(last == .grams(60))
         // A last amount that no longer scales falls back to the label's serving.
         let stale = SpokenFoodMatcher.amount("  ", basis: .serving(halfCup), servingSizes: [], lastAmount: .servings(1, servingName: "gone"))
-        #expect(stale == .servings(1, servingName: halfCup.name))
-        // Per-100 g with no servings and no history: nothing to default to.
+        #expect(stale == .grams(40))
+        // Per-100 g with no servings and no history: 100 g.
         let rice = food("rice", "Rice")
-        #expect(SpokenFoodMatcher.amount(nil, basis: .per100Grams, servingSizes: [], lastAmount: nil) == nil)
-        #expect(SpokenFoodMatcher.match(food: "rice", amount: nil, candidates: [rice]) == .needsAmount("rice", []))
+        #expect(SpokenFoodMatcher.amount(nil, basis: .per100Grams, servingSizes: [], lastAmount: nil) == .grams(100))
+        #expect(SpokenFoodMatcher.match(food: "rice", amount: nil, candidates: [rice]) == .single("rice", .grams(100)))
     }
 
     @Test func aPhraseWithTheAmountInsideIsSplit() {
@@ -145,7 +145,7 @@ struct SpokenFoodMatcherTests {
         // cooked weight is known.
         let chili = food("chili", "Turkey chili", basis: .serving(ServingSize(name: RecipeCalculator.servingName, grams: 350)))
         let serving = RecipeCalculator.servingName
-        #expect(SpokenFoodMatcher.match(food: "turkey chili", amount: nil, candidates: [chili]) == .single("chili", .servings(1, servingName: serving)))
+        #expect(SpokenFoodMatcher.match(food: "turkey chili", amount: nil, candidates: [chili]) == .single("chili", .grams(350)))
         #expect(SpokenFoodMatcher.match(food: "turkey chili", amount: "two servings", candidates: [chili]) == .single("chili", .servings(2, servingName: serving)))
         #expect(SpokenFoodMatcher.match(food: "a portion of turkey chili", amount: nil, candidates: [chili]) == .single("chili", .servings(1, servingName: serving)))
         #expect(SpokenFoodMatcher.match(food: "half a portion of turkey chili", amount: nil, candidates: [chili]) == .single("chili", .servings(0.5, servingName: serving)))

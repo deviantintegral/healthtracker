@@ -35,7 +35,11 @@ public struct BarcodeProduct: Equatable, Sendable {
     /// The named serving sizes a new `Food` gets: the label's serving,
     /// then the package.
     public var servingSizes: [ServingSize] {
-        [serving, package].compactMap { $0 }
+        var serving = serving
+        serving?.kind = .serving
+        var package = package
+        package?.kind = .package
+        return [serving, package].compactMap { $0 }
     }
 
     public var matchDescription: FoodMatchDescription {

@@ -157,9 +157,15 @@ extension XCTestCase {
         let field = app.searchFields.firstMatch
         #if os(iOS)
         // On iPad the field can sit behind a Search button in the toolbar.
+        // On iPhone the navigation bar's search drawer can stay hidden under
+        // the large title until the list is pulled down.
         if !field.waitToExist(timeout: 5) {
             let button = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Search", "Search")).firstMatch
-            if button.exists { button.tap() }
+            if button.exists {
+                button.tap()
+            } else {
+                app.collectionViews.firstMatch.swipeDown()
+            }
         }
         #endif
         XCTAssertTrue(field.waitToExist(timeout: 10), "no search field")
@@ -316,6 +322,42 @@ extension XCTestCase {
         )
         let marker = app.descendants(matching: .any).matching(identifier: "ui-appearance-\(appearance)").firstMatch
         XCTAssertTrue(marker.waitToExist(timeout: 10), "The app didn't switch to \(appearance)", file: file, line: line)
+    }
+
+    /// Picks `unit` ("grams (g)", "millilitres (ml)" or a serving name) in
+    /// the amount screen's Unit picker.
+    func chooseUnit(_ unit: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        press("amount-unit", in: app, file: file, line: line)
+        #if os(macOS)
+        let item = app.menuItems[unit].firstMatch
+        #else
+        let item = app.buttons[unit].firstMatch
+        #endif
+        XCTAssertTrue(item.waitToExist(timeout: 10), "\(unit) option missing", file: file, line: line)
+        press(item)
+    }
+
+    /// Replaces the amount with `quantity`, in `unit` when given. `identifier`
+    /// is `entry-amount` (the sheet) or `inspector-amount`; `submit` presses
+    /// Return, which saves in the inspector.
+    func setAmount(_ quantity: String, unit: String? = nil, identifier: String = "entry-amount", submit: Bool = false, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        if let unit { chooseUnit(unit, in: app, file: file, line: line) }
+        let field = element(identifier, in: app, file: file, line: line)
+        press(field)
+        #if os(macOS)
+        field.typeKey("a", modifierFlags: .command)
+        #else
+        // A tap doesn't reliably put the cursor at the end of the
+        // right-aligned field: select the number with a double tap.
+        field.doubleTap()
+        #endif
+        field.typeText(quantity + (submit ? XCUIKeyboardKey.return.rawValue : ""))
+    }
+
+    /// Taps a preset button: `serving`, `package`, or `0`, `1`… for the
+    /// other sizes.
+    func pressPreset(_ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        press("amount-preset-\(name)", in: app, file: file, line: line)
     }
 
     /// A whole-screen screenshot, so an open menu or Quick Look (drawn by a

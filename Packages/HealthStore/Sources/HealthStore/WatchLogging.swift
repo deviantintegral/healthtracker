@@ -102,7 +102,14 @@ public enum WatchSnapshotStore {
     }
 
     private static func candidate(_ food: Food, identifier: (PersistentIdentifier) -> String) -> WatchFoodCandidate {
-        WatchFoodCandidate(id: identifier(food.persistentModelID), name: food.name, brand: food.brand, amount: food.suggestedAmount)
+        // `suggestedAmount` always has a default now, so a never-logged food,
+        // or one whose last amount no longer fits the label, is kept off the
+        // watch by checking the last amount itself.
+        var amount: EntryAmount?
+        if let last = food.lastLoggedAmount, ServingScaler.canScale(last, basis: food.labelBasis, servings: food.servingSizes) {
+            amount = food.suggestedAmount
+        }
+        return WatchFoodCandidate(id: identifier(food.persistentModelID), name: food.name, brand: food.brand, amount: amount)
     }
 }
 

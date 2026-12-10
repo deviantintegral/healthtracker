@@ -95,7 +95,7 @@ public enum RecipeCalculator {
         return RecipeCalculation(
             total: total,
             perServing: validServings.map { total.scaled(by: 1 / $0) } ?? NutrientValues(),
-            basis: .serving(ServingSize(name: servingName, grams: gramsPerServing)),
+            basis: .serving(ServingSize(name: servingName, grams: gramsPerServing, kind: .serving)),
             incomplete: incomplete,
             problems: problems
         )

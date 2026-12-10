@@ -48,18 +48,18 @@ struct NutrientNameMatcherTests {
 
 struct LabelBasisParserTests {
     @Test func perServingWithWeight() {
-        #expect(LabelBasisParser.parse("Per 2/3 cup (55 g)") == .serving(ServingSize(name: "2/3 cup", grams: 55)))
-        #expect(LabelBasisParser.parse("Per 1 tbsp (16 g)\npar 1 c. à soupe (16 g)") == .serving(ServingSize(name: "1 tbsp", grams: 16)))
-        #expect(LabelBasisParser.parse("Amount per serving 1/2 cup (125 mL)") == .serving(ServingSize(name: "1/2 cup", milliliters: 125)))
-        #expect(LabelBasisParser.parse("Serving Size 1 cup (250 mL)") == .serving(ServingSize(name: "1 cup", milliliters: 250)))
-        #expect(LabelBasisParser.parse("Per 1/5 package (50 g)") == .serving(ServingSize(name: "1/5 package", grams: 50)))
-        #expect(LabelBasisParser.parse("Per can (340 mL)") == .serving(ServingSize(name: "can", milliliters: 340)))
+        #expect(LabelBasisParser.parse("Per 2/3 cup (55 g)") == .serving(ServingSize(name: "2/3 cup", grams: 55, kind: .serving)))
+        #expect(LabelBasisParser.parse("Per 1 tbsp (16 g)\npar 1 c. à soupe (16 g)") == .serving(ServingSize(name: "1 tbsp", grams: 16, kind: .serving)))
+        #expect(LabelBasisParser.parse("Amount per serving 1/2 cup (125 mL)") == .serving(ServingSize(name: "1/2 cup", milliliters: 125, kind: .serving)))
+        #expect(LabelBasisParser.parse("Serving Size 1 cup (250 mL)") == .serving(ServingSize(name: "1 cup", milliliters: 250, kind: .serving)))
+        #expect(LabelBasisParser.parse("Per 1/5 package (50 g)") == .serving(ServingSize(name: "1/5 package", grams: 50, kind: .serving)))
+        #expect(LabelBasisParser.parse("Per can (340 mL)") == .serving(ServingSize(name: "can", milliliters: 340, kind: .serving)))
     }
 
     @Test func bilingualTakesTheFirstLanguage() {
-        #expect(LabelBasisParser.parse("per 1 cup (250 mL) / pour 1 tasse (250 mL)") == .serving(ServingSize(name: "1 cup", milliliters: 250)))
+        #expect(LabelBasisParser.parse("per 1 cup (250 mL) / pour 1 tasse (250 mL)") == .serving(ServingSize(name: "1 cup", milliliters: 250, kind: .serving)))
         // The amount can be printed once, after the second language.
-        #expect(LabelBasisParser.parse("Per 1/2 cup / par 1/2 tasse (125 mL)") == .serving(ServingSize(name: "1/2 cup", milliliters: 125)))
+        #expect(LabelBasisParser.parse("Per 1/2 cup / par 1/2 tasse (125 mL)") == .serving(ServingSize(name: "1/2 cup", milliliters: 125, kind: .serving)))
     }
 
     @Test func perHundred() {
@@ -70,8 +70,8 @@ struct LabelBasisParserTests {
     }
 
     @Test func servingWithoutWeight() {
-        #expect(LabelBasisParser.parse("Per 1 bar") == .serving(ServingSize(name: "1 bar")))
-        #expect(LabelBasisParser.parse("Per 30 g") == .serving(ServingSize(name: "30 g", grams: 30)))
+        #expect(LabelBasisParser.parse("Per 1 bar") == .serving(ServingSize(name: "1 bar", kind: .serving)))
+        #expect(LabelBasisParser.parse("Per 30 g") == .serving(ServingSize(name: "30 g", grams: 30, kind: .serving)))
         #expect(LabelBasisParser.parse("") == nil)
     }
 }
@@ -104,7 +104,7 @@ struct LabelNormalizerTests {
         let normalized = LabelNormalizer.normalize(label)
         #expect(normalized.name == "Creamy Toasted Soy Spread")
         #expect(normalized.brand == "WowButter")
-        #expect(normalized.basis == .serving(ServingSize(name: "1 tbsp", grams: 16)))
+        #expect(normalized.basis == .serving(ServingSize(name: "1 tbsp", grams: 16, kind: .serving)))
         #expect(normalized.nutrients == NutrientValues([
             .energy: 100, .totalFat: 8, .saturatedFat: 1.5, .transFat: 0, .totalCarbohydrate: 4, .sodium: 50, .iron: 0.75,
         ]))
@@ -129,7 +129,7 @@ struct LabelNormalizerTests {
         )
         let normalized = LabelNormalizer.normalize(label)
         #expect(normalized.basis == .per100Grams)
-        #expect(normalized.servingSizes == [ServingSize(name: "1 biscuit", grams: 12)])
+        #expect(normalized.servingSizes == [ServingSize(name: "1 biscuit", grams: 12, kind: .serving)])
         #expect(normalized.nutrients[.energy] == 469)
         #expect(normalized.nutrients[.saturatedFat] == 9.6)
         #expect(normalized.nutrients[.totalSugars] == 17)
