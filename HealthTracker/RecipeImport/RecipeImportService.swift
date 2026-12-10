@@ -51,9 +51,12 @@ enum RecipeImportError: LocalizedError, Equatable {
     /// No ingredient lines could be read from the photos.
     case noRecipeInPhotos
 
-    var errorDescription: String? {
+    var errorDescription: String? { message }
+
+    /// The sentence the import sheet shows, with a next step.
+    var message: String {
         switch self {
-        case .page(let error): error.errorDescription
+        case .page(let error): error.message
         case .noRecipeOnPage: String(localized: "No recipe found on this page. Some sites build their pages in ways HealthTracker can't read. Try another link, add photos of the recipe, or start an empty recipe.")
         case .noRecipeInPhotos: String(localized: "No ingredients were found in these photos. Try clearer photos of the ingredient list, or start an empty recipe.")
         }

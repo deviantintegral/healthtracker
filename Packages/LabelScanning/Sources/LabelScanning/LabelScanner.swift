@@ -287,8 +287,7 @@ public struct LabelScanner: Sendable {
                 if Task.isCancelled { break }
             }
         }
-        return finish(.failed(lastError.map { String(localized: "The label couldn't be read: \($0.localizedDescription)") }
-            ?? String(localized: "The label couldn't be read.")))
+        return finish(.failed((lastError.map(ScanFailureReason.init) ?? .other).labelMessage))
     }
 }
 
