@@ -99,7 +99,6 @@ enum RecipePageLoader {
             case .notConnectedToInternet, .networkConnectionLost, .dataNotAllowed: throw .offline
             case .timedOut: throw .timedOut
             case .cannotFindHost, .dnsLookupFailed, .fileDoesNotExist: throw .notFound
-            case .badURL, .unsupportedURL: throw .invalidLink
             default: throw .other
             }
         } catch {

@@ -27,7 +27,8 @@ public enum ScanFailureReason: Equatable, Sendable {
             case .unsupportedLanguageOrLocale: self = .unsupportedLanguage
             default: self = .other
             }
-        } else if error is URLError {
+        } else if let error = error as? URLError,
+                  [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(error.code) {
             self = .offline
         } else {
             self = .other

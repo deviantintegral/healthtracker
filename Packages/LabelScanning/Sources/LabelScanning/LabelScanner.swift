@@ -243,7 +243,7 @@ public struct LabelScanner: Sendable {
         case .success(let selected): tiers = selected
         case .failure(let reason): return finish(.unavailable(reason))
         }
-        guard let early else { return finish(.failed(String(localized: "The label couldn't be read."))) }
+        guard let early else { return finish(.failed(ScanFailureReason.other.labelMessage)) }
 
         let ready = await withTaskCancellationHandler {
             await early.value
@@ -254,7 +254,7 @@ public struct LabelScanner: Sendable {
         timing.panelOCR = ready.panelOCR
         timing.promptBudget = ready.promptBudget
         // Cancelled work never reaches the model.
-        guard !ready.cancelled, !Task.isCancelled else { return finish(.failed(String(localized: "The label couldn't be read."))) }
+        guard !ready.cancelled, !Task.isCancelled else { return finish(.failed(ScanFailureReason.other.labelMessage)) }
 
         var lastError: (any Error)?
         for tier in tiers {

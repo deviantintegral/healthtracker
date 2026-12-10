@@ -17,6 +17,7 @@ struct ScanFailureTests {
         #expect(ScanFailureReason(GenerationError.unsupportedLanguageOrLocale(Self.context)) == .unsupportedLanguage)
         #expect(ScanFailureReason(GenerationError.decodingFailure(Self.context)) == .other)
         #expect(ScanFailureReason(URLError(.notConnectedToInternet)) == .offline)
+        #expect(ScanFailureReason(URLError(.badServerResponse)) == .other)
         #expect(ScanFailureReason(CocoaError(.fileReadUnknown)) == .other)
     }
 
