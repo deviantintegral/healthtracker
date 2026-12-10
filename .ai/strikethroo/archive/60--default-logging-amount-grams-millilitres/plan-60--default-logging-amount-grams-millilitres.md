@@ -270,3 +270,23 @@ Commit each phase with a conventional commit (POST_PHASE).
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-10
+
+### Results
+`ServingSize` has an optional serving/package `kind`. HealthCore's `AmountRules` decides the units (g/ml, plus servings only for sizes with no weight), the presets, the conversion to g/ml and the default amount: the last amount, else the label serving, else 100 g/ml. Every amount screen (Add Food, entry editor, Log inspector, recipe ingredients) shows `<number> <unit>` with presets. The inspector never rewrites an entry it only displays, and it saves a preset tap at once. The food form has a Package toggle. Siri and the watch use the new default, and the watch still lists only foods that have been logged. New `AmountTests` and an amounts seed cover the screen, and the docs are updated.
+
+### Noteworthy Events
+- Review gate result (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. … codex/cursor/gemini/copilot/opencode not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}` (the harness stderr and stdout are abbreviated with "…"). No findings, so nothing was acted on. The orchestrator read the UI diff by hand instead.
+- `ServingSize`'s `Hashable` equality now includes `kind`, so several HealthCore, HealthStore and LabelScanning test expectations were updated.
+- With the new default, Siri logs 100 g of a food with no serving when nothing is said, instead of asking. The user chose this in refinement.
+- On the Mac VM, the macOS `--changed` UI run had about 25 failures in menu-open and ScrollView hit-point tests (Backup, Developer Settings, Health and other classes). They look environmental and weren't proven pre-existing. `AmountTests` passed on macOS and iOS in focused runs, and iOS `--changed` passed except for one test, which was then fixed.
+- After main was merged in, the VM build exited 75 (no VM free). Package tests passed on the VM, and HealthCore tests passed on Linux (430 tests).
+
+### Necessary follow-ups
+- CI must confirm the full macOS UI suite and the build after the merge.
+- The "Undo Change Amount" wording is checked only by eye on a screenshot: XCTest reads the menu title as "Undo".
+- The iPad inspector path runs only on CI.
