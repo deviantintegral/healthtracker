@@ -226,3 +226,47 @@ The HealthCore rules land first, with tests. Then `ServingSize.kind` is set at i
 ### Change Log
 
 - 2026-12-09: Refined the plan. Siri now uses the new default amount. A food has at most one package. The inspector neither saves display-only conversions nor misses a preset tap. `LabelCorrection` keeps size kinds. Added a "same amount" rule, risks, success criteria, validation steps, and README Siri documentation for these.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: ServingSize kind] --> 002[Task 2: Amount rules]
+    001 --> 003[Task 3: Amount screen UI]
+    002 --> 003
+    001 --> 004[Task 4: Food form Package toggle]
+    003 --> 005[Task 5: UI tests and evidence]
+    004 --> 005
+    003 --> 006[Task 6: Documentation]
+    004 --> 006
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### Phase 1: Serving size kind
+**Parallel Tasks:**
+- Task 1: Add a serving/package kind to ServingSize and set it at its HealthCore sources
+
+### Phase 2: Amount rules and food form
+**Parallel Tasks:**
+- Task 2: Add amount units, presets, conversion, same-amount and the new default in HealthCore (depends on: 1)
+- Task 4: Add a Package toggle to the food form (depends on: 1)
+
+### Phase 3: Amount screen
+**Parallel Tasks:**
+- Task 3: Rework the shared amount screen (depends on: 1, 2)
+
+### Phase 4: Tests and documentation
+**Parallel Tasks:**
+- Task 5: Update UI tests and add evidence tests (depends on: 3, 4)
+- Task 6: Update documentation (depends on: 3, 4)
+
+### Post-phase Actions
+Commit each phase with a conventional commit (POST_PHASE).
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 6
