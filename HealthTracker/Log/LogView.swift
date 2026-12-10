@@ -28,6 +28,8 @@ struct LogView: View {
     /// Selected entries and meals, where the inspector is available.
     @State private var selection = Set<LogSelection>()
     @State private var confirmation: LogAgainConfirmation?
+    /// The meal Delete Meal… asks about.
+    @State private var mealToDelete: Meal?
     /// Unsaved meals added with + or changed with Edit Meal…, for `day`.
     /// UI state only: a meal is stored with its first food, and these are
     /// dropped when the day changes or the window closes.
@@ -131,6 +133,16 @@ struct LogView: View {
                     RecipeEditor(recipe: nil, start: start, undoManager: undoManager)
                 }
             }
+            // Here, not on the meal's section: presented from a List row,
+            // the dialog's delete on macOS left the window's Undo disabled
+            // (issue #256).
+            .confirmationDialog(
+                "Delete this meal and its foods?",
+                isPresented: Binding(get: { mealToDelete != nil }, set: { if !$0 { mealToDelete = nil } }),
+                presenting: mealToDelete
+            ) { meal in
+                Button("Delete Meal", role: .destructive) { deleteMeal(meal) }
+            }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
             // A meal reminder: Add Food for today's meal of its type, or
             // for a new one. Like `onNewItem`, it also runs on appear and
@@ -173,7 +185,8 @@ struct LogView: View {
             canPaste: { !clipboardEntries.isEmpty },
             isCut: { LogClipboard.shared.content?.isCut($0.persistentModelID) ?? false },
             saveAsRecipe: saveAsRecipe,
-            delete: delete
+            delete: delete,
+            confirmDeleteMeal: { mealToDelete = $0 }
         )
     }
 
@@ -323,6 +336,17 @@ struct LogView: View {
             }
         }
         selection.subtract(entries.map { .entry($0.persistentModelID) })
+    }
+
+    /// Deletes `meal` and its foods, in one undoable change.
+    private func deleteMeal(_ meal: Meal) {
+        guard !meal.isDeleted else { return }
+        // Through HealthRecords, so each entry's Health samples are deleted
+        // too.
+        modelContext.edit(undoManager: undoManager) {
+            HealthRecords.delete(meal, in: modelContext)
+        }
+        undoManager?.setActionName(String(localized: "Delete Meal"))
     }
 
     // MARK: Inspector
@@ -550,6 +574,8 @@ private struct LogActions {
     /// Recipe…).
     let saveAsRecipe: (Meal, [FoodEntry]) -> Void
     let delete: ([FoodEntry]) -> Void
+    /// Delete Meal…: asks, then deletes the meal and its foods.
+    let confirmDeleteMeal: (Meal) -> Void
 }
 
 /// The foods Save as Recipe… uses for a Log selection: a whole meal when
@@ -841,11 +867,7 @@ private struct MealSection: View {
     let selectable: Bool
     let actions: LogActions
 
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
-
-    @State private var confirmingDelete = false
 
     var body: some View {
         Group {
@@ -864,13 +886,6 @@ private struct MealSection: View {
                 } header: {
                     header
                 }
-            }
-        }
-        .confirmationDialog("Delete this meal and its foods?", isPresented: $confirmingDelete) {
-            Button("Delete Meal", role: .destructive) {
-                // Through HealthRecords, so each entry's Health samples are
-                // deleted too.
-                modelContext.edit(undoManager: undoManager) { HealthRecords.delete(meal, in: modelContext) }
             }
         }
     }
@@ -908,7 +923,7 @@ private struct MealSection: View {
                         .accessibilityIdentifier("meal-save-as-recipe")
                 }
                 Divider()
-                Button("Delete Meal…", role: .destructive) { confirmingDelete = true }
+                Button("Delete Meal…", role: .destructive) { actions.confirmDeleteMeal(meal) }
             }
             .labelStyle(.iconOnly)
             .fixedSize()
