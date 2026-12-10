@@ -84,6 +84,19 @@ On iPhone and iPad, Settings > Reminders turns on a daily notification for Break
 - **Kept on the device.** The settings aren't synced or in HealthTracker's own backups, so restoring one of those doesn't bring them back. A device backup can bring the settings back but not the notification permission, so they show as off until you turn them on again.
 - **Planned 7 days ahead.** Notifications are scheduled for the next 7 days each time the app runs, so they stop if HealthTracker isn't opened for 7 days.
 
+### Welcome and tips
+
+The first time HealthTracker opens on a device, a welcome sheet appears. Existing users see it once after updating. It has an intro, a note on privacy (your data stays on your devices, and in your own iCloud account when sync is on, with no accounts or servers), the medical disclaimer, and a Show Tips toggle. Then come optional steps, each skippable, and Skip Setup closes the welcome at any point:
+
+- **Apple Health.** iPhone and iPad only, and only when Health is available and not connected yet.
+- **Units.** Pick the energy and weight units.
+- **Weight Goal.** Set a Goal Weight, or leave it for later.
+
+With Show Tips on, one tip appears on each of Today, Log, Foods, Weight and Trends the first time you open it. Turn Off Tips on any tip turns them all off, and so does switching Show Tips off in the welcome.
+
+- **Showing it again.** Settings > About > Show Welcome and Tips Again, or Help > Show Welcome and Tips Again on the Mac and in the iPad menu bar, turns tips back on and opens the welcome. On the Mac, when you use it from Settings, the welcome opens when you go back to the main window.
+- **Kept on the device.** Whether you've seen the welcome and the tips setting aren't synced or in HealthTracker's own backups, so each device shows its own welcome once.
+
 ### Apple Watch
 
 A small companion app for watchOS 26 (Series 7 and later; it comes with the iPhone app). Swipe up and down between three screens:

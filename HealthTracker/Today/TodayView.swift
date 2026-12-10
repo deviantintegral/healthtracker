@@ -163,6 +163,9 @@ struct TodayView: View {
                     selectable(activeEnergyFigure(summary), as: .activeEnergy, identifier: "today-active-energy-figure")
                 }
             }
+            // On the figures as a whole: `ViewThatFits` builds both layouts,
+            // and a tip on each copy of a figure could show twice.
+            .screenTip(TodayTip.init)
             .padding(.vertical, 4)
         }
 

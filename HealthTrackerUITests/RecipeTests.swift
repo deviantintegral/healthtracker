@@ -506,11 +506,15 @@ final class RecipeTests: XCTestCase {
         #else
         // A tap doesn't reliably put the cursor at the end, so select the
         // number with a double tap and type over it, until it reads right.
-        for _ in 0..<3 where (field.value as? String) != text {
+        // typeText can return before the field shows the last keystrokes,
+        // so wait for the text before typing again: retyping after a stale
+        // read appended the number ("707070").
+        for _ in 0..<3 where field.stringValue != text {
             field.doubleTap()
             field.typeText(text)
+            _ = field.wait(for: \.stringValue, toEqual: text, timeout: 5)
         }
-        XCTAssertEqual(field.value as? String, text, "couldn't replace \(identifier)")
+        XCTAssertEqual(field.stringValue, text, "couldn't replace \(identifier)")
         #endif
     }
 
@@ -525,9 +529,12 @@ final class RecipeTests: XCTestCase {
         field.typeKey(.delete, modifierFlags: [])
         #else
         // Select the number with a double tap and delete it, until it's gone.
-        for _ in 0..<3 where (field.value as? String) == original {
+        // Wait for the delete to show before trying again, as above.
+        for _ in 0..<3 where field.stringValue == original {
             field.doubleTap()
             field.typeText(XCUIKeyboardKey.delete.rawValue)
+            let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", original ?? ""), object: field)
+            _ = XCTWaiter().wait(for: [changed], timeout: 5)
         }
         #endif
         XCTAssertNotEqual(field.value as? String, original, "couldn't clear \(identifier)")

@@ -150,6 +150,7 @@ private struct TrendsContent: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .screenTip(TrendsTip.init)
                 .accessibilityIdentifier("trends-range")
 
                 switch loaded {
