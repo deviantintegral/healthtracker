@@ -161,13 +161,28 @@ final class AmountTests: XCTestCase {
             }
         }
 
-        // The form's Package toggle, on.
+        // The form's Package toggle, on for the crackers' box.
         setAppearance("light", in: app)
         select(section: "foods", title: "Foods", in: app)
-        press("add-food", in: app)
-        addServingSize(app)
-        flip(packageToggle(0, in: app))
+        openForEditing(crackers, app: app)
+        XCTAssertTrue(isOn(packageToggle(0, in: app)), "The box isn't marked as the package")
         attachScreenshot(named: "Food form Package toggle", app: app)
+    }
+
+    /// Edit… from a Foods row's context menu.
+    @MainActor
+    private func openForEditing(_ name: String, app: XCUIApplication) {
+        let row = element("food-row-\(name)", in: app)
+        #if os(macOS)
+        row.rightClick()
+        let item = app.menuItems.matching(NSPredicate(format: "title == %@", "Edit…")).firstMatch
+        #else
+        row.press(forDuration: 1)
+        let item = app.buttons["Edit…"].firstMatch
+        #endif
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "Edit… missing for \(name)")
+        press(item)
+        _ = element("food-name", in: app)
     }
 
     // MARK: Helpers
@@ -199,7 +214,12 @@ final class AmountTests: XCTestCase {
     @MainActor
     private func packageToggle(_ index: Int, in app: XCUIApplication) -> XCUIElement {
         #if os(iOS)
+        // The form is lazy, and the row may be above or below the screen:
+        // look down to the end of the form first, then back up.
         let toggle = app.descendants(matching: .any).matching(identifier: "food-serving-package-\(index)").firstMatch
+        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) {
+            app.swipeUp()
+        }
         for _ in 0..<12 where !(toggle.exists && toggle.isHittable) {
             app.swipeDown()
         }
@@ -258,6 +278,8 @@ final class AmountTests: XCTestCase {
         let enabled = item.isEnabled
         attachFullScreenshot(named: name)
         app.typeKey(.escape, modifierFlags: [])
+        // A ⌘Z typed while the menu is still closing can be lost.
+        _ = item.waitForNonExistence(timeout: 5)
         return enabled
     }
     #endif

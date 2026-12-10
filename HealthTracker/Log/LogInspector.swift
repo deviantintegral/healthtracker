@@ -71,8 +71,13 @@ struct EntryInspector: View {
                     amountIdentifier: "inspector-amount",
                     showsError: true,
                     amountFocused: $amountFocused,
-                    // A preset saves at once, even in the same unit.
-                    onPreset: commit
+                    // A preset saves at once, even in the same unit, and
+                    // ends editing the field, so Edit > Undo (⌘Z) undoes
+                    // the preset rather than the field's typing.
+                    onPreset: {
+                        amountFocused = false
+                        commit()
+                    }
                 )
             }
             Section("Nutrients") {

@@ -293,13 +293,16 @@ extension AmountUnit {
 }
 
 extension AmountPreset {
-    /// The button's title: "Serving · 30 g", "Package · 500 g" or
-    /// "1 cup · 250 ml".
+    /// The button's title: "Serving · 30 g", "Package · 500 g",
+    /// "1 cup · 250 ml" or, for a name that gives its amount, "1 cup (60 g)".
     var title: String {
         let text = amount.displayText
         return switch kind {
         case .serving: String(localized: "Serving · \(text)")
         case .package: String(localized: "Package · \(text)")
+        // A name that already gives the amount, such as "1 cup (60 g)",
+        // isn't repeated as "1 cup (60 g) · 60 g".
+        case .other(let name) where name.contains(text): name
         case .other(let name): String(localized: "\(name) · \(text)")
         }
     }
