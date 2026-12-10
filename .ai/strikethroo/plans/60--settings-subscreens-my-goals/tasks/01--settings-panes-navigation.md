@@ -2,7 +2,7 @@
 id: 1
 group: "settings-navigation"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - swiftui
@@ -18,15 +18,15 @@ Replace the long iOS Settings form and the Mac's General/Sync/Data/Food Data tab
 SwiftUI navigation on iOS (`NavigationStack`) and the macOS `Settings` scene (`TabView` with selection).
 
 ## Acceptance Criteria
-- [ ] One enum (for example `SettingsPane` in `HealthTracker/Settings/`) lists the panes in order (`myGoals`, `reminders` (iOS only), `units`, `health`, `backup`, `about`), with title, SF Symbol and accessibility identifier (`settings-pane-<name>`).
-- [ ] iOS: `SettingsView` is a `NavigationStack(path:)` whose root `Form` (identifier `settings-root`) has one `NavigationLink(value:)` row per pane, pushing that pane's `Form`. Every pane `Form` has `.accessibilityIdentifier("settings-form")` and its pane title as `navigationTitle`. Done stays on the root. The tapped-reminder dismissal still works from a pushed pane. `SettingsView` takes an optional initial pane: when given, the path starts with it pushed.
-- [ ] Mac: `TabView(selection:)` with tabs My Goals, Units, Apple Health, Backup & Restore, About, bound to a shared `@Observable` selection object (for example `SettingsSelection`, which starts on `.myGoals`), injected into the environment from `HealthTrackerApp` for both the Settings scene and the main windows. It's in memory only. The frame stays 480 pt wide.
-- [ ] The My Goals pane hosts the existing goal sections for now (task 2 reorders them): a `MyGoalsSettingsView` that owns the shared `WeightGoalStatus`.
-- [ ] Units pane = `UnitsSettingsSection`. Apple Health = `HealthSettingsSection`. Reminders = `RemindersSettingsSection`.
-- [ ] Backup & Restore pane = `DataSettingsSection` with its section header/title reading "Backup & Restore", then `DeveloperSettingsSection` (Debug, no CloudKit) on both platforms, with `backupFlow`/`sampleDataFlow` attached to that pane.
-- [ ] About pane: Version (`settings-version`), then `LabeledContent("iCloud Sync", value: "Off")` with identifier `settings-icloud-off`, only under `#if !HEALTHTRACKER_CLOUDKIT`, then Food Data Sources: a `NavigationLink` on iOS (`settings-food-data-sources`), and on the Mac a button that calls `openWindow(id: FoodDataSourcesCommands.windowID)` (same identifier).
-- [ ] `GeneralSettingsSection` and `SyncSettingsSection.swift` are deleted. No "General", "Sync", "Data" or "Food Data" tab or title remains.
-- [ ] Verification: on a Mac VM, `scripts/mac-vm/run.sh build` passes with no warnings (exit 75 = no VM; CI verifies).
+- [x] One enum (for example `SettingsPane` in `HealthTracker/Settings/`) lists the panes in order (`myGoals`, `reminders` (iOS only), `units`, `health`, `backup`, `about`), with title, SF Symbol and accessibility identifier (`settings-pane-<name>`).
+- [x] iOS: `SettingsView` is a `NavigationStack(path:)` whose root `Form` (identifier `settings-root`) has one `NavigationLink(value:)` row per pane, pushing that pane's `Form`. Every pane `Form` has `.accessibilityIdentifier("settings-form")` and its pane title as `navigationTitle`. Done stays on the root. The tapped-reminder dismissal still works from a pushed pane. `SettingsView` takes an optional initial pane: when given, the path starts with it pushed.
+- [x] Mac: `TabView(selection:)` with tabs My Goals, Units, Apple Health, Backup & Restore, About, bound to a shared `@Observable` selection object (for example `SettingsSelection`, which starts on `.myGoals`), injected into the environment from `HealthTrackerApp` for both the Settings scene and the main windows. It's in memory only. The frame stays 480 pt wide.
+- [x] The My Goals pane hosts the existing goal sections for now (task 2 reorders them): a `MyGoalsSettingsView` that owns the shared `WeightGoalStatus`.
+- [x] Units pane = `UnitsSettingsSection`. Apple Health = `HealthSettingsSection`. Reminders = `RemindersSettingsSection`.
+- [x] Backup & Restore pane = `DataSettingsSection` with its section header/title reading "Backup & Restore", then `DeveloperSettingsSection` (Debug, no CloudKit) on both platforms, with `backupFlow`/`sampleDataFlow` attached to that pane.
+- [x] About pane: Version (`settings-version`), then `LabeledContent("iCloud Sync", value: "Off")` with identifier `settings-icloud-off`, only under `#if !HEALTHTRACKER_CLOUDKIT`, then Food Data Sources: a `NavigationLink` on iOS (`settings-food-data-sources`), and on the Mac a button that calls `openWindow(id: FoodDataSourcesCommands.windowID)` (same identifier).
+- [x] `GeneralSettingsSection` and `SyncSettingsSection.swift` are deleted. No "General", "Sync", "Data" or "Food Data" tab or title remains.
+- [x] Verification: on a Mac VM, `scripts/mac-vm/run.sh build` passes with no warnings (exit 75 = no VM; CI verifies).
 
 ## Technical Requirements
 SwiftUI only, deployment iOS 27 / macOS 27. No HealthStore or HealthCore changes. Follow `docs/ui-text.md` for titles.

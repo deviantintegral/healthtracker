@@ -254,9 +254,9 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Settings Structure
+### ✅ Phase 1: Settings Structure
 **Parallel Tasks:**
-- Task 01: Settings panes: root list (iOS), tabs (Mac), About and Backup & Restore
+- ✔️ Task 01: Settings panes: root list (iOS), tabs (Mac), About and Backup & Restore
 
 ### Phase 2: My Goals and Links
 **Parallel Tasks:**

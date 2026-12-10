@@ -17,6 +17,11 @@ struct HealthTrackerApp: App {
     /// Syncs the unit preferences through iCloud. iCloud builds only.
     private let preferenceMirror: PreferenceMirror?
 
+    #if os(macOS)
+    /// The Settings window's selected tab, shared with the main windows.
+    @State private var settingsSelection = SettingsSelection()
+    #endif
+
     #if os(iOS)
     /// Health sync, shared by every window. iPhone and iPad only: the Mac
     /// has no Health store and doesn't link HealthSync.
@@ -80,6 +85,8 @@ struct HealthTrackerApp: App {
                 .environment(healthSync)
                 .environment(reminders)
                 .environment(reminderRouter)
+                #else
+                .environment(settingsSelection)
                 #endif
         }
         .modelContainer(container)
@@ -140,6 +147,7 @@ struct HealthTrackerApp: App {
         #if os(macOS)
         Settings {
             SettingsView()
+                .environment(settingsSelection)
                 .uiTestColorScheme()
         }
         .modelContainer(container)
