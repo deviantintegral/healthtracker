@@ -146,8 +146,7 @@ final class InspectorTests: XCTestCase {
         press("entry-row-\(yogurt)", in: app)
         XCTAssertFalse(exists("inspector-amount", in: app), "Selecting opened the hidden inspector")
         attachScreenshot(named: "12 Inspector hidden", app: app)
-        // One Show Inspector button while it's hidden: the column's own
-        // Hide button goes with the column.
+        // One inspector button per window, in every section.
         XCTAssertEqual(app.buttons.matching(identifier: "toggle-inspector").count, 1, "More than one inspector button")
         select(section: "foods", title: "Foods", in: app)
         _ = element("foods-favorites-filter", in: app)

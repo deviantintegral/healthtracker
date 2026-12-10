@@ -167,24 +167,29 @@ The two tasks touch different files and have no dependencies.
 Code review gate, then POST_EXECUTION (screenshots with the `ui-evidence` label).
 
 ### Execution Summary
-- Total Phases: 1
-- Total Tasks: 2
 
-## Execution Summary
-
-**Status**: ⏸ Halted on the plan's stop-and-ask rule (Mac search field order); iPad and favourites parts done
+**Status**: Partially done. The Mac's inspector button placement is waiting on the user.
 **Date**: 2026-12-10
 
 ### Results
-The Mac's Show/Hide Inspector button is in the inspector column's own toolbar while the inspector is open (`SectionInspectorModifier`, macOS only) and in `RootView`'s window toolbar, after a `ToolbarSpacer`, only while it's hidden, so one `toggle-inspector` exists at a time. The iPad's button uses `.topBarPinnedTrailing`. Foods' favourites toggle shares the add buttons' `.primaryAction` placement, in its own group after them on the Mac and before them on iOS (iOS moves a placement's last items into More, so the filter stays visible and Import Recipe, then New Recipe, overflow first). The column's Hide button is added only while the column is shown. The same PR (#278) fixes #208, #209 and #211 in separate commits.
+- iPad: the Show/Hide Inspector button uses `.topBarPinnedTrailing`, so it's pinned to the trailing edge in its own group.
+- Foods: the favourites toggle has its own group, sharing the add buttons' `.primaryAction` placement. On the Mac it comes after the add buttons. On iOS it comes before them: iOS moves a placement's last items into More, so this keeps the filter visible while Import Recipe, then New Recipe, overflow first.
+- Mac: the inspector button stays where it was, once per window in `RootView`'s toolbar (option 3 in PR #278). `InspectorTests` now asserts there's one `toggle-inspector` in Log and Foods.
+- The same PR (#278) fixes #208, #209 and #211 in separate commits.
 
 ### Noteworthy Events
-- The review gate printed: `{"kind":"skipped","reason":"no-reviewer-candidate","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}` (the clean-session Claude harness couldn't write its readiness file without a permission prompt; no other harness is installed). The review is uncertified. An independent subagent reviewed the branch diff instead. Acted on: offline now means connection errors only, the page loader no longer turns a redirect's `unsupportedURL` into "invalid link", and early label-scan failures use the plain message. Not acted on: `ScanFailureReason.recipeMessage` isn't shown by the app, which (as before this change) shows its own import notice for a failed recipe read.
-- The review gate ran before POST_EXECUTION's screenshots, so its fixes went into the one push to CI.
-- CI's iPad job found the favourites filter in More with it declared last; it now comes first on iOS.
-- The Mac showed two inspector buttons while hidden (the column's toolbar item outlived the column); fixed, and `InspectorTests` asserts one.
-- On macOS 27 the Foods search field stays at the trailing end, after the inspector button, and `RootView`'s Show Inspector lands at the start of the section's group. `DefaultToolbarItem(kind: .search, placement: .primaryAction)` didn't move the search field. Per the plan, this is asked of the user in PR #278 rather than shipped as is.
+- The review gate printed: `{"kind":"skipped","reason":"no-reviewer-candidate","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}`. The clean-session Claude harness couldn't write its readiness file without a permission prompt, and no other harness is installed. The review is uncertified, so an independent subagent reviewed the branch diff instead.
+  - Acted on: offline now means connection errors only, the page loader no longer turns a redirect's `unsupportedURL` into "invalid link", and early label-scan failures use the plain message.
+  - Not acted on: `ScanFailureReason.recipeMessage` isn't shown by the app, which (as before this change) shows its own import notice for a failed recipe read.
+- CI's iPad job found the favourites filter in More with it declared last. It now comes first on iOS.
+- The Mac layout the plan asked for was tried and didn't work with standard API on macOS 27:
+  - With the inspector open, the Hide button sat in the inspector column's toolbar, but Foods' search field stayed at the trailing end, after it. `DefaultToolbarItem(kind: .search, placement: .primaryAction)` didn't move the search field.
+  - With the inspector hidden, `RootView`'s Show button landed at the start of the section's group.
+  - The column's toolbar item also outlived the column, which left two buttons.
+  - Per the plan's stop-and-ask rule, the coordinator chose to keep the old Mac layout and leave the choice to the user.
 
 ### Necessary follow-ups
-- The user chooses the Mac layout (PR #278's "Open question"): accept it, move Show Inspector into `SectionInspectorModifier`, or keep the old Mac layout.
-- Siri answers still use symbols for weights and other nutrients ("82.4 kg", "54 g"); rule 13 may call for words there too.
+- The user chooses the Mac layout (PR #278's "Open question" and a comment on #167):
+  - Option 1: Hide above the inspector column, Show first in the group, search last.
+  - Option 2: Show moved into `SectionInspectorModifier`'s content toolbar.
+- Siri answers still use symbols for weights and other nutrients ("82.4 kg", "54 g"). Rule 13 may call for words there too.

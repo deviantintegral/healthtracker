@@ -12,13 +12,10 @@ import SwiftUI
 //    selection is in scope). Apply it before the view's `.sheet`
 //    modifiers: a sheet inside the inspector didn't present when File > New
 //    asked for it on the Mac (Weight). It adds the column, plus a Show/Hide
-//    Inspector toolbar button, and hides both where there's no room
-//    (iPhone, compact iPad). Every section applies it itself. Where the
-//    button lives: on iPad it's pinned to the trailing edge of the
-//    toolbar; on the Mac, while the column is open, it's in the column's
-//    own toolbar, above it (as in Xcode), and while the column is hidden
-//    `RootView` shows it as the last item of the window's toolbar, once
-//    per window. Only one exists at a time.
+//    Inspector toolbar button on iPad, pinned to the trailing edge (the
+//    Mac's is in `RootView`, once per
+//    window), and hides both where there's no room (iPhone, compact iPad).
+//    Every section applies it itself.
 // 2. Build the content from the shared parts, so every inspector looks the
 //    same: `InspectorPane` for one selected item (a title, a summary line,
 //    then `Section`s of `LabeledContent`), `InspectorMultipleSelection` for
@@ -78,10 +75,8 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Adds the section's inspector column and its Show/Hide Inspector
-    /// toolbar button (on iPad, pinned to the trailing edge; on the Mac,
-    /// above the open column, with `RootView` showing it while hidden).
-    /// `isPresented` is the window's choice
+    /// Adds the section's inspector column and, on iPad, its Show/Hide
+    /// Inspector toolbar button. `isPresented` is the window's choice
     /// (`RootView`'s scene storage); where the inspector isn't available,
     /// neither the column nor the button is shown, and the choice is kept.
     func sectionInspector<Content: View>(
@@ -129,24 +124,6 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
             .inspector(isPresented: $isPresented) {
                 inspector()
                     .inspectorColumnWidth(min: InspectorLayout.minWidth, ideal: InspectorLayout.idealWidth)
-                    #if os(macOS)
-                    // Only while the column is shown: the column's toolbar
-                    // item stayed in the window's toolbar after the column
-                    // hid, beside `RootView`'s Show Inspector button.
-                    .toolbar {
-                        if isPresented {
-                            ToolbarItem {
-                                Button {
-                                    isPresented = false
-                                } label: {
-                                    Label("Hide Inspector", systemImage: "sidebar.trailing")
-                                }
-                                .help("Hide Inspector")
-                                .accessibilityIdentifier("toggle-inspector")
-                            }
-                        }
-                    }
-                    #endif
             }
             #if os(iOS)
             // SwiftUI's inspector picks a column or a sheet from the size
