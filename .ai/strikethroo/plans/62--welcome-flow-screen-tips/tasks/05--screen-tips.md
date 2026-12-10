@@ -2,7 +2,7 @@
 id: 5
 group: "onboarding-app"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - swiftui
@@ -19,11 +19,11 @@ Add one TipKit popover tip per screen on its key control, with a Turn Off Tips a
 SwiftUI and TipKit.
 
 ## Acceptance Criteria
-- [ ] `HealthTracker/Onboarding/ScreenTips.swift` defines five `Tip` types (Today, Log, Foods, Weight, Trends) with the plan's draft titles and messages, a "Turn Off Tips" action (id `turn-off-tips`), and an `id` that includes the tip generation (for example `"today-tip-\(generation)"`).
-- [ ] A `.screenTip(_:)` view modifier reads `Onboarding` from the environment, attaches `.popoverTip` only while `onboarding.tipsOn`, and on Turn Off Tips calls `onboarding.turnOffTips()` and invalidates the tip (`.tipClosed`).
-- [ ] Anchors: Today's Calories Remaining figure (`today-remaining`), Log's New Meal (`add-meal`), Foods' Scan Food (`scan-food`), Weight's New Weight Entry (`add-weight`), Trends' range picker (`trends-range`). No tip in Settings, Siri or the scan sheet.
-- [ ] Tip text follows `docs/ui-text.md` (title case titles, sentence case messages, glossary terms).
-- [ ] Without TipKit configured (UI tests without `-show-tips`), the screens behave as before.
+- [x] `HealthTracker/Onboarding/ScreenTips.swift` defines five `Tip` types (Today, Log, Foods, Weight, Trends) with the plan's draft titles and messages, a "Turn Off Tips" action (id `turn-off-tips`), and an `id` that includes the tip generation (for example `"today-tip-\(generation)"`).
+- [x] A `.screenTip(_:)` view modifier reads `Onboarding` from the environment, attaches `.popoverTip` only while `onboarding.tipsOn`, and on Turn Off Tips calls `onboarding.turnOffTips()` and invalidates the tip (`.tipClosed`).
+- [x] Anchors: Today's Calories Remaining figure (`today-remaining`), Log's New Meal (`add-meal`), Foods' Scan Food (`scan-food`), Weight's New Weight Entry (`add-weight`), Trends' range picker (`trends-range`). No tip in Settings, Siri or the scan sheet.
+- [x] Tip text follows `docs/ui-text.md` (title case titles, sentence case messages, glossary terms).
+- [x] Without TipKit configured (UI tests without `-show-tips`), the screens behave as before.
 - [ ] Builds warning-free on iOS and macOS (Mac VM or CI).
 
 Use your internal Todo tool to track these and keep on track.

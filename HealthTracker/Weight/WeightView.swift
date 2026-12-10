@@ -66,6 +66,7 @@ struct WeightView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("New Weight Entry", systemImage: "plus") { sheet = .new }
+                    .screenTip(WeightTip.init)
                     .accessibilityIdentifier("add-weight")
             }
         }

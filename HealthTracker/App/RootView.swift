@@ -46,6 +46,13 @@ struct RootView: View {
     /// A name Siri asked to open New Food with. Foods shows the form and
     /// clears it.
     @State private var newFoodName: String?
+    /// The device's onboarding state. Optional, so previews and tests
+    /// without one don't crash.
+    @Environment(Onboarding.self) private var onboarding: Onboarding?
+    /// Whether this window shows the welcome, and its Show Tips toggle. The
+    /// toggle lives here so `onDismiss` can record it.
+    @State private var welcomeShown = false
+    @State private var welcomeShowTips = true
 
     #if os(macOS)
     @Environment(\.appearsActive) private var isFrontmost
@@ -88,6 +95,25 @@ struct RootView: View {
             .onAppear(perform: claimSiriRequest)
             .onChange(of: SiriRequests.shared.pendingNewFoodName) { claimSiriRequest() }
             .onChange(of: isFrontmost) { claimSiriRequest() }
+            // The welcome opens in one window, once nothing else is waiting
+            // to present. Any way of closing it records that it was seen.
+            .sheet(isPresented: $welcomeShown, onDismiss: {
+                onboarding?.finishWelcome(showTips: welcomeShowTips)
+            }, content: {
+                WelcomeView(showTips: $welcomeShowTips)
+                    .uiTestColorScheme()
+            })
+            .onAppear(perform: claimWelcome)
+            .onChange(of: onboarding?.welcomeRequested) { claimWelcome() }
+            .onChange(of: isFrontmost) { claimWelcome() }
+            .onChange(of: openedBackup) { claimWelcome() }
+            .onChange(of: openedRecipe) { claimWelcome() }
+            .onChange(of: SiriRequests.shared.pendingNewFoodName) { claimWelcome() }
+            #if os(iOS)
+            .onChange(of: settingsShown) { claimWelcome() }
+            .onChange(of: reminderRouter.pending) { claimWelcome() }
+            .onChange(of: reminderRouter.openSettingsSheets) { claimWelcome() }
+            #endif
     }
 
     /// Routes a file opened from outside the app to what handles it here.
@@ -132,6 +158,23 @@ struct RootView: View {
         else { return }
         selection = .foods
         newFoodName = name
+    }
+
+    /// Shows the welcome in this window if it was requested and nothing else
+    /// is waiting to present here: it is frontmost, and no opened backup or
+    /// recipe, Siri New Food or (on iOS) tapped reminder or Settings sheet
+    /// is. `claimWelcome()` hands the request to one window only.
+    private func claimWelcome() {
+        guard let onboarding, onboarding.welcomeRequested, !welcomeShown, isFrontmost,
+              openedBackup == nil, openedRecipe == nil, SiriRequests.shared.pendingNewFoodName == nil
+        else { return }
+        #if os(iOS)
+        guard !settingsShown, reminderRouter.pending == nil, reminderRouter.openSettingsSheets == 0
+        else { return }
+        #endif
+        guard onboarding.claimWelcome() else { return }
+        welcomeShowTips = onboarding.tipsOn
+        welcomeShown = true
     }
 
     #if os(iOS)

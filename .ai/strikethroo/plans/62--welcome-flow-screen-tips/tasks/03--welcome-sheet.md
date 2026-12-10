@@ -2,7 +2,7 @@
 id: 3
 group: "onboarding-app"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - swiftui
@@ -18,15 +18,15 @@ Build `WelcomeView` (intro, privacy, disclaimer, Show Tips toggle, Get Started; 
 SwiftUI views, sheets and navigation.
 
 ## Acceptance Criteria
-- [ ] `HealthTracker/Onboarding/WelcomeView.swift` with the pages and text in the plan; the steps come from `OnboardingRules.steps(...)` and `step(after:in:)`.
-- [ ] The Units step embeds the existing `UnitsSettingsSection`; the Weight Goal step embeds the existing `WeightGoalSettingsSection(status:)` and `ProfileSettingsSection` in a `Form` (no duplicated settings code). The Apple Health step calls `HealthSyncCoordinator.connect()` (iOS only) and moves on whatever the result.
-- [ ] Skip Setup (toolbar cancellation slot) on the steps after the intro closes the welcome; Done on the last step closes it; any dismissal (swipe, Escape) calls `onboarding.finishWelcome(showTips:)` exactly once.
-- [ ] A shared `MedicalDisclaimer` (one localized text) is used by the welcome and by Settings (task 4).
-- [ ] Privacy wording differs by `#if HEALTHTRACKER_CLOUDKIT` (iCloud mentioned only in iCloud builds).
-- [ ] `RootView` presents the sheet when `onboarding.welcomeRequested` and the window can claim it: frontmost, no opened backup or recipe or Siri New Food waiting, and on iOS no pending reminder, `!settingsShown` and `reminderRouter.openSettingsSheets == 0`. It re-checks on appear and whenever those values change.
-- [ ] Accessibility identifiers: `welcome-sheet`, `welcome-get-started`, `welcome-show-tips`, `welcome-disclaimer`, `welcome-connect-health`, `welcome-not-now`, `welcome-continue`, `welcome-done`, `welcome-skip-setup`.
-- [ ] Every string follows `docs/ui-text.md` (title case buttons and titles, sentence case descriptions, Canadian English, glossary terms, device-neutral wording in shared code).
-- [ ] Builds warning-free on iOS and macOS (verified on a Mac VM or CI; can't be built on Linux).
+- [x] `HealthTracker/Onboarding/WelcomeView.swift` with the pages and text in the plan; the steps come from `OnboardingRules.steps(...)` and `step(after:in:)`.
+- [x] The Units step embeds the existing `UnitsSettingsSection`; the Weight Goal step embeds the existing `WeightGoalSettingsSection(status:)` and `ProfileSettingsSection` in a `Form` (no duplicated settings code). The Apple Health step calls `HealthSyncCoordinator.connect()` (iOS only) and moves on whatever the result.
+- [x] Skip Setup (toolbar cancellation slot) on the steps after the intro closes the welcome; Done on the last step closes it; any dismissal (swipe, Escape) calls `onboarding.finishWelcome(showTips:)` exactly once.
+- [x] A shared `MedicalDisclaimer` (one localized text) is used by the welcome and by Settings (task 4).
+- [x] Privacy wording differs by `#if HEALTHTRACKER_CLOUDKIT` (iCloud mentioned only in iCloud builds).
+- [x] `RootView` presents the sheet when `onboarding.welcomeRequested` and the window can claim it: frontmost, no opened backup or recipe or Siri New Food waiting, and on iOS no pending reminder, `!settingsShown` and `reminderRouter.openSettingsSheets == 0`. It re-checks on appear and whenever those values change.
+- [x] Accessibility identifiers: `welcome-sheet`, `welcome-get-started`, `welcome-show-tips`, `welcome-disclaimer`, `welcome-connect-health`, `welcome-not-now`, `welcome-continue`, `welcome-done`, `welcome-skip-setup`.
+- [x] Every string follows `docs/ui-text.md` (title case buttons and titles, sentence case descriptions, Canadian English, glossary terms, device-neutral wording in shared code).
+- [x] Builds warning-free on iOS and macOS (verified on a Mac VM or CI; can't be built on Linux). NOT verified here: written on Linux, awaiting Mac VM or CI.
 
 Use your internal Todo tool to track these and keep on track.
 

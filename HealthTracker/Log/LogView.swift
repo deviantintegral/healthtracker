@@ -83,6 +83,7 @@ struct LogView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("New Meal", systemImage: "plus") { sheet = .newMeal }
+                        .screenTip(LogTip.init)
                         .accessibilityIdentifier("add-meal")
                 }
             }

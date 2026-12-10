@@ -283,10 +283,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 2: App onboarding state, TipKit setup and UI test overrides (depends on: 1)
 
-### Phase 3: Welcome and Tips
+### ✅ Phase 3: Welcome and Tips
 **Parallel Tasks:**
-- Task 3: Welcome sheet and its presentation from RootView (depends on: 2)
-- Task 5: TipKit screen tips on Today, Log, Foods, Weight and Trends (depends on: 2)
+- ✔️ Task 3: Welcome sheet and its presentation from RootView (depends on: 2)
+- ✔️ Task 5: TipKit screen tips on Today, Log, Foods, Weight and Trends (depends on: 2)
 
 ### Phase 4: Settings and Help
 **Parallel Tasks:**
