@@ -2,7 +2,7 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
-/// Settings > Data: export a backup or CSV files, restore from a backup,
+/// Settings > Backup & Restore: export a backup or CSV files, restore from a backup,
 /// restore the safety copy taken before the last restore or Fresh Start, and
 /// Fresh Start. The actions run through `request`, handled by the view's
 /// `backupFlow`.
@@ -89,7 +89,7 @@ struct DataSettingsSection: View {
             )
             .disabled(hasNothingToErase)
         } header: {
-            Text("Data")
+            Text("Backup & Restore")
         } footer: {
             #if os(macOS)
             Text("Backups are files you keep, in a folder on your Mac or in iCloud Drive. Display units aren’t included.")

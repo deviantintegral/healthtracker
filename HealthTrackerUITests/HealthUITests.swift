@@ -16,17 +16,12 @@ final class HealthUITests: XCTestCase {
     func testHealthSettingsAndReadOnlyHealthWeight() {
         let app = launchApp(arguments: ["-fake-health", "YES"])
 
+        openSettings("health", in: app)
         #if os(macOS)
-        app.typeKey(",", modifierFlags: .command)
-        let tab = app.toolbars.buttons["Apple Health"].firstMatch
-        XCTAssertTrue(tab.waitToExist(timeout: 30), "Apple Health settings tab missing")
-        tab.click()
         _ = element("health-status", in: app)
         attachScreenshot(named: "Apple Health", app: app)
         #else
         // Connect from Settings > Apple Health.
-        select(section: "today", title: "Today", in: app)
-        press("open-settings", in: app)
         press(scrollTo("health-connect", in: app))
 
         // The first sync has finished once Last Sync has a date.
@@ -36,7 +31,7 @@ final class HealthUITests: XCTestCase {
         wait(for: element("health-status", in: app), showing: "Connected")
         _ = scrollTo("health-sync-now", in: app)
         attachScreenshot(named: "Apple Health", app: app)
-        press(app.navigationBars.buttons["Done"].firstMatch)
+        closeSettings(in: app)
 
         // The imported weight shows its source.
         select(section: "weight", title: "Weight", in: app)

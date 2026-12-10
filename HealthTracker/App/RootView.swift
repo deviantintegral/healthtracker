@@ -4,7 +4,7 @@ import SwiftUI
 /// The window's root: a tab bar (sidebar on iPad) on iOS, a sidebar split
 /// view on macOS. Each window restores its own section and layout.
 struct RootView: View {
-    @SceneStorage("selectedSection") private var selection: AppSection = .today
+    @SceneStorage(RootView.selectionKey) private var selection: AppSection = RootView.launchSection
 
     /// The window's Show/Hide Inspector choice. New windows show it; each
     /// section adds the column (`sectionInspector`) where there's room.
@@ -141,7 +141,7 @@ struct RootView: View {
 
     /// Whether this window can show an opened backup now. On iPhone and
     /// iPad, the restore confirmation can't present over the Settings sheet,
-    /// so the file waits until Settings closes; Settings > Data's own
+    /// so the file waits until Settings closes; Settings > Backup & Restore's own
     /// actions are unaffected.
     private var canPresentOpenedFile: Bool {
         #if os(iOS)
@@ -262,6 +262,30 @@ struct RootView: View {
         )
     }
     #endif
+}
+
+extension RootView {
+    /// Launch argument that, with `AppStore.uiTestingArgument`, chooses the
+    /// section a window starts on, for example `-start-section foods`.
+    static let startSectionArgument = "-start-section"
+
+    /// Where the window's section is saved. Under UI testing each launch
+    /// gets its own key, so no window restores the section an earlier test
+    /// left: iOS restored it on some launches only, which made tests
+    /// depend on the order they ran in.
+    static let selectionKey: String = ProcessInfo.processInfo.arguments.contains(AppStore.uiTestingArgument)
+        ? "selectedSection-\(UUID().uuidString)"
+        : "selectedSection"
+
+    /// The section a new window starts on: Today, or under UI testing the
+    /// one `-start-section` names.
+    static let launchSection: AppSection = {
+        guard ProcessInfo.processInfo.arguments.contains(AppStore.uiTestingArgument),
+              let name = UserDefaults.standard.string(forKey: String(startSectionArgument.dropFirst())),
+              let section = AppSection(rawValue: name)
+        else { return .today }
+        return section
+    }()
 }
 
 #Preview {

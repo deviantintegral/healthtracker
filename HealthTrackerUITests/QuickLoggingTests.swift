@@ -34,10 +34,11 @@ final class QuickLoggingTests: XCTestCase {
         press("empty-meal-add-Lunch", in: app)
         press("entry-recent-\(bread)", in: app)
         let field = element("entry-amount", in: app)
-        XCTAssertEqual(field.value as? String, "2")
+        // Two slices were logged last, shown in grams (2 x 35 g).
+        XCTAssertEqual(field.value as? String, "70")
 
         // A tap in the right-aligned field tends to leave the cursor before
-        // the number, which would make "32".
+        // the number, which would make "370".
         press(field)
         field.typeText("3")
         XCTAssertTrue(field.wait(for: \.stringValue, toEqual: "3", timeout: 10), "The amount reads \(field.stringValue ?? "nothing"), not 3")
@@ -64,7 +65,8 @@ final class QuickLoggingTests: XCTestCase {
         _ = element("entry-recent-\(bread)", in: app)
         attachScreenshot(named: "01 Add Food with Favourites and Recent", app: app)
         press("entry-recent-\(bread)", in: app)
-        XCTAssertEqual(element("entry-amount", in: app).value as? String, "2")
+        // Two slices were logged last, shown in grams (2 x 35 g).
+        XCTAssertEqual(element("entry-amount", in: app).value as? String, "70")
         attachScreenshot(named: "02 Amount prefilled from last time", app: app)
         press("entry-save", in: app)
         _ = element("entry-row-\(bread)", in: app)

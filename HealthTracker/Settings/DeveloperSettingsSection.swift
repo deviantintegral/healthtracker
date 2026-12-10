@@ -3,7 +3,7 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
-/// Settings > Developer: fills the app with `DemoData` (about seven months
+/// Settings > Backup & Restore > Developer: fills the app with `DemoData` (about seven months
 /// of meals, weights, goals and Active Energy) for demos, screenshots and
 /// manual testing.
 ///
@@ -57,7 +57,7 @@ struct DeveloperSettingsSection: View {
 }
 
 extension View {
-    /// Runs Settings > Developer > Sample Data: the confirmation, the fill
+    /// Runs Settings > Backup & Restore > Developer > Sample Data: the confirmation, the fill
     /// and its result. Attach it to the form, not the section: on iPhone
     /// and iPad a section's state and alerts live in a list cell, which can
     /// be rebuilt when the sections above change height during the fill.
@@ -192,7 +192,7 @@ private struct SampleDataFlow: ViewModifier {
                 message: String(localized: "Your data was erased, but the sample data couldn’t be made. Restore Previous Data brings your data back.")
             )
         }
-        // Clears every window's undo stack and refreshes Settings > Data, as
+        // Clears every window's undo stack and refreshes Settings > Backup & Restore, as
         // after a restore.
         NotificationCenter.default.post(name: .healthTrackerDataRestored, object: nil)
     }

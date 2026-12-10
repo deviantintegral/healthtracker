@@ -62,7 +62,8 @@ final class TodayTests: XCTestCase {
         select(section: "today", title: "Today", in: app)
         _ = element("today-remaining-no-goal", in: app)
         pressOnScreen("today-set-goal", in: app)
-        showGeneralSettings(in: app)
+        // Set a Goal opens Settings straight on My Goals.
+        _ = element("goal-value", in: app)
         expectGoalField("", in: app)
         XCTAssertFalse(exists("goal-save", in: app), "Settings still has Save Goal")
 
@@ -72,7 +73,7 @@ final class TodayTests: XCTestCase {
         // Wait for the last keystroke before closing (see `replaceGoal`).
         expectGoalField("2000", in: app)
         attachScreenshot(named: "09 Goal typed in Settings", app: app)
-        closeSettings(app)
+        closeSettings(in: app)
 
         // 2,000 − 616.
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,384 kcal")
@@ -96,19 +97,19 @@ final class TodayTests: XCTestCase {
 
         // 2,100 kcal is 8,786.4 kJ, shown as 8786. Closing unchanged saves
         // nothing.
-        openSettings(app)
+        openSettings("myGoals", in: app)
         expectGoalField("8786", in: app)
         XCTAssertEqual(goalHistoryCount(in: app), 1)
         attachScreenshot(named: "Goal pre-filled in kJ", app: app)
-        closeSettings(app)
-        openSettings(app)
+        closeSettings(in: app)
+        openSettings("myGoals", in: app)
         expectGoalField("8786", in: app)
         XCTAssertEqual(goalHistoryCount(in: app), 1, "Closing Settings saved the unchanged goal")
 
         // Empty saves nothing; the field shows the goal again.
         replaceGoal(with: "", in: app)
-        closeSettings(app)
-        openSettings(app)
+        closeSettings(in: app)
+        openSettings("myGoals", in: app)
         expectGoalField("8786", in: app)
         XCTAssertEqual(goalHistoryCount(in: app), 1, "An empty goal was saved")
 
@@ -133,7 +134,7 @@ final class TodayTests: XCTestCase {
 
         // A new value saves when Settings closes.
         replaceGoal(with: "8000", in: app)
-        closeSettings(app)
+        closeSettings(in: app)
         // 8,000 − 616 kcal (2,577.3 kJ).
         // Today already shows the old figure: wait for the new one.
         let remaining = element("today-remaining", in: app)
@@ -141,10 +142,10 @@ final class TodayTests: XCTestCase {
             remaining.wait(for: \.stringValue, toEqual: "5,423 kJ", timeout: 30),
             "Closing Settings didn't save the goal: Today shows \(remaining.stringValue ?? "nothing")"
         )
-        openSettings(app)
+        openSettings("myGoals", in: app)
         expectGoalField("8000", in: app)
         XCTAssertEqual(goalHistoryCount(in: app), 2, "Closing Settings didn't save the new goal")
-        closeSettings(app)
+        closeSettings(in: app)
     }
 
     /// Add Food on Today's Dinner saves a Dinner with the food, updates
@@ -239,12 +240,12 @@ final class TodayTests: XCTestCase {
         attachScreenshot(named: "Today's Goal row without a goal in dark mode", app: app)
         _ = onScreen("today-remaining-no-goal", in: app)
         attachScreenshot(named: "Today without a goal in dark mode", app: app)
-        openSettings(app)
+        openSettings("myGoals", in: app)
         expectGoalField("", in: app)
         attachScreenshot(named: "Goal settings without a goal in dark mode", app: app)
         setAppearance("light", in: app)
         attachScreenshot(named: "Goal settings without a goal", app: app)
-        closeSettings(app)
+        closeSettings(in: app)
 
         #if os(iOS)
         app.terminate()
@@ -261,7 +262,7 @@ final class TodayTests: XCTestCase {
 
         app.terminate()
         app = launchToday(goal: 2000, active: 350)
-        openSettings(app)
+        openSettings("myGoals", in: app)
         expectGoalField("2000", in: app)
         attachScreenshot(named: "Goal settings pre-filled", app: app)
         setAppearance("dark", in: app)
@@ -269,41 +270,6 @@ final class TodayTests: XCTestCase {
     }
 
     // MARK: Helpers
-
-    /// Opens Settings at the goal: Today's toolbar button on iPhone and
-    /// iPad, ⌘, on the Mac.
-    @MainActor
-    private func openSettings(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey(",", modifierFlags: .command)
-        #else
-        press("open-settings", in: app)
-        #endif
-        showGeneralSettings(in: app)
-    }
-
-    /// Waits for the goal field. On the Mac, Settings remembers its last
-    /// tab across launches, so choose General first.
-    @MainActor
-    private func showGeneralSettings(in app: XCUIApplication) {
-        #if os(macOS)
-        let general = app.toolbars.buttons["General"].firstMatch
-        if general.waitToExist(timeout: 30) { general.click() }
-        #endif
-        _ = element("goal-value", in: app)
-    }
-
-    /// Closes Settings: Done on iPhone and iPad, ⌘W on the Mac.
-    @MainActor
-    private func closeSettings(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey("w", modifierFlags: .command)
-        #else
-        press(app.navigationBars.buttons["Done"].firstMatch)
-        #endif
-        let field = app.descendants(matching: .any).matching(identifier: "goal-value").firstMatch
-        XCTAssertTrue(field.waitToDisappear(timeout: 30), "Settings didn't close")
-    }
 
     /// Waits for the goal field to show `text` ("" when empty).
     @MainActor
@@ -321,13 +287,15 @@ final class TodayTests: XCTestCase {
     @MainActor
     private func replaceGoal(with text: String, in app: XCUIApplication) {
         let field = element("goal-value", in: app)
-        press(field)
         #if os(macOS)
+        press(field)
         field.typeKey("a", modifierFlags: .command)
         field.typeText(text.isEmpty ? XCUIKeyboardKey.delete.rawValue : text)
         #else
-        // Put the cursor at the end of the right-aligned text and delete
-        // it all.
+        // One tap, at the end of the right-aligned text: it focuses the
+        // field and puts the cursor there. A second tap would land on the
+        // number pad, which covers the field now that it sits low in My
+        // Goals. Delete it all.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         let current = field.stringValue ?? ""
         let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2)

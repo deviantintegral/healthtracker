@@ -178,7 +178,7 @@ struct RecipeStoreTests {
         #expect(sauce.isRecipe)
         #expect(sauce.recipeServings == 2)
         #expect(approximately(sauce.nutrients[.energy], 280))
-        #expect(sauce.labelBasis == .serving(ServingSize(name: RecipeCalculator.servingName, grams: 325)))
+        #expect(sauce.labelBasis == .serving(ServingSize(name: RecipeCalculator.servingName, grams: 325, kind: .serving)))
         #expect(sauce.incompleteNutrients == [.totalFat])
         #expect(sauce.sortedIngredients.map(\.snapshot.name) == ["Lentils, cooked", "Tomato sauce"])
         // Lentil pasta: 220 + 280.
@@ -270,7 +270,7 @@ struct RecipeStoreTests {
         }
         #expect(approximately(try energy("Lentil sauce"), 345))
         #expect(approximately(try energy("Lentil pasta"), 565))
-        #expect(try stored("Lentil sauce").labelBasis == .serving(ServingSize(name: RecipeCalculator.servingName)))
+        #expect(try stored("Lentil sauce").labelBasis == .serving(ServingSize(name: RecipeCalculator.servingName, kind: .serving)))
         #expect(try ModelContext(container).fetchCount(FetchDescriptor<RecipeIngredient>()) == 3)
 
         undoManager.undo()

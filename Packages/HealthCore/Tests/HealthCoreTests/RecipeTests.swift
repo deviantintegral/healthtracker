@@ -35,7 +35,7 @@ struct RecipeCalculationTests {
         #expect(approximately(result.total[.protein], 42.5))
         #expect(approximately(result.perServing[.energy], 141.25))
         #expect(approximately(result.perServing[.protein], 10.625))
-        #expect(result.basis == .serving(ServingSize(name: RecipeCalculator.servingName)))
+        #expect(result.basis == .serving(ServingSize(name: RecipeCalculator.servingName, kind: .serving)))
     }
 
     @Test func aNutrientSomeIngredientsDontStateIsAPartialSumAndIncomplete() {
@@ -65,7 +65,7 @@ struct RecipeCalculationTests {
 
     @Test func aCookedWeightLetsARecipeBeLoggedInGrams() throws {
         let result = RecipeCalculator.calculate(ingredients: [lentils, tomatoes], servings: 4, cookedWeightGrams: 1000)
-        #expect(result.basis == .serving(ServingSize(name: RecipeCalculator.servingName, grams: 250)))
+        #expect(result.basis == .serving(ServingSize(name: RecipeCalculator.servingName, grams: 250, kind: .serving)))
         // 540 kcal in 1000 g, so 100 g is 54 kcal.
         let factor = try ServingScaler.factor(for: .grams(100), basis: result.basis, servings: [])
         #expect(approximately((result.perServing[.energy] ?? 0) * factor, 54))

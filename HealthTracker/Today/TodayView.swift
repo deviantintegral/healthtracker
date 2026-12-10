@@ -7,6 +7,10 @@ import SwiftUI
 struct TodayView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettingsWindow
+    @Environment(SettingsSelection.self) private var settingsSelection: SettingsSelection?
+    #endif
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
     // `meals` is the Meals section's input. The other queries aren't read
@@ -81,8 +85,8 @@ struct TodayView: View {
                     // with the food: the rule the Log's empty meals use.
                     EntryForm(emptyMeal: meal, undoManager: undoManager)
                 #if os(iOS)
-                case .settings:
-                    SettingsView()
+                case .goals:
+                    SettingsView(initialPane: .myGoals)
                         .uiTestColorScheme()
                 #endif
                 }
@@ -138,10 +142,14 @@ struct TodayView: View {
         }
     }
 
-    /// Presents Settings, where the goal is set (iOS only).
+    /// Opens My Goals in Settings, where the goal is set: a sheet on iOS,
+    /// the Settings window on the Mac.
     private func openSettings() {
         #if os(iOS)
-        sheet = .settings
+        sheet = .goals
+        #else
+        settingsSelection?.pane = .myGoals
+        openSettingsWindow()
         #endif
     }
 
@@ -278,12 +286,12 @@ struct TodayView: View {
     @ViewBuilder
     private var setGoalButton: some View {
         #if os(macOS)
-        SettingsLink { Label("Set a Goal", systemImage: "gearshape") }
+        Button("Set a Goal", systemImage: "gearshape", action: openSettings)
             .accessibilityIdentifier("today-set-goal")
         #else
         // Borderless, so a tap presses only this button, not the Goal row
         // it sits in.
-        Button("Set a Goal", systemImage: "gearshape") { sheet = .settings }
+        Button("Set a Goal", systemImage: "gearshape") { sheet = .goals }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("today-set-goal")
         #endif
@@ -295,15 +303,14 @@ private enum TodaySheet: Identifiable {
     /// Add Food for today's meal of a type (`EmptyMeal.slot`).
     case addFood(EmptyMeal)
     #if os(iOS)
-    /// Settings, from Set a Goal (the Goal row's or the inspector's). On
-    /// macOS, Set a Goal opens the Settings window instead.
-    case settings
+    /// Settings opened on My Goals, from Set a Goal.
+    case goals
     #endif
 
     enum ID: Hashable {
         case addFood(EmptyMeal.ID)
         #if os(iOS)
-        case settings
+        case goals
         #endif
     }
 
@@ -311,7 +318,7 @@ private enum TodaySheet: Identifiable {
         switch self {
         case .addFood(let meal): .addFood(meal.id)
         #if os(iOS)
-        case .settings: .settings
+        case .goals: .goals
         #endif
         }
     }

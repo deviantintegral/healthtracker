@@ -13,14 +13,14 @@ final class LoggingFlowTests: XCTestCase {
 
         // Goal: 2000 kcal (en_CA defaults to kcal and kg), saved when
         // Settings closes.
-        openSettings(app)
+        openSettings("myGoals", in: app)
         type("2000", into: "goal-value", in: app)
         // On iOS the last keystroke can still be on its way when typeText
         // returns; closing Settings before it lands would save "200".
         let goal = element("goal-value", in: app)
         XCTAssertTrue(goal.wait(for: \.stringValue, toEqual: "2000", timeout: 10), "The goal field doesn't show 2000")
         attachScreenshot(named: "Settings", app: app)
-        closeSettings(app)
+        closeSettings(in: app)
 
         // Food: 150 kcal per serving.
         select(section: "foods", title: "Foods", in: app)
@@ -57,10 +57,10 @@ final class LoggingFlowTests: XCTestCase {
         XCTAssertEqual(displayedText("weight-row-value", in: app), "80.0 kg")
 
         // Switch units and check the conversions.
-        openSettings(app)
+        openSettings("units", in: app)
         choose("Kilojoules (kJ)", in: "units-energy", app: app)
         choose("Pounds (lb)", in: "units-weight", app: app)
-        closeSettings(app)
+        closeSettings(in: app)
 
         select(section: "today", title: "Today", in: app)
         XCTAssertEqual(displayedText("today-remaining", in: app), "7,740 kJ")
@@ -89,36 +89,11 @@ final class LoggingFlowTests: XCTestCase {
     }
     #endif
 
-    @MainActor
-    private func openSettings(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey(",", modifierFlags: .command)
-        // macOS remembers the last Settings tab across launches, and
-        // HealthUITests leaves it on Apple Health.
-        let general = app.toolbars.buttons["General"].firstMatch
-        if general.waitToExist(timeout: 30) { general.click() }
-        #else
-        select(section: "today", title: "Today", in: app)
-        press("open-settings", in: app)
-        #endif
-        _ = element("goal-value", in: app)
-    }
-
-    @MainActor
-    private func closeSettings(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey("w", modifierFlags: .command)
-        #else
-        press(app.navigationBars.buttons["Done"].firstMatch)
-        #endif
-    }
-
     /// Picks `option` from the picker with `identifier`.
     @MainActor
     private func choose(_ option: String, in identifier: String, app: XCUIApplication) {
         #if os(iOS)
-        // Units sits below the goal and profile sections, off screen in the
-        // lazily loaded Settings list until scrolled to.
+        // Scroll the picker into view if the list is lazily loaded.
         scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: app)
         #endif
         press(identifier, in: app)

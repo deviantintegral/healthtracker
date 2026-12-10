@@ -3,14 +3,13 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
-/// The weight goal: a goal weight with an optional target date, and what the
-/// planner makes of it (a recommended daily goal, a projected date, "Goal
-/// Reached", or what's missing). Like the Daily Goal field, a changed goal
-/// weight saves when the field loses focus, when it's submitted (Return) and
-/// when Settings closes; the date toggle and picker save as they change.
-/// Use This Goal sets today's calorie goal. The rules live in HealthCore
-/// (`WeightGoalPlanner`) and the loader in HealthStore (`WeightGoalStatus`);
-/// this view only draws them.
+/// The weight goal: a goal weight with an optional target date. Like the
+/// Daily Goal field, a changed goal weight saves when the field loses focus,
+/// when it's submitted (Return) and when Settings closes; the date toggle and
+/// picker save as they change.
+/// This section is the input and the only loader of the status;
+/// `WeightGoalResultSection` draws the result. The rules live in HealthCore
+/// (`WeightGoalPlanner`) and the loader in HealthStore (`WeightGoalStatus`).
 struct WeightGoalSettingsSection: View {
     /// What the planner works out, shared with the Daily Goal warnings.
     /// Reloaded here whenever the data behind it changes.
@@ -19,7 +18,6 @@ struct WeightGoalSettingsSection: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.bodyWeightUnit) private var weightUnit: BodyWeightUnit = .localeDefault
-    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     // Everything the status reads, so it's recomputed when any of it changes.
     @Query(sort: [SortDescriptor(\WeightGoal.updatedAt, order: .reverse), SortDescriptor(\WeightGoal.createdAt)])
     private var weightGoals: [WeightGoal]
@@ -113,142 +111,6 @@ struct WeightGoalSettingsSection: View {
             if savedGoal == nil {
                 Text("Set a goal weight to see the daily goal that reaches it. Add a target date to get a recommended goal.")
             }
-        }
-
-        if savedGoal != nil {
-            Section {
-                result
-            } footer: {
-                footnote
-                    .accessibilityIdentifier("weightGoal.maintenanceFootnote")
-            }
-        }
-    }
-
-    // MARK: - Result
-
-    @ViewBuilder private var result: some View {
-        if let status, let goal = status.goal, let plan = status.plan {
-            switch plan {
-            case .recommendation(let recommendation):
-                resultText {
-                    Text("To reach \(weightUnit.format(kilograms: goal.goalKilograms)) by \(format(recommendation.targetDay)), set your daily goal to \(energyUnit.format(kilocalories: recommendation.recommendedKilocalories)).")
-                    Text("\(weightUnit.format(kilograms: recommendation.weightToGoKilograms)) to go, with ^[\(recommendation.daysLeft) day](inflect: true) left.")
-                        .foregroundStyle(.secondary)
-                }
-                warnings(recommendation.warnings)
-                useThisGoal(recommendation.recommendedKilocalories)
-            case .projection(let projection):
-                resultText {
-                    if projection.targetDatePassed {
-                        Text("Your target date has passed.")
-                    }
-                    switch projection.outcome {
-                    case .date(let day):
-                        Text("At your current daily goal, you would reach \(weightUnit.format(kilograms: goal.goalKilograms)) around \(format(day)).")
-                    case .notMovingTowardsGoal:
-                        Text("At your current daily goal, your weight isn’t moving towards \(weightUnit.format(kilograms: goal.goalKilograms)).")
-                    case .moreThanTwoYears:
-                        Text("At your current daily goal, it would take more than 2 years to reach \(weightUnit.format(kilograms: goal.goalKilograms)).")
-                    }
-                    Text("\(weightUnit.format(kilograms: projection.weightToGoKilograms)) to go.")
-                        .foregroundStyle(.secondary)
-                }
-                warnings(projection.warnings)
-            case .reached(let reached):
-                resultText {
-                    Label("Goal Reached", systemImage: "checkmark.circle")
-                    if reached.targetDatePassed {
-                        Text("Your target date has passed.")
-                    }
-                    if let suggested = reached.suggestedKilocalories {
-                        Text("To hold your weight, set your daily goal to \(energyUnit.format(kilocalories: suggested)), your maintenance.")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                if let suggested = reached.suggestedKilocalories {
-                    useThisGoal(suggested)
-                }
-            case .unavailable(let unavailable):
-                resultText {
-                    if unavailable.targetDatePassed {
-                        Text("Your target date has passed.")
-                    }
-                    Text(missingText(unavailable.reason))
-                }
-            }
-        } else {
-            // A goal with no weigh-in to start from, or still loading.
-            resultText {
-                Text(missingText(.noTrendWeight))
-            }
-        }
-    }
-
-    /// The result's sentences as one VoiceOver element.
-    private func resultText(@ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            content()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("weightGoal.result")
-    }
-
-    private func warnings(_ warnings: [CalorieGoalWarning]) -> some View {
-        ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
-            CalorieGoalWarningRow(warning: warning, energyUnit: energyUnit, weightUnit: weightUnit)
-                .accessibilityIdentifier("weightGoal.warning")
-        }
-    }
-
-    /// Today's calorie goal, read straight from the query as the Daily Goal
-    /// field does, so the button follows an undo at once rather than after
-    /// the status's debounced reload.
-    private var todaysCalorieGoal: Double? {
-        CalorieGoalSelector.goal(for: .today, in: calorieGoals.map(\.record))?.kilocalories
-    }
-
-    /// Disabled when today's goal already is `kilocalories`, so it can't
-    /// record the same goal again.
-    private func useThisGoal(_ kilocalories: Double) -> some View {
-        Button("Use This Goal") {
-            let today = LoggedDay.today
-            modelContext.edit(undoManager: undoManager) {
-                _ = try? CalorieGoal.set(kilocalories: kilocalories, from: today, in: modelContext)
-            }
-            undoManager?.setActionName(String(localized: "Set Goal"))
-        }
-        .disabled(todaysCalorieGoal == kilocalories)
-        .accessibilityIdentifier("weightGoal.useThisGoal")
-    }
-
-    private func missingText(_ reason: WeightGoalPlan.Unavailable.Reason) -> String {
-        switch reason {
-        case .noTrendWeight:
-            String(localized: "Log your weight to see what this goal means for your daily goal.")
-        case .maintenance(let missing):
-            if missing.contains(.birthDate) || missing.contains(.height) {
-                String(localized: "Add your birth date and height in Profile below, or keep logging meals and weight to learn your maintenance.")
-            } else {
-                String(localized: "Keep logging meals and weight to learn your maintenance.")
-            }
-        case .noCalorieGoal:
-            String(localized: "Set a Daily Goal above to see when you would reach this goal, or add a target date to get a recommended daily goal.")
-        }
-    }
-
-    @ViewBuilder private var footnote: some View {
-        if let estimate = status?.plan?.maintenance {
-            let maintenance = energyUnit.format(kilocalories: estimate.kilocaloriesPerDay)
-            switch estimate.source {
-            case .learned:
-                Text("Maintenance is about \(maintenance) a day, from your last 28 days. These numbers are estimates.")
-            case .formula:
-                Text("Maintenance is about \(maintenance) a day, estimated from your profile. These numbers are estimates.")
-            }
-        } else {
-            Text("These numbers are estimates.")
         }
     }
 
@@ -361,10 +223,6 @@ struct WeightGoalSettingsSection: View {
             token = token &+ hasher.finalize()
         }
         return token
-    }
-
-    private func format(_ day: LoggedDay) -> String {
-        day.start(in: .current).formatted(date: .abbreviated, time: .omitted)
     }
 }
 

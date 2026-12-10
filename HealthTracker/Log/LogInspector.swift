@@ -26,7 +26,7 @@ struct EntryInspector: View {
     @Environment(\.modelContext) private var modelContext
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
-    @State private var choice: AmountChoice?
+    @State private var choice: AmountUnit?
     @State private var quantity: Double?
     @FocusState private var amountFocused: Bool
 
@@ -35,13 +35,24 @@ struct EntryInspector: View {
         self.undoManager = undoManager
         _pendingFocus = pendingFocus
         _isEditingText = isEditingText
-        let values = AmountChoice.values(for: entry.amount)
-        _choice = State(initialValue: values.choice)
-        _quantity = State(initialValue: values.quantity)
+        // Shown in grams or millilitres where the serving has a weight or
+        // volume. Showing it that way isn't a change: see `commit()`.
+        let (unit, shownQuantity) = Self.options(for: entry).values(showing: entry.amount)
+        _choice = State(initialValue: unit)
+        _quantity = State(initialValue: shownQuantity)
     }
 
-    private var options: AmountOptions {
+    private static func options(for entry: FoodEntry) -> AmountOptions {
         AmountOptions(basis: entry.snapshotBasis, servings: entry.snapshotServingSizes, labelNutrients: entry.labelNutrients)
+    }
+
+    private var options: AmountOptions { Self.options(for: entry) }
+
+    /// Whether the fields show the stored amount, perhaps converted to
+    /// grams or millilitres.
+    private func showsStoredAmount(_ stored: EntryAmount) -> Bool {
+        guard let shown = options.amount(choice, quantity) else { return false }
+        return options.rules.isSameAmount(shown, stored)
     }
 
     var body: some View {
@@ -59,7 +70,14 @@ struct EntryInspector: View {
                     quantity: $quantity,
                     amountIdentifier: "inspector-amount",
                     showsError: true,
-                    amountFocused: $amountFocused
+                    amountFocused: $amountFocused,
+                    // A preset saves at once, even in the same unit, and
+                    // ends editing the field, so Edit > Undo (⌘Z) undoes
+                    // the preset rather than the field's typing.
+                    onPreset: {
+                        amountFocused = false
+                        commit()
+                    }
                 )
             }
             Section("Nutrients") {
@@ -79,23 +97,26 @@ struct EntryInspector: View {
                 }
             }
         }
-        // A unit pick commits at once; the amount on submit or focus loss.
+        // A unit pick or a preset commits at once; the amount on submit or
+        // focus loss.
         .onChange(of: choice) { commit() }
         .commitsOnSubmitOrFocusChange(amountFocused, perform: commit)
         .reportsEditing(amountFocused, to: $isEditingText)
         // Undo, or another window, changed the amount: show it, unless the
         // user is typing a new one.
         .onChange(of: entry.amount) { _, amount in
-            guard !amountFocused, amount != options.amount(choice, quantity) else { return }
-            (choice, quantity) = AmountChoice.values(for: amount)
+            guard !amountFocused, !showsStoredAmount(amount) else { return }
+            (choice, quantity) = options.values(showing: amount)
         }
         .focusesOnRequest($pendingFocus, for: .amount) { amountFocused = true }
     }
 
-    /// Saves a valid, changed amount as one undoable change.
+    /// Saves a valid, changed amount as one undoable change. The same
+    /// amount in other units (2 × "1 cup (30 g)" shown as 60 g) isn't a
+    /// change, so selecting an entry never rewrites it.
     private func commit() {
         guard !entry.isDeleted, entry.modelContext != nil,
-              let amount = options.amount(choice, quantity), amount != entry.amount
+              let amount = options.amount(choice, quantity), !showsStoredAmount(entry.amount)
         else { return }
         modelContext.edit(undoManager: undoManager) {
             try? entry.setAmount(amount)

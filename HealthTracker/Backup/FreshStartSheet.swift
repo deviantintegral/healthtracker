@@ -132,9 +132,9 @@ struct FreshStartSheet: View {
         return String(localized: "HealthTracker is empty. To get your data back, choose File > Restore Previous Data.")
         #else
         if removingHealthSamples {
-            return String(localized: "HealthTracker is empty, and what it wrote to Apple Health is removed at the next sync. To get it all back, use Restore Previous Data in Settings > Data.")
+            return String(localized: "HealthTracker is empty, and what it wrote to Apple Health is removed at the next sync. To get it all back, use Restore Previous Data in Settings > Backup & Restore.")
         }
-        return String(localized: "HealthTracker is empty. To get your data back, use Restore Previous Data in Settings > Data.")
+        return String(localized: "HealthTracker is empty. To get your data back, use Restore Previous Data in Settings > Backup & Restore.")
         #endif
     }
 

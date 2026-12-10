@@ -61,7 +61,10 @@ jobs:
   #                      ui-evidence label. The script maps the files to the
   #                      gate test classes they reach, or falls back to
   #                      every gate test
-  #   push to main       `none`: gate tests only, and no iPad job
+  #   push to main       `gate-only` and the files changed since the newest
+  #                      passing main run: the gate classes they reach (as
+  #                      for a PR), no evidence tests and no iPad job; `none`
+  #                      (every gate test) when they can't be listed
   #   schedule, manual   `all`
   # When a PR's files can't be listed, it's `all`.
   #
@@ -163,7 +166,12 @@ jobs:
             echo "selection=$selection" >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = "push" ]; then
             echo "draft=false" >> "$GITHUB_OUTPUT"
-            echo "selection=none" >> "$GITHUB_OUTPUT"
+            # Gate tests only, picked from the files changed since the
+            # newest passing main run (below), as for a PR but with no
+            # evidence tests and no iPad job (`gate-only`). When the files
+            # can't be listed, `none`: every gate test. The nightly run is
+            # the full run. To go back to every gate test on each push, set
+            # the selection to `none` here and drop the narrowing below.
             # Main skips the commits that merged while a run was going (see
             # `concurrency`), so compare with the newest main run that
             # passed, not the previous commit. Otherwise a docs-only merge
@@ -173,6 +181,7 @@ jobs:
             if [ -z "$base" ]; then
               echo "No passing main run to compare with; running every job."
               echo "app=true" >> "$GITHUB_OUTPUT"
+              echo "selection=none" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             echo "Comparing with $base, the newest main run that passed."
@@ -182,8 +191,12 @@ jobs:
               || [ -z "$files" ] || [ "$(printf '%s\n' "$files" | wc -l)" -ge 300 ]; then
               echo "Couldn't list the push's changed files; running every job."
               echo "app=true" >> "$GITHUB_OUTPUT"
+              echo "selection=none" >> "$GITHUB_OUTPUT"
               exit 0
             fi
+            selection="gate-only $(printf '%s\n' "$files" | tr '\n' ' ')"
+            echo "UI test selection: $selection"
+            echo "selection=$selection" >> "$GITHUB_OUTPUT"
           else
             # Scheduled and manual runs run every job and every UI test.
             {

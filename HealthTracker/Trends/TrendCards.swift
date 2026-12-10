@@ -378,6 +378,9 @@ struct CaloriesCard: View {
     @State private var selection: TrendBucket?
     #if os(iOS)
     @State private var settingsShown = false
+    #else
+    @Environment(\.openSettings) private var openSettings
+    @Environment(SettingsSelection.self) private var settingsSelection: SettingsSelection?
     #endif
 
     private let eatenColor = Color.orange
@@ -413,12 +416,15 @@ struct CaloriesCard: View {
     @ViewBuilder
     private var setGoalButton: some View {
         #if os(macOS)
-        SettingsLink { Text("Set Goal…") }
+        Button("Set Goal…") {
+            settingsSelection?.pane = .myGoals
+            openSettings()
+        }
             .accessibilityIdentifier("trends-set-goal")
         #else
         Button("Set Goal…") { settingsShown = true }
             .accessibilityIdentifier("trends-set-goal")
-            .sheet(isPresented: $settingsShown) { SettingsView() }
+            .sheet(isPresented: $settingsShown) { SettingsView(initialPane: .myGoals) }
         #endif
     }
 

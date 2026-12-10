@@ -1,6 +1,6 @@
 import XCTest
 
-/// Settings > Developer > Sample Data (Debug builds, which UI tests use):
+/// Settings > Backup & Restore > Developer > Sample Data (Debug builds, which UI tests use):
 /// replaces the data with seven months of generated meals, weights, goals
 /// and Active Energy, after a Fresh Start that saves a safety copy.
 ///
@@ -19,7 +19,7 @@ final class DeveloperSettingsUITests: XCTestCase {
         let app = launchApp(arguments: Self.arguments)
 
         openDeveloperSettings(app)
-        attachScreenshot(named: "Sample Data 1, Settings > Developer", app: app)
+        attachScreenshot(named: "Sample Data 1, Backup & Restore > Developer", app: app)
         press("developer-fill-sample-data", in: app)
         let confirm = confirmButton(in: app)
         attachScreenshot(named: "Sample Data 2, confirmation", app: app)
@@ -29,7 +29,7 @@ final class DeveloperSettingsUITests: XCTestCase {
         // Fresh Start took a safety copy first.
         let previous = dataRow("data-restore-previous", in: app)
         XCTAssertTrue(previous.wait(for: \.isEnabled, toEqual: true, timeout: 15), "Restore Previous Data stayed disabled after the fill")
-        closeSettings(app)
+        closeSettings(in: app)
 
         // Today's lunch always has whole wheat bread.
         select(section: "log", title: "Log", in: app)
@@ -57,7 +57,7 @@ final class DeveloperSettingsUITests: XCTestCase {
         let app = launchApp(arguments: Self.arguments + ["-ui-appearance", "dark"])
 
         openDeveloperSettings(app)
-        attachScreenshot(named: "Settings > Developer, dark", app: app)
+        attachScreenshot(named: "Backup & Restore > Developer, dark", app: app)
         press("developer-fill-sample-data", in: app)
         _ = confirmButton(in: app)
         attachScreenshot(named: "Sample Data confirmation, dark", app: app)
@@ -75,16 +75,24 @@ final class DeveloperSettingsUITests: XCTestCase {
     func testFillTurnsOffAppleHealth() {
         let app = launchApp(arguments: Self.arguments + ["-fake-health", "YES"])
 
-        openSettings(app)
-        let form = element("settings-form", in: app)
+        // Connect in Apple Health, fill from Backup & Restore, then look at
+        // Apple Health again.
+        openSettings("health", in: app)
+        var form = element("settings-form", in: app)
         press(scroll(to: app.descendants(matching: .any).matching(identifier: "health-connect").firstMatch, in: form))
         let status = element("health-status", in: app)
         XCTAssertTrue(status.wait(for: \.[showing: "Connected"], toEqual: true, timeout: 30), "Apple Health didn't connect")
+        closeSettings(in: app)
 
+        openSettings("backup", in: app)
+        form = element("settings-form", in: app)
         press(scroll(to: app.descendants(matching: .any).matching(identifier: "developer-fill-sample-data").firstMatch, in: form))
         press(confirmButton(in: app))
         dismissDoneMessage(in: app)
+        closeSettings(in: app)
 
+        openSettings("health", in: app)
+        form = element("settings-form", in: app)
         let connect = app.descendants(matching: .any).matching(identifier: "health-connect").firstMatch
         scroll(to: connect, in: form, direction: .up)
         XCTAssertTrue(connect.waitToExist(timeout: 15), "Apple Health is still connected after the fill")
@@ -94,30 +102,14 @@ final class DeveloperSettingsUITests: XCTestCase {
 
     // MARK: Helpers
 
-    #if os(iOS)
-    @MainActor
-    private func openSettings(_ app: XCUIApplication) {
-        // The app opens on Today, which holds the Settings button. On iPad
-        // the tab bar isn't a `tabBars` element, so only switch if needed.
-        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
-            select(section: "today", title: "Today", in: app)
-        }
-        press("open-settings", in: app)
-    }
-    #endif
-
     @MainActor
     private func openDeveloperSettings(_ app: XCUIApplication) {
         let fill = app.descendants(matching: .any).matching(identifier: "developer-fill-sample-data").firstMatch
+        openSettings("backup", in: app)
         #if os(macOS)
-        app.typeKey(",", modifierFlags: .command)
-        let tab = app.toolbars.buttons["Data"].firstMatch
-        XCTAssertTrue(tab.waitToExist(timeout: 30), "Data settings tab missing")
-        tab.click()
-        XCTAssertTrue(fill.waitToExist(timeout: 30), "No Developer section in Settings > Data")
+        XCTAssertTrue(fill.waitToExist(timeout: 30), "No Developer section in Settings > Backup & Restore")
         revealInSettings(fill, in: app)
         #else
-        openSettings(app)
         // Scroll the Settings form itself: on iPad it's a form sheet, and a
         // swipe outside it would scroll the view behind.
         scroll(to: fill, in: element("settings-form", in: app))
@@ -176,7 +168,7 @@ final class DeveloperSettingsUITests: XCTestCase {
     }
 
     #if os(macOS)
-    /// Scrolls the Settings window's Data tab until `element` is inside it.
+    /// Scrolls the Settings window's Backup & Restore tab until `element` is inside it.
     /// macOS UI tests don't scroll before clicking, and the Developer
     /// section sits below the Data rows.
     @MainActor
@@ -196,16 +188,6 @@ final class DeveloperSettingsUITests: XCTestCase {
         }
     }
     #endif
-
-    /// Closes Settings: Done on iPhone and iPad, ⌘W on the Mac.
-    @MainActor
-    private func closeSettings(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey("w", modifierFlags: .command)
-        #else
-        press(app.navigationBars.buttons["Done"].firstMatch)
-        #endif
-    }
 
     @MainActor
     private func text(containing text: String, in app: XCUIApplication) -> XCUIElement {

@@ -82,7 +82,9 @@ struct QuickLoggingTests {
         // The serving was renamed, so the last amount no longer prefills.
         bread.labelBasis = .serving(ServingSize(name: "1 thin slice"))
         #expect(bread.lastLoggedAmount == .servings(2, servingName: "1 slice"))
-        #expect(bread.suggestedAmount == nil)
+        #expect(bread.suggestedAmount == .servings(1, servingName: "1 thin slice"))
+        // Never logged: there is still a default.
+        #expect(yogurt.suggestedAmount != nil)
     }
 
     @Test func relogUsesTheCurrentLabelOrFallsBackToTheSnapshot() throws {
