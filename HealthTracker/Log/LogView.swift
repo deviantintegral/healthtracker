@@ -30,6 +30,8 @@ struct LogView: View {
     @State private var confirmation: LogAgainConfirmation?
     /// The meal Delete Meal… asks about.
     @State private var mealToDelete: Meal?
+    /// Counts drops, so every meal clears its drop highlight after one.
+    @State private var dropCount = 0
     /// Unsaved meals added with + or changed with Edit Meal…, for `day`.
     /// UI state only: a meal is stored with its first food, and these are
     /// dropped when the day changes or the window closes.
@@ -184,6 +186,7 @@ struct LogView: View {
             cut: cut,
             paste: paste,
             drop: drop,
+            dropCount: dropCount,
             canPaste: { !clipboardEntries.isEmpty },
             isCut: { LogClipboard.shared.content?.isCut($0.persistentModelID) ?? false },
             saveAsRecipe: saveAsRecipe,
@@ -288,6 +291,7 @@ struct LogView: View {
     /// plain drop on the foods' own meal changes nothing. Foods deleted
     /// since the drag began are skipped.
     private func drop(_ ids: [PersistentIdentifier], onto meal: LogMeal, copying: Bool) {
+        dropCount += 1
         let entries = ids.compactMap { modelContext.liveModel($0, as: FoodEntry.self) }.filter { $0.meal != nil }
         var byID: [PersistentIdentifier: FoodEntry] = [:]
         for entry in entries { byID[entry.persistentModelID] = entry }
@@ -609,6 +613,9 @@ private struct LogActions {
     /// Dragged foods (their entry IDs) dropped on a meal; `true` asks for
     /// a copy instead of a move.
     let drop: ([PersistentIdentifier], LogMeal, Bool) -> Void
+    /// How many drops the Log has taken; a meal's drop highlight clears
+    /// when it changes.
+    let dropCount: Int
     /// Whether the clipboard has anything to paste. Reads the clipboard,
     /// so a view calling it in its body follows clipboard changes.
     let canPaste: () -> Bool
@@ -1175,6 +1182,10 @@ private struct MealDropTarget: ViewModifier {
                     targets.remove(part)
                 }
             }
+            // A part doesn't always hear the drag leave (the row it started
+            // on, or one the drop moved away), so every meal clears its
+            // highlight after any drop.
+            .onChange(of: actions.dropCount) { targets.removeAll() }
             .listRowBackground(highlightsRow && !targets.isEmpty ? Color.accentColor.opacity(0.2) : nil)
         #else
         content
