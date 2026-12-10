@@ -2,7 +2,7 @@
 id: 6
 group: "onboarding-tests"
 dependencies: [3, 4, 5]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - xcuitest

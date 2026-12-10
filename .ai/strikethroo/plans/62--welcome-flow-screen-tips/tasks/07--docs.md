@@ -2,7 +2,7 @@
 id: 7
 group: "onboarding-docs"
 dependencies: [3, 4, 5]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - technical-writing
@@ -18,10 +18,10 @@ Document the welcome and tips for people and agents (plan 62, "Documentation").
 Technical writing.
 
 ## Acceptance Criteria
-- [ ] README gains a "### Welcome and tips" section among the feature sections (near "### Reminders"): what the welcome shows, once per device (existing users once after updating), the optional steps, tips on Today, Log, Foods, Weight and Trends, Turn Off Tips and the Show Tips toggle, Show Welcome and Tips Again in Settings > About and Help, and that it stays on the device (not synced, not in backups).
-- [ ] CLAUDE.md gains one convention bullet: onboarding rules live in HealthCore's `Onboarding/` (`OnboardingRules`); state is device-local in `UserDefaults` (`PreferenceKey.onboarding`), never synced or in the backup format; tips attach only through `.screenTip`; UI tests skip the welcome and tips unless `-show-welcome YES` / `-show-tips YES`. Check task 4's Help shortcut exception is there.
-- [ ] `docs/ui-text.md` glossary gains rows for "Tips" (use "Tips", "Turn Off Tips", "Show Welcome and Tips Again"; don't use "tour", "intro" or "onboarding" in the UI) and "Welcome".
-- [ ] Only these three files change in this task.
+- [x] README gains a "### Welcome and tips" section among the feature sections (near "### Reminders"): what the welcome shows, once per device (existing users once after updating), the optional steps, tips on Today, Log, Foods, Weight and Trends, Turn Off Tips and the Show Tips toggle, Show Welcome and Tips Again in Settings > About and Help, and that it stays on the device (not synced, not in backups).
+- [x] CLAUDE.md gains one convention bullet: onboarding rules live in HealthCore's `Onboarding/` (`OnboardingRules`); state is device-local in `UserDefaults` (`PreferenceKey.onboarding`), never synced or in the backup format; tips attach only through `.screenTip`; UI tests skip the welcome and tips unless `-show-welcome YES` / `-show-tips YES`. Check task 4's Help shortcut exception is there.
+- [x] `docs/ui-text.md` glossary gains rows for "Tips" (use "Tips", "Turn Off Tips", "Show Welcome and Tips Again"; don't use "tour", "intro" or "onboarding" in the UI) and "Welcome".
+- [x] Only these three files change in this task.
 
 Use your internal Todo tool to track these and keep on track.
 

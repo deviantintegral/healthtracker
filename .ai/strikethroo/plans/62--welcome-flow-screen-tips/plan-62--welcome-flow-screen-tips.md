@@ -292,10 +292,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 4: Settings > About disclaimer and Show Welcome and Tips Again command (depends on: 3)
 
-### Phase 5: Tests and Docs
+### ✅ Phase 5: Tests and Docs
 **Parallel Tasks:**
-- Task 6: WelcomeTests gate and evidence tests (depends on: 3, 4, 5)
-- Task 7: README, CLAUDE.md and UI text glossary (depends on: 3, 4, 5)
+- ✔️ Task 6: WelcomeTests gate and evidence tests (depends on: 3, 4, 5)
+- ✔️ Task 7: README, CLAUDE.md and UI text glossary (depends on: 3, 4, 5)
 
 ### Post-phase Actions
 
