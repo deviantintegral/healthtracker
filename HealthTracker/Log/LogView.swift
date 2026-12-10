@@ -2,6 +2,7 @@ import HealthCore
 import HealthStore
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Meals for one day, with day navigation.
 ///
@@ -73,6 +74,11 @@ struct LogView: View {
                     }
                     .padding()
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .overlay(alignment: .trailing) {
+                if ProcessInfo.processInfo.arguments.contains("-probe-drop") {
+                    ProbeDropView()
                 }
             }
             .animation(.default, value: confirmation)
@@ -959,9 +965,13 @@ private struct MealSection: View {
             let entries = meal.sortedEntries
             actions.delete(offsets.map { entries[$0] })
         }
-        Button("Add Food", systemImage: "plus") { actions.present(.addEntry(meal)) }
-            .accessibilityIdentifier("add-entry")
-            .mealDropTarget(.saved(meal), part: .addFood, targets: $dropTargets, actions: actions)
+        .listDropDestination(.saved(meal), actions: actions)
+        ForEach([0], id: \.self) { _ in
+            Button("Add Food", systemImage: "plus") { actions.present(.addEntry(meal)) }
+                .accessibilityIdentifier("add-entry")
+                .mealDropTarget(.saved(meal), part: .addFood, targets: $dropTargets, actions: actions)
+        }
+        .listDropDestination(.saved(meal), actions: actions)
     }
 
     private var header: some View {
@@ -1019,7 +1029,9 @@ private struct MealSection: View {
                     .padding(.vertical, 8)
                     .background(.regularMaterial, in: .rect(cornerRadius: 8))
             }
+            #if os(macOS)
             .dragConfiguration(DragConfiguration(allowMove: true))
+            #endif
             .contextMenu {
                 Button("Edit Amount…") { actions.present(.editEntry(entry)) }
                 Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }
@@ -1099,9 +1111,12 @@ private struct EmptyMealSection: View {
     }
 
     private var addFood: some View {
-        Button("Add Food", systemImage: "plus") { actions.present(.addToEmptyMeal(meal)) }
-            .accessibilityIdentifier("empty-meal-add-\(meal.mealType.name)")
-            .mealDropTarget(.empty(meal), part: .addFood, targets: $dropTargets, actions: actions)
+        ForEach([0], id: \.self) { _ in
+            Button("Add Food", systemImage: "plus") { actions.present(.addToEmptyMeal(meal)) }
+                .accessibilityIdentifier("empty-meal-add-\(meal.mealType.name)")
+                .mealDropTarget(.empty(meal), part: .addFood, targets: $dropTargets, actions: actions)
+        }
+        .listDropDestination(.empty(meal), actions: actions)
     }
 
     private var header: some View {
@@ -1187,9 +1202,39 @@ private struct MealDropTarget: ViewModifier {
     }
 }
 
+private extension DynamicViewContent {
+    /// On iOS, a `List` row's own `dropDestination` never receives a drop:
+    /// the list's collection view takes the drag session. The list accepts
+    /// drops only as insertions into a `ForEach`, so each meal's rows (and
+    /// its Add Food row, in a one-row `ForEach`) take dropped foods here.
+    /// Any position in the meal means "into this meal": foods sort by when
+    /// they were logged, not where they land. There's no Option on iPhone,
+    /// so this always moves.
+    @ViewBuilder
+    func listDropDestination(_ meal: LogMeal, actions: LogActions) -> some View {
+        #if os(iOS)
+        onInsert(of: [.logEntry]) { _, providers in
+            print("PROBE onInsert fired with \(providers.count) providers")
+            for provider in providers {
+                nonisolated(unsafe) let probeActions = actions
+                nonisolated(unsafe) let probeMeal = meal
+                _ = provider.loadTransferable(type: LogEntryDrag.self) { result in
+                    guard let drag = try? result.get() else { return }
+                    let id = drag.entryID
+                    DispatchQueue.main.async { MainActor.assumeIsolated { probeActions.drop([id], probeMeal, false) } }
+                }
+            }
+        }
+        #else
+        self
+        #endif
+    }
+}
+
 private extension View {
     /// Makes this part of `meal` a drop target for dragged foods
     /// (`MealDropTarget`).
+    @ViewBuilder
     func mealDropTarget(
         _ meal: LogMeal,
         part: MealDropPart,
@@ -1197,7 +1242,11 @@ private extension View {
         actions: LogActions,
         highlightsRow: Bool = true
     ) -> some View {
+        #if os(macOS)
         modifier(MealDropTarget(meal: meal, part: part, targets: targets, actions: actions, highlightsRow: highlightsRow))
+        #else
+        self
+        #endif
     }
 
     /// Styles a meal's header row, the first row of its section where meals
@@ -1281,5 +1330,49 @@ private struct LogAgainBanner: View {
         .background(.regularMaterial, in: .capsule)
         .shadow(radius: 4, y: 2)
         .accessibilityElement(children: .contain)
+    }
+}
+
+// PROBE: temporary drop diagnostics for iOS (not for merge).
+private struct ProbeDropView: View {
+    @State private var entryDrops = 0
+    @State private var stringDrops = 0
+    @State private var itemDrops = 0
+    @State private var entryTargeted = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("src")
+                .frame(width: 80, height: 60)
+                .background(Color.yellow)
+                .draggable("probe-payload")
+                .accessibilityIdentifier("probe-source")
+            Text("E\(entryDrops)")
+                .frame(width: 80, height: 60)
+                .background(entryTargeted ? Color.green : Color.orange)
+                .dropDestination(for: LogEntryDrag.self) { items, _ in
+                    entryDrops += items.count
+                }
+                .accessibilityIdentifier("probe-entry-target")
+            Text("S\(stringDrops)")
+                .frame(width: 80, height: 60)
+                .background(Color.cyan)
+                .dropDestination(for: String.self) { items, _ in
+                    stringDrops += items.count
+                }
+                .accessibilityIdentifier("probe-string-target")
+            Text("I\(itemDrops)")
+                .frame(width: 80, height: 60)
+                .background(Color.pink)
+                .onDrop(of: [.item], isTargeted: nil) { providers in
+                    itemDrops += providers.count
+                    return true
+                }
+                .accessibilityIdentifier("probe-item-target")
+            Text("entry:\(entryDrops) string:\(stringDrops) item:\(itemDrops)")
+                .font(.caption2)
+                .accessibilityIdentifier("probe-counts")
+        }
+        .padding(.trailing, 4)
     }
 }
