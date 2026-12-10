@@ -91,6 +91,18 @@ struct FoodsView: View {
         }
     }
 
+    /// Shows only favourites, or all foods again.
+    private var favoritesFilter: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            Toggle(isOn: $favoritesOnly) {
+                Label("Favourites", systemImage: favoritesOnly ? "star.fill" : "star")
+            }
+            .toggleStyle(.button)
+            .help(favoritesOnly ? "Show All Foods" : "Show Only Favourites")
+            .accessibilityIdentifier("foods-favorites-filter")
+        }
+    }
+
     private var foodList: some View {
         ScrollViewReader { proxy in
             list
@@ -217,6 +229,15 @@ struct FoodsView: View {
         }
         .navigationTitle(AppSection.foods.title)
         .toolbar {
+            // The favourites filter is its own group, apart from the add
+            // buttons, which share its placement. On the Mac it comes after
+            // them. On iPhone and iPad it comes first: when the toolbar has
+            // no room, iOS moves the last items into More, so Import Recipe
+            // and New Recipe go there first and the filter stays visible.
+            #if os(iOS)
+            favoritesFilter
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            #endif
             ToolbarItem(placement: .primaryAction) {
                 Button("New Food", systemImage: "plus") { sheet = .new(FoodDraft()) }
                     .accessibilityIdentifier("add-food")
@@ -243,20 +264,10 @@ struct FoodsView: View {
                 .help("Import a Recipe from a Link, Photos or a Shared File")
                 .accessibilityIdentifier("import-recipe")
             }
-            // The filter is its own group after the add buttons. All share one
-            // placement so the system overflows from the leading end on
-            // iPhone: Import Recipe and New Recipe move to More first and
-            // the filter stays visible.
+            #if os(macOS)
             ToolbarSpacer(.fixed, placement: .primaryAction)
-            ToolbarItem(placement: .primaryAction) {
-                Toggle(isOn: $favoritesOnly) {
-                    Label("Favourites", systemImage: favoritesOnly ? "star.fill" : "star")
-                }
-                .toggleStyle(.button)
-                .help(favoritesOnly ? "Show All Foods" : "Show Only Favourites")
-                .accessibilityIdentifier("foods-favorites-filter")
-            }
-            #if os(iOS)
+            favoritesFilter
+            #else
             ToolbarItem(placement: .topBarLeading) {
                 EditButton()
                     .accessibilityIdentifier("foods-edit")

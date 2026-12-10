@@ -130,17 +130,20 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
                 inspector()
                     .inspectorColumnWidth(min: InspectorLayout.minWidth, ideal: InspectorLayout.idealWidth)
                     #if os(macOS)
-                    // The inspector column's toolbar exists only while the
-                    // column is shown, so this is always "Hide".
+                    // Only while the column is shown: the column's toolbar
+                    // item stayed in the window's toolbar after the column
+                    // hid, beside `RootView`'s Show Inspector button.
                     .toolbar {
-                        ToolbarItem {
-                            Button {
-                                isPresented = false
-                            } label: {
-                                Label("Hide Inspector", systemImage: "sidebar.trailing")
+                        if isPresented {
+                            ToolbarItem {
+                                Button {
+                                    isPresented = false
+                                } label: {
+                                    Label("Hide Inspector", systemImage: "sidebar.trailing")
+                                }
+                                .help("Hide Inspector")
+                                .accessibilityIdentifier("toggle-inspector")
                             }
-                            .help("Hide Inspector")
-                            .accessibilityIdentifier("toggle-inspector")
                         }
                     }
                     #endif
