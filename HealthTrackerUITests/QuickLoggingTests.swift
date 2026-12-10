@@ -362,9 +362,7 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertEqual(search.value as? String, "oats")
 
         // Deleting a copied meal disables Paste even though the selection
-        // (in another meal) doesn't change. Last, because after Delete
-        // Meal's confirmation on macOS the window's Undo is disabled (also
-        // on main; a separate bug), which the steps above rely on.
+        // (in another meal) doesn't change.
         select(section: "log", title: "Log", in: app)
         app.typeKey("t", modifierFlags: [.command, .shift])
         app.typeKey("[", modifierFlags: .command)
@@ -376,6 +374,25 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertTrue(waitForCount(0, of: "entry-row-Rolled oats", in: app), "Breakfast wasn't deleted")
         XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "Paste stayed enabled after the copied meal was deleted")
         XCTAssertTrue(editMenuItemIsEnabled("Copy Food", app: app), "Deleting the meal cleared the bread's selection")
+
+        // Delete Meal is undoable, and undo brings the meal and its foods
+        // back (issue #256).
+        XCTAssertEqual(undoMenuItemTitle(app: app), "Undo Delete Meal", "Delete Meal isn't undoable")
+        app.typeKey("z", modifierFlags: .command)
+        _ = element("entry-row-Rolled oats", in: app)
+        XCTAssertTrue(undoMenuItemTitle(app: app).hasPrefix("Undo "), "Undo of Delete Meal left nothing earlier to undo")
+    }
+
+    /// The Edit menu's Undo item's title ("Undo" alone when it's disabled);
+    /// closes the menu again.
+    @MainActor
+    private func undoMenuItemTitle(app: XCUIApplication) -> String {
+        app.menuBars.menuBarItems["Edit"].click()
+        let item = app.menuBars.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'Undo'")).firstMatch
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Edit > Undo missing")
+        let title = item.isEnabled ? item.title : "Undo (disabled)"
+        app.typeKey(.escape, modifierFlags: [])
+        return title
     }
 
     /// Whether the Edit menu's item titled `title` is enabled; closes the
