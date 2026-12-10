@@ -10,3 +10,8 @@ HEALTHTRACKER_CLOUDKIT = YES
 HEALTHTRACKER_PCC = NO
 
 DEVELOPMENT_TEAM = ABCDE12345
+
+// The App Group the watch app and its complications share. Change it
+// together with your own bundle IDs if Xcode reports the default is
+// unavailable to your team.
+// HEALTHTRACKER_WATCH_APP_GROUP = group.com.example.healthtracker.watch

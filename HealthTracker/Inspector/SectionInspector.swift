@@ -93,6 +93,19 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
     @Environment(\.inspectorAvailable) private var isAvailable
 
     func body(content: Content) -> some View {
+        if isAvailable {
+            withInspector(content)
+        } else {
+            // No `.inspector` at all where there's no room (iPhone, compact
+            // iPad). Even never presented, it hosts the section's list in a
+            // container the navigation bar can't follow: on iPhone the
+            // large title collapsed on scrolling and didn't come back at
+            // the top, leaving the list under the bar (issue #272).
+            content
+        }
+    }
+
+    private func withInspector(_ content: Content) -> some View {
         content
             // A fixed minimum for the section. The inspector is a split
             // view inside the window's own, and a section whose minimum
@@ -101,7 +114,13 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
             // resize each other until AppKit threw ("more Update
             // Constraints in Window passes than there are views").
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-            .inspector(isPresented: shown) {
+            // The stored binding itself, never `Binding(get:set:)`. SwiftUI
+            // publishes it as a focused value (for Show/Hide Inspector), and
+            // a computed binding is a new value on every update, so the
+            // window's focused values never settled: each update re-rendered
+            // the window, whose TabView reset its tabs and updated every tab
+            // again. On iPad that could hang the app when switching tabs.
+            .inspector(isPresented: $isPresented) {
                 inspector()
                     .inspectorColumnWidth(min: InspectorLayout.minWidth, ideal: InspectorLayout.idealWidth)
             }
@@ -112,41 +131,19 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
             // iPad on returning to a tab. Where the window has room, it gets
             // the window's regular width. Set without reading the size
             // class, so this body doesn't depend on it.
-            .transformEnvironment(\.horizontalSizeClass) { sizeClass in
-                if isAvailable { sizeClass = .regular }
-            }
+            .environment(\.horizontalSizeClass, .regular)
             .toolbar {
-                if isAvailable {
-                    ToolbarItem {
-                        Button {
-                            isPresented.toggle()
-                        } label: {
-                            Label(isPresented ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.trailing")
-                        }
-                        .help(isPresented ? "Hide Inspector" : "Show Inspector")
-                        .accessibilityIdentifier("toggle-inspector")
+                ToolbarItem {
+                    Button {
+                        isPresented.toggle()
+                    } label: {
+                        Label(isPresented ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.trailing")
                     }
+                    .help(isPresented ? "Hide Inspector" : "Show Inspector")
+                    .accessibilityIdentifier("toggle-inspector")
                 }
             }
             #endif
-    }
-
-    /// The inspector's binding where it's unavailable. It stays false, and
-    /// writes to it never reach the window's choice.
-    @State private var hidden = false
-
-    /// Shown only where available. Elsewhere (a compact iPad, which would
-    /// show it as a sheet), changes are ignored, so the window's choice
-    /// returns when it's wide again.
-    ///
-    /// Both are stored bindings, never `Binding(get:set:)`. SwiftUI
-    /// publishes this binding as a focused value (for Show/Hide Inspector),
-    /// and a computed binding is a new value on every update, so the
-    /// window's focused values never settled: each update re-rendered the
-    /// window, whose TabView reset its tabs and updated every tab again.
-    /// On iPad that could hang the app when switching tabs.
-    private var shown: Binding<Bool> {
-        isAvailable ? $isPresented : $hidden
     }
 }
 

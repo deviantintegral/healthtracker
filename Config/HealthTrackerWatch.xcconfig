@@ -1,0 +1,11 @@
+// Build settings for the Apple Watch app and its widget extension.
+//
+// The watch app writes its latest snapshot to a file in this App Group and
+// the complications read it. If you change the bundle ID for your own team,
+// or Xcode reports the group is unavailable, override it in Local.xcconfig
+// (not committed). Whether a free personal team can sign it on a device
+// hasn't been checked yet.
+
+HEALTHTRACKER_WATCH_APP_GROUP = group.ca.furrypaws.healthtracker.watch
+
+#include? "Local.xcconfig"
