@@ -9,7 +9,7 @@ public enum ScanFailureReason: Equatable, Sendable {
     case tooMuchText
     /// The model declined the request (a guardrail or a refusal).
     case declined
-    /// Too many requests at once, or too many lately.
+    /// Too many requests lately.
     case busy
     /// A language the model doesn't read.
     case unsupportedLanguage
@@ -19,12 +19,13 @@ public enum ScanFailureReason: Equatable, Sendable {
 
     /// The reason for an error a model threw.
     public init(_ error: any Error) {
-        if let error = error as? LanguageModelSession.GenerationError {
+        if let error = error as? LanguageModelError {
             switch error {
-            case .exceededContextWindowSize: self = .tooMuchText
+            case .contextSizeExceeded: self = .tooMuchText
             case .guardrailViolation, .refusal: self = .declined
-            case .rateLimited, .concurrentRequests: self = .busy
+            case .rateLimited: self = .busy
             case .unsupportedLanguageOrLocale: self = .unsupportedLanguage
+            // Non-exhaustive: cases added later read as `.other`.
             default: self = .other
             }
         } else if let error = error as? URLError,

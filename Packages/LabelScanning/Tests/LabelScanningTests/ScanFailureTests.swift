@@ -6,16 +6,14 @@ import Testing
 /// A failed read explains itself in plain words, never with the system's
 /// own error text (rules 6 and 8 in docs/ui-text.md).
 struct ScanFailureTests {
-    private static let context = LanguageModelSession.GenerationError.Context(debugDescription: "raw system text")
-
     @Test func knownErrorsMapToTheirReason() {
-        typealias GenerationError = LanguageModelSession.GenerationError
-        #expect(ScanFailureReason(GenerationError.exceededContextWindowSize(Self.context)) == .tooMuchText)
-        #expect(ScanFailureReason(GenerationError.guardrailViolation(Self.context)) == .declined)
-        #expect(ScanFailureReason(GenerationError.rateLimited(Self.context)) == .busy)
-        #expect(ScanFailureReason(GenerationError.concurrentRequests(Self.context)) == .busy)
-        #expect(ScanFailureReason(GenerationError.unsupportedLanguageOrLocale(Self.context)) == .unsupportedLanguage)
-        #expect(ScanFailureReason(GenerationError.decodingFailure(Self.context)) == .other)
+        let raw = "raw system text"
+        #expect(ScanFailureReason(LanguageModelError.contextSizeExceeded(.init(contextSize: 4096, tokenCount: 5000, debugDescription: raw))) == .tooMuchText)
+        #expect(ScanFailureReason(LanguageModelError.guardrailViolation(.init(debugDescription: raw))) == .declined)
+        #expect(ScanFailureReason(LanguageModelError.refusal(.init(explanation: raw, debugDescription: raw))) == .declined)
+        #expect(ScanFailureReason(LanguageModelError.rateLimited(.init(resetDate: nil, debugDescription: raw))) == .busy)
+        #expect(ScanFailureReason(LanguageModelError.unsupportedLanguageOrLocale(.init(languageCode: "xx", debugDescription: raw))) == .unsupportedLanguage)
+        #expect(ScanFailureReason(LanguageModelError.timeout(.init(debugDescription: raw))) == .other)
         #expect(ScanFailureReason(URLError(.notConnectedToInternet)) == .offline)
         #expect(ScanFailureReason(URLError(.badServerResponse)) == .other)
         #expect(ScanFailureReason(CocoaError(.fileReadUnknown)) == .other)
