@@ -167,6 +167,24 @@ final class ReferenceFoodsTests: XCTestCase {
         cancelSheet(app)
     }
 
+    #if os(iOS)
+    /// Foods shown first at launch (as when iOS restores the window to it)
+    /// shows its search field on iPhone, and still does after another tab.
+    /// It used to start collapsed under the navigation bar until the list
+    /// was pulled down.
+    @MainActor
+    func testFoodsFirstAtLaunchShowsItsSearchField() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "iPad searches from the toolbar")
+        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-start-section", "foods"])
+        _ = element("food-row-Apple", in: app)
+        XCTAssertTrue(app.searchFields.firstMatch.waitToExist(timeout: 10), "no search field on Foods at launch")
+        select(section: "today", title: "Today", in: app)
+        select(section: "foods", title: "Foods", in: app)
+        _ = element("food-row-Apple", in: app)
+        XCTAssertTrue(app.searchFields.firstMatch.waitToExist(timeout: 10), "no search field on Foods after Today")
+    }
+    #endif
+
     #if os(macOS)
     /// Food > Add to My Foods and ⌥⌘K act on the selected reference row,
     /// are disabled without one, and undo.
@@ -229,10 +247,8 @@ final class ReferenceFoodsTests: XCTestCase {
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(app.windows["Food Data Sources"].waitToDisappear(timeout: 10), "the window didn't close")
         #else
-        // Back to Settings, then Done.
-        press(app.navigationBars.buttons.firstMatch)
-        press(app.navigationBars.buttons["Done"].firstMatch)
-        XCTAssertTrue(app.descendants(matching: .any)["settings-form"].waitToDisappear(timeout: 10), "Settings didn't close")
+        // Back to About, back to the list, then Done.
+        closeSettings(in: app)
         #endif
     }
 
@@ -335,10 +351,7 @@ final class ReferenceFoodsTests: XCTestCase {
         XCTAssertTrue(item.waitToExist(timeout: 10), "Help > Food Data Sources missing")
         item.click()
         #else
-        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
-            select(section: "today", title: "Today", in: app)
-        }
-        press("open-settings", in: app)
+        openSettings("about", in: app)
         let form = element("settings-form", in: app)
         let link = app.descendants(matching: .any)["settings-food-data-sources"].firstMatch
         scroll(to: link, in: form, maxDrags: 10)

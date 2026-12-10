@@ -26,14 +26,7 @@ final class WelcomeTests: XCTestCase {
         press(done)
         XCTAssertTrue(done.waitToDisappear(timeout: 30), "The welcome didn't close")
         // The units page wrote the preference Settings shows.
-        openSettings(app)
-        #if os(iOS)
-        // Units is below the fold of Settings' lazy list.
-        scroll(
-            to: app.descendants(matching: .any).matching(identifier: "units-energy").firstMatch,
-            in: element("settings-form", in: app)
-        )
-        #endif
+        openSettings("units", in: app)
         let energy = element("units-energy", in: app)
         XCTAssertTrue(
             "\(energy.label) \(energy.value ?? "")".contains("Kilojoules"),
@@ -42,6 +35,7 @@ final class WelcomeTests: XCTestCase {
         #if os(macOS)
         // Settings > About's disclaimer and button (testSettingsShowsWelcomeAgain
         // presses the button on iOS and the Help command on the Mac).
+        openSettings("about", in: app)
         _ = element("settings-disclaimer", in: app)
         _ = element("settings-show-welcome", in: app)
         #endif
@@ -72,11 +66,8 @@ final class WelcomeTests: XCTestCase {
         XCTAssertTrue(command.waitToExist(timeout: 10), "No Help > Show Welcome and Tips Again")
         command.click()
         #else
-        openSettings(app)
+        openSettings("about", in: app)
         let disclaimer = app.descendants(matching: .any).matching(identifier: "settings-disclaimer").firstMatch
-        // About is the last section, below the fold of the lazy list; the
-        // disclaimer is its footer.
-        scroll(to: disclaimer, in: element("settings-form", in: app))
         XCTAssertTrue(disclaimer.waitToExist(timeout: 30), "No disclaimer in Settings")
         press("settings-show-welcome", in: app)
         #endif
@@ -170,17 +161,5 @@ final class WelcomeTests: XCTestCase {
         #endif
         XCTAssertTrue(item.waitToExist(timeout: 10), "Kilojoules option missing")
         press(item)
-    }
-
-    @MainActor
-    private func openSettings(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey(",", modifierFlags: .command)
-        // macOS remembers the last Settings tab across launches.
-        let general = app.toolbars.buttons["General"].firstMatch
-        if general.waitToExist(timeout: 30) { general.click() }
-        #else
-        press("open-settings", in: app)
-        #endif
     }
 }

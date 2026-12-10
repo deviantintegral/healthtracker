@@ -74,7 +74,7 @@ struct HealthSyncCoordinatorTests {
         #expect(relaunched.lastSyncDate != nil)
     }
 
-    /// Settings > Developer > Sample Data turns sync off before generating,
+    /// Settings > Backup & Restore > Developer > Sample Data turns sync off before generating,
     /// so nothing it saves reaches Health, now or after a relaunch.
     @Test func nothingSyncsAfterDisconnecting() async throws {
         let container = try HealthStoreContainer.make(.inMemory)

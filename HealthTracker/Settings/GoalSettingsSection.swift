@@ -67,7 +67,8 @@ struct GoalSettingsSection: View {
                     .accessibilityIdentifier("dailyGoal.warning")
             }
         } header: {
-            Text("Calorie Goal")
+            Text("Daily Calorie Goal")
+                .accessibilityIdentifier("dailyGoal.header")
         } footer: {
             Text("A new goal applies from today. Past days keep the goal they had.")
         }

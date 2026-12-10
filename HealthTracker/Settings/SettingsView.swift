@@ -3,77 +3,60 @@ import HealthStore
 import SwiftUI
 
 /// Shared settings content: a tabbed Settings window on macOS (⌘,) and a
-/// sheet presented from Today on iOS. Data has its own tab on macOS and
-/// the last section on iOS. Debug builds without iCloud add Developer after
-/// Data.
+/// sheet presented from Today on iOS, with a list of panes. Debug builds
+/// without iCloud add Developer to Backup & Restore.
 struct SettingsView: View {
     #if os(iOS)
     @Environment(\.dismiss) private var dismiss
     /// Optional, so previews without one don't crash.
     @Environment(ReminderRouter.self) private var reminderRouter: ReminderRouter?
+    /// The panes pushed on the stack.
+    @State private var path: [SettingsPane]
+
+    /// `initialPane` opens Settings with that pane already pushed.
+    init(initialPane: SettingsPane? = nil) {
+        _path = State(initialValue: initialPane.map { [$0] } ?? [])
+    }
     /// Optional too. Show Welcome and Tips Again closes this sheet so
     /// RootView can present the welcome.
     @Environment(Onboarding.self) private var onboarding: Onboarding?
+    #else
+    @Environment(SettingsSelection.self) private var selection
     #endif
-    /// Set by Settings > Data; `backupFlow` runs it in this window.
+    /// Set by Settings > Backup & Restore; `backupFlow` runs it in this window.
     @State private var dataAction: DataAction?
     #if DEBUG && !HEALTHTRACKER_CLOUDKIT
-    /// Settings > Developer > Sample Data; `sampleDataFlow` runs it.
+    /// Settings > Backup & Restore > Developer > Sample Data; `sampleDataFlow` runs it.
     @State private var sampleDataRequested = false
     @State private var isFillingSampleData = false
     #endif
 
     var body: some View {
         #if os(macOS)
-        TabView {
-            Tab("General", systemImage: "gearshape") {
-                Form { GeneralSettingsSection() }
-                    .formStyle(.grouped)
-            }
-            Tab("Sync", systemImage: "icloud") {
-                Form { SyncSettingsSection() }
-                    .formStyle(.grouped)
-            }
-            Tab("Apple Health", systemImage: "heart") {
-                Form { HealthSettingsSection() }
-                    .formStyle(.grouped)
-            }
-            Tab("Data", systemImage: "externaldrive") {
-                Form {
-                    DataSettingsSection(request: $dataAction)
-                    #if DEBUG && !HEALTHTRACKER_CLOUDKIT
-                    DeveloperSettingsSection(request: $sampleDataRequested, isFilling: isFillingSampleData)
-                    #endif
+        @Bindable var selection = selection
+        TabView(selection: $selection.pane) {
+            ForEach(SettingsPane.available) { pane in
+                Tab(pane.title, systemImage: pane.systemImage, value: pane) {
+                    paneView(pane)
                 }
-                .formStyle(.grouped)
-                .backupFlow(request: $dataAction)
-                #if DEBUG && !HEALTHTRACKER_CLOUDKIT
-                .sampleDataFlow(request: $sampleDataRequested, isFilling: $isFillingSampleData)
-                #endif
-            }
-            Tab("Food Data", systemImage: "leaf") {
-                FoodDataSourcesView()
             }
         }
-        .frame(width: 480, height: 520)
+        .frame(width: 480, height: 600)
         #else
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
-                GeneralSettingsSection()
-                SyncSettingsSection()
-                HealthSettingsSection()
-                RemindersSettingsSection()
-                DataSettingsSection(request: $dataAction)
-                #if DEBUG && !HEALTHTRACKER_CLOUDKIT
-                DeveloperSettingsSection(request: $sampleDataRequested, isFilling: isFillingSampleData)
-                #endif
+                ForEach(SettingsPane.available) { pane in
+                    NavigationLink(value: pane) {
+                        Label(pane.title, systemImage: pane.systemImage)
+                    }
+                    .accessibilityIdentifier(pane.accessibilityIdentifier)
+                }
             }
-            .accessibilityIdentifier("settings-form")
-            .backupFlow(request: $dataAction)
-            #if DEBUG && !HEALTHTRACKER_CLOUDKIT
-            .sampleDataFlow(request: $sampleDataRequested, isFilling: $isFillingSampleData)
-            #endif
+            .accessibilityIdentifier("settings-root")
             .navigationTitle("Settings")
+            .navigationDestination(for: SettingsPane.self) { pane in
+                paneView(pane)
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -93,6 +76,58 @@ struct SettingsView: View {
         }
         #endif
     }
+
+    @ViewBuilder
+    private func paneView(_ pane: SettingsPane) -> some View {
+        switch pane {
+        case .myGoals:
+            MyGoalsSettingsView()
+                .paneForm(pane)
+        case .reminders:
+            #if os(iOS)
+            Form { RemindersSettingsSection() }
+                .paneForm(pane)
+            #else
+            EmptyView()
+            #endif
+        case .units:
+            Form { UnitsSettingsSection() }
+                .paneForm(pane)
+        case .health:
+            Form { HealthSettingsSection() }
+                .paneForm(pane)
+        case .backup:
+            Form {
+                DataSettingsSection(request: $dataAction)
+                #if DEBUG && !HEALTHTRACKER_CLOUDKIT
+                DeveloperSettingsSection(request: $sampleDataRequested, isFilling: isFillingSampleData)
+                #endif
+            }
+            .paneForm(pane)
+            .backupFlow(request: $dataAction)
+            #if DEBUG && !HEALTHTRACKER_CLOUDKIT
+            .sampleDataFlow(request: $sampleDataRequested, isFilling: $isFillingSampleData)
+            #endif
+        case .about:
+            AboutSettingsView()
+                .paneForm(pane)
+        }
+    }
+}
+
+private extension View {
+    /// Every pane's form: its identifier and title, grouped on the Mac.
+    @ViewBuilder
+    func paneForm(_ pane: SettingsPane) -> some View {
+        #if os(macOS)
+        accessibilityIdentifier("settings-form")
+            .navigationTitle(pane.title)
+            .formStyle(.grouped)
+        #else
+        accessibilityIdentifier("settings-form")
+            .navigationTitle(pane.title)
+        #endif
+    }
 }
 
 #if os(iOS)
@@ -102,41 +137,6 @@ extension SettingsView {
     }
 }
 #endif
-
-/// General settings: calorie goal, units and app information.
-struct GeneralSettingsSection: View {
-    /// Loaded by the Weight Goal section; the Daily Goal warnings read it too.
-    @State private var weightGoalStatus: WeightGoalStatus?
-    /// Optional, so previews without one don't crash.
-    @Environment(Onboarding.self) private var onboarding: Onboarding?
-
-    var body: some View {
-        GoalSettingsSection(status: weightGoalStatus)
-        WeightGoalSettingsSection(status: $weightGoalStatus)
-        ProfileSettingsSection()
-        UnitsSettingsSection()
-        Section {
-            LabeledContent("Version", value: Bundle.main.displayVersion)
-                .accessibilityIdentifier("settings-version")
-            #if os(iOS)
-            // On the Mac it has its own Settings tab and Help menu item.
-            NavigationLink("Food Data Sources") {
-                FoodDataSourcesView()
-            }
-            .accessibilityIdentifier("settings-food-data-sources")
-            #endif
-            Button("Show Welcome and Tips Again") {
-                onboarding?.showWelcomeAndTipsAgain()
-            }
-            .accessibilityIdentifier("settings-show-welcome")
-        } header: {
-            Text("About")
-        } footer: {
-            MedicalDisclaimer()
-                .accessibilityIdentifier("settings-disclaimer")
-        }
-    }
-}
 
 extension Bundle {
     /// The app's marketing version, such as "0.1.0".

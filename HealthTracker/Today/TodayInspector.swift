@@ -26,8 +26,8 @@ struct TodayInspector: View {
     /// The weight goal's progress; `nil` without a goal.
     var weightGoal: WeightGoalSummary?
     var weightUnit: BodyWeightUnit = .localeDefault
-    /// Presents Settings, where the goal is set (iOS; the Mac opens its
-    /// Settings window with a `SettingsLink`).
+    /// Opens My Goals in Settings, where the goal is set (a sheet on iOS,
+    /// the Settings window on the Mac).
     let openSettings: () -> Void
 
     var body: some View {
@@ -236,18 +236,12 @@ struct TodayInspector: View {
         summary?.nutrition.incomplete.contains(.energy) ?? false
     }
 
-    /// Settings, where the goal is set: the Mac's Settings window, or
-    /// Today's Settings sheet on iOS.
+    /// My Goals in Settings, where the goal is set.
     @ViewBuilder
     private var setGoalLink: some View {
         let title = summary?.goalKilocalories == nil ? String(localized: "Set a Goal") : String(localized: "Change Goal")
-        #if os(macOS)
-        SettingsLink { Label(title, systemImage: "gearshape") }
-            .accessibilityIdentifier("inspector-set-goal")
-        #else
         Button(title, systemImage: "gearshape", action: openSettings)
             .accessibilityIdentifier("inspector-set-goal")
-        #endif
     }
 }
 

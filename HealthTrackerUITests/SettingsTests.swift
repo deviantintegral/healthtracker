@@ -1,0 +1,203 @@
+import XCTest
+
+/// The Settings structure: its panes (rows on iPhone and iPad, tabs on the
+/// Mac), About, Backup & Restore, and the Set a Goal buttons that open My
+/// Goals. My Goals' own flows are in `WeightGoalTests`.
+///
+/// The gate tests cover the flows. `testEvidence…` takes the screenshots
+/// for the PR: each pane in light, then dark, switched in place.
+final class SettingsTests: XCTestCase {
+    /// The panes this platform shows, in order: raw value and title.
+    private static let panes: [(id: String, title: String)] = {
+        var panes = [("myGoals", "My Goals")]
+        #if os(iOS)
+        panes.append(("reminders", "Reminders"))
+        #endif
+        panes += [("units", "Units"), ("health", "Apple Health"), ("backup", "Backup & Restore"), ("about", "About")]
+        return panes
+    }()
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    // MARK: Gate tests
+
+    /// The panes are in order. About shows the version, that iCloud sync is
+    /// off and opens Food Data Sources; Backup & Restore has the export
+    /// and, in Debug, the Developer section.
+    @MainActor
+    func testPanesAboutAndBackup() {
+        let app = launchApp(arguments: ["-ui-appearance", "light"])
+        select(section: "today", title: "Today", in: app)
+        openSettingsRoot(app)
+
+        #if os(iOS)
+        let positions = Self.panes.map { element("settings-pane-\($0.id)", in: app).frame.minY }
+        #else
+        let positions = Self.panes.map { pane in
+            let tab = app.toolbars.buttons[pane.title].firstMatch
+            XCTAssertTrue(tab.waitToExist(timeout: 30), "No \(pane.title) tab")
+            return tab.frame.minX
+        }
+        #endif
+        XCTAssertEqual(positions, positions.sorted(), "The panes aren't in order: \(Self.panes.map(\.title))")
+        XCTAssertEqual(Set(positions).count, positions.count, "Two panes share a position")
+        closeSettings(in: app)
+
+        openSettings("backup", in: app)
+        _ = element("data-export-backup", in: app)
+        let developer = app.descendants(matching: .any).matching(identifier: "developer-fill-sample-data").firstMatch
+        #if os(iOS)
+        scroll(to: developer, in: element("settings-form", in: app))
+        #endif
+        XCTAssertTrue(developer.waitToExist(timeout: 30), "No Developer section in Backup & Restore")
+        closeSettings(in: app)
+
+        openSettings("about", in: app)
+        _ = element("settings-version", in: app)
+        _ = element("settings-icloud-off", in: app)
+        press("settings-food-data-sources", in: app)
+        _ = element("food-data-source-cnf", in: app)
+    }
+
+    /// Today's Set a Goal and Trends' Set Goal open My Goals itself, with
+    /// no pane chosen. On the Mac also while Settings is open on Units.
+    @MainActor
+    func testSetAGoalOpensMyGoals() {
+        // Sparse: a meal yesterday, so Trends has a Calories card, and no
+        // Daily Goal, so both buttons show.
+        let app = launchApp(arguments: ["-seed-weight-goal", "sparse", "-ui-appearance", "light", "-bodyWeightUnit", "kg"])
+        select(section: "today", title: "Today", in: app)
+        _ = element("today-row-goal", in: app)
+
+        pressSetGoal("today-set-goal", in: app)
+        _ = element("profile.birthDateToggle", in: app)
+        closeSettings(in: app)
+
+        select(section: "trends", title: "Trends", in: app)
+        _ = element("trends-range", in: app)
+        pressSetGoal("trends-set-goal", in: app)
+        _ = element("profile.birthDateToggle", in: app)
+        closeSettings(in: app)
+
+        #if os(macOS)
+        // Settings open on Units: Set a Goal switches it to My Goals.
+        openSettings("units", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "profile.birthDateToggle").firstMatch.exists, "Units shows My Goals")
+        pressSetGoal("trends-set-goal", in: app)
+        _ = element("profile.birthDateToggle", in: app)
+        XCTAssertEqual(settingsWindow(in: app).title, "My Goals")
+
+        openSettings("units", in: app)
+        select(section: "today", title: "Today", in: app)
+        pressSetGoal("today-set-goal", in: app)
+        _ = element("profile.birthDateToggle", in: app)
+        XCTAssertEqual(settingsWindow(in: app).title, "My Goals")
+        #endif
+    }
+
+    // MARK: Evidence tests
+
+    /// Every pane, light then dark: the Settings root (iPhone, iPad) or tab
+    /// bar (Mac), then My Goals with nothing set, Units, Apple Health,
+    /// Backup & Restore, About and, on iPhone and iPad, Reminders.
+    @MainActor
+    func testEvidenceSettingsPanes() {
+        let app = launchApp(arguments: ["-ui-appearance", "light"])
+        select(section: "today", title: "Today", in: app)
+        for appearance in ["light", "dark"] {
+            setAppearance(appearance, in: app)
+
+            openSettingsRoot(app)
+            attachSettingsScreenshot(named: "Settings root, \(appearance)", app: app)
+            closeSettings(in: app)
+
+            for pane in Self.panes {
+                openSettings(pane.id, in: app)
+                // Let the push finish: a Done tap during it finds no button.
+                waitUntilSettled(element("settings-form", in: app))
+                attachSettingsScreenshot(named: "\(pane.title), \(appearance)", app: app)
+                closeSettings(in: app)
+            }
+        }
+    }
+
+    #if os(iOS)
+    /// My Goals with a goal and a recommendation at a large text size.
+    @MainActor
+    func testEvidenceMyGoalsLargerText() {
+        let app = launchApp(arguments: [
+            "-seed-weight-goal", "full", "-ui-appearance", "light", "-bodyWeightUnit", "kg",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        select(section: "today", title: "Today", in: app)
+        openSettingsRoot(app)
+        attachSettingsScreenshot(named: "Settings root at the largest text size", app: app)
+        closeSettings(in: app)
+
+        openSettings("myGoals", in: app)
+        attachSettingsScreenshot(named: "My Goals at the largest text size", app: app)
+        let form = element("settings-form", in: app)
+        for identifier in ["weightGoal.result", "goal-value"] {
+            scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: form, maxDrags: 16)
+            attachSettingsScreenshot(named: "My Goals \(identifier) at the largest text size", app: app)
+        }
+    }
+    #endif
+
+    // MARK: Helpers
+
+    /// Opens Settings without choosing a pane: the root list on iPhone and
+    /// iPad, the window (on My Goals) on the Mac.
+    @MainActor
+    private func openSettingsRoot(_ app: XCUIApplication) {
+        #if os(macOS)
+        app.activate()
+        app.typeKey(",", modifierFlags: .command)
+        XCTAssertTrue(settingsWindow(in: app).waitToExist(timeout: 30), "No Settings window")
+        #else
+        press("open-settings", in: app)
+        _ = element("settings-root", in: app)
+        #endif
+    }
+
+    /// Presses a Set a Goal button, scrolling to it on iOS.
+    @MainActor
+    private func pressSetGoal(_ identifier: String, in app: XCUIApplication) {
+        #if os(iOS)
+        scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: app)
+        #else
+        // With Settings already open, its window can cover the button: bring
+        // the main window forward with a click on its sidebar's empty foot.
+        let button = element(identifier, in: app)
+        if !button.isHittable {
+            let main = app.windows.matching(NSPredicate(format: "identifier != %@", "com_apple_SwiftUI_Settings_window")).firstMatch
+            main.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.97)).click()
+            _ = button.wait(for: \.isHittable, toEqual: true, timeout: 5)
+        }
+        #endif
+        press(identifier, in: app)
+    }
+
+    #if os(macOS)
+    @MainActor
+    private func settingsWindow(in app: XCUIApplication) -> XCUIElement {
+        app.windows["com_apple_SwiftUI_Settings_window"].firstMatch
+    }
+    #endif
+
+    /// The whole screen on iOS, where Settings is a sheet, and Settings' own
+    /// window on the Mac.
+    @MainActor
+    private func attachSettingsScreenshot(named name: String, app: XCUIApplication) {
+        #if os(macOS)
+        let attachment = XCTAttachment(screenshot: settingsWindow(in: app).screenshot())
+        attachment.name = "\(name) (\(Self.platformName))"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        #else
+        attachScreenshot(named: name, app: app)
+        #endif
+    }
+}

@@ -62,7 +62,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   Recorded exception: Help > Food Data Sources has no shortcut, because Help items conventionally have none.
   Recorded exception: HealthTracker > About HealthTracker has no shortcut, because About items conventionally have none.
   Recorded exception: Help > Show Welcome and Tips Again has no shortcut, because Help items conventionally have none.
-  Recorded exception: Settings > Developer > Sample Data (Debug builds without iCloud only) has no menu command or shortcut, because it's a developer tool that replaces all data. It isn't undoable either; Restore Previous Data reverses it.
+  Recorded exception: Settings > Backup & Restore > Developer > Sample Data (Debug builds without iCloud only) has no menu command or shortcut, because it's a developer tool that replaces all data. It isn't undoable either; Restore Previous Data reverses it.
 - Never put iCloud/CloudKit entitlements in the default build. They are selected by `HEALTHTRACKER_CLOUDKIT` in `Config/HealthTracker.xcconfig`, set from the uncommitted `Config/Local.xcconfig`.
 - `HealthTracker/Info.plist` is run through the C preprocessor (for the Debug commit hash, `scripts/stamp-git-commit.sh`). Keep it preprocessor-safe: no odd number of apostrophes on a line, no line starting with `#`, no `/*` and no trailing `\`.
 - The Xcode project is generated. Edit `project.yml` and run `xcodegen generate`. Never commit `*.xcodeproj` or `*.xcworkspace`.

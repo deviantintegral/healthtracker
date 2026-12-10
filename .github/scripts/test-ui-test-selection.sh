@@ -87,11 +87,11 @@ narrow "SmokeTests SiriTests" gate-only HealthTrackerUITests/SiriTests.swift
 check "gate-only skips the changed class's evidence" "$("$script" macos none 2>/dev/null | grep -c 'SiriTests/')" "$("$script" macos gate-only HealthTrackerUITests/SiriTests.swift 2>/dev/null | grep -c 'SiriTests/' || true)"
 check "gate-only gives the iPad job nothing" "" "$("$script" ipad gate-only HealthTrackerUITests/SiriTests.swift 2>/dev/null)"
 check "gate-only alone is none" "$none_output" "$("$script" macos gate-only 2>/dev/null)"
-narrow "SmokeTests DeveloperSettingsUITests TrendsTests" gate-only HealthTracker/Trends/TrendsView.swift
+narrow "SmokeTests DeveloperSettingsUITests SettingsTests TrendsTests" gate-only HealthTracker/Trends/TrendsView.swift
 full gate-only project.yml
 
 # --- One file in each mapped folder ------------------------------------
-narrow "SmokeTests DeveloperSettingsUITests TrendsTests" HealthTracker/Trends/TrendsView.swift
+narrow "SmokeTests DeveloperSettingsUITests SettingsTests TrendsTests" HealthTracker/Trends/TrendsView.swift
 narrow "SmokeTests ReminderTests" HealthTracker/Reminders/ReminderScheduler.swift
 # Siri's Spotlight indexing and the watch link run on every save, so they
 # reach every class that saves foods or entries.
@@ -107,16 +107,16 @@ narrow "SmokeTests SiriTests" Packages/HealthIntents/Tests/HealthIntentsTests/Sp
 narrow "SmokeTests BackupUITests DeveloperSettingsUITests HealthUITests" Packages/HealthSync/Package.swift
 narrow "SmokeTests RecipeImportTests RecipeTests" HealthTracker/RecipeImport/RecipeImportSheet.swift
 # Several paths: the union, sorted, each class once.
-narrow "SmokeTests DeveloperSettingsUITests ReminderTests TrendsTests" HealthTracker/Trends/TrendsView.swift HealthTracker/Reminders/ReminderRouting.swift HealthTracker/Trends/TrendCards.swift
+narrow "SmokeTests DeveloperSettingsUITests ReminderTests SettingsTests TrendsTests" HealthTracker/Trends/TrendsView.swift HealthTracker/Reminders/ReminderRouting.swift HealthTracker/Trends/TrendCards.swift
 # A multi-line selection (CI passes one path per line).
-narrow "SmokeTests DeveloperSettingsUITests ReminderTests TrendsTests" "HealthTracker/Trends/TrendsView.swift
+narrow "SmokeTests DeveloperSettingsUITests ReminderTests SettingsTests TrendsTests" "HealthTracker/Trends/TrendsView.swift
 HealthTracker/Reminders/ReminderRouting.swift"
 
 # --- Deleted and renamed files -----------------------------------------
-narrow "SmokeTests DeveloperSettingsUITests TrendsTests" HealthTracker/Trends/DeletedLongAgo.swift
-narrow "SmokeTests DeveloperSettingsUITests ReminderTests TrendsTests" HealthTracker/Trends/OldName.swift HealthTracker/Reminders/NewName.swift
+narrow "SmokeTests DeveloperSettingsUITests SettingsTests TrendsTests" HealthTracker/Trends/DeletedLongAgo.swift
+narrow "SmokeTests DeveloperSettingsUITests ReminderTests SettingsTests TrendsTests" HealthTracker/Trends/OldName.swift HealthTracker/Reminders/NewName.swift
 # A glob character in a path is never expanded.
-narrow "SmokeTests DeveloperSettingsUITests TrendsTests" "HealthTracker/Trends/*.swift"
+narrow "SmokeTests DeveloperSettingsUITests SettingsTests TrendsTests" "HealthTracker/Trends/*.swift"
 narrow "SmokeTests" HealthTrackerUITests/NoSuchTests.swift
 
 # --- Unmapped and fallback paths ---------------------------------------
@@ -152,15 +152,15 @@ narrow "SmokeTests" Packages/HealthCore/Sources/HealthCore/Nutrient.swift
 narrow "SmokeTests" README.md docs/mac-vm.md CLAUDE.md
 narrow "SmokeTests" .ai/strikethroo/plans/x.md LICENSE-EXCEPTION.md version.txt renovate.json
 # A top-level file with no extension is a path, not a class name.
-narrow "SmokeTests DeveloperSettingsUITests TrendsTests" LICENSE HealthTracker/Trends/TrendsView.swift
+narrow "SmokeTests DeveloperSettingsUITests SettingsTests TrendsTests" LICENSE HealthTracker/Trends/TrendsView.swift
 full Makefile
 
 # --- A changed test file: its gate class and its evidence --------------
 narrow "SmokeTests SiriTests" HealthTrackerUITests/SiriTests.swift
 check "SiriTests evidence runs" "0" "$("$script" macos HealthTrackerUITests/SiriTests.swift 2>/dev/null | grep -c 'SiriTests/')"
 check "unselected evidence of a mapped class is skipped" "1" "$("$script" macos HealthTracker/Trends/TrendsView.swift 2>/dev/null | grep -c 'skip-testing:HealthTrackerUITests/TrendsTests/testEvidence')"
-check "no skip names a class that isn't run" "0" "$("$script" macos HealthTracker/Trends/TrendsView.swift 2>/dev/null | grep '^-skip-testing:' | grep -vcE 'HealthTrackerUITests/(SmokeTests|TrendsTests|DeveloperSettingsUITests)/')"
-check "a test file with the evidence of an app change" "SmokeTests DeveloperSettingsUITests SiriTests TrendsTests" "$(only macos HealthTrackerUITests/SiriTests.swift HealthTracker/Trends/TrendsView.swift | sed 's/^HealthTrackerTests //')"
+check "no skip names a class that isn't run" "0" "$("$script" macos HealthTracker/Trends/TrendsView.swift 2>/dev/null | grep '^-skip-testing:' | grep -vcE 'HealthTrackerUITests/(SmokeTests|TrendsTests|DeveloperSettingsUITests|SettingsTests)/')"
+check "a test file with the evidence of an app change" "SmokeTests DeveloperSettingsUITests SettingsTests SiriTests TrendsTests" "$(only macos HealthTrackerUITests/SiriTests.swift HealthTracker/Trends/TrendsView.swift | sed 's/^HealthTrackerTests //')"
 
 # --- iPad is unchanged -------------------------------------------------
 check "ipad none" "" "$("$script" ipad none)"
