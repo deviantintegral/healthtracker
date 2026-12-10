@@ -211,6 +211,16 @@ extension XCTestCase {
             let button = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Search", "Search")).firstMatch
             if button.exists { button.tap() }
         }
+        // On iPhone a list's search bar can start tucked under the large
+        // title (seen on CI after Settings closed): pull the list down to
+        // show it, as a person would.
+        if !field.waitToExist(timeout: 3) {
+            let list = app.collectionViews.firstMatch
+            if list.exists {
+                list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                    .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
+            }
+        }
         #endif
         XCTAssertTrue(field.waitToExist(timeout: 10), "no search field")
         #if os(iOS)
