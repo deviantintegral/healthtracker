@@ -2,7 +2,7 @@
 id: 4
 group: "ui-tests"
 dependencies: [1, 2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - xcuitest
@@ -18,9 +18,9 @@ Add one `UITestSupport` helper that opens Settings at a pane on iOS and macOS, a
 XCUITest on iOS, iPad and macOS.
 
 ## Acceptance Criteria
-- [ ] `UITestSupport.swift` has `openSettings(_ pane: String, in app:)`. On iOS it presses `open-settings`, then the `settings-pane-<pane>` row. On the Mac it presses ⌘, and clicks the tab by title. Matching `closeSettings(in:)`: Done on iOS (from any depth), ⌘W on the Mac.
-- [ ] The private `openSettings`/`showGeneralSettings`/`closeSettings` copies in `AboutVersionTests`, `WeightGoalTests`, `LoggingFlowTests`, `TodayTests` and `DeveloperSettingsUITests`, and the Settings navigation in `BackupUITests`, `BarcodeTests`, `HealthUITests`, `ReferenceFoodsTests` and `ReminderTests`, use the helper with the right pane. Tests that scroll `settings-form` still work, because each pane's Form keeps that identifier.
-- [ ] Expectations that named old titles change: tab "General" becomes "My Goals"/"About", "Data" becomes "Backup & Restore", the Food Data tab is gone (`ReferenceFoodsTests` reaches Food Data Sources through About), and Sync/iCloud expectations are removed or moved to About's `settings-icloud-off`.
+- [x] `UITestSupport.swift` has `openSettings(_ pane: String, in app:)`. On iOS it presses `open-settings`, then the `settings-pane-<pane>` row. On the Mac it presses ⌘, and clicks the tab by title. Matching `closeSettings(in:)`: Done on iOS (from any depth), ⌘W on the Mac.
+- [x] The private `openSettings`/`showGeneralSettings`/`closeSettings` copies in `AboutVersionTests`, `WeightGoalTests`, `LoggingFlowTests`, `TodayTests` and `DeveloperSettingsUITests`, and the Settings navigation in `BackupUITests`, `BarcodeTests`, `HealthUITests`, `ReferenceFoodsTests` and `ReminderTests`, use the helper with the right pane. Tests that scroll `settings-form` still work, because each pane's Form keeps that identifier.
+- [x] Expectations that named old titles change: tab "General" becomes "My Goals"/"About", "Data" becomes "Backup & Restore", the Food Data tab is gone (`ReferenceFoodsTests` reaches Food Data Sources through About), and Sync/iCloud expectations are removed or moved to About's `settings-icloud-off`.
 - [ ] Verification: `scripts/mac-vm/run.sh ios --changed` and `scripts/mac-vm/run.sh macos --changed` pass (exit 75 = no VM: push, mark ready, and rely on CI).
 
 ## Technical Requirements

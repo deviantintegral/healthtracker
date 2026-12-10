@@ -137,7 +137,7 @@ final class ReminderTests: XCTestCase {
     @MainActor
     private func showReminders(_ app: XCUIApplication) {
         select(section: "today", title: "Today", in: app)
-        press("open-settings", in: app)
+        openSettings("reminders", in: app)
         let form = element("settings-form", in: app)
         let footer = app.descendants(matching: .any).matching(identifier: "reminders-footer").firstMatch
         func footerShown() -> Bool {

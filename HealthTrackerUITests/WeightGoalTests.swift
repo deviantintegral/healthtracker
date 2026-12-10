@@ -25,7 +25,7 @@ final class WeightGoalTests: XCTestCase {
     @MainActor
     func testSetGoalWithDateAndUseTheRecommendation() {
         let app = launch("noGoal")
-        openSettings(app)
+        openSettings("myGoals", in: app)
         expectField("goal-value", "2000", in: app)
 
         // Nothing to compare yet: no weight goal, no result.
@@ -74,7 +74,7 @@ final class WeightGoalTests: XCTestCase {
         #endif
 
         // Today's Goal row shows the recommendation.
-        closeSettings(app)
+        closeSettings(in: app)
         let goalRow = app.descendants(matching: .any).matching(identifier: "today-row-goal").firstMatch
         let shown = Self.grouped(recommended)
         XCTAssertTrue(
@@ -94,7 +94,7 @@ final class WeightGoalTests: XCTestCase {
         #endif
         _ = element("today.weightGoalRow", in: app)
 
-        openSettings(app)
+        openSettings("myGoals", in: app)
         reveal("weightGoal.result", in: app)
         waitForText("To reach", in: "weightGoal.result", app: app)
         reveal("weightGoal.clear", in: app)
@@ -116,7 +116,7 @@ final class WeightGoalTests: XCTestCase {
         )
         #endif
 
-        closeSettings(app)
+        closeSettings(in: app)
         XCTAssertTrue(todayRow.waitToDisappear(timeout: 30), "Today still shows the Weight Goal row")
     }
 
@@ -125,7 +125,7 @@ final class WeightGoalTests: XCTestCase {
     @MainActor
     func testEnterProfile() {
         let app = launch("sparse")
-        openSettings(app)
+        openSettings("myGoals", in: app)
         reveal("weightGoal.result", in: app)
         waitForText("birth date and height", in: "weightGoal.result", app: app)
 
@@ -152,7 +152,8 @@ final class WeightGoalTests: XCTestCase {
     @MainActor
     func testDailyGoalFloorWarning() {
         let app = launch("full")
-        openSettings(app)
+        openSettings("myGoals", in: app)
+        reveal("goal-value", in: app)
         expectField("goal-value", "2000", in: app)
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "dailyGoal.warning").firstMatch.exists,
@@ -162,7 +163,7 @@ final class WeightGoalTests: XCTestCase {
         waitForText("below 1,200", in: "dailyGoal.warning", app: app)
         attachSettingsScreenshot(named: "Daily Goal below the floor", app: app)
 
-        closeSettings(app)
+        closeSettings(in: app)
         let goalRow = app.descendants(matching: .any).matching(identifier: "today-row-goal").firstMatch
         XCTAssertTrue(
             goalRow.wait(for: \.[showing: "1,000"], toEqual: true, timeout: 30),
@@ -181,7 +182,7 @@ final class WeightGoalTests: XCTestCase {
             setAppearance(appearance, in: app)
 
             select(section: "today", title: "Today", in: app)
-            openSettings(app)
+            openSettings("myGoals", in: app)
             reveal("weightGoal.result", in: app)
             waitForText("To reach", in: "weightGoal.result", app: app)
             reveal("weightGoal.goalField", in: app)
@@ -190,7 +191,7 @@ final class WeightGoalTests: XCTestCase {
             attachSettingsScreenshot(named: "Weight Goal result and footnote, \(appearance)", app: app)
             reveal("profile.heightCentimetres", in: app)
             attachSettingsScreenshot(named: "Profile, \(appearance)", app: app)
-            closeSettings(app)
+            closeSettings(in: app)
 
             select(section: "today", title: "Today", in: app)
             let todayRow = app.descendants(matching: .any).matching(identifier: "today.weightGoalRow").firstMatch
@@ -217,7 +218,7 @@ final class WeightGoalTests: XCTestCase {
         let app = launch("lowGoal")
         captureSettings(
             "Weight Goal with a floor warning", result: "weightGoal.result", containing: "At your current daily goal",
-            extra: "weightGoal.warning", in: app
+            extra: "dailyGoal.warning", in: app
         )
     }
 
@@ -252,31 +253,6 @@ final class WeightGoalTests: XCTestCase {
         return app
     }
 
-    /// Opens Settings (General on the Mac) and waits for the Daily Goal.
-    @MainActor
-    private func openSettings(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey(",", modifierFlags: .command)
-        let general = app.toolbars.buttons["General"].firstMatch
-        if general.waitToExist(timeout: 30) { general.click() }
-        #else
-        press("open-settings", in: app)
-        #endif
-        _ = element("goal-value", in: app)
-    }
-
-    /// Closes Settings: Done on iPhone and iPad, ⌘W on the Mac.
-    @MainActor
-    private func closeSettings(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey("w", modifierFlags: .command)
-        #else
-        press(app.navigationBars.buttons["Done"].firstMatch)
-        #endif
-        let field = app.descendants(matching: .any).matching(identifier: "goal-value").firstMatch
-        XCTAssertTrue(field.waitToDisappear(timeout: 30), "Settings didn't close")
-    }
-
     /// A screenshot of the open Settings: the whole screen on iOS, where
     /// it is a sheet, and its own window on the Mac.
     @MainActor
@@ -293,8 +269,8 @@ final class WeightGoalTests: XCTestCase {
 
     @MainActor
     private func reopenSettings(_ app: XCUIApplication) {
-        closeSettings(app)
-        openSettings(app)
+        closeSettings(in: app)
+        openSettings("myGoals", in: app)
     }
 
     /// Screenshots a Weight Goal state in Settings, light then dark.
@@ -303,7 +279,7 @@ final class WeightGoalTests: XCTestCase {
         _ name: String, result: String, containing text: String, extra: String? = nil,
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
-        openSettings(app)
+        openSettings("myGoals", in: app)
         reveal(result, in: app)
         waitForText(text, in: result, app: app, file: file, line: line)
         if let extra { reveal(extra, in: app, file: file, line: line) }

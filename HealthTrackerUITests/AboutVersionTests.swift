@@ -14,7 +14,7 @@ final class AboutVersionTests: XCTestCase {
     func testVersionShowsTheCommitHash() {
         let app = launchApp()
 
-        openSettings(app)
+        openSettings("about", in: app)
         let row = versionRow(in: app)
         let found = texts(of: row)
         XCTAssertTrue(found.contains(where: Self.matches), "No version with a commit hash in the Version row. Found: \(found)")
@@ -38,7 +38,7 @@ final class AboutVersionTests: XCTestCase {
         // The sheet applies the scheme it is presented with.
         setAppearance("light", in: app)
         #endif
-        openSettings(app)
+        openSettings("about", in: app)
         _ = versionRow(in: app)
         attachScreenshot(named: "About version, light", app: app)
         setAppearance("dark", in: app)
@@ -51,22 +51,6 @@ final class AboutVersionTests: XCTestCase {
         setAppearance("dark", in: app)
         attachFullScreenshot(named: "About panel, dark")
         app.typeKey("w", modifierFlags: .command)
-        #endif
-    }
-
-    @MainActor
-    private func openSettings(_ app: XCUIApplication) {
-        #if os(macOS)
-        app.typeKey(",", modifierFlags: .command)
-        let tab = app.toolbars.buttons["General"].firstMatch
-        if tab.waitToExist(timeout: 30) { tab.click() }
-        #else
-        // The app opens on Today, which holds the Settings button. On iPad
-        // the tab bar isn't a `tabBars` element, so only switch if needed.
-        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
-            select(section: "today", title: "Today", in: app)
-        }
-        press("open-settings", in: app)
         #endif
     }
 

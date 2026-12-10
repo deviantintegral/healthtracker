@@ -263,10 +263,10 @@ graph TD
 - ✔️ Task 02: My Goals data-flow order, Daily Calorie Goal header, no repeated warnings (depends on: 01)
 - ✔️ Task 03: Set a Goal links open My Goals (depends on: 01)
 
-### Phase 3: Migrate Tests and Docs
+### ✅ Phase 3: Migrate Tests and Docs
 **Parallel Tasks:**
-- Task 04: Shared Settings helper and existing UI tests on the new panes (depends on: 01, 02, 03)
-- Task 06: Update README, UI text glossary and CLAUDE.md (depends on: 01, 02)
+- ✔️ Task 04: Shared Settings helper and existing UI tests on the new panes (depends on: 01, 02, 03)
+- ✔️ Task 06: Update README, UI text glossary and CLAUDE.md (depends on: 01, 02)
 
 ### Phase 4: New Tests and Evidence
 **Parallel Tasks:**

@@ -121,15 +121,16 @@ final class BackupUITests: XCTestCase {
         let app = launchApp(arguments: Self.arguments + ["-fake-health", "YES"])
 
         // Connect from Settings > Apple Health.
-        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
-            select(section: "today", title: "Today", in: app)
-        }
-        press("open-settings", in: app)
-        let form = element("settings-form", in: app)
+        openSettings("health", in: app)
+        var form = element("settings-form", in: app)
         press(scroll(to: app.descendants(matching: .any).matching(identifier: "health-connect").firstMatch, in: form))
         let status = element("health-status", in: app)
         XCTAssertTrue(status.wait(for: \.[showing: "Connected"], toEqual: true, timeout: 30), "Apple Health didn't connect")
+        closeSettings(in: app)
 
+        // Fresh Start is in Backup & Restore.
+        openSettings("backup", in: app)
+        form = element("settings-form", in: app)
         press(scroll(to: app.descendants(matching: .any).matching(identifier: "data-fresh-start").firstMatch, in: form))
         openFreshStartSheet(in: app)
         let toggle = element("fresh-start-health-toggle", in: app)
@@ -207,19 +208,10 @@ final class BackupUITests: XCTestCase {
 
     @MainActor
     private func openDataSettings(_ app: XCUIApplication) {
+        openSettings("backup", in: app)
         #if os(macOS)
-        app.typeKey(",", modifierFlags: .command)
-        let tab = app.toolbars.buttons["Data"].firstMatch
-        XCTAssertTrue(tab.waitToExist(timeout: 30), "Data settings tab missing")
-        tab.click()
         _ = element("data-export-backup", in: app)
         #else
-        // The app opens on Today, which holds the Settings button. On iPad
-        // the tab bar isn't a `tabBars` element, so only switch if needed.
-        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
-            select(section: "today", title: "Today", in: app)
-        }
-        press("open-settings", in: app)
         // Scroll the Settings form itself: on iPad it's a form sheet, and a
         // swipe outside it would scroll the view behind.
         let form = element("settings-form", in: app)
@@ -274,7 +266,7 @@ final class BackupUITests: XCTestCase {
     @MainActor
     private func checkToday(hasGoal: Bool, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         #if os(iOS)
-        press(app.navigationBars.buttons["Done"].firstMatch)
+        closeSettings(in: app)
         #endif
         let identifier = hasGoal ? "today-remaining" : "today-remaining-no-goal"
         XCTAssertTrue(

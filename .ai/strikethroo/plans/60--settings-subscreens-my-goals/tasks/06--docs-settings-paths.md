@@ -2,7 +2,7 @@
 id: 6
 group: "docs"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - technical-writing
@@ -18,10 +18,10 @@ Make every documented Settings path and glossary term match the new panes and na
 Technical writing, following `docs/ui-text.md`'s voice.
 
 ## Acceptance Criteria
-- [ ] README.md: Settings > Data → Settings > Backup & Restore. Settings > Profile and Settings > Weight Goal (and "below Daily Goal") → Settings > My Goals, describing the new order (Profile, Weight Goal, Daily Calorie Goal). Settings > Sync → About's "iCloud Sync: Off" in builds without iCloud (CloudKit builds show no iCloud status). The credits line: Settings > About > Food Data Sources on both platforms, plus Help > Food Data Sources (no Food Data tab). Sample data: Settings > Backup & Restore > Developer on both platforms.
-- [ ] docs/ui-text.md: glossary rows for **My Goals**, **Daily Calorie Goal** (its field is the Daily Goal; not "Calorie Goal" as a header) and **Backup & Restore** (not "Data"). The Profile and Maintenance rows name My Goals.
-- [ ] CLAUDE.md: "Settings > Developer > Sample Data" → "Settings > Backup & Restore > Developer > Sample Data".
-- [ ] Verification: `grep -rn "Settings > Data\|Settings > Sync\|Settings > Profile\|Settings > Weight Goal\|Settings > Food Data\|Settings > Developer" README.md docs CLAUDE.md` prints nothing.
+- [x] README.md: Settings > Data → Settings > Backup & Restore. Settings > Profile and Settings > Weight Goal (and "below Daily Goal") → Settings > My Goals, describing the new order (Profile, Weight Goal, Daily Calorie Goal). Settings > Sync → About's "iCloud Sync: Off" in builds without iCloud (CloudKit builds show no iCloud status). The credits line: Settings > About > Food Data Sources on both platforms, plus Help > Food Data Sources (no Food Data tab). Sample data: Settings > Backup & Restore > Developer on both platforms.
+- [x] docs/ui-text.md: glossary rows for **My Goals**, **Daily Calorie Goal** (its field is the Daily Goal; not "Calorie Goal" as a header) and **Backup & Restore** (not "Data"). The Profile and Maintenance rows name My Goals.
+- [x] CLAUDE.md: "Settings > Developer > Sample Data" → "Settings > Backup & Restore > Developer > Sample Data".
+- [x] Verification: `grep -rn "Settings > Data\|Settings > Sync\|Settings > Profile\|Settings > Weight Goal\|Settings > Food Data\|Settings > Developer" README.md docs CLAUDE.md` prints nothing.
 
 ## Technical Requirements
 Markdown only.
