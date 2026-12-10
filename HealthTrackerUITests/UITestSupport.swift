@@ -315,6 +315,14 @@ extension XCTestCase {
         press(done)
         let root = app.descendants(matching: .any)["settings-root"].firstMatch
         XCTAssertTrue(root.waitToDisappear(timeout: 30), "Settings didn't close", file: file, line: line)
+        // The sheet leaves the hierarchy as it starts to slide away. A tab
+        // tapped before it's gone can leave Foods without its search field
+        // (iPhone) or inspector (iPad): wait until Today's Settings button,
+        // under the sheet, takes taps again.
+        let open = app.descendants(matching: .any)["open-settings"].firstMatch
+        if open.exists {
+            _ = open.wait(for: \.isHittable, toEqual: true, timeout: 10)
+        }
         #endif
         let form = app.descendants(matching: .any)["settings-form"].firstMatch
         XCTAssertTrue(form.waitToDisappear(timeout: 30), "Settings didn't close", file: file, line: line)

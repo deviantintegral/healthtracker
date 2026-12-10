@@ -287,13 +287,15 @@ final class TodayTests: XCTestCase {
     @MainActor
     private func replaceGoal(with text: String, in app: XCUIApplication) {
         let field = element("goal-value", in: app)
-        press(field)
         #if os(macOS)
+        press(field)
         field.typeKey("a", modifierFlags: .command)
         field.typeText(text.isEmpty ? XCUIKeyboardKey.delete.rawValue : text)
         #else
-        // Put the cursor at the end of the right-aligned text and delete
-        // it all.
+        // One tap, at the end of the right-aligned text: it focuses the
+        // field and puts the cursor there. A second tap would land on the
+        // number pad, which covers the field now that it sits low in My
+        // Goals. Delete it all.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         let current = field.stringValue ?? ""
         let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2)

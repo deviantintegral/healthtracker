@@ -167,6 +167,15 @@ final class SettingsTests: XCTestCase {
     private func pressSetGoal(_ identifier: String, in app: XCUIApplication) {
         #if os(iOS)
         scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: app)
+        #else
+        // With Settings already open, its window can cover the button: bring
+        // the main window forward with a click on its sidebar's empty foot.
+        let button = element(identifier, in: app)
+        if !button.isHittable {
+            let main = app.windows.matching(NSPredicate(format: "identifier != %@", "com_apple_SwiftUI_Settings_window")).firstMatch
+            main.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.97)).click()
+            _ = button.wait(for: \.isHittable, toEqual: true, timeout: 5)
+        }
         #endif
         press(identifier, in: app)
     }
