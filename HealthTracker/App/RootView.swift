@@ -103,12 +103,11 @@ struct RootView: View {
                 WelcomeView(showTips: $welcomeShowTips)
                     .uiTestColorScheme()
             })
+            // Not on an opened file or Siri request being taken: that is
+            // when its own sheet presents.
             .onAppear(perform: claimWelcome)
             .onChange(of: onboarding?.welcomeRequested) { claimWelcome() }
             .onChange(of: isFrontmost) { claimWelcome() }
-            .onChange(of: openedBackup) { claimWelcome() }
-            .onChange(of: openedRecipe) { claimWelcome() }
-            .onChange(of: SiriRequests.shared.pendingNewFoodName) { claimWelcome() }
             #if os(iOS)
             .onChange(of: settingsShown) { claimWelcome() }
             .onChange(of: reminderRouter.pending) { claimWelcome() }

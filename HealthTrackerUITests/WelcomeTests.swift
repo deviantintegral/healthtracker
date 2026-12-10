@@ -60,7 +60,17 @@ final class WelcomeTests: XCTestCase {
         scroll(to: disclaimer, in: element("settings-form", in: app))
         #endif
         XCTAssertTrue(disclaimer.waitToExist(timeout: 30), "No disclaimer in Settings")
+        #if os(macOS)
+        // The Settings window isn't a sheet, so `press` doesn't scroll it,
+        // and About is below the fold of the General tab.
+        let form = app.scrollViews.containing(.any, identifier: "settings-show-welcome").firstMatch
+        for _ in 0..<15 where showAgain.frame.maxY > form.frame.maxY {
+            form.scroll(byDeltaX: 0, deltaY: -120)
+        }
+        showAgain.click()
+        #else
         press(showAgain)
+        #endif
 
         #if os(macOS)
         // Settings is its own window: the welcome opens in the main window

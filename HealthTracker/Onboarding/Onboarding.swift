@@ -33,8 +33,8 @@ final class Onboarding {
     /// Whether screen tips are on.
     var tipsOn: Bool { OnboardingRules.tipsOn(settings) }
     /// Whether a screen may show its tip now: tips are on and the welcome
-    /// isn't open.
-    var showsTips: Bool { tipsOn && !isWelcomeVisible }
+    /// isn't open or about to open.
+    var showsTips: Bool { tipsOn && !isWelcomeVisible && !welcomeRequested }
     /// Part of each tip's identity (`OnboardingSettings.tipGeneration`).
     var tipGeneration: Int { settings.tipGeneration }
 
@@ -95,7 +95,9 @@ final class Onboarding {
     /// Show Welcome and Tips Again: tips on and new, and the welcome requested.
     func showWelcomeAndTipsAgain() {
         update(OnboardingRules.shownAgain(settings))
-        welcomeRequested = true
+        // Already open (Help while the welcome shows): no second request,
+        // which would reopen it after it closes.
+        welcomeRequested = !isWelcomeVisible
     }
 
     private func update(_ new: OnboardingSettings) {

@@ -47,7 +47,9 @@ struct WelcomeView: View {
         }
         .accessibilityIdentifier("welcome-sheet")
         #if os(macOS)
-        .frame(width: 520, height: 600)
+        // Short enough, with the sheet's own Skip Setup bar below it, to fit
+        // the main window's default 640-point height; the pages scroll.
+        .frame(width: 520, height: 440)
         #endif
     }
 
