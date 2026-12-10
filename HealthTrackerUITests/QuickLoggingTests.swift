@@ -377,22 +377,23 @@ final class QuickLoggingTests: XCTestCase {
 
         // Delete Meal is undoable, and undo brings the meal and its foods
         // back (issue #256).
-        XCTAssertEqual(undoMenuItemTitle(app: app), "Undo Delete Meal", "Delete Meal isn't undoable")
+        XCTAssertTrue(undoIsEnabled(app: app), "Delete Meal isn't undoable")
         app.typeKey("z", modifierFlags: .command)
         _ = element("entry-row-Rolled oats", in: app)
-        XCTAssertTrue(undoMenuItemTitle(app: app).hasPrefix("Undo "), "Undo of Delete Meal left nothing earlier to undo")
+        XCTAssertTrue(undoIsEnabled(app: app), "Undo of Delete Meal left nothing earlier to undo")
     }
 
-    /// The Edit menu's Undo item's title ("Undo" alone when it's disabled);
-    /// closes the menu again.
+    /// Whether Edit > Undo is enabled; closes the menu again. XCUITest
+    /// reads the item as plain "Undo" whatever the action's name (even for
+    /// typing), so the name ("Undo Delete Meal") can't be checked here.
     @MainActor
-    private func undoMenuItemTitle(app: XCUIApplication) -> String {
+    private func undoIsEnabled(app: XCUIApplication) -> Bool {
         app.menuBars.menuBarItems["Edit"].click()
-        let item = app.menuBars.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'Undo'")).firstMatch
+        let item = app.menuBars.menuItems["undo:"]
         XCTAssertTrue(item.waitToExist(timeout: 10), "Edit > Undo missing")
-        let title = item.isEnabled ? item.title : "Undo (disabled)"
+        let enabled = item.isEnabled
         app.typeKey(.escape, modifierFlags: [])
-        return title
+        return enabled
     }
 
     /// Whether the Edit menu's item titled `title` is enabled; closes the

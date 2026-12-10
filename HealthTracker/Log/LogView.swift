@@ -820,9 +820,10 @@ private struct DayMealsList: View {
                 section(meal)
             }
         }
-        // Food rows are drag items (`draggable(containerItemID:)`). The
-        // selected foods go along with a dragged selected row; meal
-        // headers carry no item, so they never drag.
+        #if os(macOS)
+        // Food rows are drag items (`logDragItem`). The selected foods go
+        // along with a dragged selected row; meal headers carry no item, so
+        // they never drag. Mac only: see `MealDropTarget`.
         .dragContainer(for: LogEntryDrag.self, itemID: \.entryID) { ids in
             ids.map { LogEntryDrag(entryID: $0) }
         }
@@ -831,7 +832,6 @@ private struct DayMealsList: View {
         })
         // A drag moves by default; Option makes it a copy (`MealDropTarget`).
         .dragConfiguration(DragConfiguration(allowMove: true))
-        #if os(macOS)
         .contextMenu(forSelectionType: LogSelection.self, menu: menu) { items in
             // Double-click or Return.
             if items.count == 1, let item = items.first { actions.inspect(item) }
@@ -998,9 +998,8 @@ private struct MealSection: View {
             // Selectable; the list's context menu and double-click act on
             // the selection.
             EntryRow(entry: entry, energyUnit: energyUnit, isCut: actions.isCut(entry))
-                // Part of the list's drag container: dragging a selected row
-                // carries every selected food, an unselected row only itself.
-                .draggable(containerItemID: entry.persistentModelID)
+                // Before the tag, or the Mac's rows can't be selected.
+                .logDragItem(entry.persistentModelID)
                 .accessibilityIdentifier("entry-row-\(entry.name)")
                 .siriEntity(entry)
                 .tag(LogSelection.entry(entry.persistentModelID))
@@ -1013,13 +1012,6 @@ private struct MealSection: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("entry-row-\(entry.name)")
             .siriEntity(entry)
-            .draggable(LogEntryDrag(entryID: entry.persistentModelID)) {
-                Text(entry.name)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(.regularMaterial, in: .rect(cornerRadius: 8))
-            }
-            .dragConfiguration(DragConfiguration(allowMove: true))
             .contextMenu {
                 Button("Edit Amount…") { actions.present(.editEntry(entry)) }
                 Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }
@@ -1148,6 +1140,11 @@ private enum MealDropPart: Hashable {
 /// (Mac, and iPad with a keyboard) copies them, and the drag shows the
 /// system's copy badge then. Every part of a meal shares `targets`, so the
 /// whole meal stays highlighted as a drag crosses from one part to the next.
+///
+/// Mac only. On iOS 27 no drop target inside the Log's `List` (on a row,
+/// a section header, or the `ForEach`'s insertion drop) receives a drop,
+/// though the same drag drops on views outside the List, so the iOS Log
+/// offers no drag (Cut and Paste move foods there; issue #192).
 private struct MealDropTarget: ViewModifier {
     let meal: LogMeal
     let part: MealDropPart
@@ -1158,6 +1155,7 @@ private struct MealDropTarget: ViewModifier {
     let highlightsRow: Bool
 
     func body(content: Content) -> some View {
+        #if os(macOS)
         content
             .dropDestination(for: LogEntryDrag.self) { items, session in
                 targets.removeAll()
@@ -1177,17 +1175,34 @@ private struct MealDropTarget: ViewModifier {
                 }
             }
             .listRowBackground(highlightsRow && !targets.isEmpty ? Color.accentColor.opacity(0.2) : nil)
+        #else
+        content
+        #endif
     }
 
+    #if os(macOS)
     /// Whether the drag asks for a copy. Our drags allow copy and move
     /// (`DragConfiguration(allowMove: true)`); holding Option narrows the
     /// system's suggestion to copy alone.
     private static func copies(_ operations: DropOperation.Set) -> Bool {
         operations.contains(.copy) && !operations.contains(.move)
     }
+    #endif
 }
 
 private extension View {
+    /// Makes a selectable food row a drag item of the Log's drag container:
+    /// dragging a selected row carries every selected food, an unselected
+    /// row only itself. Mac only, like `MealDropTarget`.
+    @ViewBuilder
+    func logDragItem(_ entryID: PersistentIdentifier) -> some View {
+        #if os(macOS)
+        draggable(containerItemID: entryID)
+        #else
+        self
+        #endif
+    }
+
     /// Makes this part of `meal` a drop target for dragged foods
     /// (`MealDropTarget`).
     func mealDropTarget(

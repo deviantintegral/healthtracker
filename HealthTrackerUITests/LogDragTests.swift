@@ -1,13 +1,15 @@
 import XCTest
 
+#if os(macOS)
+
 /// Dragging logged foods between meals in the Log, with `-seed-drag-foods`:
 /// today's breakfast (Oatmeal), lunch (Turkey Sandwich, Apple, Iced Tea)
 /// and dinner (Salmon with Rice), and an empty Snack.
 ///
 /// A drop on a meal's header, a food's row or Add Food moves the foods
-/// there; with Option held (Mac) it copies them. iPhone rows drag one food
-/// at a time (a long press lifts the row); on the Mac and iPad a selected
-/// row drags every selected food.
+/// there; with Option held it copies them. A selected row drags every
+/// selected food. Mac only: the iOS Log has no drag and drop (drops inside
+/// its List never arrive; see `MealDropTarget` in LogView.swift).
 ///
 /// XCTest has no screen recording under `xcodebuild test`; the PR's flow
 /// videos are made from the numbered screenshots in order.
@@ -37,8 +39,7 @@ final class LogDragTests: XCTestCase {
         XCTAssertEqual(meal(of: "Apple", in: app), "Lunch")
 
         // The targets are chosen so a drag stays clear of the list's top
-        // and bottom edges: near them the list scrolls under the finger
-        // (on iPhone, Dinner is too close to the tab bar to drop on).
+        // and bottom edges, where the list scrolls under the pointer.
 
         // Lunch's Apple onto Dinner's header.
         drag(row("Apple", in: app), to: header("Dinner", in: app))
@@ -66,19 +67,7 @@ final class LogDragTests: XCTestCase {
         attachScreenshot(named: "03 Turkey Sandwich dropped on the empty Snack", app: app)
     }
 
-    #if os(iOS)
-    /// Lifting a row to drag it must not take away its context menu.
-    @MainActor
-    func testLongPressStillOpensTheContextMenu() {
-        let app = launch()
-        row("Apple", in: app).press(forDuration: 1)
-        let edit = app.buttons["Edit Amount…"].firstMatch
-        XCTAssertTrue(edit.waitToExist(timeout: 10), "A long press on a food no longer opens its menu")
-        attachFullScreenshot(named: "Long press on a food still opens its menu")
-    }
-    #endif
 
-    #if os(macOS)
     /// Dragging one of several selected foods moves them all, and
     /// Undo reverses it.
     @MainActor
@@ -94,7 +83,7 @@ final class LogDragTests: XCTestCase {
         XCTAssertTrue(waitForMeal("Dinner", of: "Iced Tea", in: app), "Iced Tea isn't under Dinner")
         XCTAssertTrue(waitForMeal("Dinner", of: "Apple", in: app), "Apple didn't go with the dragged selection (it is under \(meal(of: "Apple", in: app) ?? "nothing"))")
         XCTAssertEqual(meal(of: "Turkey Sandwich", in: app), "Lunch", "An unselected food moved")
-        undo("Undo Move", in: app)
+        undo(in: app)
         XCTAssertTrue(waitForMeal("Lunch", of: "Apple", in: app), "Undo didn't return Apple to Lunch")
         XCTAssertTrue(waitForMeal("Lunch", of: "Iced Tea", in: app), "Undo didn't return Iced Tea to Lunch")
 
@@ -113,11 +102,10 @@ final class LogDragTests: XCTestCase {
         try XCTSkipIf(moved && count("entry-row-Salmon with Rice", in: app) == 1, "The synthesized Option-drag moved the food instead of copying it")
         XCTAssertTrue(waitForCount(2, of: "entry-row-Salmon with Rice", in: app), "Option-drag didn't add a copy")
         XCTAssertEqual(meal(of: "Oatmeal", in: app), "Breakfast")
-        undo("Undo Paste", in: app)
+        undo(in: app)
         XCTAssertTrue(waitForCount(1, of: "entry-row-Salmon with Rice", in: app), "Undo didn't remove the copy")
         XCTAssertEqual(meal(of: "Salmon with Rice", in: app), "Dinner")
     }
-    #endif
 
     // MARK: Evidence
 
@@ -137,11 +125,7 @@ final class LogDragTests: XCTestCase {
             attach(shots, as: "\(name) drop target highlighted")
             XCTAssertTrue(waitForMeal("Dinner", of: "Apple", in: app), "Apple isn't under Dinner")
             attachScreenshot(named: "\(name) after the drop", app: app)
-            #if os(macOS)
-            undo("Undo Move", in: app)
-            #else
-            drag(row("Apple", in: app), to: header("Lunch", in: app))
-            #endif
+            undo(in: app)
             XCTAssertTrue(waitForMeal("Lunch", of: "Apple", in: app), "Apple isn't back under Lunch")
         }
         setAppearance("light", in: app)
@@ -152,8 +136,7 @@ final class LogDragTests: XCTestCase {
         XCTAssertTrue(waitForMeal("Dinner", of: "Iced Tea", in: app))
         attachScreenshot(named: "Sequence 1 lunch to dinner: after", app: app)
 
-        #if os(macOS)
-        undo("Undo Move", in: app)
+        undo(in: app)
         XCTAssertTrue(waitForMeal("Lunch", of: "Iced Tea", in: app))
 
         // Several foods.
@@ -168,7 +151,7 @@ final class LogDragTests: XCTestCase {
         XCTAssertTrue(waitForMeal("Dinner", of: "Apple", in: app))
         XCTAssertTrue(waitForMeal("Dinner", of: "Iced Tea", in: app))
         attachScreenshot(named: "Sequence 2 several foods: after", app: app)
-        undo("Undo Move", in: app)
+        undo(in: app)
         XCTAssertTrue(waitForMeal("Lunch", of: "Apple", in: app))
 
         // Option-drag copy, with its badge.
@@ -181,7 +164,6 @@ final class LogDragTests: XCTestCase {
         // Not asserted: see testMacOptionDragCopiesAFood.
         _ = waitForCount(2, of: "entry-row-Salmon with Rice", in: app, timeout: 5)
         attachScreenshot(named: "Sequence 3 copy: after", app: app)
-        #endif
     }
 
     // MARK: Helpers
@@ -254,43 +236,31 @@ final class LogDragTests: XCTestCase {
     }
 
     /// Drags `source` onto `target` and holds there for `hold` seconds
-    /// before dropping: a click-and-hold on the Mac, a long press on iOS
-    /// (which lifts the row).
+    /// before dropping.
     @MainActor
     private func drag(_ source: XCUIElement, to target: XCUIElement, hold: TimeInterval = 1.5) {
-        #if os(macOS)
         source.click(forDuration: 0.5, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: hold)
-        #else
-        source.press(forDuration: 0.6, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: hold)
-        #endif
     }
 
-    #if os(macOS)
     /// `drag` with Option held, which asks for a copy.
     @MainActor
     private func optionDrag(_ source: XCUIElement, to target: XCUIElement, hold: TimeInterval = 0.5) {
         XCUIElement.perform(withKeyModifiers: .option) { drag(source, to: target, hold: hold) }
     }
 
-    /// Chooses Undo in the Edit menu. The change should be named `title`
-    /// (Undo Move, Undo Paste), but on the Mac VMs the Edit menu reads just
-    /// "Undo" for any edit made by a drop or a menu command (the same as
-    /// Undo Delete Meal in `testMacMenuCommandsAndShortcuts`), so the name
-    /// is noted, not asserted. Undo itself must be enabled.
+    /// Checks Edit > Undo is enabled, then undoes with ⌘Z. The change is
+    /// named (Undo Move, Undo Paste), but XCUITest reads the Edit menu's
+    /// item as plain "Undo" whatever the undo manager's action name (even
+    /// for typing in a text field), so the name can't be asserted here.
     @MainActor
-    private func undo(_ title: String, in app: XCUIApplication) {
+    private func undo(in app: XCUIApplication) {
         app.menuBars.menuBarItems["Edit"].click()
-        let named = app.menuBars.menuItems[title]
-        let item = named.waitToExist(timeout: 3) ? named : app.menuBars.menuItems["Undo"]
+        let item = app.menuBars.menuItems["undo:"]
         XCTAssertTrue(item.waitToExist(timeout: 10), "Edit > Undo missing")
         XCTAssertTrue(item.isEnabled, "Edit > Undo is disabled")
-        if !named.exists {
-            XCTContext.runActivity(named: "Edit > \(title) was titled plain Undo") { _ in }
-        }
         app.typeKey(.escape, modifierFlags: [])
         app.typeKey("z", modifierFlags: .command)
     }
-    #endif
 
     @MainActor
     private func attach(_ shots: Shots, as name: String) {
@@ -308,8 +278,8 @@ final class LogDragTests: XCTestCase {
 
 /// Screenshots taken while a gesture blocks the test: XCTest can't run
 /// another call during a drag (and its screenshot API is main-actor
-/// only), so on the Mac a timer on another queue runs `screencapture`.
-/// iOS has no equivalent, so it takes none and the test says so.
+/// only), so a timer on another queue runs `screencapture`. Where the
+/// test runner may not record the screen (the Mac VMs, CI), it takes none.
 private final class Shots: @unchecked Sendable {
     private let lock = NSLock()
     private var files: [URL] = []
@@ -324,7 +294,6 @@ private final class Shots: @unchecked Sendable {
     /// starts.
     @MainActor
     func capture(after delays: [TimeInterval], while gesture: () -> Void) {
-        #if os(macOS)
         let group = DispatchGroup()
         for delay in delays {
             group.enter()
@@ -344,8 +313,6 @@ private final class Shots: @unchecked Sendable {
         }
         gesture()
         group.wait()
-        #else
-        gesture()
-        #endif
     }
 }
+#endif
