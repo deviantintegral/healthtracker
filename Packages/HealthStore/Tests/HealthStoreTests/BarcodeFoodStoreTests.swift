@@ -63,7 +63,7 @@ struct BarcodeFoodStoreTests {
         #expect(food.brand == "General Mills")
         #expect(food.barcode == "00065633073296")
         #expect(food.labelBasis == .per100Grams)
-        #expect(food.servingSizes == [ServingSize(name: "1 cup (27 g)", grams: 27), ServingSize(name: "570 g", grams: 570)])
+        #expect(food.servingSizes == [ServingSize(name: "1 cup (27 g)", grams: 27, kind: .serving), ServingSize(name: "570 g", grams: 570, kind: .package)])
         #expect(food.nutrients == cheerios.nutrients)
 
         // Scanning it again, printed as an EAN-13, finds the same food.
@@ -155,7 +155,7 @@ struct BarcodeFoodStoreTests {
         #expect(corrected.panelPhotoData == Data([8]))
         #expect(corrected.barcode == "00065633073296")
         // The package size from the bundled data stays.
-        #expect(corrected.servingSizes.contains(ServingSize(name: "570 g", grams: 570)))
+        #expect(corrected.servingSizes.contains(ServingSize(name: "570 g", grams: 570, kind: .package)))
         #expect(try stored(PendingScan.self).isEmpty)
 
         undoManager.undo()
@@ -201,8 +201,8 @@ struct BarcodeFoodStoreTests {
         // Unread values are kept, per 30 g: 480 mg per 100 g is 144 mg.
         #expect(abs((corrected.nutrients[.sodium] ?? 0) - 144) < 0.0001)
         #expect(abs((corrected.nutrients[.protein] ?? 0) - 3.3) < 0.0001)
-        #expect(corrected.servingSizes.contains(ServingSize(name: "1 cup (27 g)", grams: 27)))
-        #expect(corrected.servingSizes.contains(ServingSize(name: "570 g", grams: 570)))
+        #expect(corrected.servingSizes.contains(ServingSize(name: "1 cup (27 g)", grams: 27, kind: .serving)))
+        #expect(corrected.servingSizes.contains(ServingSize(name: "570 g", grams: 570, kind: .package)))
         // The recipe is recalculated in the same edit: 100 g is now 500 kcal,
         // with the same sodium.
         let bowl = try #require(try stored(Food.self).first { $0.name == "Cereal bowl" })

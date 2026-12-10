@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore-rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - swift

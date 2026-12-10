@@ -63,7 +63,7 @@ struct LabelScannerTests {
         #expect(tier == .onDevice)
         #expect(strategy == .guidedWithImages)
         #expect(draft.label.name == "Pineapple Passion Mango Cocktail")
-        #expect(draft.label.basis == .serving(ServingSize(name: "can", milliliters: 340)))
+        #expect(draft.label.basis == .serving(ServingSize(name: "can", milliliters: 340, kind: .serving)))
         #expect(draft.label.nutrients[.totalCarbohydrate] == 35)
         #expect(!draft.flags(for: .nutrient(.energy)).isEmpty)
     }

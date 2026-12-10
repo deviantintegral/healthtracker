@@ -246,9 +246,9 @@ graph TD
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: Serving size kind
+### ✅ Phase 1: Serving size kind
 **Parallel Tasks:**
-- Task 1: Add a serving/package kind to ServingSize and set it at its HealthCore sources
+- ✔️ Task 1: Add a serving/package kind to ServingSize and set it at its HealthCore sources
 
 ### Phase 2: Amount rules and food form
 **Parallel Tasks:**
