@@ -255,9 +255,9 @@ graph TD
 - ✔️ Task 2: Add amount units, presets, conversion, same-amount and the new default in HealthCore (depends on: 1)
 - ✔️ Task 4: Add a Package toggle to the food form (depends on: 1)
 
-### Phase 3: Amount screen
+### ✅ Phase 3: Amount screen
 **Parallel Tasks:**
-- Task 3: Rework the shared amount screen (depends on: 1, 2)
+- ✔️ Task 3: Rework the shared amount screen (depends on: 1, 2)
 
 ### Phase 4: Tests and documentation
 **Parallel Tasks:**
