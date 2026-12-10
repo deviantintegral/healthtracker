@@ -277,3 +277,25 @@ graph TD
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-10
+
+### Results
+Settings is split into panes (My Goals, Reminders on iOS, Units, Apple Health, Backup & Restore, About): a pushed list on iPhone and iPad, and tabs in the Mac Settings window. My Goals runs Profile → Weight Goal → result → Daily Calorie Goal → Goal History, and a warning shows only once. Set a Goal opens My Goals directly, and About carries "iCloud Sync: Off" in builds without CloudKit. UI tests open panes through `openSettings(_:in:)` and `closeSettings(in:)`. New `SettingsTests` and `WeightGoalTests` cover the order, warnings and deep links. README, `docs/ui-text.md` and CLAUDE.md name the new paths. PR #281; CI run 48534741317 passed every job.
+
+### Noteworthy Events
+- Review gate result (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate",...,"action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file ... (needed permission approval) ... codex/cursor/gemini/copilot/opencode not found on PATH."}`
+- An uncertified general-purpose review agent then reviewed the diff instead. Acted on: (1) user-visible "Settings > Data" text in the restore and Fresh Start messages, (2) the Trends gate map was missing `SettingsTests`, (4) a stale `WeightGoalSettingsSection` doc comment. Not acted on: (3) the order and warning tests' assertions and the Mac Set a Goal checks could be stronger. That was medium confidence, and the tests already assert identifiers and window titles that would fail on a regression.
+- The Mac VM's macOS UI tests time out opening menus in tests unrelated to Settings. CI's macOS runner passed them all. A Settings-window-only press and type helper was added for focus and z-order.
+- The first ready CI run failed three tests caused by this change, which were fixed:
+  - Trends' Set Goal… on the Mac was covered by the open Settings window.
+  - On CI's iPhone, Foods lost its search field (iPad: its inspector) when a tab was tapped while the Settings sheet was still closing.
+  - A second tap on the Daily Goal field landed on the number pad.
+- Task 2 left a brace unbalanced for a while, which broke task 3's parallel build. A rebuild after both finished was warning-free.
+
+### Necessary follow-ups
+- CloudKit builds (no iCloud row in About) weren't built: CI has no CloudKit configuration.
+- Plan 62 (welcome flow) should build on these panes.
