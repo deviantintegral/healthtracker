@@ -212,21 +212,22 @@ enum RecipeImportService {
         case nil:
             break
         }
-        let partial = String(localized: "only lines that start with an amount were read. Add any ingredients that are missing.")
+        // Whole sentences, one per case, so each translates on its own
+        // (rule 14 in docs/ui-text.md).
         switch status {
         case .notNeeded, .read:
             break
         case .unavailable(.deviceNotEligible):
-            messages.append(String(localized: "This device doesn't support Apple Intelligence, so \(partial)"))
+            messages.append(String(localized: "This device doesn't support Apple Intelligence, so only lines that start with an amount were read. Add any ingredients that are missing."))
         case .unavailable(.appleIntelligenceNotEnabled):
-            messages.append(String(localized: "Apple Intelligence is turned off, so \(partial) To read whole recipes, turn it on in Settings."))
+            messages.append(String(localized: "Apple Intelligence is turned off, so only lines that start with an amount were read. Add any ingredients that are missing. To read whole recipes, turn it on in Settings."))
             canOpenSettings = true
         case .unavailable(.modelNotReady):
-            messages.append(String(localized: "Apple Intelligence is still getting ready, so \(partial)"))
+            messages.append(String(localized: "Apple Intelligence is still getting ready, so only lines that start with an amount were read. Add any ingredients that are missing."))
         case .unavailable(.other):
-            messages.append(String(localized: "Apple Intelligence isn't available right now, so \(partial)"))
+            messages.append(String(localized: "Apple Intelligence isn't available right now, so only lines that start with an amount were read. Add any ingredients that are missing."))
         case .failed:
-            messages.append(String(localized: "Apple Intelligence couldn't read the recipe, so \(partial)"))
+            messages.append(String(localized: "Apple Intelligence couldn't read the recipe, so only lines that start with an amount were read. Add any ingredients that are missing."))
         }
         let unmatched = rows.filter { if case .unmatched = $0 { true } else { false } }.count
         if unmatched == 1 {
