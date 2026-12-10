@@ -159,18 +159,25 @@ struct RootView: View {
                 SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
             }
         }
-        // One Show/Hide Inspector button per window, here rather than in
-        // each section (as on iPad): a section's own button moved about
-        // the toolbar as sections changed.
+        // The Show/Hide Inspector button, once per window, here rather than
+        // in each section (as on iPad): a section's own button moved about
+        // the toolbar as sections changed. This one is shown only while the
+        // inspector is hidden: last in the toolbar, after the sections'
+        // items and search field, in its own group. While the inspector is
+        // open, the button is in the inspector column's own toolbar, above
+        // the column (`SectionInspectorModifier`), so only one exists.
         .toolbar {
-            ToolbarItem {
-                Button {
-                    inspectorShown.toggle()
-                } label: {
-                    Label(inspectorShown ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.trailing")
+            if !inspectorShown {
+                ToolbarSpacer(.fixed)
+                ToolbarItem {
+                    Button {
+                        inspectorShown = true
+                    } label: {
+                        Label("Show Inspector", systemImage: "sidebar.trailing")
+                    }
+                    .help("Show Inspector")
+                    .accessibilityIdentifier("toggle-inspector")
                 }
-                .help(inspectorShown ? "Hide Inspector" : "Show Inspector")
-                .accessibilityIdentifier("toggle-inspector")
             }
         }
         .frame(minWidth: 700, minHeight: 450)

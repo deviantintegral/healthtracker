@@ -217,14 +217,6 @@ struct FoodsView: View {
         }
         .navigationTitle(AppSection.foods.title)
         .toolbar {
-            ToolbarItem {
-                Toggle(isOn: $favoritesOnly) {
-                    Label("Favourites", systemImage: favoritesOnly ? "star.fill" : "star")
-                }
-                .toggleStyle(.button)
-                .help(favoritesOnly ? "Show All Foods" : "Show Only Favourites")
-                .accessibilityIdentifier("foods-favorites-filter")
-            }
             ToolbarItem(placement: .primaryAction) {
                 Button("New Food", systemImage: "plus") { sheet = .new(FoodDraft()) }
                     .accessibilityIdentifier("add-food")
@@ -250,6 +242,19 @@ struct FoodsView: View {
                 }
                 .help("Import a Recipe from a Link, Photos or a Shared File")
                 .accessibilityIdentifier("import-recipe")
+            }
+            // The filter is its own group after the add buttons. All share one
+            // placement so the system overflows from the leading end on
+            // iPhone: Import Recipe and New Recipe move to More first and
+            // the filter stays visible.
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItem(placement: .primaryAction) {
+                Toggle(isOn: $favoritesOnly) {
+                    Label("Favourites", systemImage: favoritesOnly ? "star.fill" : "star")
+                }
+                .toggleStyle(.button)
+                .help(favoritesOnly ? "Show All Foods" : "Show Only Favourites")
+                .accessibilityIdentifier("foods-favorites-filter")
             }
             #if os(iOS)
             ToolbarItem(placement: .topBarLeading) {

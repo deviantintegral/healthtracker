@@ -149,3 +149,23 @@ Changing what the toolbar buttons do, adding search scopes, and other sections' 
 - 2026-12-06: Created in autonomous mode from #167. No Open rows.
 - 2026-12-06: Refined (autonomous baseline review). Added the fallback if the button can't move into the inspector toolbar cleanly, iPad scope, why search scopes weren't chosen, and the `ui-evidence` label.
 - 2026-12-06: Refined with the user's answers (interactive): inspector button above the inspector when open and last after search when hidden, with no fallback (stop and ask instead); iPad uses `.topBarPinnedTrailing`; favourites in its own group after the add buttons and visible on iPhone. Fixed versions to macOS/iPadOS 27, made toolbar placements explicit, moved the Mac's open-state button into `SectionInspectorModifier` with one `toggle-inspector` at a time, recorded the forum-reported placement risk, added Trends and Weight to validation, and added Integration Strategy.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+The two tasks touch different files and have no dependencies.
+
+### ✅ Phase 1: Toolbar Placement
+**Parallel Tasks:**
+- ✔️ Task 001: Move the Show/Hide Inspector button (Mac and iPad)
+- ✔️ Task 002: Give the Foods favourites filter its own toolbar group
+
+### Post-phase Actions
+
+Code review gate, then POST_EXECUTION (screenshots with the `ui-evidence` label).
+
+### Execution Summary
+- Total Phases: 1
+- Total Tasks: 2
