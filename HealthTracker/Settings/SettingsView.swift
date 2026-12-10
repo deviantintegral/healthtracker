@@ -17,6 +17,9 @@ struct SettingsView: View {
     init(initialPane: SettingsPane? = nil) {
         _path = State(initialValue: initialPane.map { [$0] } ?? [])
     }
+    /// Optional too. Show Welcome and Tips Again closes this sheet so
+    /// RootView can present the welcome.
+    @Environment(Onboarding.self) private var onboarding: Onboarding?
     #else
     @Environment(SettingsSelection.self) private var selection
     #endif
@@ -68,6 +71,9 @@ struct SettingsView: View {
         }
         .onDisappear { reminderRouter?.openSettingsSheets -= 1 }
         .onChange(of: reminderRouter?.pending) { closeForTappedReminder() }
+        .onChange(of: onboarding?.welcomeRequested) {
+            if onboarding?.welcomeRequested == true { dismiss() }
+        }
         #endif
     }
 

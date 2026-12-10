@@ -1,6 +1,7 @@
 import HealthIntents
 import SwiftData
 import SwiftUI
+import TipKit
 #if os(iOS)
 import UserNotifications
 #endif
@@ -14,6 +15,8 @@ struct HealthTrackerApp: App {
     /// Keeps Foods and logged foods in the on-device Spotlight index, for
     /// Siri. Siri's intents use the same container.
     private let spotlightIndexer: SpotlightIndexer
+    /// The welcome and screen tips state, shared by every window.
+    private let onboarding: Onboarding
     /// Syncs the unit preferences through iCloud. iCloud builds only.
     private let preferenceMirror: PreferenceMirror?
 
@@ -44,6 +47,19 @@ struct HealthTrackerApp: App {
             PreferenceKey.resetForUITesting()
             // A running UI test can switch the forced colour scheme.
             UITestAppearance.shared.startObserving()
+        }
+        onboarding = Onboarding.make()
+        // Tips use TipKit's default datastore, which stays on the device. UI
+        // tests configure it only when they ask for tips (`-show-tips YES`),
+        // so no popover appears in any other test.
+        if !isUITesting || Onboarding.showsTipsForTesting() {
+            do {
+                try Tips.configure([.displayFrequency(.immediate)])
+            } catch {
+                // Tips are a nicety: if TipKit can't start (say its datastore
+                // can't open), the app runs on without them.
+            }
+            if isUITesting { Tips.showAllTipsForTesting() }
         }
         // iCloud key-value storage needs the iCloud entitlement, which only
         // iCloud builds have. UI tests never touch iCloud.
@@ -81,6 +97,7 @@ struct HealthTrackerApp: App {
         WindowGroup(id: Self.mainWindowID) {
             RootView()
                 .uiTestColorScheme()
+                .environment(onboarding)
                 #if os(iOS)
                 .environment(healthSync)
                 .environment(reminders)
@@ -99,6 +116,8 @@ struct HealthTrackerApp: App {
             InspectorCommands()
             NewItemCommands()
             DataCommands()
+            // Help > Show Welcome and Tips Again (no shortcut).
+            WelcomeCommands()
             #if os(macOS)
             // File > Share Recipe… (a share menu, so no shortcut).
             ShareRecipeCommands()
@@ -149,6 +168,7 @@ struct HealthTrackerApp: App {
             SettingsView()
                 .environment(settingsSelection)
                 .uiTestColorScheme()
+                .environment(onboarding)
         }
         .modelContainer(container)
 

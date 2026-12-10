@@ -231,6 +231,7 @@ struct FoodsView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Button("Scan Food", systemImage: "barcode.viewfinder") { sheet = .scan(images: [], choosesFiles: false) }
+                    .screenTip(FoodsTip.init)
                     .accessibilityIdentifier("scan-food")
             }
             ToolbarItem(placement: .primaryAction) {

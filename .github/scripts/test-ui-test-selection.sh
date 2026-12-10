@@ -80,6 +80,16 @@ check "a class name keeps its evidence" "0" "$("$script" macos SiriTests | grep 
 [ "$("$script" macos SiriTests | wc -l)" -lt "$(echo "$none_output" | wc -l)" ] || fail "SiriTests should skip fewer evidence tests than none"
 check "class names alone are a fallback" "" "$(only macos SiriTests)"
 
+# --- gate-only (a push to main) ---------------------------------------
+# A changed test file still runs its gate class, but none of its evidence
+# tests, and the iPad job gets nothing.
+narrow "SmokeTests SiriTests" gate-only HealthTrackerUITests/SiriTests.swift
+check "gate-only skips the changed class's evidence" "$("$script" macos none 2>/dev/null | grep -c 'SiriTests/')" "$("$script" macos gate-only HealthTrackerUITests/SiriTests.swift 2>/dev/null | grep -c 'SiriTests/' || true)"
+check "gate-only gives the iPad job nothing" "" "$("$script" ipad gate-only HealthTrackerUITests/SiriTests.swift 2>/dev/null)"
+check "gate-only alone is none" "$none_output" "$("$script" macos gate-only 2>/dev/null)"
+narrow "SmokeTests DeveloperSettingsUITests SettingsTests TrendsTests" gate-only HealthTracker/Trends/TrendsView.swift
+full gate-only project.yml
+
 # --- One file in each mapped folder ------------------------------------
 narrow "SmokeTests DeveloperSettingsUITests SettingsTests TrendsTests" HealthTracker/Trends/TrendsView.swift
 narrow "SmokeTests ReminderTests" HealthTracker/Reminders/ReminderScheduler.swift
