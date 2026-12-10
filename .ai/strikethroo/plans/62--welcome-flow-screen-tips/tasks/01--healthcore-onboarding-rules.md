@@ -2,7 +2,7 @@
 id: 1
 group: "onboarding-rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - swift
@@ -19,11 +19,11 @@ Add the pure onboarding rules to HealthCore (plan 62, "HealthCore Onboarding Rul
 Swift (Foundation only) and Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `Packages/HealthCore/Sources/HealthCore/Onboarding/` holds `OnboardingSettings`, `WelcomeStep` and `OnboardingRules`, all `public`, Foundation-only.
-- [ ] `OnboardingSettings` (`Codable`, `Equatable`, `Sendable`): `welcomeSeen`, `tipsOff`, `tipGeneration`; decoding `{}` or a partial object gives the defaults for missing keys (false, false, 0).
-- [ ] Rules cover: show welcome at launch, tips on, steps for a device (`appleHealth` only when Health is available and not connected), next step (nil after the last), finish (with the Show Tips toggle value), turn off tips, show welcome and tips again (not seen, tips on, generation + 1), and the UI test launch state (stored ignored; seen + tips off by default; `showWelcome` makes it unseen; `showTips` turns tips on).
-- [ ] Tests in `Packages/HealthCore/Tests/HealthCoreTests/OnboardingRulesTests.swift` cover each rule, partial decoding and a round trip.
-- [ ] `cd Packages/HealthCore && swift test --filter Onboarding` passes, and the full `swift test` passes with no new warnings.
+- [x] `Packages/HealthCore/Sources/HealthCore/Onboarding/` holds `OnboardingSettings`, `WelcomeStep` and `OnboardingRules`, all `public`, Foundation-only.
+- [x] `OnboardingSettings` (`Codable`, `Equatable`, `Sendable`): `welcomeSeen`, `tipsOff`, `tipGeneration`; decoding `{}` or a partial object gives the defaults for missing keys (false, false, 0).
+- [x] Rules cover: show welcome at launch, tips on, steps for a device (`appleHealth` only when Health is available and not connected), next step (nil after the last), finish (with the Show Tips toggle value), turn off tips, show welcome and tips again (not seen, tips on, generation + 1), and the UI test launch state (stored ignored; seen + tips off by default; `showWelcome` makes it unseen; `showTips` turns tips on).
+- [x] Tests in `Packages/HealthCore/Tests/HealthCoreTests/OnboardingRulesTests.swift` cover each rule, partial decoding and a round trip.
+- [x] `cd Packages/HealthCore && swift test --filter Onboarding` passes, and the full `swift test` passes with no new warnings.
 
 Use your internal Todo tool to track these and keep on track.
 
