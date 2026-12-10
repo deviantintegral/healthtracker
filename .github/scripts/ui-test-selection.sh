@@ -9,13 +9,15 @@
 #        ui-test-selection.sh --check
 #
 #   JOB        macos, ios or ipad
-#   SELECTION  all, none, UI test class names (for example SiriTests), or
+#   SELECTION  all, none, gate-only, UI test class names (for example SiriTests), or
 #              paths from the checkout's root (the files a PR changes,
 #              including deleted ones, and both names of a renamed one),
 #              as separate arguments or separated by spaces or newlines.
 #              A word is a class name when it is a plain name ending in
 #              Tests; any other word but all and none is a path. No
-#              selection means none.
+#              selection means none. `gate-only` (a push to main) selects
+#              no class for evidence, so a changed test file runs only its
+#              gate tests, and the ipad job gets nothing.
 #
 # A UI test whose name starts with `testEvidence` is an evidence test: it
 # only takes screenshots of an appearance or a state (README "CI").
@@ -344,12 +346,14 @@ set -f
 set -- $*
 set +f
 all=false
+gate_only=false
 selected=" "
 paths=""
 for word in "$@"; do
   case "$word" in
     all) all=true ;;
     none) ;;
+    gate-only) gate_only=true ;;
     HealthTrackerUITests/*.swift)
       paths="$paths$word "
       if [ -f "$root/$word" ]; then
@@ -363,6 +367,9 @@ for word in "$@"; do
     *) paths="$paths$word " ;;
   esac
 done
+
+# gate-only: no evidence class (paths still pick the gate classes).
+$gate_only && selected=" "
 
 is_selected() {
   $all && return 0
