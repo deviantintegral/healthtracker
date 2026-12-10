@@ -167,3 +167,38 @@ Dragging between days other than into another window (no hover-to-switch-day; us
 - 2026-12-06: Created in autonomous mode from #192. No Open rows.
 - 2026-12-06: Refined (autonomous baseline review). Drop targets cover a meal's header and rows (sections alone may miss drops); added the context-menu conflict on iOS with a UI check; made plan 44's helper the shared path, with a fallback if this plan lands first.
 - 2026-12-06: Refined with the user's answers (interactive). Dragging a selected row drags the whole selection (native SwiftUI selection drag, to check against the iOS 27 SDK); same day only, plus other windows; Option-drag copies through `FoodEntry.relog` (copies land last) and copying left Out of Scope; iPhone, iPad and Mac. Aligned with plan 44's decisions: moved foods keep `createdAt` and sort by it (no renewal, no schema change), using `Meal.moveIn` and `Meal.paste(_:)`. Added reuse of a meal saved meanwhile for an empty-meal drop and clearing `addedMeals`, the iOS `List` drop-target risk with header, row and Add Food drop tests, and the Today/Trends refresh risk; corrected the multi-item drag claim and the exported-type wording. Refreshed the summary, architecture, diagram, risks, success criteria, self validation and documentation.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: HealthCore drop rule] --> 004[Task 4: Drop destinations and handler]
+    003[Task 3: Drag payload and sources] --> 004
+    004 --> 005[Task 5: Drag UI tests]
+    004 --> 006[Task 6: README and CLAUDE.md]
+    002[Task 2: HealthStore drop write tests]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Rule, store coverage and drag sources
+**Parallel Tasks:**
+- ✔️ Task 1: HealthCore drop rule for dragged foods
+- ✔️ Task 2: HealthStore tests for the drop write paths, with undo
+- ✔️ Task 3: Drag payload and draggable food rows
+
+### Phase 2: Dropping
+**Parallel Tasks:**
+- Task 4: Drop destinations, move or copy, and the shared handler (depends on: 1, 3)
+
+### Phase 3: Tests and documentation
+**Parallel Tasks:**
+- Task 5: UI tests: drag gate tests and evidence screenshots (depends on: 4)
+- Task 6: README and CLAUDE.md for drag and drop (depends on: 4)
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 6

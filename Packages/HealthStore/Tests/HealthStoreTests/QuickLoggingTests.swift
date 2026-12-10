@@ -334,6 +334,107 @@ struct QuickLoggingTests {
         #expect(try stored(PendingHealthDeletion.self) == 0)
     }
 
+    /// A drop moving foods onto another saved meal (plan 45): one undo puts
+    /// them back, re-creating the source meal the move emptied and deleted;
+    /// redo moves them again.
+    @Test func movingIntoAnotherMealUndoesInOneStep() throws {
+        let oats = food("Rolled oats", kcal: 150)
+        let banana = food("Banana", kcal: 105)
+        let coffee = food("Coffee", kcal: 45)
+        let breakfast = try meal(.breakfast, on: today, hour: 8, [(oats, .servings(1, servingName: "1 serving")), (banana, .servings(1, servingName: "1 serving"))])
+        let snack = try meal(.snack, on: today, hour: 10, [(coffee, .servings(1, servingName: "1 serving"))])
+        let dinner = try meal(.dinner, on: today, hour: 19, [(oats, .servings(2, servingName: "1 serving"))])
+        try context.save()
+        let movedBanana = try #require(breakfast.sortedEntries.last)
+        let movedCoffee = try #require(snack.sortedEntries.first)
+        let coffeeID = movedCoffee.syncID
+
+        let undoManager = try undoably { dinner.moveIn([movedBanana, movedCoffee], in: context) }
+        func names(of type: MealType) throws -> [String]? {
+            try ModelContext(context.container).fetch(FetchDescriptor<Meal>()).first { $0.mealType == type }?.sortedEntries.map(\.name)
+        }
+        #expect(try names(of: .dinner) == ["Banana", "Coffee", "Rolled oats"])
+        #expect(try names(of: .snack) == nil)
+        #expect(try stored(Meal.self) == 2)
+
+        undoManager.undo()
+        #expect(try names(of: .breakfast) == ["Rolled oats", "Banana"])
+        #expect(try names(of: .snack) == ["Coffee"])
+        #expect(try names(of: .dinner) == ["Rolled oats"])
+        #expect(try stored(Meal.self) == 3)
+        #expect(try stored(FoodEntry.self) == 4)
+        // The re-created snack holds the same entry, not a copy, and keeps
+        // its type and time.
+        let restoredSnack = try #require(try ModelContext(context.container).fetch(FetchDescriptor<Meal>()).first { $0.mealType == .snack })
+        #expect(restoredSnack.sortedEntries.map(\.syncID) == [coffeeID])
+        #expect(restoredSnack.timestamp == today.start(in: toronto).addingTimeInterval(10 * 3600))
+        #expect(try stored(PendingHealthDeletion.self) == 0)
+
+        undoManager.redo()
+        #expect(try names(of: .dinner) == ["Banana", "Coffee", "Rolled oats"])
+        #expect(try names(of: .snack) == nil)
+        #expect(try stored(FoodEntry.self) == 4)
+    }
+
+    /// A drop moving foods onto the Log's empty meal (plan 45) stores the
+    /// meal with the same entries, keeping their identity, snapshot and
+    /// logged time; one undo removes the new meal and puts them back.
+    @Test func movingIntoANewMealKeepsTheEntriesAndUndoes() throws {
+        let oats = food("Rolled oats", kcal: 150)
+        let banana = food("Banana", kcal: 105)
+        let breakfast = try meal(.breakfast, on: today, hour: 8, [(oats, .servings(1, servingName: "1 serving")), (banana, .servings(1, servingName: "1 serving"))])
+        try context.save()
+        let moved = try #require(breakfast.sortedEntries.last)
+        let (syncID, logged, version) = (moved.syncID, moved.createdAt, moved.healthSyncVersion)
+        // The label changes after logging: a move keeps the old snapshot.
+        banana.nutrients = NutrientValues([.energy: 120])
+        try context.save()
+        let snackTime = today.start(in: toronto).addingTimeInterval(15 * 3600)
+
+        var snack: Meal?
+        let undoManager = try undoably {
+            snack = Meal.paste([moved], moving: true, intoNewMealAt: snackTime, timeZone: toronto, mealType: .snack, now: now, in: context)
+        }
+        let newSnack = try #require(snack)
+        #expect(newSnack.timestamp == snackTime && newSnack.mealType == .snack)
+        #expect(newSnack.sortedEntries.map(\.persistentModelID) == [moved.persistentModelID])
+        #expect(moved.syncID == syncID && moved.createdAt == logged)
+        #expect(moved.healthSyncVersion == version + 1)
+        #expect(moved.nutrients[.energy] == 105)
+        #expect(breakfast.sortedEntries.map(\.name) == ["Rolled oats"])
+
+        undoManager.undo()
+        let meals = try ModelContext(context.container).fetch(FetchDescriptor<Meal>())
+        #expect(meals.map(\.mealType) == [.breakfast])
+        #expect(meals.first?.sortedEntries.map(\.name) == ["Rolled oats", "Banana"])
+        #expect(try stored(FoodEntry.self) == 2)
+        #expect(try stored(PendingHealthDeletion.self) == 0)
+    }
+
+    /// A copy dropped onto a saved meal, its own included (plan 45's
+    /// Option-drag), adds re-logged entries after the meal's own; one undo
+    /// removes only the copies.
+    @Test func copyingIntoAMealUndoesInOneStep() throws {
+        let oats = food("Rolled oats", kcal: 150)
+        let banana = food("Banana", kcal: 105)
+        let lunch = try meal(.lunch, on: today, hour: 12, [(oats, .servings(1, servingName: "1 serving")), (banana, .servings(1, servingName: "1 serving"))])
+        try context.save()
+        let originals = lunch.sortedEntries.map(\.syncID)
+
+        let undoManager = try undoably { lunch.paste([lunch.sortedEntries[1]], now: now.addingTimeInterval(3 * 3600), in: context) }
+        #expect(lunch.sortedEntries.map(\.name) == ["Rolled oats", "Banana", "Banana"])
+        #expect(try stored(FoodEntry.self) == 3)
+
+        undoManager.undo()
+        let restored = try #require(try ModelContext(context.container).fetch(FetchDescriptor<Meal>()).first)
+        #expect(restored.sortedEntries.map(\.syncID) == originals)
+        #expect(try stored(Meal.self) == 1)
+        #expect(try stored(FoodEntry.self) == 2)
+
+        undoManager.redo()
+        #expect(try stored(FoodEntry.self) == 3)
+    }
+
     enum UndoableAction: CaseIterable {
         case logMealAgain, logEntriesAgain, paste
     }

@@ -751,6 +751,15 @@ private struct DayMealsList: View {
                 section(meal)
             }
         }
+        // Food rows are drag items (`draggable(containerItemID:)`). The
+        // selected foods go along with a dragged selected row; meal
+        // headers carry no item, so they never drag.
+        .dragContainer(for: LogEntryDrag.self, itemID: \.entryID) { ids in
+            ids.map { LogEntryDrag(entryID: $0) }
+        }
+        .dragContainerSelection(selection.compactMap { item -> PersistentIdentifier? in
+            if case .entry(let id) = item { id } else { nil }
+        })
         #if os(macOS)
         .contextMenu(forSelectionType: LogSelection.self, menu: menu) { items in
             // Double-click or Return.
@@ -925,6 +934,9 @@ private struct MealSection: View {
                 .accessibilityIdentifier("entry-row-\(entry.name)")
                 .siriEntity(entry)
                 .tag(LogSelection.entry(entry.persistentModelID))
+                // Part of the list's drag container: dragging a selected row
+                // carries every selected food, an unselected row only itself.
+                .draggable(containerItemID: entry.persistentModelID)
         } else {
             Button {
                 actions.present(.editEntry(entry))
@@ -934,6 +946,12 @@ private struct MealSection: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("entry-row-\(entry.name)")
             .siriEntity(entry)
+            .draggable(LogEntryDrag(entryID: entry.persistentModelID)) {
+                Text(entry.name)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.regularMaterial, in: .rect(cornerRadius: 8))
+            }
             .contextMenu {
                 Button("Edit Amount…") { actions.present(.editEntry(entry)) }
                 Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }

@@ -65,4 +65,27 @@ struct LogClipboardTests {
         #expect(LogClipboardRule.cutSubject(selectedEntries: 1) == .foods(1))
         #expect(LogClipboardRule.cutSubject(selectedEntries: 0) == nil)
     }
+
+    @Test func aMoveSkipsFoodsAlreadyInTheTargetMeal() {
+        let lunch: [(id: String, meal: String?)] = [("bread", "lunch"), ("coffee", "lunch")]
+        #expect(LogDropRule.action(dragging: lunch, onto: "lunch", copying: false) == .nothing)
+        #expect(LogDropRule.action(dragging: lunch, onto: "dinner", copying: false) == .move(["bread", "coffee"]))
+        // An empty meal holds no entry, so everything moves.
+        #expect(LogDropRule.action(dragging: lunch, onto: nil, copying: false) == .move(["bread", "coffee"]))
+        let mixed: [(id: String, meal: String?)] = [("bread", "lunch"), ("soup", "dinner"), ("tea", "snack")]
+        #expect(LogDropRule.action(dragging: mixed, onto: "dinner", copying: false) == .move(["bread", "tea"]))
+    }
+
+    @Test func aCopyAppliesToEveryFoodIncludingTheOwnMeal() {
+        let mixed: [(id: String, meal: String?)] = [("bread", "lunch"), ("soup", "dinner")]
+        #expect(LogDropRule.action(dragging: mixed, onto: "dinner", copying: true) == .copy(["bread", "soup"]))
+        #expect(LogDropRule.action(dragging: mixed, onto: "lunch", copying: true) == .copy(["bread", "soup"]))
+        #expect(LogDropRule.action(dragging: mixed, onto: nil, copying: true) == .copy(["bread", "soup"]))
+    }
+
+    @Test func draggingNothingDoesNothing() {
+        let none: [(id: String, meal: String?)] = []
+        #expect(LogDropRule.action(dragging: none, onto: "lunch", copying: false) == .nothing)
+        #expect(LogDropRule.action(dragging: none, onto: nil, copying: true) == .nothing)
+    }
 }

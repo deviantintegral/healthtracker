@@ -67,6 +67,16 @@
 				</array>
 			</dict>
 		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>HealthTracker Logged Food</string>
+			<key>UTTypeIdentifier</key>
+			<string>ca.furrypaws.healthtracker.log-entry</string>
+		</dict>
 	</array>
 	<key>INAlternativeAppNames</key>
 	<array>
