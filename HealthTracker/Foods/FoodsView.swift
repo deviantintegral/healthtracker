@@ -21,6 +21,9 @@ struct FoodsView: View {
     /// The window's Show/Hide Inspector choice.
     @Binding var inspectorShown: Bool
     @Environment(\.inspectorAvailable) private var usesInspector
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
 
     @State private var recipeFileImporterShown = false
     /// Why the last recipe file couldn't be imported.
@@ -53,6 +56,19 @@ struct FoodsView: View {
         return ShareableRecipe(recipe, in: modelContext)
     }
     #endif
+
+    /// Where the search field sits. On iPhone it is always shown under the
+    /// title: in the default placement, Foods shown first at launch (the
+    /// window restored to it) started with the field collapsed under the
+    /// navigation bar, and it stayed hidden after switching tabs until the
+    /// list was pulled down. iPad keeps its toolbar search.
+    private var searchPlacement: SearchFieldPlacement {
+        #if os(iOS)
+        horizontalSizeClass == .compact ? .navigationBarDrawer(displayMode: .always) : .automatic
+        #else
+        .automatic
+        #endif
+    }
 
     private var selectedFoods: [Food] { foods.filter { selection.contains(.food($0.persistentModelID)) } }
 
@@ -192,7 +208,7 @@ struct FoodsView: View {
             if !images.isEmpty { sheet = .scan(images: images, choosesFiles: false) }
         }
         #endif
-        .searchable(text: $searchText, isPresented: $searchPresented, prompt: "Search Foods")
+        .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: "Search Foods")
         .overlay {
             if foods.isEmpty && pendingScans.isEmpty && !isSearching {
                 ContentUnavailableView {
