@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A backup action requested from the File menu or Settings > Data.
+/// A backup action requested from the File menu or Settings > Backup & Restore.
 enum DataAction: String, Identifiable {
     case exportBackup
     case exportCSV

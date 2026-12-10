@@ -1,6 +1,6 @@
 import XCTest
 
-/// Settings > Developer > Sample Data (Debug builds, which UI tests use):
+/// Settings > Backup & Restore > Developer > Sample Data (Debug builds, which UI tests use):
 /// replaces the data with seven months of generated meals, weights, goals
 /// and Active Energy, after a Fresh Start that saves a safety copy.
 ///
@@ -19,7 +19,7 @@ final class DeveloperSettingsUITests: XCTestCase {
         let app = launchApp(arguments: Self.arguments)
 
         openDeveloperSettings(app)
-        attachScreenshot(named: "Sample Data 1, Settings > Developer", app: app)
+        attachScreenshot(named: "Sample Data 1, Backup & Restore > Developer", app: app)
         press("developer-fill-sample-data", in: app)
         let confirm = confirmButton(in: app)
         attachScreenshot(named: "Sample Data 2, confirmation", app: app)
@@ -57,7 +57,7 @@ final class DeveloperSettingsUITests: XCTestCase {
         let app = launchApp(arguments: Self.arguments + ["-ui-appearance", "dark"])
 
         openDeveloperSettings(app)
-        attachScreenshot(named: "Settings > Developer, dark", app: app)
+        attachScreenshot(named: "Backup & Restore > Developer, dark", app: app)
         press("developer-fill-sample-data", in: app)
         _ = confirmButton(in: app)
         attachScreenshot(named: "Sample Data confirmation, dark", app: app)

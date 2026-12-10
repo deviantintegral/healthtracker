@@ -23,7 +23,7 @@ struct SettingsView: View {
     /// Set by Settings > Backup & Restore; `backupFlow` runs it in this window.
     @State private var dataAction: DataAction?
     #if DEBUG && !HEALTHTRACKER_CLOUDKIT
-    /// Settings > Developer > Sample Data; `sampleDataFlow` runs it.
+    /// Settings > Backup & Restore > Developer > Sample Data; `sampleDataFlow` runs it.
     @State private var sampleDataRequested = false
     @State private var isFillingSampleData = false
     #endif

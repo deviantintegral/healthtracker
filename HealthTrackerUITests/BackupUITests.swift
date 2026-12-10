@@ -1,7 +1,7 @@
 import XCTest
 
 /// Export Backup, Export as CSV, Restore from Backup, Restore Previous
-/// Data and Fresh Start, from Settings > Data (and ⇧⌘E on the Mac).
+/// Data and Fresh Start, from Settings > Backup & Restore (and ⇧⌘E on the Mac).
 ///
 /// Launched with `-seed-sample-data YES`, the app starts with three weeks
 /// of sample meals and weights. With `-ui-test-backups YES`, export and
@@ -45,7 +45,7 @@ final class BackupUITests: XCTestCase {
         // The restore took a safety copy, so Restore Previous Data is on.
         let previous = element("data-restore-previous", in: app)
         XCTAssertTrue(waitUntilEnabled(previous), "Restore Previous Data stayed disabled after a restore")
-        attachScreenshot(named: "Settings > Data", app: app)
+        attachScreenshot(named: "Settings > Backup & Restore", app: app)
         press(previous)
         _ = element("restore-replace-warning", in: app)
         XCTAssertTrue(text(containing: "before the last restore", in: app).exists, "Restore Previous Data didn't show the safety copy")
@@ -70,7 +70,7 @@ final class BackupUITests: XCTestCase {
         openDataSettings(app)
         let freshStart = element("data-fresh-start", in: app)
         XCTAssertFalse(element("data-restore-previous", in: app).isEnabled, "Previous Data was on before any restore or Fresh Start")
-        attachScreenshot(named: "Fresh Start 1, Settings > Data before", app: app)
+        attachScreenshot(named: "Fresh Start 1, Settings > Backup & Restore before", app: app)
 
         // Cancelling leaves everything.
         press(freshStart)
@@ -97,7 +97,7 @@ final class BackupUITests: XCTestCase {
         XCTAssertTrue(waitUntilDisabled(dataRow("data-fresh-start", in: app)), "Fresh Start stayed enabled with nothing to erase")
         XCTAssertTrue(waitUntilEnabled(element("data-restore-previous", in: app)), "Restore Previous Data stayed disabled after Fresh Start")
         XCTAssertTrue(waitUntilDisabled(element("data-export-backup", in: app)), "Export Backup stayed enabled after Fresh Start")
-        attachScreenshot(named: "Fresh Start 4, Settings > Data after", app: app)
+        attachScreenshot(named: "Fresh Start 4, Settings > Backup & Restore after", app: app)
         checkToday(hasGoal: false, in: app)
 
         press("data-restore-previous", in: app)
@@ -108,7 +108,7 @@ final class BackupUITests: XCTestCase {
         waitForSheetToClose("restore-result", in: app)
         XCTAssertTrue(waitUntilEnabled(dataRow("data-fresh-start", in: app)), "Restore Previous Data didn't bring the data back")
         XCTAssertTrue(waitUntilEnabled(element("data-export-backup", in: app)), "Restore Previous Data didn't bring the data back")
-        attachScreenshot(named: "Fresh Start 5, Settings > Data restored", app: app)
+        attachScreenshot(named: "Fresh Start 5, Settings > Backup & Restore restored", app: app)
         checkToday(hasGoal: true, in: app)
     }
 
@@ -156,7 +156,7 @@ final class BackupUITests: XCTestCase {
         openDataSettings(app)
         press("data-export-backup", in: app)
         dismissMessage(titled: "Backup Exported", in: app)
-        attachScreenshot(named: "Settings > Data, dark", app: app)
+        attachScreenshot(named: "Settings > Backup & Restore, dark", app: app)
         press("data-restore", in: app)
         _ = element("restore-replace-warning", in: app)
         attachScreenshot(named: "Restore summary, dark", app: app)
@@ -235,7 +235,7 @@ final class BackupUITests: XCTestCase {
         )
     }
 
-    /// A Settings > Data row. On iPhone and iPad, sections above it change
+    /// A Settings > Backup & Restore row. On iPhone and iPad, sections above it change
     /// height when the data is erased or restored (the calorie goal), which
     /// can move the row out of view and out of the accessibility tree, so
     /// scroll it back first.

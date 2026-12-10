@@ -3,11 +3,10 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
-/// The weight goal: a goal weight with an optional target date, and what the
-/// planner makes of it (a recommended daily goal, a projected date, "Goal
-/// Reached", or what's missing). Like the Daily Goal field, a changed goal
-/// weight saves when the field loses focus, when it's submitted (Return) and
-/// when Settings closes; the date toggle and picker save as they change.
+/// The weight goal: a goal weight with an optional target date. Like the
+/// Daily Goal field, a changed goal weight saves when the field loses focus,
+/// when it's submitted (Return) and when Settings closes; the date toggle and
+/// picker save as they change.
 /// This section is the input and the only loader of the status;
 /// `WeightGoalResultSection` draws the result. The rules live in HealthCore
 /// (`WeightGoalPlanner`) and the loader in HealthStore (`WeightGoalStatus`).

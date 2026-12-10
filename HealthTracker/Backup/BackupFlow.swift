@@ -25,7 +25,7 @@ extension View {
 
 extension Notification.Name {
     /// Posted after a restore or Fresh Start, so every window clears its
-    /// undo stack and Settings > Data can show the new safety backup.
+    /// undo stack and Settings > Backup & Restore can show the new safety backup.
     static let healthTrackerDataRestored = Notification.Name("HealthTrackerDataRestored")
 }
 
