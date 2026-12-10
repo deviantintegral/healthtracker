@@ -281,59 +281,84 @@ struct EntryForm: View {
     }
 }
 
-/// One way to give an amount: servings of a named size, grams or
-/// millilitres.
-enum AmountChoice: Hashable {
-    case serving(String)
-    case grams
-    case milliliters
-
-    func amount(_ quantity: Double) -> EntryAmount {
-        switch self {
-        case .serving(let name): .servings(quantity, servingName: name)
-        case .grams: .grams(quantity)
-        case .milliliters: .milliliters(quantity)
-        }
-    }
-
+extension AmountUnit {
     /// The unit picker's title.
     var label: String {
         switch self {
-        case .serving(let name): name
         case .grams: String(localized: "grams (g)")
         case .milliliters: String(localized: "millilitres (ml)")
+        case .serving(let name): name
+        }
+    }
+}
+
+extension AmountPreset {
+    /// The button's title: "Serving · 30 g", "Package · 500 g",
+    /// "1 cup · 250 ml" or, for a name that gives its amount, "1 cup (60 g)".
+    var title: String {
+        let text = amount.displayText
+        return switch kind {
+        case .serving: String(localized: "Serving · \(text)")
+        case .package: String(localized: "Package · \(text)")
+        // A name that already gives the amount, such as "1 cup (60 g)",
+        // isn't repeated as "1 cup (60 g) · 60 g".
+        case .other(let name) where name.contains(text): name
+        case .other(let name): String(localized: "\(name) · \(text)")
         }
     }
 
-    /// The choice and quantity that make up `amount`.
-    static func values(for amount: EntryAmount) -> (choice: AmountChoice, quantity: Double) {
+    /// What VoiceOver reads, in words: "Serving, 30 grams".
+    var spokenTitle: String {
+        let spoken = spokenAmount
+        return switch kind {
+        case .serving: String(localized: "Serving, \(spoken)")
+        case .package: String(localized: "Package, \(spoken)")
+        case .other(let name): String(localized: "\(name), \(spoken)")
+        }
+    }
+
+    private var spokenAmount: String {
         switch amount {
-        case .servings(let count, let name): (.serving(name), count)
-        case .grams(let grams): (.grams, grams)
-        case .milliliters(let ml): (.milliliters, ml)
+        case .grams(let grams):
+            Measurement(value: grams, unit: UnitMass.grams)
+                .formatted(.measurement(width: .wide, usage: .asProvided))
+        case .milliliters(let ml):
+            Measurement(value: ml, unit: UnitVolume.milliliters)
+                .formatted(.measurement(width: .wide, usage: .asProvided))
+        case .servings:
+            amount.displayText
         }
     }
 }
 
 /// The amounts a label allows, and what each comes to. Shared by the
 /// amount sheet and the Log inspector, so both offer the same choices and
-/// validation.
+/// validation. The rules themselves are HealthCore's `AmountRules`.
 struct AmountOptions {
     let basis: LabelBasis
     let servings: [ServingSize]
     let labelNutrients: NutrientValues
 
-    /// Only amounts that scale against this label are offered.
-    var choices: [AmountChoice] {
-        let all = ServingScaler.allServings(basis: basis, servings: servings).map { AmountChoice.serving($0.name) } + [.grams, .milliliters]
-        return all.filter { ServingScaler.canScale($0.amount(1), basis: basis, servings: servings) }
-    }
+    var rules: AmountRules { AmountRules(basis: basis, servings: servings) }
+
+    /// Grams and millilitres where they scale, then servings with no weight
+    /// or volume.
+    var choices: [AmountUnit] { rules.units }
+
+    /// The food's serving, package and other sizes as one-tap amounts.
+    var presets: [AmountPreset] { rules.presets }
 
     /// The amount, or `nil` unless it's a positive quantity that scales.
-    func amount(_ choice: AmountChoice?, _ quantity: Double?) -> EntryAmount? {
+    func amount(_ choice: AmountUnit?, _ quantity: Double?) -> EntryAmount? {
         guard let choice, let quantity, quantity > 0 else { return nil }
         let amount = choice.amount(quantity)
         return ServingScaler.canScale(amount, basis: basis, servings: servings) ? amount : nil
+    }
+
+    /// The unit and quantity that show `amount`: in grams or millilitres
+    /// when its serving has a weight or volume.
+    func values(showing amount: EntryAmount) -> (AmountUnit, Double) {
+        AmountUnit.values(for: rules.converted(amount))
     }
 
     /// The energy `amount` comes to, formatted, or "—".
@@ -346,26 +371,30 @@ struct AmountOptions {
     }
 }
 
-/// The unit picker, amount field and energy preview, for a `Form`.
-/// `showsError` explains an invalid amount under the field, for editors
-/// that have no Save button to disable.
+/// The unit picker, amount field, preset buttons and energy preview, for a
+/// `Form`. `showsError` explains an invalid amount under the field, for
+/// editors that have no Save button to disable.
 struct AmountFields: View {
     let options: AmountOptions
-    @Binding var choice: AmountChoice?
+    @Binding var choice: AmountUnit?
     @Binding var quantity: Double?
     var amountIdentifier = "entry-amount"
     var showsError = false
     /// Tracks and moves focus to the amount field.
     var amountFocused: FocusState<Bool>.Binding?
+    /// Called after a preset has set the unit and amount, for editors that
+    /// save in place.
+    var onPreset: () -> Void = {}
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
     var body: some View {
         Picker("Unit", selection: $choice) {
-            ForEach(options.choices, id: \.self) { choice in
+            ForEach(pickerChoices, id: \.self) { choice in
                 Text(choice.label).tag(Optional(choice))
             }
         }
+        .accessibilityIdentifier("amount-unit")
         LabeledContent {
             amountField
                 .accessibilityIdentifier(amountIdentifier)
@@ -379,10 +408,58 @@ struct AmountFields: View {
                     .accessibilityIdentifier("\(amountIdentifier)-error")
             }
         }
+        let presets = options.presets
+        if !presets.isEmpty {
+            // One row when the buttons fit, else one each, so no title
+            // truncates at larger text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack { presetButtons(presets) }
+                VStack(alignment: .leading) { presetButtons(presets) }
+            }
+        }
         LabeledContent("Energy", value: options.energy(of: amount, in: energyUnit))
     }
 
     private var amount: EntryAmount? { options.amount(choice, quantity) }
+
+    /// The offered units, plus the shown one if the label doesn't offer it
+    /// (an old entry), so the picker never selects a missing tag.
+    private var pickerChoices: [AmountUnit] {
+        let choices = options.choices
+        guard let choice, !choices.contains(choice) else { return choices }
+        return choices + [choice]
+    }
+
+    /// Bordered, so each is its own tap target in a form row. A tap sets
+    /// the unit and the amount together.
+    @ViewBuilder
+    private func presetButtons(_ presets: [AmountPreset]) -> some View {
+        ForEach(Array(presets.enumerated()), id: \.offset) { _, preset in
+            Button(preset.title) {
+                (choice, quantity) = AmountUnit.values(for: preset.amount)
+                onPreset()
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel(preset.spokenTitle)
+            .accessibilityIdentifier(Self.identifier(of: preset, in: presets))
+        }
+    }
+
+    /// `amount-preset-serving`, `amount-preset-package`, or
+    /// `amount-preset-<n>` for the nth other size, counting from 0.
+    private static func identifier(of preset: AmountPreset, in presets: [AmountPreset]) -> String {
+        switch preset.kind {
+        case .serving:
+            return "amount-preset-serving"
+        case .package:
+            return "amount-preset-package"
+        case .other:
+            let others = presets.filter {
+                if case .other = $0.kind { true } else { false }
+            }
+            return "amount-preset-\(others.firstIndex(of: preset) ?? 0)"
+        }
+    }
 
     @ViewBuilder
     private var amountField: some View {
@@ -395,8 +472,8 @@ struct AmountFields: View {
     }
 }
 
-/// Chooses how much was eaten: servings of a named size, or grams or
-/// millilitres when the label allows converting them.
+/// Chooses how much was eaten, in grams or millilitres where the label
+/// allows, with the food's sizes as presets.
 struct AmountForm: View {
     let title: String
     let basis: LabelBasis
@@ -405,7 +482,7 @@ struct AmountForm: View {
     var initial: EntryAmount?
     let onSave: (EntryAmount) -> Void
 
-    @State private var choice: AmountChoice?
+    @State private var choice: AmountUnit?
     @State private var quantity: Double?
 
     private var options: AmountOptions {
@@ -432,18 +509,16 @@ struct AmountForm: View {
 
     private var amount: EntryAmount? { options.amount(choice, quantity) }
 
-    /// Starts from `initial`, or from one of the first offered unit when
-    /// there is no initial amount or the label can no longer convert it (a
-    /// recipe ingredient whose food's label changed), so the picker never
-    /// shows a unit it doesn't offer.
+    /// Starts from `initial` in grams or millilitres while it still scales,
+    /// else from HealthCore's default (the label's serving, else 100 g or
+    /// 100 ml), so the picker never shows a unit it doesn't offer (a recipe
+    /// ingredient whose food's label changed).
     private func setInitialValues() {
         guard choice == nil else { return }
-        let initial = initial.flatMap { ServingScaler.canScale($0, basis: basis, servings: servings) ? $0 : nil }
-        if let initial {
-            (choice, quantity) = AmountChoice.values(for: initial)
+        if let start = options.rules.defaultAmount(lastAmount: initial) {
+            (choice, quantity) = AmountUnit.values(for: start)
         } else {
             choice = options.choices.first
-            quantity = 1
         }
     }
 }

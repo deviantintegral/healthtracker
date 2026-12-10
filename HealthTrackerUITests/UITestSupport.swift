@@ -158,9 +158,15 @@ extension XCTestCase {
         let field = app.searchFields.firstMatch
         #if os(iOS)
         // On iPad the field can sit behind a Search button in the toolbar.
+        // On iPhone the navigation bar's search drawer can stay hidden under
+        // the large title until the list is pulled down.
         if !field.waitToExist(timeout: 5) {
             let button = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Search", "Search")).firstMatch
-            if button.exists { button.tap() }
+            if button.exists {
+                button.tap()
+            } else {
+                app.collectionViews.firstMatch.swipeDown()
+            }
         }
         #endif
         XCTAssertTrue(field.waitToExist(timeout: 10), "no search field")
@@ -319,6 +325,42 @@ extension XCTestCase {
         XCTAssertTrue(marker.waitToExist(timeout: 10), "The app didn't switch to \(appearance)", file: file, line: line)
     }
 
+    /// Picks `unit` ("grams (g)", "millilitres (ml)" or a serving name) in
+    /// the amount screen's Unit picker.
+    func chooseUnit(_ unit: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        press("amount-unit", in: app, file: file, line: line)
+        #if os(macOS)
+        let item = app.menuItems[unit].firstMatch
+        #else
+        let item = app.buttons[unit].firstMatch
+        #endif
+        XCTAssertTrue(item.waitToExist(timeout: 10), "\(unit) option missing", file: file, line: line)
+        press(item)
+    }
+
+    /// Replaces the amount with `quantity`, in `unit` when given. `identifier`
+    /// is `entry-amount` (the sheet) or `inspector-amount`; `submit` presses
+    /// Return, which saves in the inspector.
+    func setAmount(_ quantity: String, unit: String? = nil, identifier: String = "entry-amount", submit: Bool = false, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        if let unit { chooseUnit(unit, in: app, file: file, line: line) }
+        let field = element(identifier, in: app, file: file, line: line)
+        press(field)
+        #if os(macOS)
+        field.typeKey("a", modifierFlags: .command)
+        #else
+        // A tap doesn't reliably put the cursor at the end of the
+        // right-aligned field: select the number with a double tap.
+        field.doubleTap()
+        #endif
+        field.typeText(quantity + (submit ? XCUIKeyboardKey.return.rawValue : ""))
+    }
+
+    /// Taps a preset button: `serving`, `package`, or `0`, `1`… for the
+    /// other sizes.
+    func pressPreset(_ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        press("amount-preset-\(name)", in: app, file: file, line: line)
+    }
+
     /// A whole-screen screenshot, so an open menu or Quick Look (drawn by a
     /// system service on iOS, a separate panel on macOS) is included.
     func attachFullScreenshot(named name: String) {
@@ -395,7 +437,14 @@ extension XCTestCase {
     /// appears. So this samples a grid of points where the photo is drawn
     /// and waits until one of them differs from the background just below
     /// the top buttons: a blank page is one colour.
-    func waitForQuickLookImage(timeout: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line) {
+    ///
+    /// On CI's iPhone runners the photo took 10–15 s to appear after the
+    /// preview did (runs 48227340991, 48470897066, 48576596135 and others),
+    /// so a 15 s limit failed whenever Quick Look's service was a little
+    /// slower ("Quick Look didn't draw the photo", run 48543848387). It
+    /// returns as soon as the photo is drawn, so the longer limit costs
+    /// nothing when it is.
+    func waitForQuickLookImage(timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) {
         let points = [0.35, 0.5, 0.65].flatMap { y in [0.3, 0.5, 0.7].map { x in (x, y) } }
         func sample() -> (background: [UInt8], grid: [[UInt8]])? {
             guard let image = XCUIScreen.main.screenshot().image.cgImage,

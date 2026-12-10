@@ -113,16 +113,17 @@ struct SiriActionsTests {
         let rice = Food(name: "Rice", labelBasis: .per100Grams, servingSizes: [], nutrients: NutrientValues([.energy: 130]))
         context.insert(rice)
         try context.save()
-        // "two slices" fits neither grams nor a serving, and a per-100 g
-        // label with no serving has no default.
+        // "two slices" fits neither grams nor a serving.
         guard case .needsAmount(let food) = try actions.resolve("two slices of rice") else {
             Issue.record("An amount that fits nothing should ask")
             return
         }
-        guard case .needsAmount = try actions.resolve("rice") else {
-            Issue.record("No amount and no default should ask")
+        // With no amount said, a per-100 g label logs 100 g.
+        guard case .food(_, let defaulted) = try actions.resolve("rice") else {
+            Issue.record("No amount should use the default")
             return
         }
+        #expect(defaulted == .grams(100))
         #expect(actions.amount(answer: "150 grams", for: food) == .grams(150))
         #expect(actions.amount(answer: "two cups", for: food) == nil)
         #expect(actions.amountQuestion(for: food) == "How much Rice? For example 100 g.")
@@ -132,7 +133,7 @@ struct SiriActionsTests {
         let oikos = food("Greek yogurt", brand: "Oikos", serving: "¾ cup (175 g)", grams: 175, kcal: 130)
         try context.save()
         #expect(actions.amount(inItem: "two greek yogurts", for: oikos) == .servings(2, servingName: "¾ cup (175 g)"))
-        #expect(actions.amount(inItem: "greek yogurt", for: oikos) == .servings(1, servingName: "¾ cup (175 g)"))
+        #expect(actions.amount(inItem: "greek yogurt", for: oikos) == .grams(175))
     }
 
     @Test func aRecipePortionIsLoggedByName() throws {

@@ -43,12 +43,12 @@ public enum LabelBasisParser {
         if let match = rest.wholeMatch(of: /([\d.,]+)\s*(g|ml)/.ignoresCase()), let amount = LabelNumber.parse(String(match.1)) {
             return .serving(serving(name: rest, amount: amount, unit: String(match.2)))
         }
-        return .serving(ServingSize(name: rest))
+        return .serving(ServingSize(name: rest, kind: .serving))
     }
 
     private static func serving(name: String, amount: Double, unit: String) -> ServingSize {
         unit.lowercased() == "g"
-            ? ServingSize(name: name, grams: amount)
-            : ServingSize(name: name, milliliters: amount)
+            ? ServingSize(name: name, grams: amount, kind: .serving)
+            : ServingSize(name: name, milliliters: amount, kind: .serving)
     }
 }

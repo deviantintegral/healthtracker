@@ -331,7 +331,7 @@ extension FoodDraft {
         self.init(
             name: label.name,
             brand: label.brand,
-            labelBasis: label.basis ?? .serving(ServingSize(name: String(localized: "1 serving"))),
+            labelBasis: label.basis ?? .serving(ServingSize(name: String(localized: "1 serving"), kind: .serving)),
             servingSizes: label.servingSizes,
             nutrients: label.nutrients
         )

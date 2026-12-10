@@ -4,11 +4,20 @@ public struct ServingSize: Codable, Hashable, Sendable {
     public var name: String
     public var grams: Double?
     public var milliliters: Double?
+    /// Whether this is the label's serving or a package. Nil for sizes the
+    /// user made or that were stored before kinds existed.
+    public var kind: Kind?
 
-    public init(name: String, grams: Double? = nil, milliliters: Double? = nil) {
+    public enum Kind: String, Codable, Hashable, Sendable {
+        case serving
+        case package
+    }
+
+    public init(name: String, grams: Double? = nil, milliliters: Double? = nil, kind: Kind? = nil) {
         self.name = name
         self.grams = grams
         self.milliliters = milliliters
+        self.kind = kind
     }
 }
 

@@ -316,7 +316,7 @@ struct SharedRecipeTests {
         let root = try #require(preview["food-1"])
         #expect(root.isValid)
         #expect(abs((root.perServing[.energy] ?? 0) - 206.7) < 0.0001)
-        #expect(root.basis == .serving(ServingSize(name: "serving", grams: 300)))
+        #expect(root.basis == .serving(ServingSize(name: "serving", grams: 300, kind: .serving)))
         #expect(root.incomplete.contains(.protein))
         #expect(abs((preview["food-2"]?.perServing[.energy] ?? 0) - 35.5) < 0.0001)
 

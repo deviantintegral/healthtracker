@@ -43,14 +43,17 @@ final class ReferenceFoodsTests: XCTestCase {
     func testSearchAddLogAndCredits() {
         let app = launch(appearance: "light")
 
-        // 1. Add Food in today's empty Lunch finds USDA flour; 1 cup
-        // (125 g) at 364 kcal per 100 g logs 455 kcal.
+        // 1. Add Food in today's empty Lunch finds USDA flour, which opens at
+        // 100 g (364 kcal); the 1 cup preset (125 g) at 364 kcal per 100 g
+        // logs 455 kcal.
         select(section: "log", title: "Log", in: app)
         press("empty-meal-add-Lunch", in: app)
         search("all-purpose flour bleached enriched", in: app)
         attachScreenshot(named: "Reference 05 Add Food search", app: app)
         press("entry-reference-\(usdaFlour)", in: app)
-        _ = element("entry-amount", in: app)
+        XCTAssertEqual(element("entry-amount", in: app).stringValue, "100")
+        pressPreset("0", in: app)
+        XCTAssertEqual(element("entry-amount", in: app).stringValue, "125")
         attachScreenshot(named: "Reference 06 Flour by the cup", app: app)
         press("entry-save", in: app)
         _ = element("entry-row-\(usdaFlourName)", in: app)

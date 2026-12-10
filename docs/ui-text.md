@@ -44,6 +44,7 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Remove | Taking something out of a list or slot without deleting it: an ingredient, a photo, a favourite ("Remove from Favourites"). | "Delete" for these. |
 | Reference Foods | The bundled foods from published sources, in the Foods section and its title. In empty states: "Reference Foods, such as apples or flour". | "Common foods", "built-in foods", "database foods". |
 | My Foods | The user's own foods. "Add to My Foods" copies a Reference Food into them. | "Library", "Saved Foods". |
+| Serving, Package | Preset labels on the amount screen, with the amount: "Serving · 30 g", "Package · 500 g". Other sizes show their own name: "1 cup · 250 ml". The food form's Package toggle marks the package. | "Portion", "Pack", "Container". |
 | Log (verb) | Recording that you ate a food or weighed in: "Log Again Today", "Log a Meal". | "Add" for this. |
 | Add | Putting something into a list or form: "Add Ingredient", "Add to Favourites", "Add Serving Size". "Add Food" stays as the name of the logging dialog. | "Log" for these. |
 | Logged food | A food in a meal in the Log, in prose and counts ("Logged Foods"). | "Food Entry", "Item". |
@@ -60,6 +61,8 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Fill from Apple Health | The Profile button that reads birth date, sex and height from Apple Health (iPhone and iPad). | "Import", "Sync from Health". |
 | Goal warnings | Never blocking, in a sentence with the number. Floor: "This is below 1,200 kcal a day." (1,500 for male). Pace: "At this goal you would lose or gain about 0.8 kg a week, more than 1% of your weight (0.7 kg)." | "Unsafe", "Dangerous", "You must". |
 | Apple Health | The service, in labels and footers. "Health app" only where it names the iOS app to open. | A bare "Health" for the service. |
+| Tips | The screen tips and their switch: "Tips", "Turn Off Tips" (on a tip), "Show Tips" (the welcome's toggle), "Show Welcome and Tips Again" (Settings > About and Help). | "Tour", "intro", "onboarding", "hints" in the UI. |
+| Welcome | The sheet shown the first time the app opens, and its optional steps ("Skip Setup"). | "Tour", "intro", "onboarding", "setup wizard". |
 
 ## What never changes
 

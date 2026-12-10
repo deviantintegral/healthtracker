@@ -67,7 +67,7 @@ struct FoodDraft: Equatable {
     var labelBasis: LabelBasis {
         switch basisKind {
         case .serving:
-            .serving(ServingSize(name: servingName.trimmed, grams: servingGrams, milliliters: servingMilliliters))
+            .serving(ServingSize(name: servingName.trimmed, grams: servingGrams, milliliters: servingMilliliters, kind: .serving))
         case .per100Grams:
             .per100Grams
         case .per100Milliliters:
