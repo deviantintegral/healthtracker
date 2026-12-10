@@ -206,6 +206,7 @@ HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests
 HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health
 HealthTracker/Reminders/ ReminderTests
+HealthTracker/Onboarding/ WelcomeTests
 HealthTracker/Scanning/ $scan
 HealthTracker/Photos/ $foods $scan $recipes
 HealthTracker/RecipeImport/ RecipeImportTests RecipeTests

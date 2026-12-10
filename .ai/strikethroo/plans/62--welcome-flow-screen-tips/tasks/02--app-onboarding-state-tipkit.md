@@ -2,7 +2,7 @@
 id: 2
 group: "onboarding-app"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - swiftui
@@ -19,13 +19,13 @@ Add the app's shared `Onboarding` observable (plan 62, "Onboarding State in the 
 SwiftUI app plumbing (Observation, environment), TipKit configuration.
 
 ## Acceptance Criteria
-- [ ] New folder `HealthTracker/Onboarding/` with `Onboarding.swift`: an `@MainActor @Observable final class Onboarding` holding the settings, loading and saving JSON under a new `PreferenceKey.onboarding` (`"onboarding"`), with `tipsOn`, `tipGeneration`, `welcomeRequested`, `claimWelcome() -> Bool`, `finishWelcome(showTips:)`, `turnOffTips()`, `showWelcomeAndTipsAgain()`, each applying the HealthCore rule (task 1) and saving.
-- [ ] `PreferenceKey.resetForUITesting()` also removes `onboarding`. The key is not mirrored by `PreferenceMirror` and not in `HealthBackup` (grep confirms).
-- [ ] `HealthTrackerApp.init` creates one `Onboarding` (UI test overrides from `-show-welcome` / `-show-tips` when `-ui-testing` is present; otherwise the stored value, a missing value meaning a fresh state) and injects it with `.environment(onboarding)` into `RootView` and the macOS `Settings` scene.
-- [ ] `Tips.configure([.displayFrequency(.immediate)])` runs at launch with the default (device-local) datastore, except under `-ui-testing` without `-show-tips`; with `-show-tips` it also calls `Tips.showAllTipsForTesting()`. A configuration error is ignored with a comment saying why.
-- [ ] Without `-show-welcome`, a UI test launch has `welcomeRequested == false` and tips off, so no existing UI test sees a sheet or popover.
-- [ ] `.github/scripts/ui-test-selection.sh` gains `HealthTracker/Onboarding/ WelcomeTests` in `gate_map`, following the file's order rules. (`--check` reports the class missing until task 6 adds it; task 6 rechecks.)
-- [ ] `project.yml` needs no change unless the app target lists frameworks explicitly (TipKit is a system framework imported in Swift; check, and only add it if required).
+- [x] New folder `HealthTracker/Onboarding/` with `Onboarding.swift`: an `@MainActor @Observable final class Onboarding` holding the settings, loading and saving JSON under a new `PreferenceKey.onboarding` (`"onboarding"`), with `tipsOn`, `tipGeneration`, `welcomeRequested`, `claimWelcome() -> Bool`, `finishWelcome(showTips:)`, `turnOffTips()`, `showWelcomeAndTipsAgain()`, each applying the HealthCore rule (task 1) and saving.
+- [x] `PreferenceKey.resetForUITesting()` also removes `onboarding`. The key is not mirrored by `PreferenceMirror` and not in `HealthBackup` (grep confirms).
+- [x] `HealthTrackerApp.init` creates one `Onboarding` (UI test overrides from `-show-welcome` / `-show-tips` when `-ui-testing` is present; otherwise the stored value, a missing value meaning a fresh state) and injects it with `.environment(onboarding)` into `RootView` and the macOS `Settings` scene.
+- [x] `Tips.configure([.displayFrequency(.immediate)])` runs at launch with the default (device-local) datastore, except under `-ui-testing` without `-show-tips`; with `-show-tips` it also calls `Tips.showAllTipsForTesting()`. A configuration error is ignored with a comment saying why.
+- [x] Without `-show-welcome`, a UI test launch has `welcomeRequested == false` and tips off, so no existing UI test sees a sheet or popover.
+- [x] `.github/scripts/ui-test-selection.sh` gains `HealthTracker/Onboarding/ WelcomeTests` in `gate_map`, following the file's order rules. (`--check` reports the class missing until task 6 adds it; task 6 rechecks.)
+- [x] `project.yml` needs no change unless the app target lists frameworks explicitly (TipKit is a system framework imported in Swift; check, and only add it if required).
 
 Use your internal Todo tool to track these and keep on track.
 

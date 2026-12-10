@@ -94,12 +94,16 @@ enum PreferenceKey {
     static let energyUnit = "energyUnit"
     /// Logging reminders (iOS): `ReminderSettings` as JSON.
     static let reminderSettings = "reminderSettings"
+    /// The welcome and screen tips (`OnboardingSettings` as JSON). Device-local:
+    /// never mirrored to iCloud and never in a backup.
+    static let onboarding = "onboarding"
 
     /// UI tests start from the locale defaults, with every reminder off.
     static func resetForUITesting() {
         UserDefaults.standard.removeObject(forKey: bodyWeightUnit)
         UserDefaults.standard.removeObject(forKey: energyUnit)
         UserDefaults.standard.removeObject(forKey: reminderSettings)
+        UserDefaults.standard.removeObject(forKey: onboarding)
     }
 }
 

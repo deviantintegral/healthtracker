@@ -279,9 +279,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: HealthCore onboarding rules and Linux tests
 
-### Phase 2: App State
+### ✅ Phase 2: App State
 **Parallel Tasks:**
-- Task 2: App onboarding state, TipKit setup and UI test overrides (depends on: 1)
+- ✔️ Task 2: App onboarding state, TipKit setup and UI test overrides (depends on: 1)
 
 ### Phase 3: Welcome and Tips
 **Parallel Tasks:**
