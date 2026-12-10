@@ -62,11 +62,16 @@ public struct LabelFlag: Hashable, Sendable {
         self.reason = reason
     }
 
-    /// A short English explanation for the review form.
-    public var message: String {
-        switch reason {
+    /// A short English explanation for the review form, with energy in the
+    /// user's unit (`energyUnit`), formatted for `locale`.
+    public func message(energyUnit: EnergyUnit, locale: Locale = .autoupdatingCurrent) -> String {
+        func energy(_ kilocalories: Double) -> String {
+            let value = energyUnit.value(fromKilocalories: kilocalories)
+            return "\(value.formatted(.number.precision(.fractionLength(0)).locale(locale))) \(energyUnit.rawValue)"
+        }
+        return switch reason {
         case .energyMismatch(let stated, let computed):
-            "\(Int(stated.rounded())) kcal doesn't match the \(Int(computed.rounded())) kcal its carbohydrate, protein and fat suggest."
+            "\(energy(stated)) doesn't match the \(energy(computed)) its carbohydrate, protein and fat suggest."
         case .exceedsParent(let parent):
             "More than \(parent.name), which includes it."
         case .implausible:
