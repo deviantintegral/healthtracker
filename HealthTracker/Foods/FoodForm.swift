@@ -190,6 +190,7 @@ struct FoodForm: View {
             Button("Add Serving Size") {
                 draft.servingSizes.append(ServingSize(name: ""))
             }
+            .accessibilityIdentifier("food-add-serving-size")
         } header: {
             Text("Other Serving Sizes")
         } footer: {

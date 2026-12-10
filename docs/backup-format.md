@@ -43,7 +43,7 @@ Keys are written in sorted order and pretty-printed, so two backups diff cleanly
 - **Units** are canonical, whatever the device displays: weight in kilograms, energy in kcal, and other nutrients in g, mg or µg (see `Nutrient.unit`).
 - **Nutrients** are objects keyed by `Nutrient` raw value (`energy`, `totalFat`, `sodium`, `vitaminA`, …), as the store holds them. A missing key means unknown, not zero.
 - **Label basis** is one of `{"serving": {"_0": <serving size>}}`, `{"per100Grams": {}}` or `{"per100Milliliters": {}}`.
-- **Serving sizes** are `{"name": "1 cup", "grams": 80, "milliliters": 250}`, with `grams` and `milliliters` optional.
+- **Serving sizes** are `{"name": "1 cup", "grams": 80, "milliliters": 250, "kind": "serving"}`, with `grams`, `milliliters` and `kind` optional. `kind` is `"serving"` (the label's serving) or `"package"` (at most one per food); it is absent when a size is neither, and in older files, which restore with no kind.
 - **Amounts** are one of `{"servings": {"_0": 1.5, "servingName": "1/2 cup"}}`, `{"grams": {"_0": 125}}` or `{"milliliters": {"_0": 250}}`.
 
 ## Records

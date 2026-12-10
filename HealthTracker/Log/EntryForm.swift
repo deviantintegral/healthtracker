@@ -391,6 +391,7 @@ struct AmountFields: View {
                 Text(choice.label).tag(Optional(choice))
             }
         }
+        .accessibilityIdentifier("amount-unit")
         LabeledContent {
             amountField
                 .accessibilityIdentifier(amountIdentifier)

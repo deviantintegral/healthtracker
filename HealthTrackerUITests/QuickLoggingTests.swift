@@ -35,7 +35,8 @@ final class QuickLoggingTests: XCTestCase {
         _ = element("entry-recent-\(bread)", in: app)
         attachScreenshot(named: "01 Add Food with Favourites and Recent", app: app)
         press("entry-recent-\(bread)", in: app)
-        XCTAssertEqual(element("entry-amount", in: app).value as? String, "2")
+        // Two slices were logged last, shown in grams (2 x 35 g).
+        XCTAssertEqual(element("entry-amount", in: app).value as? String, "70")
         attachScreenshot(named: "02 Amount prefilled from last time", app: app)
         press("entry-save", in: app)
         _ = element("entry-row-\(bread)", in: app)

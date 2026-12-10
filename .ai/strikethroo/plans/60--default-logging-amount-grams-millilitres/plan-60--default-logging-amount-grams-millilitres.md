@@ -259,10 +259,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 3: Rework the shared amount screen (depends on: 1, 2)
 
-### Phase 4: Tests and documentation
+### ✅ Phase 4: Tests and documentation
 **Parallel Tasks:**
-- Task 5: Update UI tests and add evidence tests (depends on: 3, 4)
-- Task 6: Update documentation (depends on: 3, 4)
+- ✔️ Task 5: Update UI tests and add evidence tests (depends on: 3, 4)
+- ✔️ Task 6: Update documentation (depends on: 3, 4)
 
 ### Post-phase Actions
 Commit each phase with a conventional commit (POST_PHASE).
