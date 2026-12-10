@@ -11,7 +11,7 @@ import SwiftData
 /// pseudo-random sequence keeps screenshots stable from run to run.
 ///
 /// Used by the Trends UI tests (`-seed-trends`) and, in Debug builds
-/// without iCloud, by Settings > Developer > Sample Data, which fills the
+/// without iCloud, by Settings > Backup & Restore > Developer > Sample Data, which fills the
 /// real store with it after a Fresh Start.
 enum DemoData {
     private typealias Plate = [(DemoFood, Double)]

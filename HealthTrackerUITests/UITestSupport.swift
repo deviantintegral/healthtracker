@@ -83,9 +83,35 @@ extension XCTestCase {
         return found.label
     }
 
+    #if os(macOS)
+    /// Brings the Settings window in front of the main window and makes it
+    /// key, by clicking its title bar.
+    func raiseSettings(_ settings: XCUIElement) {
+        settings.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.01)).click()
+    }
+
+    /// Whether `element` is in the open Settings window.
+    func isInSettingsWindow(_ element: XCUIElement) -> Bool {
+        let settings = XCUIApplication().windows["com_apple_SwiftUI_Settings_window"].firstMatch
+        guard !element.identifier.isEmpty, settings.exists else { return false }
+        return settings.descendants(matching: .any).matching(identifier: element.identifier).firstMatch.exists
+    }
+    #endif
+
     func press(_ element: XCUIElement) {
         #if os(macOS)
         reveal(element)
+        // Settings only: the main window can come in front of the Settings
+        // window and cover its rows, so raise it, wait for the row, and
+        // click where it is if XCTest still calls an on-screen row not
+        // hittable. Elsewhere a click is a plain click, as before.
+        if isInSettingsWindow(element), !element.isHittable {
+            raiseSettings(XCUIApplication().windows["com_apple_SwiftUI_Settings_window"].firstMatch)
+            if !element.wait(for: \.isHittable, toEqual: true, timeout: 5) {
+                element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click()
+                return
+            }
+        }
         element.click()
         #else
         element.tap()
@@ -97,9 +123,19 @@ extension XCTestCase {
     /// frame. macOS UI tests don't scroll before clicking, and
     /// `isHittable` is true for a field hidden under a sheet's button bar.
     func reveal(_ element: XCUIElement) {
-        let sheet = XCUIApplication().sheets.firstMatch
-        guard sheet.exists, sheet.frame.intersects(element.frame) else { return }
-        let scrollView = sheet.scrollViews.firstMatch
+        // The frontmost sheet, else the Settings window: a pane taller than
+        // the window scrolls, and a row below the fold isn't hittable.
+        let app = XCUIApplication()
+        let sheet = app.sheets.firstMatch
+        let scrollView: XCUIElement
+        if sheet.exists {
+            guard sheet.frame.intersects(element.frame) else { return }
+            scrollView = sheet.scrollViews.firstMatch
+        } else {
+            // Only in the Settings window, so other windows scroll as before.
+            guard app.windows["com_apple_SwiftUI_Settings_window"].firstMatch.exists else { return }
+            scrollView = app.scrollViews.containing(.any, identifier: element.identifier).firstMatch
+        }
         // Buttons in the sheet's bottom bar aren't in the scroll view.
         guard scrollView.exists,
               scrollView.descendants(matching: .any).matching(identifier: element.identifier).firstMatch.exists
@@ -148,6 +184,20 @@ extension XCTestCase {
     func type(_ text: String, into identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let field = element(identifier, in: app, file: file, line: line)
         press(field)
+        #if os(macOS)
+        // A click on a Settings field can land before the window is key:
+        // click again until the field has the keyboard focus. Settings
+        // only, and a second apart, so the clicks never make a double-click
+        // that selects text.
+        if isInSettingsWindow(field) {
+            let focused = app.descendants(matching: .any).matching(identifier: identifier)
+                .matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+            for _ in 0..<3 where !focused.exists {
+                sleep(1)
+                press(field)
+            }
+        }
+        #endif
         field.typeText(text)
     }
 
@@ -165,6 +215,16 @@ extension XCTestCase {
                 button.tap()
             } else {
                 app.collectionViews.firstMatch.swipeDown()
+            }
+        }
+        // On iPhone a list's search bar can start tucked under the large
+        // title (seen on CI after Settings closed): pull the list down to
+        // show it, as a person would.
+        if !field.waitToExist(timeout: 3) {
+            let list = app.collectionViews.firstMatch
+            if list.exists {
+                list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                    .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
             }
         }
         #endif
@@ -189,6 +249,99 @@ extension XCTestCase {
         }
         #endif
         field.typeText(text)
+    }
+
+    /// The titles of the Settings panes, by `SettingsPane` raw value (the
+    /// Mac tab titles; the rows' identifiers are `settings-pane-<raw value>`).
+    private static let settingsPaneTitles = [
+        "myGoals": "My Goals",
+        "reminders": "Reminders",
+        "units": "Units",
+        "health": "Apple Health",
+        "backup": "Backup & Restore",
+        "about": "About",
+    ]
+
+    /// Opens Settings on a pane: `pane` is a `SettingsPane` raw value
+    /// ("myGoals", "units", "health", "backup", "about"; "reminders" on iOS
+    /// only). On iOS it presses Today's `open-settings`, switching to Today
+    /// first when that button isn't showing, then the pane's
+    /// `settings-pane-<pane>` row. On the Mac it presses ⌘, and clicks the
+    /// pane's tab by title (the window starts on My Goals, but the tab is
+    /// always clicked). Then it waits for the pane's `settings-form`.
+    func openSettings(_ pane: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        guard let title = Self.settingsPaneTitles[pane] else {
+            XCTFail("Unknown Settings pane \(pane)", file: file, line: line)
+            return
+        }
+        #if os(macOS)
+        app.activate()
+        app.typeKey(",", modifierFlags: .command)
+        let tab = app.toolbars.buttons[title].firstMatch
+        XCTAssertTrue(tab.waitToExist(timeout: 30), "No \(title) tab in Settings", file: file, line: line)
+        // The window's title is the selected tab's. A click while the window
+        // is still opening can be lost, and the form of the pane it starts
+        // on (My Goals) would satisfy the wait below, so click until the
+        // title changes.
+        let window = app.windows["com_apple_SwiftUI_Settings_window"].firstMatch
+        XCTAssertTrue(window.waitToExist(timeout: 30), "No Settings window", file: file, line: line)
+        // Raise the window first (it can open behind the main window, which
+        // then covers its rows and keeps the keyboard focus), and wait out
+        // the double-click interval before the tab click.
+        raiseSettings(window)
+        sleep(1)
+        for attempt in 0..<4 {
+            if attempt > 0 {
+                raiseSettings(window)
+                sleep(1)
+            }
+            tab.click()
+            let deadline = Date().addingTimeInterval(3)
+            while window.title != title, Date() < deadline { usleep(200_000) }
+            if window.title == title { break }
+        }
+        XCTAssertEqual(window.title, title, "Settings didn't show the \(title) pane", file: file, line: line)
+        #else
+        // The app opens on Today, which holds the Settings button. On iPad
+        // the tab bar isn't a `tabBars` element, so only switch if needed.
+        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
+            select(section: "today", title: "Today", in: app)
+        }
+        press("open-settings", in: app, file: file, line: line)
+        press("settings-pane-\(pane)", in: app, file: file, line: line)
+        #endif
+        _ = element("settings-form", in: app, file: file, line: line)
+    }
+
+    /// Closes Settings: Done on iOS, from the root or from a pushed pane
+    /// (Back first, as Done is only on the root), ⌘W on the Mac. Waits for
+    /// Settings to go.
+    func closeSettings(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(macOS)
+        let settings = app.windows["com_apple_SwiftUI_Settings_window"].firstMatch
+        if settings.exists { raiseSettings(settings) }
+        app.typeKey("w", modifierFlags: .command)
+        #else
+        // Done is only on the root list: go Back (a pane, or a screen
+        // pushed from one, such as Food Data Sources) until it shows.
+        let done = app.navigationBars.buttons["Done"].firstMatch
+        for _ in 0..<4 where !done.waitToExist(timeout: 2) {
+            press(app.navigationBars.buttons.firstMatch)
+        }
+        press(done)
+        let root = app.descendants(matching: .any)["settings-root"].firstMatch
+        XCTAssertTrue(root.waitToDisappear(timeout: 30), "Settings didn't close", file: file, line: line)
+        // The sheet leaves the hierarchy as it starts to slide away. A tab
+        // tapped before it's gone can leave Foods without its search field
+        // (iPhone) or inspector (iPad): wait until Today's Settings button,
+        // under the sheet, takes taps again.
+        let open = app.descendants(matching: .any)["open-settings"].firstMatch
+        if open.exists {
+            _ = open.wait(for: \.isHittable, toEqual: true, timeout: 10)
+        }
+        #endif
+        let form = app.descendants(matching: .any)["settings-form"].firstMatch
+        XCTAssertTrue(form.waitToDisappear(timeout: 30), "Settings didn't close", file: file, line: line)
     }
 
     func select(section id: String, title: String, in app: XCUIApplication) {

@@ -229,10 +229,8 @@ final class ReferenceFoodsTests: XCTestCase {
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(app.windows["Food Data Sources"].waitToDisappear(timeout: 10), "the window didn't close")
         #else
-        // Back to Settings, then Done.
-        press(app.navigationBars.buttons.firstMatch)
-        press(app.navigationBars.buttons["Done"].firstMatch)
-        XCTAssertTrue(app.descendants(matching: .any)["settings-form"].waitToDisappear(timeout: 10), "Settings didn't close")
+        // Back to About, back to the list, then Done.
+        closeSettings(in: app)
         #endif
     }
 
@@ -335,10 +333,7 @@ final class ReferenceFoodsTests: XCTestCase {
         XCTAssertTrue(item.waitToExist(timeout: 10), "Help > Food Data Sources missing")
         item.click()
         #else
-        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
-            select(section: "today", title: "Today", in: app)
-        }
-        press("open-settings", in: app)
+        openSettings("about", in: app)
         let form = element("settings-form", in: app)
         let link = app.descendants(matching: .any)["settings-food-data-sources"].firstMatch
         scroll(to: link, in: form, maxDrags: 10)

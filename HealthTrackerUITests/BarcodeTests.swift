@@ -228,8 +228,7 @@ final class BarcodeTests: XCTestCase {
         usAttachment.lifetime = .keepAlways
         add(usAttachment)
         #else
-        select(section: "today", title: "Today", in: app)
-        press("open-settings", in: app)
+        openSettings("about", in: app)
         let form = element("settings-form", in: app)
         let link = app.descendants(matching: .any)["settings-food-data-sources"].firstMatch
         scroll(to: link, in: form, maxDrags: 10)

@@ -141,7 +141,7 @@ struct RootView: View {
 
     /// Whether this window can show an opened backup now. On iPhone and
     /// iPad, the restore confirmation can't present over the Settings sheet,
-    /// so the file waits until Settings closes; Settings > Data's own
+    /// so the file waits until Settings closes; Settings > Backup & Restore's own
     /// actions are unaffected.
     private var canPresentOpenedFile: Bool {
         #if os(iOS)

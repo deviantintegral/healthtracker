@@ -149,7 +149,7 @@ struct RestoreSheet: View {
                 }
                 .accessibilityIdentifier("restore-replace-warning")
             } footer: {
-                Text("A safety copy of your current data is saved first. To go back, use Restore Previous Data in Settings > Data.")
+                Text("A safety copy of your current data is saved first. To go back, use Restore Previous Data in Settings > Backup & Restore.")
             }
         }
         .formStyle(.grouped)
