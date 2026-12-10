@@ -436,7 +436,14 @@ extension XCTestCase {
     /// appears. So this samples a grid of points where the photo is drawn
     /// and waits until one of them differs from the background just below
     /// the top buttons: a blank page is one colour.
-    func waitForQuickLookImage(timeout: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line) {
+    ///
+    /// On CI's iPhone runners the photo took 10–15 s to appear after the
+    /// preview did (runs 48227340991, 48470897066, 48576596135 and others),
+    /// so a 15 s limit failed whenever Quick Look's service was a little
+    /// slower ("Quick Look didn't draw the photo", run 48543848387). It
+    /// returns as soon as the photo is drawn, so the longer limit costs
+    /// nothing when it is.
+    func waitForQuickLookImage(timeout: TimeInterval = 30, file: StaticString = #filePath, line: UInt = #line) {
         let points = [0.35, 0.5, 0.65].flatMap { y in [0.3, 0.5, 0.7].map { x in (x, y) } }
         func sample() -> (background: [UInt8], grid: [[UInt8]])? {
             guard let image = XCUIScreen.main.screenshot().image.cgImage,
