@@ -7,7 +7,8 @@ import SwiftUI
 /// with the current locale. Empty or unparseable text means `nil`.
 ///
 /// It takes only what `DecimalInput` accepts: one decimal separator and at
-/// most `maximumFractionDigits` decimal places. On iPhone and iPad it
+/// most `maximumFractionDigits` decimal places. A refused key is dropped,
+/// and keys typed with it or just after it are kept. On iPhone and iPad it
 /// selects its number when it gains focus, so typing replaces a prefilled
 /// value and Delete clears it, and it puts a Done button above the keypad,
 /// which has no Return key.
@@ -17,6 +18,8 @@ struct NumberField: View {
     var maximumFractionDigits = 2
 
     @State private var text = ""
+    /// What `typed` kept of a refused edit, for `onChange(of: text)` to show.
+    @State private var corrected: String?
     @State private var selection: TextSelection?
     @FocusState private var isFocused: Bool
 
@@ -51,19 +54,26 @@ struct NumberField: View {
             }
             #endif
             .onAppear { text = format(value) }
-            .onChange(of: text) { old, new in
-                // Put back an edit `DecimalInput` refuses, such as a second
-                // decimal separator. Setting the old text in `typed` instead
-                // would leave the field showing the refused edit, because
-                // the state wouldn't change.
-                if !input.accepts(new), input.accepts(old) { text = old }
+            .onChange(of: text) {
+                // Show what `typed` kept of a refused edit. Setting it in
+                // `typed` instead would leave the field showing the refused
+                // key when that is the old text, because the state wouldn't
+                // change.
+                if let corrected {
+                    self.corrected = nil
+                    text = corrected
+                }
             }
             .onChange(of: value) {
                 // Reflect outside changes (a unit switch, a reset) without
                 // fighting the user's typing. Compares with `value` as it is
                 // now, not the change's new value, which can be a keystroke
-                // behind.
-                if !Self.same(parse(text), value) { text = format(value) }
+                // behind, and with the text `typed` kept when it hasn't been
+                // shown yet.
+                if !Self.same(parse(corrected ?? text), value) {
+                    corrected = nil
+                    text = format(value)
+                }
             }
     }
 
@@ -83,10 +93,20 @@ struct NumberField: View {
     #endif
 
     private func typed(_ newText: String) {
+        // Drop only the keys `DecimalInput` refuses, such as a second
+        // decimal separator, and keep the rest. Putting back the whole old
+        // text lost keys typed just after a refused one: the field still
+        // showed the refused key when the next one arrived, so that edit
+        // was refused too ("3.5.2" put back to "3.5", then "5" made "3.55",
+        // not "3.52").
+        let kept = input.accepted(from: text, to: newText)
+        corrected = kept == newText ? nil : kept
         text = newText
-        // A refused edit is put back by `onChange(of: text)`; it never
-        // reaches `value`.
-        guard input.accepts(newText) else { return }
+        store(kept)
+    }
+
+    /// Sets `value` from text the field accepts.
+    private func store(_ newText: String) {
         // Text matching the shown value (the field echoing what `onAppear`
         // or an outside change set) is rounded for display; don't store
         // the rounding.

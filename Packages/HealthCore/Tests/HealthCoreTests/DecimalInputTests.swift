@@ -46,6 +46,36 @@ struct DecimalInputTests {
         #expect(!twoPlaces.accepts("1.2,3"))
     }
 
+    @Test func anAcceptedEditIsKeptAsItIs() {
+        #expect(twoPlaces.accepted(from: "3.5", to: "3.52") == "3.52")
+        #expect(twoPlaces.accepted(from: "3.52", to: "") == "")
+    }
+
+    @Test func aRefusedKeyIsDropped() {
+        #expect(twoPlaces.accepted(from: "3.5", to: "3.5.") == "3.5")
+        #expect(twoPlaces.accepted(from: "3.52", to: "3.525") == "3.52")
+        #expect(twoPlaces.accepted(from: "1.2", to: ".1.2") == "1.2")
+        #expect(DecimalInput(maximumFractionDigits: 0).accepted(from: "800", to: "800.") == "800")
+    }
+
+    @Test func aKeyAfterARefusedOneIsKept() {
+        // "." was refused and "2" arrived before the field showed "3.5"
+        // again (QuickLoggingTests read "3.55" and "3.5" for "3.52").
+        #expect(twoPlaces.accepted(from: "3.5", to: "3.5.2") == "3.52")
+        #expect(twoPlaces.accepted(from: "3.5", to: "3.5.25") == "3.52")
+    }
+
+    @Test func aReplacedSelectionKeepsWhatFits() {
+        // "5" selected in "3.5" and replaced with ".2".
+        #expect(twoPlaces.accepted(from: "3.5", to: "3..2") == "3.2")
+        #expect(twoPlaces.accepted(from: "12", to: "1a2") == "12")
+    }
+
+    @Test func refusedOldTextCountsAsEmpty() {
+        #expect(twoPlaces.accepted(from: "3.5.", to: "3.5.2") == "3.52")
+        #expect(twoPlaces.accepted(from: "-1", to: "-12") == "12")
+    }
+
     @Test func followsTheLocalesSeparators() {
         let german = DecimalInput(locale: Locale(identifier: "de_DE"), maximumFractionDigits: 1)
         #expect(german.accepts("84,3"))
