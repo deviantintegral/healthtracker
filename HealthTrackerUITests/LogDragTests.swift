@@ -109,61 +109,37 @@ final class LogDragTests: XCTestCase {
 
     // MARK: Evidence
 
-    /// The drop target highlighted, the copy badge, and numbered drag
-    /// sequences, for the PR's screenshots. Mid-drag shots come from a
-    /// timer on another queue while the gesture holds over the target.
+    /// Numbered drag sequences for the PR's screenshots, light and dark.
+    /// There are no mid-drag shots (the highlight, the copy badge): XCTest
+    /// can't take a screenshot while a gesture runs, and `screencapture`
+    /// from the test raises a Screen Recording prompt that blocks later
+    /// tests. Nor is there an Option-drag sequence: see
+    /// `testMacOptionDragCopiesAFood`.
     @MainActor
     func testEvidenceDragAndDrop() {
         let app = launch()
         for appearance in ["light", "dark"] {
             setAppearance(appearance, in: app)
             let name = appearance == "dark" ? "Dark" : "Light"
-            let shots = Shots()
-            shots.capture(after: [1.8, 2.6], while: {
-                self.drag(self.row("Apple", in: app), to: self.header("Dinner", in: app), hold: 3)
-            })
-            attach(shots, as: "\(name) drop target highlighted")
+            attachScreenshot(named: "\(name) 1 lunch to dinner: before", app: app)
+            drag(row("Apple", in: app), to: header("Dinner", in: app))
             XCTAssertTrue(waitForMeal("Dinner", of: "Apple", in: app), "Apple isn't under Dinner")
-            attachScreenshot(named: "\(name) after the drop", app: app)
+            attachScreenshot(named: "\(name) 1 lunch to dinner: after", app: app)
             undo(in: app)
             XCTAssertTrue(waitForMeal("Lunch", of: "Apple", in: app), "Apple isn't back under Lunch")
         }
         setAppearance("light", in: app)
-
-        // The lunch to dinner sequence, light.
-        attachScreenshot(named: "Sequence 1 lunch to dinner: before", app: app)
-        drag(row("Iced Tea", in: app), to: row("Salmon with Rice", in: app))
-        XCTAssertTrue(waitForMeal("Dinner", of: "Iced Tea", in: app))
-        attachScreenshot(named: "Sequence 1 lunch to dinner: after", app: app)
-
-        undo(in: app)
-        XCTAssertTrue(waitForMeal("Lunch", of: "Iced Tea", in: app))
 
         // Several foods.
         let apple = row("Apple", in: app)
         let tea = row("Iced Tea", in: app)
         apple.click()
         XCUIElement.perform(withKeyModifiers: .command) { tea.click() }
-        attachScreenshot(named: "Sequence 2 several foods: two selected", app: app)
-        let shots = Shots()
-        shots.capture(after: [1.8, 2.6], while: { self.drag(tea, to: self.header("Dinner", in: app), hold: 3) })
-        attach(shots, as: "Sequence 2 several foods: dragging")
+        attachScreenshot(named: "Light 2 several foods: two selected", app: app)
+        drag(tea, to: header("Dinner", in: app))
         XCTAssertTrue(waitForMeal("Dinner", of: "Apple", in: app))
         XCTAssertTrue(waitForMeal("Dinner", of: "Iced Tea", in: app))
-        attachScreenshot(named: "Sequence 2 several foods: after", app: app)
-        undo(in: app)
-        XCTAssertTrue(waitForMeal("Lunch", of: "Apple", in: app))
-
-        // Option-drag copy, with its badge.
-        attachScreenshot(named: "Sequence 3 copy: before", app: app)
-        let copyShots = Shots()
-        copyShots.capture(after: [1.8, 2.6], while: {
-            self.optionDrag(self.row("Salmon with Rice", in: app), to: self.header("Breakfast", in: app), hold: 3)
-        })
-        attach(copyShots, as: "Sequence 3 copy: dragging with Option (copy badge)")
-        // Not asserted: see testMacOptionDragCopiesAFood.
-        _ = waitForCount(2, of: "entry-row-Salmon with Rice", in: app, timeout: 5)
-        attachScreenshot(named: "Sequence 3 copy: after", app: app)
+        attachScreenshot(named: "Light 2 several foods: after", app: app)
     }
 
     // MARK: Helpers
@@ -260,59 +236,6 @@ final class LogDragTests: XCTestCase {
         XCTAssertTrue(item.isEnabled, "Edit > Undo is disabled")
         app.typeKey(.escape, modifierFlags: [])
         app.typeKey("z", modifierFlags: .command)
-    }
-
-    @MainActor
-    private func attach(_ shots: Shots, as name: String) {
-        for (index, png) in shots.taken.enumerated() {
-            let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
-            attachment.name = "\(name) \(index + 1) (\(Self.platformName))"
-            attachment.lifetime = .keepAlways
-            add(attachment)
-        }
-        if shots.taken.isEmpty {
-            XCTContext.runActivity(named: "No mid-drag screenshot: \(name)") { _ in }
-        }
-    }
-}
-
-/// Screenshots taken while a gesture blocks the test: XCTest can't run
-/// another call during a drag (and its screenshot API is main-actor
-/// only), so a timer on another queue runs `screencapture`. Where the
-/// test runner may not record the screen (the Mac VMs, CI), it takes none.
-private final class Shots: @unchecked Sendable {
-    private let lock = NSLock()
-    private var files: [URL] = []
-
-    var taken: [Data] {
-        lock.lock()
-        defer { lock.unlock() }
-        return files.compactMap { try? Data(contentsOf: $0) }
-    }
-
-    /// Runs `gesture` and takes a screenshot `delays` seconds after it
-    /// starts.
-    @MainActor
-    func capture(after delays: [TimeInterval], while gesture: () -> Void) {
-        let group = DispatchGroup()
-        for delay in delays {
-            group.enter()
-            DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
-                let url = FileManager.default.temporaryDirectory.appendingPathComponent("drag-\(UUID().uuidString).png")
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-                process.arguments = ["-x", url.path]
-                if (try? process.run()) != nil {
-                    process.waitUntilExit()
-                    self.lock.lock()
-                    self.files.append(url)
-                    self.lock.unlock()
-                }
-                group.leave()
-            }
-        }
-        gesture()
-        group.wait()
     }
 }
 #endif

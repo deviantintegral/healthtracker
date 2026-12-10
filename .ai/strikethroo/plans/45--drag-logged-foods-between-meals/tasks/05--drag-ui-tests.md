@@ -2,7 +2,7 @@
 id: 5
 group: "ui-tests"
 dependencies: [4]
-status: "failed"
+status: "completed"
 created: 2026-12-09
 skills:
   - xcuitest
@@ -51,3 +51,9 @@ UI tests; screenshots for the PR's Screenshots section.
 - App fix: on macOS draggable(containerItemID:) after .tag stopped a click selecting the row; moved it first.
 - Not captured: mid-drag screenshots (highlight, copy badge).
 - Edit > Undo reads plain "Undo", not "Undo Move"/"Undo Paste".
+
+## Outcome (2026-12-10)
+- iOS: no drop target inside the Log's `List` receives a drop on iOS 27 (rows, section headers, `ForEach` insertion drops, `onInsert`), while the same synthesized drag drops on plain views outside the List (probe branch `probe/ios-drop`). Drag and drop ships on the Mac only; `LogDragTests` is macOS-only, and the iOS long-press test went with the iOS drag source.
+- Option-drag copy can't be driven by XCUITest (a synthesized Option-drag moves); `testMacOptionDragCopiesAFood` skips when that happens.
+- Edit menu undo titles can't be read by XCUITest (plain "Undo" even for typing; the undo manager reports "Undo Paste"), so tests check Undo is enabled and works.
+- Mid-drag screenshots dropped: `screencapture` from a test raises a Screen Recording prompt that blocks later tests.
