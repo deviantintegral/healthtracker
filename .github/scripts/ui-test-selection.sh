@@ -141,6 +141,7 @@ TodayTests/testSummaryStates
 TodayTests/testSetGoalFromTheGoalRow
 TodayTests/testEvidenceNoGoalScreenshots
 TodayInspectorTests
+WelcomeTests/testEvidenceWelcomeAndTips
 "
 
 # Classes that reach a feature, found by reading the UI tests: the
@@ -206,6 +207,7 @@ HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests
 HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health
 HealthTracker/Reminders/ ReminderTests
+HealthTracker/Onboarding/ WelcomeTests
 HealthTracker/Scanning/ $scan
 HealthTracker/Photos/ $foods $scan $recipes
 HealthTracker/RecipeImport/ RecipeImportTests RecipeTests
