@@ -18,6 +18,10 @@ enum UITestSeed {
     /// `-seed-empty-meals YES`: today's breakfast and lunch logged, and a
     /// dinner food to log into the empty Dinner.
     static let emptyMealsArgument = "-seed-empty-meals"
+    /// `-seed-drag-foods YES`: today's breakfast (Oatmeal), lunch (Turkey
+    /// Sandwich, Apple and Iced Tea) and dinner (Salmon with Rice), and no
+    /// snack, to drag foods between meals.
+    static let dragFoodsArgument = "-seed-drag-foods"
     /// `-seed-today-inspector YES`: today's breakfast (yogurt, oats, apple)
     /// and lunch (a bowl with a long name and a brand) for the Today
     /// inspector. Protein is listed by every food. Fibre isn't listed by
@@ -88,6 +92,9 @@ enum UITestSeed {
         }
         if arguments.contains(emptyMealsArgument) {
             seedEmptyMeals(in: context)
+        }
+        if arguments.contains(dragFoodsArgument) {
+            seedDragFoods(in: context)
         }
         if arguments.contains(todayInspectorArgument) {
             seedTodayInspector(in: context)
@@ -213,6 +220,32 @@ enum UITestSeed {
         let today = LoggedDay.today.start(in: .current)
         meal(.breakfast, hour: 8, day: today, in: context, [(yogurt, .grams(175))])
         meal(.lunch, hour: 12, day: today, in: context, [(salad, .servings(1, servingName: "1 bowl (310 g)"))])
+    }
+
+    @MainActor
+    private static func seedDragFoods(in context: ModelContext) {
+        func food(_ name: String, serving: String, grams: Double, _ nutrients: [Nutrient: Double]) -> (Food, EntryAmount) {
+            let food = Food(
+                name: name,
+                labelBasis: .serving(ServingSize(name: serving, grams: grams)),
+                nutrients: NutrientValues(nutrients)
+            )
+            context.insert(food)
+            return (food, .servings(1, servingName: serving))
+        }
+
+        let oatmeal = food("Oatmeal", serving: "1 bowl (250 g)", grams: 250, [.energy: 160, .protein: 6, .totalCarbohydrate: 28, .totalFat: 3])
+        let sandwich = food("Turkey Sandwich", serving: "1 sandwich (220 g)", grams: 220, [.energy: 380, .protein: 24, .totalCarbohydrate: 40, .totalFat: 12])
+        let apple = food("Apple", serving: "1 medium (182 g)", grams: 182, [.energy: 95, .totalCarbohydrate: 25, .totalFat: 0.3])
+        let tea = food("Iced Tea", serving: "1 glass (355 ml)", grams: 355, [.energy: 70, .totalCarbohydrate: 18])
+        let salmon = food("Salmon with Rice", serving: "1 plate (400 g)", grams: 400, [.energy: 620, .protein: 38, .totalCarbohydrate: 62, .totalFat: 22])
+
+        // Dinner is later than the UI tests' 12:30, which is fine: the Log
+        // doesn't mind a meal in the future. Snack stays empty.
+        let today = LoggedDay.today.start(in: .current)
+        meal(.breakfast, hour: 8, day: today, in: context, [oatmeal])
+        meal(.lunch, hour: 12, day: today, in: context, [sandwich, apple, tea])
+        meal(.dinner, hour: 18.5, day: today, in: context, [salmon])
     }
 
     @MainActor

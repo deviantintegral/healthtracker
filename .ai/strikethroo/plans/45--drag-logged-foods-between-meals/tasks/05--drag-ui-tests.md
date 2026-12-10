@@ -2,7 +2,7 @@
 id: 5
 group: "ui-tests"
 dependencies: [4]
-status: "pending"
+status: "failed"
 created: 2026-12-09
 skills:
   - xcuitest
@@ -43,3 +43,11 @@ UI tests; screenshots for the PR's Screenshots section.
 - A fix for #256 (Delete Meal's undo on macOS) lands separately on the same branch and edits `testMacMenuCommandsAndShortcuts` in `QuickLoggingTests.swift`; avoid editing that test.
 - Test philosophy: write a few tests, mostly integration; test critical user workflows; don't test framework behaviour; combine related scenarios.
 </details>
+
+## Execution notes (failed: iPhone drops)
+- Tests: HealthTrackerUITests/LogDragTests.swift (new class, added to $log in ui-test-selection.sh; --check not run), seed -seed-drag-foods in UITestSeed.swift.
+- macOS (VM): testDroppedFoodsMoveBetweenMeals, testMacDragSelectionMovesEverySelectedFood, testEvidenceDragAndDrop pass; testMacOptionDragCopiesAFood skips (a synthesized Option-drag moves instead of copying).
+- iOS (iPhone simulator VM): drops never arrive; the row lifts and follows the finger but neither dropDestination nor onDrop callbacks fire. testDroppedFoodsMoveBetweenMeals and testEvidenceDragAndDrop fail; testLongPressStillOpensTheContextMenu passes.
+- App fix: on macOS draggable(containerItemID:) after .tag stopped a click selecting the row; moved it first.
+- Not captured: mid-drag screenshots (highlight, copy badge).
+- Edit > Undo reads plain "Undo", not "Undo Move"/"Undo Paste".

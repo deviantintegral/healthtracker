@@ -998,12 +998,12 @@ private struct MealSection: View {
             // Selectable; the list's context menu and double-click act on
             // the selection.
             EntryRow(entry: entry, energyUnit: energyUnit, isCut: actions.isCut(entry))
-                .accessibilityIdentifier("entry-row-\(entry.name)")
-                .siriEntity(entry)
-                .tag(LogSelection.entry(entry.persistentModelID))
                 // Part of the list's drag container: dragging a selected row
                 // carries every selected food, an unselected row only itself.
                 .draggable(containerItemID: entry.persistentModelID)
+                .accessibilityIdentifier("entry-row-\(entry.name)")
+                .siriEntity(entry)
+                .tag(LogSelection.entry(entry.persistentModelID))
         } else {
             Button {
                 actions.present(.editEntry(entry))
