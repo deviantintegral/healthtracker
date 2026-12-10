@@ -77,7 +77,7 @@ private struct ScreenTipModifier<T: Tip>: ViewModifier {
     let make: (Int) -> T
 
     func body(content: Content) -> some View {
-        let tip: T? = (onboarding?.tipsOn ?? false) ? make(onboarding?.tipGeneration ?? 0) : nil
+        let tip: T? = (onboarding?.showsTips ?? false) ? make(onboarding?.tipGeneration ?? 0) : nil
         content.popoverTip(tip) { action in
             guard action.id == turnOffTipsActionID else { return }
             onboarding?.turnOffTips()

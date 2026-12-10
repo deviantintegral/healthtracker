@@ -84,7 +84,7 @@ struct WelcomeView: View {
 
                     Toggle("Show Tips", isOn: $showTips)
                         .accessibilityIdentifier("welcome-show-tips")
-                    Text("Tips are short hints that appear the first time you open each screen.")
+                    Text("A short tip appears the first time you open each screen.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

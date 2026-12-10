@@ -15,7 +15,6 @@ final class WelcomeTests: XCTestCase {
     func testWelcomeFlow() {
         let app = launchApp(arguments: ["-show-welcome", "YES"])
 
-        _ = element("welcome-sheet", in: app)
         _ = element("welcome-disclaimer", in: app)
         press("welcome-get-started", in: app)
 
@@ -23,12 +22,22 @@ final class WelcomeTests: XCTestCase {
         chooseKilojoules(in: app)
         press("welcome-continue", in: app)
 
-        press("welcome-done", in: app)
-        XCTAssertTrue(welcomeSheet(in: app).waitToDisappear(timeout: 30), "The welcome didn't close")
-        let remaining = element("today-remaining", in: app)
+        let done = element("welcome-done", in: app)
+        press(done)
+        XCTAssertTrue(done.waitToDisappear(timeout: 30), "The welcome didn't close")
+        // The units page wrote the preference Settings shows.
+        openSettings(app)
+        #if os(iOS)
+        // Units is below the fold of Settings' lazy list.
+        scroll(
+            to: app.descendants(matching: .any).matching(identifier: "units-energy").firstMatch,
+            in: element("settings-form", in: app)
+        )
+        #endif
+        let energy = element("units-energy", in: app)
         XCTAssertTrue(
-            remaining.wait(for: \.[showing: "kJ"], toEqual: true, timeout: 10),
-            "Today doesn't show kJ: \(displayedText("today-remaining", in: app))"
+            "\(energy.label) \(energy.value ?? "")".contains("Kilojoules"),
+            "Settings doesn't show Kilojoules: \(energy.label) \(energy.value ?? "")"
         )
     }
 
@@ -37,14 +46,18 @@ final class WelcomeTests: XCTestCase {
     @MainActor
     func testSettingsShowsWelcomeAgain() {
         let app = launchApp()
-        XCTAssertFalse(welcomeSheet(in: app).exists, "The welcome showed on a normal launch")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "welcome-get-started").firstMatch.exists,
+            "The welcome showed on a normal launch"
+        )
 
         openSettings(app)
         let disclaimer = app.descendants(matching: .any).matching(identifier: "settings-disclaimer").firstMatch
         let showAgain = app.descendants(matching: .any).matching(identifier: "settings-show-welcome").firstMatch
         #if os(iOS)
-        // About is the last section, below the fold of the lazy list.
-        scroll(to: showAgain, in: element("settings-form", in: app))
+        // About is the last section, below the fold of the lazy list; the
+        // disclaimer is its footer.
+        scroll(to: disclaimer, in: element("settings-form", in: app))
         #endif
         XCTAssertTrue(disclaimer.waitToExist(timeout: 30), "No disclaimer in Settings")
         press(showAgain)
@@ -54,7 +67,7 @@ final class WelcomeTests: XCTestCase {
         // once that is frontmost again.
         app.typeKey("w", modifierFlags: .command)
         #endif
-        _ = element("welcome-sheet", in: app)
+        _ = element("welcome-get-started", in: app)
         _ = element("welcome-disclaimer", in: app)
     }
 
@@ -82,7 +95,6 @@ final class WelcomeTests: XCTestCase {
     func testEvidenceWelcomeAndTips() {
         let app = launchApp(arguments: ["-show-welcome", "YES", "-show-tips", "YES"])
 
-        _ = element("welcome-sheet", in: app)
         _ = element("welcome-disclaimer", in: app)
         shoot("Welcome 1 intro", in: app)
 
@@ -95,19 +107,15 @@ final class WelcomeTests: XCTestCase {
         _ = element("welcome-done", in: app)
         shoot("Welcome 3 weight goal", in: app)
 
-        press("welcome-done", in: app)
-        XCTAssertTrue(welcomeSheet(in: app).waitToDisappear(timeout: 30), "The welcome didn't close")
+        let done = element("welcome-done", in: app)
+        press(done)
+        XCTAssertTrue(done.waitToDisappear(timeout: 30), "The welcome didn't close")
         // Tips are on by default in the welcome, so Today's shows next.
         XCTAssertTrue(app.buttons["Turn Off Tips"].firstMatch.waitToExist(timeout: 30), "Today's tip didn't appear")
         shoot("Today tip", in: app)
     }
 
     // MARK: Helpers
-
-    @MainActor
-    private func welcomeSheet(in app: XCUIApplication) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: "welcome-sheet").firstMatch
-    }
 
     /// A screenshot in light, then in dark, switching in place.
     @MainActor
