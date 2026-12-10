@@ -201,7 +201,7 @@ HealthTracker/Settings/ all
 HealthTracker/Log/ $log
 HealthTracker/Foods/ $foods
 HealthTracker/Today/ all
-HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests
+HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests
 HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests
 HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health
