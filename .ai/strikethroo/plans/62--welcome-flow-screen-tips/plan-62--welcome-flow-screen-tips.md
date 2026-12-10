@@ -288,9 +288,9 @@ graph TD
 - ✔️ Task 3: Welcome sheet and its presentation from RootView (depends on: 2)
 - ✔️ Task 5: TipKit screen tips on Today, Log, Foods, Weight and Trends (depends on: 2)
 
-### Phase 4: Settings and Help
+### ✅ Phase 4: Settings and Help
 **Parallel Tasks:**
-- Task 4: Settings > About disclaimer and Show Welcome and Tips Again command (depends on: 3)
+- ✔️ Task 4: Settings > About disclaimer and Show Welcome and Tips Again command (depends on: 3)
 
 ### Phase 5: Tests and Docs
 **Parallel Tasks:**

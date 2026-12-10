@@ -11,6 +11,9 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     /// Optional, so previews without one don't crash.
     @Environment(ReminderRouter.self) private var reminderRouter: ReminderRouter?
+    /// Optional too. Show Welcome and Tips Again closes this sheet so
+    /// RootView can present the welcome.
+    @Environment(Onboarding.self) private var onboarding: Onboarding?
     #endif
     /// Set by Settings > Data; `backupFlow` runs it in this window.
     @State private var dataAction: DataAction?
@@ -85,6 +88,9 @@ struct SettingsView: View {
         }
         .onDisappear { reminderRouter?.openSettingsSheets -= 1 }
         .onChange(of: reminderRouter?.pending) { closeForTappedReminder() }
+        .onChange(of: onboarding?.welcomeRequested) {
+            if onboarding?.welcomeRequested == true { dismiss() }
+        }
         #endif
     }
 }
@@ -101,13 +107,15 @@ extension SettingsView {
 struct GeneralSettingsSection: View {
     /// Loaded by the Weight Goal section; the Daily Goal warnings read it too.
     @State private var weightGoalStatus: WeightGoalStatus?
+    /// Optional, so previews without one don't crash.
+    @Environment(Onboarding.self) private var onboarding: Onboarding?
 
     var body: some View {
         GoalSettingsSection(status: weightGoalStatus)
         WeightGoalSettingsSection(status: $weightGoalStatus)
         ProfileSettingsSection()
         UnitsSettingsSection()
-        Section("About") {
+        Section {
             LabeledContent("Version", value: Bundle.main.displayVersion)
                 .accessibilityIdentifier("settings-version")
             #if os(iOS)
@@ -117,6 +125,15 @@ struct GeneralSettingsSection: View {
             }
             .accessibilityIdentifier("settings-food-data-sources")
             #endif
+            Button("Show Welcome and Tips Again") {
+                onboarding?.showWelcomeAndTipsAgain()
+            }
+            .accessibilityIdentifier("settings-show-welcome")
+        } header: {
+            Text("About")
+        } footer: {
+            MedicalDisclaimer()
+                .accessibilityIdentifier("settings-disclaimer")
         }
     }
 }
