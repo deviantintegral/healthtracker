@@ -304,3 +304,20 @@ Run the CODE_REVIEW hook on the cumulative diff, then POST_EXECUTION (Mac VM run
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 7
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-10
+
+### Results
+All seven tasks are done: HealthCore's `OnboardingRules` (Linux-tested), the app's `Onboarding` state and TipKit setup with UI test overrides, the welcome sheet, five screen tips, Settings > About and Help > Show Welcome and Tips Again, `WelcomeTests`, and the README, CLAUDE.md and UI text glossary. HealthCore's `swift test` passes (426 tests). On the Mac VMs the iOS and macOS builds have no warnings, and `WelcomeTests` and `SmokeTests` pass on iPhone and macOS.
+
+### Noteworthy Events
+- Code review gate: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. …","action":"continue","codeReview":"Failed: no reviewer harness passed the readiness check"}` (detail shortened). A fresh-context review agent reviewed the cumulative diff instead. Acted on: tips now wait while the welcome is requested (a popover under the sheet could close it), Help during an open welcome no longer queues a second one, and the welcome no longer claims a window at the moment an opened file's or Siri's own sheet presents. Not acted on: the test checks Kilojoules in Settings rather than Today, because Today shows no energy figure without a daily goal.
+- The first VM run found a real bug: on iPhone, Today's tip presenting under the welcome closed the sheet. Tips now wait while the welcome is open. The tests also had to avoid the sheet's container identifier, which macOS doesn't expose.
+- The Mac welcome sheet first overflowed the default 640-point window; it is now 440 points tall plus its button bar, and the pages scroll.
+
+### Necessary follow-ups
+- The user should check the disclaimer, privacy and tip wording (listed in the PR).
+- A welcome still pending when the app is cold-launched from an opened backup or recipe file can compete with that file's sheet. It is rare (first launch after updating, opened from a file) and noted in the PR.

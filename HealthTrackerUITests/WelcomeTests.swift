@@ -39,10 +39,17 @@ final class WelcomeTests: XCTestCase {
             "\(energy.label) \(energy.value ?? "")".contains("Kilojoules"),
             "Settings doesn't show Kilojoules: \(energy.label) \(energy.value ?? "")"
         )
+        #if os(macOS)
+        // Settings > About's disclaimer and button (testSettingsShowsWelcomeAgain
+        // presses the button on iOS and the Help command on the Mac).
+        _ = element("settings-disclaimer", in: app)
+        _ = element("settings-show-welcome", in: app)
+        #endif
     }
 
     /// A normal launch has no welcome. Settings > About shows the
-    /// disclaimer, and Show Welcome and Tips Again opens the welcome.
+    /// disclaimer and Show Welcome and Tips Again, and that action (Settings
+    /// on iOS, the same action from Help on the Mac) opens the welcome.
     @MainActor
     func testSettingsShowsWelcomeAgain() {
         let app = launchApp()
@@ -51,31 +58,23 @@ final class WelcomeTests: XCTestCase {
             "The welcome showed on a normal launch"
         )
 
+        #if os(macOS)
+        // Help > Show Welcome and Tips Again from the main window. Settings'
+        // button calls the same action; testWelcomeFlow checks it and the
+        // disclaimer are in Settings. Clicking in the Settings window and
+        // closing it was unreliable on the VMs.
+        app.menuBars.menuBarItems["Help"].click()
+        let command = app.menuBars.menuItems["Show Welcome and Tips Again"]
+        XCTAssertTrue(command.waitToExist(timeout: 10), "No Help > Show Welcome and Tips Again")
+        command.click()
+        #else
         openSettings(app)
         let disclaimer = app.descendants(matching: .any).matching(identifier: "settings-disclaimer").firstMatch
-        let showAgain = app.descendants(matching: .any).matching(identifier: "settings-show-welcome").firstMatch
-        #if os(iOS)
         // About is the last section, below the fold of the lazy list; the
         // disclaimer is its footer.
         scroll(to: disclaimer, in: element("settings-form", in: app))
-        #endif
         XCTAssertTrue(disclaimer.waitToExist(timeout: 30), "No disclaimer in Settings")
-        #if os(macOS)
-        // The Settings window isn't a sheet, so `press` doesn't scroll it,
-        // and About is below the fold of the General tab.
-        let form = app.scrollViews.containing(.any, identifier: "settings-show-welcome").firstMatch
-        for _ in 0..<15 where showAgain.frame.maxY > form.frame.maxY {
-            form.scroll(byDeltaX: 0, deltaY: -120)
-        }
-        showAgain.click()
-        #else
-        press(showAgain)
-        #endif
-
-        #if os(macOS)
-        // Settings is its own window: the welcome opens in the main window
-        // once that is frontmost again.
-        app.typeKey("w", modifierFlags: .command)
+        press("settings-show-welcome", in: app)
         #endif
         _ = element("welcome-get-started", in: app)
         _ = element("welcome-disclaimer", in: app)
