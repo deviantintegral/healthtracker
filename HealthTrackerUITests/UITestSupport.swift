@@ -157,9 +157,15 @@ extension XCTestCase {
         let field = app.searchFields.firstMatch
         #if os(iOS)
         // On iPad the field can sit behind a Search button in the toolbar.
+        // On iPhone the navigation bar's search drawer can stay hidden under
+        // the large title until the list is pulled down.
         if !field.waitToExist(timeout: 5) {
             let button = app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", "Search", "Search")).firstMatch
-            if button.exists { button.tap() }
+            if button.exists {
+                button.tap()
+            } else {
+                app.collectionViews.firstMatch.swipeDown()
+            }
         }
         #endif
         XCTAssertTrue(field.waitToExist(timeout: 10), "no search field")
