@@ -443,7 +443,7 @@ A UI test is a **gate test** or an **evidence test**. An evidence test exists on
 | Ready pull request | Unit tests, `SmokeTests` and the gate classes the PR's changed files reach (every gate test when a changed path is shared or unmapped), plus the evidence tests of the UI test classes the PR changes | Only if the PR changes a class in the iPad list; those classes |
 | Draft pull request | Not run | Not run |
 | Pull request with the `ui-evidence` label | Everything | The full iPad list |
-| Push to `main` | Every gate test | Not run |
+| Push to `main` | Unit tests, `SmokeTests` and the gate classes reached by the files changed since the newest passing `main` run, chosen as for a PR but with no evidence tests (every gate test when those files can't be listed). The nightly run is the full run. | Not run |
 | Nightly, or a manual run | Everything | The full iPad list |
 
 - A changed class, for evidence, is a changed `HealthTrackerUITests/<Class>.swift` file, counted over the whole PR. `UITestSupport.swift` selects no evidence class, but it forces every gate test.
