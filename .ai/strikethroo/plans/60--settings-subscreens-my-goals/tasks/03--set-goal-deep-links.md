@@ -2,7 +2,7 @@
 id: 3
 group: "settings-navigation"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - swiftui
@@ -18,11 +18,11 @@ Make Today's Set a Goal (Goal row and inspector) and Trends' Set Goal… open th
 SwiftUI presentation (sheets on iOS; `SettingsLink`/`openSettings` on macOS).
 
 ## Acceptance Criteria
-- [ ] iOS: Today's `TodaySheet.settings` and the inspector's `openSettings` present `SettingsView(initialPane: .myGoals)`. Trends' iOS sheet does the same. Today's toolbar Settings button still opens at the root (`SettingsView()`).
-- [ ] Mac: `today-set-goal`, `inspector-set-goal` and `trends-set-goal` set `settingsSelection.pane = .myGoals` and then open Settings. This also works when the Settings window is already open on another tab: the tab switches and the window comes forward.
-- [ ] Identifiers unchanged: `today-set-goal`, `inspector-set-goal`, `trends-set-goal`.
-- [ ] `.observes(sheet == nil)` stays where it is (issue #34).
-- [ ] Verification: `scripts/mac-vm/run.sh build` passes with no warnings.
+- [x] iOS: Today's `TodaySheet.settings` and the inspector's `openSettings` present `SettingsView(initialPane: .myGoals)`. Trends' iOS sheet does the same. Today's toolbar Settings button still opens at the root (`SettingsView()`).
+- [x] Mac: `today-set-goal`, `inspector-set-goal` and `trends-set-goal` set `settingsSelection.pane = .myGoals` and then open Settings. This also works when the Settings window is already open on another tab: the tab switches and the window comes forward.
+- [x] Identifiers unchanged: `today-set-goal`, `inspector-set-goal`, `trends-set-goal`.
+- [x] `.observes(sheet == nil)` stays where it is (issue #34).
+- [x] Verification: `scripts/mac-vm/run.sh build` passes with no warnings.
 
 ## Technical Requirements
 On macOS 27, use `@Environment(\.openSettings)` in a `Button` (set the selection first, then call `openSettings()`) instead of `SettingsLink`, which can't run code before opening.

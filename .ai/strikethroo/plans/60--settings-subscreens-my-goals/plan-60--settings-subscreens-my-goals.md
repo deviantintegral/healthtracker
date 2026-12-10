@@ -258,10 +258,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 01: Settings panes: root list (iOS), tabs (Mac), About and Backup & Restore
 
-### Phase 2: My Goals and Links
+### ✅ Phase 2: My Goals and Links
 **Parallel Tasks:**
-- Task 02: My Goals data-flow order, Daily Calorie Goal header, no repeated warnings (depends on: 01)
-- Task 03: Set a Goal links open My Goals (depends on: 01)
+- ✔️ Task 02: My Goals data-flow order, Daily Calorie Goal header, no repeated warnings (depends on: 01)
+- ✔️ Task 03: Set a Goal links open My Goals (depends on: 01)
 
 ### Phase 3: Migrate Tests and Docs
 **Parallel Tasks:**
