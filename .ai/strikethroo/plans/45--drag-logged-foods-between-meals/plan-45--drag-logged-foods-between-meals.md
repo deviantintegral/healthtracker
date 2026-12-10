@@ -190,9 +190,9 @@ graph TD
 - ✔️ Task 2: HealthStore tests for the drop write paths, with undo
 - ✔️ Task 3: Drag payload and draggable food rows
 
-### Phase 2: Dropping
+### ✅ Phase 2: Dropping
 **Parallel Tasks:**
-- Task 4: Drop destinations, move or copy, and the shared handler (depends on: 1, 3)
+- ✔️ Task 4: Drop destinations, move or copy, and the shared handler (depends on: 1, 3)
 
 ### Phase 3: Tests and documentation
 **Parallel Tasks:**
