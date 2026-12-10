@@ -169,3 +169,20 @@ Code review gate, then POST_EXECUTION (screenshots with the `ui-evidence` label)
 ### Execution Summary
 - Total Phases: 1
 - Total Tasks: 2
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-09
+
+### Results
+The Mac's Show/Hide Inspector button is in the inspector column's own toolbar while the inspector is open (`SectionInspectorModifier`, macOS only) and in `RootView`'s window toolbar, after a `ToolbarSpacer`, only while it's hidden, so one `toggle-inspector` exists at a time. The iPad's button uses `.topBarPinnedTrailing`. Foods' favourites toggle shares the add buttons' `.primaryAction` placement and follows them after `ToolbarSpacer(.fixed, placement: .primaryAction)`. The same PR (#278) fixes #208, #209 and #211 in separate commits.
+
+### Noteworthy Events
+- The review gate printed: `{"kind":"skipped","reason":"no-reviewer-candidate","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}` (the clean-session Claude harness couldn't write its readiness file without a permission prompt; no other harness is installed). The review is uncertified. An independent subagent reviewed the branch diff instead. Acted on: offline now means connection errors only, the page loader no longer turns a redirect's `unsupportedURL` into "invalid link", and early label-scan failures use the plain message. Not acted on: `ScanFailureReason.recipeMessage` isn't shown by the app, which (as before this change) shows its own import notice for a failed recipe read.
+- The review gate ran before POST_EXECUTION's screenshots, so its fixes went into the one push to CI.
+- The iPhone overflow order is left to the shared `.primaryAction` placement; no compact-width special case.
+
+### Necessary follow-ups
+- Check the toolbar layout on macOS 27 and iPadOS 27 in the PR's screenshots; the plan says to stop and ask if the button can't sit above the inspector or after the search field.
+- Siri answers still use symbols for weights and other nutrients ("82.4 kg", "54 g"); rule 13 may call for words there too.
