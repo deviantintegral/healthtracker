@@ -234,3 +234,46 @@ This plan updates documentation, but not AGENTS.md (there is none). CLAUDE.md ge
 
 - 2026-12-09: Created from the interactive work order.
 - 2026-12-09 (refinement): Renamed the calorie section's header to Daily Calorie Goal. Repeated warnings (a recommendation after Use This Goal, and every projection) now show only under the Daily Goal field. Chose the UI test classes (`SettingsTests`, `WeightGoalTests`). Set the Mac Settings tab behaviour (My Goals at launch, kept in memory) and window size (480 pt wide, height from screenshots). Updated Success Criteria, Self Validation, risks and Documentation to match.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 01: Settings panes, root list and tabs] --> 002[Task 02: My Goals order and warnings]
+    001 --> 003[Task 03: Set a Goal links open My Goals]
+    001 --> 004[Task 04: Settings helper and migrated UI tests]
+    002 --> 004
+    003 --> 004
+    004 --> 005[Task 05: Settings gate and evidence tests]
+    001 --> 006[Task 06: Docs for the new Settings]
+    002 --> 006
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: Settings Structure
+**Parallel Tasks:**
+- Task 01: Settings panes: root list (iOS), tabs (Mac), About and Backup & Restore
+
+### Phase 2: My Goals and Links
+**Parallel Tasks:**
+- Task 02: My Goals data-flow order, Daily Calorie Goal header, no repeated warnings (depends on: 01)
+- Task 03: Set a Goal links open My Goals (depends on: 01)
+
+### Phase 3: Migrate Tests and Docs
+**Parallel Tasks:**
+- Task 04: Shared Settings helper and existing UI tests on the new panes (depends on: 01, 02, 03)
+- Task 06: Update README, UI text glossary and CLAUDE.md (depends on: 01, 02)
+
+### Phase 4: New Tests and Evidence
+**Parallel Tasks:**
+- Task 05: New gate and evidence tests for Settings and My Goals (depends on: 04)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 6
