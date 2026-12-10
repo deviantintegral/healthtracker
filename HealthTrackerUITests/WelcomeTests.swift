@@ -62,7 +62,11 @@ final class WelcomeTests: XCTestCase {
         // Help > Show Welcome and Tips Again from the main window. Settings'
         // button calls the same action; testWelcomeFlow checks it and the
         // disclaimer are in Settings. Clicking in the Settings window and
-        // closing it was unreliable on the VMs.
+        // closing it was unreliable on the VMs. Wait for the main window
+        // and activate the app first: straight after launch the app can
+        // still be inactive, and the menu then never opens.
+        XCTAssertTrue(app.windows.firstMatch.waitToExist(timeout: 30), "No main window")
+        app.activate()
         app.menuBars.menuBarItems["Help"].click()
         let command = app.menuBars.menuItems["Show Welcome and Tips Again"]
         XCTAssertTrue(command.waitToExist(timeout: 10), "No Help > Show Welcome and Tips Again")
@@ -121,7 +125,15 @@ final class WelcomeTests: XCTestCase {
         XCTAssertTrue(done.waitToDisappear(timeout: 30), "The welcome didn't close")
         // Tips are on by default in the welcome, so Today's shows next.
         XCTAssertTrue(app.buttons["Turn Off Tips"].firstMatch.waitToExist(timeout: 30), "Today's tip didn't appear")
+        #if os(macOS)
+        // The Mac's popover opens above the window, outside a window shot.
+        setAppearance("light", in: app)
+        attachFullScreenshot(named: "Today tip, light")
+        setAppearance("dark", in: app)
+        attachFullScreenshot(named: "Today tip, dark")
+        #else
         shoot("Today tip", in: app)
+        #endif
     }
 
     // MARK: Helpers
