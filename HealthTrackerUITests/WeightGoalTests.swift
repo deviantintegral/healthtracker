@@ -171,6 +171,116 @@ final class WeightGoalTests: XCTestCase {
         )
     }
 
+    /// My Goals runs Profile, Weight Goal, the result, the Daily Goal and
+    /// its history, and the Daily Goal's header names it.
+    @MainActor
+    func testMyGoalsOrderAndDailyGoalHeader() {
+        let app = launch("full")
+        openSettings("myGoals", in: app)
+        let order = ["profile.birthDateToggle", "weightGoal.goalField", "weightGoal.result", "goal-value", "goal-history-row"]
+        var previous: XCUIElement?
+        for identifier in order {
+            revealBelow(identifier, in: app)
+            let current = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+            // Both on screen at once, so their frames compare. A row that
+            // has left the accessibility tree is above (scrolling only goes
+            // down), which is the order too.
+            if let previous, previous.exists {
+                XCTAssertLessThan(previous.frame.minY, current.frame.minY, "\(identifier) isn't below the control before it")
+            }
+            previous = current
+        }
+        revealBelow("dailyGoal.header", in: app)
+        let header = displayedText("dailyGoal.header", in: app)
+        XCTAssertEqual(header.lowercased(), "daily calorie goal", "The Daily Goal's header reads \(header)")
+    }
+
+    /// A recommendation that breaks the floor warns beside the result until
+    /// Use This Goal sets it; then the Daily Goal field warns instead. A
+    /// projection never warns beside the result.
+    @MainActor
+    func testWarningMovesToTheDailyGoal() {
+        var app = launch("full")
+        openSettings("myGoals", in: app)
+        reveal("weightGoal.goalField", in: app)
+        replace("weightGoal.goalField", with: "62", in: app)
+        #if os(macOS)
+        app.typeKey(.return, modifierFlags: [])
+        #endif
+        // Reopen Settings to save the field and put the number pad away.
+        reopenSettings(app)
+        reveal("weightGoal.result", in: app)
+        waitForText("To reach 62.0 kg by", in: "weightGoal.result", app: app)
+        reveal("weightGoal.warning", in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "dailyGoal.warning").firstMatch.exists,
+            "The Daily Goal warns about 2,000 kcal"
+        )
+        reveal("weightGoal.useThisGoal", in: app)
+        press("weightGoal.useThisGoal", in: app)
+        #if os(macOS)
+        // A click on a Settings window that isn't key can only make it key:
+        // press once more if the first one didn't set the goal.
+        let useThisGoal = element("weightGoal.useThisGoal", in: app)
+        if !useThisGoal.wait(for: \.isEnabled, toEqual: false, timeout: 3) {
+            press(useThisGoal)
+        }
+        #endif
+        waitForUseThisGoal(enabled: false, in: app)
+        reveal("dailyGoal.warning", in: app)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.waitToDisappear(timeout: 10),
+            "The warning stays beside the result once the goal is set"
+        )
+
+        // A projection (no target date) with a Daily Goal below the floor:
+        // the warning is the Daily Goal's only.
+        app.terminate()
+        app = launch("lowGoal")
+        openSettings("myGoals", in: app)
+        reveal("weightGoal.result", in: app)
+        waitForText("At your current daily goal", in: "weightGoal.result", app: app)
+        reveal("dailyGoal.warning", in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.exists,
+            "A projection warns beside the result"
+        )
+    }
+
+    /// A Daily Goal and a Goal Weight typed but not submitted are kept when
+    /// the pane is left and opened again.
+    @MainActor
+    func testTypedGoalsAreSavedOnLeavingThePane() {
+        let app = launch("full")
+        openSettings("myGoals", in: app)
+        // One field at a time, each followed by leaving the pane: with the
+        // number pad up, iOS can't scroll to the other field reliably.
+        reveal("weightGoal.goalField", in: app)
+        replace("weightGoal.goalField", with: "70", in: app)
+        leaveAndReturnToMyGoals(app)
+        reveal("weightGoal.goalField", in: app)
+        expectField("weightGoal.goalField", "70", in: app)
+
+        reveal("goal-value", in: app)
+        replace("goal-value", with: "1900", in: app)
+        leaveAndReturnToMyGoals(app)
+        reveal("goal-value", in: app)
+        expectField("goal-value", "1900", in: app)
+    }
+
+    /// Leaves My Goals without submitting a field, then opens it again:
+    /// Back on iOS, the Units tab on the Mac.
+    @MainActor
+    private func leaveAndReturnToMyGoals(_ app: XCUIApplication) {
+        #if os(iOS)
+        press(app.navigationBars.buttons.firstMatch)
+        press("settings-pane-myGoals", in: app)
+        #else
+        openSettings("units", in: app)
+        openSettings("myGoals", in: app)
+        #endif
+    }
+
     // MARK: Evidence tests
 
     /// Settings' Weight Goal with its recommendation, the Profile, Today's
@@ -374,22 +484,54 @@ final class WeightGoalTests: XCTestCase {
         )
     }
 
-    /// Replaces the Daily Goal field's text, leaving it focused.
+    /// Scrolls Settings down to the element, from the top. On iOS rows below
+    /// the fold aren't in the accessibility tree until shown, so scrolling
+    /// down only keeps every earlier row above the one revealed.
     @MainActor
-    private func replaceGoal(with text: String, in app: XCUIApplication) {
-        let field = element("goal-value", in: app)
-        press(field)
+    private func revealBelow(_ identifier: String, in app: XCUIApplication) {
+        #if os(iOS)
+        let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        if !(target.exists && target.isHittable) {
+            scroll(to: target, in: element("settings-form", in: app), direction: .down, maxDrags: 16)
+        }
+        XCTAssertTrue(target.exists, "\(identifier) not found in Settings")
+        #else
+        reveal(identifier, in: app)
+        #endif
+    }
+
+    /// Replaces a number field's text, leaving it focused.
+    @MainActor
+    private func replace(_ identifier: String, with text: String, in app: XCUIApplication) {
+        let field = element(identifier, in: app)
         #if os(macOS)
+        press(field)
+        // A click can land before the window is key: click again, a second
+        // apart, until the field has the keyboard focus (as `type` does).
+        let focused = app.descendants(matching: .any).matching(identifier: identifier)
+            .matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+        for _ in 0..<3 where !focused.exists {
+            sleep(1)
+            press(field)
+        }
         field.typeKey("a", modifierFlags: .command)
         field.typeText(text)
         #else
-        // Put the cursor at the end of the right-aligned text and delete
-        // it all.
+        // One tap, at the end of the right-aligned text: it focuses the
+        // field and puts the cursor there. A second tap would land on the
+        // number pad, which covers a field low on the screen. Delete it
+        // all.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         let current = field.stringValue ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2) + text)
         #endif
-        expectField("goal-value", text, in: app)
+        expectField(identifier, text, in: app)
+    }
+
+    /// Replaces the Daily Goal field's text, leaving it focused.
+    @MainActor
+    private func replaceGoal(with text: String, in app: XCUIApplication) {
+        replace("goal-value", with: text, in: app)
     }
 
     /// "1890" as "1,890", the way Today formats a goal.

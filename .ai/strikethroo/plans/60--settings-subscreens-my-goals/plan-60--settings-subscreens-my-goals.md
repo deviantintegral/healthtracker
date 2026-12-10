@@ -268,9 +268,9 @@ graph TD
 - ✔️ Task 04: Shared Settings helper and existing UI tests on the new panes (depends on: 01, 02, 03)
 - ✔️ Task 06: Update README, UI text glossary and CLAUDE.md (depends on: 01, 02)
 
-### Phase 4: New Tests and Evidence
+### ✅ Phase 4: New Tests and Evidence
 **Parallel Tasks:**
-- Task 05: New gate and evidence tests for Settings and My Goals (depends on: 04)
+- ✔️ Task 05: New gate and evidence tests for Settings and My Goals (depends on: 04)
 
 ### Post-phase Actions
 

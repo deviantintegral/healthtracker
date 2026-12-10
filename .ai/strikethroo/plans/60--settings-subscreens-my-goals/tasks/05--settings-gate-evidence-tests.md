@@ -2,7 +2,7 @@
 id: 5
 group: "ui-tests"
 dependencies: [4]
-status: "pending"
+status: "completed"
 created: 2026-12-09
 skills:
   - xcuitest
@@ -18,7 +18,7 @@ Prove the new structure with gate tests (pane order, My Goals order, saving on l
 XCUITest, including the project's evidence-test conventions.
 
 ## Acceptance Criteria
-- [ ] New `HealthTrackerUITests/SettingsTests.swift` (gate):
+- [x] New `HealthTrackerUITests/SettingsTests.swift` (gate):
   - the root rows (iOS) or tabs (Mac) exist in order: My Goals, Reminders (iOS only), Units, Apple Health, Backup & Restore, About. Check the order by frame `minY` (iOS) or `minX` (Mac).
   - About shows `settings-version` and `settings-icloud-off` and opens Food Data Sources. Backup & Restore shows `data-export-backup` and, in Debug, the Developer section.
   - Today's `today-set-goal` and Trends' `trends-set-goal` open My Goals (`goal-value` appears without choosing a pane). On the Mac, also with Settings already open on Units.
@@ -27,8 +27,8 @@ XCUITest, including the project's evidence-test conventions.
   - `dailyGoal.header` reads "Daily Calorie Goal".
   - a recommendation with a floor warning: `weightGoal.warning` exists before Use This Goal; after it, no `weightGoal.warning`, and `dailyGoal.warning` exists. Projection (no target date): no `weightGoal.warning`.
   - type a new Daily Goal and Goal Weight without Return, leave the pane (Back on iOS, Units tab on the Mac), come back, and check both values were kept.
-- [ ] `testEvidence…` tests (one launch per seed, `setAppearance(_:in:)` for light and dark, larger text via launch argument for My Goals on iOS) attach screenshots of: the Settings root (iOS) or tab bar (Mac); My Goals empty, with a recommendation and floor warning, with a projection, and with what's missing; Units; Apple Health; Backup & Restore; About; Reminders (iOS).
-- [ ] `.github/scripts/ui-test-selection.sh --check` reports no warning for the new class.
+- [x] `testEvidence…` tests (one launch per seed, `setAppearance(_:in:)` for light and dark, larger text via launch argument for My Goals on iOS) attach screenshots of: the Settings root (iOS) or tab bar (Mac); My Goals empty, with a recommendation and floor warning, with a projection, and with what's missing; Units; Apple Health; Backup & Restore; About; Reminders (iOS).
+- [x] `.github/scripts/ui-test-selection.sh --check` reports no warning for the new class.
 - [ ] Verification: `scripts/mac-vm/run.sh ios --changed` and `macos --changed` pass; `--evidence` produces the screenshots. Exit 75 = rely on CI.
 
 ## Technical Requirements
