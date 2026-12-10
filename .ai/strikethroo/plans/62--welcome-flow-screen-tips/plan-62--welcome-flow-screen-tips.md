@@ -253,3 +253,54 @@ The welcome is additive: one new folder, a sheet on `RootView`, a modifier on fi
 
 - 2026-12-09: Created from #240 with the user's decisions (autonomous run).
 - 2026-12-09: Refined autonomously: when a window may claim the welcome (waits for other presentations), Apple Health step moves on after a failed connect, and the tips test uses Today's tip rather than Log's.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: HealthCore onboarding rules] --> 002[Task 2: App onboarding state and TipKit]
+    002 --> 003[Task 3: Welcome sheet]
+    002 --> 005[Task 5: Screen tips]
+    003 --> 004[Task 4: Settings About and Help command]
+    003 --> 006[Task 6: WelcomeTests]
+    004 --> 006
+    005 --> 006
+    003 --> 007[Task 7: Docs]
+    004 --> 007
+    005 --> 007
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### Phase 1: HealthCore Rules
+**Parallel Tasks:**
+- Task 1: HealthCore onboarding rules and Linux tests
+
+### Phase 2: App State
+**Parallel Tasks:**
+- Task 2: App onboarding state, TipKit setup and UI test overrides (depends on: 1)
+
+### Phase 3: Welcome and Tips
+**Parallel Tasks:**
+- Task 3: Welcome sheet and its presentation from RootView (depends on: 2)
+- Task 5: TipKit screen tips on Today, Log, Foods, Weight and Trends (depends on: 2)
+
+### Phase 4: Settings and Help
+**Parallel Tasks:**
+- Task 4: Settings > About disclaimer and Show Welcome and Tips Again command (depends on: 3)
+
+### Phase 5: Tests and Docs
+**Parallel Tasks:**
+- Task 6: WelcomeTests gate and evidence tests (depends on: 3, 4, 5)
+- Task 7: README, CLAUDE.md and UI text glossary (depends on: 3, 4, 5)
+
+### Post-phase Actions
+
+Run the CODE_REVIEW hook on the cumulative diff, then POST_EXECUTION (Mac VM runs, screenshots in the PR).
+
+### Execution Summary
+- Total Phases: 5
+- Total Tasks: 7
