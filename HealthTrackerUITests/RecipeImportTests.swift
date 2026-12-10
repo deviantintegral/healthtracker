@@ -14,6 +14,20 @@ final class RecipeImportTests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        // Seven minutes, not CI's default five. On many of CI's iPhone
+        // runners, opening Import Recipe (a toolbar menu on Foods) leaves
+        // one of UIKit's in-process animations stalled: the app's main
+        // thread is idle, its `UIKit.inProcessAnimationManager` thread waits
+        // on a semaphore, and XCTest waits its full 60 s for the animation
+        // to end, once when the menu opens and again when its item is
+        // tapped (#288). That adds 120 s to every test here that imports.
+        // The steps themselves take up to about 190 s on a slow runner
+        // (testImportFromALinkResolveAndSave: 95 s on a Mac VM, 110 s on a
+        // fast runner), so 300 s left no room: runs 48487308463,
+        // 48522423437 and 48549976493 failed there. The stall never happens
+        // on the Mac VMs or on every runner, and nothing in the app's code
+        // is running while it lasts.
+        executionTimeAllowance = 420
     }
 
     @MainActor

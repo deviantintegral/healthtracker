@@ -228,10 +228,29 @@ final class DuplicateFoodTests: XCTestCase {
         XCUIElement.perform(withKeyModifiers: .command) { zero.click() }
         #else
         press("foods-edit", in: app)
-        plain.tap()
-        zero.tap()
+        selectInEditMode(plain)
+        selectInEditMode(zero)
         #endif
     }
+
+    #if os(iOS)
+    /// Taps a Foods row in Edit mode and waits until it is selected.
+    ///
+    /// It taps the row's upper quarter, not its centre. In Edit mode the
+    /// floating bottom bar (Merge Foods…) covers the bottom of the list, and
+    /// on an iPhone 18 Pro with larger text and a scan in To Review the last
+    /// row, Plain Greek Yogurt, ends just under it: a tap at the row's centre
+    /// landed on the bar, nothing was selected, and Merge Foods… stayed
+    /// disabled (run 48543848387, "merge-summary not found" in both tries).
+    /// CI's iPhone is chosen at run time, and the taller iPhone 18 Pro Max
+    /// leaves room for the row, so the test passed there.
+    @MainActor
+    private func selectInEditMode(_ row: XCUIElement) {
+        waitUntilSettled(row)
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+        XCTAssertTrue(row.wait(for: \.isSelected, toEqual: true, timeout: 10), "\(row.identifier) wasn't selected")
+    }
+    #endif
 
     #if os(macOS)
     @MainActor
