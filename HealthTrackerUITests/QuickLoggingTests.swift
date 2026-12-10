@@ -23,6 +23,35 @@ final class QuickLoggingTests: XCTestCase {
         launchApp(arguments: ["-seed-quick-logging", "YES", "-ui-appearance", appearance])
     }
 
+    #if os(iOS)
+    /// A prefilled amount is selected when the field gains focus, so typing
+    /// replaces it; the decimal pad can't add a second decimal separator or
+    /// a third decimal place; and Done above the keypad ends editing.
+    @MainActor
+    func testAmountFieldTypesOverThePrefilledNumber() {
+        let app = launch(appearance: "light")
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        press("entry-recent-\(bread)", in: app)
+        let field = element("entry-amount", in: app)
+        XCTAssertEqual(field.value as? String, "2")
+
+        // A tap in the right-aligned field tends to leave the cursor before
+        // the number, which would make "32".
+        press(field)
+        field.typeText("3")
+        XCTAssertTrue(field.wait(for: \.stringValue, toEqual: "3", timeout: 10), "The amount reads \(field.stringValue ?? "nothing"), not 3")
+        field.typeText(".5.25")
+        XCTAssertTrue(field.wait(for: \.stringValue, toEqual: "3.52", timeout: 10), "The amount reads \(field.stringValue ?? "nothing"), not 3.52")
+
+        press("keyboard-done", in: app)
+        let editingEnded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
+        XCTAssertEqual(XCTWaiter().wait(for: [editingEnded], timeout: 10), .completed, "Done didn't end editing the amount")
+        press("entry-save", in: app)
+        _ = element("entry-row-\(bread)", in: app)
+    }
+    #endif
+
     @MainActor
     func testRecentsLogAgainCopyPasteAndFavourites() {
         let app = launch(appearance: "light")
