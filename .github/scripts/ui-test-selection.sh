@@ -180,6 +180,8 @@ Config/ all
 HealthTrackerUITests/UITestSupport.swift all
 HealthTrackerTests/ smoke
 HealthTrackerWatch/ smoke
+HealthTrackerWatchWidgets/ smoke
+HealthTrackerWatchShared/ smoke
 HealthTracker/Watch/ $log $foods
 Packages/HealthCore/ smoke
 Packages/HealthStore/ all
@@ -199,7 +201,7 @@ HealthTracker/Settings/ all
 HealthTracker/Log/ $log
 HealthTracker/Foods/ $foods
 HealthTracker/Today/ all
-HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests
+HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests
 HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests
 HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health

@@ -5,27 +5,52 @@ import SwiftUI
 /// comes from and goes to the iPhone app over WatchConnectivity.
 @main
 struct HealthTrackerWatchApp: App {
-    @State private var session = WatchSession()
+    /// The watch app's pages, so a complication can open Today.
+    enum Page: Hashable {
+        case today, log, weight
+    }
+
+    @State private var session: WatchSession
+    @State private var page = Page.today
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        // Activated here, not in the window's `.task`, so a background
+        // launch for a complication update also receives it.
+        let session = WatchSession()
+        session.start()
+        _session = State(initialValue: session)
+    }
 
     var body: some Scene {
         WindowGroup {
             // The stack shows each page's title (Today, Log, Weight).
             NavigationStack {
-                TabView {
+                TabView(selection: $page) {
                     TodayGlance()
+                        .tag(Page.today)
                     FoodLogPage()
+                        .tag(Page.log)
                     WeightLogView()
+                        .tag(Page.weight)
                 }
                 .tabViewStyle(.verticalPage)
             }
             .environment(session)
-            .task { session.start() }
+            .onOpenURL { url in
+                if url == WatchSnapshotFile.todayURL {
+                    page = .today
+                }
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 session.requestSnapshot()
             }
+        }
+        // The iPhone's complication updates wake the app in the background.
+        .backgroundTask(.watchConnectivity) { [session] in
+            await session.receivePendingContent()
         }
     }
 }

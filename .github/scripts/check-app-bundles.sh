@@ -4,7 +4,8 @@
 #   ReferenceFoods.json and the barcode files;
 # - no app has a HealthCore_HealthCore.bundle (HealthCore has no resources);
 # - on iOS, the embedded Apple Watch app has no data file and no HealthCore
-#   resource bundle, since it links HealthCore only.
+#   resource bundle, since it links HealthCore only, and carries its
+#   complications' PlugIns/HealthTrackerWatchWidgets.appex.
 #
 # Usage: check-app-bundles.sh ios|macos [PRODUCTS_DIR]
 # PRODUCTS_DIR defaults to the newest HealthTracker DerivedData's
@@ -73,6 +74,9 @@ if [ "$platform" = ios ]; then
         found=$(find "$watch" \( -name 'HealthCore_*.bundle' -o -name 'ReferenceFoods.json' -o -name 'Barcodes-*' \) -print)
         if [ -n "$found" ]; then
             fail "The watch app carries bundled data, which it must not (link HealthCore only): $(echo "$found" | tr '\n' ' ')"
+        fi
+        if [ ! -d "$watch/PlugIns/HealthTrackerWatchWidgets.appex" ]; then
+            fail "The embedded watch app has no PlugIns/HealthTrackerWatchWidgets.appex (its complications)."
         fi
         echo "HealthTrackerWatch.app: $(du -sh "$watch" | cut -f1)"
     fi

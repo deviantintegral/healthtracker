@@ -3,10 +3,12 @@ import HealthCore
 import Observation
 import Synchronization
 import WatchConnectivity
+import WidgetKit
 
 /// The watch's end of the link to the iPhone. It keeps the last snapshot
-/// (also on disk, so the app opens with it) and sends log requests. The
-/// watch has no store: every log is written by the iPhone.
+/// (also in the App Group file, so the app opens with it and the
+/// complications can read it) and sends log requests. The watch has no
+/// store: every log is written by the iPhone.
 @Observable
 @MainActor
 final class WatchSession {
@@ -42,24 +44,48 @@ final class WatchSession {
     @ObservationIgnored private var unsentRequests: [(request: WatchLogRequest, key: String)] = []
 
     @ObservationIgnored private var delegate: Delegate?
-    @ObservationIgnored private let cacheURL = URL.applicationSupportDirectory.appending(path: "WatchSnapshot.json")
+    /// Whether the session has activated and how many snapshots
+    /// WatchConnectivity has handed over that `receive` hasn't saved yet,
+    /// so the background task doesn't end before they're saved.
+    @ObservationIgnored private let deliveries = Deliveries()
+    /// Where the last snapshot is kept: the App Group file the
+    /// complications read, or Application Support when there's no group
+    /// (then there are no complications either).
+    @ObservationIgnored private let cacheURL = WatchSnapshotFile.url
+        ?? URL.applicationSupportDirectory.appending(path: WatchSnapshotFile.fileName)
+    /// The figures of the saved snapshot, so the complications' timelines
+    /// are reloaded only when they change.
+    @ObservationIgnored private var complicationFigures: WatchComplication.Figures?
 
     init() {
         snapshot = (try? Data(contentsOf: cacheURL)).flatMap { try? WatchSnapshot.decode($0) }
+        complicationFigures = snapshot.map(WatchComplication.Figures.init)
     }
 
+    /// Activates the session. Called at launch (also a background launch
+    /// for a complication update); later calls do nothing.
     func start() {
         guard WCSession.isSupported(), delegate == nil else { return }
+        let deliveries = deliveries
         let delegate = Delegate(
             didActivate: { [weak self] context in
+                if context != nil { deliveries.begin() }
+                deliveries.markActivated()
                 Task { @MainActor in
-                    if let context { self?.receive(snapshotData: context) }
+                    if let context {
+                        self?.receive(snapshotData: context)
+                        deliveries.end()
+                    }
                     self?.sendUnsentRequests()
                     self?.requestSnapshot()
                 }
             },
             didReceiveSnapshot: { [weak self] data in
-                Task { @MainActor in self?.receive(snapshotData: data) }
+                deliveries.begin()
+                Task { @MainActor in
+                    self?.receive(snapshotData: data)
+                    deliveries.end()
+                }
             },
             transferDidFail: { [weak self] requestData in
                 Task { @MainActor in self?.transferFailed(requestData) }
@@ -68,6 +94,36 @@ final class WatchSession {
         self.delegate = delegate
         WCSession.default.delegate = delegate
         WCSession.default.activate()
+    }
+
+    /// The `.watchConnectivity` background task: starts the session and
+    /// returns once WatchConnectivity has delivered what it has pending
+    /// and `receive` has saved it, or after about 10 seconds. watchOS gives
+    /// a background task little time, and returning ends it, so the wait
+    /// is bounded: anything still pending is delivered at the next launch.
+    /// Polling is used because WatchConnectivity has no "delivered
+    /// everything" callback.
+    func receivePendingContent() async {
+        start()
+        guard WCSession.isSupported() else { return }
+        let deadline = ContinuousClock.now + .seconds(10)
+        // Done only when two polls in a row agree, in case
+        // `hasContentPending` clears just before the delegate's callback
+        // counts the delivery.
+        var settledPolls = 0
+        while ContinuousClock.now < deadline {
+            // `hasContentPending` is only meaningful once activated. The
+            // delegate's own flag, set after it has counted the
+            // activation's application context, avoids reading
+            // `activationState` before that context is counted.
+            if deliveries.isActivated, !WCSession.default.hasContentPending, !deliveries.inFlight {
+                settledPolls += 1
+                if settledPolls == 2 { return }
+            } else {
+                settledPolls = 0
+            }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
     }
 
     /// Asks the iPhone for a fresh snapshot, if it's reachable now.
@@ -141,7 +197,15 @@ final class WatchSession {
             queuedRequests[key] = nil
         }
         try? FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: cacheURL, options: .atomic)
+        guard (try? data.write(to: cacheURL, options: .atomic)) != nil else { return }
+        // Only when what the complications draw changed: background
+        // reloads count against WidgetKit's budget, and a snapshot comes
+        // after every change on the iPhone.
+        let figures = WatchComplication.Figures(received)
+        if figures != complicationFigures {
+            complicationFigures = figures
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 
     /// Sends with `sendMessage` when the iPhone is reachable (it wakes the
@@ -229,6 +293,20 @@ final class WatchSession {
         }
     }
 
+    /// Whether the session has activated, and how many snapshots have been
+    /// handed from WatchConnectivity's queue to the main actor and not yet
+    /// saved.
+    private final class Deliveries: Sendable {
+        private let state = Mutex((activated: false, count: 0))
+
+        var isActivated: Bool { state.withLock { $0.activated } }
+        var inFlight: Bool { state.withLock { $0.count > 0 } }
+
+        func markActivated() { state.withLock { $0.activated = true } }
+        func begin() { state.withLock { $0.count += 1 } }
+        func end() { state.withLock { $0.count -= 1 } }
+    }
+
     /// WatchConnectivity calls this on its own queue. It passes on only
     /// `Data`, so nothing that isn't `Sendable` crosses to the main actor.
     private final class Delegate: NSObject, WCSessionDelegate, Sendable {
@@ -252,6 +330,15 @@ final class WatchSession {
 
         func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
             if let data = applicationContext[WatchMessageKey.snapshot] as? Data {
+                didReceiveSnapshot(data)
+            }
+        }
+
+        /// Complication updates from the iPhone (`transferCurrentComplicationUserInfo`)
+        /// carry a snapshot, handled like the application context. The
+        /// watch's own `transferUserInfo` requests go the other way.
+        func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any]) {
+            if let data = userInfo[WatchMessageKey.snapshot] as? Data {
                 didReceiveSnapshot(data)
             }
         }

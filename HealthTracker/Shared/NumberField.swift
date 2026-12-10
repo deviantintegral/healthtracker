@@ -1,15 +1,24 @@
+import HealthCore
 import SwiftUI
 
 /// A text field for an optional number that updates its binding on every
 /// keystroke (a formatted `TextField` only does so on commit), so Save
 /// buttons enable as soon as a valid number is typed. Parses and formats
 /// with the current locale. Empty or unparseable text means `nil`.
+///
+/// It takes only what `DecimalInput` accepts: one decimal separator and at
+/// most `maximumFractionDigits` decimal places. On iPhone and iPad it
+/// selects its number when it gains focus, so typing replaces a prefilled
+/// value and Delete clears it, and it puts a Done button above the keypad,
+/// which has no Return key.
 struct NumberField: View {
     let title: LocalizedStringKey
     @Binding var value: Double?
     var maximumFractionDigits = 2
 
     @State private var text = ""
+    @State private var selection: TextSelection?
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         // Typing sets `value` in the binding's setter, not in
@@ -17,13 +26,38 @@ struct NumberField: View {
         // typing could otherwise lose a keystroke: when the
         // `onChange(of: value)` below ran for "200", the text was already
         // "2000", so it was put back to "200".
-        TextField(title, text: Binding(get: { text }, set: typed))
+        TextField(title, text: Binding(get: { text }, set: typed), selection: $selection)
             .multilineTextAlignment(.trailing)
             .labelsHidden()
+            .focused($isFocused)
             #if os(iOS)
-            .keyboardType(.decimalPad)
+            .keyboardType(maximumFractionDigits > 0 ? .decimalPad : .numberPad)
+            .onChange(of: isFocused) {
+                // Select the number, so it can be typed over or deleted
+                // wherever the tap left the cursor: in the right-aligned
+                // field it often lands before the number.
+                if isFocused { selectAll() }
+            }
+            .toolbar {
+                // Only the focused field adds the button, or every number
+                // field on the screen would add one.
+                if isFocused {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") { isFocused = false }
+                            .accessibilityIdentifier("keyboard-done")
+                    }
+                }
+            }
             #endif
             .onAppear { text = format(value) }
+            .onChange(of: text) { old, new in
+                // Put back an edit `DecimalInput` refuses, such as a second
+                // decimal separator. Setting the old text in `typed` instead
+                // would leave the field showing the refused edit, because
+                // the state wouldn't change.
+                if !input.accepts(new), input.accepts(old) { text = old }
+            }
             .onChange(of: value) {
                 // Reflect outside changes (a unit switch, a reset) without
                 // fighting the user's typing. Compares with `value` as it is
@@ -33,8 +67,26 @@ struct NumberField: View {
             }
     }
 
+    private var input: DecimalInput {
+        DecimalInput(locale: .current, maximumFractionDigits: maximumFractionDigits)
+    }
+
+    #if os(iOS)
+    private func selectAll() {
+        // UIKit places the cursor after focus arrives, so select on the
+        // next turn of the run loop or the cursor replaces the selection.
+        Task { @MainActor in
+            guard isFocused else { return }
+            selection = TextSelection(range: text.startIndex..<text.endIndex)
+        }
+    }
+    #endif
+
     private func typed(_ newText: String) {
         text = newText
+        // A refused edit is put back by `onChange(of: text)`; it never
+        // reaches `value`.
+        guard input.accepts(newText) else { return }
         // Text matching the shown value (the field echoing what `onAppear`
         // or an outside change set) is rounded for display; don't store
         // the rounding.
