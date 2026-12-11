@@ -5,7 +5,7 @@ import Observation
 /// What an import failure says about retrying. The app's error type adopts it:
 /// "no recipe on the page" and "no recipe in the photos" return false, because
 /// trying the same input again can't help.
-public protocol RecipeImportFailure: Error {
+public protocol RecipeImportRetryable: Error {
     /// Whether Try Again is worth offering.
     var offersRetry: Bool { get }
 }
@@ -47,13 +47,14 @@ public struct RecipeImportPhoto<Photo>: Identifiable {
 
 /// The recipe import sheet's state and rules: the link, the photos, and the
 /// phase machine around one import at a time. The view draws it and owns the
-/// pickers, camera and words; the app passes in the import work.
+/// pickers, camera and words. The view passes in the import work each time
+/// one runs, so the model needs nothing from the environment to be built.
 ///
 /// - `Photo`: the app's image type (Core Graphics' image).
 /// - `Result`: what an import produces (the app's `RecipeImport`).
 /// - `Failure`: why one failed (the app's `RecipeImportError`).
 @MainActor @Observable
-public final class RecipeImportSheetModel<Photo, Result, Failure: RecipeImportFailure> {
+public final class RecipeImportSheetModel<Photo, Result, Failure: RecipeImportRetryable> {
     public typealias Request = RecipeImportRequest<Photo>
 
     /// The link field's text.
@@ -67,16 +68,15 @@ public final class RecipeImportSheetModel<Photo, Result, Failure: RecipeImportFa
     /// What the last import tried, for Try Again.
     public private(set) var lastRequest: Request?
 
-    @ObservationIgnored private let importer: @MainActor (Request) async throws(Failure) -> Result
     @ObservationIgnored private var task: Task<Void, Never>?
     /// Bumped by every run and cancel. A finished import applies only if no
     /// run or cancel came after it started, even if it ignored cancellation.
     @ObservationIgnored private var generation = 0
 
-    /// - Parameter importer: Does one import. Nothing is saved by it.
-    public init(importer: @escaping @MainActor (Request) async throws(Failure) -> Result) {
-        self.importer = importer
-    }
+    /// Does one import. Nothing is saved by it.
+    public typealias Importer = @MainActor (Request) async throws(Failure) -> Result
+
+    public init() {}
 
     // MARK: Link
 
@@ -122,15 +122,15 @@ public final class RecipeImportSheetModel<Photo, Result, Failure: RecipeImportFa
     // MARK: Importing
 
     /// Imports the link, if it is a valid web link.
-    public func importLink() {
+    public func importLink(using importer: @escaping Importer) {
         guard canImportLink else { return }
-        run(.link(link))
+        run(.link(link), using: importer)
     }
 
     /// Reads the photos, if there are any.
-    public func readPhotos() {
+    public func readPhotos(using importer: @escaping Importer) {
         guard canReadPhotos else { return }
-        run(.photos(photos.map(\.image)))
+        run(.photos(photos.map(\.image)), using: importer)
     }
 
     /// Whether Try Again shows: there is a request to repeat and the failure
@@ -141,9 +141,9 @@ public final class RecipeImportSheetModel<Photo, Result, Failure: RecipeImportFa
     }
 
     /// Repeats the last request.
-    public func tryAgain() {
+    public func tryAgain(using importer: @escaping Importer) {
         guard canTryAgain, let lastRequest else { return }
-        run(lastRequest)
+        run(lastRequest, using: importer)
     }
 
     /// From a failure, goes on to an empty recipe editor.
@@ -161,7 +161,7 @@ public final class RecipeImportSheetModel<Photo, Result, Failure: RecipeImportFa
         if case .reading = phase { phase = .input }
     }
 
-    private func run(_ request: Request) {
+    private func run(_ request: Request, using importer: @escaping Importer) {
         lastRequest = request
         generation += 1
         let mine = generation

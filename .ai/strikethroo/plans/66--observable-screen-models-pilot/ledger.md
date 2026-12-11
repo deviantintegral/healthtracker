@@ -4,7 +4,7 @@ Draft. Nothing is retired yet; a row's status changes only after the replacing t
 
 Columns: `| UI test | Assertion (line) | Replaced by (target / suite / test) | Wiring assertion kept | Status |`
 
-All model tests are in `HealthScreenModels / RecipeImportSheetModelTests` (abbreviated "model" below). Editor assertions (name, notice, Save enabled, unmatched lines, method, source) are task 3's and are not listed here.
+All model tests are in `HealthScreenModels / RecipeImportSheetModelTests` (abbreviated "model" below). Editor assertions are in the second table below; there "editor model" is `HealthScreenModels / RecipeEditorModelTests`.
 
 ## Import sheet (`RecipeImportTests`)
 
@@ -22,6 +22,33 @@ All model tests are in `HealthScreenModels / RecipeImportSheetModelTests` (abbre
 | testEvidenceDarkModeScreenshots | Link typed, Import, editor shown (188 to 195) | none | n/a | stays: evidence test, screenshots only |
 | helpers | Opening the sheet by menu, shortcut or toolbar (216, 222, 225) | none | n/a | stays: wiring/view behaviour (menus, shortcuts, toolbar) |
 | helpers | Sheet closes on Cancel or Escape (289) | model / `cancelOutsideReadingLeavesThePhaseAlone` and `cancellingWhileReadingDropsALateResultAndFailure` cover only the model's part | Dismissal itself | stays: presentation (dismiss) |
+
+## Recipe editor (`RecipeTests`, `MealRecipeTests`, `RecipeImportTests`)
+
+Model tests: `saveWaitsForEverythingTheFormNeedsAndHandsOverTheValues` (save), `unsavedChangesCompareTheFormWithTheSavedSnapshot` (unsaved), `ingredientsMoveRemoveAndChangeAmount` (ingredients), `importedLinesGoBackToTheirPlaceAndBlockSaveUntilHandled` (import), `aStalePhotoLoadIsIgnoredAndSaveWaitsForTheCurrentOne` (photo), `aSuggestedNameReplacesOnlyTheMealsDefaultAndIsAskedOnce` (name).
+
+| UI test | Assertion (line) | Replaced by (editor model test) | Wiring assertion kept | Status |
+| --- | --- | --- | --- | --- |
+| RecipeImportTests.testHandMadeRecipeMethodAndLink | Invalid source link shows the footer and disables Save (167, 168) | save (`canSave` false for "not a link"; the footer text is `RecipeLink.parse`, tested in HealthCore) | The footer element exists (line 167 lookup) | draft: the Save-disabled assertion only |
+| RecipeImportTests.testHandMadeRecipeMethodAndLink | A valid link saves and reopens with the normalised link (171 to 176) | save (`saveValues().sourceURL`) for the normalising; the reopen is store wiring | Save then reopen shows method and link | stays: wiring (store round trip) |
+| RecipeImportTests.testImportFromALinkResolveAndSave | Save disabled while lines are unmatched (62) | import (`canSave` false with unmatched) | The journey's final Save-enabled assertion (92) | draft |
+| RecipeImportTests.testImportFromALinkResolveAndSave | Resolving a line puts the food in the list (75) | import (position, caption line) for the placing; the picker and amount form are view | Journey continues to the saved recipe | stays: wiring (picker, amount form) |
+| RecipeImportTests.testImportFromALinkResolveAndSave | Removing every unmatched line leaves none (79 to 83) | import (`removeUnmatched`, Save unblocked) | Remove buttons exist and the journey taps them | draft |
+| RecipeImportTests.testImportFromALinkResolveAndSave | Save enabled after resolving every line (92) | import (`canSave` true again) | This is the wiring assertion kept | stays: wiring (the kept journey) |
+| RecipeImportTests.testImportFromPhotosAndAPageWithoutARecipe | Name, notice, unmatched line, method and empty link in the editor from a photo import (122 to 127) | none: they check the app's import service and the stub, which model tests can't reach | n/a | stays: wiring |
+| RecipeTests.testBuildNestedRecipesLogAndRecalculate | Energy per serving 140, 360, 200 as ingredients are added (64, 76, 92) | ingredients (`calculation.perServing` follows ingredients and amounts) for the sum; the labels come from the store | Final saved Foods row shows "kcal per serving" (65, 77, 93) | draft: model covers the live sum; the nested recalculation and the picker without loops (87, 88) are store and view |
+| RecipeTests.testBuildNestedRecipesLogAndRecalculate | Picker offers no looping recipe (87, 88) | none: `RecipeStore.candidates` (HealthStore) | n/a | stays: wiring |
+| RecipeTests.testRecipePhotoAndRating | Photo appears after choosing, removed after Remove (163, 195) | photo (`setPhoto`, `removePhoto`); thumbnails come from the app | Photo element appears and disappears | draft: state part only; camera, file panel, Foods thumbnail are view and store |
+| RecipeTests.testRecipePhotoAndRating | Star taps rate, tap again clears (166 to 170, 193) | none: `RecipeRating.tapping` is HealthCore's, tested there; the model's `rating` is a plain value | Rating element label | stays: wiring (stars) |
+| RecipeTests.testStaleIngredientIsFlaggedUntilFixed | "can't be converted" row text; amount fixed (see RecipeTests.swift, testStaleIngredientIsFlaggedUntilFixed) | none for the live label (`calculation.problems` follows `values`, the adapter's job; app unit test, task 9) | Row text | stays: wiring |
+| MealRecipeTests.testSaveMealAsRecipeWithSuggestedName | Suggested name replaces the default (47) | name (`applyNameSuggestion`), with the model's answer stubbed | The name field shows the suggestion | draft: replacement rule only; the stub's delay and the field text are view |
+| MealRecipeTests.testDefaultNameWithoutAppleIntelligenceDeletedFoodAndCancel | Default name stays with no suggestion (87, 88) | name (nil or blank answer leaves the default) | Name field value | draft |
+| MealRecipeTests.testDefaultNameWithoutAppleIntelligenceDeletedFoodAndCancel | A deleted ingredient doesn't block Save (91, 93) | save (`canSave` has no deleted-food rule: the model never asks) | Save enabled | draft: only with an adapter that reports a deleted food as an ordinary ingredient; the label "(deleted)" is the row's |
+| MealRecipeTests.testTypedNameIsKept | A typed name survives a late suggestion (121 to 123) | name (typed name never replaced) | Name field value | draft: the typing race and keyboard focus stay view; HealthCore already tests `replacement` |
+
+Rules with no UI assertion today: moving by drag and by Move Up/Down, including the ends (`ingredientsMoveRemoveAndChangeAmount`); each field that counts as an unsaved change and each that doesn't, such as spacing and a link typed without its scheme (`unsavedChangesCompare...`); a stale Photos load (`aStalePhotoLoad...`, the rule is in the code with no test); the suggestion being asked once when the view's task reruns.
+
+Whole tests retirable by the editor model alone: none. Every test above mixes a model rule with a store write, a picker, a camera or a Foods row. `testHandMadeRecipeMethodAndLink` loses one of two assertions and stays as the wiring test for hand-made recipes' method and link.
 
 ## Rules with no UI assertion today (new Linux coverage)
 

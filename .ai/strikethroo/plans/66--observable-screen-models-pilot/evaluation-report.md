@@ -103,3 +103,65 @@ Counted at `4cf3899` (branch `refactor/66-screen-models-pilot`) with `wc -l` and
 - One run: `bash measure.sh RUN_ID`, or a directory of downloaded logs whose names contain `iphone` (any number of shards) or `macos`.
 - Two runs: `bash measure.sh BASELINE_RUN_ID AFTER_RUN_ID` adds, per platform, the tests retired and added in the three pool classes, the net count against the bar of 2, the pool seconds saved as a percentage against the bar of 25%, and the baseline seconds of the retired tests alone (for the smaller-figure rule).
 - It reads the quarantine list from the checkout; set `QUARANTINE=` to use another file. Downloaded logs go to a new directory under /tmp (`MEASURE_CACHE` overrides it). Evidence tests and quarantined tests are excluded from every total and listed separately.
+
+### Recommendation (read this first)
+
+**No-go**, on the evidence. Candidate testing found no gate UI test that either model lets the plan retire whole, so the projection is 0 tests and 0% on both platforms against a bar of 2 tests and 25%. The models work: 18 Linux tests run in about 0.02 s, the import sheet rewired onto its model builds warning-free on iOS and macOS, and its 4 iPhone `RecipeImportTests` pass on the Mac VM. But every pool test mixes a model rule with wiring a model test can't replace: the store round trip, the ingredient picker, the camera, the stubbed import pipeline, or a Foods row. The plan's own rule keeps those.
+
+If you value the pattern for future features rather than for retiring today's tests, "go for the import sheet only" is the alternative. It lands a small, tested model and a 349-line view (from 382), but expect stop 2 to show a miss. Planning's best case (4 tests, about 46% on both platforms) depended on readings the ledger doesn't support.
+
+### The models
+
+**Import sheet** (`RecipeImportSheetModel<Photo, Result, Failure>`, 181 lines, on PR #295):
+- **Absorbed:** link text and status (`RecipeLink`), Import and Read Photos enablement, the invalid-link footer rule, photos (add, remove by id), the unreadable-photos flag, the phase machine (input, reading, failed, editing), the last request, Try Again's rule, Start an Empty Recipe, cancel, dropping a late result (a generation counter), and dropped or pasted link text.
+- **Stayed in the view:** the camera, Photos picker, file importer, drop and paste item loading, camera availability, the stub's sample buttons, and every word. The view passes in the import work on each run, because that work needs the environment's `modelContext`, which a model held in `@State` can't see at init.
+- **Class or struct:** the phase machine needs a class: it owns the running task and drops late results. The link and photo rules would have worked as a struct.
+
+**Recipe editor** (`RecipeEditorModel<Ingredient, Unmatched>`, 325 lines, on branch `refactor/66-recipe-editor-model`, no PR):
+- **Absorbed:** name, servings, cooked weight, ingredients, method, source link, rating, photo and its load token, the import review's bookkeeping, Save enablement, unsaved changes against a plain saved snapshot, ingredient moves and removals, resolving or removing an imported line, the stale photo-load guard, the meal-name suggestion rule, and the live nutrition summary through `RecipeCalculator`.
+- **Stayed in the view:** the navigation path, `IngredientPicker`, `AmountForm`, photo presenters and thumbnails, focus and selection, the store's loop check, the save alert, the import notice, and the write through `RecipeStore.save` inside `ModelContext.edit`.
+- **Live label:** it can be kept. The ingredient protocol's `values` maps to `RecipeIngredientDraft.values`, which already reads the live food. The model reads it on every access. `RecipeStore`'s interface doesn't change. Only an app-hosted unit test can prove this; it would come in implementation, not now.
+- **Class or struct:** only the photo-load token and the ask-once name suggestion gain from a class. The bookkeeping, moves and the unsaved-changes comparison are pure value logic that would have worked as structs.
+
+### Linux tests
+
+18 tests in 2 suites in `HealthScreenModelsTests`: 11 for the import sheet and 7 for the editor. They run in about 0.02 s. `swift test -Xswiftc -warnings-as-errors` in `Packages/HealthCore` passes on both branches. Model code plus tests: 413 lines for the import sheet and 595 for the editor.
+
+They cover rules no UI test checks today: cancel dropping a late import, a new run replacing an old one, pasted links trimmed, the unreadable-photos flag, ingredient moves at the ends, which fields count as unsaved changes, the stale photo load, and the name suggestion being asked once. This is the pilot's clearest gain.
+
+### Draft ledger and projection
+
+See `ledger.md`. Only these UI assertions are wholly a model rule:
+- the invalid-link footer and disabled Import;
+- Save disabled for an invalid source link, and while imported lines are unmatched;
+- the meal-name suggestion rules.
+
+Each sits inside a test that also checks wiring the plan says must stay. So no whole test retires.
+
+`python3 project-stop1.py` (baseline run 48666529541):
+
+| Scenario | iPhone | macOS | Bar |
+| --- | --- | --- | --- |
+| Ledger (firm): none | 0 tests, 0.0% | 0 tests, 0.0% | missed |
+| Generous: `testHandMadeRecipeMethodAndLink` (drops the only check that a typed method and link survive save and reopen) | 1 test, 12.6% | 1 test, 17.3% | missed |
+| Planning's best case: 4 tests | 4 tests, 46.9% | 4 tests, 45.3% | met, but the ledger doesn't support it |
+
+The bar is not reachable on either platform under the plan's retirement rules.
+
+### The Mac VM check of the view side
+
+It ran on throwaway branch `throwaway/66-view-check` (`d159936`, never pushed or merged), with the sheet rewired onto the model and the product added to the iOS and macOS app in `project.yml`.
+- **`run.sh build`:** passed with "no warnings" on macOS and iPhone, after fixing two compile errors that are now findings:
+  - The app already has a `struct RecipeImportFailure`, which shadowed the model's protocol of the same name. The protocol is now `RecipeImportRetryable`.
+  - Instantiating the model with `Result = RecipeImport?` made a double optional. Use `RecipeImport`, because the phase already carries the optional.
+- **No Swift 6 sendability or isolation diagnostics.** That covers the `@MainActor` typed-throws importer and the task inside the model.
+- **iPhone, `RecipeImportTests`:** all 4 passed (48 to 97 s each). That covered `@Bindable` link text, model-enabled buttons, the model held in `@State` across renders, the photos path, the no-recipe failure without Try Again, and Start an Empty Recipe.
+- **macOS, `RecipeImportTests`:** 2 passed (link import, 52 s; hand-made recipe, 46 s). 2 failed at File > Import Recipe… with "timed out while waiting for menu open notification". The same test fails identically on the unmodified commit, and `LoggingFlowTests.testFileMenuOpensNewItemForms` fails the same way on that VM. This is a VM menu-bar problem, not the rewire.
+- **Unverified:** on macOS, the photos path and the failure UI. The camera, Photos and file presenters (issue #34) are untested on macOS: no test opens them, and the `.observes` lines and presentation state were unchanged.
+- **After the check:** the model's API changed to pass the import work per run (`importLink(using:)`), as the check suggested, to drop a context-holder class. Linux tests pass on the new API. The VM compiled the earlier API.
+
+### What candidate testing changed
+
+Nothing user-visible, and no view on PR #295. That PR holds only the target, the import sheet model, its tests and this plan's files. The editor model waits on its branch, as the plan requires.
+
+**User's answer (date):** pending

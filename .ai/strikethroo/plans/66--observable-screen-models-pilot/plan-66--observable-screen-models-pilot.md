@@ -427,12 +427,12 @@ graph TD
 - ✔️ Task 1: Record the baseline and the measurement script
 - ✔️ Task 2: Add the HealthScreenModels target and the import sheet's model
 
-### Phase 2: Editor model and view-side check
+### ✅ Phase 2: Editor model and view-side check
 **Parallel Tasks:**
-- Task 3: Write the recipe editor's model and its Linux tests (depends on: 2)
-- Task 4: Check the view side on a Mac VM (depends on: 2)
+- ✔️ Task 3: Write the recipe editor's model and its Linux tests (depends on: 2)
+- ✔️ Task 4: Check the view side on a Mac VM (depends on: 2)
 
-### Phase 3: Stop 1
+### ⏸️ Phase 3: Stop 1 (waiting for the user)
 **Parallel Tasks:**
 - Task 5: Stop 1: go/no-go report and draft PR 1 (depends on: 1, 2, 3, 4)
 
