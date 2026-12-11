@@ -422,10 +422,10 @@ graph TD
     010 -.continue only.-> 011
 ```
 
-### Phase 1: Baseline and import sheet model
+### ✅ Phase 1: Baseline and import sheet model
 **Parallel Tasks:**
-- Task 1: Record the baseline and the measurement script
-- Task 2: Add the HealthScreenModels target and the import sheet's model
+- ✔️ Task 1: Record the baseline and the measurement script
+- ✔️ Task 2: Add the HealthScreenModels target and the import sheet's model
 
 ### Phase 2: Editor model and view-side check
 **Parallel Tasks:**

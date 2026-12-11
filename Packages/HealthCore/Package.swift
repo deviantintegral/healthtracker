@@ -11,6 +11,10 @@ let package = Package(
         // The bundled data files and their loaders. Only the iOS and macOS
         // app and HealthStore link it; the watch links HealthCore alone.
         .library(name: "HealthCoreReferenceData", targets: ["HealthCoreReferenceData"]),
+        // Plan 66 pilot: @Observable screen models, generic over the app's
+        // Apple-only types so Linux builds and tests them. Only the iOS and
+        // macOS app link it; the watch links HealthCore alone.
+        .library(name: "HealthScreenModels", targets: ["HealthScreenModels"]),
     ],
     targets: [
         // ReferenceFoods.json, Barcodes-CA.bin and Barcodes-US.bin are
@@ -29,6 +33,9 @@ let package = Package(
         .testTarget(
             name: "HealthCoreTests", dependencies: ["HealthCore", "HealthCoreReferenceData"], resources: [.copy("Fixtures")]
         ),
+        // Plan 66 pilot. Imports only Foundation, Observation and HealthCore.
+        .target(name: "HealthScreenModels", dependencies: ["HealthCore"]),
+        .testTarget(name: "HealthScreenModelsTests", dependencies: ["HealthScreenModels", "HealthCore"]),
         // Reads the reference food sources (USDA FoodData Central, the
         // Canadian Nutrient File and CoFID) for the generator. Not linked
         // into the app.

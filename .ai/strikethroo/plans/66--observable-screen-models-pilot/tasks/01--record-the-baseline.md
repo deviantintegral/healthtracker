@@ -2,7 +2,7 @@
 id: 1
 group: "candidate-testing"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-10
 skills:
   - shell-scripting
@@ -19,10 +19,10 @@ Record the pilot's baseline from the newest full passing CI run on `main`, with 
 Shell or Python scripting over GitHub Actions logs (`gh run`), reading xcodebuild test output.
 
 ## Acceptance Criteria
-- [ ] `.ai/strikethroo/plans/66--observable-screen-models-pilot/measure.sh` exists, takes a run ID (or a downloaded log directory), and prints per-test gate seconds for the pool classes (`RecipeImportTests`, `RecipeTests`, `MealRecipeTests`) on iPhone (both shards) and macOS, the pool totals, and the whole gate's totals per platform. Evidence tests (`testEvidence…`) and tests on `.github/scripts/ui-test-quarantine.txt` are excluded from the pool totals and listed separately.
-- [ ] Given two runs, the script also prints tests retired per platform and the pool-seconds saving as a percentage (the bar's arithmetic), so no figure is computed by hand.
-- [ ] `evaluation-report.md` in the plan folder starts with a "Stop 1" section whose "Baseline" subsection holds: the run ID, commit and date; the per-test table for both platforms; pool and gate totals; 25% of the pool per platform; the quarantined pool tests; and the line counts and `@State` counts of `HealthTracker/RecipeImport/RecipeImportSheet.swift` and `HealthTracker/Foods/RecipeEditor.swift`.
-- [ ] `bash measure.sh <baseline-run-id>` reproduces the report's figures.
+- [x] `.ai/strikethroo/plans/66--observable-screen-models-pilot/measure.sh` exists, takes a run ID (or a downloaded log directory), and prints per-test gate seconds for the pool classes (`RecipeImportTests`, `RecipeTests`, `MealRecipeTests`) on iPhone (both shards) and macOS, the pool totals, and the whole gate's totals per platform. Evidence tests (`testEvidence…`) and tests on `.github/scripts/ui-test-quarantine.txt` are excluded from the pool totals and listed separately.
+- [x] Given two runs, the script also prints tests retired per platform and the pool-seconds saving as a percentage (the bar's arithmetic), so no figure is computed by hand.
+- [x] `evaluation-report.md` in the plan folder starts with a "Stop 1" section whose "Baseline" subsection holds: the run ID, commit and date; the per-test table for both platforms; pool and gate totals; 25% of the pool per platform; the quarantined pool tests; and the line counts and `@State` counts of `HealthTracker/RecipeImport/RecipeImportSheet.swift` and `HealthTracker/Foods/RecipeEditor.swift`.
+- [x] `bash measure.sh <baseline-run-id>` reproduces the report's figures.
 
 ## Technical Requirements
 `gh run list --workflow ci.yml --branch main`, `gh run view --log` or `gh api` job logs. Per-test lines look like `Test Case '-[HealthTrackerUITests.Class testName]' passed (12.345 seconds).`
