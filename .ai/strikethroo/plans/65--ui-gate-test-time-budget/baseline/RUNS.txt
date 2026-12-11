@@ -1,0 +1,39 @@
+Plan 65 baseline: runs and commits used (repo deviantintegral/healthtracker)
+
+Main baseline: nightly (schedule) run 48470897066 at d48bdfa, 2026-12-10. All Apple jobs green.
+  macOS            job 148894848891
+  iPhone 1/2       job 148894849009
+  iPhone 2/2       job 148894848979
+  iPad (nightly)   job 148894848915
+Logs (not committed): /tmp/plan65/logs/48470897066-{macos,iphone1,iphone2,ipad}.log
+
+Classes the nightly did not run, taken from newer green runs:
+  WelcomeTests, SettingsTests, AmountTests (macOS and iPhone):
+    push run 48666529541 at b3d4988 (full gate; macOS job 149602135495, iPhone 1/2 job 149602135595, iPhone 2/2 job 149602135483).
+  LogDragTests (macOS only; every test skips or is absent on iPhone):
+    push run 48697572789 at 59abd71 (macOS job 149688979183; iPhone job 149688979195 has no LogDragTests runs).
+    One test skips on macOS (testMacOptionDragCopiesAFood, 14 s skip time).
+  Logs: /tmp/plan65/logs/48666529541-{macos,iphone1,iphone2}.log, 48697572789-{macos,iphone}.log
+
+Source inventory (inventory-sources.tsv): git archive of origin/main at 59abd71 (HealthTrackerUITests/, 31 files).
+Run inventory (inventory-run.tsv): the nightly's four logs, plus rows of the four classes above from their runs.
+  The iPad log's rows are recorded as platform ios, together with the iPhone rows.
+
+Files:
+  measure-macos.txt, measure-iphone.txt  per-class tables: nightly, the four extra classes, and the combined baseline.
+  measure-ipad.txt                       the nightly's iPad table (from per-test-seconds.tsv).
+  per-test-seconds.tsv                   class, test, platform (macos, iphone, ipad), seconds, launches, longread_s.
+  A test's seconds are its longest passed or skipped run across the logs; launches and longread_s come from that run.
+
+Definitions and caveats:
+  - Launches count top-level `Open ca.furrypaws.healthtracker` activities inside each test case, setUp included.
+  - longread_s counts runs of 15 or more consecutive top-level read activities (Checking existence, Find the, Get number of matches,
+    Requesting snapshot, Waiting N s for) with no other top-level activity between them, in gate tests only (last read's t minus first's).
+    It gives 323 s macOS and 336 s iPhone for the nightly, against the plan's 335 s and 357 s (a slightly stricter definition).
+  - Nightly totals reproduce the plan's figures: macOS gate 2029 s, evidence 572 s, 94 launches; iPhone gate 3224 s, evidence 1071 s, 85 launches.
+  - Combined baselines (nightly plus the extra classes), summed from per-test rows:
+      macOS   gate 2331 s, evidence 574 s, 113 launches, long reads 425 s (103 gate tests, 31 evidence tests)
+      iPhone  gate 3523 s, evidence 1072 s, 92 launches, long reads 400 s (95 gate tests, 30 evidence tests)
+      iPad    gate 2018 s, evidence 668 s, 45 launches, long reads 217 s (42 gate tests, 16 evidence tests; nightly only, no Welcome/Settings/Amount/LogDrag)
+  - Seconds are CI runner seconds; skipped tests count their (tiny) skip times, as ui-test-durations.sh does.
+  - iPhone logs show "Iteration 1 of 2" on some tests (a repeated run of the test; unverified what triggers it). A failed iteration doesn't count; only passed or skipped ones do.

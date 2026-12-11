@@ -426,7 +426,8 @@ final class WeightGoalTests: XCTestCase {
             return target.frame.minY >= visible.minY && target.frame.maxY <= visible.maxY
         }
         var delta: CGFloat = target.frame.midY > scrollView.frame.midY ? -120 : 120
-        for _ in 0..<15 where !inside() {
+        for _ in 0..<15 {
+            if inside() { break }
             let before = abs(target.frame.midY - scrollView.frame.midY)
             scrollView.scroll(byDeltaX: 0, deltaY: delta)
             // Flip if that moved the element further away.
@@ -510,7 +511,8 @@ final class WeightGoalTests: XCTestCase {
         // apart, until the field has the keyboard focus (as `type` does).
         let focused = app.descendants(matching: .any).matching(identifier: identifier)
             .matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
-        for _ in 0..<3 where !focused.exists {
+        for _ in 0..<3 {
+            if focused.exists { break }
             sleep(1)
             press(field)
         }

@@ -193,7 +193,8 @@ final class AmountTests: XCTestCase {
         #if os(iOS)
         // The form is lazy: the button doesn't exist until it scrolls near.
         let button = app.descendants(matching: .any).matching(identifier: "food-add-serving-size").firstMatch
-        for _ in 0..<12 where !(button.exists && button.isHittable) {
+        for _ in 0..<12 {
+            if button.exists && button.isHittable { break }
             app.swipeUp()
         }
         #else
@@ -217,10 +218,12 @@ final class AmountTests: XCTestCase {
         // The form is lazy, and the row may be above or below the screen:
         // look down to the end of the form first, then back up.
         let toggle = app.descendants(matching: .any).matching(identifier: "food-serving-package-\(index)").firstMatch
-        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) {
+        for _ in 0..<6 {
+            if toggle.exists && toggle.isHittable { break }
             app.swipeUp()
         }
-        for _ in 0..<12 where !(toggle.exists && toggle.isHittable) {
+        for _ in 0..<12 {
+            if toggle.exists && toggle.isHittable { break }
             app.swipeDown()
         }
         return toggle

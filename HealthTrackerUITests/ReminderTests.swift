@@ -143,7 +143,8 @@ final class ReminderTests: XCTestCase {
         func footerShown() -> Bool {
             footer.exists && footer.frame.maxY <= form.frame.maxY - 8
         }
-        for _ in 0..<20 where !footerShown() {
+        for _ in 0..<20 {
+            if footerShown() { break }
             form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
                 .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
         }

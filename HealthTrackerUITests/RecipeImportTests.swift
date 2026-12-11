@@ -77,7 +77,8 @@ final class RecipeImportTests: XCTestCase {
         // Remove the lines left without a food (listed above this footer).
         _ = scrolledTo("recipe-unmatched-footer", app: app, direction: .up)
         let removes = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "recipe-unmatched-remove-"))
-        for _ in 0..<10 where removes.firstMatch.exists {
+        for _ in 0..<10 {
+            if !removes.firstMatch.exists { break }
             press(removes.firstMatch)
         }
         XCTAssertFalse(removes.firstMatch.exists, "unmatched lines remain")

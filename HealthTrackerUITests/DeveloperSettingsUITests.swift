@@ -180,7 +180,8 @@ final class DeveloperSettingsUITests: XCTestCase {
             return element.frame.minY >= visible.minY && element.frame.maxY <= visible.maxY
         }
         var delta: CGFloat = element.frame.midY > scrollView.frame.midY ? -120 : 120
-        for _ in 0..<15 where !inside() {
+        for _ in 0..<15 {
+            if inside() { break }
             let before = abs(element.frame.midY - scrollView.frame.midY)
             scrollView.scroll(byDeltaX: 0, deltaY: delta)
             // Flip if that moved the element further away.

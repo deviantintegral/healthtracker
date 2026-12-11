@@ -219,7 +219,8 @@ final class BarcodeTests: XCTestCase {
         let usCredit = app.descendants(matching: .any).matching(identifier: "food-data-source-fdcBranded").firstMatch
         XCTAssertTrue(usCredit.waitToExist(timeout: 15), "no FoodData Central Branded Foods credit")
         let scrollView = window.scrollViews.firstMatch
-        for _ in 0..<30 where !window.frame.contains(usCredit.frame) {
+        for _ in 0..<30 {
+            if window.frame.contains(usCredit.frame) { break }
             scrollView.scroll(byDeltaX: 0, deltaY: -200)
         }
         waitUntilSettled(usCredit)

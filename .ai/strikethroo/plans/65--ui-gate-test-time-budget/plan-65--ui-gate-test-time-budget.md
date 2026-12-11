@@ -343,11 +343,11 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Baseline, loop fix and budget tooling
+### ✅ Phase 1: Baseline, loop fix and budget tooling
 **Parallel Tasks:**
-- Task 001: Baseline measurement and coverage inventory
-- Task 002: Fix the helper loops
-- Task 003: Budget script, self-test, budget file and CI steps
+- ✔️ Task 001: Baseline measurement and coverage inventory
+- ✔️ Task 002: Fix the helper loops
+- ✔️ Task 003: Budget script, self-test, budget file and CI steps
 
 ### Phase 2: Evidence moves, merges and docs
 **Parallel Tasks:**

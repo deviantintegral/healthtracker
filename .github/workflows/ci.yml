@@ -133,6 +133,10 @@ jobs:
       - name: Check the UI test map
         run: bash scripts/check-ui-test-map.sh
 
+      # The budget script's own fixture test (it reads only committed excerpts).
+      - name: Test the UI test budget script
+        run: bash .github/scripts/test-ui-test-budget.sh
+
       - name: Check changed files
         id: filter
         env:
@@ -558,6 +562,18 @@ jobs:
           fi
           exit "$status"
 
+      # Gate seconds and launches per class against ui-test-budget.txt, in the
+      # job summary. Report only: warnings, never a failure. It reads the Test
+      # step's log, not the quarantine step's.
+      - name: UI test budget
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        continue-on-error: true
+        run: |
+          [ -f build/macos-test.log ] || exit 0
+          out=$(.github/scripts/ui-test-budget.sh macos build/macos-test.log) || exit 0
+          { echo '### UI test budget (macOS)'; printf '%s\n' "$out" | grep -v '^::warning::' || true; } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$out" | grep '^::warning::' || true
+
       # Quarantined tests (plan 63): the tests ui-test-quarantine.txt lists
       # that this run's selection asks for. They run apart from the Test step
       # so a failure can't fail the job: a warning and a summary line each.
@@ -877,6 +893,22 @@ jobs:
             status=1
           fi
           exit "$status"
+
+      # Gate seconds and launches per class against ui-test-budget.txt, in the
+      # job summary (see the macOS job). Each iPhone shard compares the classes
+      # it ran with their own budget lines; the iPad job has no budget.
+      - name: UI test budget
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        continue-on-error: true
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          LABEL: ${{ matrix.label }}
+          BUDGET_PLATFORM: ${{ matrix.job == 'ipad' && 'ipad' || 'iphone' }}
+        run: |
+          [ -f "build/$PLATFORM-test.log" ] || exit 0
+          out=$(.github/scripts/ui-test-budget.sh "$BUDGET_PLATFORM" "build/$PLATFORM-test.log") || exit 0
+          { echo "### UI test budget ($LABEL)"; printf '%s\n' "$out" | grep -v '^::warning::' || true; } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$out" | grep '^::warning::' || true
 
       # Quarantined tests (plan 63), iPhone only and in shard 1/2 (or the one
       # unsharded job) only. Same idea as the macOS step: own log and result

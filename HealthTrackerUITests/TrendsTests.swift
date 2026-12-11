@@ -78,7 +78,8 @@ final class TrendsTests: XCTestCase {
             }
         }
 
-        for range in ranges where range.title == "Month" || range.title == "Year" {
+        for range in ranges {
+            guard range.title == "Month" || range.title == "Year" else { continue }
             choose(range: range, in: app)
             let name = "Trends \(range.title) (\(appearance))"
 
@@ -266,7 +267,8 @@ final class TrendsTests: XCTestCase {
             element.frame.minY >= window.frame.minY && element.frame.maxY <= window.frame.maxY
         }
         var delta: CGFloat = element.frame.midY > window.frame.midY ? -150 : 150
-        for _ in 0..<12 where !inside() {
+        for _ in 0..<12 {
+            if inside() { break }
             let before = abs(element.frame.midY - window.frame.midY)
             scrollView.scroll(byDeltaX: 0, deltaY: delta)
             if abs(element.frame.midY - window.frame.midY) > before { delta = -delta }

@@ -2,7 +2,7 @@
 id: 1
 group: "measurement"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-10
 skills:
   - shell-scripting

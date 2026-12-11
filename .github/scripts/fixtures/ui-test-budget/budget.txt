@@ -1,0 +1,3 @@
+# fixture budget
+AlphaTests 100 2 100 2
+BetaTests 20 1 - -

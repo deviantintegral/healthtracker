@@ -172,7 +172,8 @@ final class LogDragTests: XCTestCase {
         for type in meals {
             let saved = headerQuery(type, in: app)
             let empty = app.descendants(matching: .any).matching(identifier: "empty-meal-\(type)").firstMatch
-            for candidate in [saved, empty] where candidate.exists {
+            for candidate in [saved, empty] {
+                guard candidate.exists else { continue }
                 let y = candidate.frame.minY
                 if y <= top, y > (found?.top ?? -.infinity) { found = (type, y) }
             }
