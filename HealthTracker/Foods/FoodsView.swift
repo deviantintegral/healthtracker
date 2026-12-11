@@ -220,7 +220,9 @@ struct FoodsView: View {
             if !images.isEmpty { sheet = .scan(images: images, choosesFiles: false) }
         }
         #endif
-        .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: "Search Foods")
+        .diag288(!Diag288.noSearch) {
+            $0.searchable(text: $searchText, isPresented: $searchPresented, placement: Diag288.searchAutomatic ? .automatic : searchPlacement, prompt: "Search Foods")
+        }
         .overlay {
             if foods.isEmpty && pendingScans.isEmpty && !isSearching {
                 ContentUnavailableView {
@@ -289,12 +291,14 @@ struct FoodsView: View {
                 EditButton()
                     .accessibilityIdentifier("foods-edit")
             }
-            ToolbarItem(placement: .bottomBar) {
-                if editMode.isEditing {
-                    Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(selectedFoods) }
-                        .labelStyle(.titleAndIcon)
-                        .disabled(selectedFoods.count < 2)
-                        .accessibilityIdentifier("merge-foods-bar")
+            if !Diag288.noEditBars {
+                ToolbarItem(placement: .bottomBar) {
+                    if editMode.isEditing {
+                        Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(selectedFoods) }
+                            .labelStyle(.titleAndIcon)
+                            .disabled(selectedFoods.count < 2)
+                            .accessibilityIdentifier("merge-foods-bar")
+                    }
                 }
             }
             #endif
@@ -302,7 +306,9 @@ struct FoodsView: View {
         #if os(iOS)
         .environment(\.editMode, $editMode)
         // The bottom bar replaces the tab bar while editing, as in Photos.
-        .toolbar(editMode.isEditing ? .hidden : .automatic, for: .tabBar)
+        .diag288(!Diag288.noEditBars) {
+            $0.toolbar(editMode.isEditing ? .hidden : .automatic, for: .tabBar)
+        }
         #endif
         // Applied before the sheet: a sheet inside the inspector may not
         // present on macOS.

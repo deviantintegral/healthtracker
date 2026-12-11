@@ -370,13 +370,14 @@ jobs:
         env:
           SELECTION: ${{ steps.filter.outputs.selection }}
         run: |
-          shards=$(.github/scripts/ui-test-selection.sh --shard-count "$SELECTION" 2>/dev/null) || shards=1
+          # DIAGNOSTIC BRANCH (#288): two iPhone runners, no iPad.
+          shards=2
           if [ "$shards" = 2 ]; then
             simulators='{"device":"iPhone","job":"ios","platform":"ios-1","label":"iPhone 1/2","shard":"1/2"},{"device":"iPhone","job":"ios","platform":"ios-2","label":"iPhone 2/2","shard":"2/2"}'
           else
             simulators='{"device":"iPhone","job":"ios","platform":"ios","label":"iPhone","shard":""}'
           fi
-          if [ "$SELECTION" = all ]; then
+          if false; then
             simulators="$simulators"',{"device":"iPad","job":"ipad","platform":"ipad","label":"iPad","shard":""}'
           else
             echo "The selection isn't all; no iPad job."
@@ -387,7 +388,7 @@ jobs:
   linux:
     name: HealthCore (Linux)
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Official Swift image; 6.4 matches the Swift 6.4.3 toolchain used locally.
@@ -433,7 +434,7 @@ jobs:
   macos:
     name: macOS
     needs: changes
-    if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
+    if: false
     runs-on: xcode-27
     # 20 more than the step limits above need, for the quarantine step.
     timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 110 || 70 }}
@@ -827,11 +828,8 @@ jobs:
           SHARD: ${{ matrix.shard }}
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
-          if [ -n "$SHARD" ]; then
-            arguments=$(.github/scripts/ui-test-selection.sh --shard "$SHARD" "$JOB" "$SELECTION") || exit 1
-          else
-            arguments=$(.github/scripts/ui-test-selection.sh "$JOB" "$SELECTION") || exit 1
-          fi
+          # DIAGNOSTIC BRANCH (#288): only the stall diagnostic class.
+          arguments="-only-testing:HealthTrackerUITests/AnimationStallDiagnosticTests"
           selection=()
           while IFS= read -r argument; do
             [ -n "$argument" ] && selection+=("$argument")
@@ -856,7 +854,6 @@ jobs:
             -destination "$DESTINATION" \
             -resultBundlePath "build/results/$PLATFORM.xcresult" \
             "${selection[@]}" \
-            -retry-tests-on-failure -test-iterations 2 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600 \
@@ -886,7 +883,7 @@ jobs:
       # more than the Test step's for this step, so it can't push a slow
       # job past its limit.
       - name: Test quarantined tests (non-blocking)
-        if: ${{ !cancelled() && steps.test.outcome != 'skipped' && matrix.job == 'ios' && matrix.shard != '2/2' }}
+        if: false
         continue-on-error: true
         timeout-minutes: 20
         env:
@@ -1040,7 +1037,7 @@ jobs:
   report:
     name: Report full run failure
     needs: [linux, apple]
-    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') }}
+    if: false  # DIAGNOSTIC BRANCH (#288): never report.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

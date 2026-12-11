@@ -47,6 +47,9 @@ struct HealthTrackerApp: App {
             PreferenceKey.resetForUITesting()
             // A running UI test can switch the forced colour scheme.
             UITestAppearance.shared.startObserving()
+            #if os(iOS)
+            if Diag288.noAnimations { UIView.setAnimationsEnabled(false) }
+            #endif
         }
         onboarding = Onboarding.make()
         // Tips use TipKit's default datastore, which stays on the device. UI
