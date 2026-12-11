@@ -225,9 +225,43 @@ PLIST
 fi
 
 step "Preparing the job directory"
-mkdir -p "$jobs_dir"
-# run.sh only uses guests with this marker.
-date -u +%Y-%m-%dT%H:%M:%SZ > "$jobs_dir/.ready"
+mkdir -p "$jobs_dir/.lanes/checkouts"
+# A guest is provisioned for job lanes when .lanes/ready exists; run.sh only
+# uses guests with that marker.
+#
+# The old scripts used the FILE .ready as their marker. Turn it into a folder
+# so a branch with the old scripts can't use this guest: its run.sh only uses
+# guests where `test -f .ready` passes, so it reports "not provisioned" and
+# exits 75, and its setup-guest.sh can't write the file back (`date > .ready`
+# fails on a folder, and set -e stops it). The fix for such a branch is to
+# take main.
+#
+# Old-script jobs already started keep going: each waits for .lock in
+# `lockf -t SECONDS .../healthtracker-jobs/.lock /bin/bash .../guest-run.sh`,
+# one at a time. So the marker changes first (no new old-script job starts),
+# then this waits until every old job has ended, queued ones included, and
+# only then writes .lanes/ready. A lane job never runs beside an old job. The
+# first wait is at least two minutes, for an old run.sh that passed its
+# marker check just before the change and is still syncing.
+#
+# To go back: rmdir .ready, write the file (date > .ready) and remove
+# .lanes/ready.
+old_jobs() {
+  pgrep -f "^lockf -t [0-9]+ $jobs_dir/\\.lock /bin/bash " >/dev/null
+}
+if [ ! -f "$jobs_dir/.lanes/ready" ]; then
+  if [ ! -d "$jobs_dir/.ready" ]; then
+    rm -f "$jobs_dir/.ready"
+    mkdir "$jobs_dir/.ready"
+    echo "Blocked the old scripts' marker (.ready is now a folder)"
+    sleep 120
+  fi
+  if old_jobs; then
+    echo "Waiting for jobs started by the old scripts to finish (they run one at a time)"
+    while old_jobs; do sleep 15; done
+  fi
+fi
+date -u +%Y-%m-%dT%H:%M:%SZ > "$jobs_dir/.lanes/ready"
 
 step "Checks"
 auto_login=$(defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null || true)
