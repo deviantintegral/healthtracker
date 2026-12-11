@@ -543,6 +543,7 @@ jobs:
             -destination 'platform=macOS' \
             -resultBundlePath build/results/macos.xcresult \
             "${selection[@]}" \
+            -test-iterations 3 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600 \
@@ -592,6 +593,7 @@ jobs:
             -destination 'platform=macOS' \
             -resultBundlePath build/results/macos-quarantine.xcresult \
             "${selection[@]}" \
+            -test-iterations 3 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600 \
@@ -818,7 +820,7 @@ jobs:
       - name: Test
         id: test
         if: steps.sim.outputs.destination != ''
-        timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 80 || 50 }}
+        timeout-minutes: 80
         env:
           DESTINATION: ${{ steps.sim.outputs.destination }}
           LABEL: ${{ matrix.label }}
@@ -829,7 +831,11 @@ jobs:
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
           # DIAGNOSTIC BRANCH (#288): only the stall diagnostic class.
-          arguments="-only-testing:HealthTrackerUITests/AnimationStallDiagnosticTests"
+          if [ "$SHARD" = 1/2 ]; then
+            arguments=$'-only-testing:HealthTrackerUITests/RecipeImportTests\n-only-testing:HealthTrackerUITests/RecipeSharingTests\n-only-testing:HealthTrackerUITests/AnimationStallDiagnosticTests/testA_Baseline'
+          else
+            arguments=$'-only-testing:HealthTrackerUITests/DuplicateFoodTests\n-only-testing:HealthTrackerUITests/RecipeTests'
+          fi
           selection=()
           while IFS= read -r argument; do
             [ -n "$argument" ] && selection+=("$argument")
@@ -854,6 +860,7 @@ jobs:
             -destination "$DESTINATION" \
             -resultBundlePath "build/results/$PLATFORM.xcresult" \
             "${selection[@]}" \
+            -test-iterations 3 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600 \
@@ -911,6 +918,7 @@ jobs:
             -destination "$DESTINATION" \
             -resultBundlePath "build/results/$PLATFORM-quarantine.xcresult" \
             "${selection[@]}" \
+            -test-iterations 3 \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 300 \
             -maximum-test-execution-time-allowance 600 \

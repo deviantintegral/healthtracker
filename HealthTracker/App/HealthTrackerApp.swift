@@ -48,7 +48,18 @@ struct HealthTrackerApp: App {
             // A running UI test can switch the forced colour scheme.
             UITestAppearance.shared.startObserving()
             #if os(iOS)
-            if Diag288.noAnimations { UIView.setAnimationsEnabled(false) }
+            // No UIKit animations under UI tests (#288). On CI's iPhone
+            // simulators, a toolbar menu, Edit mode or a sheet dismissing on
+            // Foods soon after it appears left one of UIKit's in-process
+            // animations waiting for frames that never came. UIKit then
+            // reported the app as animating, so XCTest waited its full 60 s
+            // before each next step until another transition restarted it.
+            // With UIKit's animations off, that menu tap stalled in 0 of 10
+            // launches on CI, against 13 of 20 with them on (diagnostic run
+            // 48783271022). UIKit changes now land at once, so screenshots
+            // still show each settled state; SwiftUI's own animations run
+            // as before.
+            UIView.setAnimationsEnabled(false)
             #endif
         }
         onboarding = Onboarding.make()
