@@ -120,10 +120,10 @@ final class AmountTests: XCTestCase {
 
         // Looked up each time: on iOS the lazy form scrolls between them.
         flip(packageToggle(0, in: app))
-        XCTAssertTrue(isOn(packageToggle(0, in: app)), "Package didn't turn on")
+        XCTAssertTrue(waitForSwitch(packageToggle(0, in: app), on: true), "Package didn't turn on")
         flip(packageToggle(1, in: app))
-        XCTAssertTrue(isOn(packageToggle(1, in: app)), "Package didn't turn on for the second size")
-        XCTAssertFalse(isOn(packageToggle(0, in: app)), "Two sizes were packages")
+        XCTAssertTrue(waitForSwitch(packageToggle(1, in: app), on: true), "Package didn't turn on for the second size")
+        XCTAssertTrue(waitForSwitch(packageToggle(0, in: app), on: false), "Two sizes were packages")
         attachScreenshot(named: "20 Package on the second size only", app: app)
     }
 
@@ -253,6 +253,19 @@ final class AmountTests: XCTestCase {
     private func isOn(_ toggle: XCUIElement) -> Bool {
         if let number = toggle.value as? NSNumber { return number.boolValue }
         return toggle.stringValue == "1"
+    }
+
+    /// Waits until a switch shows `on`. A tapped switch's value changes a
+    /// moment after the tap; packageToggle's loop used to give it that
+    /// moment by reading the screen after it was done.
+    @MainActor
+    private func waitForSwitch(_ toggle: XCUIElement, on: Bool, timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if isOn(toggle) == on { return true }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        return isOn(toggle) == on
     }
 
     /// Waits until the element's label or value contains `text`.
