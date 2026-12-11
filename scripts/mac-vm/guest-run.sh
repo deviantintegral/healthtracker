@@ -1,22 +1,24 @@
 #!/bin/bash
 # The guest side of run.sh: runs one job in this checkout on the Mac guest,
-# holding the guest's lock so only one job uses it at a time. The commands
-# mirror .github/workflows/ci.yml.
+# in its lane (see Lanes below). The commands mirror .github/workflows/ci.yml.
 #
 # macOS ships bash 3.2, so this script avoids bash 4 features.
 #
 # Usage: guest-run.sh [--wait SECONDS] PRESET [ARGS...]
 #
 # Presets:
-#   packages      swift test for HealthStore, HealthSync, LabelScanning and
-#                 HealthIntents, with warnings as errors (as in CI)
+#   packages [PKG [ARGS]]
+#                 swift test for HealthStore, HealthSync, LabelScanning and
+#                 HealthIntents, with warnings as errors (as in CI). With
+#                 PKG, that package only, with ARGS passed on to swift test
+#                 (for example: packages HealthStore --filter BackupTests)
 #   build         build-for-testing for macOS and an iPhone simulator, and
 #                 CI's build warnings check on each; runs no tests
 #   macos [--evidence] [--changed] [ARGS]
 #                 build, warnings check, then the tests on macOS. Gate tests
 #                 only, unless --evidence (every evidence test too) or ARGS
-#                 has -only-testing:. --changed selects as a PR would: it
-#                 hands the files listed in .changed-files (which run.sh
+#                 has -only-testing:. --changed selects as a PR run would:
+#                 it hands the files listed in .changed-files (which run.sh
 #                 writes from the host's git; one path per line) to
 #                 .github/scripts/ui-test-selection.sh, as CI does. ARGS go
 #                 to xcodebuild (for example
@@ -30,46 +32,201 @@
 #   all           packages, macos and ios, reporting every failure
 #   sh CMD...     any command, from the checkout's root
 #
-# Before the job, under the lock, old checkouts and their build caches are
-# removed (see clean_up below).
+# Lanes: a guest runs up to three jobs at once, one in each lane:
+#   macos       the macos preset (one GUI session, one app container)
+#   simulator   ios and ipad (one booted simulator)
+#   compile     packages, build, and the build step of macos, ios and
+#               ipad, which holds it only while it builds
+# Every build step runs at lower priority (nice 10). sh and all take the
+# whole guest: they close the gate to new jobs, wait for the running ones
+# to end, then hold every lane. A job also holds its checkout's lock, so a
+# worktree runs one job at a time on a guest. Locks and holder files live
+# in ~/healthtracker-jobs/.lanes (HEALTHTRACKER_JOBS_DIR moves the jobs
+# folder, for testing this script).
 #
-# Exit status: the job's status, except 75, which means the lock wasn't
-# free within --wait seconds. A job's own 75 is reported as 1.
+# Before the job, old checkouts and their build caches are removed (see
+# clean_up below).
+#
+# Exit status: the job's status, except 75, which means nothing ran: the
+# checkout, the gate or the lane was busy (a lane job doesn't wait), or
+# sh, all or a build step waited for its locks for SECONDS from the start
+# (run.sh passes the time left to its deadline) in vain. A job's own 75 is
+# reported as 1. A usage error exits 2 before any lock is taken.
+usage_lines='7,54p'
 
 # No `set -u`: bash 3.2 treats an empty "$@" as unbound.
 set -o pipefail
 
-jobs_dir="$HOME/healthtracker-jobs"
-lock="$jobs_dir/.lock"
-wait_seconds=1800
-if [ "${1:-}" = --wait ]; then
-  wait_seconds="$2"
-  shift 2
-fi
+jobs_dir="${HEALTHTRACKER_JOBS_DIR:-$HOME/healthtracker-jobs}"
+lanes="$jobs_dir/.lanes"
 
-if [ -z "${HEALTHTRACKER_GUEST_LOCKED:-}" ]; then
-  export HEALTHTRACKER_GUEST_LOCKED=1
-  # lockf exits 75 if it can't get the lock in time.
-  exec lockf -t "$wait_seconds" "$lock" /bin/bash "$0" "$@"
-fi
+# The lanes, in lock order. Each lane is a list of locks (files
+# $lanes/NAME.lock), taken in this order everywhere: checkout, gate, macos,
+# simulator, compile. Lanes run beside each other because each has its own
+# lock. To make two lanes exclusive of each other, give the later lane the
+# earlier one's lock too, keeping the order (for example
+# simulator_lane="macos simulator"). Never give compile another lane's lock:
+# macos, ios and ipad take compile while holding their own lane.
+macos_lane="macos"
+simulator_lane="simulator"
+compile_lane="compile"
+every_lane="macos simulator compile"
 
-cd "$(dirname "$0")/../.." || exit 1
-eval "$(/opt/homebrew/bin/brew shellenv)"
-export HOMEBREW_NO_AUTO_UPDATE=1
+script_dir=$(cd "$(dirname "$0")" && pwd -P) || exit 1
+script="$script_dir/$(basename "$0")"
+checkout=$(cd "$script_dir/../.." && pwd -P) || exit 1
+checkout_name=$(basename "$checkout")
+cd "$checkout" || exit 1
 
-# run.sh marks the checkout when it syncs it; mark it again now it runs.
-touch .last-used
+# Seconds left of --wait, counted from the start of the outermost run.
+remaining() {
+  local left
+  left=$((HEALTHTRACKER_GUEST_WAIT - ($(date +%s) - HEALTHTRACKER_GUEST_START)))
+  [ "$left" -lt 0 ] && left=0
+  echo "$left"
+}
 
-# Removes what the guests would otherwise keep for ever. It runs under the
-# lock, so never beside another job, and a failure here never fails the job.
+# The file each lock item uses.
+lock_file() {
+  case "$1" in
+    checkout) echo "$lanes/checkouts/$checkout_name.lock" ;;
+    *) echo "$lanes/$1.lock" ;;
+  esac
+}
+
+# " (holder line)" for a lane or the gate, if it has a holder file.
+holder_of() {
+  local line
+  line=$(head -n 1 "$lanes/$1.holder" 2>/dev/null) || return 0
+  [ -n "$line" ] && printf ' (%s)' "$line"
+}
+
+write_holder() {
+  local pgid
+  pgid=$(ps -o pgid= -p $$ | tr -d ' ')
+  printf '%s\n' "worktree=$checkout_name preset=$HEALTHTRACKER_GUEST_PRESET pid=$$ pgid=$pgid started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$lanes/$1.holder"
+}
+
+# Locks nest: lockf holds a lock while it runs a command, so taking the
+# next lock means running this script again under lockf. `todo` lists the
+# locks still to take; each run of the script takes the first and runs the
+# script again with the rest, and the innermost run does the work ("$@").
+# The env variables HEALTHTRACKER_GUEST_* carry the state between runs.
+#
+# `gate-check` isn't held: a lane job only checks that no sh or all job
+# has closed the gate.
+#
+# How long a lock is waited for (HEALTHTRACKER_GUEST_WAITS):
+#   ""     a lane job: not at all; busy prints the holder and exits 75
+#   guest  sh and all: up to the time left (but the checkout not at all)
+#   build  the build step of a UI job: up to the time left
+todo=""
+advance() {
+  local item
+  while [ -n "$todo" ]; do
+    item=${todo%% *}
+    if [ "$item" = "$todo" ]; then todo=""; else todo=${todo#* }; fi
+    if [ "$item" = gate-check ]; then
+      if ! lockf -k -s -t 0 "$lanes/gate.lock" true; then
+        echo "guest-run: busy: gate$(holder_of gate)" >&2
+        return 75
+      fi
+      continue
+    fi
+    take "$item" "$@"
+    return
+  done
+  run_held "$@"
+}
+
+# lockf_next ITEM FILE MARKER TIMEOUT ARGS...: one attempt at ITEM's lock.
+lockf_next() {
+  local item="$1" file="$2" marker="$3" timeout="$4"
+  shift 4
+  HEALTHTRACKER_GUEST_STAGE=1 HEALTHTRACKER_GUEST_TOOK="$item" \
+    HEALTHTRACKER_GUEST_TODO="$todo" HEALTHTRACKER_GUEST_MARKER="$marker" \
+    HEALTHTRACKER_GUEST_HELD="$HEALTHTRACKER_GUEST_HELD $item" \
+    lockf -k -s -t "$timeout" "$file" /bin/bash "$script" "$@"
+}
+
+# take ITEM ARGS...: runs this script with ARGS (and the rest of `todo`)
+# while holding ITEM's lock. lockf's own 75 (the lock wasn't free) is told
+# from the inner run's status by a marker file the inner run removes. It
+# tries once at once, then, for sh, all and build steps, waits.
+take() {
+  local item="$1" file marker status timeout
+  shift
+  file=$(lock_file "$item")
+  marker=$(mktemp "$lanes/.started.XXXXXX") || return 1
+  lockf_next "$item" "$file" "$marker" 0 "$@"
+  status=$?
+  if [ "$status" -eq 75 ] && [ -e "$marker" ] && [ "$item" != checkout ] &&
+    [ -n "${HEALTHTRACKER_GUEST_WAITS:-}" ]; then
+    timeout=$(remaining)
+    if [ "$HEALTHTRACKER_GUEST_WAITS" = build ]; then
+      echo "guest-run: waiting up to ${timeout} s for the compile lane$(holder_of "$item")" >&2
+    elif [ -z "${HEALTHTRACKER_GUEST_SAID_WAITING:-}" ]; then
+      echo "guest-run: waiting for the running jobs on this guest to end" >&2
+      export HEALTHTRACKER_GUEST_SAID_WAITING=1
+    fi
+    lockf_next "$item" "$file" "$marker" "$timeout" "$@"
+    status=$?
+  fi
+  if [ -e "$marker" ]; then
+    rm -f "$marker"
+    if [ "$status" -ne 75 ]; then
+      echo "guest-run: lockf failed on $file (status $status)" >&2
+    elif [ "$item" = checkout ]; then
+      echo "guest-run: busy: checkout ($checkout_name has a job or a sync running)" >&2
+    elif [ -z "${HEALTHTRACKER_GUEST_WAITS:-}" ]; then
+      echo "guest-run: busy: $item$(holder_of "$item")" >&2
+    elif [ "$HEALTHTRACKER_GUEST_WAITS" = build ]; then
+      echo "guest-run: the compile lane stayed busy; no test was run" >&2
+    else
+      echo "guest-run: the guest stayed busy, $item$(holder_of "$item"); nothing was run" >&2
+    fi
+  fi
+  return "$status"
+}
+
+# with_compile_lane FUNCTION ARGS...: runs one of this script's functions
+# while holding the compile lane, waiting up to the time left for it. A job
+# that already holds it (build, packages, all) runs the function directly.
+# Sets compile_lane_timed_out when it returns 75 because the lane stayed
+# busy, so the job reports 75 (nothing ran) rather than its own failure.
+compile_lane_timed_out=""
+with_compile_lane() {
+  local lock missing="" status
+  for lock in $compile_lane; do
+    case " $HEALTHTRACKER_GUEST_HELD " in
+      *" $lock "*) ;;
+      *) missing="$missing $lock" ;;
+    esac
+  done
+  if [ -z "$missing" ]; then
+    "$@"
+    return
+  fi
+  todo=${missing# }
+  HEALTHTRACKER_GUEST_WAITS=build advance --internal "$@"
+  status=$?
+  [ "$status" -eq 75 ] && compile_lane_timed_out=1
+  return "$status"
+}
+
+# Removes what the guests would otherwise keep for ever. Jobs in the other
+# lanes run beside it, so it has its own lock (a job skips cleanup while
+# another job's runs), and it removes a checkout only while holding that
+# checkout's lock: never one with a job or a sync running. A failure here
+# never fails the job.
 #   - Checkouts not used for 3 days, with their DerivedData.
 #   - While free space is under the floor (25 GiB), more checkouts, least
 #     recently used first.
-#   - Never this job's checkout, nor one used in the last hour: run.sh syncs
-#     before waiting for the lock, so a synced checkout can be waiting its
-#     turn (the wait is at most 30 minutes by default).
+#   - Never this job's checkout, nor one used in the last hour: run.sh
+#     marks a checkout when it syncs it, and its job may not have started.
 #   - DerivedData whose project no longer exists.
-#   - Unavailable simulators, and the data of simulators no preset uses.
+#   - Unavailable simulators, and the data of shut-down simulators no
+#     preset uses.
 # A checkout's last use is the time on its .last-used mark (see last_used
 # for a checkout without one).
 free_floor_gib=25
@@ -93,17 +250,26 @@ last_used() {
 }
 
 clean_up() {
-  local me now dir used age removed=0 oldest oldest_used
+  local me now dir used age removed=0 oldest oldest_used skip=""
   me=$(pwd -P)
   now=$(date +%s)
   echo "guest-run: cleanup: $(free_gib) GiB free before" >&2
 
+  # Returns 1, keeping it, when a job or sync holds the checkout's lock.
   remove_checkout() {
-    echo "guest-run: cleanup: removing $1 (last used $(( (now - $2) / 3600 )) h ago)" >&2
-    rm -rf "$1"
+    local status
+    lockf -k -s -t 0 "$lanes/checkouts/$(basename "$1").lock" rm -rf "$1"
+    status=$?
+    if [ "$status" -eq 75 ]; then
+      echo "guest-run: cleanup: keeping $1 (a job or sync is using it)" >&2
+      return 1
+    fi
+    echo "guest-run: cleanup: removed $1 (last used $(( (now - $2) / 3600 )) h ago)" >&2
     removed=$((removed + 1))
+    return 0
   }
 
+  # The glob skips dot-folders such as .lanes.
   for dir in "$jobs_dir"/*/; do
     dir="${dir%/}"
     [ -d "$dir" ] || continue
@@ -120,6 +286,7 @@ clean_up() {
       dir="${dir%/}"
       [ -d "$dir" ] || continue
       [ "$(cd "$dir" && pwd -P)" = "$me" ] && continue
+      case " $skip " in *" $dir "*) continue ;; esac
       used=$(last_used "$dir") || continue
       [ $((now - used)) -lt "$recent_seconds" ] && continue
       if [ "$used" -lt "$oldest_used" ]; then
@@ -128,10 +295,13 @@ clean_up() {
       fi
     done
     if [ -z "$oldest" ]; then
-      echo "guest-run: cleanup: warning: under ${free_floor_gib} GiB free, and every other checkout was used in the last hour" >&2
+      echo "guest-run: cleanup: warning: under ${free_floor_gib} GiB free, and every other checkout is in use or was used in the last hour" >&2
       break
     fi
-    remove_checkout "$oldest" "$oldest_used"
+    if ! remove_checkout "$oldest" "$oldest_used"; then
+      skip="$skip $oldest"
+      continue
+    fi
     if [ -d "$oldest" ]; then
       echo "guest-run: cleanup: warning: couldn't remove $oldest; stopping" >&2
       break
@@ -145,17 +315,26 @@ clean_up() {
   xcrun simctl delete unavailable 2>/dev/null || true
   clean_simulators
 
-  echo "guest-run: cleanup: removed $removed checkout(s); $(free_gib) GiB free; $(find "$jobs_dir" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ') checkout(s) left" >&2
+  echo "guest-run: cleanup: removed $removed checkout(s); $(free_gib) GiB free; $(find "$jobs_dir" -mindepth 1 -maxdepth 1 -type d ! -name '.*' | wc -l | tr -d ' ') checkout(s) left" >&2
 }
 
 # Xcode records each DerivedData folder's project in its info.plist.
 clean_derived_data() {
-  local folder project
+  local folder project name
   for folder in "$derived_data"/*/; do
     folder="${folder%/}"
     [ -f "$folder/info.plist" ] || continue
     project=$(/usr/libexec/PlistBuddy -c 'Print :WorkspacePath' "$folder/info.plist" 2>/dev/null) || continue
     if [ -z "$project" ] || [ -e "$project" ]; then continue; fi
+    # A checkout with a job or sync running keeps its DerivedData, even
+    # while its project is missing (a fresh sync, or xcodegen rewriting it).
+    case "$project" in
+      "$jobs_dir"/*/*)
+        name=${project#"$jobs_dir"/}
+        name=${name%%/*}
+        if ! lockf -k -s -t 0 "$lanes/checkouts/$name.lock" true; then continue; fi
+        ;;
+    esac
     echo "guest-run: cleanup: removing DerivedData $(basename "$folder") (its project $project is gone)" >&2
     rm -rf "$folder"
   done
@@ -182,10 +361,6 @@ clean_simulators() {
   done
 }
 
-if ! clean_up; then
-  echo "guest-run: cleanup failed; running the job anyway" >&2
-fi
-
 # A system alert left on the guest's screen breaks every later UI test
 # run, from any branch. UserNotificationCenter draws crash reports ("... quit
 # unexpectedly", for example from a simulator torn down mid-run) and privacy
@@ -198,9 +373,12 @@ fi
 # it may not stop every dialog) and close any alert still open before the job starts.
 # Closing an alert dismisses it without an answer. An alert's sender
 # can show it again as soon as it is closed, so check a few times.
+# Only jobs that own the GUI session (macos, sh, all; with --close) close
+# alerts: a job in another lane mustn't touch the screen during a macOS run.
 clear_system_alerts() {
   local attempt
   defaults write com.apple.CrashReporter DialogType -string none
+  [ "${1:-}" = --close ] || return 0
   for attempt in 1 2 3 4 5; do
     pgrep -x UserNotificationCenter >/dev/null || return 0
     echo "guest-run: closing a system alert left on screen (UserNotificationCenter, attempt $attempt)" >&2
@@ -211,7 +389,6 @@ clear_system_alerts() {
     echo "guest-run: warning: a system alert keeps reopening; macOS UI tests that click near the top of the window may fail" >&2
   return 0
 }
-clear_system_alerts
 
 xcode_flags_common="-enableCodeCoverage NO COMPILER_INDEX_STORE_ENABLE=NO"
 # XCTest's execution time allowances, as in CI: a test that runs past 5
@@ -221,15 +398,24 @@ test_time_flags="-test-timeouts-enabled YES -default-test-execution-time-allowan
 mac_signing="CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="
 sim_signing="CODE_SIGNING_ALLOWED=NO"
 
+package_names="HealthStore HealthSync LabelScanning HealthIntents"
+
 generate() {
-  xcodegen generate --quiet
+  nice -n 10 xcodegen generate --quiet
 }
 
-# Warnings fail the build, as CI's package steps do.
+# Warnings fail the build, as CI's package steps do. With a package name,
+# runs that package only, passing the rest to swift test.
 packages() {
   local status=0 package
-  for package in HealthStore HealthSync LabelScanning HealthIntents; do
-    swift test --package-path "Packages/$package" -Xswiftc -warnings-as-errors || status=1
+  if [ $# -gt 0 ]; then
+    package="$1"
+    shift
+    nice -n 10 swift test --package-path "Packages/$package" -Xswiftc -warnings-as-errors "$@"
+    return
+  fi
+  for package in $package_names; do
+    nice -n 10 swift test --package-path "Packages/$package" -Xswiftc -warnings-as-errors || status=1
   done
   return "$status"
 }
@@ -241,7 +427,7 @@ build_for_testing() {
   local name="$1" destination="$2" signing="$3"
   rm -rf "build/build-$name.xcresult"
   # shellcheck disable=SC2086
-  xcodebuild build-for-testing \
+  nice -n 10 xcodebuild build-for-testing \
     -project HealthTracker.xcodeproj \
     -scheme HealthTracker \
     -destination "$destination" \
@@ -252,6 +438,14 @@ build_for_testing() {
     .github/scripts/check-build-warnings.sh "build/build-$name.xcresult" "$name" || status=1
   fi
   return "$status"
+}
+
+# The build step of macos, ios and ipad, run under the compile lane
+# (through with_compile_lane, which shellcheck can't follow).
+# shellcheck disable=SC2317
+build_step() {
+  generate || return 1
+  build_for_testing "$@"
 }
 
 build() {
@@ -266,8 +460,9 @@ build() {
 # when the arguments already pick tests with -only-testing:, else CI's
 # selection script with $2 (none for the gate only, all for everything).
 # With $3 = changed, the files in .changed-files go to the script too, as
-# CI's changed files do (an empty list selects every gate test). Globbing
-# is off while the list is expanded, so a path is never a pattern.
+# CI's changed files do, so it selects as a PR run would (an empty list
+# goes to the selection script as is). Globbing is off while the list is
+# expanded, so a path is never a pattern.
 selection=""
 select_tests() {
   local job="$1" which="$2" changed="$3" argument words
@@ -323,8 +518,8 @@ run_tests() {
 # and simulators, so a store written by another branch's newer schema
 # makes the app-hosted unit tests crash at launch ("Cannot use staged
 # migration with an unknown model version"). Remove the app's data before
-# each test run, as CI's runner would. It runs under the lock, so no other
-# job is using it.
+# each test run, as CI's runner would. It runs under the macOS UI lane, so
+# no other job is using it.
 app_id=ca.furrypaws.healthtracker
 fresh_mac_app_data() {
   rm -rf "$HOME/Library/Containers/$app_id" 2>/dev/null ||
@@ -344,9 +539,8 @@ macos() {
     esac
     n=$((n - 1))
   done
-  generate || return 1
   select_tests macos "$which" "$changed" "$@" || return 1
-  build_for_testing macOS 'platform=macOS' "$mac_signing" || return 1
+  with_compile_lane build_step macOS 'platform=macOS' "$mac_signing" || return
   rm -rf build/results/macos.xcresult
   fresh_mac_app_data
   # Ad-hoc signing, as in CI: macOS may refuse unsigned test bundles.
@@ -400,20 +594,16 @@ simulator() {
     esac
     n=$((n - 1))
   done
-  if [ -n "$changed" ] && [ "$platform" = ipad ]; then
-    echo "guest-run: --changed isn't supported for ipad" >&2
-    return 2
-  fi
   udid=$(pick_simulator --exact "$preferred")
   [ -n "$udid" ] || udid=$(pick_simulator "$device")
   [ -n "$udid" ] || { echo "No available $device simulator" >&2; return 1; }
   echo "Simulator: $(xcrun simctl list devices | grep -F "$udid" | sed -E 's/^ +//')"
-  generate || return 1
   select_tests "$platform" "$which" "$changed" "$@" || return 1
   # Built before the simulator boots, as in CI, and stops on a warning.
-  build_for_testing "$device" "platform=iOS Simulator,id=$udid" "$sim_signing" || return 1
+  with_compile_lane build_step "$device" "platform=iOS Simulator,id=$udid" "$sim_signing" || return
   # Only one simulator at a time: each booted one holds 1-2 GB of the
-  # guest's memory.
+  # guest's memory. This runs under the simulator lane, so no other job
+  # is using one.
   xcrun simctl list devices booted | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}' | grep -vF "$udid" |
     while read -r other; do xcrun simctl shutdown "$other"; done
   # Booted before testing, as in CI, so the boot doesn't overlap XCTest's
@@ -434,30 +624,153 @@ simulator() {
     "$@"
 }
 
+# The job itself, once every lock it needs is held.
+run_job() {
+  local preset="$1" status=0
+  shift
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+  export HOMEBREW_NO_AUTO_UPDATE=1
+
+  # run.sh marks the checkout when it syncs it; mark it again now it runs.
+  touch .last-used
+
+  lockf -k -s -t 0 "$lanes/cleanup.lock" /bin/bash "$script" --internal clean_up
+  case $? in
+    0) ;;
+    75) echo "guest-run: cleanup: another job's cleanup is running; skipped" >&2 ;;
+    *) echo "guest-run: cleanup failed; running the job anyway" >&2 ;;
+  esac
+
+  case "$preset" in
+    macos|sh|all) clear_system_alerts --close ;;
+    *) clear_system_alerts ;;
+  esac
+
+  case "$preset" in
+    packages) packages "$@" || status=$? ;;
+    build) build || status=$? ;;
+    macos) macos "$@" || status=$? ;;
+    ios) simulator "iPhone 17" iPhone ios "$@" || status=$? ;;
+    ipad) simulator "iPad Pro 13-inch (M5)" iPad ipad "$@" || status=$? ;;
+    all)
+      packages || status=1
+      macos || status=1
+      simulator "iPhone 17" iPhone ios || status=1
+      ;;
+    sh) "$@" || status=$? ;;
+  esac
+
+  # 75 is reserved for "nothing ran" (a lock wasn't free).
+  [ "$status" -eq 75 ] && [ -z "$compile_lane_timed_out" ] && status=1
+  return "$status"
+}
+
+# Runs "$@" once every lock is held: the job, or --internal FUNCTION ARGS.
+run_held() {
+  local status
+  unset HEALTHTRACKER_GUEST_STAGE HEALTHTRACKER_GUEST_TOOK HEALTHTRACKER_GUEST_TODO HEALTHTRACKER_GUEST_WAITS
+  if [ "$1" = --internal ]; then
+    shift
+    "$@"
+    status=$?
+    [ "$status" -eq 75 ] && status=1
+    return "$status"
+  fi
+  run_job "$@"
+}
+
+print_usage() {
+  sed -n "$usage_lines" "$script" >&2
+}
+
+# --internal FUNCTION ARGS: runs one function (cleanup under its lock).
+if [ "${1:-}" = --internal ] && [ -z "${HEALTHTRACKER_GUEST_STAGE:-}" ]; then
+  shift
+  case "${1:-}" in
+    clean_up) clean_up; exit ;;
+    *) echo "guest-run: unknown internal step ${1:-}" >&2; exit 2 ;;
+  esac
+fi
+
+# A later run, now holding HEALTHTRACKER_GUEST_TOOK: record the holder and
+# take the next lock, or run the job.
+if [ -n "${HEALTHTRACKER_GUEST_STAGE:-}" ]; then
+  rm -f "$HEALTHTRACKER_GUEST_MARKER"
+  unset HEALTHTRACKER_GUEST_MARKER
+  case "$HEALTHTRACKER_GUEST_TOOK" in
+    checkout) ;;
+    *) write_holder "$HEALTHTRACKER_GUEST_TOOK" ;;
+  esac
+  todo="$HEALTHTRACKER_GUEST_TODO"
+  advance "$@"
+  exit
+fi
+
+# The first run: check the arguments (exit 2 before any lock), then take
+# the locks.
+wait_seconds=1800
+if [ "${1:-}" = --wait ]; then
+  wait_seconds="${2:-}"
+  shift 2
+  case "$wait_seconds" in
+    ''|*[!0-9]*) echo "guest-run: --wait needs a number of seconds" >&2; exit 2 ;;
+  esac
+fi
+
 preset="${1:-}"
 [ $# -gt 0 ] && shift
-status=0
 case "$preset" in
-  packages) packages || status=$? ;;
-  build) build || status=$? ;;
-  macos) macos "$@" || status=$? ;;
-  ios) simulator "iPhone 17" iPhone ios "$@" || status=$? ;;
-  ipad) simulator "iPad Pro 13-inch (M5)" iPad ipad "$@" || status=$? ;;
-  all)
-    packages || status=1
-    macos || status=1
-    simulator "iPhone 17" iPhone ios || status=1
+  packages)
+    lanes_needed="gate-check $compile_lane"
+    if [ $# -gt 0 ]; then
+      case " $package_names " in
+        *" $1 "*) ;;
+        *)
+          echo "guest-run: unknown package $1 (HealthStore, HealthSync, LabelScanning or HealthIntents)" >&2
+          exit 2
+          ;;
+      esac
+    fi
     ;;
+  build) lanes_needed="gate-check $compile_lane" ;;
+  macos) lanes_needed="gate-check $macos_lane" ;;
+  ios) lanes_needed="gate-check $simulator_lane" ;;
+  ipad)
+    lanes_needed="gate-check $simulator_lane"
+    for argument in "$@"; do
+      if [ "$argument" = --changed ]; then
+        echo "guest-run: --changed isn't supported for ipad" >&2
+        exit 2
+      fi
+    done
+    ;;
+  all) lanes_needed="gate $every_lane" ;;
   sh)
-    [ $# -gt 0 ] || { echo "sh needs a command" >&2; exit 2; }
-    "$@" || status=$?
+    [ $# -gt 0 ] || { echo "guest-run: sh needs a command" >&2; exit 2; }
+    lanes_needed="gate $every_lane"
     ;;
   *)
-    sed -n '8,40p' "$0" >&2
+    print_usage
     exit 2
     ;;
 esac
 
-# 75 is reserved for "couldn't get the lock".
-[ "$status" -eq 75 ] && status=1
-exit "$status"
+mkdir -p "$lanes/checkouts" || exit 1
+export HEALTHTRACKER_GUEST_WAIT="$wait_seconds"
+HEALTHTRACKER_GUEST_START=$(date +%s)
+export HEALTHTRACKER_GUEST_START
+export HEALTHTRACKER_GUEST_PRESET="$preset"
+export HEALTHTRACKER_GUEST_HELD=""
+unset HEALTHTRACKER_GUEST_SAID_WAITING
+case "$preset" in
+  sh|all) export HEALTHTRACKER_GUEST_WAITS=guest ;;
+  *) export HEALTHTRACKER_GUEST_WAITS="" ;;
+esac
+# A lane may list a lock twice in this list (see the lanes above); take each
+# once.
+todo="checkout"
+for item in $lanes_needed; do
+  case " $todo " in *" $item "*) ;; *) todo="$todo $item" ;; esac
+done
+advance "$preset" "$@"
+exit

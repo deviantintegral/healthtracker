@@ -267,3 +267,38 @@ Does this plan need to update the documentation or the agent instructions? Yes.
 - macOS UI stays at one run per VM and is the most used preset, so it is the lane most likely to queue after this change.
 - The tooling has no place in the app's changelog: use a commit type that release-please leaves out, such as `chore(mac-vm)`, and keep the title to 64 characters.
 - Not included: a second simulator per VM, xcodebuild's parallel testing, a shared compilation cache, a status command, a queue with first-come order, and any change to test selection or test content.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 01: Lanes in guest-run.sh] --> 004[Task 04: Validate on the VMs]
+    002[Task 02: Switch marker in setup-guest.sh] --> 004
+    003[Task 03: run.sh polls both guests] --> 004
+    004 --> 005[Task 05: Document the lanes]
+```
+
+Tasks 01 and 03 share the lane protocol written in task 01, so they run in parallel without a hard dependency.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Scripts
+**Parallel Tasks:**
+- ✔️ Task 01: Lanes, checkout lock and cleanup in guest-run.sh
+- ✔️ Task 02: Switch a guest to lanes in setup-guest.sh
+- ✔️ Task 03: run.sh polls every guest and starts on the first free lane
+
+### Phase 2: Live validation
+**Parallel Tasks:**
+- Task 04: Validate the lanes on the real Mac VMs (depends on: 01, 02, 03)
+
+### Phase 3: Documentation
+**Parallel Tasks:**
+- Task 05: Document the lanes in docs/mac-vm.md and CLAUDE.md (depends on: 04)
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 5

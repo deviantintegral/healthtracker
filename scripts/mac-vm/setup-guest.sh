@@ -225,9 +225,28 @@ PLIST
 fi
 
 step "Preparing the job directory"
-mkdir -p "$jobs_dir"
-# run.sh only uses guests with this marker.
-date -u +%Y-%m-%dT%H:%M:%SZ > "$jobs_dir/.ready"
+mkdir -p "$jobs_dir/.lanes/checkouts"
+# A guest is provisioned for job lanes when .lanes/ready exists; run.sh only
+# uses guests with that marker.
+#
+# The old scripts used the FILE .ready as their marker. Turn it into a folder
+# so a branch with the old scripts can't use this guest: its run.sh only uses
+# guests where `test -f .ready` passes, so it reports "not provisioned" and
+# exits 75, and its setup-guest.sh can't write the file back (`date > .ready`
+# fails on a folder, and set -e stops it). The fix for such a branch is to
+# take main. Wait for a running old-script job first: it holds .lock.
+#
+# To go back: rmdir .ready, write the file (date > .ready) and remove
+# .lanes/ready.
+if [ ! -d "$jobs_dir/.ready" ]; then
+  if ! lockf -k -t 0 "$jobs_dir/.lock" true 2>/dev/null; then
+    echo "Waiting for a running job with the old scripts to finish"
+  fi
+  # shellcheck disable=SC2016 # $1 is for the inner sh
+  lockf -k -t 3600 "$jobs_dir/.lock" /bin/sh -c 'rm -f "$1/.ready" && mkdir "$1/.ready"' sh "$jobs_dir"
+  echo "Blocked the old scripts' marker (.ready is now a folder)"
+fi
+date -u +%Y-%m-%dT%H:%M:%SZ > "$jobs_dir/.lanes/ready"
 
 step "Checks"
 auto_login=$(defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null || true)
