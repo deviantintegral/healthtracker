@@ -303,3 +303,71 @@ UI evidence: none. The plan changes no screen.
 - **Not done on purpose**: no debounce before the Apple jobs start, no change to retries or time limits, no dedupe of the issue's comments, no way to run a single class on CI by name. None was asked for.
 - **Strikethroo's update check** was not run while writing this plan: it writes a state file and calls the network, and this session was limited to writing the plan file.
 - 2026-12-10: Plan created. Research and questions went through the coordinating agent; the user's answers are recorded above.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: Refresh the durations table] --> 002[Task 2: Core set, time cap and shard rule]
+    002 --> 003[Task 3: Quarantine list and map-check wrapper]
+    003 --> 004[Task 4: Workflow: PR shape, 4-hourly run, docs-only skip, report]
+    004 --> 005[Task 5: Non-blocking quarantine steps]
+    004 --> 006[Task 6: README, CLAUDE.md and hooks]
+    005 --> 006
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Durations table
+**Parallel Tasks:**
+- ✔️ Task 1: Refresh the UI test durations table
+
+### ✅ Phase 2: Selection tiers
+**Parallel Tasks:**
+- ✔️ Task 2: Core set, time cap and shard rule in the selection script (depends on: 1)
+
+### ✅ Phase 3: Quarantine and wrapper
+**Parallel Tasks:**
+- ✔️ Task 3: Quarantine list and the local map-check wrapper (depends on: 2)
+
+### ✅ Phase 4: Workflow runs
+**Parallel Tasks:**
+- ✔️ Task 4: Workflow: PR shape, 4-hourly full run, docs-only skip and report (depends on: 3)
+
+### ✅ Phase 5: Quarantine steps
+**Parallel Tasks:**
+- ✔️ Task 5: Non-blocking quarantine test steps (depends on: 4)
+
+### ✅ Phase 6: Documentation
+**Parallel Tasks:**
+- ✔️ Task 6: README, CLAUDE.md and Strikethroo hooks (depends on: 4, 5)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 6
+- Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-10
+
+### Results
+All six tasks are done, in PR #291. The UI test selection now has a core set (`SmokeTests`, `LoggingFlowTests`, `AddFoodTests`, `TodayTests`) in place of the run-everything fallback, a 450-second cap that defers mapped classes in map order, and one iPhone job for every narrow run. The durations table is refreshed (29 classes). A quarantine list with two first entries (both the #288 UIKit animation stall on unchanged `main`) is skipped in blocking runs, including the iPad job, and run by a non-blocking step. `scripts/check-ui-test-map.sh` runs the map check from any session. `ci.yml` gains the 4-hourly full gate run (skipped when `main` hasn't changed), the docs-only skip after a green Apple run, iPad gating on `all`, the deferral list in the step summary, and a failure comment that names the kind of run and links the commits since the last passing full run. README, CLAUDE.md and the hooks describe it all.
+
+Replay of the last 60 merged PRs: 29 docs or map only; of 31 code PRs, 4 run every gate test (all change `UITestSupport.swift`) and none of the rest needs a second iPhone shard. The plan's own ready run had one macOS and one iPhone job and no iPad job, with the core set selected.
+
+### Noteworthy Events
+- Code review gate JSON line, verbatim: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ... codex/cursor/gemini/copilot/opencode: not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}` (the harness detail is shortened here; the clean-session readiness check was refused a workspace write).
+- Because the gate skipped, an independent general-purpose agent reviewed the cumulative diff (uncertified). Acted on: the iPad job ran quarantined tests as blocking tests (fixed: entries that are listed tests are dropped and whole-class entries skip them, with fixture cases); the quarantine step could push a slow job past its time limit (fixed: job limits gain 20 minutes; step limits unchanged); a re-run of a failed 4-hourly run could turn green untested (fixed: attempt 2 or later always runs); three stale workflow comments. Not acted on: a `ui-evidence` PR and a push to `main` that changes a quarantined test's file also run quarantined tests non-blocking (costs time, never a failure; the label means "everything").
+- Quarantine entries were chosen from `main`'s runs at execution time: `DuplicateFoodTests/testMergeTwoYogurtsKeepsTheLogAndUndoes` (run 48647011310) and `RecipeTests/testBuildNestedRecipesLogAndRecalculate` (run 48576596135, and PR #285's merge-commit run), both tracked by #288. `RecipeImportTests/testImportFromALinkResolveAndSave` no longer qualified after #289 (251 s under its 420 s allowance), and `AmountTests/testPackageToggleIsExclusive` failed only once in a PR and passed on retry.
+- A subagent's ipad-mode change called a shell function before its definition; caught by running the script and fixed by moving the block.
+
+### Necessary follow-ups
+- After merge: read the first push run on `main`, the first 4-hourly run after a merge (every gate test in two shards, no evidence, no iPad, quarantined tests non-blocking), the next 4-hourly run on an unchanged `main` (test jobs skipped), and the next nightly run (everything with iPad).
+- After 10 ready PR runs: report median macOS and iPhone job times against the estimates (about 12 and 16 to 20 minutes) and runner-minutes against 145; adjust `cap_seconds` once if the median misses.
+- The selection script was only run under bash 5 on Linux; the first macOS run exercises bash 3.2.
