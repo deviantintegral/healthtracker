@@ -37,6 +37,26 @@ final class InspectorTests: XCTestCase {
         launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", appearance])
     }
 
+    #if os(macOS)
+    /// The inspector's Show/Hide button, once it reads `label`, and
+    /// checks it's the only one. Hide Inspector is in the open column's
+    /// toolbar and Show Inspector in the window's, never both at once.
+    @MainActor
+    @discardableResult
+    private func inspectorButton(_ label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let buttons = app.buttons.matching(identifier: "toggle-inspector")
+        let button = buttons.firstMatch
+        XCTAssertTrue(button.wait(for: \.[showing: label], toEqual: true, timeout: 10), "No \(label) button", file: file, line: line)
+        // The old button can linger for a moment while the column slides.
+        let deadline = Date.now.addingTimeInterval(5)
+        while buttons.count != 1, Date.now < deadline {
+            RunLoop.current.run(until: .now.addingTimeInterval(0.2))
+        }
+        XCTAssertEqual(buttons.count, 1, "More than one inspector button", file: file, line: line)
+        return button
+    }
+    #endif
+
     /// Select an entry, change its amount in place, see the Log and Today
     /// follow, then undo; an invalid amount isn't saved.
     @MainActor
@@ -131,6 +151,16 @@ final class InspectorTests: XCTestCase {
         select(section: "log", title: "Log", in: app)
 
         #if os(macOS)
+        // Open: Hide Inspector is above the inspector column, in Log and
+        // Foods alike.
+        inspectorButton("Hide Inspector", in: app)
+        attachScreenshot(named: "11 Log with the inspector open", app: app)
+        select(section: "foods", title: "Foods", in: app)
+        _ = element("foods-favorites-filter", in: app)
+        inspectorButton("Hide Inspector", in: app)
+        attachScreenshot(named: "11 Foods with the inspector open", app: app)
+        select(section: "log", title: "Log", in: app)
+
         // ⌘-click adds to the selection.
         press("entry-row-\(yogurt)", in: app)
         let saladRow = element("entry-row-\(salad)", in: app)
@@ -145,12 +175,20 @@ final class InspectorTests: XCTestCase {
         XCTAssertTrue(waitUntilGone("inspector-multiple", in: app), "⌃⌘I didn't hide the inspector")
         press("entry-row-\(yogurt)", in: app)
         XCTAssertFalse(exists("inspector-amount", in: app), "Selecting opened the hidden inspector")
+        // Hidden: Show Inspector is in the window's toolbar instead.
+        inspectorButton("Show Inspector", in: app)
         attachScreenshot(named: "12 Inspector hidden", app: app)
-        // One inspector button per window, in every section.
-        XCTAssertEqual(app.buttons.matching(identifier: "toggle-inspector").count, 1, "More than one inspector button")
         select(section: "foods", title: "Foods", in: app)
         _ = element("foods-favorites-filter", in: app)
-        XCTAssertEqual(app.buttons.matching(identifier: "toggle-inspector").count, 1, "More than one inspector button in Foods")
+        // The toolbar buttons show and hide it too.
+        press(inspectorButton("Show Inspector", in: app))
+        _ = element("inspector-empty", in: app)
+        press(inspectorButton("Hide Inspector", in: app))
+        XCTAssertTrue(waitUntilGone("inspector-empty", in: app), "Hide Inspector didn't hide it")
+        inspectorButton("Show Inspector", in: app)
+        // Off the toolbar, so no help tag covers it in the screenshot.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)).hover()
+        RunLoop.current.run(until: .now.addingTimeInterval(1.5))
         attachScreenshot(named: "12 Foods with the inspector hidden", app: app)
         select(section: "log", title: "Log", in: app)
 

@@ -25,7 +25,8 @@ The plan was first written in autonomous mode. The user answered the open decisi
 | Question | Answer |
 | --- | --- |
 | Where does the Mac's inspector button sit while the inspector is open? | User (2026-12-06): above the inspector column, as in Xcode, mirroring the sidebar button above the sidebar. While the inspector is hidden it's the last item at the trailing edge of the main toolbar. There is no fallback layout: if this can't be made to work cleanly, stop and ask the user rather than ship another layout (see Risks). |
-| On the Mac, which comes last: the search field or the inspector button? | User (2026-12-06): the inspector button is last, after the search field (Foods), as in Xcode. |
+| On the Mac, which comes last: the search field or the inspector button? | User (2026-12-06): the inspector button is last, after the search field (Foods), as in Xcode. Superseded on 2026-12-11 by the next row. |
+| The Mac layout above didn't work with standard SwiftUI on macOS 27 (PR #278). Which layout instead? | User (2026-12-11, option 1 on #167): accept what standard API gives. Open: Hide Inspector above the inspector column. Hidden: Show Inspector first in the section's group of toolbar buttons. Foods' search field stays at the trailing end. |
 | Where does the favourites filter go? | User (2026-12-06): in its own group after the add-food group (New Food, Scan Barcode, Scan Label, New Recipe, Import Recipe), separated by a `ToolbarSpacer`, as the work order suggested. |
 | Does iPad change too? | User (2026-12-06): yes. The iPad's button (`sectionInspector`) uses the standard `.topBarPinnedTrailing` placement (iPadOS 27), which pins it to the trailing edge in its own group. iPhone has no inspector. |
 | On iPhone, does the favourites filter stay visible? | User (2026-12-06): yes. It stays in the toolbar; the less-used add buttons (Import Recipe, then New Recipe) go into the overflow menu first when there's no room. |
@@ -149,6 +150,7 @@ Changing what the toolbar buttons do, adding search scopes, and other sections' 
 - 2026-12-06: Created in autonomous mode from #167. No Open rows.
 - 2026-12-06: Refined (autonomous baseline review). Added the fallback if the button can't move into the inspector toolbar cleanly, iPad scope, why search scopes weren't chosen, and the `ui-evidence` label.
 - 2026-12-06: Refined with the user's answers (interactive): inspector button above the inspector when open and last after search when hidden, with no fallback (stop and ask instead); iPad uses `.topBarPinnedTrailing`; favourites in its own group after the add buttons and visible on iPhone. Fixed versions to macOS/iPadOS 27, made toolbar placements explicit, moved the Mac's open-state button into `SectionInspectorModifier` with one `toggle-inspector` at a time, recorded the forum-reported placement risk, added Trends and Weight to validation, and added Integration Strategy.
+- 2026-12-11: The user chose option 1 on #167 for the Mac (Hide above the column, Show first in the group, search last). Recorded the answer, finished the Mac part and archived the plan.
 
 ## Execution Blueprint
 
@@ -168,13 +170,14 @@ Code review gate, then POST_EXECUTION (screenshots with the `ui-evidence` label)
 
 ### Execution Summary
 
-**Status**: Partially done. The Mac's inspector button placement is waiting on the user.
-**Date**: 2026-12-10
+**Status**: Completed (iPad and favourites in #278; the Mac in a second PR, after the user chose option 1 on #167).
+**Date**: 2026-12-11
 
 ### Results
 - iPad: the Show/Hide Inspector button uses `.topBarPinnedTrailing`, so it's pinned to the trailing edge in its own group.
 - Foods: the favourites toggle has its own group, sharing the add buttons' `.primaryAction` placement. On the Mac it comes after the add buttons. On iOS it comes before them: iOS moves a placement's last items into More, so this keeps the filter visible while Import Recipe, then New Recipe, overflow first.
-- Mac: the inspector button stays where it was, once per window in `RootView`'s toolbar (option 3 in PR #278). `InspectorTests` now asserts there's one `toggle-inspector` in Log and Foods.
+- Mac (#278): the inspector button stayed where it was, once per window in `RootView`'s toolbar, until the user chose a layout. `InspectorTests` asserted there's one `toggle-inspector` in Log and Foods.
+- Mac (2026-12-11, option 1): `SectionInspectorModifier` adds Hide Inspector to the inspector column's own toolbar while it's shown, so it sits above the column. `RootView` shows Show Inspector only while the inspector is hidden; macOS 27 puts it first in the section's group (a `ToolbarSpacer` before or after it made no difference, so there is none), and Foods' search field stays at the trailing end. One `toggle-inspector` exists at a time, and View > Show/Hide Inspector (⌃⌘I) is unchanged. `InspectorTests.testSelectionStatesAndShowHide` checks the one button's label in Log and Foods, open and hidden, presses both toolbar buttons, and screenshots both states.
 - The same PR (#278) fixes #208, #209 and #211 in separate commits.
 
 ### Noteworthy Events
@@ -188,8 +191,7 @@ Code review gate, then POST_EXECUTION (screenshots with the `ui-evidence` label)
   - The column's toolbar item also outlived the column, which left two buttons.
   - Per the plan's stop-and-ask rule, the coordinator chose to keep the old Mac layout and leave the choice to the user.
 
+- The Mac part reused #278's tried layout (commits ac60fbe and 9c7aa1f, reverted in 92b51ee) and corrected its comments to describe the accepted layout rather than "last, after search". The Strikethroo review gate wasn't run for it; an independent subagent reviewed the diff instead (see the PR).
+
 ### Necessary follow-ups
-- The user chooses the Mac layout (PR #278's "Open question" and a comment on #167):
-  - Option 1: Hide above the inspector column, Show first in the group, search last.
-  - Option 2: Show moved into `SectionInspectorModifier`'s content toolbar.
 - Siri answers still use symbols for weights and other nutrients ("82.4 kg", "54 g"). Rule 13 may call for words there too.
