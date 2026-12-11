@@ -421,9 +421,9 @@ jobs:
   # any, before a simulator boots or a test runs: a warning costs a few
   # minutes, not a full test run on three runners.
   #
-  # Job limits leave headroom over the longest passing jobs (macOS about 25
-  # minutes, iPhone 48), so a hang can't hold a runner for GitHub's 6-hour
-  # default. Full runs (every gate test: the 4-hourly and nightly runs, a
+  # Job limits leave headroom over the longest passing jobs (macOS 10-19
+  # minutes in a narrow run, iPhone 48), so a hang can't hold a runner for
+  # GitHub's 6-hour default. Full runs (every gate test: the 4-hourly and nightly runs, a
   # manual run, the ui-evidence label, or a change to UITestSupport.swift)
   # get longer limits: on a slow runner, gate and
   # evidence tests together took over 50 minutes on iPhone (run
@@ -440,7 +440,7 @@ jobs:
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
     # 20 more than the step limits above need, for the quarantine step.
-    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 90 || 70 }}
+    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 110 || 70 }}
     env:
       # Debug builds show this commit after the version (plan 50). A PR's checkout is GitHub's merge commit, so pass the PR head instead.
       HEALTHTRACKER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -505,7 +505,9 @@ jobs:
 
       # Gate tests, plus the evidence tests `changes` selected.
       #
-      # The step normally takes 10-19 minutes (about 24 in a full run). The
+      # The step normally takes 10-19 minutes. A full run takes about 45-50
+      # minutes on main (runs 48470897066, 48647011310) and hit the old
+      # 55-minute limit in #278's. Plan 65 (#292) is cutting gate time. The
       # time limit stops a hung runner VM early instead of letting it run
       # for over an hour. In runs 47429831929 and 47431272032, WindowServer
       # hung inside the VM's paravirtual GPU driver
@@ -523,7 +525,7 @@ jobs:
       # this hang fails in about 5 minutes instead of 35.
       - name: Test (macOS)
         id: test
-        timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 55 || 35 }}
+        timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 75 || 35 }}
         env:
           SELECTION: ${{ needs.changes.outputs.selection }}
         run: |

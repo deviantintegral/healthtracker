@@ -73,7 +73,8 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   - Use `scripts/mac-vm/run.sh` with `packages` (about 40 s), `build` (CI's build warnings check on a macOS and an iPhone build, no tests), `macos` or `ios` (gate tests; `--evidence` adds every evidence test), `ipad`, or `sh CMD...`. For app changes, run the package tests, `build`, and `ios --changed` / `macos --changed` (they select tests as the PR will, from the files you changed), and leave the full UI suites to CI.
   - Each job first removes checkouts unused for 3 days (more while the guest has under 25 GiB free, never one used in the last hour) with their DerivedData, and prints what it removed.
   - Exit status 75 means no VM was available and nothing ran: push and let CI test it, as before. Don't treat 75 as a failure or wait for the VM to come up.
-  - One job runs per VM at a time; when both are busy, others wait up to 30 minutes.
+  - A VM runs up to three jobs at once, in lanes: one macOS UI run, one simulator run (`ios`, `ipad`) and one compile job (`packages`, `build`, and the build step of a UI run). `sh` and `all` take the whole VM. `run.sh` waits up to 30 minutes for whichever VM frees a lane first.
+  - For targeted package tests use `run.sh packages PKG --filter …`, not `sh swift test …`.
   - A pass on the VM doesn't replace CI. Still wait for CI before merging.
   - Vision OCR and Apple Intelligence don't work in a VM, as on CI.
 - Deployment targets: iOS 27.0 and macOS 27.0, and watchOS 26.0 for the Apple Watch app. Bundle ID: `ca.furrypaws.healthtracker` (the watch app's is `ca.furrypaws.healthtracker.watchkitapp`).
