@@ -24,12 +24,29 @@ reaches the guest's SSH on `localhost:2222` (`utm-mac-1`) or `2223`
 networking are needed. The guest's key may only open that one listening
 port on the Linux VM: it gets no shell there.
 
-`run.sh` picks a free guest, syncs the checkout to
-`~/healthtracker-jobs/<worktree name>` on it with rsync (uncommitted changes
-included; gitignored files such as `.build` and the generated project are
-neither sent nor deleted, so build caches persist), and runs a preset under
-a lock so each guest runs one job at a time. If every guest is busy it waits
-(30 minutes by default) for the first one.
+A guest runs up to three jobs at once, one in each lane:
+
+| Lane | Jobs |
+| --- | --- |
+| `macos` | the `macos` preset (one GUI session, one app container) |
+| `simulator` | `ios` and `ipad` (one booted simulator) |
+| `compile` | `packages`, `build`, and the build step of `macos`, `ios` and `ipad` |
+
+Each lane is a lock file in `~/healthtracker-jobs/.lanes` on the guest
+(`macos.lock`, `simulator.lock`, `compile.lock`, plus `gate.lock` for whole-VM
+jobs and `cleanup.lock`). While a job holds a lane, a `<lane>.holder` file
+beside the lock names it (`worktree=NAME preset=PRESET pid=PID pgid=PGID
+started=ISO`). Each checkout also has a lock, `checkouts/<worktree>.lock`,
+so a worktree runs one job at a time on a guest. A guest is ready for lanes
+when `.lanes/ready` exists.
+
+`run.sh` polls every listed guest about every 10 seconds, and starts the job
+on the first one whose lane for that preset (and whose checkout) is free. It
+syncs the checkout to `~/healthtracker-jobs/<worktree name>` with rsync
+(uncommitted changes included; gitignored files such as `.build` and the
+generated project are neither sent nor deleted, so build caches persist),
+then runs the preset there. If no guest has a free lane it keeps polling
+for 30 minutes by default, one deadline across all guests.
 
 `run.sh` also passes the host's commit (with `-dirty` when there are
 uncommitted changes) to the build as `HEALTHTRACKER_GIT_COMMIT`, so Debug
@@ -136,16 +153,21 @@ From the checkout on the Linux VM:
 
 ```sh
 scripts/mac-vm/run.sh packages      # swift test: HealthStore, HealthSync, LabelScanning, HealthIntents
+scripts/mac-vm/run.sh packages HealthStore --filter BackupTests  # one package, with swift test arguments
 scripts/mac-vm/run.sh build         # build for macOS and iPhone, and CI's warnings check; no tests
 scripts/mac-vm/run.sh macos         # build, warnings check, gate tests on macOS
 scripts/mac-vm/run.sh macos --evidence  # ... and every evidence test
 scripts/mac-vm/run.sh ios           # the same on an iPhone simulator (also takes --evidence)
 scripts/mac-vm/run.sh ios --changed # only the gate tests this branch's changes reach, as a PR run selects them (also macos)
 scripts/mac-vm/run.sh ipad          # ... on an iPad simulator, CI's full iPad list
-scripts/mac-vm/run.sh all           # packages, macos and ios
+scripts/mac-vm/run.sh all           # packages, macos and ios, one after another
 scripts/mac-vm/run.sh ios -only-testing:HealthTrackerUITests/TrendsTests
 scripts/mac-vm/run.sh sh xcodebuild -version
 ```
+
+With a package name, `packages` runs that package only and passes the rest
+on to `swift test`. Use it for a targeted run, not `sh swift test …`: it
+keeps the warnings flag, and it runs in the compile lane.
 
 `packages` treats compiler warnings as errors (`-Xswiftc -warnings-as-errors`),
 as CI's package steps do, so a warning fails it here before it fails CI. The
@@ -169,12 +191,30 @@ time allowance (5 minutes, 10 at most), so a hung test fails as it does in CI.
 `--changed` (on `macos` and `ios`, not `ipad`) selects as a PR run would. The
 host lists the files changed since the merge base with `origin/main`, plus
 uncommitted and untracked ones, and sends them to the guest as
-`.changed-files`. The guest hands them to `.github/scripts/ui-test-selection.sh`,
-as CI's `changes` job does: the unit tests, `SmokeTests` and the gate classes
-those files reach, or every gate test when a path is shared or unmapped. With
-no merge base (fetch `origin/main`), it runs every gate test. `scripts/mac-vm/run.sh
+`.changed-files`. The guest hands the list to
+`.github/scripts/ui-test-selection.sh`, as CI's `changes` job does, and that
+script decides what runs. With no merge base (fetch `origin/main`), `run.sh`
+warns and runs without `--changed`. `scripts/mac-vm/run.sh
 --print-changed` prints the list. A run with `-only-testing:` (from `--changed`
 or by hand) that ran no test fails, as in CI.
+
+#### Jobs side by side
+
+A guest runs jobs in different lanes at the same time, so up to one `macos`,
+one `ios` or `ipad`, and one compile job (`packages` or `build`) run together
+on a guest. Two jobs for the same lane don't: the second waits on the other
+guest, or until the lane frees up.
+
+- The build step of `macos`, `ios` and `ipad` takes the compile lane while it
+  builds, at lower priority (`nice 10`), and gives it back before the tests
+  run. A UI job's build may therefore wait for another compile job on that
+  guest. It waits (and says so) rather than failing, within the same deadline.
+- `sh` and `all` take the whole guest. They close it to new jobs while they
+  wait for the running ones to end, then hold every lane.
+- A worktree runs one job per guest at a time. Another job for the same
+  worktree goes to the other guest, or waits.
+
+<!-- lane timings -->
 
 Measured on `utm-mac-1` (6 cores, 16 GB) in December 2026:
 
@@ -193,16 +233,21 @@ guest in `~/healthtracker-jobs/<worktree>/build/results/`, and the build's in
 
 ### Cleanup
 
-Before each job, once it holds the guest's lock, `guest-run.sh` removes what
-the guest would otherwise keep for ever, and prints what it removed and the
-free space left. A cleanup error never fails the job.
+Before each job, once it holds its lane, `guest-run.sh` removes what the
+guest would otherwise keep for ever, and prints what it removed and the free
+space left. A cleanup error never fails the job.
+
+Jobs in other lanes run beside it, so cleanup has its own lock
+(`.lanes/cleanup.lock`). A job skips cleanup while another job's cleanup
+runs. It never removes a checkout, or that checkout's DerivedData, while a
+job or sync holds the checkout's lock.
 
 - Checkouts in `~/healthtracker-jobs` not used for 3 days. `run.sh` marks a
   checkout (`.last-used`) when it syncs it, and the job marks it again.
 - While the guest has under 25 GiB free, more checkouts, least recently used
-  first. It never removes the running job's checkout or one used in the last
-  hour (a synced checkout may be waiting for the lock), and warns when the
-  floor can't be reached without one.
+  first. It never removes the running job's checkout, one whose lock is held,
+  or one used in the last hour (a synced checkout may be waiting for a lane),
+  and warns when the floor can't be reached without one.
 - DerivedData whose project no longer exists (Xcode records each folder's
   project in its `info.plist`), so a removed checkout's goes with it.
 - Unavailable simulators, and the data of shut-down simulators other than
@@ -224,12 +269,12 @@ CI.
 | Exit status | Meaning |
 | --- | --- |
 | 0 | The job passed. |
-| 75 | No guest was reachable or provisioned, a guest stayed busy, or the connection dropped. Nothing is known about the change: push it and let CI test it. |
+| 75 | No guest was reachable or provisioned for lanes, no lane came free before `HEALTHTRACKER_MAC_WAIT` ran out (one deadline across all guests), or the connection dropped. Nothing is known about the change: push it and let CI test it. |
 | Anything else | The job ran and failed. |
 
 `HEALTHTRACKER_MAC_HOSTS` overrides the guests tried (default: every
 `utm-mac-*` host in `~/.ssh/config`). `HEALTHTRACKER_MAC_WAIT` sets how long to wait for a
-busy guest, in seconds (default 1800).
+free lane on any guest, in seconds (default 1800).
 
 ## Troubleshooting
 
@@ -257,6 +302,35 @@ busy guest, in seconds (default 1800).
   guest (`ssh utm-mac-1 sudo shutdown -r now`). Keeping the host's display
   on while the guests run (for example `caffeinate -d` on the host)
   avoids it. Hiding UTM's windows is fine.
-- **A stuck job holds the lock:** if the Linux side was killed mid-job, the
-  guest's job may still be running. `ssh utm-mac-1 pkill xcodebuild` frees
-  it.
+- **A stuck job holds a lane:** if the Linux side was killed mid-job, the
+  guest's job may still be running. Find it from the lane's holder file. A
+  holder line counts only while its lock is held:
+
+  ```sh
+  ssh utm-mac-1 'cat healthtracker-jobs/.lanes/*.holder'
+  ssh utm-mac-1 'kill -- -PGID'    # PGID from the holder line
+  ```
+
+  `kill -- -PGID` ends that job's process group only (its `lockf`,
+  `guest-run.sh` and `xcodebuild` processes), so the lane frees and jobs in
+  other lanes keep running.
+- **"is up but not provisioned (run provision.sh)":** the branch's `run.sh`
+  is the old one, which doesn't know lanes, and the guest has been switched to
+  lanes. Merge `main` into the branch. Don't run `provision.sh` from that
+  branch: it fails at its last step and changes nothing.
+
+### Switching a guest to lanes, and back
+
+A guest is switched by running `provision.sh` for it from `main` (or a branch
+with the lanes scripts). Its last step makes the old scripts' `.ready` marker
+a folder, so a branch with the old scripts can't use the guest, and writes
+`.lanes/ready`. It waits first for a running job with the old scripts.
+
+To go back, on the guest:
+
+```sh
+cd ~/healthtracker-jobs
+rmdir .ready
+date -u +%Y-%m-%dT%H:%M:%SZ > .ready
+rm .lanes/ready
+```
