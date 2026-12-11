@@ -141,3 +141,16 @@ Not done: the visual before/after comparison of each merged or renamed class's i
 - `test-ui-test-selection.sh` expected lists changed: the table's smaller times let the 450 s cap admit `AddFoodTests` (lines 210, 211, 218) and `EmptyMealsTests` (line 219) where they were deferred. The behaviour tested (the cap) is unchanged.
 - Passing: `test-ui-test-budget.sh`, `test-ui-test-selection.sh`, `scripts/check-ui-test-map.sh`. `ui-test-budget.sh` on run 1's logs with the committed file: macOS and iPhone both exit 0 with no warnings (totals 2011 s of 2545 budgeted and 88 launches of 90; 3316 s of 4110 and 81 of 83).
 - #301 (quarantine list now empty on main) also adds `-ui-animations NO` for `RecipeImportTests` and the two quarantined tests. Our runs don't include it, so the next full run on main may move those three classes' times.
+
+## Second full run
+
+PR run 48819503103 on 1956f87 (gate tests, plus evidence tests only for the classes this PR changes; no iPad). Its first macOS attempt hit the runner GPU hang (#78): the watchdog stopped the Test step, and the new `windowserver-hung` marker made the quarantined-tests step finish in under a minute instead of waiting out 20. The re-run macOS job and both iPhone shards passed.
+
+| | Gate s, run 1 | Gate s, run 2 | Baseline | Launches, run 2 |
+|---|---:|---:|---:|---:|
+| macOS | 2,010 | 2,260 | 2,331 | 90 |
+| iPhone (both shards) | 3,316 | 3,492 | 3,523 | 83 |
+
+Test step wall times: macOS 2,874 s, iPhone 1/2 2,752 s, iPhone 2/2 2,413 s.
+
+Against run 1's budget file, run 2 went over on five macOS classes (AddFoodTests, AmountTests, LogDragTests, RecipeImportTests, ReferenceFoodsTests) and SiriTests on iPhone: runner variance between runs is larger than 15%. `ui-test-budget.txt` now takes the slower of the two runs for each class, plus 15%. The gate-time savings are within that variance; the reliable gains are launches (macOS 105 to 88-90, iPhone 92 to 81-83) and long-read time (macOS 425 to 59 s, iPhone 400 to 16 s in run 1).
