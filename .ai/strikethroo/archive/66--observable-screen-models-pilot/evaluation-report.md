@@ -4,7 +4,7 @@
 
 ### Baseline
 
-Produced by `bash .ai/strikethroo/plans/66--observable-screen-models-pilot/measure.sh 48666529541`. The figures below are that script's output; rerun it to reproduce them.
+Produced by `bash .ai/strikethroo/archive/66--observable-screen-models-pilot/measure.sh 48666529541`. The figures below are that script's output; rerun it to reproduce them.
 
 - **Run**: 48666529541, a push to `main` for #290 (`fix(foods): always show the search field on iPhone`).
 - **Commit**: `b3d4988d39ba0f7988bcbc9e28e0243a05de5080`. **Date**: 2026-12-10, started 22:50:55Z.
