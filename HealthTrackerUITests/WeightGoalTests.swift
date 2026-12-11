@@ -522,8 +522,17 @@ final class WeightGoalTests: XCTestCase {
         // number pad, which covers a field low on the screen. Delete it
         // all.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
-        let current = field.stringValue ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2) + text)
+        // XCTest's typing sometimes loses a key ("1000" read "100", #283):
+        // retype until the field shows the text. The field keeps the focus,
+        // with the cursor after what it shows, so no second tap is needed.
+        for attempt in 0..<3 {
+            if attempt > 0 {
+                XCTContext.runActivity(named: "Retype \(text): \(identifier) shows \(field.stringValue ?? "nothing")") { _ in }
+            }
+            let current = field.stringValue ?? ""
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2) + text)
+            if field.wait(for: \.stringValue, toEqual: text, timeout: 5) { break }
+        }
         #endif
         expectField(identifier, text, in: app)
     }
