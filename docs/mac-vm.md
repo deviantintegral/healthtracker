@@ -323,8 +323,10 @@ free lane on any guest, in seconds (default 1800).
 
 A guest is switched by running `provision.sh` for it from `main` (or a branch
 with the lanes scripts). Its last step makes the old scripts' `.ready` marker
-a folder, so a branch with the old scripts can't use the guest, and writes
-`.lanes/ready`. It waits first for a running job with the old scripts.
+a folder, so a branch with the old scripts can't start a job on the guest.
+It then waits until the jobs the old scripts already started have ended,
+queued ones included (at least two minutes), and only then writes
+`.lanes/ready`, so a lane job never runs beside an old one.
 
 To go back, on the guest:
 

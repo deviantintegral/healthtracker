@@ -234,17 +234,32 @@ mkdir -p "$jobs_dir/.lanes/checkouts"
 # guests where `test -f .ready` passes, so it reports "not provisioned" and
 # exits 75, and its setup-guest.sh can't write the file back (`date > .ready`
 # fails on a folder, and set -e stops it). The fix for such a branch is to
-# take main. Wait for a running old-script job first: it holds .lock.
+# take main.
+#
+# Old-script jobs already started keep going: each waits for .lock in
+# `lockf -t SECONDS .../healthtracker-jobs/.lock /bin/bash .../guest-run.sh`,
+# one at a time. So the marker changes first (no new old-script job starts),
+# then this waits until every old job has ended, queued ones included, and
+# only then writes .lanes/ready. A lane job never runs beside an old job. The
+# first wait is at least two minutes, for an old run.sh that passed its
+# marker check just before the change and is still syncing.
 #
 # To go back: rmdir .ready, write the file (date > .ready) and remove
 # .lanes/ready.
-if [ ! -d "$jobs_dir/.ready" ]; then
-  if ! lockf -k -t 0 "$jobs_dir/.lock" true 2>/dev/null; then
-    echo "Waiting for a running job with the old scripts to finish"
+old_jobs() {
+  pgrep -f "^lockf -t [0-9]+ $jobs_dir/\\.lock /bin/bash " >/dev/null
+}
+if [ ! -f "$jobs_dir/.lanes/ready" ]; then
+  if [ ! -d "$jobs_dir/.ready" ]; then
+    rm -f "$jobs_dir/.ready"
+    mkdir "$jobs_dir/.ready"
+    echo "Blocked the old scripts' marker (.ready is now a folder)"
+    sleep 120
   fi
-  # shellcheck disable=SC2016 # $1 is for the inner sh
-  lockf -k -t 3600 "$jobs_dir/.lock" /bin/sh -c 'rm -f "$1/.ready" && mkdir "$1/.ready"' sh "$jobs_dir"
-  echo "Blocked the old scripts' marker (.ready is now a folder)"
+  if old_jobs; then
+    echo "Waiting for jobs started by the old scripts to finish (they run one at a time)"
+    while old_jobs; do sleep 15; done
+  fi
 fi
 date -u +%Y-%m-%dT%H:%M:%SZ > "$jobs_dir/.lanes/ready"
 
