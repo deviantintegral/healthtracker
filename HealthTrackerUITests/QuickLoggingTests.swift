@@ -76,6 +76,13 @@ final class QuickLoggingTests: XCTestCase {
         previousDay(app)
         _ = element("entry-row-Rolled oats", in: app)
         attachScreenshot(named: "03 Yesterday", app: app)
+        // The confirmation has no timer: Dismiss closes it and the Log stays
+        // on yesterday. (Moved here from the dark-mode evidence test.)
+        logMealAgain("Lunch", app: app)
+        _ = element("log-again-confirmation", in: app)
+        pressConfirmationButton("log-again-dismiss", app: app)
+        XCTAssertTrue(waitForCount(0, of: "log-again-confirmation", in: app), "Dismiss left the confirmation up")
+        _ = element("entry-row-Rolled oats", in: app)
         logMealAgain("Breakfast", app: app)
         _ = element("log-again-confirmation", in: app)
         attachScreenshot(named: "04 Log Again confirmation", app: app)
@@ -172,9 +179,11 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertTrue(element("today-remaining", in: app).wait(for: \.[showing: "1,955 kcal"], toEqual: true, timeout: 10), "Today's total didn't include the moved coffee")
     }
 
-    /// The new screens in dark mode, for the PR's evidence.
+    /// The new screens in dark mode, for the PR's evidence. An evidence
+    /// test: it only takes screenshots (Dismiss on the confirmation is
+    /// checked in `testRecentsLogAgainCopyPasteAndFavourites`).
     @MainActor
-    func testDarkModeScreenshots() {
+    func testEvidenceDarkModeScreenshots() {
         let app = launch(appearance: "dark")
         select(section: "log", title: "Log", in: app)
         previousDay(app)

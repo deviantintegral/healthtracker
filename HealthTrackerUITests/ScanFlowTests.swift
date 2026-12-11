@@ -17,10 +17,41 @@ final class ScanFlowTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// One launch, in stages: the file panel's slots (Mac), the stubbed scan
+    /// that saves a flagged food, Cancelling a scan with a photo in, and the
+    /// camera from Log > Add Food (iOS). Each stage leaves the scan sheets
+    /// closed. The stages that save or queue a scan come after the ones whose
+    /// screenshots would show it.
     @MainActor
-    func testStubbedScanPrefillsAFlaggedFoodThatSaves() {
+    func testStubbedScanPrefillsAFlaggedFoodThatSaves() throws {
         let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
 
+        #if os(macOS)
+        try XCTContext.runActivity(named: "testChoosingFilesFillsEachSlot") { _ in
+            try chooseFilesFillEachSlot(in: app)
+        }
+        #endif
+        XCTContext.runActivity(named: "testStubbedScanPrefillsAFlaggedFoodThatSaves") { _ in
+            stubbedScanPrefillsAFlaggedFoodThatSaves(in: app)
+        }
+        XCTContext.runActivity(named: "testCancellingAScanWithAPhotoLeavesTheNextOneUnaffected") { _ in
+            cancellingAScanWithAPhotoLeavesTheNextOneUnaffected(in: app)
+            #if os(iOS)
+            // The stage ends with the review form open, which covers the
+            // tab bar. Close it so the next stage can reach Log.
+            press(app.navigationBars.buttons["Cancel"].firstMatch)
+            waitUntilGone("food-name", in: app)
+            #endif
+        }
+        #if os(iOS)
+        XCTContext.runActivity(named: "testCameraCapturesBothPhotosWithoutClosingSheets") { _ in
+            cameraCapturesBothPhotosWithoutClosingSheets(in: app)
+        }
+        #endif
+    }
+
+    @MainActor
+    private func stubbedScanPrefillsAFlaggedFoodThatSaves(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
         attachScreenshot(named: "Foods with Scan Food", app: app)
 
@@ -55,8 +86,7 @@ final class ScanFlowTests: XCTestCase {
     /// Cancelling the sheet with a photo in stops that work, and the next
     /// Scan Label starts empty and still reads a label.
     @MainActor
-    func testCancellingAScanWithAPhotoLeavesTheNextOneUnaffected() {
-        let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
+    private func cancellingAScanWithAPhotoLeavesTheNextOneUnaffected(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
 
         openScanFoodPhotos(in: app)
@@ -153,15 +183,37 @@ final class ScanFlowTests: XCTestCase {
         #endif
     }
 
+    /// One launch with the quick-logging seed, in stages: a search that hides
+    /// To Review is cleared when Scan Food queues a scan (Mac only), then the
+    /// Favourites filter is turned off by it. The first stage's screenshots
+    /// come before any scan is queued.
+    @MainActor
+    func testQueuedScanTurnsOffAFavouritesFilterThatHidesToReview() {
+        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-stub-label-scanner", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        #if os(macOS)
+        XCTContext.runActivity(named: "testQueuedScanClearsASearchThatHidesToReview") { _ in
+            queuedScanClearsASearchThatHidesToReview(in: app)
+        }
+        #endif
+        XCTContext.runActivity(named: "testQueuedScanTurnsOffAFavouritesFilterThatHidesToReview") { _ in
+            // Favourites only hides To Review, so Scan Label turns it off to
+            // show the queued scan.
+            press("foods-favorites-filter", in: app)
+            openScanFoodPhotos(in: app)
+            press("capture-use-sample", in: app)
+            _ = element("pending-scans-header", in: app)
+            _ = element("pending-scan-\(Self.juice)", in: app)
+        }
+    }
+
     #if os(macOS)
     /// A search that hides To Review is cleared when Scan Food queues a
     /// scan, so the new row is on screen and can be opened. Mac only: on
     /// iPhone an active search replaces the whole toolbar, so Scan Label
     /// can't be pressed while searching.
     @MainActor
-    func testQueuedScanClearsASearchThatHidesToReview() {
-        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-stub-label-scanner", "YES"])
-        select(section: "foods", title: "Foods", in: app)
+    private func queuedScanClearsASearchThatHidesToReview(in app: XCUIApplication) {
         search("peanut", in: app)
         _ = element("food-row-Natural peanut butter", in: app)
         attachScreenshot(named: "Scan queue 01 Searching Foods", app: app)
@@ -192,19 +244,6 @@ final class ScanFlowTests: XCTestCase {
         queueFromACameraPhoto(in: app)
 
         waitForStatus("Fill in from the photos", of: element("pending-scan-Scanned Label", in: app))
-    }
-
-    /// Favourites only hides To Review, so Scan Label turns it off to show
-    /// the queued scan.
-    @MainActor
-    func testQueuedScanTurnsOffAFavouritesFilterThatHidesToReview() {
-        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-stub-label-scanner", "YES"])
-        select(section: "foods", title: "Foods", in: app)
-        press("foods-favorites-filter", in: app)
-        openScanFoodPhotos(in: app)
-        press("capture-use-sample", in: app)
-        _ = element("pending-scans-header", in: app)
-        _ = element("pending-scan-\(Self.juice)", in: app)
     }
 
     /// Waits for a To Review row's status: it reads "Reading the label…"
@@ -321,9 +360,7 @@ final class ScanFlowTests: XCTestCase {
     /// After each shot the scan sheet, and Add Food under it, must still be
     /// open, and the review must reach the food form and then the amount.
     @MainActor
-    func testCameraCapturesBothPhotosWithoutClosingSheets() {
-        let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
-
+    private func cameraCapturesBothPhotosWithoutClosingSheets(in app: XCUIApplication) {
         select(section: "log", title: "Log", in: app)
         press("empty-meal-add-Lunch", in: app)
         press("entry-scan-food", in: app)
@@ -391,17 +428,25 @@ final class ScanFlowTests: XCTestCase {
     /// two photos read into the pre-filled review. In light and dark mode.
     @MainActor
     func testEachSlotTakesItsOwnPhotoLight() {
-        takeBothPhotosWithTheCamera(appearance: "light")
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-ui-appearance", "light"])
+        XCTContext.runActivity(named: "testFileMenuHasOnlyScanFood") { _ in
+            checkFileMenu(appearance: "light", in: app)
+            // Close the sheet the shortcut opened.
+            app.typeKey(.escape, modifierFlags: [])
+            XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "Sheet didn't close")
+        }
+        XCTContext.runActivity(named: "testEachSlotTakesItsOwnPhotoLight") { _ in
+            takeBothPhotosWithTheCamera(appearance: "light", in: app)
+        }
     }
 
     @MainActor
     func testEvidenceEachSlotTakesItsOwnPhotoDark() {
-        takeBothPhotosWithTheCamera(appearance: "dark")
+        takeBothPhotosWithTheCamera(appearance: "dark", in: launchApp(arguments: ["-stub-label-scanner", "YES", "-ui-appearance", "dark"]))
     }
 
     @MainActor
-    private func takeBothPhotosWithTheCamera(appearance: String) {
-        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-ui-appearance", appearance])
+    private func takeBothPhotosWithTheCamera(appearance: String, in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
         openScanFoodPhotos(in: app)
         _ = element("capture-front-take-photo", in: app)
@@ -434,9 +479,8 @@ final class ScanFlowTests: XCTestCase {
     /// fills that slot. A file that isn't a readable photo shows the slot's
     /// message and leaves it empty.
     @MainActor
-    func testChoosingFilesFillsEachSlot() throws {
+    private func chooseFilesFillEachSlot(in app: XCUIApplication) throws {
         let folder = try writeFixtures()
-        let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
         app.menuBars.menuBarItems["File"].click()
         let item = app.menuBars.menuItems["Scan Food…"]
         XCTAssertTrue(item.waitToExist(timeout: 10), "File > Scan Food… missing")
@@ -458,6 +502,10 @@ final class ScanFlowTests: XCTestCase {
         choose(folder.appendingPathComponent("panel.png"), in: app)
         _ = element("capture-panel-photo", in: app)
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "capture-panel-message").firstMatch.waitToDisappear(timeout: 10), "The message stayed after a readable file")
+
+        // Close the scan sheet for the next stage.
+        press("capture-cancel", in: app)
+        waitUntilGone("capture-cancel", in: app)
     }
 
     /// The camera's no-camera and permission-denied states, shown by the
@@ -493,16 +541,14 @@ final class ScanFlowTests: XCTestCase {
 
     /// File > Scan Food… (⇧⌘O) is the only scan command: the old New Food
     /// from Photos… and New Food from Barcode Photo… are gone. Light is a
-    /// gate, dark the evidence.
+    /// stage of `testEachSlotTakesItsOwnPhotoLight`, dark the evidence.
     @MainActor
-    func testFileMenuHasOnlyScanFood() { checkFileMenu(appearance: "light") }
+    func testEvidenceFileMenuHasOnlyScanFoodDark() {
+        checkFileMenu(appearance: "dark", in: launchApp(arguments: ["-stub-label-scanner", "YES", "-ui-appearance", "dark"]))
+    }
 
     @MainActor
-    func testEvidenceFileMenuHasOnlyScanFoodDark() { checkFileMenu(appearance: "dark") }
-
-    @MainActor
-    private func checkFileMenu(appearance: String) {
-        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-ui-appearance", appearance])
+    private func checkFileMenu(appearance: String, in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
         app.menuBars.menuBarItems["File"].click()
         let item = app.menuBars.menuItems["Scan Food…"]

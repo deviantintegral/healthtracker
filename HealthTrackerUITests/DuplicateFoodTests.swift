@@ -24,9 +24,22 @@ final class DuplicateFoodTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// One launch, in stages. Use Existing from Add Food comes first: it logs
+    /// an entry and changes no food. The scan review stage then saves a new
+    /// food, which no earlier screenshot shows.
     @MainActor
     func testScanReviewOffersTheExistingFood() {
         let app = launchSeeded()
+        XCTContext.runActivity(named: "testUseExistingFromAddFoodGoesToTheAmount") { _ in
+            useExistingFromAddFoodGoesToTheAmount(in: app)
+        }
+        XCTContext.runActivity(named: "testScanReviewOffersTheExistingFood") { _ in
+            scanReviewOffersTheExistingFood(in: app)
+        }
+    }
+
+    @MainActor
+    private func scanReviewOffersTheExistingFood(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
         _ = element("food-row-\(juice)", in: app)
 
@@ -97,8 +110,7 @@ final class DuplicateFoodTests: XCTestCase {
     /// From Add Food, Use Existing goes straight to the amount, and the
     /// entry is logged against the existing food.
     @MainActor
-    func testUseExistingFromAddFoodGoesToTheAmount() {
-        let app = launchSeeded()
+    private func useExistingFromAddFoodGoesToTheAmount(in app: XCUIApplication) {
         select(section: "log", title: "Log", in: app)
         press("add-entry", in: app)
         press("entry-scan-food", in: app)

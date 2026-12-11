@@ -349,12 +349,12 @@ graph TD
 - ✔️ Task 002: Fix the helper loops
 - ✔️ Task 003: Budget script, self-test, budget file and CI steps
 
-### Phase 2: Evidence moves, merges and docs
+### ✅ Phase 2: Evidence moves, merges and docs
 **Parallel Tasks:**
-- Task 004: Move four screenshot-only gate tests to evidence (depends on: 001, 002)
-- Task 005: Merge launches in BarcodeTests (depends on: 001, 002)
-- Task 006: Merge launches in ScanFlowTests and DuplicateFoodTests (depends on: 001, 002)
-- Task 009: README and CLAUDE.md (depends on: 003)
+- ✔️ Task 004: Move four screenshot-only gate tests to evidence (depends on: 001, 002)
+- ✔️ Task 005: Merge launches in BarcodeTests (depends on: 001, 002)
+- ✔️ Task 006: Merge launches in ScanFlowTests and DuplicateFoodTests (depends on: 001, 002)
+- ✔️ Task 009: README and CLAUDE.md (depends on: 003)
 
 ### Phase 3: Remaining merges
 **Parallel Tasks:**
