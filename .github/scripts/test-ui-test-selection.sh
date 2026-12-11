@@ -449,8 +449,13 @@ for job in macos ios; do
   # With no list, nothing is added.
   check "$job without a list" "0" "$(UI_TEST_QUARANTINE=/nonexistent "$script" $job HealthTrackerUITests/RecipeTests.swift 2>/dev/null | grep -cxF -e "$qskip_recipe" || true)"
 done
-# The iPad job leaves the quarantined entries out.
-check "ipad ignores the list" "$("$script" ipad all 2>/dev/null)" "$(qrun ipad all)"
+# The iPad job feeds the required check too: a whole-class entry skips its
+# listed tests, and an entry that is a listed test is dropped.
+out=$(qrun ipad all)
+check "ipad skips the listed tests of whole-class entries" "2" "$(printf '%s\n' "$out" | grep -cxF -e "$qskip_dup" -e "$qskip_recipe" || true)"
+check "ipad drops an entry that is a listed test" "0" "$(printf '%s\n' "$out" | grep -cxF -e "-only-testing:HealthTrackerUITests/TodayTests/testEvidenceNoGoalScreenshots" || true)"
+check "ipad keeps the other entries" "$("$script" ipad all 2>/dev/null | grep -vxF -e "-only-testing:HealthTrackerUITests/TodayTests/testEvidenceNoGoalScreenshots")" "$(printf '%s\n' "$out" | grep '^-only-testing:')"
+check "ipad without a selected listed class has no skip" "" "$(qrun ipad HealthTrackerUITests/SiriTests.swift | grep '^-skip-testing:' || true)"
 # The shards together skip what the single job skips.
 check "shards skip the quarantined tests like the single job" \
   "$(qrun ios all | grep '^-skip-testing:' | LC_ALL=C sort)" \

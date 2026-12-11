@@ -72,8 +72,10 @@ jobs:
   #   pull request       every file the PR changes (over the whole PR, with
   #                      a renamed file's old name too), or `all` with the
   #                      ui-evidence label. The script maps the files to the
-  #                      gate test classes they reach, or falls back to
-  #                      every gate test
+  #                      gate test classes they reach: the core set for a
+  #                      shared or unmapped path, then mapped classes up to
+  #                      the time cap; every gate test only for a change to
+  #                      UITestSupport.swift
   #   push to main       `gate-only` and the files changed since the newest
   #                      passing main run: the gate classes they reach (as
   #                      for a PR), no evidence tests and no iPad job; `none`
@@ -92,8 +94,8 @@ jobs:
   # docs-only paths, skips the Apple jobs too (the docs-only check below).
   #
   # It also outputs `full`: `true` when the run covers every gate test (the
-  # selection is `all`, or the script's fallback chose every gate test, as for
-  # a change under HealthTracker/App/). The Apple jobs give those runs the
+  # selection is `all`, or the script chose every gate test, as for a change
+  # to UITestSupport.swift or the 4-hourly run). The Apple jobs give those runs the
   # longer time limits, because they run far more tests than a narrow run.
   #
   # It also outputs `draft`, read together with the labels in one call so a
@@ -143,6 +145,7 @@ jobs:
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           SCHEDULE: ${{ github.event.schedule }}
           RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           draft=false
           # Paths that can't affect the app build or tests.
@@ -196,8 +199,10 @@ jobs:
             # skips the Apple jobs when its newest green run, one whose
             # macOS job really ran, is an ancestor of the head and every
             # file changed since is a docs-only path. Any doubt (no run, an
-            # API error, 300 files or more, a force-push or a merge of main,
-            # which make the compare not `ahead`) runs the jobs as usual.
+            # API error, 300 files or more, or a force-push, which makes the
+            # compare not `ahead`) runs the jobs as usual. A merge of main
+            # stays `ahead` but brings main's files into the list, so it
+            # runs the jobs too.
             if [ "$draft" != true ] && [ "$selection" != all ]; then
               tested=""
               # `pull_requests` is empty for some runs, so filter by head
@@ -277,12 +282,14 @@ jobs:
             # The 4-hourly run: every gate test, no evidence tests, no
             # iPad job, quarantined tests non-blocking. It has nothing to
             # test when main is the commit the newest completed scheduled
-            # run (4-hourly or nightly, whatever its result) had. The
-            # current run isn't completed, but is left out in case of a
-            # re-run. If the lookup fails, the run goes ahead.
+            # run (4-hourly or nightly, whatever its result) had. A re-run
+            # (attempt 2 or later) always runs: another scheduled run on the
+            # same commit would otherwise turn a failed run green untested.
+            # If the lookup fails, the run goes ahead.
             echo "draft=false" >> "$GITHUB_OUTPUT"
             echo "selection=none quarantine-all" >> "$GITHUB_OUTPUT"
-            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=schedule&status=completed&per_page=5" \
+            last=""
+            [ "$RUN_ATTEMPT" -gt 1 ] || last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=schedule&status=completed&per_page=5" \
               --jq ".workflow_runs | map(select(.id != $RUN_ID)) | .[0].head_sha // empty") || last=""
             if [ -n "$last" ] && [ "$last" = "$SHA" ]; then
               message="main is still at $SHA, which the newest completed scheduled run already had; skipping the test jobs."
@@ -428,7 +435,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
-    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 70 || 50 }}
+    # 20 more than the step limits above need, for the quarantine step.
+    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 90 || 70 }}
     env:
       # Debug builds show this commit after the version (plan 50). A PR's checkout is GitHub's merge commit, so pass the PR head instead.
       HEALTHTRACKER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -656,7 +664,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true' && needs.changes.outputs.draft != 'true'
     runs-on: xcode-27
-    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 90 || 60 }}
+    # 20 more than the step limits above need, for the quarantine step.
+    timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 110 || 80 }}
     env:
       # Debug builds show this commit after the version (plan 50). A PR's checkout is GitHub's merge commit, so pass the PR head instead.
       HEALTHTRACKER_GIT_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -871,10 +880,9 @@ jobs:
 
       # Quarantined tests (plan 63), iPhone only and in shard 1/2 (or the one
       # unsharded job) only. Same idea as the macOS step: own log and result
-      # bundle, never fails the job. The Test step may take 50 minutes (80 in
-      # a full run) and this one 20 more, which can pass the job's 60 (90)
-      # minutes; the job timeout would then cut this step short and its
-      # results would be lost, but the Test step's own result stands.
+      # bundle, never fails the job. The job's time limit has 20 minutes
+      # more than the Test step's for this step, so it can't push a slow
+      # job past its limit.
       - name: Test quarantined tests (non-blocking)
         if: ${{ !cancelled() && steps.test.outcome != 'skipped' && matrix.job == 'ios' && matrix.shard != '2/2' }}
         continue-on-error: true

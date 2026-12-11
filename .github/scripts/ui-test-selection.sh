@@ -61,7 +61,8 @@
 #               listed test whose class the output covers (every class in a
 #               full run, the run's classes in a narrow one, the shard's
 #               classes in a shard), unless the evidence rule already skips
-#               it. The ipad job leaves the list alone.
+#               it. The ipad job drops an entry that is a listed test and
+#               skips the listed tests of a whole-class entry.
 #   --quarantined JOB [SELECTION...]
 #               Prints -only-testing:HealthTrackerUITests/Class/test for the
 #               quarantined tests a non-blocking step should run: every one
@@ -531,15 +532,6 @@ if $quarantined; then
   exit 0
 fi
 
-if [ "$job" = ipad ]; then
-  for entry in $ipad_list; do
-    if is_selected "${entry%%/*}"; then
-      echo "-only-testing:HealthTrackerUITests/$entry"
-    fi
-  done
-  exit 0
-fi
-
 # Skips for the evidence tests of every class that isn't selected for
 # evidence. With a run set (narrow mode), only classes in it.
 print_skips() {
@@ -581,6 +573,27 @@ print_quarantine_skips() {
     echo "-skip-testing:HealthTrackerUITests/$entry"
   done <<< "$(quarantine_lines)"
 }
+
+if [ "$job" = ipad ]; then
+  # The iPad job feeds the required check too, so quarantined tests are
+  # left out: an entry that is one is dropped, and a whole-class entry
+  # gets a skip for each of its listed tests.
+  quarantined=" $(quarantine_lines | awk '{ print $1 }' | tr '\n' ' ')"
+  whole=" "
+  for entry in $ipad_list; do
+    is_selected "${entry%%/*}" || continue
+    case "$quarantined" in
+      *" $entry "*) continue ;;
+    esac
+    echo "-only-testing:HealthTrackerUITests/$entry"
+    case "$entry" in
+      */*) ;;
+      *) whole="$whole$entry " ;;
+    esac
+  done
+  [ "$whole" = " " ] || print_quarantine_skips "$whole"
+  exit 0
+fi
 
 # Every gate test: the evidence skips only.
 every_gate_test() {
