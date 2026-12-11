@@ -293,6 +293,13 @@ free lane on any guest, in seconds (default 1800).
   appears during a job still fails it; run the job again. Don't run
   `osascript` or other commands that ask for privacy approval on a guest:
   the approval prompt is one of these alerts.
+- **macOS UI tests fail "Not hittable" on one guest, even run alone** (for
+  example on the Log's Meal Actions button): a screen recording permission
+  dialog may be stuck on its screen. Check with
+  `ssh utm-mac-2 pgrep -fl universalAccessAuthWarn`. If it's running, close
+  it with `ssh utm-mac-2 pkill -x universalAccessAuthWarn`. In December
+  2026 this cleared it on `utm-mac-2`: it didn't come back, and the failing
+  tests then passed. No click on the guest is needed.
 - **"has no working main display":** `run.sh` skips a guest for `macos`
   and `all` jobs when macOS in the guest has no active main display
   (`CGMainDisplayID()` is 0). It happens when the host Mac turns its

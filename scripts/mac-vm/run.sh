@@ -188,22 +188,27 @@ while :; do
     # sync into a populated directory wiped .build). The guest's rsync runs
     # under the checkout's lock, so a sync never overlaps a job in it.
     busy_sync=""
+    sync_errors=$(mktemp)
     if ! rsync -az --delete-after \
         -e "ssh ${ssh_opts[*]}" \
         --rsync-path="lockf -k -t 0 $checkout_lock /opt/homebrew/bin/rsync" \
         --exclude=/.git --exclude=/.claude/worktrees --exclude=/.last-used --exclude=/.changed-files \
         --filter=':- .gitignore' \
-        "$root/" "$chosen:$remote_dir/"; then
-      # Busy checkout (another job or sync holds the lock) or a real failure?
-      # shellcheck disable=SC2029 # expanded here on purpose
-      ssh "${ssh_opts[@]}" "$chosen" "lockf -k -t 0 $checkout_lock true" >/dev/null 2>&1
-      if [ $? -eq 75 ]; then
+        "$root/" "$chosen:$remote_dir/" 2>"$sync_errors"; then
+      cat "$sync_errors" >&2
+      # The guest's lockf says "already locked" when another job or sync
+      # holds the checkout: a lost race, not a failure.
+      if grep -q "already locked" "$sync_errors"; then
         busy_sync=1
       else
+        rm -f "$sync_errors"
         echo "mac-vm: sync to $chosen failed; nothing was run. Fall back to pushing for CI." >&2
         exit "$unavailable"
       fi
+    else
+      cat "$sync_errors" >&2
     fi
+    rm -f "$sync_errors"
 
     if [ -z "$busy_sync" ]; then
       # --changed: the guest's copy has no .git, so compute the list here and
@@ -211,7 +216,8 @@ while :; do
       # synced tree, so it never shows up in this checkout's git status, can't be
       # deleted by the sync, and has no command-line length limit. guest-run.sh
       # reads it from the checkout's root (.changed-files); the rsync above never
-      # touches it.
+      # touches it. It's written under the checkout's lock, like the sync, so it
+      # never changes under a job from this worktree that is reading it.
       args=("$@")
       case "$1" in
         macos | ios)
@@ -220,13 +226,19 @@ while :; do
           if [ -n "$has_changed" ]; then
             if list=$(changed_files); then
               # shellcheck disable=SC2029 # expanded here on purpose
-              if ! printf '%s' "$list" | ssh "${ssh_opts[@]}" "$chosen" "cat > $remote_dir/.changed-files"; then
+              printf '%s' "$list" | ssh "${ssh_opts[@]}" "$chosen" \
+                "lockf -k -s -t 0 $checkout_lock /bin/sh -c 'cat > $remote_dir/.changed-files'"
+              sent=$?
+              if [ "$sent" -eq 75 ]; then
+                busy_sync=1
+              elif [ "$sent" -ne 0 ]; then
                 echo "mac-vm: couldn't send the changed-file list to $chosen; nothing was run. Fall back to pushing for CI." >&2
                 exit "$unavailable"
+              else
+                if [ -n "$list" ]; then count=$(printf '%s\n' "$list" | wc -l | tr -d ' '); else count=0; fi
+                echo "mac-vm: sent $count changed file(s) for test selection" >&2
+                [ "$count" -eq 0 ] && echo "mac-vm: no changes found; the selection script decides what runs, as for an empty PR" >&2
               fi
-              if [ -n "$list" ]; then count=$(printf '%s\n' "$list" | wc -l | tr -d ' '); else count=0; fi
-              echo "mac-vm: sent $count changed file(s) for test selection" >&2
-              [ "$count" -eq 0 ] && echo "mac-vm: no changes found; the selection script decides what runs, as for an empty PR" >&2
             else
               echo "mac-vm: no merge base with origin/main (fetch it?); running without --changed" >&2
               args=()
@@ -235,7 +247,9 @@ while :; do
           fi
           ;;
       esac
+    fi
 
+    if [ -z "$busy_sync" ]; then
       printf -v job '%q ' "${args[@]}"
       # The guest's copy has no .git, so pass the host's commit (with -dirty when
       # there are uncommitted changes) for the Debug build to show (plan 50).
