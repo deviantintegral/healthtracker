@@ -396,3 +396,106 @@ Yes. This plan updates the documentation and CLAUDE.md, and deliberately stops s
 - The pilot can't measure the main argument for the pattern, that later features would write Linux tests in place of some of the 6 to 14 XCUITests recent feature pull requests added. The report may describe what such a test would have looked like for these screens; it doesn't claim a saving.
 - Scan Food, Add Food and the food form were considered and not chosen. Scan Food has the most UI tests but the most camera and platform code; Add Food and the food form are mostly value types already. They are named in the final report only as what a rule would reach next.
 - App and UI code can't be built on the Linux VM. Everything about the views is verified on a Mac VM or CI, and stated as unverified where neither ran.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+Tasks 5, 8 and 11 are the plan's three stops. Each stays `in-progress` until the user's dated answer is recorded in `evaluation-report.md`, so no later phase starts without it.
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: Record the baseline] --> 005
+    002[Task 2: Target and import sheet model] --> 003[Task 3: Recipe editor model]
+    002 --> 004[Task 4: Mac VM view-side check]
+    003 --> 005[Task 5: Stop 1 go/no-go report]
+    004 --> 005
+    005 --> 006[Task 6: Rewire the import sheet]
+    006 --> 007[Task 7: Import sheet retirements, map line, docs]
+    007 --> 008[Task 8: Stop 2 report]
+    008 --> 009[Task 9: Rewire the recipe editor]
+    009 --> 010[Task 10: Editor retirements]
+    008 --> 011[Task 11: Stop 3 final report]
+    010 -.continue only.-> 011
+```
+
+### ✅ Phase 1: Baseline and import sheet model
+**Parallel Tasks:**
+- ✔️ Task 1: Record the baseline and the measurement script
+- ✔️ Task 2: Add the HealthScreenModels target and the import sheet's model
+
+### ✅ Phase 2: Editor model and view-side check
+**Parallel Tasks:**
+- ✔️ Task 3: Write the recipe editor's model and its Linux tests (depends on: 2)
+- ✔️ Task 4: Check the view side on a Mac VM (depends on: 2)
+
+### ✅ Phase 3: Stop 1 (answer: no-go, 2026-12-11)
+**Parallel Tasks:**
+- ✔️ Task 5: Stop 1: go/no-go report and draft PR 1 (depends on: 1, 2, 3, 4)
+
+### Phase 4: Import sheet view (after a "go") (not run: no-go)
+**Parallel Tasks:**
+- Task 6: Rewire the import sheet to its model (depends on: 5)
+
+### Phase 5: Finish PR 1 (not run: no-go)
+**Parallel Tasks:**
+- Task 7: Retire the import sheet's redundant UI tests; map line and docs (depends on: 6)
+
+### Phase 6: Stop 2 (not run: no-go)
+**Parallel Tasks:**
+- Task 8: Stop 2: measure the import sheet and report (depends on: 7)
+
+### Phase 7: Recipe editor view (after "continue") (not run: no-go)
+**Parallel Tasks:**
+- Task 9: Rewire the recipe editor through an adapter (depends on: 8)
+
+### Phase 8: Finish PR 2 (not run: no-go)
+**Parallel Tasks:**
+- Task 10: Retire the editor's redundant UI tests and merge PR 2 (depends on: 9)
+
+### ✅ Phase 9: Stop 3 (final report on the no-go)
+**Parallel Tasks:**
+- ✔️ Task 11: Stop 3: final report, verdict and drafted rule (depends on: 8; and 10 when the user continued)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 9
+- Total Tasks: 11
+
+## Execution Summary
+
+**Status**: ✅ Completed: stopped at stop 1 on the user's no-go
+**Completed Date**: 2026-12-11
+
+### Results
+
+Candidate testing ran in full:
+
+- the baseline, from run 48666529541 with `measure.sh`;
+- the import sheet and recipe editor models, with 18 Linux tests;
+- a Mac VM check of the import sheet rewired onto its model. The build had no warnings, and iPhone `RecipeImportTests` passed 4 of 4.
+
+The draft ledger found no pool UI test that either model could retire whole. So stop 1 projected 0 tests and 0% against the bar on both platforms.
+
+The user answered no-go on 2026-12-11, relayed by the coordinator session. Only the plan record merges (PR #295). The models are kept on the tag `pilot/66-screen-models`. Tasks 6 to 10 did not run. See `evaluation-report.md`.
+
+### Noteworthy Events
+
+- **Model fixes from the Mac VM check.** The check found two model issues. The protocol name clashed with the app's `RecipeImportFailure` struct. The import work needed the environment's model context, so it is now passed with each run. Both are fixed in the tag's code. The VM compiled the earlier API.
+- **VM menu failures.** macOS UI tests that open the File menu fail on the VM ("timed out while waiting for menu open notification"), on unmodified code too.
+- **Unmet gate, by design.** POST_EXECUTION's gate "every task completed" isn't met: tasks 6 to 10 belong to the stages the no-go cancelled.
+- **Code review gate.** It could not start a clean session. It was run twice, the second time only to capture its line, and both runs skipped the same way. Its JSON line:
+
+~~~~json
+{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code's permission check stopped the shell command because it writes a file inside the workspace (`/tmp/strikethroo-harness-probe-PE4M1V`) and needs your approval. The approval wasn't granted, so the command never ran and no file was written.\n\nI haven't tried a different command like `tee` because it would hit the same check, and you asked me not to use a file editing tool. To finish this, either approve the command when it's prompted again or allow shell writes in this workspace in your permission settings. This is the command I'd run:\n\n```bash\nprintf 'strikethroo-readiness:df2c78c1-87f7-40d0-9137-649ba55067ca\\n' > strikethroo-readiness.txt\n``` (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code's permission check stopped the shell command because it writes a file inside the workspace (`/tmp/strikethroo-harness-probe-PE4M1V`) and needs your approval. The approval wasn't granted, so the command never ran and no file was written. I haven't tried a different command like `tee` because it would hit the same check, and you asked me not to use a file editing tool. To finish this, either approve the command when it's prompted again or allow shell writes in this workspace in your permission settings. This is the command I'd run: ```bash printf 'strikethroo-readiness:df2c78c1-87f7-40d0-9137-649ba55067ca\\n' > strikethroo-readiness.txt ``` (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+~~~~
+
+- **Substitute reviews.** No findings came from the gate, so there were none to act on. In its place, a separate subagent reviewed the model diff before the no-go and found no correctness bugs. Its two low-risk notes were the fixed `Task.yield()` waits in the tests, and the Paste button's path if it is wired to `receiveText`. A second subagent reviewed the final merged diff, which is the plan record only.
+
+### Necessary follow-ups
+
+None required. If screen models are reconsidered, start from the tag, and ledger a screen's UI tests before converting it.
