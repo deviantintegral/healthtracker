@@ -297,9 +297,18 @@ final class TodayTests: XCTestCase {
         // number pad, which covers the field now that it sits low in My
         // Goals. Delete it all.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
-        let current = field.stringValue ?? ""
-        let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2)
-        field.typeText(deletes + text)
+        // XCTest's typing sometimes loses a key ("8000" read "800", #283):
+        // retype until the field shows the text. The field keeps the focus,
+        // with the cursor after what it shows, so no second tap is needed.
+        for attempt in 0..<3 {
+            if attempt > 0 {
+                XCTContext.runActivity(named: "Retype \(text): the goal field shows \(field.stringValue ?? "nothing")") { _ in }
+            }
+            let current = field.stringValue ?? ""
+            let deletes = String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2)
+            field.typeText(deletes + text)
+            if field.wait(for: \.stringValue, toEqual: text, timeout: 5) { break }
+        }
         #endif
         // On iOS the last keystroke can still be on its way when typeText
         // returns; closing Settings before it lands would save without it.
