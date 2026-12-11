@@ -113,8 +113,7 @@ public struct RecipeScanner: Sendable {
                 lastError = error
             }
         }
-        let message = lastError.map { String(localized: "The recipe couldn't be read: \($0.localizedDescription)") }
-            ?? String(localized: "The recipe couldn't be read.")
+        let message = (lastError.map(ScanFailureReason.init) ?? .other).recipeMessage
         return RecipeScan(outcome: .failed(message), text: text)
     }
 }

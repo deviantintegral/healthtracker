@@ -200,7 +200,7 @@ final class ScanFlowTests: XCTestCase {
     func testQueuedScanTurnsOffAFavouritesFilterThatHidesToReview() {
         let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-stub-label-scanner", "YES"])
         select(section: "foods", title: "Foods", in: app)
-        press("foods-favorites-filter", in: app)
+        pressToolbarButton("foods-favorites-filter", label: "Favourites", in: app)
         openScanFoodPhotos(in: app)
         press("capture-use-sample", in: app)
         _ = element("pending-scans-header", in: app)

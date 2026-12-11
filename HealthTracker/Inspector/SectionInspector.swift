@@ -12,7 +12,8 @@ import SwiftUI
 //    selection is in scope). Apply it before the view's `.sheet`
 //    modifiers: a sheet inside the inspector didn't present when File > New
 //    asked for it on the Mac (Weight). It adds the column, plus a Show/Hide
-//    Inspector toolbar button on iPad (the Mac's is in `RootView`, once per
+//    Inspector toolbar button on iPad, pinned to the trailing edge (the
+//    Mac's is in `RootView`, once per
 //    window), and hides both where there's no room (iPhone, compact iPad).
 //    Every section applies it itself.
 // 2. Build the content from the shared parts, so every inspector looks the
@@ -133,7 +134,7 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
             // class, so this body doesn't depend on it.
             .environment(\.horizontalSizeClass, .regular)
             .toolbar {
-                ToolbarItem {
+                ToolbarItem(placement: .topBarPinnedTrailing) {
                     Button {
                         isPresented.toggle()
                     } label: {

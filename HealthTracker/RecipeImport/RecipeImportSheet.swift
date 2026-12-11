@@ -241,7 +241,7 @@ struct RecipeImportSheet: View {
     private func failure(_ error: RecipeImportError) -> some View {
         Section {
             Label {
-                Text(error.localizedDescription)
+                Text(error.message)
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)

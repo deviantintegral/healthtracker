@@ -32,6 +32,20 @@ public enum SiriAnswers {
         "\(number(units.energy.value(fromKilocalories: kilocalories), fractionLength: 0...0, units: units)) \(units.energy.rawValue)"
     }
 
+    /// An energy in the user's unit with the unit in words, for spoken
+    /// sentences: "1,850 calories" or "7,740 kilojoules" (rule 13 in
+    /// `docs/ui-text.md`: Siri reads it aloud, so no "kcal" or "kJ").
+    /// `energy` keeps the symbol for places that only show it.
+    public static func spokenEnergy(_ kilocalories: Double, units: Units) -> String {
+        let value = roundedDisplayEnergy(kilocalories, units: units)
+        let one = abs(value) == 1
+        let unit = switch units.energy {
+        case .kilocalories: one ? "calorie" : "calories"
+        case .kilojoules: one ? "kilojoule" : "kilojoules"
+        }
+        return "\(number(value, fractionLength: 0...0, units: units)) \(unit)"
+    }
+
     /// A weight in the user's unit, for example "82.4 kg" or "181.7 lb".
     public static func weight(_ kilograms: Double, units: Units) -> String {
         "\(number(weightValue(kilograms, units: units), fractionLength: 1...1, units: units)) \(weightSymbol(units))"
@@ -65,10 +79,10 @@ public enum SiriAnswers {
         switch remaining {
         case .noGoal:
             guard hasEntries else { return "\(nothingLogged(dayPhrase)) \(setGoal)" }
-            return "\(today ? "You've eaten" : "You ate") \(energy(eatenKilocalories, units: units)) \(dayPhrase). \(setGoal)"
+            return "\(today ? "You've eaten" : "You ate") \(spokenEnergy(eatenKilocalories, units: units)) \(dayPhrase). \(setGoal)"
         case .kilocalories(let left):
             let isOver = roundedDisplayEnergy(left, units: units) < 0
-            let amount = energy(abs(left), units: units)
+            let amount = spokenEnergy(abs(left), units: units)
             if !hasEntries {
                 let rest = isOver
                     ? "\(today ? "You're" : "You were") \(amount) over your goal."
@@ -92,7 +106,7 @@ public enum SiriAnswers {
             return "None of \(foods) list \(name)."
         }
         let value = nutrient == .energy
-            ? energy(amount, units: units)
+            ? spokenEnergy(amount, units: units)
             : "\(number(amount, fractionLength: 0...1, units: units)) \(nutrient.unit.rawValue)"
         let had = isToday(dayPhrase) ? "You've had" : "You had"
         guard incomplete else { return "\(had) \(value) of \(name) \(dayPhrase)." }
@@ -160,7 +174,7 @@ public enum SiriAnswers {
         guard let average = summary.averageEatenKilocalories else {
             return "You haven't logged enough over \(over) to show an average."
         }
-        let head = "Over \(over) you averaged \(energy(average, units: units)) a day"
+        let head = "Over \(over) you averaged \(spokenEnergy(average, units: units)) a day"
         guard summary.daysWithBudget > 0 else { return head + "." }
         let days = summary.daysWithBudget == 1 ? "day" : "days"
         return head + ", and stayed within your budget on \(summary.daysOnBudget) of \(summary.daysWithBudget) \(days)."
@@ -183,14 +197,14 @@ public enum SiriAnswers {
 
     /// What a spoken log added, and what's left of today's goal when the
     /// log was for today and there is one: "Logged Banana and Toast for
-    /// breakfast today. You have 1,250 kcal left."
+    /// breakfast today. You have 1,250 calories left."
     public static func logged(_ items: [String], mealType: MealType, dayPhrase: String, remaining: RemainingCalories, units: Units) -> String {
         let meal = mealType == .snack ? "as a snack" : "for \(mealType.name.lowercased())"
         let head = "Logged \(list(items)) \(meal) \(dayPhrase)."
         guard isToday(dayPhrase), case .kilocalories(let left) = remaining else { return head }
         let rest = roundedDisplayEnergy(left, units: units) < 0
-            ? "You're \(energy(abs(left), units: units)) over your goal."
-            : "You have \(energy(left, units: units)) left."
+            ? "You're \(spokenEnergy(abs(left), units: units)) over your goal."
+            : "You have \(spokenEnergy(left, units: units)) left."
         return "\(head) \(rest)"
     }
 

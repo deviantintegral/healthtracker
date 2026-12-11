@@ -308,12 +308,14 @@ private struct FlagNotes: View {
     let flags: [LabelFlag]
     let field: LabelField
 
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+
     var body: some View {
         if !flags.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(flags, id: \.self) { flag in
                     Label {
-                        Text(flag.message)
+                        Text(flag.message(energyUnit: energyUnit))
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
@@ -323,7 +325,7 @@ private struct FlagNotes: View {
             .font(.callout)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text("Check this value: \(flags.map(\.message).joined(separator: " "))"))
+            .accessibilityLabel(Text("Check this value: \(flags.map { $0.message(energyUnit: energyUnit) }.joined(separator: " "))"))
             .accessibilityIdentifier("flag-\(field.key)")
         }
     }

@@ -146,6 +146,13 @@ final class InspectorTests: XCTestCase {
         press("entry-row-\(yogurt)", in: app)
         XCTAssertFalse(exists("inspector-amount", in: app), "Selecting opened the hidden inspector")
         attachScreenshot(named: "12 Inspector hidden", app: app)
+        // One inspector button per window, in every section.
+        XCTAssertEqual(app.buttons.matching(identifier: "toggle-inspector").count, 1, "More than one inspector button")
+        select(section: "foods", title: "Foods", in: app)
+        _ = element("foods-favorites-filter", in: app)
+        XCTAssertEqual(app.buttons.matching(identifier: "toggle-inspector").count, 1, "More than one inspector button in Foods")
+        attachScreenshot(named: "12 Foods with the inspector hidden", app: app)
+        select(section: "log", title: "Log", in: app)
 
         // Double-click opens it with the amount field focused, not a sheet.
         element("entry-row-\(yogurt)", in: app).doubleClick()

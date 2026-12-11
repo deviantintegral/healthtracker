@@ -149,3 +149,47 @@ Changing what the toolbar buttons do, adding search scopes, and other sections' 
 - 2026-12-06: Created in autonomous mode from #167. No Open rows.
 - 2026-12-06: Refined (autonomous baseline review). Added the fallback if the button can't move into the inspector toolbar cleanly, iPad scope, why search scopes weren't chosen, and the `ui-evidence` label.
 - 2026-12-06: Refined with the user's answers (interactive): inspector button above the inspector when open and last after search when hidden, with no fallback (stop and ask instead); iPad uses `.topBarPinnedTrailing`; favourites in its own group after the add buttons and visible on iPhone. Fixed versions to macOS/iPadOS 27, made toolbar placements explicit, moved the Mac's open-state button into `SectionInspectorModifier` with one `toggle-inspector` at a time, recorded the forum-reported placement risk, added Trends and Weight to validation, and added Integration Strategy.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+The two tasks touch different files and have no dependencies.
+
+### ✅ Phase 1: Toolbar Placement
+**Parallel Tasks:**
+- ✔️ Task 001: Move the Show/Hide Inspector button (Mac and iPad)
+- ✔️ Task 002: Give the Foods favourites filter its own toolbar group
+
+### Post-phase Actions
+
+Code review gate, then POST_EXECUTION (screenshots with the `ui-evidence` label).
+
+### Execution Summary
+
+**Status**: Partially done. The Mac's inspector button placement is waiting on the user.
+**Date**: 2026-12-10
+
+### Results
+- iPad: the Show/Hide Inspector button uses `.topBarPinnedTrailing`, so it's pinned to the trailing edge in its own group.
+- Foods: the favourites toggle has its own group, sharing the add buttons' `.primaryAction` placement. On the Mac it comes after the add buttons. On iOS it comes before them: iOS moves a placement's last items into More, so this keeps the filter visible while Import Recipe, then New Recipe, overflow first.
+- Mac: the inspector button stays where it was, once per window in `RootView`'s toolbar (option 3 in PR #278). `InspectorTests` now asserts there's one `toggle-inspector` in Log and Foods.
+- The same PR (#278) fixes #208, #209 and #211 in separate commits.
+
+### Noteworthy Events
+- The review gate printed: `{"kind":"skipped","reason":"no-reviewer-candidate","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}`. The clean-session Claude harness couldn't write its readiness file without a permission prompt, and no other harness is installed. The review is uncertified, so an independent subagent reviewed the branch diff instead.
+  - Acted on: offline now means connection errors only, the page loader no longer turns a redirect's `unsupportedURL` into "invalid link", and early label-scan failures use the plain message.
+  - Not acted on: `ScanFailureReason.recipeMessage` isn't shown by the app, which (as before this change) shows its own import notice for a failed recipe read.
+- CI's iPad job found the favourites filter in More with it declared last. It now comes first on iOS.
+- The Mac layout the plan asked for was tried and didn't work with standard API on macOS 27:
+  - With the inspector open, the Hide button sat in the inspector column's toolbar, but Foods' search field stayed at the trailing end, after it. `DefaultToolbarItem(kind: .search, placement: .primaryAction)` didn't move the search field.
+  - With the inspector hidden, `RootView`'s Show button landed at the start of the section's group.
+  - The column's toolbar item also outlived the column, which left two buttons.
+  - Per the plan's stop-and-ask rule, the coordinator chose to keep the old Mac layout and leave the choice to the user.
+
+### Necessary follow-ups
+- The user chooses the Mac layout (PR #278's "Open question" and a comment on #167):
+  - Option 1: Hide above the inspector column, Show first in the group, search last.
+  - Option 2: Show moved into `SectionInspectorModifier`'s content toolbar.
+- Siri answers still use symbols for weights and other nutrients ("82.4 kg", "54 g"). Rule 13 may call for words there too.
