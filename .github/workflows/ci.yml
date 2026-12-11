@@ -510,6 +510,7 @@ jobs:
       # apart, the watchdog annotates the step and stops xcodebuild, so
       # this hang fails in about 5 minutes instead of 35.
       - name: Test (macOS)
+        id: test
         timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 55 || 35 }}
         env:
           SELECTION: ${{ needs.changes.outputs.selection }}
@@ -548,6 +549,70 @@ jobs:
             status=1
           fi
           exit "$status"
+
+      # Quarantined tests (plan 63): the tests ui-test-quarantine.txt lists
+      # that this run's selection asks for. They run apart from the Test step
+      # so a failure can't fail the job: a warning and a summary line each.
+      # Own log and result bundle; build/macos-test.log stays the Test step's.
+      - name: Test quarantined tests (non-blocking)
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          LABEL: macOS
+          SELECTION: ${{ needs.changes.outputs.selection }}
+        run: |
+          arguments=$(.github/scripts/ui-test-selection.sh --quarantined macos "$SELECTION") || arguments=""
+          selection=()
+          while IFS= read -r argument; do
+            [ -n "$argument" ] && selection+=("$argument")
+          done <<< "$arguments"
+          if [ "${#selection[@]}" -eq 0 ]; then
+            echo "No quarantined test to run."
+            exit 0
+          fi
+          LOG=build/macos-quarantine.log
+          mkdir -p build
+          : > "$LOG"
+          status=0
+          xcodebuild test-without-building \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -destination 'platform=macOS' \
+            -resultBundlePath build/results/macos-quarantine.xcresult \
+            "${selection[@]}" \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 300 \
+            -maximum-test-execution-time-allowance 600 \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM="" \
+            -enableCodeCoverage NO \
+            COMPILER_INDEX_STORE_ENABLE=NO > "$LOG" 2>&1 || status=$?
+          # Report each quarantined test: a warning and a summary line for a
+          # failure, a summary line for a pass. Never fails the step.
+          summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+          {
+            echo "### Quarantined tests ($LABEL, non-blocking)"
+            echo
+          } >> "$summary"
+          report() {
+            { grep -E "^Test Case '.*' $1" "$LOG" || true; } |
+              sed -E "s/^Test Case '-\[[^.]*\.([^ ]*) ([^]]*)\]' $1.*/\1\/\2/" | sort -u
+          }
+          # A test killed for its time allowance logs "exceeded", not "failed".
+          { report failed; report exceeded; } | sort -u | while read -r test; do
+            echo "::warning::Quarantined test failed (non-blocking): $test"
+            echo "- Failed: $test" >> "$summary"
+          done
+          report passed | while read -r test; do
+            echo "- Passed: $test" >> "$summary"
+          done
+          if [ "$status" -ne 0 ] && ! grep -qE "^Test Case '.*' (passed|failed|exceeded)" "$LOG"; then
+            echo "::warning::The quarantined tests did not run (xcodebuild exited $status)."
+            echo "- xcodebuild exited $status before any test ran." >> "$summary"
+          fi
+          exit 0
 
       - name: Upload test results
         if: always()
@@ -739,6 +804,7 @@ jobs:
       # deadline (run 47527074806: SpringBoard crashed in Apple's code
       # during an app install; the evidence is in the PR that added it).
       - name: Test
+        id: test
         if: steps.sim.outputs.destination != ''
         timeout-minutes: ${{ needs.changes.outputs.full == 'true' && 80 || 50 }}
         env:
@@ -802,6 +868,72 @@ jobs:
             status=1
           fi
           exit "$status"
+
+      # Quarantined tests (plan 63), iPhone only and in shard 1/2 (or the one
+      # unsharded job) only. Same idea as the macOS step: own log and result
+      # bundle, never fails the job. The Test step may take 50 minutes (80 in
+      # a full run) and this one 20 more, which can pass the job's 60 (90)
+      # minutes; the job timeout would then cut this step short and its
+      # results would be lost, but the Test step's own result stands.
+      - name: Test quarantined tests (non-blocking)
+        if: ${{ !cancelled() && steps.test.outcome != 'skipped' && matrix.job == 'ios' && matrix.shard != '2/2' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          DESTINATION: ${{ steps.sim.outputs.destination }}
+          LABEL: ${{ matrix.label }}
+          PLATFORM: ${{ matrix.platform }}
+          SELECTION: ${{ needs.changes.outputs.selection }}
+        run: |
+          arguments=$(.github/scripts/ui-test-selection.sh --quarantined ios "$SELECTION") || arguments=""
+          selection=()
+          while IFS= read -r argument; do
+            [ -n "$argument" ] && selection+=("$argument")
+          done <<< "$arguments"
+          if [ "${#selection[@]}" -eq 0 ]; then
+            echo "No quarantined test to run."
+            exit 0
+          fi
+          LOG="build/$PLATFORM-quarantine.log"
+          mkdir -p build
+          : > "$LOG"
+          status=0
+          xcodebuild test-without-building \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -destination "$DESTINATION" \
+            -resultBundlePath "build/results/$PLATFORM-quarantine.xcresult" \
+            "${selection[@]}" \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 300 \
+            -maximum-test-execution-time-allowance 600 \
+            CODE_SIGNING_ALLOWED=NO \
+            -enableCodeCoverage NO \
+            COMPILER_INDEX_STORE_ENABLE=NO > "$LOG" 2>&1 || status=$?
+          # Report each quarantined test: a warning and a summary line for a
+          # failure, a summary line for a pass. Never fails the step.
+          summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+          {
+            echo "### Quarantined tests ($LABEL, non-blocking)"
+            echo
+          } >> "$summary"
+          report() {
+            { grep -E "^Test Case '.*' $1" "$LOG" || true; } |
+              sed -E "s/^Test Case '-\[[^.]*\.([^ ]*) ([^]]*)\]' $1.*/\1\/\2/" | sort -u
+          }
+          # A test killed for its time allowance logs "exceeded", not "failed".
+          { report failed; report exceeded; } | sort -u | while read -r test; do
+            echo "::warning::Quarantined test failed (non-blocking): $test"
+            echo "- Failed: $test" >> "$summary"
+          done
+          report passed | while read -r test; do
+            echo "- Passed: $test" >> "$summary"
+          done
+          if [ "$status" -ne 0 ] && ! grep -qE "^Test Case '.*' (passed|failed|exceeded)" "$LOG"; then
+            echo "::warning::The quarantined tests did not run (xcodebuild exited $status)."
+            echo "- xcodebuild exited $status before any test ran." >> "$summary"
+          fi
+          exit 0
 
       - name: Upload test results
         if: always()

@@ -337,9 +337,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 4: Workflow: PR shape, 4-hourly full run, docs-only skip and report (depends on: 3)
 
-### Phase 5: Quarantine steps
+### ✅ Phase 5: Quarantine steps
 **Parallel Tasks:**
-- Task 5: Non-blocking quarantine test steps (depends on: 4)
+- ✔️ Task 5: Non-blocking quarantine test steps (depends on: 4)
 
 ### Phase 6: Documentation
 **Parallel Tasks:**
