@@ -76,13 +76,6 @@ final class QuickLoggingTests: XCTestCase {
         previousDay(app)
         _ = element("entry-row-Rolled oats", in: app)
         attachScreenshot(named: "03 Yesterday", app: app)
-        // The confirmation has no timer: Dismiss closes it and the Log stays
-        // on yesterday. (Moved here from the dark-mode evidence test.)
-        logMealAgain("Lunch", app: app)
-        _ = element("log-again-confirmation", in: app)
-        pressConfirmationButton("log-again-dismiss", app: app)
-        XCTAssertTrue(waitForCount(0, of: "log-again-confirmation", in: app), "Dismiss left the confirmation up")
-        _ = element("entry-row-Rolled oats", in: app)
         logMealAgain("Breakfast", app: app)
         _ = element("log-again-confirmation", in: app)
         attachScreenshot(named: "04 Log Again confirmation", app: app)
@@ -103,6 +96,15 @@ final class QuickLoggingTests: XCTestCase {
         // into that food's meal, as often as wanted. (First, while
         // Breakfast is at the top of the list on iPhone.)
         previousDay(app)
+        // The confirmation has no timer: Dismiss closes it and the Log stays
+        // on yesterday. (Moved here from the dark-mode evidence test. It sits
+        // here, after the screenshots of today, because logging Lunch again
+        // adds its foods to today.)
+        logMealAgain("Lunch", app: app)
+        _ = element("log-again-confirmation", in: app)
+        pressConfirmationButton("log-again-dismiss", app: app)
+        XCTAssertTrue(waitForCount(0, of: "log-again-confirmation", in: app), "Dismiss left the confirmation up")
+        _ = element("entry-row-Rolled oats", in: app)
         entryAction("Banana", item: "Copy", app: app)
         entryAction("Rolled oats", item: "Paste", app: app)
         XCTAssertTrue(waitForCount(2, of: "entry-row-Banana", in: app), "Banana wasn't pasted")

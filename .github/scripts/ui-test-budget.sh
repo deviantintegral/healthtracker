@@ -119,6 +119,7 @@ awk -v ipad="$([ "$column" -eq 0 ] && echo 1 || echo 0)" -v dir="$work" '
       over_s = (gate > bs + 0); over_l = (count > bl + 0)
       ran_budget_seconds += bs; ran_budget_launches += bl
       ran_gate += gate
+      ran_launches += count
       if (over_s) warn[++warnings] = class " used " gate " s of UI gate time, over its budget of " bs " s"
       if (over_l) warn[++warnings] = class " launched the app " count " times, over its budget of " bl
     } else {
@@ -131,11 +132,13 @@ awk -v ipad="$([ "$column" -eq 0 ] && echo 1 || echo 0)" -v dir="$work" '
   }
   END {
     if (ipad) {
-      tbs = "-"; tbl = "-"
+      tbs = "-"; tbl = "-"; over_s = 0; over_l = 0
     } else {
       tbs = ran_budget_seconds + 0; tbl = ran_budget_launches + 0
-      if (ran_gate > tbs) warn[++warnings] = "UI gate time " ran_gate " s is over the total budget of " tbs " s"
+      over_s = (ran_gate > tbs); over_l = (ran_launches > tbl)
+      if (over_s) warn[++warnings] = "UI gate time " ran_gate " s is over the total budget of " tbs " s"
+      if (over_l) warn[++warnings] = "App launches " ran_launches " is over the total launch budget of " tbl
     }
-    printf "| **Total** | %d | %s | %d | %s | %d |\n", total_gate, tbs, total_launches, tbl, total_evidence
+    printf "| **Total** | %s | %s | %s | %s | %d |\n", show(total_gate, tbs, over_s), tbs, show(total_launches, tbl, over_l), tbl, total_evidence
     for (i = 1; i <= warnings; i++) print "::warning::" warn[i]
   }' "$work/seconds"

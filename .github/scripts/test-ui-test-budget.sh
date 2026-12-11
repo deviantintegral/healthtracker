@@ -55,6 +55,8 @@ expect_line "over" "| AlphaTests | 120 over | 100 | 3 over | 2 | 0 |"
 expect_line "over" "::warning::AlphaTests used 120 s of UI gate time, over its budget of 100 s"
 expect_line "over" "::warning::AlphaTests launched the app 3 times, over its budget of 2"
 expect_line "over" "::warning::UI gate time 125 s is over the total budget of 120 s"
+expect_line "over" "::warning::App launches 4 is over the total launch budget of 3"
+expect_line "over" "| **Total** | 125 over | 120 | 4 over | 3 | 0 |"
 expect_no "over" "BetaTests used"
 
 # A retried test: seconds from the passed run, launches from the last run.
