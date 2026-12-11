@@ -14,4 +14,4 @@
 #
 # Empty: the #288 entries (DuplicateFoodTests/testMergeTwoYogurtsKeepsTheLogAndUndoes
 # and RecipeTests/testBuildNestedRecipesLogAndRecalculate) came out when the
-# app stopped UIKit's animations under UI tests.
+# tests turned UIKit's animations off with -ui-animations NO.
