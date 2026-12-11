@@ -214,7 +214,19 @@ guest, or until the lane frees up.
 - A worktree runs one job per guest at a time. Another job for the same
   worktree goes to the other guest, or waits.
 
-<!-- lane timings -->
+Measured on `utm-mac-2` in December 2026, with `SmokeTests` and
+`QuickLoggingTests` (6 tests), three runs each. "Side by side" ran the macOS
+and iPhone runs together, with a `build` from a third worktree:
+
+| Tests | Alone | Side by side |
+| --- | --- | --- |
+| macOS | 188, 207, 259 s, all passed | 228, 227, 231 s, all passed |
+| iPhone | 228, 223, 230 s, all passed | 230, 236, 238 s, all passed |
+
+Swap use stayed about 0.6 GB. A `LoggingFlowTests` and `BarcodeTests` run
+on macOS took about 500–530 s alone and 580–605 s beside an iPhone run. It
+failed the same menu tests ("timed out while waiting for menu open
+notification") either way, so those failures don't come from lanes.
 
 Measured on `utm-mac-1` (6 cores, 16 GB) in December 2026:
 
@@ -293,6 +305,11 @@ free lane on any guest, in seconds (default 1800).
   appears during a job still fails it; run the job again. Don't run
   `osascript` or other commands that ask for privacy approval on a guest:
   the approval prompt is one of these alerts.
+- **macOS UI tests fail at a menu click** ("timed out while waiting for menu
+  open notification", for example in `LoggingFlowTests`, `BarcodeTests`,
+  `ScanFlowTests` or `DuplicateFoodTests`): this is a known problem on both
+  guests, alone or beside other jobs, and the same tests pass on CI. Check the
+  test on CI before debugging app code. See issue #297.
 - **macOS UI tests fail "Not hittable" on one guest, even run alone** (for
   example on the Log's Meal Actions button): a screen recording permission
   dialog may be stuck on its screen. Check with
