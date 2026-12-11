@@ -18,7 +18,9 @@ final class RecipeImportTests: XCTestCase {
 
     @MainActor
     private func launch(appearance: String) -> XCUIApplication {
-        launchApp(arguments: ["-seed-recipes", "YES", "-stub-label-scanner", "YES", "-ui-appearance", appearance])
+        // UIKit's animations off (iOS): opening Import Recipe soon after
+        // Foods appears stalled for 60 s on CI's iPhones with them on (#288).
+        launchApp(arguments: ["-seed-recipes", "YES", "-stub-label-scanner", "YES", "-ui-appearance", appearance, "-ui-animations", "NO"])
     }
 
     /// Imports the sample page by link, resolves an unmatched line through
