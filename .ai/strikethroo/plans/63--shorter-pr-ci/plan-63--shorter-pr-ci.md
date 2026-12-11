@@ -303,3 +303,50 @@ UI evidence: none. The plan changes no screen.
 - **Not done on purpose**: no debounce before the Apple jobs start, no change to retries or time limits, no dedupe of the issue's comments, no way to run a single class on CI by name. None was asked for.
 - **Strikethroo's update check** was not run while writing this plan: it writes a state file and calls the network, and this session was limited to writing the plan file.
 - 2026-12-10: Plan created. Research and questions went through the coordinating agent; the user's answers are recorded above.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: Refresh the durations table] --> 002[Task 2: Core set, time cap and shard rule]
+    002 --> 003[Task 3: Quarantine list and map-check wrapper]
+    003 --> 004[Task 4: Workflow: PR shape, 4-hourly run, docs-only skip, report]
+    004 --> 005[Task 5: Non-blocking quarantine steps]
+    004 --> 006[Task 6: README, CLAUDE.md and hooks]
+    005 --> 006
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Durations table
+**Parallel Tasks:**
+- ✔️ Task 1: Refresh the UI test durations table
+
+### Phase 2: Selection tiers
+**Parallel Tasks:**
+- Task 2: Core set, time cap and shard rule in the selection script (depends on: 1)
+
+### Phase 3: Quarantine and wrapper
+**Parallel Tasks:**
+- Task 3: Quarantine list and the local map-check wrapper (depends on: 2)
+
+### Phase 4: Workflow runs
+**Parallel Tasks:**
+- Task 4: Workflow: PR shape, 4-hourly full run, docs-only skip and report (depends on: 3)
+
+### Phase 5: Quarantine steps
+**Parallel Tasks:**
+- Task 5: Non-blocking quarantine test steps (depends on: 4)
+
+### Phase 6: Documentation
+**Parallel Tasks:**
+- Task 6: README, CLAUDE.md and Strikethroo hooks (depends on: 4, 5)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 6
+- Total Tasks: 6
