@@ -121,3 +121,29 @@ public enum LogClipboardRule {
         selectedEntries > 0 ? .foods(selectedEntries) : nil
     }
 }
+
+/// What dropping dragged foods on a meal does.
+public enum LogDropAction<EntryID: Hashable & Sendable>: Hashable, Sendable {
+    /// The drop changes nothing.
+    case nothing
+    /// Move these entries into the meal, in the order dragged.
+    case move([EntryID])
+    /// Copy these entries into the meal, in the order dragged.
+    case copy([EntryID])
+}
+
+public enum LogDropRule {
+    /// What a drop does. `entries` are the dragged foods with the meal each
+    /// is in; `target` is the saved meal dropped on, or `nil` for an empty
+    /// meal, which no entry is in. A move skips foods already in the target
+    /// and is `.nothing` if all are; a copy applies to every food, the
+    /// target's own included.
+    public static func action<EntryID: Hashable & Sendable, MealID: Hashable>(
+        dragging entries: [(id: EntryID, meal: MealID?)], onto target: MealID?, copying: Bool
+    ) -> LogDropAction<EntryID> {
+        guard !entries.isEmpty else { return .nothing }
+        if copying { return .copy(entries.map(\.id)) }
+        let moving = entries.filter { target == nil || $0.meal != target }.map(\.id)
+        return moving.isEmpty ? .nothing : .move(moving)
+    }
+}

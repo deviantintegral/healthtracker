@@ -136,7 +136,7 @@ narrow "SmokeTests DeveloperSettingsUITests SettingsTests TrendsTests" HealthTra
 narrow "SmokeTests ReminderTests" HealthTracker/Reminders/ReminderScheduler.swift
 # Siri's Spotlight indexing and the watch link run on every save, so they
 # reach every class that saves foods or entries.
-saves="SmokeTests AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests FoodsWeightInspectorTests InspectorTests LoggingFlowTests MealRecipeTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests SiriTests TodayTests"
+saves="SmokeTests AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests FoodsWeightInspectorTests InspectorTests LogDragTests LoggingFlowTests MealRecipeTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests SiriTests TodayTests"
 wide "$saves" HealthTracker/Siri/SiriSupport.swift
 narrow "SmokeTests BackupUITests DeveloperSettingsUITests" HealthTracker/Backup/BackupFlow.swift
 narrow "SmokeTests FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests" HealthTracker/Weight/WeightView.swift
@@ -206,7 +206,8 @@ check "nothing deferred for the core set" "" "$(deferred project.yml)"
 # is 450 table seconds: unit tests 10 + SmokeTests 25 + LoggingFlowTests 88 +
 # QuickLoggingTests 190 + EmptyMealsTests 74 leave 63, so AddFoodTests (82)
 # and the classes after it are deferred until InspectorTests (19) fits.
-narrow "SmokeTests EmptyMealsTests InspectorTests LoggingFlowTests QuickLoggingTests" HealthTracker/Log/LogView.swift
+# LogDragTests (macOS-only, 0 s on the iPhone) is last and always fits.
+narrow "SmokeTests EmptyMealsTests InspectorTests LogDragTests LoggingFlowTests QuickLoggingTests" HealthTracker/Log/LogView.swift
 check "log deferrals, in map order" "AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests TodayTests ReminderTests DeveloperSettingsUITests" "$(deferred HealthTracker/Log/LogView.swift)"
 # Foods: the Foods screen's own classes first.
 narrow "SmokeTests DuplicateFoodTests FoodsWeightInspectorTests MealRecipeTests ReferenceFoodsTests SiriTests" HealthTracker/Foods/FoodsView.swift
@@ -218,8 +219,8 @@ check "log then foods" "AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests 
 check "foods then log" "RecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests EmptyMealsTests InspectorTests TodayTests ReminderTests" "$(deferred HealthTracker/Foods/FoodsView.swift HealthTracker/Log/LogView.swift)"
 # Always-run classes (a changed test file, with its evidence) are never dropped
 # and count against the budget: BarcodeTests is 523 + 107 s, so nothing
-# mapped fits and every other Log class is deferred.
-narrow "SmokeTests BarcodeTests" HealthTrackerUITests/BarcodeTests.swift HealthTracker/Log/LogView.swift
+# mapped fits and every other Log class is deferred, except LogDragTests (0 s).
+narrow "SmokeTests BarcodeTests LogDragTests" HealthTrackerUITests/BarcodeTests.swift HealthTracker/Log/LogView.swift
 check "over-budget always-run classes: the rest deferred" "LoggingFlowTests QuickLoggingTests EmptyMealsTests AddFoodTests MealRecipeTests ScanFlowTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests" "$(deferred HealthTrackerUITests/BarcodeTests.swift HealthTracker/Log/LogView.swift)"
 # Class names given as words run too, uncapped.
 narrow "SmokeTests AddFoodTests BarcodeTests LoggingFlowTests RecipeImportTests TodayTests" BarcodeTests RecipeImportTests project.yml

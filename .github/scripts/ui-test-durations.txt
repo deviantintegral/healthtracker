@@ -9,7 +9,7 @@
 # from PR run 48625477399. An evidence column is 0 when no log ran that class's
 # evidence tests. Every class a HealthTrackerUITests file declares has a line.
 # Refresh it from a full run's logs when the balance drifts; line order doesn't
-# matter.
+# matter. LogDragTests is macOS-only, so it costs the iPhone nothing (0 0).
 AboutVersionTests 30 31
 AddFoodTests 82 0
 AmountTests 133 0
@@ -39,3 +39,4 @@ TodayTests 164 94
 TrendsTests 58 41
 WeightGoalTests 114 178
 WelcomeTests 52 23
+LogDragTests 0 0

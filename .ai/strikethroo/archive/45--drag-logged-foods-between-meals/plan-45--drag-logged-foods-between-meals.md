@@ -167,3 +167,61 @@ Dragging between days other than into another window (no hover-to-switch-day; us
 - 2026-12-06: Created in autonomous mode from #192. No Open rows.
 - 2026-12-06: Refined (autonomous baseline review). Drop targets cover a meal's header and rows (sections alone may miss drops); added the context-menu conflict on iOS with a UI check; made plan 44's helper the shared path, with a fallback if this plan lands first.
 - 2026-12-06: Refined with the user's answers (interactive). Dragging a selected row drags the whole selection (native SwiftUI selection drag, to check against the iOS 27 SDK); same day only, plus other windows; Option-drag copies through `FoodEntry.relog` (copies land last) and copying left Out of Scope; iPhone, iPad and Mac. Aligned with plan 44's decisions: moved foods keep `createdAt` and sort by it (no renewal, no schema change), using `Meal.moveIn` and `Meal.paste(_:)`. Added reuse of a meal saved meanwhile for an empty-meal drop and clearing `addedMeals`, the iOS `List` drop-target risk with header, row and Add Food drop tests, and the Today/Trends refresh risk; corrected the multi-item drag claim and the exported-type wording. Refreshed the summary, architecture, diagram, risks, success criteria, self validation and documentation.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: HealthCore drop rule] --> 004[Task 4: Drop destinations and handler]
+    003[Task 3: Drag payload and sources] --> 004
+    004 --> 005[Task 5: Drag UI tests]
+    004 --> 006[Task 6: README and CLAUDE.md]
+    002[Task 2: HealthStore drop write tests]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Rule, store coverage and drag sources
+**Parallel Tasks:**
+- ✔️ Task 1: HealthCore drop rule for dragged foods
+- ✔️ Task 2: HealthStore tests for the drop write paths, with undo
+- ✔️ Task 3: Drag payload and draggable food rows
+
+### ✅ Phase 2: Dropping
+**Parallel Tasks:**
+- ✔️ Task 4: Drop destinations, move or copy, and the shared handler (depends on: 1, 3)
+
+### ✅ Phase 3: Tests and documentation
+**Parallel Tasks:**
+- ✔️ Task 5: UI tests: drag gate tests and evidence screenshots (depends on: 4)
+- ✔️ Task 6: README and CLAUDE.md for drag and drop (depends on: 4)
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully (Mac only: iOS drag and drop deferred, see below)
+**Completed Date**: 2026-12-10
+
+### Results
+- HealthCore `LogDropRule` decides a drop (nothing, move or copy), tested on Linux (`swift test`: 434 tests passed after merging `main`).
+- HealthStore tests cover the drop write paths with undo (`packages` passed on the Mac VM).
+- On the Mac, logged foods (or the selection) drag onto any meal's header, food rows or Add Food, saved or empty: a plain drop moves through `Meal.moveIn`, an Option-drop copies through `Meal.paste`, in one undoable change; Paste and drops share `LogView.transfer`. The targeted meal is tinted.
+- `LogDragTests` (macOS) and README/CLAUDE.md updated. Bug #256 (Delete Meal's undo on macOS) fixed on the same branch: the confirmation moved from the List row to `LogView`.
+
+### Noteworthy Events
+- **iOS dropped from scope.** On iOS 27 no drop target inside the Log's `List` receives a drop (per-row and header `dropDestination`, `ForEach` insertion drops, `onInsert`), while the same synthesized drag from a List row drops on plain views outside the List. Time-boxed to an hour (probe branch `probe/ios-drop`); the iOS Log offers no drag rather than one that can't drop. #192 stays open for iOS.
+- **XCUITest limits.** A synthesized Option-drag moves rather than copies (also with an `onModifierKeysChanged` fallback, which was reverted), so `testMacOptionDragCopiesAFood` skips; Option-copy and its badge are unverified. XCUITest reads Edit > Undo as plain "Undo" for every action, even AppKit typing, while the undo manager reports "Undo Paste" (checked in-app on the VM), so tests assert Undo is enabled and works, not its title.
+- **Mac VM state.** `screencapture` from the evidence test raised a Screen Recording warning (`universalAccessAuthWarn`) that stayed up and made later tests "not hittable"; the helper was removed and the dialog killed on the VM it ran on.
+- **Code review gate.** The certified review did not run. Gate output, verbatim:
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ... codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}`
+  (the readiness-check stderr, an approval prompt in the reviewer session, is elided as `...`). An uncertified independent review by a fresh agent followed. Acted on: the UI test selection fixture lacked `LogDragTests` (fixed). Not acted on: the Option-copy test can't fail (an XCUITest limit; recorded as unverified); Paste into a selected empty meal now keeps the selection on the stored meal (intended: the plan asks drops to follow the stored meal as Add Food does, and Paste shares the path).
+
+### Necessary follow-ups
+- iOS drag and drop in the Log (#192): needs a non-`List` drop surface or a fix for drops inside `List` on iOS 27; check by hand on a device first.
+- Check Option-drag copy, its copy badge, the drop highlight in light and dark, and the Edit menu's "Undo Move" / "Undo Paste" / "Undo Delete Meal" titles by hand on a real Mac.

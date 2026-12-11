@@ -28,6 +28,10 @@ struct LogView: View {
     /// Selected entries and meals, where the inspector is available.
     @State private var selection = Set<LogSelection>()
     @State private var confirmation: LogAgainConfirmation?
+    /// The meal Delete Meal… asks about.
+    @State private var mealToDelete: Meal?
+    /// Counts drops, so every meal clears its drop highlight after one.
+    @State private var dropCount = 0
     /// Unsaved meals added with + or changed with Edit Meal…, for `day`.
     /// UI state only: a meal is stored with its first food, and these are
     /// dropped when the day changes or the window closes.
@@ -132,6 +136,16 @@ struct LogView: View {
                     RecipeEditor(recipe: nil, start: start, undoManager: undoManager)
                 }
             }
+            // Here, not on the meal's section: presented from a List row,
+            // the dialog's delete on macOS left the window's Undo disabled
+            // (issue #256).
+            .confirmationDialog(
+                "Delete this meal and its foods?",
+                isPresented: Binding(get: { mealToDelete != nil }, set: { if !$0 { mealToDelete = nil } }),
+                presenting: mealToDelete
+            ) { meal in
+                Button("Delete Meal", role: .destructive) { deleteMeal(meal) }
+            }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
             // A meal reminder: Add Food for today's meal of its type, or
             // for a new one. Like `onNewItem`, it also runs on appear and
@@ -171,10 +185,13 @@ struct LogView: View {
             copy: copy,
             cut: cut,
             paste: paste,
+            drop: drop,
+            dropCount: dropCount,
             canPaste: { !clipboardEntries.isEmpty },
             isCut: { LogClipboard.shared.content?.isCut($0.persistentModelID) ?? false },
             saveAsRecipe: saveAsRecipe,
-            delete: delete
+            delete: delete,
+            confirmDeleteMeal: { mealToDelete = $0 }
         )
     }
 
@@ -263,35 +280,75 @@ struct LogView: View {
         guard let content = LogClipboard.shared.content else { return }
         let entries = clipboardEntries
         guard !entries.isEmpty else { return }
-        let moving = content.mode == .cut
+        transfer(entries, moving: content.mode == .cut, into: meal)
+        if content.clearsAfterPaste {
+            LogClipboard.shared.content = nil
+        }
+    }
+
+    /// Foods dropped on `meal`: moved there, or copied when the drop asked
+    /// for a copy (Option held). HealthCore's `LogDropRule` decides; a
+    /// plain drop on the foods' own meal changes nothing. Foods deleted
+    /// since the drag began are skipped.
+    private func drop(_ ids: [PersistentIdentifier], onto meal: LogMeal, copying: Bool) {
+        dropCount += 1
+        let entries = ids.compactMap { modelContext.liveModel($0, as: FoodEntry.self) }.filter { $0.meal != nil }
+        var byID: [PersistentIdentifier: FoodEntry] = [:]
+        for entry in entries { byID[entry.persistentModelID] = entry }
+        // In the Log's order, as Copy and Cut put them on the clipboard,
+        // so copies land in the order they're listed.
+        let dragged = Self.logOrder(Array(byID.values)).compactMap { id in byID[id].map { (id: id, meal: $0.meal?.persistentModelID) } }
+        let target: PersistentIdentifier? = switch meal {
+        case .saved(let saved): saved.persistentModelID
+        case .empty: nil
+        }
+        switch LogDropRule.action(dragging: dragged, onto: target, copying: copying) {
+        case .nothing:
+            break
+        case .move(let ids):
+            transfer(ids.compactMap { byID[$0] }, moving: true, into: meal)
+        case .copy(let ids):
+            transfer(ids.compactMap { byID[$0] }, moving: false, into: meal)
+        }
+    }
+
+    /// Moves or copies `entries` into `meal` in one undoable change named
+    /// "Move" or "Paste", for Paste and for drops. Copies are re-logged
+    /// after the meal's foods; moved foods keep their logged time. An empty
+    /// meal is stored together with the foods (or they go to a meal of its
+    /// type saved meanwhile), and a selection on it follows the stored meal.
+    private func transfer(_ entries: [FoodEntry], moving: Bool, into meal: LogMeal) {
+        guard !entries.isEmpty else { return }
         let target: Meal? = switch meal {
         case .saved(let saved): saved
         case .empty(let empty): empty.savedMeal(in: modelContext)
         }
-        // Cut foods already in the target stay put. When that's all of
+        // Moved foods already in the target stay put. When that's all of
         // them nothing changes, so no undo is recorded and the undo
         // manager's last action keeps its name.
         let changes = !moving || target == nil || entries.contains { $0.meal !== target }
-        modelContext.edit(undoManager: undoManager) {
+        let stored = modelContext.edit(undoManager: undoManager) { () -> Meal? in
             if let target {
                 if moving {
                     target.moveIn(entries, in: modelContext)
                 } else {
                     target.paste(entries, in: modelContext)
                 }
+                return target
             } else if case .empty(let empty) = meal {
-                Meal.paste(entries, moving: moving, intoNewMealAt: empty.time(), mealType: empty.mealType, note: empty.note, in: modelContext)
+                return Meal.paste(entries, moving: moving, intoNewMealAt: empty.time(), mealType: empty.mealType, note: empty.note, in: modelContext)
             }
+            return nil
         }
         if changes {
             undoManager?.setActionName(moving ? String(localized: "Move") : String(localized: "Paste"))
         }
-        if content.clearsAfterPaste {
-            LogClipboard.shared.content = nil
-        }
         if case .empty(let empty) = meal {
             // Now stored, it fills its type's slot itself.
             addedMeals.removeAll { $0.id == empty.id }
+            if let stored, selection.remove(.meal(.empty(empty.id))) != nil {
+                selection.insert(.meal(.saved(stored.persistentModelID)))
+            }
         }
     }
 
@@ -324,6 +381,17 @@ struct LogView: View {
             }
         }
         selection.subtract(entries.map { .entry($0.persistentModelID) })
+    }
+
+    /// Deletes `meal` and its foods, in one undoable change.
+    private func deleteMeal(_ meal: Meal) {
+        guard !meal.isDeleted else { return }
+        // Through HealthRecords, so each entry's Health samples are deleted
+        // too.
+        modelContext.edit(undoManager: undoManager) {
+            HealthRecords.delete(meal, in: modelContext)
+        }
+        undoManager?.setActionName(String(localized: "Delete Meal"))
     }
 
     // MARK: Inspector
@@ -542,6 +610,12 @@ private struct LogActions {
     let cut: ([FoodEntry]) -> Void
     /// Pastes the clipboard into a meal.
     let paste: (LogMeal) -> Void
+    /// Dragged foods (their entry IDs) dropped on a meal; `true` asks for
+    /// a copy instead of a move.
+    let drop: ([PersistentIdentifier], LogMeal, Bool) -> Void
+    /// How many drops the Log has taken; a meal's drop highlight clears
+    /// when it changes.
+    let dropCount: Int
     /// Whether the clipboard has anything to paste. Reads the clipboard,
     /// so a view calling it in its body follows clipboard changes.
     let canPaste: () -> Bool
@@ -551,6 +625,8 @@ private struct LogActions {
     /// Recipe…).
     let saveAsRecipe: (Meal, [FoodEntry]) -> Void
     let delete: ([FoodEntry]) -> Void
+    /// Delete Meal…: asks, then deletes the meal and its foods.
+    let confirmDeleteMeal: (Meal) -> Void
 }
 
 /// The foods Save as Recipe… uses for a Log selection: a whole meal when
@@ -753,6 +829,17 @@ private struct DayMealsList: View {
             }
         }
         #if os(macOS)
+        // Food rows are drag items (`logDragItem`). The selected foods go
+        // along with a dragged selected row; meal headers carry no item, so
+        // they never drag. Mac only: see `MealDropTarget`.
+        .dragContainer(for: LogEntryDrag.self, itemID: \.entryID) { ids in
+            ids.map { LogEntryDrag(entryID: $0) }
+        }
+        .dragContainerSelection(selection.compactMap { item -> PersistentIdentifier? in
+            if case .entry(let id) = item { id } else { nil }
+        })
+        // A drag moves by default; Option makes it a copy (`MealDropTarget`).
+        .dragConfiguration(DragConfiguration(allowMove: true))
         .contextMenu(forSelectionType: LogSelection.self, menu: menu) { items in
             // Double-click or Return.
             if items.count == 1, let item = items.first { actions.inspect(item) }
@@ -842,11 +929,10 @@ private struct MealSection: View {
     let selectable: Bool
     let actions: LogActions
 
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
-
-    @State private var confirmingDelete = false
+    /// The parts of this meal a drag is over; its rows are highlighted
+    /// while there are any.
+    @State private var dropTargets = Set<MealDropPart>()
 
     var body: some View {
         Group {
@@ -857,6 +943,7 @@ private struct MealSection: View {
                     header
                         .mealHeaderRow()
                         .tag(LogSelection.meal(.saved(meal.persistentModelID)))
+                        .mealDropTarget(.saved(meal), part: .header, targets: $dropTargets, actions: actions)
                     rows
                 }
             } else {
@@ -864,14 +951,8 @@ private struct MealSection: View {
                     rows
                 } header: {
                     header
+                        .mealDropTarget(.saved(meal), part: .header, targets: $dropTargets, actions: actions, highlightsRow: false)
                 }
-            }
-        }
-        .confirmationDialog("Delete this meal and its foods?", isPresented: $confirmingDelete) {
-            Button("Delete Meal", role: .destructive) {
-                // Through HealthRecords, so each entry's Health samples are
-                // deleted too.
-                modelContext.edit(undoManager: undoManager) { HealthRecords.delete(meal, in: modelContext) }
             }
         }
     }
@@ -880,6 +961,7 @@ private struct MealSection: View {
     private var rows: some View {
         ForEach(meal.sortedEntries) { entry in
             entryRow(entry)
+                .mealDropTarget(.saved(meal), part: .entry(entry.persistentModelID), targets: $dropTargets, actions: actions)
         }
         .onDelete { offsets in
             let entries = meal.sortedEntries
@@ -887,6 +969,7 @@ private struct MealSection: View {
         }
         Button("Add Food", systemImage: "plus") { actions.present(.addEntry(meal)) }
             .accessibilityIdentifier("add-entry")
+            .mealDropTarget(.saved(meal), part: .addFood, targets: $dropTargets, actions: actions)
     }
 
     private var header: some View {
@@ -909,7 +992,7 @@ private struct MealSection: View {
                         .accessibilityIdentifier("meal-save-as-recipe")
                 }
                 Divider()
-                Button("Delete Meal…", role: .destructive) { confirmingDelete = true }
+                Button("Delete Meal…", role: .destructive) { actions.confirmDeleteMeal(meal) }
             }
             .labelStyle(.iconOnly)
             .fixedSize()
@@ -923,6 +1006,8 @@ private struct MealSection: View {
             // Selectable; the list's context menu and double-click act on
             // the selection.
             EntryRow(entry: entry, energyUnit: energyUnit, isCut: actions.isCut(entry))
+                // Before the tag, or the Mac's rows can't be selected.
+                .logDragItem(entry.persistentModelID)
                 .accessibilityIdentifier("entry-row-\(entry.name)")
                 .siriEntity(entry)
                 .tag(LogSelection.entry(entry.persistentModelID))
@@ -990,6 +1075,9 @@ private struct EmptyMealSection: View {
     let actions: LogActions
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+    /// The parts of this meal a drag is over; its rows are highlighted
+    /// while there are any.
+    @State private var dropTargets = Set<MealDropPart>()
 
     var body: some View {
         if selectable {
@@ -997,6 +1085,7 @@ private struct EmptyMealSection: View {
                 header
                     .mealHeaderRow()
                     .tag(LogSelection.meal(.empty(meal.id)))
+                    .mealDropTarget(.empty(meal), part: .header, targets: $dropTargets, actions: actions)
                 addFood
             }
         } else {
@@ -1004,6 +1093,7 @@ private struct EmptyMealSection: View {
                 addFood
             } header: {
                 header
+                    .mealDropTarget(.empty(meal), part: .header, targets: $dropTargets, actions: actions, highlightsRow: false)
             }
         }
     }
@@ -1011,6 +1101,7 @@ private struct EmptyMealSection: View {
     private var addFood: some View {
         Button("Add Food", systemImage: "plus") { actions.present(.addToEmptyMeal(meal)) }
             .accessibilityIdentifier("empty-meal-add-\(meal.mealType.name)")
+            .mealDropTarget(.empty(meal), part: .addFood, targets: $dropTargets, actions: actions)
     }
 
     private var header: some View {
@@ -1045,7 +1136,97 @@ private struct EmptyMealSection: View {
     }
 }
 
+/// A part of a meal that accepts dropped foods.
+private enum MealDropPart: Hashable {
+    case header
+    case entry(PersistentIdentifier)
+    case addFood
+}
+
+/// Makes one part of a meal (its header, a food's row or Add Food) accept
+/// dragged foods: a plain drop moves them into the meal, an Option-drop
+/// (Mac, and iPad with a keyboard) copies them, and the drag shows the
+/// system's copy badge then. Every part of a meal shares `targets`, so the
+/// whole meal stays highlighted as a drag crosses from one part to the next.
+///
+/// Mac only. On iOS 27 no drop target inside the Log's `List` (on a row,
+/// a section header, or the `ForEach`'s insertion drop) receives a drop,
+/// though the same drag drops on views outside the List, so the iOS Log
+/// offers no drag (Cut and Paste move foods there; issue #192).
+private struct MealDropTarget: ViewModifier {
+    let meal: LogMeal
+    let part: MealDropPart
+    @Binding var targets: Set<MealDropPart>
+    let actions: LogActions
+    /// Whether to tint this row's background while the meal is targeted.
+    /// A section header isn't a row, so it has none.
+    let highlightsRow: Bool
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+            .dropDestination(for: LogEntryDrag.self) { items, session in
+                targets.removeAll()
+                actions.drop(items.map(\.entryID), meal, Self.copies(session.suggestedOperations))
+            }
+            .dropConfiguration { session in
+                DropConfiguration(operation: Self.copies(session.suggestedOperations) ? .copy : .move)
+            }
+            .onDropSessionUpdated { session in
+                switch session.phase {
+                case .entering, .active:
+                    if !targets.contains(part) { targets.insert(part) }
+                case .exiting, .ended, .dataTransferCompleted:
+                    targets.remove(part)
+                @unknown default:
+                    targets.remove(part)
+                }
+            }
+            // A part doesn't always hear the drag leave (the row it started
+            // on, or one the drop moved away), so every meal clears its
+            // highlight after any drop.
+            .onChange(of: actions.dropCount) { targets.removeAll() }
+            .listRowBackground(highlightsRow && !targets.isEmpty ? Color.accentColor.opacity(0.2) : nil)
+        #else
+        content
+        #endif
+    }
+
+    #if os(macOS)
+    /// Whether the drag asks for a copy. Our drags allow copy and move
+    /// (`DragConfiguration(allowMove: true)`); holding Option narrows the
+    /// system's suggestion to copy alone.
+    private static func copies(_ operations: DropOperation.Set) -> Bool {
+        operations.contains(.copy) && !operations.contains(.move)
+    }
+    #endif
+}
+
 private extension View {
+    /// Makes a selectable food row a drag item of the Log's drag container:
+    /// dragging a selected row carries every selected food, an unselected
+    /// row only itself. Mac only, like `MealDropTarget`.
+    @ViewBuilder
+    func logDragItem(_ entryID: PersistentIdentifier) -> some View {
+        #if os(macOS)
+        draggable(containerItemID: entryID)
+        #else
+        self
+        #endif
+    }
+
+    /// Makes this part of `meal` a drop target for dragged foods
+    /// (`MealDropTarget`).
+    func mealDropTarget(
+        _ meal: LogMeal,
+        part: MealDropPart,
+        targets: Binding<Set<MealDropPart>>,
+        actions: LogActions,
+        highlightsRow: Bool = true
+    ) -> some View {
+        modifier(MealDropTarget(meal: meal, part: part, targets: targets, actions: actions, highlightsRow: highlightsRow))
+    }
+
     /// Styles a meal's header row, the first row of its section where meals
     /// are selectable, like a section header.
     func mealHeaderRow() -> some View {

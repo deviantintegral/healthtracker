@@ -364,9 +364,7 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertEqual(search.value as? String, "oats")
 
         // Deleting a copied meal disables Paste even though the selection
-        // (in another meal) doesn't change. Last, because after Delete
-        // Meal's confirmation on macOS the window's Undo is disabled (also
-        // on main; a separate bug), which the steps above rely on.
+        // (in another meal) doesn't change.
         select(section: "log", title: "Log", in: app)
         app.typeKey("t", modifierFlags: [.command, .shift])
         app.typeKey("[", modifierFlags: .command)
@@ -378,6 +376,26 @@ final class QuickLoggingTests: XCTestCase {
         XCTAssertTrue(waitForCount(0, of: "entry-row-Rolled oats", in: app), "Breakfast wasn't deleted")
         XCTAssertFalse(editMenuItemIsEnabled("Paste into Meal", app: app), "Paste stayed enabled after the copied meal was deleted")
         XCTAssertTrue(editMenuItemIsEnabled("Copy Food", app: app), "Deleting the meal cleared the bread's selection")
+
+        // Delete Meal is undoable, and undo brings the meal and its foods
+        // back (issue #256).
+        XCTAssertTrue(undoIsEnabled(app: app), "Delete Meal isn't undoable")
+        app.typeKey("z", modifierFlags: .command)
+        _ = element("entry-row-Rolled oats", in: app)
+        XCTAssertTrue(undoIsEnabled(app: app), "Undo of Delete Meal left nothing earlier to undo")
+    }
+
+    /// Whether Edit > Undo is enabled; closes the menu again. XCUITest
+    /// reads the item as plain "Undo" whatever the action's name (even for
+    /// typing), so the name ("Undo Delete Meal") can't be checked here.
+    @MainActor
+    private func undoIsEnabled(app: XCUIApplication) -> Bool {
+        app.menuBars.menuBarItems["Edit"].click()
+        let item = app.menuBars.menuItems["undo:"]
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Edit > Undo missing")
+        let enabled = item.isEnabled
+        app.typeKey(.escape, modifierFlags: [])
+        return enabled
     }
 
     /// Whether the Edit menu's item titled `title` is enabled; closes the
