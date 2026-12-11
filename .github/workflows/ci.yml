@@ -588,6 +588,12 @@ jobs:
           LABEL: macOS
           SELECTION: ${{ needs.changes.outputs.selection }}
         run: |
+          # The Test step's watchdog stopped it on the runner GPU hang (#78):
+          # this step would only wait out its timeout on the same WindowServer.
+          if [ -f build/hang-diagnostics/windowserver-hung ]; then
+            echo "::warning::Quarantined tests skipped: WindowServer stopped answering in the Test step (#78)."
+            exit 0
+          fi
           arguments=$(.github/scripts/ui-test-selection.sh --quarantined macos "$SELECTION") || arguments=""
           selection=()
           while IFS= read -r argument; do
@@ -927,6 +933,11 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
           SELECTION: ${{ needs.changes.outputs.selection }}
         run: |
+          # As on macOS: skip after the watchdog's GPU-hang stop (#78).
+          if [ -f build/hang-diagnostics/windowserver-hung ]; then
+            echo "::warning::Quarantined tests skipped: WindowServer stopped answering in the Test step (#78)."
+            exit 0
+          fi
           arguments=$(.github/scripts/ui-test-selection.sh --quarantined ios "$SELECTION") || arguments=""
           selection=()
           while IFS= read -r argument; do

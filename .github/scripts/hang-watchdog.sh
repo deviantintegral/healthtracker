@@ -36,6 +36,10 @@
 # permission (it took 8 s while WindowServer was paused for 8 s on a Mac
 # VM). A slow test with a healthy WindowServer still gets an answer, so it
 # isn't stopped.
+#
+# When it stops xcodebuild that way it also writes OUTDIR/windowserver-hung,
+# so the job's later UI test step (the quarantined tests) skips instead of
+# waiting out its own timeout on the same hung WindowServer (run 48742217896).
 
 set -u
 log="$1"
@@ -99,6 +103,7 @@ while true; do
     echo "hang-watchdog: WindowServer didn't answer a screenshot within ${probe_seconds}s" >&2
     if [ "$unanswered" -ge 2 ]; then
       echo "::error::WindowServer stopped answering (no screenshot within ${probe_seconds}s, twice a minute apart, after ${idle}s without test output). This is the runner VM's GPU hang from issue #78, which doesn't recover in time, so the test run was stopped instead of waiting for the step timeout. Re-run the job. Spindumps are in the hang-diagnostics artifact."
+      : > "$out/windowserver-hung"
       "$(dirname "$0")/stop-xcodebuild.sh"
       exit 0
     fi
