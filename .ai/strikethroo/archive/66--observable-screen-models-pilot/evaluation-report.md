@@ -2,6 +2,8 @@
 
 ## Stop 1: go/no-go after candidate testing
 
+*Written on 2026-12-11, before the user's answer, and left as written. Where it places code on PR #295 or on the branch `refactor/66-recipe-editor-model`, read the tag `pilot/66-screen-models` instead. After the no-go, both models and their tests live only there, and the branch was deleted. The tag holds the import sheet's model after the API change. Its tests pass there. See the final report below.*
+
 ### Baseline
 
 Produced by `bash .ai/strikethroo/archive/66--observable-screen-models-pilot/measure.sh 48666529541`. The figures below are that script's output; rerun it to reproduce them.
