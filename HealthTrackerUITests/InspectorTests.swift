@@ -38,7 +38,7 @@ final class InspectorTests: XCTestCase {
     }
 
     #if os(macOS)
-    /// The window's Show/Hide Inspector button, once it reads `label`, and
+    /// The inspector's Show/Hide button, once it reads `label`, and
     /// checks it's the only one. Hide Inspector is in the open column's
     /// toolbar and Show Inspector in the window's, never both at once.
     @MainActor
@@ -186,6 +186,9 @@ final class InspectorTests: XCTestCase {
         press(inspectorButton("Hide Inspector", in: app))
         XCTAssertTrue(waitUntilGone("inspector-empty", in: app), "Hide Inspector didn't hide it")
         inspectorButton("Show Inspector", in: app)
+        // Off the toolbar, so no help tag covers it in the screenshot.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.6)).hover()
+        RunLoop.current.run(until: .now.addingTimeInterval(1.5))
         attachScreenshot(named: "12 Foods with the inspector hidden", app: app)
         select(section: "log", title: "Log", in: app)
 

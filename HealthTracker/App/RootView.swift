@@ -203,16 +203,16 @@ struct RootView: View {
         }
         // Show Inspector, once per window, here rather than in each section
         // (as on iPad): a section's own button moved about the toolbar as
-        // sections changed. It's shown only while the inspector is hidden,
-        // set apart by a spacer. macOS 27 puts it first in the section's
-        // group of buttons, and Foods' search field stays at the trailing
-        // end: the layout the user accepted on #167, since standard API
-        // can't move either. While the inspector is open, Hide Inspector
-        // is in the column's own toolbar, above the column
-        // (`SectionInspectorModifier`), so only one button exists.
+        // sections changed. It's shown only while the inspector is hidden.
+        // macOS 27 puts it first in the section's group of buttons (a
+        // `ToolbarSpacer` before or after it made no difference), and
+        // Foods' search field stays at the trailing end: the layout the
+        // user accepted on #167, since standard API can't move either.
+        // While the inspector is open, Hide Inspector is in the column's
+        // own toolbar, above the column (`SectionInspectorModifier`), so
+        // only one button exists.
         .toolbar {
             if !inspectorShown {
-                ToolbarSpacer(.fixed)
                 ToolbarItem {
                     Button {
                         inspectorShown = true
