@@ -220,9 +220,7 @@ struct FoodsView: View {
             if !images.isEmpty { sheet = .scan(images: images, choosesFiles: false) }
         }
         #endif
-        .diag288(!Diag288.noSearch) {
-            $0.searchable(text: $searchText, isPresented: $searchPresented, placement: Diag288.searchAutomatic ? .automatic : searchPlacement, prompt: "Search Foods")
-        }
+        .modifier(Diag288Search(text: $searchText, isPresented: $searchPresented, placement: searchPlacement))
         .overlay {
             if foods.isEmpty && pendingScans.isEmpty && !isSearching {
                 ContentUnavailableView {
@@ -306,9 +304,7 @@ struct FoodsView: View {
         #if os(iOS)
         .environment(\.editMode, $editMode)
         // The bottom bar replaces the tab bar while editing, as in Photos.
-        .diag288(!Diag288.noEditBars) {
-            $0.toolbar(editMode.isEditing ? .hidden : .automatic, for: .tabBar)
-        }
+        .modifier(Diag288TabBar(editing: editMode.isEditing))
         #endif
         // Applied before the sheet: a sheet inside the inspector may not
         // present on macOS.

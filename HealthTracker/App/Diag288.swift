@@ -18,9 +18,37 @@ enum Diag288 {
     static var searchAutomatic: Bool { flag("-diag-search-automatic") }
 }
 
-extension View {
-    @ViewBuilder
-    func diag288(_ apply: Bool, _ transform: (Self) -> some View) -> some View {
-        if apply { transform(self) } else { self }
+struct Diag288Search: ViewModifier {
+    @Binding var text: String
+    @Binding var isPresented: Bool
+    let placement: SearchFieldPlacement
+
+    func body(content: Content) -> some View {
+        if Diag288.noSearch {
+            content
+        } else {
+            content.searchable(
+                text: $text,
+                isPresented: $isPresented,
+                placement: Diag288.searchAutomatic ? .automatic : placement,
+                prompt: "Search Foods"
+            )
+        }
+    }
+}
+
+struct Diag288TabBar: ViewModifier {
+    let editing: Bool
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if Diag288.noEditBars {
+            content
+        } else {
+            content.toolbar(editing ? .hidden : .automatic, for: .tabBar)
+        }
+        #else
+        content
+        #endif
     }
 }
