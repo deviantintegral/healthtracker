@@ -24,28 +24,41 @@
 # HealthTrackerUITests/<File>.swift selects the class the file declares for
 # evidence (nothing if the file is gone), as it always has.
 #
-#   macos, ios  With no path, with `all`, or when any path forces the
-#               fallback: every gate test, plus the evidence tests of the
-#               selected classes (a -skip-testing: for each evidence test
-#               in a class that isn't selected; nothing for all).
-#               With paths that all resolve through the map (below), a
-#               narrow run: -only-testing: for the unit tests
-#               (HealthTrackerTests), SmokeTests and the mapped gate
-#               classes, then a -skip-testing: for each evidence test of
-#               those classes that isn't selected for evidence.
+#   macos, ios  With no path, with `all`, or when a path resolves to `all`
+#               (only HealthTrackerUITests/UITestSupport.swift): every gate
+#               test, plus the evidence tests of the selected classes (a
+#               -skip-testing: for each evidence test in a class that isn't
+#               selected; nothing for all).
+#               Otherwise a narrow run (README "CI"): -only-testing: for the
+#               unit tests (HealthTrackerTests) and these classes, then a
+#               -skip-testing: for each evidence test of those classes that
+#               isn't selected for evidence:
+#                 1. always: SmokeTests, the classes given as words or by a
+#                    changed HealthTrackerUITests file, and the core set
+#                    (`core_classes` below) when any path resolves to `core`;
+#                 2. then the classes the map gives each changed path, in
+#                    the paths' order and each line's order, one at a time
+#                    while their table seconds fit what is left of
+#                    `cap_seconds`. The classes that don't fit are deferred,
+#                    named on stderr ("deferred (over the N s cap)"), and
+#                    left to the full run on main. The fill goes on past a
+#                    class that doesn't fit, to later and smaller ones.
+#               The always-run classes count against the cap but are never
+#               dropped, so a run can pass it with them alone.
 #   ipad        The iPad list's entries for the evidence-selected classes,
 #               as -only-testing: arguments. Prints nothing when no entry
 #               is selected, which means the job has nothing to run.
 #               Paths never change it beyond the class files they name.
 #
 # The map (`gate_map` below, the only copy) takes each path to its first
-# matching line: `PREFIX Class...` (those gate classes), `PREFIX smoke` (no
-# UI test beyond SmokeTests) or `PREFIX all` (every gate test). A prefix
-# ending in `/` is a folder; otherwise the path starts with it; `*.ext`
-# matches by suffix. File entries come before their folder. A changed
-# HealthTrackerUITests file that declares a class maps to that class, any
-# other one (and UITestSupport.swift) to all, and a path no line matches
-# to all, so a gap costs time, never coverage.
+# matching line: `PREFIX Class...` (those gate classes, most relevant first:
+# a folder's own classes lead), `PREFIX smoke` (no UI test beyond
+# SmokeTests), `PREFIX core` (the core set) or `PREFIX all` (every gate
+# test). A prefix ending in `/` is a folder; otherwise the path starts with
+# it; `*.ext` matches by suffix. File entries come before their folder. A
+# changed HealthTrackerUITests file that declares a class maps to that class
+# (always run), UITestSupport.swift to all, and any other path, mapped by no
+# line, to core.
 #
 # Shards (README "UI test shards"): the iPhone job's classes are split
 # between runners.
@@ -54,9 +67,11 @@
 #                     shard K of N: the classes `ios` would run (every class
 #                     in a full run), split by estimated duration. The unit
 #                     tests go in one shard, and every class in exactly one.
-#   --shard-count     1 or 2: how many iPhone shards the selection needs. The
-#                     estimate is the duration table's seconds for the
-#                     classes the run includes, and the run is split when it
+#   --shard-count     1 or 2: how many iPhone shards the selection needs. A
+#                     narrow run is always 1 (a pull request has one iPhone
+#                     job; the cap keeps it short, and the always-run classes
+#                     are never split). A run of every gate test is 2 when its
+#                     estimate, the duration table's seconds for its classes,
 #                     reaches `shard_threshold` seconds (below that, the
 #                     extra runner's build, boot and settle time cost more
 #                     than they save).
@@ -65,13 +80,15 @@
 # ui-test-durations.sh from a full run's log). A class it doesn't list takes
 # `unknown_seconds` and is dealt out round-robin by name, starting with the
 # lighter shard, so a new class is always run and never throws a shard off by
-# much. --check fails on a table line naming a class that no longer exists.
+# much. --check fails on a table line naming a class that no longer exists,
+# and warns about a declared class the table doesn't list.
 #
 # stderr says which rule chose the selection; stdout is only the arguments.
 #
 # --check keeps the map honest: it fails when an entry's prefix matches no
 # tracked path or names a class no HealthTrackerUITests file declares, and
-# warns about folders under HealthTracker/ and Packages/ with no entry.
+# warns about folders under HealthTracker/ and Packages/ with no entry (a
+# change there runs the core set).
 #
 # The script reads source text and doesn't evaluate #if, so a skip can name
 # a test the platform doesn't compile; xcodebuild ignores it. A class with
@@ -114,6 +131,15 @@ durations="$(cd "$(dirname "$0")" && pwd)/ui-test-durations.txt"
 shard_threshold=900
 unit_seconds=10
 unknown_seconds=60
+# The time cap on a narrow run (see the header), in the table's seconds. A
+# Test step takes about 1.2 to 1.5 times its table seconds, so this is
+# around 10 minutes of tests.
+cap_seconds=450
+
+# The core set: app launch and every section (SmokeTests), logging a food end
+# to end, adding a food from the Log including the scan path, and Today, every
+# test's landing screen. It runs when a changed path is shared or unmapped.
+core_classes="SmokeTests LoggingFlowTests AddFoodTests TodayTests"
 
 # The XCTestCase class a UI test file declares, if any.
 class_of() {
@@ -151,13 +177,15 @@ WelcomeTests/testEvidenceWelcomeAndTips
 # A folder lists the classes that exercise it from anywhere, not only the
 # ones named after it; over-selecting is safe, under-selecting isn't.
 # Today is every class's landing screen, with seeds SmokeTests doesn't
-# use, so it runs everything. Code that runs on every save in every test
+# use, so it runs the core set. Code that runs on every save in every test
 # (Siri's Spotlight indexing, the iPhone's watch link) maps to the classes
-# that save foods and entries.
+# that save foods and entries. Each list is in the order the cap fills it:
+# the classes that test the folder directly first, the ones that only pass
+# through it last.
 scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests MealRecipeTests"
 health="HealthUITests BackupUITests DeveloperSettingsUITests"
-log="AddFoodTests MealRecipeTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests InspectorTests LoggingFlowTests QuickLoggingTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests TodayTests"
-foods="AddFoodTests MealRecipeTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests FoodsWeightInspectorTests LoggingFlowTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ScanFlowTests SiriTests"
+log="LoggingFlowTests QuickLoggingTests EmptyMealsTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests"
+foods="FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests"
 recipes="RecipeTests MealRecipeTests RecipeImportTests FoodsWeightInspectorTests"
 
 # Changed path to gate classes (see the header). First match wins.
@@ -175,11 +203,17 @@ release-please-config.json smoke
 version.txt smoke
 docs/ smoke
 LabelScanningEvaluation/ smoke
-.github/workflows/ all
-.github/actions/ all
-.github/scripts/ all
-project.yml all
-Config/ all
+.github/workflows/pr-title.yml smoke
+.github/workflows/release-please.yml smoke
+.github/scripts/ui-test-selection.sh smoke
+.github/scripts/test-ui-test-selection.sh smoke
+.github/scripts/ui-test-durations.sh smoke
+.github/scripts/ui-test-durations.txt smoke
+.github/workflows/ core
+.github/actions/ core
+.github/scripts/ core
+project.yml core
+Config/ core
 HealthTrackerUITests/UITestSupport.swift all
 HealthTrackerTests/ smoke
 HealthTrackerWatch/ smoke
@@ -187,7 +221,7 @@ HealthTrackerWatchWidgets/ smoke
 HealthTrackerWatchShared/ smoke
 HealthTracker/Watch/ $log $foods
 Packages/HealthCore/ smoke
-Packages/HealthStore/ all
+Packages/HealthStore/ core
 Packages/LabelScanning/ $scan
 Packages/HealthIntents/Tests/ SiriTests
 Packages/HealthIntents/ SiriTests $log $foods
@@ -196,14 +230,14 @@ HealthTracker/App/UITestSeed+Trends.swift TrendsTests FoodsWeightInspectorTests
 HealthTracker/App/UITestSeed+Barcodes.swift BarcodeTests
 HealthTracker/App/UITestSeed+WeightGoal.swift WeightGoalTests
 HealthTracker/App/SampleDishPhoto.swift $recipes
-HealthTracker/App/ all
-HealthTracker/Shared/ all
-HealthTracker/Sections/ all
-HealthTracker/Inspector/ all
-HealthTracker/Settings/ all
+HealthTracker/App/ core
+HealthTracker/Shared/ core
+HealthTracker/Sections/ core
+HealthTracker/Inspector/ core
+HealthTracker/Settings/ core
 HealthTracker/Log/ $log
 HealthTracker/Foods/ $foods
-HealthTracker/Today/ all
+HealthTracker/Today/ core
 HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests
 HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests SettingsTests
 HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
@@ -235,12 +269,13 @@ matches() {
   return 1
 }
 
-# Sets kind (classes, smoke or all), classes and rule for path $1.
+# Sets kind (classes, testfile, smoke, core or all), classes and rule for path
+# $1. A testfile is a changed HealthTrackerUITests file: its class always runs.
 resolve() {
   local path="$1" line prefix rest file class
-  kind=all
+  kind=core
   classes=""
-  rule="$path isn't mapped to a subset"
+  rule="$path isn't mapped, so it runs the core set"
   while IFS= read -r line; do
     prefix="${line%% *}"
     rest="${line#* }"
@@ -248,6 +283,7 @@ resolve() {
     rule="$path matches $prefix"
     case "$rest" in
       all) kind=all ;;
+      core) kind=core ;;
       smoke) kind=smoke ;;
       *) kind=classes classes="$rest" ;;
     esac
@@ -263,11 +299,11 @@ resolve() {
       fi
       class=$(class_of "$file")
       if [ -n "$class" ]; then
-        kind=classes
+        kind=testfile
         classes="$class"
         rule="$path declares $class"
       else
-        rule="$path declares no test class"
+        rule="$path declares no test class, so it runs the core set"
       fi
       ;;
   esac
@@ -296,7 +332,7 @@ if [ "$job" = --check ]; then
     fi
     for word in ${line#* }; do
       case "$word" in
-        all|smoke) ;;
+        all|core|smoke) ;;
         *)
           case "$declared" in
             *" $word "*) ;;
@@ -323,6 +359,13 @@ if [ "$job" = --check ]; then
         ;;
     esac
   done < "$durations"
+  # A declared class the table lacks costs unknown_seconds in the cap and the
+  # shard split: only a warning, as the class still runs.
+  for class in $declared; do
+    if ! awk -v c="$class" '$1 == c { found = 1 } END { exit !found }' "$durations"; then
+      echo "warning: ui-test-durations.txt doesn't list $class, so it counts as $unknown_seconds s" >&2
+    fi
+  done
   # Folders with no entry fall back to every gate test: safe, but slow.
   for folder in $(echo "$tracked" | sed -nE 's#^((HealthTracker|Packages)/[^/]+)/.*#\1#p' | sort -u); do
     covered=false
@@ -334,7 +377,7 @@ if [ "$job" = --check ]; then
         *) case "$folder/" in "$prefix"*) covered=true ;; esac ;;
       esac
     done <<< "$(gate_map)"
-    $covered || echo "warning: $folder/ has no map entry, so a change there runs every gate test" >&2
+    $covered || echo "warning: $folder/ has no map entry, so a change there runs the core set" >&2
   done
   exit "$status"
 fi
@@ -416,15 +459,55 @@ every_gate_test() {
   exit 0
 }
 
+# fill_cap SECONDS: reads `CLASS EVIDENCE` lines (EVIDENCE is 1 when the class
+# runs its evidence tests too) in order and prints `RUN CLASS` for each one
+# whose table seconds fit what is left of SECONDS, else `DEFER CLASS`. A class
+# the table lacks takes unknown_seconds. A class that doesn't fit doesn't stop
+# the fill: later, smaller ones can still run.
+fill_cap() {
+  awk -v table="$durations" -v unknown="$unknown_seconds" -v left="$1" '
+    BEGIN {
+      while ((getline line < table) > 0) {
+        if (line ~ /^[ \t]*(#|$)/) continue
+        split(line, f, " ")
+        gate[f[1]] = f[2] + 0
+        evidence[f[1]] = f[3] + 0
+        known[f[1]] = 1
+      }
+    }
+    {
+      if ($1 in known) cost = gate[$1] + ($2 ? evidence[$1] : 0)
+      else cost = unknown
+      if (cost <= left) { left -= cost; print "RUN", $1 }
+      else print "DEFER", $1
+    }'
+}
+
+# Seconds the table gives class $1 (its evidence tests too when $2 is 1).
+class_seconds() {
+  awk -v table="$durations" -v unknown="$unknown_seconds" -v c="$1" -v ev="$2" '
+    BEGIN {
+      cost = unknown
+      while ((getline line < table) > 0) {
+        if (line ~ /^[ \t]*(#|$)/) continue
+        split(line, f, " ")
+        if (f[1] == c) cost = (f[2] + 0) + (ev ? (f[3] + 0) : 0)
+      }
+      print cost
+    }' < /dev/null
+}
+
 # Sets run_mode to full (every gate test) or narrow. A full run's `rule` says
 # why (the first path that forces it); a narrow run's `run` lists its classes,
-# SmokeTests first, and `details` the rule of each path.
+# SmokeTests first, `details` the rule of each path and `deferred` the mapped
+# classes the cap left out, in the order they were tried.
 run_mode=full
 rule=""
 run=" "
 details=""
+deferred=""
 compute_run() {
-  local path
+  local path need_core=false always candidates="" class budget used evidence fitted lines
   if $all; then
     rule="all selected"
     return 0
@@ -433,23 +516,58 @@ compute_run() {
     rule="no changed path to narrow by"
     return 0
   fi
-  # The classes of every path, or the first path that forces the fallback.
+  # Each path's class list, in order, or the first path that forces every
+  # gate test.
+  always=" SmokeTests $selected"
   set -f
   for path in $paths; do
     resolve "$path"
-    if [ "$kind" = all ]; then
-      set +f
-      return 0
-    fi
+    case "$kind" in
+      all)
+        set +f
+        return 0
+        ;;
+      core) need_core=true ;;
+      testfile) always="$always$classes " ;;
+      classes) candidates="$candidates$classes " ;;
+    esac
     details="$details  $rule${classes:+ -> $classes}
 "
-    run="$run$classes "
   done
   set +f
-  # Class names given as words run too.
-  run="$run$selected"
+  $need_core && always="$always$core_classes "
+  # What always runs, once each, and what that costs: the unit tests, then
+  # each class with its evidence tests when it is selected for evidence.
   # shellcheck disable=SC2086 # split on purpose
-  run=" SmokeTests $(printf '%s\n' $run | grep -vx SmokeTests | sort -u | tr '\n' ' ')"
+  always=$(printf '%s\n' $always | LC_ALL=C sort -u)
+  used=$unit_seconds
+  for class in $always; do
+    if is_selected "$class"; then evidence=1; else evidence=0; fi
+    used=$((used + $(class_seconds "$class" "$evidence")))
+  done
+  # The mapped classes, first occurrence only and not already run, in order.
+  budget=$((cap_seconds - used))
+  [ "$budget" -ge 0 ] || budget=0
+  # shellcheck disable=SC2086 # split on purpose
+  candidates=$(printf '%s\n' $candidates | awk -v always=" $(printf '%s ' $always)" '
+    $1 == "" || seen[$1]++ { next }
+    index(always, " " $1 " ") { next }
+    { print }')
+  fitted=""
+  lines=""
+  for class in $candidates; do
+    if is_selected "$class"; then evidence=1; else evidence=0; fi
+    lines="$lines$class $evidence
+"
+  done
+  while read -r verdict class; do
+    case "$verdict" in
+      RUN) fitted="$fitted$class " ;;
+      DEFER) deferred="$deferred$class " ;;
+    esac
+  done <<< "$(printf '%s' "$lines" | fill_cap "$budget")"
+  # shellcheck disable=SC2086 # split on purpose
+  run=" SmokeTests $(printf '%s\n' $always $fitted | { grep -vx SmokeTests || true; } | LC_ALL=C sort -u | tr '\n' ' ')"
   run_mode=narrow
 }
 
@@ -524,12 +642,14 @@ compute_run
 
 if [ "$job" = --shard-count ]; then
   total=$(shard_plan 2 | awk '{ sum += $3 } END { print sum + 0 }')
-  if [ "$total" -ge "$shard_threshold" ]; then
+  # Only a run of every gate test is split; a narrow run is one job, however
+  # long its always-run classes make it.
+  if [ "$run_mode" = full ] && [ "$total" -ge "$shard_threshold" ]; then
     count=2
   else
     count=1
   fi
-  echo "ui-test-selection: about $total s of tests (split from $shard_threshold s): $count iPhone shard(s)" >&2
+  echo "ui-test-selection: about $total s of tests ($run_mode run, split from $shard_threshold s only when full): $count iPhone shard(s)" >&2
   echo "$count"
   exit 0
 fi
@@ -556,6 +676,9 @@ fi
 [ "$run_mode" = narrow ] || every_gate_test "$rule"
 echo "ui-test-selection: narrow:$run" >&2
 printf '%s' "$details" >&2
+if [ -n "$deferred" ]; then
+  echo "ui-test-selection: deferred (over the $cap_seconds s cap): ${deferred% }" >&2
+fi
 
 echo "-only-testing:HealthTrackerTests"
 for class in $run; do
