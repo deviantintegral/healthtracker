@@ -317,3 +317,67 @@ Does this plan need to update the documentation or CLAUDE.md? Yes, both.
 - An in-app reset hook was also not chosen. Its ceiling is the launch time itself (295 s on macOS, 947 s on iPhone) for a large change to the app's start-up.
 - iPad has no budget. It runs the same test code, so it gets faster with the rest, and its table is printed for information.
 - The budget is CI's. On the Mac VMs iPhone tests run roughly twice as fast (from session logs, not re-measured), so the numbers don't transfer.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Baseline and inventory] --> 004[Task 004: Screenshot tests to evidence]
+    002[Task 002: Fix helper loops] --> 004
+    001 --> 005[Task 005: Merge BarcodeTests launches]
+    002 --> 005
+    001 --> 006[Task 006: Merge ScanFlow and DuplicateFood launches]
+    002 --> 006
+    004 --> 007[Task 007: Merge remaining launches]
+    001 --> 007
+    002 --> 007
+    003[Task 003: Budget script and CI steps] --> 009[Task 009: Docs]
+    003 --> 008[Task 008: Final measurement]
+    005 --> 008
+    006 --> 008
+    007 --> 008
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Baseline, loop fix and budget tooling
+**Parallel Tasks:**
+- ✔️ Task 001: Baseline measurement and coverage inventory
+- ✔️ Task 002: Fix the helper loops
+- ✔️ Task 003: Budget script, self-test, budget file and CI steps
+
+### ✅ Phase 2: Evidence moves, merges and docs
+**Parallel Tasks:**
+- ✔️ Task 004: Move four screenshot-only gate tests to evidence (depends on: 001, 002)
+- ✔️ Task 005: Merge launches in BarcodeTests (depends on: 001, 002)
+- ✔️ Task 006: Merge launches in ScanFlowTests and DuplicateFoodTests (depends on: 001, 002)
+- ✔️ Task 009: README and CLAUDE.md (depends on: 003)
+
+### ✅ Phase 3: Remaining merges
+**Parallel Tasks:**
+- ✔️ Task 007: Merge launches in the remaining classes (depends on: 001, 002, 004)
+
+### ✅ Phase 4: Final measurement
+**Parallel Tasks:**
+- ✔️ Task 008: Final measurement, budget file, durations table, inventory comparison (depends on: 001–007)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 9
+- Status: completed 2026-12-11; plan archived.
+- Pull request: #292 (split out first: #293, macOS full-run timeout).
+- Code review gate (verbatim result):
+
+```json
+{"kind": "skipped", "reason": "no-reviewer-candidate", "detail": "No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code stopped the command because it writes a file in the workspace, and that needs your approval before it can run. Nothing was written.\n\nThis is the command:\n\n```bash\nprintf 'strikethroo-readiness:a92cf4b2-6fb9-45c6-aab3-bd5a3252a99f\\n' > strikethroo-readiness.txt\n```\n\nTo go ahead, approve the write when Claude Code prompts for it, or allow shell writes in this workspace through the permission settings. Then tell me to retry. I'll rerun it and check the file's bytes to confirm it holds exactly that content with one trailing newline. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.", "action": "continue", "codeReview": "Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code stopped the command because it writes a file in the workspace, and that needs your approval before it can run. Nothing was written. This is the command: ```bash printf 'strikethroo-readiness:a92cf4b2-6fb9-45c6-aab3-bd5a3252a99f\\n' > strikethroo-readiness.txt ``` To go ahead, approve the write when Claude Code prompts for it, or allow shell writes in this workspace through the permission settings. Then tell me to retry. I'll rerun it and check the file's bytes to confirm it holds exactly that content with one trailing newline. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+```
+
+- codeReview: Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code stopped the command because it writes a file in the workspace, and that needs your approval before it can run. Nothing was written. This is the command: ```bash printf 'strikethroo-readiness:a92cf4b2-6fb9-45c6-aab3-bd5a3252a99f\n' > strikethroo-readiness.txt ``` To go ahead, approve the write when Claude Code prompts for it, or allow shell writes in this workspace through the permission settings. Then tell me to retry. I'll rerun it and check the file's bytes to confirm it holds exactly that content with one trailing newline. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.
+- Instead, a separate subagent reviewed the cumulative diff. Acted on: QuickLoggingTests' Log Again check moved after screenshots 05 and 06 so they keep their state; the total row warns on launches too; budgets have a 5 s minimum. Not acted on (noted only): the ScanFlowTests camera stage runs after a same-name save; EmptyMealsTests leaves the inspector open before ⌘Z.
+- Measurements: see `results.md`. Two full runs (48793691958, 48819503103): gate seconds macOS 2,331 to 2,010/2,260, iPhone 3,523 to 3,316/3,492, iPad 2,018 to 1,653 (run 1 only); launches macOS 105 to 88-90, iPhone 92 to 81-83. Runner variance between the runs is about as large as the saving.
+- Added during execution: the quarantined-tests step is skipped after a WindowServer/GPU hang (#78), confirmed once on CI.

@@ -120,10 +120,10 @@ final class AmountTests: XCTestCase {
 
         // Looked up each time: on iOS the lazy form scrolls between them.
         flip(packageToggle(0, in: app))
-        XCTAssertTrue(isOn(packageToggle(0, in: app)), "Package didn't turn on")
+        XCTAssertTrue(waitForSwitch(packageToggle(0, in: app), on: true), "Package didn't turn on")
         flip(packageToggle(1, in: app))
-        XCTAssertTrue(isOn(packageToggle(1, in: app)), "Package didn't turn on for the second size")
-        XCTAssertFalse(isOn(packageToggle(0, in: app)), "Two sizes were packages")
+        XCTAssertTrue(waitForSwitch(packageToggle(1, in: app), on: true), "Package didn't turn on for the second size")
+        XCTAssertTrue(waitForSwitch(packageToggle(0, in: app), on: false), "Two sizes were packages")
         attachScreenshot(named: "20 Package on the second size only", app: app)
     }
 
@@ -193,7 +193,8 @@ final class AmountTests: XCTestCase {
         #if os(iOS)
         // The form is lazy: the button doesn't exist until it scrolls near.
         let button = app.descendants(matching: .any).matching(identifier: "food-add-serving-size").firstMatch
-        for _ in 0..<12 where !(button.exists && button.isHittable) {
+        for _ in 0..<12 {
+            if button.exists && button.isHittable { break }
             app.swipeUp()
         }
         #else
@@ -217,10 +218,12 @@ final class AmountTests: XCTestCase {
         // The form is lazy, and the row may be above or below the screen:
         // look down to the end of the form first, then back up.
         let toggle = app.descendants(matching: .any).matching(identifier: "food-serving-package-\(index)").firstMatch
-        for _ in 0..<6 where !(toggle.exists && toggle.isHittable) {
+        for _ in 0..<6 {
+            if toggle.exists && toggle.isHittable { break }
             app.swipeUp()
         }
-        for _ in 0..<12 where !(toggle.exists && toggle.isHittable) {
+        for _ in 0..<12 {
+            if toggle.exists && toggle.isHittable { break }
             app.swipeDown()
         }
         return toggle
@@ -250,6 +253,19 @@ final class AmountTests: XCTestCase {
     private func isOn(_ toggle: XCUIElement) -> Bool {
         if let number = toggle.value as? NSNumber { return number.boolValue }
         return toggle.stringValue == "1"
+    }
+
+    /// Waits until a switch shows `on`. A tapped switch's value changes a
+    /// moment after the tap; packageToggle's loop used to give it that
+    /// moment by reading the screen after it was done.
+    @MainActor
+    private func waitForSwitch(_ toggle: XCUIElement, on: Bool, timeout: TimeInterval = 5) -> Bool {
+        let deadline = Date.now.addingTimeInterval(timeout)
+        repeat {
+            if isOn(toggle) == on { return true }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        return isOn(toggle) == on
     }
 
     /// Waits until the element's label or value contains `text`.

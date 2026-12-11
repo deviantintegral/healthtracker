@@ -97,7 +97,11 @@ final class ReferenceFoodsTests: XCTestCase {
         _ = element(detailName, in: app)
         _ = scrolledTo("reference-excludes-fibre", in: app, x: detailX)
         attachScreenshot(named: "Reference 02 UK apple detail", app: app)
-        closeDetail(app)
+        // The copy carries the fibre note too. (Moved here from the
+        // dark-mode evidence test, which only takes screenshots.)
+        addShownReference(app)
+        _ = scrolledTo("food-source-excludes-fibre", in: app)
+        cancelSheet(app)
 
         // 5. The CNF apple's detail; Add to My Foods opens the new food with
         // its Source row.
@@ -144,9 +148,10 @@ final class ReferenceFoodsTests: XCTestCase {
         cancelSheet(app)
     }
 
-    /// The reference screens in dark mode, for the PR's evidence.
+    /// The reference screens in dark mode, for the PR's evidence. An
+    /// evidence test: it only takes screenshots.
     @MainActor
-    func testDarkModeScreenshots() {
+    func testEvidenceDarkModeScreenshots() {
         let app = launch(appearance: "dark")
         openFoodDataSources(app)
         _ = element("food-data-source-cnf", in: app)

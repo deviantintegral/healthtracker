@@ -241,7 +241,8 @@ final class MealRecipeTests: XCTestCase {
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let lower = origin.withOffset(CGVector(dx: save.frame.minX - 150, dy: save.frame.maxY + 360))
         let upper = origin.withOffset(CGVector(dx: save.frame.minX - 150, dy: save.frame.maxY + 80))
-        for _ in 0..<8 where !(target.exists && target.isHittable && target.frame.minY >= barBottom) {
+        for _ in 0..<8 {
+            if target.exists && target.isHittable && target.frame.minY >= barBottom { break }
             let up = target.exists && target.frame.minY < barBottom
             if up {
                 upper.press(forDuration: 0.05, thenDragTo: lower, withVelocity: .slow, thenHoldForDuration: 0.2)

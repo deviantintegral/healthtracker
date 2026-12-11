@@ -20,6 +20,15 @@ final class DeveloperSettingsUITests: XCTestCase {
 
         openDeveloperSettings(app)
         attachScreenshot(named: "Sample Data 1, Backup & Restore > Developer", app: app)
+
+        // Cancelling the confirmation changes nothing: still no safety copy.
+        // (Moved here from the dark-mode evidence test.)
+        press("developer-fill-sample-data", in: app)
+        _ = confirmButton(in: app)
+        let cancel = app.descendants(matching: .any).matching(identifier: "developer-fill-cancel").firstMatch
+        press(cancel.waitToExist(timeout: 5) ? cancel : app.buttons["Cancel"].firstMatch)
+        XCTAssertFalse(dataRow("data-restore-previous", in: app).isEnabled, "Cancelling the fill took a safety copy")
+
         press("developer-fill-sample-data", in: app)
         let confirm = confirmButton(in: app)
         attachScreenshot(named: "Sample Data 2, confirmation", app: app)
@@ -50,10 +59,11 @@ final class DeveloperSettingsUITests: XCTestCase {
         attachScreenshot(named: "Sample Data 4, Trends", app: app)
     }
 
-    /// The row and the confirmation in dark mode. Cancelling changes
-    /// nothing.
+    /// The row and the confirmation in dark mode. An evidence test: it
+    /// only takes screenshots (that cancelling changes nothing is checked
+    /// in `testFillReplacesAllDataWithSampleData`).
     @MainActor
-    func testSampleDataScreensInDarkMode() {
+    func testEvidenceSampleDataScreensInDarkMode() {
         let app = launchApp(arguments: Self.arguments + ["-ui-appearance", "dark"])
 
         openDeveloperSettings(app)
@@ -180,7 +190,8 @@ final class DeveloperSettingsUITests: XCTestCase {
             return element.frame.minY >= visible.minY && element.frame.maxY <= visible.maxY
         }
         var delta: CGFloat = element.frame.midY > scrollView.frame.midY ? -120 : 120
-        for _ in 0..<15 where !inside() {
+        for _ in 0..<15 {
+            if inside() { break }
             let before = abs(element.frame.midY - scrollView.frame.midY)
             scrollView.scroll(byDeltaX: 0, deltaY: delta)
             // Flip if that moved the element further away.

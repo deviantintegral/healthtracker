@@ -1,0 +1,65 @@
+# macOS. Nightly 48470897066 (d48bdfa), measure-log.sh output. Columns: class gate_s evidence_s gate_launches gate_longread_s
+AboutVersionTests 25 17 2 0
+AddFoodTests 48 0 2 0
+BackupUITests 58 14 4 0
+BarcodeTests 312 85 18 60
+DeveloperSettingsUITests 36 0 2 11
+DuplicateFoodTests 115 22 4 26
+EmptyMealsTests 37 0 3 6
+FoodsWeightInspectorTests 62 0 3 0
+HealthUITests 5 0 1 0
+InspectorTests 46 9 3 0
+LoggingFlowTests 57 0 2 10
+MealRecipeTests 67 23 4 0
+QuickLoggingTests 144 33 4 11
+RecipeImportTests 125 22 3 48
+RecipeSharingTests 22 24 2 0
+RecipeTests 143 34 3 40
+ReferenceFoodsTests 97 0 3 5
+ScanFlowTests 354 92 14 50
+ScrollingTests 0 0 0 0
+SiriTests 7 12 1 0
+SmokeTests 11 0 1 0
+TOTAL 2029 572 94 323
+TodayInspectorTests 20 18 1 0
+TodayTests 80 16 7 5
+TrendsTests 68 42 3 20
+WeightGoalTests 90 110 4 32
+
+# Classes the nightly did not run: WelcomeTests, SettingsTests, AmountTests from push run 48666529541 (b3d4988); LogDragTests from push run 48697572789 (59abd71)
+AmountTests 124 0 3 55
+LogDragTests 74 0 3 25
+SettingsTests 67 0 7 18
+WelcomeTests 37 0 6 5
+
+# Combined baseline (nightly plus the classes above), from per-test-seconds.tsv. Columns: class gate_s evidence_s gate_launches gate_longread_s
+AboutVersionTests 25 17 2 0
+AddFoodTests 48 0 2 0
+AmountTests 124 0 3 55
+BackupUITests 59 14 4 0
+BarcodeTests 312 85 18 60
+DeveloperSettingsUITests 36 0 2 10
+DuplicateFoodTests 115 22 4 26
+EmptyMealsTests 37 0 3 6
+FoodsWeightInspectorTests 63 0 3 0
+HealthUITests 5 0 1 0
+InspectorTests 45 9 3 0
+LogDragTests 74 0 3 25
+LoggingFlowTests 57 0 2 10
+MealRecipeTests 68 23 4 0
+QuickLoggingTests 143 33 4 11
+RecipeImportTests 125 22 3 47
+RecipeSharingTests 22 25 2 0
+RecipeTests 143 33 3 39
+ReferenceFoodsTests 98 0 3 5
+ScanFlowTests 353 93 14 50
+ScrollingTests 0 0 0 0
+SettingsTests 67 0 7 18
+SiriTests 7 12 1 0
+SmokeTests 11 0 1 0
+TOTAL 2331 574 113 425
+TodayInspectorTests 20 18 1 0
+TodayTests 80 16 7 6
+TrendsTests 67 42 3 20
+WeightGoalTests 90 110 4 32
+WelcomeTests 37 0 6 5

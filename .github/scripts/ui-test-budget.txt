@@ -1,0 +1,59 @@
+# What each UI test class may cost: gate seconds and app launches, per
+# platform. ui-test-budget.sh compares each job's Test step log with it and
+# writes a table and warnings to the job summary (report only: it never fails
+# a run). A class's seconds are the slowest measured full run plus 15%,
+# rounded up to 5 s (at least 5 s, so a class whose tests only skip on a
+# platform can't warn); its launches are the measured count, exactly
+# (launches don't vary with runner speed, so a new test that launches the app
+# shows as a warning in its own pull request). A budget leaves out quarantined
+# tests, which don't run in the gate step: the pull request that takes a test
+# off ui-test-quarantine.txt raises its class's line.
+#
+# Line: Class macos_seconds macos_launches iphone_seconds iphone_launches
+# `-` where a class doesn't run on a platform (the iPad job has no budget).
+# A launch is one `Launch ca.furrypaws.healthtracker` activity inside a gate
+# test; a retried test counts its last run. Line order doesn't matter.
+#
+# Numbers (plan 65, after its test changes): the slower of two full runs of
+# the macOS job and both iPhone shards, PR runs 48793691958 (d7264c4) and
+# 48819503103 (1956f87; its macOS job is the re-run after a #78 GPU hang),
+# both 2026-12-11. Some classes took half as long again in one run as in the
+# other (BackupUITests on iPhone: 142 s, then 213 s).
+# DuplicateFoodTests and RecipeTests also include their quarantined test
+# (testMergeTwoYogurtsKeepsTheLogAndUndoes,
+# testBuildNestedRecipesLogAndRecalculate), which ran in the non-blocking step
+# in that run and counts in the gate step once the quarantine list is empty
+# (#301). Their log isn't in the job log, so those seconds are an estimate: the
+# quarantine step's wall time (macOS 135 s, iPhone 195 s, both tests together,
+# startup included) split by the tests' baseline times, and one launch each.
+# Replace them with measured numbers from the first full run on main.
+AboutVersionTests 15 1 25 1
+AddFoodTests 60 2 90 2
+AmountTests 95 3 110 2
+BackupUITests 85 4 245 5
+BarcodeTests 255 13 540 11
+DeveloperSettingsUITests 30 1 115 2
+DuplicateFoodTests 105 3 175 3
+EmptyMealsTests 35 2 70 2
+FoodsWeightInspectorTests 75 3 5 0
+HealthUITests 10 1 45 1
+InspectorTests 75 3 30 1
+LogDragTests 85 1 - -  # macOS only
+LoggingFlowTests 70 1 110 1
+MealRecipeTests 80 4 145 3
+QuickLoggingTests 170 3 190 3
+RecipeImportTests 140 3 590 3
+RecipeSharingTests 30 2 70 2
+RecipeTests 210 3 290 3
+ReferenceFoodsTests 150 2 135 2
+ReminderTests - - 150 7  # iOS only
+ScanFlowTests 390 10 190 4
+ScrollingTests 5 0 60 1
+SettingsTests 65 2 80 2
+SiriTests 10 1 25 1
+SmokeTests 15 1 35 1
+TodayInspectorTests 30 1 25 1
+TodayTests 100 6 220 6
+TrendsTests 80 3 65 2
+WeightGoalTests 190 8 550 8
+WelcomeTests 45 3 80 3

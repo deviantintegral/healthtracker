@@ -1,0 +1,18 @@
+Plan 65 after: runs used (repo deviantintegral/healthtracker)
+
+Run 1: PR run 48793691958 at d7264c4, 2026-12-11. Full run (ui-evidence label): every gate and evidence test, iPad. All jobs green.
+  macOS            job 150013833701
+  iPhone 1/2       job 150013833866
+  iPhone 2/2       job 150013833798
+  iPad             job 150013833812
+  Logs (not committed): /tmp/plan65/logs/48793691958-{macos,iphone1,iphone2,ipad}.log
+Run 2: PR run 48808049084 at cb9d90e. Died with "GitHub Actions has encountered an internal error when running your job"
+  on all four Apple jobs (cancelled together at 2026-12-11T15:44:28Z, about 46 minutes in; the macOS log stops at 15:32:44,
+  mid-test, in a menu hover). Not a test failure. No numbers taken from it. Final numbers come from run 1 only.
+Baseline: see ../baseline/RUNS.txt.
+
+Files:
+  measure-*.txt                  per-class tables (Open-line launches, as the baseline's were), run 1.
+  launches-by-launch-line.txt    launches per class by Launch lines (what ui-test-budget.sh counts), baseline and run 1.
+  inventory-sources.tsv, inventory-run.tsv   after inventory (sources from the tree at cb9d90e, run half from run 1's four logs).
+  compare-*-missing.txt          what `inventory.sh compare` reports (explained in ../results.md).

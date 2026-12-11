@@ -55,6 +55,25 @@ final class EmptyMealsTests: XCTestCase {
         }
         attachScreenshot(named: "03 Yesterday with typical times", app: app)
 
+        // Edit Meal… is the empty meal's only action. (Moved here from the
+        // dark-mode evidence test, which only takes screenshots.)
+        press("empty-meal-actions-Breakfast", in: app)
+        #if os(macOS)
+        let edit = app.menuItems["Edit Meal…"].firstMatch
+        #else
+        let edit = app.buttons["Edit Meal…"].firstMatch
+        #endif
+        XCTAssertTrue(edit.waitToExist(timeout: 10), "Edit Meal… missing")
+        press(edit)
+        if hasInspector {
+            // The inspector edits it in place (InspectorTests covers it).
+            _ = element("inspector-meal-time", in: app)
+        } else {
+            _ = element("meal-save", in: app)
+            press("meal-save", in: app)
+        }
+        _ = element("empty-meal-Breakfast", in: app)
+
         // The empty Dinner's Add Food saves Dinner with the food.
         nextDay(app)
         _ = element("empty-meal-Dinner", in: app)
@@ -94,9 +113,10 @@ final class EmptyMealsTests: XCTestCase {
     }
 
     /// The new screens in dark mode, with a larger text size on iOS, for
-    /// the PR's evidence.
+    /// the PR's evidence. An evidence test: it only takes screenshots (the
+    /// Edit Meal… check it used to make is in the gate test above).
     @MainActor
-    func testDarkModeScreenshots() {
+    func testEvidenceDarkModeScreenshots() {
         let app = launchApp(arguments: [
             "-seed-empty-meals", "YES", "-ui-appearance", "dark",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXL",

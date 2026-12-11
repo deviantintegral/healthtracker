@@ -464,7 +464,8 @@ final class RecipeTests: XCTestCase {
         let origin = app.coordinate(withNormalizedOffset: .zero)
         let lower = origin.withOffset(CGVector(dx: save.frame.minX - 150, dy: save.frame.maxY + 360))
         let upper = origin.withOffset(CGVector(dx: save.frame.minX - 150, dy: save.frame.maxY + 80))
-        for _ in 0..<8 where !(target.exists && target.isHittable && target.frame.minY >= barBottom) {
+        for _ in 0..<8 {
+            if target.exists && target.isHittable && target.frame.minY >= barBottom { break }
             let up = target.exists ? target.frame.minY < barBottom : above
             // Slow, held drags don't fling, so each moves the form by the
             // drag's length and leaves it still.
@@ -512,7 +513,8 @@ final class RecipeTests: XCTestCase {
         // typeText can return before the field shows the last keystrokes,
         // so wait for the text before typing again: retyping after a stale
         // read appended the number ("707070").
-        for _ in 0..<3 where field.stringValue != text {
+        for _ in 0..<3 {
+            if field.stringValue == text { break }
             field.doubleTap()
             field.typeText(text)
             _ = field.wait(for: \.stringValue, toEqual: text, timeout: 5)
@@ -533,7 +535,8 @@ final class RecipeTests: XCTestCase {
         #else
         // Select the number with a double tap and delete it, until it's gone.
         // Wait for the delete to show before trying again, as above.
-        for _ in 0..<3 where field.stringValue == original {
+        for _ in 0..<3 {
+            if field.stringValue != original { break }
             field.doubleTap()
             field.typeText(XCUIKeyboardKey.delete.rawValue)
             let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", original ?? ""), object: field)

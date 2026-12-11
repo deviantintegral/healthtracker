@@ -492,6 +492,14 @@ The iPhone tests of a full run (every gate test: the 4-hourly, nightly and manua
 - To refresh the table, download the Test step logs of a recent full run's iPhone shards (`gh api --allow-escape-sequences repos/OWNER/REPO/actions/jobs/JOB_ID/logs`) and run `.github/scripts/ui-test-durations.sh LOG...`. `--check` fails if the table names a class that no longer exists.
 - `scripts/mac-vm/run.sh ios` still runs all the iPhone tests on one VM.
 
+### UI test time budget
+
+Each macOS and iPhone job adds a "UI test budget" table to its job summary. For every UI test class it shows the gate seconds, the class's budget in seconds, the app launches, the launch budget and the evidence seconds, then a total row. Seconds come from the same parser as the durations table. A launch is one `Launch ca.furrypaws.healthtracker` activity inside a gate test; `testEvidence` tests don't count, and a test that was retried counts the launches of its last run. A class over its seconds or launch budget is marked `over` and gets a warning annotation, and so does the total. A class with no line in the budget file shows `no budget`. The iPad job has no budgets. The step is report only: it never fails a run.
+
+`.github/scripts/ui-test-budget.txt` holds one line per class: seconds and launches for macOS, then for the iPhone (`-` where a class doesn't run). A class's seconds are the slowest measured full run plus 15%, rounded up to 5 seconds. Its launches are the measured count, exactly, because launches don't depend on runner speed. A new class needs a line. A launch-budget warning means a test now launches the app more often than planned: add the check to an existing flow, or raise the line on purpose. The pull request that takes a test off `ui-test-quarantine.txt` also raises its class's line.
+
+To refresh `ui-test-budget.txt` and `ui-test-durations.txt`, start a full run (`gh workflow run ci.yml --ref <branch>`), download the Test step logs of the macOS job and both iPhone shards (`gh api --allow-escape-sequences repos/OWNER/REPO/actions/jobs/JOB_ID/logs`), and run `.github/scripts/ui-test-durations.sh LOG...` for the durations table and `.github/scripts/ui-test-budget.sh macos|iphone LOG...` for the budget comparison. Use at least two full runs and take the slowest.
+
 ### Build warnings
 
 CI fails on any build warning, so new code must build warning-free:

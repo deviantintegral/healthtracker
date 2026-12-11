@@ -2,41 +2,45 @@
 # evidence tests (testEvidence...). ui-test-selection.sh balances the iPhone
 # shards and caps a run with it (README "UI test shards"); a class missing here
 # is dealt out round-robin by name. Made by ui-test-durations.sh from the iPhone
-# Test step logs (both shards) of the nightly run 48470897066 (2026-12-10),
-# taking each test's longest time. Classes that run didn't include come from
-# other runs: AmountTests (gate only; its evidence test has no timing yet) from
-# push run 48634427257, and SettingsTests and WelcomeTests (gate and evidence)
-# from PR run 48625477399. An evidence column is 0 when no log ran that class's
-# evidence tests. Every class a HealthTrackerUITests file declares has a line.
-# Refresh it from a full run's logs when the balance drifts; line order doesn't
-# matter. LogDragTests is macOS-only, so it costs the iPhone nothing (0 0).
-AboutVersionTests 30 31
-AddFoodTests 82 0
-AmountTests 133 0
-BackupUITests 189 54
-BarcodeTests 523 107
-DeveloperSettingsUITests 162 0
-DuplicateFoodTests 141 35
-EmptyMealsTests 74 0
+# Test step logs (both shards) of PR run 48793691958 (d7264c4, 2026-12-11, a
+# full run), taking each test's longest time. A second full run (48808049084)
+# died of a GitHub Actions internal error, so this is one run. DuplicateFoodTests
+# and RecipeTests gate figures include their quarantined test
+# (testMergeTwoYogurtsKeepsTheLogAndUndoes, testBuildNestedRecipesLogAndRecalculate),
+# which that run kept out of the gate step: 34 s and 161 s, an estimate (the
+# quarantine step's wall time split by the tests' baseline times), for when the
+# quarantine list is empty (#301). An evidence column is 0 when no log ran that
+# class's evidence tests. Every class a HealthTrackerUITests file declares has a
+# line. Refresh it from a full run's logs when the balance drifts; line order
+# doesn't matter. LogDragTests is macOS-only, so it costs the iPhone nothing
+# (0 0).
+AboutVersionTests 17 22
+AddFoodTests 72 0
+AmountTests 89 49
+BackupUITests 142 24
+BarcodeTests 421 103
+DeveloperSettingsUITests 87 19
+DuplicateFoodTests 123 32
+EmptyMealsTests 49 20
 FoodsWeightInspectorTests 0 0
-HealthUITests 43 0
-InspectorTests 19 0
-LoggingFlowTests 88 0
-MealRecipeTests 119 53
-QuickLoggingTests 190 66
-RecipeImportTests 299 54
-RecipeSharingTests 51 56
-RecipeTests 273 107
-ReferenceFoodsTests 136 0
-ReminderTests 164 85
-ScanFlowTests 179 67
-ScrollingTests 63 0
-SettingsTests 73 149
-SiriTests 16 44
-SmokeTests 25 0
-TodayInspectorTests 21 0
-TodayTests 164 94
-TrendsTests 58 41
-WeightGoalTests 114 178
-WelcomeTests 52 23
+HealthUITests 32 0
+InspectorTests 25 0
 LogDragTests 0 0
+LoggingFlowTests 91 0
+MealRecipeTests 111 51
+QuickLoggingTests 153 107
+RecipeImportTests 513 52
+RecipeSharingTests 56 64
+RecipeTests 252 102
+ReferenceFoodsTests 115 46
+ReminderTests 128 55
+ScanFlowTests 148 65
+ScrollingTests 50 0
+SettingsTests 61 154
+SiriTests 13 32
+SmokeTests 27 0
+TodayInspectorTests 16 0
+TodayTests 172 100
+TrendsTests 53 40
+WeightGoalTests 432 161
+WelcomeTests 63 25

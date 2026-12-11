@@ -145,7 +145,8 @@ extension XCTestCase {
             return element.frame.minY >= visible.minY && element.frame.maxY <= visible.maxY
         }
         var delta: CGFloat = element.frame.midY > scrollView.frame.midY ? -120 : 120
-        for _ in 0..<15 where !inside() {
+        for _ in 0..<15 {
+            if inside() { break }
             let before = abs(element.frame.midY - scrollView.frame.midY)
             scrollView.scroll(byDeltaX: 0, deltaY: delta)
             // Flip if that moved the element further away.
@@ -192,7 +193,8 @@ extension XCTestCase {
         if isInSettingsWindow(field) {
             let focused = app.descendants(matching: .any).matching(identifier: identifier)
                 .matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
-            for _ in 0..<3 where !focused.exists {
+            for _ in 0..<3 {
+                if focused.exists { break }
                 sleep(1)
                 press(field)
             }
@@ -325,7 +327,8 @@ extension XCTestCase {
         // Done is only on the root list: go Back (a pane, or a screen
         // pushed from one, such as Food Data Sources) until it shows.
         let done = app.navigationBars.buttons["Done"].firstMatch
-        for _ in 0..<4 where !done.waitToExist(timeout: 2) {
+        for _ in 0..<4 {
+            if done.waitToExist(timeout: 2) { break }
             press(app.navigationBars.buttons.firstMatch)
         }
         press(done)
@@ -396,7 +399,8 @@ extension XCTestCase {
     @discardableResult
     func scroll(to target: XCUIElement, in container: XCUIElement, direction: ScrollDirection = .down, maxDrags: Int = 12, x: CGFloat = 0.5) -> XCUIElement {
         let (from, to): (CGFloat, CGFloat) = direction == .down ? (0.7, 0.4) : (0.3, 0.6)
-        for _ in 0..<maxDrags where !(target.exists && target.isHittable) {
+        for _ in 0..<maxDrags {
+            if target.exists && target.isHittable { break }
             let start = container.coordinate(withNormalizedOffset: CGVector(dx: x, dy: from))
             let end = container.coordinate(withNormalizedOffset: CGVector(dx: x, dy: to))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)

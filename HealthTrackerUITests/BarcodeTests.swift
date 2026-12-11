@@ -58,11 +58,34 @@ final class BarcodeTests: XCTestCase {
         _ = element("entry-row-\(peanutButter)", in: app)
     }
 
-    /// An unknown barcode: both photos, Read Later, and the draft waits in
-    /// To Review until it's saved with its barcode.
+    /// One launch, in stages: Skip and an unknown barcode going to the
+    /// photos, an unknown barcode that waits in To Review until it's saved,
+    /// scanning a food you already have, and the barcode files' credits.
+    /// Skip saves nothing, so it runs before the stage that saves the
+    /// unknown barcode (after which that barcode finds its food). The
+    /// stage whose screenshot shows the Foods list runs on an empty store,
+    /// and each stage closes its sheets.
     @MainActor
     func testUnknownBarcodeWaitsInToReviewUntilSaved() {
         let app = launchApp(arguments: stub)
+        XCTContext.runActivity(named: "testSkipAndAnUnknownBarcodeBothGoToThePhotos") { _ in
+            skipAndAnUnknownBarcodeBothGoToThePhotos(in: app)
+        }
+        XCTContext.runActivity(named: "testUnknownBarcodeWaitsInToReviewUntilSaved") { _ in
+            unknownBarcodeWaitsInToReviewUntilSaved(in: app)
+        }
+        XCTContext.runActivity(named: "testScanningYourOwnFoodOpensIt") { _ in
+            scanningYourOwnFoodOpensIt(in: app)
+        }
+        XCTContext.runActivity(named: "testFoodDataSourcesCreditsBarcodeSources") { _ in
+            foodDataSourcesCreditsBarcodeSources(in: app)
+        }
+    }
+
+    /// An unknown barcode: both photos, Read Later, and the draft waits in
+    /// To Review until it's saved with its barcode.
+    @MainActor
+    private func unknownBarcodeWaitsInToReviewUntilSaved(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
         press("barcode-use-unknown", in: app)
@@ -87,11 +110,24 @@ final class BarcodeTests: XCTestCase {
         waitUntilGone("pending-scans-header", in: app)
     }
 
-    /// The seeded To Review list: the correction's values side by side,
-    /// Apply after confirming, and undo on the Mac.
+    /// One launch with the seeded To Review list, in stages: the correction
+    /// (Apply, and undo on the Mac), then Quick Look on the pending scans'
+    /// photos. Quick Look comes last: closing it relaunches the app on iOS.
     @MainActor
     func testCorrectionAppliesAndUndoes() {
         let app = launchApp(arguments: stub + ["-seed-pending-scans", "YES"])
+        XCTContext.runActivity(named: "testCorrectionAppliesAndUndoes") { _ in
+            correctionAppliesAndUndoes(in: app)
+        }
+        XCTContext.runActivity(named: "testPendingScanOpensItsPhotosInQuickLook") { _ in
+            pendingScanOpensItsPhotosInQuickLook(in: app)
+        }
+    }
+
+    /// The seeded To Review list: the correction's values side by side,
+    /// Apply after confirming, and undo on the Mac.
+    @MainActor
+    private func correctionAppliesAndUndoes(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
         _ = element("pending-scans-header", in: app)
         _ = element("pending-scan-Scanned Label", in: app)
@@ -137,8 +173,7 @@ final class BarcodeTests: XCTestCase {
     /// menu (and, on the Mac, with Space), and from the photos pane of its
     /// review, over the form.
     @MainActor
-    func testPendingScanOpensItsPhotosInQuickLook() {
-        let app = launchApp(arguments: stub + ["-seed-pending-scans", "YES"])
+    private func pendingScanOpensItsPhotosInQuickLook(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
         let row = element("pending-scan-\(juice)", in: app)
 
@@ -199,8 +234,7 @@ final class BarcodeTests: XCTestCase {
     /// The barcode files' credits in Food Data Sources: Open Food Facts and
     /// FoodData Central Branded Foods.
     @MainActor
-    func testFoodDataSourcesCreditsBarcodeSources() {
-        let app = launchApp(arguments: stub)
+    private func foodDataSourcesCreditsBarcodeSources(in app: XCUIApplication) {
         #if os(macOS)
         app.menuBars.menuBarItems["Help"].click()
         let item = app.menuBars.menuItems["Food Data Sources"]
@@ -219,7 +253,8 @@ final class BarcodeTests: XCTestCase {
         let usCredit = app.descendants(matching: .any).matching(identifier: "food-data-source-fdcBranded").firstMatch
         XCTAssertTrue(usCredit.waitToExist(timeout: 15), "no FoodData Central Branded Foods credit")
         let scrollView = window.scrollViews.firstMatch
-        for _ in 0..<30 where !window.frame.contains(usCredit.frame) {
+        for _ in 0..<30 {
+            if window.frame.contains(usCredit.frame) { break }
             scrollView.scroll(byDeltaX: 0, deltaY: -200)
         }
         waitUntilSettled(usCredit)
@@ -277,19 +312,6 @@ final class BarcodeTests: XCTestCase {
         let text = "\(sourceRow.label) \(sourceRow.value ?? "")"
         XCTAssertTrue(text.contains("FoodData Central Branded Foods"), "Source row reads “\(text)”")
         attachScreenshot(named: "Barcode 17 US food Source row", app: app)
-    }
-
-    /// The same barcode on a Canadian device comes from Open Food Facts.
-    @MainActor
-    func testCanadianRegionPrefersOpenFoodFacts() {
-        let app = launchApp(arguments: stub(region: "CA") + [cheeriosArgument, cheeriosCode])
-        select(section: "foods", title: "Foods", in: app)
-        pressToolbarButton("scan-food", label: "Scan Food", in: app)
-        press("barcode-use-sample", in: app)
-        let found = element("barcode-found-name", in: app)
-        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains("Fruity cheerios"), "the sheet didn't find Open Food Facts' Fruity cheerios")
-        let source = element("barcode-found-source", in: app)
-        XCTAssertTrue("\(source.label) \(source.value ?? "")".contains("Open Food Facts"), "found source reads \(source.label)")
     }
 
     #if os(iOS)
@@ -448,8 +470,7 @@ final class BarcodeTests: XCTestCase {
     /// Foods: a barcode that is already one of the user's foods opens that
     /// food, with nothing more to scan and nothing queued.
     @MainActor
-    func testScanningYourOwnFoodOpensIt() {
-        let app = launchApp(arguments: stub)
+    private func scanningYourOwnFoodOpensIt(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
         press("barcode-use-sample", in: app)
@@ -471,8 +492,7 @@ final class BarcodeTests: XCTestCase {
     /// An unknown barcode goes on to the photos, carrying the barcode; Skip
     /// goes there with none; Cancel leaves nothing queued.
     @MainActor
-    func testSkipAndAnUnknownBarcodeBothGoToThePhotos() {
-        let app = launchApp(arguments: stub)
+    private func skipAndAnUnknownBarcodeBothGoToThePhotos(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
         press("barcode-use-unknown", in: app)
@@ -486,6 +506,9 @@ final class BarcodeTests: XCTestCase {
         openScanFoodPhotos(in: app)
         _ = element("capture-use-sample", in: app)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "barcode-unknown-code").firstMatch.exists, "Skip kept a barcode")
+        // Close the photo step: the next stage starts from the list.
+        press("capture-cancel", in: app)
+        waitUntilGone("capture-cancel", in: app)
     }
 
     /// Add Food reads right away: Skip, photos, the review, then the
