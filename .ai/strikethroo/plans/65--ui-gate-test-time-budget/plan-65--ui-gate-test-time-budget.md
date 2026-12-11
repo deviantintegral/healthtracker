@@ -317,3 +317,55 @@ Does this plan need to update the documentation or CLAUDE.md? Yes, both.
 - An in-app reset hook was also not chosen. Its ceiling is the launch time itself (295 s on macOS, 947 s on iPhone) for a large change to the app's start-up.
 - iPad has no budget. It runs the same test code, so it gets faster with the rest, and its table is printed for information.
 - The budget is CI's. On the Mac VMs iPhone tests run roughly twice as fast (from session logs, not re-measured), so the numbers don't transfer.
+
+## Task Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Baseline and inventory] --> 004[Task 004: Screenshot tests to evidence]
+    002[Task 002: Fix helper loops] --> 004
+    001 --> 005[Task 005: Merge BarcodeTests launches]
+    002 --> 005
+    001 --> 006[Task 006: Merge ScanFlow and DuplicateFood launches]
+    002 --> 006
+    004 --> 007[Task 007: Merge remaining launches]
+    001 --> 007
+    002 --> 007
+    003[Task 003: Budget script and CI steps] --> 009[Task 009: Docs]
+    003 --> 008[Task 008: Final measurement]
+    005 --> 008
+    006 --> 008
+    007 --> 008
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: Baseline, loop fix and budget tooling
+**Parallel Tasks:**
+- Task 001: Baseline measurement and coverage inventory
+- Task 002: Fix the helper loops
+- Task 003: Budget script, self-test, budget file and CI steps
+
+### Phase 2: Evidence moves, merges and docs
+**Parallel Tasks:**
+- Task 004: Move four screenshot-only gate tests to evidence (depends on: 001, 002)
+- Task 005: Merge launches in BarcodeTests (depends on: 001, 002)
+- Task 006: Merge launches in ScanFlowTests and DuplicateFoodTests (depends on: 001, 002)
+- Task 009: README and CLAUDE.md (depends on: 003)
+
+### Phase 3: Remaining merges
+**Parallel Tasks:**
+- Task 007: Merge launches in the remaining classes (depends on: 001, 002, 004)
+
+### Phase 4: Final measurement
+**Parallel Tasks:**
+- Task 008: Final measurement, budget file, durations table, inventory comparison (depends on: 001–007)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 9
