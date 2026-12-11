@@ -305,6 +305,11 @@ free lane on any guest, in seconds (default 1800).
   appears during a job still fails it; run the job again. Don't run
   `osascript` or other commands that ask for privacy approval on a guest:
   the approval prompt is one of these alerts.
+- **macOS UI tests fail at a menu click** ("timed out while waiting for menu
+  open notification", for example in `LoggingFlowTests`, `BarcodeTests`,
+  `ScanFlowTests` or `DuplicateFoodTests`): this is a known problem on both
+  guests, alone or beside other jobs, and the same tests pass on CI. Check the
+  test on CI before debugging app code. See issue #297.
 - **macOS UI tests fail "Not hittable" on one guest, even run alone** (for
   example on the Log's Meal Actions button): a screen recording permission
   dialog may be stuck on its screen. Check with
