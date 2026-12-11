@@ -291,13 +291,13 @@ Tasks 01 and 03 share the lane protocol written in task 01, so they run in paral
 - ✔️ Task 02: Switch a guest to lanes in setup-guest.sh
 - ✔️ Task 03: run.sh polls every guest and starts on the first free lane
 
-### Phase 2: Live validation
+### ✅ Phase 2: Live validation
 **Parallel Tasks:**
-- Task 04: Validate the lanes on the real Mac VMs (depends on: 01, 02, 03)
+- ✔️ Task 04: Validate the lanes on the real Mac VMs (depends on: 01, 02, 03)
 
-### Phase 3: Documentation
+### ✅ Phase 3: Documentation
 **Parallel Tasks:**
-- Task 05: Document the lanes in docs/mac-vm.md and CLAUDE.md (depends on: 04)
+- ✔️ Task 05: Document the lanes in docs/mac-vm.md and CLAUDE.md (depends on: 04)
 
 ### Execution Summary
 - Total Phases: 3
@@ -309,3 +309,21 @@ Tasks 01 and 03 share the lane protocol written in task 01, so they run in paral
 - Phase 3 (task 05) is done apart from the solo-vs-overlapped timing table (`<!-- lane timings -->` in `docs/mac-vm.md`), which needs step 3's numbers.
 - Code review gate: `{"kind":"skipped","reason":"no-reviewer-candidate"}`. The headless `claude` session couldn't write its readiness file, and no other harness is installed. A separate subagent reviewed the diff instead: no critical or major findings, and two minor ones (`.changed-files` written outside the checkout lock; a busy-checkout sync ending the wait early), both fixed.
 - A follow-up PR adds the timing table and archives this plan.
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-11
+
+### Results
+Each Mac VM now runs up to three jobs at once, one per lane: macOS UI, simulator and compile. `sh` and `all` take the whole VM through a gate. A per-checkout lock covers both the sync and the job. `run.sh` polls every guest until one deadline, `packages PKG [ARGS]` runs one package, and branches with the old scripts get exit 75. The scripts, docs and CLAUDE.md shipped in #294. This follow-up adds the timing table. Both guests run lanes. Self Validation steps 1-13 were run on the VMs; the results are in #294 and its follow-up.
+
+### Noteworthy Events
+- Code review gate result: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ... codex/cursor/gemini/copilot/opencode not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. ..."}` (detail shortened; the headless claude session wasn't allowed to write its readiness file). As agreed with the coordinator, a separate subagent reviewed the cumulative diff instead. It found no critical or major issues and two minor ones, both acted on: `.changed-files` is now written under the checkout lock, and an rsync refused by the checkout lock counts as a lost race. A third note (timing table pending) is resolved here.
+- Switching `utm-mac-1` while another agent's old-script jobs were queued on the old lock showed that taking the old lock once wasn't enough. `setup-guest.sh` now swaps the marker first, then waits until every old job (queued ones too) has ended before writing `.lanes/ready`.
+- `utm-mac-2` had a stuck `universalAccessAuthWarn` dialog that failed every macOS UI run with "Not hittable". `pkill -x universalAccessAuthWarn` over SSH cleared it, and that is now in the docs.
+- Interference (step 3): no test failed only when overlapped. The macOS menu-open timeouts in `LoggingFlowTests` and `BarcodeTests` fail in every VM run, alone or beside an iPhone run, and pass on CI. They are VM-side, not lane interference, so the lanes stay as approved.
+- The PR merged before steps 3 and 9 finished, as agreed with the coordinator, to shorten the time other branches got exit 75. Both passed afterwards.
+
+### Necessary follow-ups
+- The VM-only macOS menu-open timeouts (`LoggingFlowTests.testFileMenuOpensNewItemForms`, `BarcodeTests.testCorrectionAppliesAndUndoes`, `BarcodeTests.testFoodDataSourcesCreditsBarcodeSources`) need their own investigation. Reported to the coordinator; not filed by this plan.

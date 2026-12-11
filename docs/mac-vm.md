@@ -214,7 +214,19 @@ guest, or until the lane frees up.
 - A worktree runs one job per guest at a time. Another job for the same
   worktree goes to the other guest, or waits.
 
-<!-- lane timings -->
+Measured on `utm-mac-2` in December 2026, with `SmokeTests` and
+`QuickLoggingTests` (6 tests), three runs each. "Side by side" ran the macOS
+and iPhone runs together, with a `build` from a third worktree:
+
+| Tests | Alone | Side by side |
+| --- | --- | --- |
+| macOS | 188, 207, 259 s, all passed | 228, 227, 231 s, all passed |
+| iPhone | 228, 223, 230 s, all passed | 230, 236, 238 s, all passed |
+
+Swap use stayed about 0.6 GB. A `LoggingFlowTests` and `BarcodeTests` run
+on macOS took about 500–530 s alone and 580–605 s beside an iPhone run. It
+failed the same menu tests ("timed out while waiting for menu open
+notification") either way, so those failures don't come from lanes.
 
 Measured on `utm-mac-1` (6 cores, 16 GB) in December 2026:
 
