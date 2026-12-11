@@ -1,30 +1,42 @@
 # Seconds the iPhone simulator took per UI test class: gate tests, then
 # evidence tests (testEvidence...). ui-test-selection.sh balances the iPhone
-# shards with it (README "UI test shards"); a class missing here is dealt out
-# round-robin by name. Made by ui-test-durations.sh from the Test step logs of
-# runs 47702127460 (a PR) and 47626441756 and 47616139529 (nightly), taking
-# each test's longest time; QuickLoggingTests from run 47711101750 (a PR
-# that added its tests). An evidence column is 0 when no log ran that
-# class's evidence tests. Refresh it from a full run's logs when the balance
-# drifts; line order doesn't matter.
-AddFoodTests 81 0
-BackupUITests 224 42
-BarcodeTests 368 38
-DeveloperSettingsUITests 158 0
-DuplicateFoodTests 113 38
-EmptyMealsTests 95 0
+# shards and caps a run with it (README "UI test shards"); a class missing here
+# is dealt out round-robin by name. Made by ui-test-durations.sh from the iPhone
+# Test step logs (both shards) of the nightly run 48470897066 (2026-12-10),
+# taking each test's longest time. Classes that run didn't include come from
+# other runs: AmountTests (gate only; its evidence test has no timing yet) from
+# push run 48634427257, and SettingsTests and WelcomeTests (gate and evidence)
+# from PR run 48625477399. An evidence column is 0 when no log ran that class's
+# evidence tests. Every class a HealthTrackerUITests file declares has a line.
+# Refresh it from a full run's logs when the balance drifts; line order doesn't
+# matter. LogDragTests is macOS-only, so it costs the iPhone nothing (0 0).
+AboutVersionTests 30 31
+AddFoodTests 82 0
+AmountTests 133 0
+BackupUITests 189 54
+BarcodeTests 523 107
+DeveloperSettingsUITests 162 0
+DuplicateFoodTests 141 35
+EmptyMealsTests 74 0
 FoodsWeightInspectorTests 0 0
-HealthUITests 55 0
-InspectorTests 33 0
-LoggingFlowTests 83 0
-QuickLoggingTests 200 77
-RecipeImportTests 770 196
-RecipeTests 304 133
-ReferenceFoodsTests 115 0
-ReminderTests 137 66
-ScanFlowTests 73 0
-SiriTests 15 43
+HealthUITests 43 0
+InspectorTests 19 0
+LoggingFlowTests 88 0
+MealRecipeTests 119 53
+QuickLoggingTests 190 66
+RecipeImportTests 299 54
+RecipeSharingTests 51 56
+RecipeTests 273 107
+ReferenceFoodsTests 136 0
+ReminderTests 164 85
+ScanFlowTests 179 67
+ScrollingTests 63 0
+SettingsTests 73 149
+SiriTests 16 44
 SmokeTests 25 0
-TodayInspectorTests 16 0
-TodayTests 86 26
-TrendsTests 51 38
+TodayInspectorTests 21 0
+TodayTests 164 94
+TrendsTests 58 41
+WeightGoalTests 114 178
+WelcomeTests 52 23
+LogDragTests 0 0

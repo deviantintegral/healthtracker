@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prints the per-class duration table that ui-test-shards.txt holds, from the
+# Prints the per-class duration table that ui-test-durations.txt holds, from the
 # logs of iPhone Test steps (the xcodebuild output, as `gh api
 # repos/OWNER/REPO/actions/jobs/JOB_ID/logs --allow-escape-sequences`
 # downloads it).
@@ -15,7 +15,7 @@
 #
 # To refresh the table, take the logs of a recent full run (nightly, manual or
 # the ui-evidence label: every class and every evidence test) and replace the
-# data lines of ui-test-shards.txt with this output.
+# data lines of ui-test-durations.txt with this output.
 
 set -eo pipefail
 [ $# -ge 1 ] || {

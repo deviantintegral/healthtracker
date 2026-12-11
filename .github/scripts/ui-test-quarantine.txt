@@ -1,0 +1,25 @@
+# Quarantined UI tests: known to fail on unchanged main, so blocking runs skip
+# them (ui-test-selection.sh adds a -skip-testing: for each) and a separate,
+# non-blocking CI step runs them and reports a failure as a warning only.
+#
+# One test per line: Class/test #ISSUE. Lines starting with # in column 0 are
+# comments. `ui-test-selection.sh --check` fails on a line whose test its
+# class doesn't declare or that has no #ISSUE number.
+#
+# Entry rule: the test failed on unchanged main, in a push, 4-hourly or
+# nightly run, and a tracking issue exists. The PR that adds the line links
+# the failed run and the issue.
+# Exit rule: a PR removes the line and links non-blocking runs where the test
+# passed.
+#
+# Both entries below are the UIKit animation stall tracked in #288: repeated
+# 60 s "App animations complete notification not received" waits push the
+# test past its 5-minute allowance.
+#
+# Push run 48647011310 on main (b6ea6cc, after #289): iPhone 1/2 failed on
+# DuplicateFoodTests/testMergeTwoYogurtsKeepsTheLogAndUndoes alone.
+DuplicateFoodTests/testMergeTwoYogurtsKeepsTheLogAndUndoes #288
+# Push run 48576596135 on main (697d10e): iPhone 2/2 failed on
+# RecipeTests/testBuildNestedRecipesLogAndRecalculate; PR #285's run on its
+# merge commit 2c16b52 failed the same way.
+RecipeTests/testBuildNestedRecipesLogAndRecalculate #288
