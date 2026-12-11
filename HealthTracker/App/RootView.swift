@@ -201,18 +201,27 @@ struct RootView: View {
                 SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
             }
         }
-        // One Show/Hide Inspector button per window, here rather than in
-        // each section (as on iPad): a section's own button moved about
-        // the toolbar as sections changed.
+        // Show Inspector, once per window, here rather than in each section
+        // (as on iPad): a section's own button moved about the toolbar as
+        // sections changed. It's shown only while the inspector is hidden,
+        // set apart by a spacer. macOS 27 puts it first in the section's
+        // group of buttons, and Foods' search field stays at the trailing
+        // end: the layout the user accepted on #167, since standard API
+        // can't move either. While the inspector is open, Hide Inspector
+        // is in the column's own toolbar, above the column
+        // (`SectionInspectorModifier`), so only one button exists.
         .toolbar {
-            ToolbarItem {
-                Button {
-                    inspectorShown.toggle()
-                } label: {
-                    Label(inspectorShown ? "Hide Inspector" : "Show Inspector", systemImage: "sidebar.trailing")
+            if !inspectorShown {
+                ToolbarSpacer(.fixed)
+                ToolbarItem {
+                    Button {
+                        inspectorShown = true
+                    } label: {
+                        Label("Show Inspector", systemImage: "sidebar.trailing")
+                    }
+                    .help("Show Inspector")
+                    .accessibilityIdentifier("toggle-inspector")
                 }
-                .help(inspectorShown ? "Hide Inspector" : "Show Inspector")
-                .accessibilityIdentifier("toggle-inspector")
             }
         }
         .frame(minWidth: 700, minHeight: 450)
