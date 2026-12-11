@@ -148,11 +148,49 @@ final class TodayTests: XCTestCase {
         closeSettings(in: app)
     }
 
-    /// Add Food on Today's Dinner saves a Dinner with the food, updates
-    /// Today, shows in the Log, and (macOS) undoes in one step.
+    /// One launch, two stages. The cancelled Add Food saves nothing, so
+    /// the dinner stage starts from the seeded day; it comes second
+    /// because it adds the Dinner.
     @MainActor
     func testLogDinnerFromToday() {
         let app = launchToday(goal: 2000, active: 350)
+        XCTContext.runActivity(named: "testCancelAddFoodFromTodaySavesNothing") { _ in
+            cancelAddFoodFromTodaySavesNothing(in: app)
+        }
+        XCTContext.runActivity(named: "testLogDinnerFromToday") { _ in
+            logDinnerFromToday(in: app)
+        }
+    }
+
+    /// Cancelling Add Food from Today's Lunch saves nothing.
+    @MainActor
+    private func cancelAddFoodFromTodaySavesNothing(in app: XCUIApplication) {
+        pressOnScreen("today-add-Lunch", in: app)
+        _ = element("entry-food-\(dinnerFood)", in: app)
+        attachScreenshot(named: "Add Food from Today's Lunch", app: app)
+        #if os(macOS)
+        // Escape only leaves the search field, so press Cancel.
+        press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
+        XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "Add Food didn't close")
+        #else
+        press(app.navigationBars.buttons["Cancel"].firstMatch)
+        #endif
+        XCTAssertTrue(mealRow("Lunch", in: app).contains("470 kcal"))
+        XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
+        select(section: "log", title: "Log", in: app)
+        _ = element("entry-row-Chicken Caesar Salad", in: app)
+        XCTAssertFalse(exists("entry-row-\(dinnerFood)", in: app), "Cancelling added a food")
+    }
+
+    /// Add Food on Today's Dinner saves a Dinner with the food, updates
+    /// Today, shows in the Log, and (macOS) undoes in one step.
+    @MainActor
+    private func logDinnerFromToday(in app: XCUIApplication) {
+        // Back on Today from the Log, at its top as after a launch.
+        select(section: "today", title: "Today", in: app)
+        #if os(iOS)
+        scroll(to: element("today-remaining", in: app), in: app, direction: .up)
+        #endif
         attachScreenshot(named: "04 Today before logging dinner", app: app)
         pressOnScreen("today-add-Dinner", in: app)
         _ = element("entry-food-\(dinnerFood)", in: app)
@@ -181,27 +219,6 @@ final class TodayTests: XCTestCase {
         _ = element("empty-meal-Dinner", in: app)
         XCTAssertFalse(exists("meal-actions-Dinner", in: app), "Undo left the Dinner meal behind")
         #endif
-    }
-
-    /// Cancelling Add Food from Today's Lunch saves nothing.
-    @MainActor
-    func testCancelAddFoodFromTodaySavesNothing() {
-        let app = launchToday(goal: 2000, active: 350)
-        pressOnScreen("today-add-Lunch", in: app)
-        _ = element("entry-food-\(dinnerFood)", in: app)
-        attachScreenshot(named: "Add Food from Today's Lunch", app: app)
-        #if os(macOS)
-        // Escape only leaves the search field, so press Cancel.
-        press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
-        XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "Add Food didn't close")
-        #else
-        press(app.navigationBars.buttons["Cancel"].firstMatch)
-        #endif
-        XCTAssertTrue(mealRow("Lunch", in: app).contains("470 kcal"))
-        XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
-        select(section: "log", title: "Log", in: app)
-        _ = element("entry-row-Chicken Caesar Salad", in: app)
-        XCTAssertFalse(exists("entry-row-\(dinnerFood)", in: app), "Cancelling added a food")
     }
 
     #if os(iOS)

@@ -30,12 +30,33 @@ final class LogDragTests: XCTestCase {
 
     // MARK: Gate tests
 
+    /// One launch, three stages on the same seed. The selection and
+    /// Option-drag stages undo their change, so the drop stage starts
+    /// from the seeded Log; it comes last because it moves foods for
+    /// good. The Option-drag stage is inconclusive on the Mac VMs (see
+    /// its comment), and then the test ends skipped, after the others
+    /// ran.
+    @MainActor
+    func testDroppedFoodsMoveBetweenMeals() throws {
+        let app = launch()
+        XCTContext.runActivity(named: "testMacDragSelectionMovesEverySelectedFood") { _ in
+            dragSelectionMovesEverySelectedFood(in: app)
+        }
+        var optionDragCopied = false
+        XCTContext.runActivity(named: "testMacOptionDragCopiesAFood") { _ in
+            optionDragCopied = optionDragCopiesAFood(in: app)
+        }
+        XCTContext.runActivity(named: "testDroppedFoodsMoveBetweenMeals") { _ in
+            droppedFoodsMoveBetweenMeals(in: app)
+        }
+        try XCTSkipUnless(optionDragCopied, "The synthesized Option-drag moved the food instead of copying it")
+    }
+
     /// A food dropped on a meal's header, on one of its foods, or on the
     /// empty Snack's Add Food moves there (the last stores the Snack); a
     /// drop on the food's own meal changes nothing.
     @MainActor
-    func testDroppedFoodsMoveBetweenMeals() {
-        let app = launch()
+    private func droppedFoodsMoveBetweenMeals(in app: XCUIApplication) {
         XCTAssertEqual(meal(of: "Apple", in: app), "Lunch")
 
         // The targets are chosen so a drag stays clear of the list's top
@@ -67,13 +88,10 @@ final class LogDragTests: XCTestCase {
         attachScreenshot(named: "03 Turkey Sandwich dropped on the empty Snack", app: app)
     }
 
-
     /// Dragging one of several selected foods moves them all, and
     /// Undo reverses it.
     @MainActor
-    func testMacDragSelectionMovesEverySelectedFood() {
-        let app = launch()
-
+    private func dragSelectionMovesEverySelectedFood(in app: XCUIApplication) {
         // Select Apple and Iced Tea (⌘-click), drag one onto Dinner.
         let apple = row("Apple", in: app)
         let tea = row("Iced Tea", in: app)
@@ -86,7 +104,6 @@ final class LogDragTests: XCTestCase {
         undo(in: app)
         XCTAssertTrue(waitForMeal("Lunch", of: "Apple", in: app), "Undo didn't return Apple to Lunch")
         XCTAssertTrue(waitForMeal("Lunch", of: "Iced Tea", in: app), "Undo didn't return Iced Tea to Lunch")
-
     }
 
     /// Option-dragging a food onto another meal copies it; the original
@@ -95,16 +112,21 @@ final class LogDragTests: XCTestCase {
     /// after checking the drop at least happened, rather than failing a
     /// gate for something only a real Option key can show.
     @MainActor
-    func testMacOptionDragCopiesAFood() throws {
-        let app = launch()
+    private func optionDragCopiesAFood(in app: XCUIApplication) -> Bool {
         optionDrag(row("Salmon with Rice", in: app), to: header("Breakfast", in: app))
         let moved = waitForMeal("Breakfast", of: "Salmon with Rice", in: app, timeout: 5)
-        try XCTSkipIf(moved && count("entry-row-Salmon with Rice", in: app) == 1, "The synthesized Option-drag moved the food instead of copying it")
+        if moved && count("entry-row-Salmon with Rice", in: app) == 1 {
+            // Put the food back, so the next stage starts from the seed.
+            undo(in: app)
+            _ = waitForMeal("Dinner", of: "Salmon with Rice", in: app, timeout: 10)
+            return false
+        }
         XCTAssertTrue(waitForCount(2, of: "entry-row-Salmon with Rice", in: app), "Option-drag didn't add a copy")
         XCTAssertEqual(meal(of: "Oatmeal", in: app), "Breakfast")
         undo(in: app)
         XCTAssertTrue(waitForCount(1, of: "entry-row-Salmon with Rice", in: app), "Undo didn't remove the copy")
         XCTAssertEqual(meal(of: "Salmon with Rice", in: app), "Dinner")
+        return true
     }
 
     // MARK: Evidence

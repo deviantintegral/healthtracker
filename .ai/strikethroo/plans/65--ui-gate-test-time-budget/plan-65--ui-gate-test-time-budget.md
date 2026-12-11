@@ -356,9 +356,9 @@ graph TD
 - ✔️ Task 006: Merge launches in ScanFlowTests and DuplicateFoodTests (depends on: 001, 002)
 - ✔️ Task 009: README and CLAUDE.md (depends on: 003)
 
-### Phase 3: Remaining merges
+### ✅ Phase 3: Remaining merges
 **Parallel Tasks:**
-- Task 007: Merge launches in the remaining classes (depends on: 001, 002, 004)
+- ✔️ Task 007: Merge launches in the remaining classes (depends on: 001, 002, 004)
 
 ### Phase 4: Final measurement
 **Parallel Tasks:**

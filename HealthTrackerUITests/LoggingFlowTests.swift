@@ -7,10 +7,24 @@ final class LoggingFlowTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// One launch: the core flow, then (on the Mac) File > New. The File
+    /// menu stage comes last, so every screenshot of the flow is taken
+    /// before it.
     @MainActor
     func testLogFoodAndSeeRemainingCaloriesInBothUnits() {
         let app = launchApp()
+        XCTContext.runActivity(named: "testLogFoodAndSeeRemainingCaloriesInBothUnits") { _ in
+            logFoodAndSeeRemainingCaloriesInBothUnits(in: app)
+        }
+        #if os(macOS)
+        XCTContext.runActivity(named: "testFileMenuOpensNewItemForms") { _ in
+            fileMenuOpensNewItemForms(in: app)
+        }
+        #endif
+    }
 
+    @MainActor
+    private func logFoodAndSeeRemainingCaloriesInBothUnits(in app: XCUIApplication) {
         // Goal: 2000 kcal (en_CA defaults to kcal and kg), saved when
         // Settings closes.
         openSettings("myGoals", in: app)
@@ -75,8 +89,7 @@ final class LoggingFlowTests: XCTestCase {
     /// Each section's File > New command opens its form. The flow above
     /// uses the toolbar + buttons.
     @MainActor
-    func testFileMenuOpensNewItemForms() {
-        let app = launchApp()
+    private func fileMenuOpensNewItemForms(in app: XCUIApplication) {
         for (menuItem, field) in [("New Food", "food-name"), ("New Meal", "meal-save"), ("New Weight Entry", "weight-value")] {
             app.menuBars.menuBarItems["File"].click()
             let item = app.menuBars.menuItems[menuItem]

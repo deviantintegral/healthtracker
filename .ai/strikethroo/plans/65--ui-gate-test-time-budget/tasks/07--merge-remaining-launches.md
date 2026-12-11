@@ -2,7 +2,7 @@
 id: 7
 group: "test-code"
 dependencies: [1, 2, 4]
-status: "pending"
+status: "completed"
 created: 2026-12-10
 skills:
   - xcuitest

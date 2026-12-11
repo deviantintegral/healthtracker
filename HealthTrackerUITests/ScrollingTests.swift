@@ -8,25 +8,22 @@ final class ScrollingTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// One launch, two stages: Weight, then Today (the same launch
+    /// arguments, and each stage leaves the app on its own section).
     @MainActor
     func testWeightReturnsToLargeTitle() throws {
         #if os(macOS)
         throw XCTSkip("The Mac has no large titles")
         #else
         let app = launchApp(arguments: ["-seed-trends", "YES", "-ui-appearance", "dark"])
-        select(section: "weight", title: "Weight", in: app)
-        scrollDownAndBack(title: "Weight", list: app.collectionViews.firstMatch, in: app)
-        #endif
-    }
-
-    @MainActor
-    func testTodayReturnsToLargeTitle() throws {
-        #if os(macOS)
-        throw XCTSkip("The Mac has no large titles")
-        #else
-        let app = launchApp(arguments: ["-seed-trends", "YES", "-ui-appearance", "dark"])
-        select(section: "today", title: "Today", in: app)
-        scrollDownAndBack(title: "Today", list: app.collectionViews.firstMatch, in: app)
+        XCTContext.runActivity(named: "testWeightReturnsToLargeTitle") { _ in
+            select(section: "weight", title: "Weight", in: app)
+            scrollDownAndBack(title: "Weight", list: app.collectionViews.firstMatch, in: app)
+        }
+        XCTContext.runActivity(named: "testTodayReturnsToLargeTitle") { _ in
+            select(section: "today", title: "Today", in: app)
+            scrollDownAndBack(title: "Today", list: app.collectionViews.firstMatch, in: app)
+        }
         #endif
     }
 

@@ -10,25 +10,26 @@ final class AboutVersionTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// One launch: Settings > About, then (on the Mac) the About panel.
     @MainActor
     func testVersionShowsTheCommitHash() {
         let app = launchApp()
 
-        openSettings("about", in: app)
-        let row = versionRow(in: app)
-        let found = texts(of: row)
-        XCTAssertTrue(found.contains(where: Self.matches), "No version with a commit hash in the Version row. Found: \(found)")
-    }
+        XCTContext.runActivity(named: "testVersionShowsTheCommitHash") { _ in
+            openSettings("about", in: app)
+            let row = versionRow(in: app)
+            let found = texts(of: row)
+            XCTAssertTrue(found.contains(where: Self.matches), "No version with a commit hash in the Version row. Found: \(found)")
+        }
 
-    #if os(macOS)
-    /// HealthTracker > About HealthTracker shows the same version.
-    @MainActor
-    func testAboutPanelShowsTheCommitHash() {
-        let app = launchApp()
-
-        openAboutPanel(app)
+        #if os(macOS)
+        // HealthTracker > About HealthTracker shows the same version.
+        XCTContext.runActivity(named: "testAboutPanelShowsTheCommitHash") { _ in
+            closeSettings(in: app)
+            openAboutPanel(app)
+        }
+        #endif
     }
-    #endif
 
     @MainActor
     func testEvidenceAboutVersion() {
