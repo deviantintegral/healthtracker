@@ -2,7 +2,7 @@
 id: 3
 group: "candidate-testing"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-10
 skills:
   - swift-observation
