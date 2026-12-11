@@ -233,7 +233,7 @@ public final class RecipeEditorModel<Ingredient: RecipeEditorIngredient, Unmatch
         ingredients.swapAt(index, target)
     }
 
-    /// A drag in the list, with the meaning of SwiftUI's `onMove`.
+    /// A drag in the list, with the meaning of a list's move handler.
     public func moveIngredients(from source: IndexSet, to destination: Int) {
         let moving = source.map { ingredients[$0] }
         let before = source.filter { $0 < destination }.count
@@ -245,7 +245,7 @@ public final class RecipeEditorModel<Ingredient: RecipeEditorIngredient, Unmatch
         ingredients.removeAll { $0.id == id }
     }
 
-    /// A swipe in the list, with the meaning of SwiftUI's `onDelete`.
+    /// A swipe in the list, with the meaning of a list's delete handler.
     public func removeIngredients(at offsets: IndexSet) {
         for index in offsets.reversed() { ingredients.remove(at: index) }
     }

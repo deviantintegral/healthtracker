@@ -142,7 +142,7 @@ struct RecipeEditorModelTests {
         model.moveIngredient(items[1].id, by: -1)
         #expect(names() == ["I2", "I1", "I3", "I4", "I5"])
 
-        // Drags follow SwiftUI's onMove: the destination is a position in
+        // Drags follow a list's move handler: the destination is a position in
         // the list before the move.
         model.moveIngredients(from: [0], to: 3)
         #expect(names() == ["I1", "I3", "I2", "I4", "I5"])
