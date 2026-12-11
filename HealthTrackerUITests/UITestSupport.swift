@@ -159,8 +159,7 @@ extension XCTestCase {
     }
 
     /// Presses a toolbar button. When the toolbar is too narrow for all its
-    /// buttons (Foods on iPad; on an iPad mini in portrait, every Foods
-    /// button but Search and the inspector), iOS moves them into its More menu,
+    /// buttons (Foods on iPad), iOS moves the last ones into its More menu,
     /// so look there when the button isn't on the bar.
     func pressToolbarButton(_ identifier: String, label: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         #if os(iOS)
