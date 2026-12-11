@@ -6,10 +6,11 @@
 # Usage: ui-test-selection.sh JOB [SELECTION...]
 #        ui-test-selection.sh --shard K/N ios [SELECTION...]
 #        ui-test-selection.sh --shard-count [SELECTION...]
+#        ui-test-selection.sh --quarantined JOB [SELECTION...]
 #        ui-test-selection.sh --check
 #
 #   JOB        macos, ios or ipad
-#   SELECTION  all, none, gate-only, UI test class names (for example SiriTests), or
+#   SELECTION  all, none, gate-only, quarantine-all, UI test class names (for example SiriTests), or
 #              paths from the checkout's root (the files a PR changes,
 #              including deleted ones, and both names of a renamed one),
 #              as separate arguments or separated by spaces or newlines.
@@ -17,7 +18,8 @@
 #              Tests; any other word but all and none is a path. No
 #              selection means none. `gate-only` (a push to main) selects
 #              no class for evidence, so a changed test file runs only its
-#              gate tests, and the ipad job gets nothing.
+#              gate tests, and the ipad job gets nothing. `quarantine-all`
+#              only matters to --quarantined (below); other runs ignore it.
 #
 # A UI test whose name starts with `testEvidence` is an evidence test: it
 # only takes screenshots of an appearance or a state (README "CI").
@@ -49,6 +51,24 @@
 #               as -only-testing: arguments. Prints nothing when no entry
 #               is selected, which means the job has nothing to run.
 #               Paths never change it beyond the class files they name.
+#
+# Quarantine (README "CI"): ui-test-quarantine.txt next to this script lists
+# tests known to fail on unchanged main, one `Class/test #ISSUE` per line (a
+# line with # in column 0 is a comment and blank lines are ignored; the
+# header there gives the entry and exit rules). UI_TEST_QUARANTINE names
+# another file, for the fixture test. A missing file is an empty list.
+#   Blocking runs  macos, ios and every shard add a -skip-testing: for each
+#               listed test whose class the output covers (every class in a
+#               full run, the run's classes in a narrow one, the shard's
+#               classes in a shard), unless the evidence rule already skips
+#               it. The ipad job leaves the list alone.
+#   --quarantined JOB [SELECTION...]
+#               Prints -only-testing:HealthTrackerUITests/Class/test for the
+#               quarantined tests a non-blocking step should run: every one
+#               for `all` and for `quarantine-all` (the 4-hourly run), else
+#               those whose class's test file is a changed path or whose
+#               class is named as a word. Nothing otherwise, and nothing for
+#               ipad; the step then has nothing to do.
 #
 # The map (`gate_map` below, the only copy) takes each path to its first
 # matching line: `PREFIX Class...` (those gate classes, most relevant first:
@@ -86,8 +106,10 @@
 # stderr says which rule chose the selection; stdout is only the arguments.
 #
 # --check keeps the map honest: it fails when an entry's prefix matches no
-# tracked path or names a class no HealthTrackerUITests file declares, and
-# warns about folders under HealthTracker/ and Packages/ with no entry (a
+# tracked path (or untracked one that git doesn't ignore, so a new folder
+# passes before it is staged) or names a class no HealthTrackerUITests file
+# declares, and when a quarantine line names a test its class doesn't declare
+# or has no #ISSUE number. It also warns about folders under HealthTracker/ and Packages/ with no entry (a
 # change there runs the core set).
 #
 # The script reads source text and doesn't evaluate #if, so a skip can name
@@ -98,13 +120,19 @@
 set -eo pipefail
 
 usage() {
-  sed -n '6,8p' "$0" >&2
+  sed -n '6,10p' "$0" >&2
   exit 2
 }
 
 [ $# -ge 1 ] || usage
 shard=""
-if [ "$1" = --shard ]; then
+quarantined=false
+if [ "$1" = --quarantined ]; then
+  [ $# -ge 2 ] || usage
+  quarantined=true
+  shift
+fi
+if ! $quarantined && [ "$1" = --shard ]; then
   [ $# -ge 3 ] || usage
   shard="$2"
   shift 2
@@ -120,9 +148,16 @@ case "$job" in
   macos|ios|ipad|--check|--shard-count) ;;
   *) usage ;;
 esac
+if $quarantined; then
+  case "$job" in
+    macos|ios|ipad) ;;
+    *) usage ;;
+  esac
+fi
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 tests_dir="$root/HealthTrackerUITests"
+quarantine="${UI_TEST_QUARANTINE:-$(cd "$(dirname "$0")" && pwd)/ui-test-quarantine.txt}"
 
 # Sharding (see the header). Seconds: a run is split when its estimate
 # reaches the threshold; the unit tests and a class the table doesn't list
@@ -144,6 +179,13 @@ core_classes="SmokeTests LoggingFlowTests AddFoodTests TodayTests"
 # The XCTestCase class a UI test file declares, if any.
 class_of() {
   sed -nE 's/^.*class ([A-Za-z0-9_]+) *: *XCTestCase.*$/\1/p' "$1" | head -n 1
+}
+
+# The quarantine list's entries, one `Class/test #ISSUE` line each: no
+# comment (# in column 0) and no blank line. A missing file is an empty list.
+quarantine_lines() {
+  [ -f "$quarantine" ] || return 0
+  grep -vE '^(#|[[:space:]]*$)' "$quarantine" || true
 }
 
 # The iPad job takes screenshots of iPad-relevant screens: quick logging,
@@ -209,6 +251,8 @@ LabelScanningEvaluation/ smoke
 .github/scripts/test-ui-test-selection.sh smoke
 .github/scripts/ui-test-durations.sh smoke
 .github/scripts/ui-test-durations.txt smoke
+scripts/check-ui-test-map.sh smoke
+.github/scripts/ui-test-quarantine.txt smoke
 .github/workflows/ core
 .github/actions/ core
 .github/scripts/ core
@@ -310,7 +354,7 @@ resolve() {
 }
 
 if [ "$job" = --check ]; then
-  tracked=$(git -C "$root" ls-files)
+  tracked=$(git -C "$root" ls-files --cached --others --exclude-standard)
   declared=" "
   for file in "$tests_dir"/*.swift; do
     [ -f "$file" ] || continue
@@ -345,6 +389,46 @@ if [ "$job" = --check ]; then
       esac
     done
   done <<< "$(gate_map)"
+  # The quarantine list: every line is Class/test #N, and the class declares
+  # the test (a func of that name in its file).
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    entry="${line%%[[:space:]]*}"
+    issue="${line#"$entry"}"
+    issue="${issue#"${issue%%[![:space:]]*}"}"
+    issue="${issue%%[[:space:]]*}"
+    case "$entry" in
+      */*) ;;
+      *)
+        echo "error: ui-test-quarantine.txt line '$line' isn't Class/test #ISSUE" >&2
+        status=1
+        continue
+        ;;
+    esac
+    case "$issue" in
+      \#*[!0-9]*|\#|"")
+        echo "error: ui-test-quarantine.txt line '$line' has no issue number (#N)" >&2
+        status=1
+        ;;
+      \#*) ;;
+      *)
+        echo "error: ui-test-quarantine.txt line '$line' has no issue number (#N)" >&2
+        status=1
+        ;;
+    esac
+    found=false
+    for file in "$tests_dir"/*.swift; do
+      [ -f "$file" ] || continue
+      [ "$(class_of "$file")" = "${entry%%/*}" ] || continue
+      if grep -qE "func ${entry#*/}[[:space:]]*\(" "$file"; then
+        found=true
+      fi
+    done
+    if ! $found; then
+      echo "error: ui-test-quarantine.txt lists $entry, which no HealthTrackerUITests file declares" >&2
+      status=1
+    fi
+  done <<< "$(quarantine_lines)"
   # The duration table keeps its classes honest too: a renamed or removed
   # class would otherwise sit in it unnoticed.
   while read -r class _; do
@@ -390,23 +474,30 @@ set -- $*
 set +f
 all=false
 gate_only=false
+quarantine_all=false
 selected=" "
+named=" "
 paths=""
 for word in "$@"; do
   case "$word" in
     all) all=true ;;
     none) ;;
     gate-only) gate_only=true ;;
+    quarantine-all) quarantine_all=true ;;
     HealthTrackerUITests/*.swift)
       paths="$paths$word "
       if [ -f "$root/$word" ]; then
         selected="$selected$(class_of "$root/$word") "
+        named="$named$(class_of "$root/$word") "
       fi
       ;;
     # A class name: every UI test class's name ends in Tests. Any other
     # word (LICENSE, a Makefile, a path) is a changed file.
     *[!A-Za-z0-9_]*) paths="$paths$word " ;;
-    *Tests) selected="$selected$word " ;;
+    *Tests)
+      selected="$selected$word "
+      named="$named$word "
+      ;;
     *) paths="$paths$word " ;;
   esac
 done
@@ -421,6 +512,24 @@ is_selected() {
   esac
   return 1
 }
+
+# --quarantined: the tests a non-blocking step runs (see the header).
+if $quarantined; then
+  [ "$job" = ipad ] && exit 0
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    entry="${line%%[[:space:]]*}"
+    case "$entry" in */*) ;; *) continue ;; esac
+    if $all || $quarantine_all; then
+      echo "-only-testing:HealthTrackerUITests/$entry"
+      continue
+    fi
+    case "$named" in
+      *" ${entry%%/*} "*) echo "-only-testing:HealthTrackerUITests/$entry" ;;
+    esac
+  done <<< "$(quarantine_lines)"
+  exit 0
+fi
 
 if [ "$job" = ipad ]; then
   for entry in $ipad_list; do
@@ -451,11 +560,34 @@ print_skips() {
   done
 }
 
+# Skips for the quarantined tests of the classes in $1 (every class when it
+# is empty, as for print_skips), except the evidence tests print_skips has
+# already skipped, so no test is skipped twice.
+print_quarantine_skips() {
+  local line entry class test
+  while IFS= read -r line; do
+    [ -n "$line" ] || continue
+    entry="${line%%[[:space:]]*}"
+    case "$entry" in */*) ;; *) continue ;; esac
+    class="${entry%%/*}"
+    test="${entry#*/}"
+    case "$1" in
+      *" $class "*) ;;
+      " "*) continue ;;
+    esac
+    case "$test" in
+      testEvidence*) is_selected "$class" || continue ;;
+    esac
+    echo "-skip-testing:HealthTrackerUITests/$entry"
+  done <<< "$(quarantine_lines)"
+}
+
 # Every gate test: the evidence skips only.
 every_gate_test() {
   set +f
   echo "ui-test-selection: every gate test: $1" >&2
   $all || print_skips ""
+  print_quarantine_skips ""
   exit 0
 }
 
@@ -670,6 +802,7 @@ if [ -n "$shard" ]; then
     fi
   done
   print_skips "$names"
+  print_quarantine_skips "$names"
   exit 0
 fi
 
@@ -685,3 +818,4 @@ for class in $run; do
   echo "-only-testing:HealthTrackerUITests/$class"
 done
 print_skips "$run"
+print_quarantine_skips "$run"

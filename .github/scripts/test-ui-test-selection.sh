@@ -14,6 +14,9 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 script="$here/ui-test-selection.sh"
 failures=0
+# The real quarantine list would add skips to every case below; the
+# quarantine cases name their own file.
+export UI_TEST_QUARANTINE=/dev/null
 
 # A copy of the repository's file names and test files, for the broken-map
 # cases, and an uncapped copy of the script (see the header).
@@ -22,8 +25,8 @@ trap 'rm -rf "$fake"' EXIT
 mkdir -p "$fake/.github/scripts"
 (
   cd "$fake"
-  git -C "$root" ls-files | sed -n 's#/[^/]*$##p' | sort -u | tr '\n' '\0' | xargs -0 mkdir -p
-  git -C "$root" ls-files | tr '\n' '\0' | xargs -0 touch
+  git -C "$root" ls-files --cached --others --exclude-standard | sed -n 's#/[^/]*$##p' | sort -u | tr '\n' '\0' | xargs -0 mkdir -p
+  git -C "$root" ls-files --cached --others --exclude-standard | tr '\n' '\0' | xargs -0 touch
 )
 cp "$root"/HealthTrackerUITests/*.swift "$fake/HealthTrackerUITests/"
 sed 's/^cap_seconds=.*/cap_seconds=1000000/' "$script" > "$fake/.github/scripts/wide.sh"
@@ -239,6 +242,7 @@ narrow "$core" Makefile
 # `changes` job already runs the map check and the fixture test on every event.
 narrow "SmokeTests" .github/scripts/ui-test-selection.sh .github/scripts/test-ui-test-selection.sh
 narrow "SmokeTests" .github/scripts/ui-test-durations.sh .github/scripts/ui-test-durations.txt
+narrow "SmokeTests" scripts/check-ui-test-map.sh .github/scripts/ui-test-quarantine.txt
 narrow "SmokeTests" .github/workflows/pr-title.yml .github/workflows/release-please.yml
 
 # --- A changed test file: its gate class and its evidence --------------
@@ -342,7 +346,8 @@ check "shards for a class name" "2" "$("$script" --shard-count SiriTests 2>/dev/
 
 # --- --check ------------------------------------------------------------
 "$script" --check 2>/dev/null || fail "--check fails on the tree"
-check "--check is quiet on the tree" "" "$("$script" --check 2>&1)"
+# A test class the table doesn't list yet (say, a new untracked file) only warns.
+check "--check is quiet on the tree" "" "$("$script" --check 2>&1 | { grep -v "^warning: ui-test-durations.txt doesn't list" || true; })"
 
 # A broken map, on the copy made at the top (its file names and test files).
 # An empty duration table: every class is unknown.
@@ -404,6 +409,120 @@ case "$warned" in
   *"warning: HealthTracker/NewThing/ has no map entry"*) ;;
   *) fail "no warning for a new folder: [$warned]" ;;
 esac
+
+# --- Quarantine ------------------------------------------------------------
+# UI_TEST_QUARANTINE points the script at a list of our own, so these cases
+# don't depend on the real one.
+qfile="$fake/quarantine.txt"
+cat > "$qfile" <<'LIST'
+# A header comment. It names issue #5 and Class/test, and must be ignored.
+DuplicateFoodTests/testMergeTwoYogurtsKeepsTheLogAndUndoes #288
+
+# a blank line above, and an evidence test below
+RecipeTests/testBuildNestedRecipesLogAndRecalculate #288
+TodayTests/testEvidenceNoGoalScreenshots #289
+LIST
+qskip_dup="-skip-testing:HealthTrackerUITests/DuplicateFoodTests/testMergeTwoYogurtsKeepsTheLogAndUndoes"
+qskip_recipe="-skip-testing:HealthTrackerUITests/RecipeTests/testBuildNestedRecipesLogAndRecalculate"
+qskip_today="-skip-testing:HealthTrackerUITests/TodayTests/testEvidenceNoGoalScreenshots"
+qrun() {
+  UI_TEST_QUARANTINE="$qfile" "$script" "$@" 2>/dev/null
+}
+for job in macos ios; do
+  # A full run skips every listed test, and an evidence test already
+  # skipped for its class isn't skipped twice.
+  out=$(qrun $job none)
+  check "$job full run skips the quarantined tests" "2" "$(printf '%s\n' "$out" | grep -cxF -e "$qskip_dup" -e "$qskip_recipe" || true)"
+  check "$job full run skips the quarantined evidence test once" "1" "$(printf '%s\n' "$out" | grep -cxF -e "$qskip_today")"
+  check "$job full run has no duplicate skip" "" "$(printf '%s\n' "$out" | sort | uniq -d)"
+  # A run of every gate test (all) skips them too, and the evidence test
+  # of a selected class, which isn't skipped for evidence, is skipped here.
+  out=$(qrun $job all)
+  check "$job all skips the quarantined tests" "3" "$(printf '%s\n' "$out" | grep -cxF -e "$qskip_dup" -e "$qskip_recipe" -e "$qskip_today")"
+  # A narrow run skips the listed tests of the classes it runs only.
+  out=$(qrun $job HealthTrackerUITests/RecipeTests.swift)
+  check "$job narrow skips a listed test of a run class" "1" "$(printf '%s\n' "$out" | grep -cxF -e "$qskip_recipe")"
+  check "$job narrow leaves a class it doesn't run" "0" "$(printf '%s\n' "$out" | grep -cxF -e "$qskip_dup" || true)"
+  check "$job narrow has no duplicate skip" "" "$(printf '%s\n' "$out" | sort | uniq -d)"
+  out=$(qrun $job HealthTracker/Trends/TrendsView.swift)
+  check "$job narrow without the class has no quarantine skip" "0" "$(printf '%s\n' "$out" | grep -cxF -e "$qskip_dup" -e "$qskip_recipe" || true)"
+  # With no list, nothing is added.
+  check "$job without a list" "0" "$(UI_TEST_QUARANTINE=/nonexistent "$script" $job HealthTrackerUITests/RecipeTests.swift 2>/dev/null | grep -cxF -e "$qskip_recipe" || true)"
+done
+# The iPad job leaves the quarantined entries out.
+check "ipad ignores the list" "$("$script" ipad all 2>/dev/null)" "$(qrun ipad all)"
+# The shards together skip what the single job skips.
+check "shards skip the quarantined tests like the single job" \
+  "$(qrun ios all | grep '^-skip-testing:' | LC_ALL=C sort)" \
+  "$( (UI_TEST_QUARANTINE="$qfile" shard_lines "$script" 1 2 all; UI_TEST_QUARANTINE="$qfile" shard_lines "$script" 2 2 all) | grep '^-skip-testing:' | LC_ALL=C sort)"
+# Narrow shard: the skips follow the run.
+check "narrow shard skips" "1" "$(qrun --shard 1/1 ios HealthTrackerUITests/RecipeTests.swift | grep -cxF -e "$qskip_recipe")"
+# quarantine-all is ignored by blocking runs, as gate-only is by ipad.
+check "quarantine-all doesn't change a blocking run" "$(qrun macos HealthTracker/Trends/TrendsView.swift)" "$(qrun macos quarantine-all HealthTracker/Trends/TrendsView.swift)"
+
+# --quarantined JOB [SELECTION...]: what a non-blocking step should run.
+qonly="-only-testing:HealthTrackerUITests"
+q_dup="$qonly/DuplicateFoodTests/testMergeTwoYogurtsKeepsTheLogAndUndoes"
+q_recipe="$qonly/RecipeTests/testBuildNestedRecipesLogAndRecalculate"
+q_today="$qonly/TodayTests/testEvidenceNoGoalScreenshots"
+q_all="$q_dup
+$q_recipe
+$q_today"
+for job in macos ios; do
+  check "--quarantined $job all" "$q_all" "$(qrun --quarantined $job all)"
+  check "--quarantined $job quarantine-all" "$q_all" "$(qrun --quarantined $job quarantine-all)"
+  check "--quarantined $job quarantine-all with paths" "$q_all" "$(qrun --quarantined $job gate-only quarantine-all project.yml)"
+  check "--quarantined $job a changed test file" "$q_recipe" "$(qrun --quarantined $job HealthTrackerUITests/RecipeTests.swift HealthTracker/Trends/TrendsView.swift)"
+  check "--quarantined $job a class word" "$q_dup" "$(qrun --quarantined $job DuplicateFoodTests)"
+  check "--quarantined $job a changed test file under gate-only" "$q_recipe" "$(qrun --quarantined $job gate-only HealthTrackerUITests/RecipeTests.swift)"
+  check "--quarantined $job two classes" "$q_dup
+$q_recipe" "$(qrun --quarantined $job HealthTrackerUITests/RecipeTests.swift DuplicateFoodTests)"
+  check "--quarantined $job an app path" "" "$(qrun --quarantined $job HealthTracker/Log/LogView.swift)"
+  check "--quarantined $job an unrelated path" "" "$(qrun --quarantined $job README.md)"
+  check "--quarantined $job none" "" "$(qrun --quarantined $job none)"
+  check "--quarantined $job no selection" "" "$(qrun --quarantined $job)"
+done
+check "--quarantined ipad" "" "$(qrun --quarantined ipad all)"
+check "--quarantined with no list" "" "$(UI_TEST_QUARANTINE=/nonexistent "$script" --quarantined macos all 2>/dev/null)"
+"$script" --quarantined >/dev/null 2>&1 && fail "--quarantined without a job should be refused"
+
+# --check on the list.
+qcheck() {
+  # qcheck NAME LINE EXPECTED_MESSAGE (empty: it must pass)
+  printf '%s\n' "$2" > "$fake/bad.txt"
+  local out status=0
+  out=$(UI_TEST_QUARANTINE="$fake/bad.txt" "$script" --check 2>&1) || status=$?
+  if [ -z "$3" ]; then
+    [ "$status" -eq 0 ] || fail "$1: --check failed: [$out]"
+  else
+    [ "$status" -ne 0 ] || fail "$1: --check passed"
+    case "$out" in
+      *"$3"*) ;;
+      *) fail "$1: expected '$3' in [$out]" ;;
+    esac
+  fi
+}
+UI_TEST_QUARANTINE="$qfile" "$script" --check 2>/dev/null || fail "--check fails on a valid list"
+qcheck "valid" "RecipeTests/testBuildNestedRecipesLogAndRecalculate #288" ""
+qcheck "comment only" "# RecipeTests/testNothing" ""
+qcheck "no issue" "RecipeTests/testBuildNestedRecipesLogAndRecalculate" "has no issue number"
+qcheck "bad issue" "RecipeTests/testBuildNestedRecipesLogAndRecalculate #abc" "has no issue number"
+qcheck "unknown test" "RecipeTests/testNoSuchThing #288" "which no HealthTrackerUITests file declares"
+qcheck "unknown class" "NoSuchTests/testX #288" "which no HealthTrackerUITests file declares"
+qcheck "no slash" "RecipeTests #288" "isn't Class/test"
+# A test declared in another class doesn't count.
+qcheck "test in the wrong class" "TodayTests/testBuildNestedRecipesLogAndRecalculate #288" "which no HealthTrackerUITests file declares"
+
+# --check counts untracked files that aren't ignored: a new, unstaged map
+# folder and test file pass, and the list can name a test in the new file.
+sed 's#^HealthTracker/Reminders/ #HealthTracker/Untracked/ smoke\nHealthTracker/Reminders/ #' "$script" > "$fake/.github/scripts/ui-test-selection.sh"
+chmod +x "$fake/.github/scripts/ui-test-selection.sh"
+git -C "$fake" add -A
+mkdir -p "$fake/HealthTracker/Untracked"
+: > "$fake/HealthTracker/Untracked/New.swift"
+printf 'final class ZzzTmpTests: XCTestCase {\n    func testZzz() {}\n}\n' > "$fake/HealthTrackerUITests/ZzzTmpTests.swift"
+printf 'ZzzTmpTests/testZzz #1\n' > "$fake/zzz.txt"
+UI_TEST_QUARANTINE="$fake/zzz.txt" "$fake/.github/scripts/ui-test-selection.sh" --check 2>/dev/null || fail "--check fails on an untracked folder and test file"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)" >&2

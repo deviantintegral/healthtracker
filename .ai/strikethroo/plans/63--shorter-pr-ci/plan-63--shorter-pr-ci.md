@@ -329,9 +329,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 2: Core set, time cap and shard rule in the selection script (depends on: 1)
 
-### Phase 3: Quarantine and wrapper
+### ✅ Phase 3: Quarantine and wrapper
 **Parallel Tasks:**
-- Task 3: Quarantine list and the local map-check wrapper (depends on: 2)
+- ✔️ Task 3: Quarantine list and the local map-check wrapper (depends on: 2)
 
 ### Phase 4: Workflow runs
 **Parallel Tasks:**
