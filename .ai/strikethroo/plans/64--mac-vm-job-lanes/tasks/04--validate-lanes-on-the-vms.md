@@ -2,7 +2,7 @@
 id: 4
 group: "validation"
 dependencies: [1, 2, 3]
-status: "pending"
+status: "in-progress"
 created: 2026-12-10
 skills:
   - bash-scripting

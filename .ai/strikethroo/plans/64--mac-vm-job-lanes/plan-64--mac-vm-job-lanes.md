@@ -302,3 +302,10 @@ Tasks 01 and 03 share the lane protocol written in task 01, so they run in paral
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 5
+
+### Progress (2026-12-10)
+
+- Phase 1 complete. Phase 2 (task 04) ran Self Validation steps 1, 2, 4-8 and 10-12 on `utm-mac-2`, all as expected. Step 3 (interference) and step 9 (both guests) are pending: `utm-mac-1` is draining jobs started by the old scripts before its lanes open. With the coordinator's agreement, the PR merges first to shorten the time other branches get exit 75, and steps 3 and 9 follow.
+- Phase 3 (task 05) is done apart from the solo-vs-overlapped timing table (`<!-- lane timings -->` in `docs/mac-vm.md`), which needs step 3's numbers.
+- Code review gate: `{"kind":"skipped","reason":"no-reviewer-candidate"}`. The headless `claude` session couldn't write its readiness file, and no other harness is installed. A separate subagent reviewed the diff instead: no critical or major findings, and two minor ones (`.changed-files` written outside the checkout lock; a busy-checkout sync ending the wait early), both fixed.
+- A follow-up PR adds the timing table and archives this plan.
