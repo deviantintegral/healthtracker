@@ -432,33 +432,33 @@ graph TD
 - ✔️ Task 3: Write the recipe editor's model and its Linux tests (depends on: 2)
 - ✔️ Task 4: Check the view side on a Mac VM (depends on: 2)
 
-### ⏸️ Phase 3: Stop 1 (waiting for the user)
+### ✅ Phase 3: Stop 1 (answer: no-go, 2026-12-11)
 **Parallel Tasks:**
-- Task 5: Stop 1: go/no-go report and draft PR 1 (depends on: 1, 2, 3, 4)
+- ✔️ Task 5: Stop 1: go/no-go report and draft PR 1 (depends on: 1, 2, 3, 4)
 
-### Phase 4: Import sheet view (after a "go")
+### Phase 4: Import sheet view (after a "go") (not run: no-go)
 **Parallel Tasks:**
 - Task 6: Rewire the import sheet to its model (depends on: 5)
 
-### Phase 5: Finish PR 1
+### Phase 5: Finish PR 1 (not run: no-go)
 **Parallel Tasks:**
 - Task 7: Retire the import sheet's redundant UI tests; map line and docs (depends on: 6)
 
-### Phase 6: Stop 2
+### Phase 6: Stop 2 (not run: no-go)
 **Parallel Tasks:**
 - Task 8: Stop 2: measure the import sheet and report (depends on: 7)
 
-### Phase 7: Recipe editor view (after "continue")
+### Phase 7: Recipe editor view (after "continue") (not run: no-go)
 **Parallel Tasks:**
 - Task 9: Rewire the recipe editor through an adapter (depends on: 8)
 
-### Phase 8: Finish PR 2
+### Phase 8: Finish PR 2 (not run: no-go)
 **Parallel Tasks:**
 - Task 10: Retire the editor's redundant UI tests and merge PR 2 (depends on: 9)
 
-### Phase 9: Stop 3
+### ✅ Phase 9: Stop 3 (final report on the no-go)
 **Parallel Tasks:**
-- Task 11: Stop 3: final report, verdict and drafted rule (depends on: 8; and 10 when the user continued)
+- ✔️ Task 11: Stop 3: final report, verdict and drafted rule (depends on: 8; and 10 when the user continued)
 
 ### Post-phase Actions
 

@@ -1,5 +1,7 @@
 # Plan 66 ledger: UI assertions and the tests that could replace them
 
+The model tests named here are on the tag `pilot/66-screen-models`, not on `main`: the plan stopped at stop 1 on a no-go.
+
 Draft. Nothing is retired yet; a row's status changes only after the replacing test passes by name and the screen keeps a wiring assertion (plan "Retiring UI tests").
 
 Columns: `| UI test | Assertion (line) | Replaced by (target / suite / test) | Wiring assertion kept | Status |`

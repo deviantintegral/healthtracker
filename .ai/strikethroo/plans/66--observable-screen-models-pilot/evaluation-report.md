@@ -164,4 +164,26 @@ It ran on throwaway branch `throwaway/66-view-check` (`d159936`, never pushed or
 
 Nothing user-visible, and no view on PR #295. That PR holds only the target, the import sheet model, its tests and this plan's files. The editor model waits on its branch, as the plan requires.
 
-**User's answer (date):** pending
+**User's answer (date):** No-go (2026-12-11), as recommended: the projection retires 0 UI tests against a bar of 2 and 25%. Relayed by the coordinator session.
+
+## Final report: no-go after stop 1
+
+**Verdict:** the pilot stopped at stop 1 on the user's no-go. No view was rewired, no UI test was retired, and no screen model reached `main`. Against the bar (projected, since nothing was implemented):
+
+| Part of the bar | iPhone | macOS |
+| --- | --- | --- |
+| Gate UI tests retired (at least 2) | 0: miss | 0: miss |
+| Pool seconds saved (at least 25%) | 0.0%: miss | 0.0%: miss |
+| No conversion bug reaching `main` | Nothing merged, so none | Nothing merged, so none |
+
+**What happened to the work:**
+- Pull request #295 merges only this plan's record: the plan, its tasks, `measure.sh`, `project-stop1.py`, the ledger and this report. The `HealthScreenModels` target was dropped from it, so no unused code lands. `Package.swift` and CLAUDE.md are unchanged.
+- Both models and their 18 Linux tests are kept for reference on the tag `pilot/66-screen-models`. It is the import sheet's model (after the API change) merged with the editor's model; `swift test -Xswiftc -warnings-as-errors` passes there. The branch `refactor/66-recipe-editor-model` was deleted after tagging, and the throwaway view-check branch was never pushed.
+- Tasks 6 to 10 (implementation, stop 2) did not run.
+
+**What the pilot showed, and didn't:**
+- It didn't show any saving in UI test time for these screens. The long recipe UI tests mostly prove the screens are wired to the store, picker, camera and import pipeline, which a model test can't replace.
+- It did show that `@Observable` models generic over Apple-only types build warning-free on Linux in Swift 6 and on Xcode. A model test runs in about a millisecond, and rules that no UI test checks today can be covered.
+- It couldn't measure whether future features would need fewer UI tests.
+
+**Drafted rule (not supported by the verdict; not added to CLAUDE.md):** "A screen whose state rules are worth testing on Linux keeps that state in an `@Observable` model in `HealthScreenModels`, generic over Apple-only types. The model returns values and enums. Views word them, present sheets and perform writes through the HealthStore helpers." The data suggests a narrower lesson instead: before converting a screen to cut UI test time, ledger its UI tests first. A test retires only when every assertion in it is a rule rather than wiring.
