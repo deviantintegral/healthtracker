@@ -1,0 +1,2890 @@
+ios	AboutVersionTests	id	open-settings
+ios	AboutVersionTests	id	settings-form
+ios	AboutVersionTests	id	settings-pane-about
+ios	AboutVersionTests	id	settings-version
+ios	AboutVersionTests:evidence	id	open-settings
+ios	AboutVersionTests:evidence	id	settings-form
+ios	AboutVersionTests:evidence	id	settings-pane-about
+ios	AboutVersionTests:evidence	id	settings-version
+ios	AboutVersionTests:evidence	id	ui-appearance-dark
+ios	AboutVersionTests:evidence	id	ui-appearance-light
+ios	AboutVersionTests:evidence	screenshot	About version, dark (iOS)
+ios	AboutVersionTests:evidence	screenshot	About version, light (iOS)
+ios	AddFoodTests	id	Log
+ios	AddFoodTests	id	Search Foods
+ios	AddFoodTests	id	capture-cancel
+ios	AddFoodTests	id	capture-use-sample
+ios	AddFoodTests	id	empty-meal-add-Lunch
+ios	AddFoodTests	id	entry-amount
+ios	AddFoodTests	id	entry-empty-scan-food
+ios	AddFoodTests	id	entry-favorite-Greek yogurt, plain 2%
+ios	AddFoodTests	id	entry-no-results-scan-food
+ios	AddFoodTests	id	entry-row-Pineapple Passion Mango Cocktail
+ios	AddFoodTests	id	entry-save
+ios	AddFoodTests	id	entry-scan-food
+ios	AddFoodTests	id	food-name
+ios	AddFoodTests	id	food-save
+ios	AddFoodTests	id	scan-skip
+ios	AddFoodTests	screenshot	Add Food 1 with foods, light (iOS)
+ios	AddFoodTests	screenshot	Add Food 2 no results, light (iOS)
+ios	AddFoodTests	screenshot	Add Food 3 no foods, dark (iOS)
+ios	AddFoodTests	screenshot	Add Food 4 no results, dark (iOS)
+ios	AddFoodTests	screenshot	Add Food 5 scanned food logged, dark (iOS)
+ios	AmountTests	id	0
+ios	AmountTests	id	Foods
+ios	AmountTests	id	HealthTracker
+ios	AmountTests	id	Log
+ios	AmountTests	id	add-entry
+ios	AmountTests	id	add-food
+ios	AmountTests	id	amount-preset-0
+ios	AmountTests	id	amount-preset-package
+ios	AmountTests	id	amount-preset-serving
+ios	AmountTests	id	amount-unit
+ios	AmountTests	id	empty-meal-add-Dinner
+ios	AmountTests	id	entry-amount
+ios	AmountTests	id	entry-food-Oat crackers
+ios	AmountTests	id	entry-recent-Oat crackers
+ios	AmountTests	id	entry-row-Oat crackers
+ios	AmountTests	id	entry-save
+ios	AmountTests	id	food-add-serving-size
+ios	AmountTests	id	food-serving-package-0
+ios	AmountTests	id	food-serving-package-1
+ios	AmountTests	id	grams (g)
+ios	AmountTests	screenshot	01 Amount opens at the serving (iOS)
+ios	AmountTests	screenshot	02 Package preset (iOS)
+ios	AmountTests	screenshot	03 45 g typed (iOS)
+ios	AmountTests	screenshot	04 Opens at the last amount (iOS)
+ios	AmountTests	screenshot	20 Package on the second size only (iOS)
+ios	AmountTests:evidence	id	Edit…
+ios	AmountTests:evidence	id	Foods
+ios	AmountTests:evidence	id	Log
+ios	AmountTests:evidence	id	add-entry
+ios	AmountTests:evidence	id	amount-preset-package
+ios	AmountTests:evidence	id	entry-amount
+ios	AmountTests:evidence	id	entry-food-Oat crackers
+ios	AmountTests:evidence	id	entry-food-Sourdough toast
+ios	AmountTests:evidence	id	entry-recent-Oat crackers
+ios	AmountTests:evidence	id	entry-recent-Sourdough toast
+ios	AmountTests:evidence	id	entry-row-Oat crackers
+ios	AmountTests:evidence	id	entry-row-Sourdough toast
+ios	AmountTests:evidence	id	entry-save
+ios	AmountTests:evidence	id	food-name
+ios	AmountTests:evidence	id	food-row-Oat crackers
+ios	AmountTests:evidence	id	food-serving-package-0
+ios	AmountTests:evidence	id	fork.knife
+ios	AmountTests:evidence	id	ui-appearance-dark
+ios	AmountTests:evidence	id	ui-appearance-light
+ios	AmountTests:evidence	screenshot	Dark amount screen with presets (iOS)
+ios	AmountTests:evidence	screenshot	Dark amount screen without a weight (iOS)
+ios	AmountTests:evidence	screenshot	Food form Package toggle (iOS)
+ios	AmountTests:evidence	screenshot	Light amount screen with presets (iOS)
+ios	AmountTests:evidence	screenshot	Light amount screen without a weight (iOS)
+ios	BackupUITests	id	BackButton
+ios	BackupUITests	id	Done
+ios	BackupUITests	id	OK
+ios	BackupUITests	id	backup-message-ok
+ios	BackupUITests	id	data-export-backup
+ios	BackupUITests	id	data-export-csv
+ios	BackupUITests	id	data-fresh-start
+ios	BackupUITests	id	data-restore
+ios	BackupUITests	id	data-restore-previous
+ios	BackupUITests	id	fresh-start-cancel
+ios	BackupUITests	id	fresh-start-confirm
+ios	BackupUITests	id	fresh-start-done
+ios	BackupUITests	id	fresh-start-health-toggle
+ios	BackupUITests	id	fresh-start-result
+ios	BackupUITests	id	fresh-start-summary
+ios	BackupUITests	id	fresh-start-warning
+ios	BackupUITests	id	health-connect
+ios	BackupUITests	id	health-status
+ios	BackupUITests	id	open-settings
+ios	BackupUITests	id	restore-confirm
+ios	BackupUITests	id	restore-done
+ios	BackupUITests	id	restore-replace-warning
+ios	BackupUITests	id	restore-result
+ios	BackupUITests	id	restore-summary
+ios	BackupUITests	id	settings-form
+ios	BackupUITests	id	settings-pane-backup
+ios	BackupUITests	id	settings-pane-health
+ios	BackupUITests	id	settings-root
+ios	BackupUITests	id	today-remaining
+ios	BackupUITests	id	today-remaining-no-goal
+ios	BackupUITests	screenshot	Export confirmation, .htbackup file (iOS)
+ios	BackupUITests	screenshot	Fresh Start 1, Settings > Backup & Restore before (iOS)
+ios	BackupUITests	screenshot	Fresh Start 2, confirmation (iOS)
+ios	BackupUITests	screenshot	Fresh Start 3, result (iOS)
+ios	BackupUITests	screenshot	Fresh Start 4, Settings > Backup & Restore after (iOS)
+ios	BackupUITests	screenshot	Fresh Start 5, Settings > Backup & Restore restored (iOS)
+ios	BackupUITests	screenshot	Fresh Start, Apple Health option off (iOS)
+ios	BackupUITests	screenshot	Fresh Start, Apple Health option on (iOS)
+ios	BackupUITests	screenshot	Opened backup, restore confirmation (iOS)
+ios	BackupUITests	screenshot	Opened backup, restored (iOS)
+ios	BackupUITests	screenshot	Opened file, not a backup (iOS)
+ios	BackupUITests	screenshot	Restore result (iOS)
+ios	BackupUITests	screenshot	Restore summary (iOS)
+ios	BackupUITests	screenshot	Settings > Backup & Restore (iOS)
+ios	BackupUITests:evidence	id	OK
+ios	BackupUITests:evidence	id	backup-message-ok
+ios	BackupUITests:evidence	id	data-export-backup
+ios	BackupUITests:evidence	id	data-fresh-start
+ios	BackupUITests:evidence	id	data-restore
+ios	BackupUITests:evidence	id	fresh-start-cancel
+ios	BackupUITests:evidence	id	fresh-start-confirm
+ios	BackupUITests:evidence	id	fresh-start-warning
+ios	BackupUITests:evidence	id	open-settings
+ios	BackupUITests:evidence	id	restore-cancel
+ios	BackupUITests:evidence	id	restore-replace-warning
+ios	BackupUITests:evidence	id	restore-summary
+ios	BackupUITests:evidence	id	settings-form
+ios	BackupUITests:evidence	id	settings-pane-backup
+ios	BackupUITests:evidence	screenshot	Fresh Start confirmation, dark (iOS)
+ios	BackupUITests:evidence	screenshot	Restore summary, dark (iOS)
+ios	BackupUITests:evidence	screenshot	Settings > Backup & Restore, dark (iOS)
+ios	BarcodeTests	id	Foods
+ios	BarcodeTests	id	HealthTracker
+ios	BarcodeTests	id	Log
+ios	BarcodeTests	id	QLPreviewControllerView
+ios	BarcodeTests	id	Show Photos
+ios	BarcodeTests	id	Today
+ios	BarcodeTests	id	barcode-camera-denied
+ios	BarcodeTests	id	barcode-check-label
+ios	BarcodeTests	id	barcode-found-name
+ios	BarcodeTests	id	barcode-found-source
+ios	BarcodeTests	id	barcode-library
+ios	BarcodeTests	id	barcode-open-settings
+ios	BarcodeTests	id	barcode-save
+ios	BarcodeTests	id	barcode-unknown-code
+ios	BarcodeTests	id	barcode-use-sample
+ios	BarcodeTests	id	barcode-use-sample-photos
+ios	BarcodeTests	id	barcode-use-unknown
+ios	BarcodeTests	id	capture-cancel
+ios	BarcodeTests	id	capture-intelligence-notice
+ios	BarcodeTests	id	capture-use-sample
+ios	BarcodeTests	id	correction-apply
+ios	BarcodeTests	id	correction-confirm-apply
+ios	BarcodeTests	id	correction-energy
+ios	BarcodeTests	id	correction-form
+ios	BarcodeTests	id	correction-kept-saturatedFat
+ios	BarcodeTests	id	duplicate-row-PEANUT BUTTER
+ios	BarcodeTests	id	empty-meal-add-Lunch
+ios	BarcodeTests	id	entry-amount
+ios	BarcodeTests	id	entry-row-PEANUT BUTTER
+ios	BarcodeTests	id	entry-row-Pineapple Passion Mango Cocktail
+ios	BarcodeTests	id	entry-save
+ios	BarcodeTests	id	entry-scan-food
+ios	BarcodeTests	id	food-barcode
+ios	BarcodeTests	id	food-barcode-source
+ios	BarcodeTests	id	food-data-source-cnf
+ios	BarcodeTests	id	food-data-source-fdcBranded
+ios	BarcodeTests	id	food-data-source-openFoodFacts
+ios	BarcodeTests	id	food-name
+ios	BarcodeTests	id	food-row-Fruity Cheerios Cereal
+ios	BarcodeTests	id	food-row-PEANUT BUTTER
+ios	BarcodeTests	id	food-row-Pineapple Passion Mango Cocktail
+ios	BarcodeTests	id	food-save
+ios	BarcodeTests	id	fork.knife
+ios	BarcodeTests	id	list.bullet.rectangle
+ios	BarcodeTests	id	open-settings
+ios	BarcodeTests	id	pending-scan-PEANUT BUTTER
+ios	BarcodeTests	id	pending-scan-Pineapple Passion Mango Cocktail
+ios	BarcodeTests	id	pending-scan-Scanned Label
+ios	BarcodeTests	id	pending-scans-header
+ios	BarcodeTests	id	scan-food
+ios	BarcodeTests	id	scan-photo-panel
+ios	BarcodeTests	id	scan-photos
+ios	BarcodeTests	id	scan-skip
+ios	BarcodeTests	id	settings-food-data-sources
+ios	BarcodeTests	id	settings-form
+ios	BarcodeTests	id	settings-pane-about
+ios	BarcodeTests	id	sun.max
+ios	BarcodeTests	screenshot	Barcode 01 Scan Food (iOS)
+ios	BarcodeTests	screenshot	Barcode 02 Product found (iOS)
+ios	BarcodeTests	screenshot	Barcode 03 Foods with To Review (iOS)
+ios	BarcodeTests	screenshot	Barcode 04 Unknown barcode (iOS)
+ios	BarcodeTests	screenshot	Barcode 05 Draft in To Review (iOS)
+ios	BarcodeTests	screenshot	Barcode 06 Draft review (iOS)
+ios	BarcodeTests	screenshot	Barcode 07 To Review states (iOS)
+ios	BarcodeTests	screenshot	Barcode 08 Correction (iOS)
+ios	BarcodeTests	screenshot	Barcode 09 Food Data Sources (iOS)
+ios	BarcodeTests	screenshot	Barcode 10 Camera access off, light (iOS)
+ios	BarcodeTests	screenshot	Barcode 11 Apple Intelligence off (iOS)
+ios	BarcodeTests	screenshot	Barcode 14 Correction, kept values (iOS)
+ios	BarcodeTests	screenshot	Barcode 14 US product found (iOS)
+ios	BarcodeTests	screenshot	Barcode 15 US food saved (iOS)
+ios	BarcodeTests	screenshot	Barcode 16 FDC Branded Foods credit (iOS)
+ios	BarcodeTests	screenshot	Barcode 17 US food Source row (iOS)
+ios	BarcodeTests	screenshot	Photos 6 Pending scan in Quick Look (iOS)
+ios	BarcodeTests	screenshot	Photos 7 Review photo in Quick Look over the form (iOS)
+ios	BarcodeTests	screenshot	Scan Food 1 Barcode step with Skip, light (iOS)
+ios	BarcodeTests	screenshot	Scan Food 2 Bundled product found, light (iOS)
+ios	BarcodeTests	screenshot	Scan Food 3 Photo step after Skip, light (iOS)
+ios	BarcodeTests	screenshot	Scan Food 4 Queued in To Review, light (iOS)
+ios	BarcodeTests	screenshot	Scan Food 5 Add Food reads now, review, light (iOS)
+ios	BarcodeTests	screenshot	Scan Food Add Food review (iOS)
+ios	BarcodeTests	screenshot	Scan Food Possible Duplicate by barcode (iOS)
+ios	BarcodeTests	screenshot	Scan Food photo barcode in the review (iOS)
+ios	BarcodeTests:evidence	id	Foods
+ios	BarcodeTests:evidence	id	Log
+ios	BarcodeTests:evidence	id	QLPreviewControllerView
+ios	BarcodeTests:evidence	id	Show Photos
+ios	BarcodeTests:evidence	id	barcode-camera-denied
+ios	BarcodeTests:evidence	id	barcode-found-name
+ios	BarcodeTests:evidence	id	barcode-library
+ios	BarcodeTests:evidence	id	barcode-open-settings
+ios	BarcodeTests:evidence	id	barcode-use-sample
+ios	BarcodeTests:evidence	id	capture-cancel
+ios	BarcodeTests:evidence	id	capture-use-sample
+ios	BarcodeTests:evidence	id	correction-apply
+ios	BarcodeTests:evidence	id	correction-close
+ios	BarcodeTests:evidence	id	empty-meal-add-Lunch
+ios	BarcodeTests:evidence	id	entry-scan-food
+ios	BarcodeTests:evidence	id	food-name
+ios	BarcodeTests:evidence	id	food-save
+ios	BarcodeTests:evidence	id	list.bullet.rectangle
+ios	BarcodeTests:evidence	id	pending-scan-PEANUT BUTTER
+ios	BarcodeTests:evidence	id	pending-scan-Pineapple Passion Mango Cocktail
+ios	BarcodeTests:evidence	id	pending-scans-header
+ios	BarcodeTests:evidence	id	scan-food
+ios	BarcodeTests:evidence	id	scan-skip
+ios	BarcodeTests:evidence	screenshot	Barcode 10 Camera access off, dark (iOS)
+ios	BarcodeTests:evidence	screenshot	Barcode 12 To Review, dark (iOS)
+ios	BarcodeTests:evidence	screenshot	Barcode 13 Correction, dark (iOS)
+ios	BarcodeTests:evidence	screenshot	Photos 8 Quick Look, dark (iOS)
+ios	BarcodeTests:evidence	screenshot	Scan Food 1 Barcode step with Skip, dark (iOS)
+ios	BarcodeTests:evidence	screenshot	Scan Food 2 Bundled product found, dark (iOS)
+ios	BarcodeTests:evidence	screenshot	Scan Food 3 Photo step after Skip, dark (iOS)
+ios	BarcodeTests:evidence	screenshot	Scan Food 4 Queued in To Review, dark (iOS)
+ios	BarcodeTests:evidence	screenshot	Scan Food 5 Add Food reads now, review, dark (iOS)
+ios	DeveloperSettingsUITests	id	BackButton
+ios	DeveloperSettingsUITests	id	Done
+ios	DeveloperSettingsUITests	id	Foods
+ios	DeveloperSettingsUITests	id	Log
+ios	DeveloperSettingsUITests	id	OK
+ios	DeveloperSettingsUITests	id	Trends
+ios	DeveloperSettingsUITests	id	chart.xyaxis.line
+ios	DeveloperSettingsUITests	id	data-restore-previous
+ios	DeveloperSettingsUITests	id	developer-fill-cancel
+ios	DeveloperSettingsUITests	id	developer-fill-confirm
+ios	DeveloperSettingsUITests	id	developer-fill-ok
+ios	DeveloperSettingsUITests	id	developer-fill-sample-data
+ios	DeveloperSettingsUITests	id	entry-row-Whole Wheat Bread
+ios	DeveloperSettingsUITests	id	food-row-Baked Atlantic Salmon
+ios	DeveloperSettingsUITests	id	food-row-Old Cheddar
+ios	DeveloperSettingsUITests	id	fork.knife
+ios	DeveloperSettingsUITests	id	health-connect
+ios	DeveloperSettingsUITests	id	health-status
+ios	DeveloperSettingsUITests	id	list.bullet.rectangle
+ios	DeveloperSettingsUITests	id	open-settings
+ios	DeveloperSettingsUITests	id	settings-form
+ios	DeveloperSettingsUITests	id	settings-pane-backup
+ios	DeveloperSettingsUITests	id	settings-pane-health
+ios	DeveloperSettingsUITests	id	settings-root
+ios	DeveloperSettingsUITests	id	trends-calories-chart
+ios	DeveloperSettingsUITests	id	trends-weight-chart
+ios	DeveloperSettingsUITests	screenshot	Sample Data 1, Backup & Restore > Developer (iOS)
+ios	DeveloperSettingsUITests	screenshot	Sample Data 2, confirmation (iOS)
+ios	DeveloperSettingsUITests	screenshot	Sample Data 3, Log (iOS)
+ios	DeveloperSettingsUITests	screenshot	Sample Data 4, Trends (iOS)
+ios	DeveloperSettingsUITests	screenshot	Sample Data, Apple Health turned off (iOS)
+ios	DeveloperSettingsUITests:evidence	id	data-restore-previous
+ios	DeveloperSettingsUITests:evidence	id	developer-fill-cancel
+ios	DeveloperSettingsUITests:evidence	id	developer-fill-confirm
+ios	DeveloperSettingsUITests:evidence	id	developer-fill-sample-data
+ios	DeveloperSettingsUITests:evidence	id	open-settings
+ios	DeveloperSettingsUITests:evidence	id	settings-form
+ios	DeveloperSettingsUITests:evidence	id	settings-pane-backup
+ios	DeveloperSettingsUITests:evidence	screenshot	Backup & Restore > Developer, dark (iOS)
+ios	DeveloperSettingsUITests:evidence	screenshot	Sample Data confirmation, dark (iOS)
+ios	DuplicateFoodTests	id	Foods
+ios	DuplicateFoodTests	id	HealthTracker
+ios	DuplicateFoodTests	id	Log
+ios	DuplicateFoodTests	id	Scan Food
+ios	DuplicateFoodTests	id	TopOverflowBarButtonItem
+ios	DuplicateFoodTests	id	add-entry
+ios	DuplicateFoodTests	id	capture-use-sample
+ios	DuplicateFoodTests	id	duplicate-row-Dole Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests	id	duplicate-section
+ios	DuplicateFoodTests	id	duplicate-update-Dole Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests	id	duplicate-update-confirm
+ios	DuplicateFoodTests	id	duplicate-use-Dole Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests	id	entry-amount
+ios	DuplicateFoodTests	id	entry-row-Dole Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests	id	entry-save
+ios	DuplicateFoodTests	id	entry-scan-food
+ios	DuplicateFoodTests	id	food-barcode
+ios	DuplicateFoodTests	id	food-barcode-remove
+ios	DuplicateFoodTests	id	food-row-Dole Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests	id	food-row-Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests	id	food-save
+ios	DuplicateFoodTests	id	food-thumbnail-Dole Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests	id	fork.knife
+ios	DuplicateFoodTests	id	list.bullet.rectangle
+ios	DuplicateFoodTests	id	pending-scan-Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests	id	scan-food
+ios	DuplicateFoodTests	id	scan-skip
+ios	DuplicateFoodTests	screenshot	Foods after Update Existing (iOS)
+ios	DuplicateFoodTests	screenshot	Possible duplicate in the scan review (iOS)
+ios	DuplicateFoodTests	screenshot	Update Existing confirmation (iOS)
+ios	DuplicateFoodTests:evidence	id	Cancel
+ios	DuplicateFoodTests:evidence	id	Foods
+ios	DuplicateFoodTests:evidence	id	Scan Food
+ios	DuplicateFoodTests:evidence	id	TopOverflowBarButtonItem
+ios	DuplicateFoodTests:evidence	id	capture-use-sample
+ios	DuplicateFoodTests:evidence	id	duplicate-row-Dole Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests:evidence	id	duplicate-section
+ios	DuplicateFoodTests:evidence	id	duplicate-update-Dole Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests:evidence	id	duplicate-update-confirm
+ios	DuplicateFoodTests:evidence	id	food-row-Greek yogurt, plain 0%
+ios	DuplicateFoodTests:evidence	id	food-row-Plain Greek Yogurt
+ios	DuplicateFoodTests:evidence	id	foods-edit
+ios	DuplicateFoodTests:evidence	id	fork.knife
+ios	DuplicateFoodTests:evidence	id	merge-foods-bar
+ios	DuplicateFoodTests:evidence	id	merge-summary
+ios	DuplicateFoodTests:evidence	id	pending-scan-Pineapple Passion Mango Cocktail
+ios	DuplicateFoodTests:evidence	id	scan-food
+ios	DuplicateFoodTests:evidence	id	scan-skip
+ios	DuplicateFoodTests:evidence	screenshot	Foods in Edit mode, dark (iOS)
+ios	DuplicateFoodTests:evidence	screenshot	Merge Foods sheet, dark (iOS)
+ios	DuplicateFoodTests:evidence	screenshot	Possible duplicate in the scan review, dark (iOS)
+ios	DuplicateFoodTests:evidence	screenshot	Update Existing confirmation, dark (iOS)
+ios	EmptyMealsTests	id	Edit Meal…
+ios	EmptyMealsTests	id	Log
+ios	EmptyMealsTests	id	Next Day
+ios	EmptyMealsTests	id	Previous Day
+ios	EmptyMealsTests	id	add-meal
+ios	EmptyMealsTests	id	chevron.backward
+ios	EmptyMealsTests	id	chevron.forward
+ios	EmptyMealsTests	id	empty-meal-Breakfast
+ios	EmptyMealsTests	id	empty-meal-Dinner
+ios	EmptyMealsTests	id	empty-meal-Lunch
+ios	EmptyMealsTests	id	empty-meal-Snack
+ios	EmptyMealsTests	id	empty-meal-actions-Breakfast
+ios	EmptyMealsTests	id	empty-meal-add-Dinner
+ios	EmptyMealsTests	id	entry-amount
+ios	EmptyMealsTests	id	entry-food-Salmon with Rice
+ios	EmptyMealsTests	id	entry-row-Chicken Caesar Salad
+ios	EmptyMealsTests	id	entry-row-Greek Yogurt
+ios	EmptyMealsTests	id	entry-row-Salmon with Rice
+ios	EmptyMealsTests	id	entry-save
+ios	EmptyMealsTests	id	inspector-meal-time
+ios	EmptyMealsTests	id	list.bullet.rectangle
+ios	EmptyMealsTests	id	meal-actions-Dinner
+ios	EmptyMealsTests	id	meal-header
+ios	EmptyMealsTests	id	meal-note
+ios	EmptyMealsTests	id	meal-save
+ios	EmptyMealsTests	screenshot	01 Empty day (iOS)
+ios	EmptyMealsTests	screenshot	02 Today with saved and empty meals (iOS)
+ios	EmptyMealsTests	screenshot	03 Yesterday with typical times (iOS)
+ios	EmptyMealsTests	screenshot	04 Empty Dinner (iOS)
+ios	EmptyMealsTests	screenshot	05 Add Food for Dinner (iOS)
+ios	EmptyMealsTests	screenshot	06 Dinner amount (iOS)
+ios	EmptyMealsTests	screenshot	07 Dinner saved with its first food (iOS)
+ios	EmptyMealsTests	screenshot	08 New Meal form (iOS)
+ios	EmptyMealsTests	screenshot	09 Unsaved extra Lunch (iOS)
+ios	EmptyMealsTests:evidence	id	Edit Meal…
+ios	EmptyMealsTests:evidence	id	Log
+ios	EmptyMealsTests:evidence	id	Previous Day
+ios	EmptyMealsTests:evidence	id	chevron.backward
+ios	EmptyMealsTests:evidence	id	empty-meal-Breakfast
+ios	EmptyMealsTests:evidence	id	empty-meal-actions-Breakfast
+ios	EmptyMealsTests:evidence	id	entry-row-Greek Yogurt
+ios	EmptyMealsTests:evidence	id	inspector-meal-time
+ios	EmptyMealsTests:evidence	id	list.bullet.rectangle
+ios	EmptyMealsTests:evidence	id	meal-save
+ios	EmptyMealsTests:evidence	screenshot	Dark Edit Meal for an empty Breakfast (iOS)
+ios	EmptyMealsTests:evidence	screenshot	Dark today with saved and empty meals (iOS)
+ios	EmptyMealsTests:evidence	screenshot	Dark yesterday with typical times (iOS)
+ios	FoodsWeightInspectorTests	id	Cancel
+ios	FoodsWeightInspectorTests	id	Edit…
+ios	FoodsWeightInspectorTests	id	Search
+ios	FoodsWeightInspectorTests	id	Search Foods
+ios	FoodsWeightInspectorTests	id	figure.arms.open
+ios	FoodsWeightInspectorTests	id	food-row-Lentils, cooked
+ios	FoodsWeightInspectorTests	id	food-row-Tomato lentil soup
+ios	FoodsWeightInspectorTests	id	fork.knife
+ios	FoodsWeightInspectorTests	id	inspector-empty
+ios	FoodsWeightInspectorTests	id	inspector-food-edit
+ios	FoodsWeightInspectorTests	id	inspector-food-logged
+ios	FoodsWeightInspectorTests	id	inspector-food-photo
+ios	FoodsWeightInspectorTests	id	inspector-ingredient-Lentils, cooked
+ios	FoodsWeightInspectorTests	id	inspector-reference-add
+ios	FoodsWeightInspectorTests	id	inspector-title
+ios	FoodsWeightInspectorTests	id	inspector-weight-readonly
+ios	FoodsWeightInspectorTests	id	inspector-weight-value
+ios	FoodsWeightInspectorTests	id	recipe-save
+ios	FoodsWeightInspectorTests	id	reference-row-cnf:1487
+ios	FoodsWeightInspectorTests	id	weight-row-health
+ios	FoodsWeightInspectorTests	id	weight-row-value
+ios	FoodsWeightInspectorTests	id	weight-save
+ios	FoodsWeightInspectorTests	screenshot	Foods 01 nothing selected (iOS)
+ios	FoodsWeightInspectorTests	screenshot	Foods 02 recipe selected (iOS)
+ios	FoodsWeightInspectorTests	screenshot	Foods 03 food selected (iOS)
+ios	FoodsWeightInspectorTests	screenshot	Foods 05 recipe editor (iOS)
+ios	FoodsWeightInspectorTests	screenshot	Foods 06 reference food selected (iOS)
+ios	FoodsWeightInspectorTests	screenshot	Weight 01 nothing selected (iOS)
+ios	FoodsWeightInspectorTests	screenshot	Weight 02 weight selected (iOS)
+ios	FoodsWeightInspectorTests	screenshot	Weight 03 value changed (iOS)
+ios	FoodsWeightInspectorTests	screenshot	Weight 06 Health weight read-only (iOS)
+ios	FoodsWeightInspectorTests	screenshot	Weight 07 Edit opens the inspector (iOS)
+ios	HealthUITests	id	BackButton
+ios	HealthUITests	id	Delete
+ios	HealthUITests	id	Done
+ios	HealthUITests	id	Weight
+ios	HealthUITests	id	figure.arms.open
+ios	HealthUITests	id	health-connect
+ios	HealthUITests	id	health-last-sync
+ios	HealthUITests	id	health-status
+ios	HealthUITests	id	health-sync-now
+ios	HealthUITests	id	open-settings
+ios	HealthUITests	id	settings-form
+ios	HealthUITests	id	settings-pane-health
+ios	HealthUITests	id	settings-root
+ios	HealthUITests	id	weight-row-health
+ios	HealthUITests	id	weight-save
+ios	HealthUITests	screenshot	Apple Health (iOS)
+ios	HealthUITests	screenshot	Health weight (iOS)
+ios	InspectorTests	id	Cancel
+ios	InspectorTests	id	Edit Amount…
+ios	InspectorTests	id	Edit Meal…
+ios	InspectorTests	id	Log
+ios	InspectorTests	id	Snack
+ios	InspectorTests	id	empty-meal-Dinner
+ios	InspectorTests	id	entry-row-Chicken Caesar Salad
+ios	InspectorTests	id	entry-row-Greek Yogurt
+ios	InspectorTests	id	entry-save
+ios	InspectorTests	id	inspector-amount
+ios	InspectorTests	id	inspector-amount-error
+ios	InspectorTests	id	inspector-empty
+ios	InspectorTests	id	inspector-meal-time
+ios	InspectorTests	id	inspector-meal-type
+ios	InspectorTests	id	inspector-summary
+ios	InspectorTests	id	inspector-title
+ios	InspectorTests	id	list.bullet.rectangle
+ios	InspectorTests	id	meal-actions-Breakfast
+ios	InspectorTests	id	meal-actions-Snack
+ios	InspectorTests	id	meal-header
+ios	InspectorTests	id	meal-save
+ios	InspectorTests	id	sun.max
+ios	InspectorTests	id	today-food
+ios	InspectorTests	id	toggle-inspector
+ios	InspectorTests	screenshot	01 Log inspector with nothing selected (iOS)
+ios	InspectorTests	screenshot	02 Entry selected (iOS)
+ios	InspectorTests	screenshot	03 Amount changed to 620 g (iOS)
+ios	InspectorTests	screenshot	04 Invalid amount (iOS)
+ios	InspectorTests	screenshot	05 Today with the shared empty inspector (iOS)
+ios	InspectorTests	screenshot	07 Saved meal selected (iOS)
+ios	InspectorTests	screenshot	08 Meal type changed to Snack (iOS)
+ios	InspectorTests	screenshot	10 Empty meal selected (iOS)
+ios	InspectorTests	screenshot	12 Inspector hidden (iOS)
+ios	InspectorTests	screenshot	13 Edit Amount opens the inspector (iOS)
+ios	InspectorTests:evidence	id	empty-meal-Dinner
+ios	InspectorTests:evidence	id	entry-row-Chicken Caesar Salad
+ios	InspectorTests:evidence	id	inspector-amount
+ios	InspectorTests:evidence	id	inspector-empty
+ios	InspectorTests:evidence	id	inspector-meal-time
+ios	InspectorTests:evidence	id	inspector-title
+ios	InspectorTests:evidence	id	list.bullet.rectangle
+ios	InspectorTests:evidence	id	meal-header
+ios	InspectorTests:evidence	screenshot	Dark empty meal selected (iOS)
+ios	InspectorTests:evidence	screenshot	Dark entry selected (iOS)
+ios	InspectorTests:evidence	screenshot	Dark nothing selected (iOS)
+ios	InspectorTests:evidence	screenshot	Dark saved meal selected (iOS)
+ios	LoggingFlowTests	id	BackButton
+ios	LoggingFlowTests	id	Done
+ios	LoggingFlowTests	id	Foods
+ios	LoggingFlowTests	id	Kilojoules (kJ)
+ios	LoggingFlowTests	id	Log
+ios	LoggingFlowTests	id	Pounds (lb)
+ios	LoggingFlowTests	id	Today
+ios	LoggingFlowTests	id	Weight
+ios	LoggingFlowTests	id	add-food
+ios	LoggingFlowTests	id	add-weight
+ios	LoggingFlowTests	id	empty-meal-Lunch
+ios	LoggingFlowTests	id	empty-meal-add-Lunch
+ios	LoggingFlowTests	id	entry-amount
+ios	LoggingFlowTests	id	entry-food-Test Oats
+ios	LoggingFlowTests	id	entry-row-Test Oats
+ios	LoggingFlowTests	id	entry-save
+ios	LoggingFlowTests	id	figure.arms.open
+ios	LoggingFlowTests	id	food-energy
+ios	LoggingFlowTests	id	food-name
+ios	LoggingFlowTests	id	food-row-Test Oats
+ios	LoggingFlowTests	id	food-save
+ios	LoggingFlowTests	id	fork.knife
+ios	LoggingFlowTests	id	goal-value
+ios	LoggingFlowTests	id	list.bullet.rectangle
+ios	LoggingFlowTests	id	meal-header
+ios	LoggingFlowTests	id	open-settings
+ios	LoggingFlowTests	id	settings-form
+ios	LoggingFlowTests	id	settings-pane-myGoals
+ios	LoggingFlowTests	id	settings-pane-units
+ios	LoggingFlowTests	id	settings-root
+ios	LoggingFlowTests	id	sun.max
+ios	LoggingFlowTests	id	today-remaining
+ios	LoggingFlowTests	id	units-energy
+ios	LoggingFlowTests	id	units-weight
+ios	LoggingFlowTests	id	weight-row-value
+ios	LoggingFlowTests	id	weight-save
+ios	LoggingFlowTests	id	weight-value
+ios	LoggingFlowTests	screenshot	Foods (iOS)
+ios	LoggingFlowTests	screenshot	Log (iOS)
+ios	LoggingFlowTests	screenshot	Settings (iOS)
+ios	LoggingFlowTests	screenshot	Today kJ (iOS)
+ios	LoggingFlowTests	screenshot	Today kcal (iOS)
+ios	LoggingFlowTests	screenshot	Weight lb (iOS)
+ios	MealRecipeTests	id	Cancel
+ios	MealRecipeTests	id	Foods
+ios	MealRecipeTests	id	HealthTracker
+ios	MealRecipeTests	id	Log
+ios	MealRecipeTests	id	Previous Day
+ios	MealRecipeTests	id	Save as Recipe…
+ios	MealRecipeTests	id	chevron.backward
+ios	MealRecipeTests	id	entry-row-Coffee with 2% milk
+ios	MealRecipeTests	id	entry-row-Homemade granola
+ios	MealRecipeTests	id	entry-row-Natural peanut butter
+ios	MealRecipeTests	id	entry-row-Whole wheat bread
+ios	MealRecipeTests	id	food-row-Blueberries
+ios	MealRecipeTests	id	food-row-Peanut Butter Toast Plate
+ios	MealRecipeTests	id	fork.knife
+ios	MealRecipeTests	id	list.bullet.rectangle
+ios	MealRecipeTests	id	meal-actions-Dinner
+ios	MealRecipeTests	id	meal-actions-Lunch
+ios	MealRecipeTests	id	meal-save-as-recipe
+ios	MealRecipeTests	id	recipe-ingredient-Blueberries
+ios	MealRecipeTests	id	recipe-ingredient-Coffee with 2% milk
+ios	MealRecipeTests	id	recipe-ingredient-Homemade granola
+ios	MealRecipeTests	id	recipe-ingredient-Natural peanut butter
+ios	MealRecipeTests	id	recipe-ingredient-Whole wheat bread
+ios	MealRecipeTests	id	recipe-name
+ios	MealRecipeTests	id	recipe-save
+ios	MealRecipeTests	id	recipe-servings
+ios	MealRecipeTests	screenshot	Meal Recipe 01 Yesterday's lunch (iOS)
+ios	MealRecipeTests	screenshot	Meal Recipe 02 Meal menu with Save as Recipe (iOS)
+ios	MealRecipeTests	screenshot	Meal Recipe 03 Editor pre-filled from the meal (iOS)
+ios	MealRecipeTests	screenshot	Meal Recipe 04 The recipe in Foods (iOS)
+ios	MealRecipeTests	screenshot	Meal Recipe 05 Default name and a deleted food (iOS)
+ios	MealRecipeTests:evidence	id	Cancel
+ios	MealRecipeTests:evidence	id	HealthTracker
+ios	MealRecipeTests:evidence	id	Log
+ios	MealRecipeTests:evidence	id	Previous Day
+ios	MealRecipeTests:evidence	id	Save as Recipe…
+ios	MealRecipeTests:evidence	id	chevron.backward
+ios	MealRecipeTests:evidence	id	entry-row-Whole wheat bread
+ios	MealRecipeTests:evidence	id	list.bullet.rectangle
+ios	MealRecipeTests:evidence	id	meal-actions-Lunch
+ios	MealRecipeTests:evidence	id	meal-save-as-recipe
+ios	MealRecipeTests:evidence	id	recipe-energy-per-serving
+ios	MealRecipeTests:evidence	id	recipe-name
+ios	MealRecipeTests:evidence	id	recipe-save
+ios	MealRecipeTests:evidence	id	ui-appearance-dark
+ios	MealRecipeTests:evidence	id	ui-appearance-light
+ios	MealRecipeTests:evidence	screenshot	Meal Recipe dark editor (iOS)
+ios	MealRecipeTests:evidence	screenshot	Meal Recipe dark editor nutrition (iOS)
+ios	MealRecipeTests:evidence	screenshot	Meal Recipe dark meal menu (iOS)
+ios	MealRecipeTests:evidence	screenshot	Meal Recipe light editor (iOS)
+ios	MealRecipeTests:evidence	screenshot	Meal Recipe light editor nutrition (iOS)
+ios	MealRecipeTests:evidence	screenshot	Meal Recipe light meal menu (iOS)
+ios	QuickLoggingTests	id	Add to Favourites
+ios	QuickLoggingTests	id	Copy
+ios	QuickLoggingTests	id	Copy Meal
+ios	QuickLoggingTests	id	Cut
+ios	QuickLoggingTests	id	Foods
+ios	QuickLoggingTests	id	HealthTracker
+ios	QuickLoggingTests	id	Log
+ios	QuickLoggingTests	id	Log Again Today
+ios	QuickLoggingTests	id	Log Meal Again Today
+ios	QuickLoggingTests	id	Next Day
+ios	QuickLoggingTests	id	Paste
+ios	QuickLoggingTests	id	Previous Day
+ios	QuickLoggingTests	id	Remove from Favourites
+ios	QuickLoggingTests	id	Today
+ios	QuickLoggingTests	id	chevron.backward
+ios	QuickLoggingTests	id	chevron.forward
+ios	QuickLoggingTests	id	empty-meal-actions-Breakfast
+ios	QuickLoggingTests	id	empty-meal-actions-Dinner
+ios	QuickLoggingTests	id	empty-meal-add-Lunch
+ios	QuickLoggingTests	id	entry-amount
+ios	QuickLoggingTests	id	entry-copy
+ios	QuickLoggingTests	id	entry-cut
+ios	QuickLoggingTests	id	entry-favorite-Greek yogurt, plain 2%
+ios	QuickLoggingTests	id	entry-log-again
+ios	QuickLoggingTests	id	entry-paste
+ios	QuickLoggingTests	id	entry-recent-Whole wheat bread
+ios	QuickLoggingTests	id	entry-row-Banana
+ios	QuickLoggingTests	id	entry-row-Coffee with 2% milk
+ios	QuickLoggingTests	id	entry-row-Natural peanut butter
+ios	QuickLoggingTests	id	entry-row-Rolled oats
+ios	QuickLoggingTests	id	entry-row-Whole wheat bread
+ios	QuickLoggingTests	id	entry-save
+ios	QuickLoggingTests	id	food-favorite-Apple
+ios	QuickLoggingTests	id	food-favorite-Greek yogurt, plain 2%
+ios	QuickLoggingTests	id	food-row-Apple
+ios	QuickLoggingTests	id	food-row-Banana
+ios	QuickLoggingTests	id	food-row-Greek yogurt, plain 2%
+ios	QuickLoggingTests	id	foods-favorites-filter
+ios	QuickLoggingTests	id	foods-no-favorites
+ios	QuickLoggingTests	id	fork.knife
+ios	QuickLoggingTests	id	keyboard-done
+ios	QuickLoggingTests	id	list.bullet.rectangle
+ios	QuickLoggingTests	id	log-again-confirmation
+ios	QuickLoggingTests	id	log-again-dismiss
+ios	QuickLoggingTests	id	log-again-show-today
+ios	QuickLoggingTests	id	meal-actions-Breakfast
+ios	QuickLoggingTests	id	meal-actions-Lunch
+ios	QuickLoggingTests	id	meal-copy
+ios	QuickLoggingTests	id	meal-log-again
+ios	QuickLoggingTests	id	meal-paste
+ios	QuickLoggingTests	id	sun.max
+ios	QuickLoggingTests	id	today-remaining
+ios	QuickLoggingTests	screenshot	01 Add Food with Favourites and Recent (iOS)
+ios	QuickLoggingTests	screenshot	02 Amount prefilled from last time (iOS)
+ios	QuickLoggingTests	screenshot	03 Yesterday (iOS)
+ios	QuickLoggingTests	screenshot	04 Log Again confirmation (iOS)
+ios	QuickLoggingTests	screenshot	05 Today after Log Again (iOS)
+ios	QuickLoggingTests	screenshot	06 Today with a second banana (iOS)
+ios	QuickLoggingTests	screenshot	07 Banana pasted twice (iOS)
+ios	QuickLoggingTests	screenshot	08 Lunch pasted into Dinner (iOS)
+ios	QuickLoggingTests	screenshot	09 Foods filtered to favourites (iOS)
+ios	QuickLoggingTests	screenshot	10 No favourites (iOS)
+ios	QuickLoggingTests:evidence	id	Copy
+ios	QuickLoggingTests:evidence	id	Cut
+ios	QuickLoggingTests:evidence	id	Foods
+ios	QuickLoggingTests:evidence	id	Log
+ios	QuickLoggingTests:evidence	id	Log Meal Again Today
+ios	QuickLoggingTests:evidence	id	Paste
+ios	QuickLoggingTests:evidence	id	Previous Day
+ios	QuickLoggingTests:evidence	id	Remove from Favourites
+ios	QuickLoggingTests:evidence	id	add-entry
+ios	QuickLoggingTests:evidence	id	chevron.backward
+ios	QuickLoggingTests:evidence	id	empty-meal-actions-Dinner
+ios	QuickLoggingTests:evidence	id	entry-amount
+ios	QuickLoggingTests:evidence	id	entry-copy
+ios	QuickLoggingTests:evidence	id	entry-cut
+ios	QuickLoggingTests:evidence	id	entry-recent-Natural peanut butter
+ios	QuickLoggingTests:evidence	id	entry-recent-Whole wheat bread
+ios	QuickLoggingTests:evidence	id	entry-row-Coffee with 2% milk
+ios	QuickLoggingTests:evidence	id	entry-row-Natural peanut butter
+ios	QuickLoggingTests:evidence	id	entry-row-Rolled oats
+ios	QuickLoggingTests:evidence	id	entry-row-Whole wheat bread
+ios	QuickLoggingTests:evidence	id	entry-save
+ios	QuickLoggingTests:evidence	id	food-favorite-Greek yogurt, plain 2%
+ios	QuickLoggingTests:evidence	id	food-row-Greek yogurt, plain 2%
+ios	QuickLoggingTests:evidence	id	foods-favorites-filter
+ios	QuickLoggingTests:evidence	id	foods-no-favorites
+ios	QuickLoggingTests:evidence	id	fork.knife
+ios	QuickLoggingTests:evidence	id	list.bullet.rectangle
+ios	QuickLoggingTests:evidence	id	log-again-confirmation
+ios	QuickLoggingTests:evidence	id	log-again-dismiss
+ios	QuickLoggingTests:evidence	id	log-again-show-today
+ios	QuickLoggingTests:evidence	id	meal-actions-Breakfast
+ios	QuickLoggingTests:evidence	id	meal-actions-Lunch
+ios	QuickLoggingTests:evidence	id	meal-log-again
+ios	QuickLoggingTests:evidence	id	ui-appearance-dark
+ios	QuickLoggingTests:evidence	id	ui-appearance-light
+ios	QuickLoggingTests:evidence	screenshot	Dark Add Food with Favourites and Recent (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Dark Foods with a favourite (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Dark Log Again confirmation (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Dark No favourites (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Dark amount prefilled (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Dark cut food dimmed (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Dark empty meal menu with Paste (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Dark food menu with Copy, Cut and Paste (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Dark meal menu with Paste (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Light cut food dimmed (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Light empty meal menu with Paste (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Light food menu with Copy, Cut and Paste (iOS)
+ios	QuickLoggingTests:evidence	screenshot	Light meal menu with Paste (iOS)
+ios	RecipeImportTests	id	Cancel
+ios	RecipeImportTests	id	Edit…
+ios	RecipeImportTests	id	Foods
+ios	RecipeImportTests	id	Import Recipe
+ios	RecipeImportTests	id	New Recipe
+ios	RecipeImportTests	id	TopOverflowBarButtonItem
+ios	RecipeImportTests	id	add-recipe
+ios	RecipeImportTests	id	entry-amount
+ios	RecipeImportTests	id	entry-save
+ios	RecipeImportTests	id	food-row-Garlic toast
+ios	RecipeImportTests	id	food-row-Weeknight Lentil Soup
+ios	RecipeImportTests	id	fork.knife
+ios	RecipeImportTests	id	import-recipe
+ios	RecipeImportTests	id	import-recipe-link-or-photos
+ios	RecipeImportTests	id	ingredient-food-Lentils, cooked
+ios	RecipeImportTests	id	ingredient-food-Olive oil
+ios	RecipeImportTests	id	recipe-add-ingredient
+ios	RecipeImportTests	id	recipe-empty
+ios	RecipeImportTests	id	recipe-form
+ios	RecipeImportTests	id	recipe-import-empty-recipe
+ios	RecipeImportTests	id	recipe-import-error
+ios	RecipeImportTests	id	recipe-import-form
+ios	RecipeImportTests	id	recipe-import-link
+ios	RecipeImportTests	id	recipe-import-link-go
+ios	RecipeImportTests	id	recipe-import-link-invalid
+ios	RecipeImportTests	id	recipe-import-notice
+ios	RecipeImportTests	id	recipe-import-photo-2
+ios	RecipeImportTests	id	recipe-import-read-photos
+ios	RecipeImportTests	id	recipe-import-reading
+ios	RecipeImportTests	id	recipe-import-use-sample
+ios	RecipeImportTests	id	recipe-ingredient-Lentils, cooked
+ios	RecipeImportTests	id	recipe-ingredient-Olive oil
+ios	RecipeImportTests	id	recipe-method
+ios	RecipeImportTests	id	recipe-name
+ios	RecipeImportTests	id	recipe-save
+ios	RecipeImportTests	id	recipe-servings
+ios	RecipeImportTests	id	recipe-source
+ios	RecipeImportTests	id	recipe-source-invalid
+ios	RecipeImportTests	id	recipe-source-open
+ios	RecipeImportTests	id	recipe-unmatched-1 cup lentils, rinsed
+ios	RecipeImportTests	id	recipe-unmatched-2 cloves garlic, minced
+ios	RecipeImportTests	id	recipe-unmatched-footer
+ios	RecipeImportTests	id	recipe-unmatched-remove-1 onion, finely chopped
+ios	RecipeImportTests	id	recipe-unmatched-remove-1 tsp ground cumin
+ios	RecipeImportTests	id	recipe-unmatched-remove-4 cups vegetable broth
+ios	RecipeImportTests	id	recipe-unmatched-remove-Salt and pepper, to taste
+ios	RecipeImportTests	screenshot	Recipe Import 01 Import sheet (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 02 Link entered (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 03 Pre-filled editor (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 04 Matched ingredients (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 05 Picker for an unmatched line (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 06 Amount from the line (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 07 Method and source (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 08 Saved recipe (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 09 Sheet with photos (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 10 Reading (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 11 Editor from photos (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 12 No recipe found (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 13 Empty method and source (iOS)
+ios	RecipeImportTests	screenshot	Recipe Import 14 Invalid link (iOS)
+ios	RecipeImportTests:evidence	id	Cancel
+ios	RecipeImportTests:evidence	id	Foods
+ios	RecipeImportTests:evidence	id	Import Recipe
+ios	RecipeImportTests:evidence	id	TopOverflowBarButtonItem
+ios	RecipeImportTests:evidence	id	fork.knife
+ios	RecipeImportTests:evidence	id	import-recipe
+ios	RecipeImportTests:evidence	id	import-recipe-link-or-photos
+ios	RecipeImportTests:evidence	id	recipe-form
+ios	RecipeImportTests:evidence	id	recipe-import-link
+ios	RecipeImportTests:evidence	id	recipe-import-notice
+ios	RecipeImportTests:evidence	id	recipe-method
+ios	RecipeImportTests:evidence	id	recipe-source
+ios	RecipeImportTests:evidence	screenshot	Dark Recipe Import editor (iOS)
+ios	RecipeImportTests:evidence	screenshot	Dark Recipe Import method and source (iOS)
+ios	RecipeImportTests:evidence	screenshot	Dark Recipe Import sheet (iOS)
+ios	RecipeSharingTests	id	Delete
+ios	RecipeSharingTests	id	Foods
+ios	RecipeSharingTests	id	OK
+ios	RecipeSharingTests	id	Share…
+ios	RecipeSharingTests	id	food-row-Taco seasoning
+ios	RecipeSharingTests	id	food-row-Taco soup
+ios	RecipeSharingTests	id	import-recipe
+ios	RecipeSharingTests	id	import-recipe-confirm
+ios	RecipeSharingTests	id	import-recipe-energy
+ios	RecipeSharingTests	id	import-recipe-file
+ios	RecipeSharingTests	id	import-recipe-row-Taco seasoning
+ios	RecipeSharingTests	id	import-recipe-row-Taco soup
+ios	RecipeSharingTests	id	import-recipe-summary
+ios	RecipeSharingTests	id	recipe-import-review
+ios	RecipeSharingTests	screenshot	Share 01 Review of a nested recipe (iOS)
+ios	RecipeSharingTests	screenshot	Share 02 Imported recipes (iOS)
+ios	RecipeSharingTests	screenshot	Share 03 Backup opened as a recipe (iOS)
+ios	RecipeSharingTests:evidence	id	Cancel
+ios	RecipeSharingTests:evidence	id	Edit…
+ios	RecipeSharingTests:evidence	id	Foods
+ios	RecipeSharingTests:evidence	id	Import Recipe
+ios	RecipeSharingTests:evidence	id	OK
+ios	RecipeSharingTests:evidence	id	Share…
+ios	RecipeSharingTests:evidence	id	TopOverflowBarButtonItem
+ios	RecipeSharingTests:evidence	id	food-row-Tomato lentil soup
+ios	RecipeSharingTests:evidence	id	fork.knife
+ios	RecipeSharingTests:evidence	id	import-recipe
+ios	RecipeSharingTests:evidence	id	import-recipe-cancel
+ios	RecipeSharingTests:evidence	id	import-recipe-confirm
+ios	RecipeSharingTests:evidence	id	import-recipe-file
+ios	RecipeSharingTests:evidence	id	import-recipe-row-Tomato lentil soup
+ios	RecipeSharingTests:evidence	id	recipe-import-review
+ios	RecipeSharingTests:evidence	id	recipe-name
+ios	RecipeSharingTests:evidence	id	recipe-save
+ios	RecipeSharingTests:evidence	id	share-recipe
+ios	RecipeSharingTests:evidence	id	ui-appearance-dark
+ios	RecipeSharingTests:evidence	id	ui-appearance-light
+ios	RecipeSharingTests:evidence	screenshot	Share 04 Review, light (iOS)
+ios	RecipeSharingTests:evidence	screenshot	Share 05 Review, dark (iOS)
+ios	RecipeSharingTests:evidence	screenshot	Share 06 Context menu with Share (iOS)
+ios	RecipeSharingTests:evidence	screenshot	Share 07 Recipe editor with Share (iOS)
+ios	RecipeSharingTests:evidence	screenshot	Share 08 Imported recipe selected in Foods (iOS)
+ios	RecipeSharingTests:evidence	screenshot	Share 09 Refused file (iOS)
+ios	RecipeTests	id	Edit…
+ios	RecipeTests	id	Foods
+ios	RecipeTests	id	camera-use-photo
+ios	RecipeTests	id	entry-amount
+ios	RecipeTests	id	entry-save
+ios	RecipeTests	id	food-row-Chia seeds
+ios	RecipeTests	id	food-row-Overnight oats
+ios	RecipeTests	id	food-row-Taco seasoning
+ios	RecipeTests	id	food-row-Tomato lentil soup
+ios	RecipeTests	id	food-save
+ios	RecipeTests	id	food-serving-grams
+ios	RecipeTests	id	food-thumbnail-Taco seasoning
+ios	RecipeTests	id	food-thumbnail-Tomato lentil soup
+ios	RecipeTests	id	fork.knife
+ios	RecipeTests	id	recipe-ingredient-Rolled oats
+ios	RecipeTests	id	recipe-photo
+ios	RecipeTests	id	recipe-photo-camera
+ios	RecipeTests	id	recipe-photo-empty
+ios	RecipeTests	id	recipe-photo-remove
+ios	RecipeTests	id	recipe-rating
+ios	RecipeTests	id	recipe-save
+ios	RecipeTests	screenshot	Recipes 10 Foods with a stale ingredient (iOS)
+ios	RecipeTests	screenshot	Recipes 11 Stale ingredient in the editor (iOS)
+ios	RecipeTests	screenshot	Recipes 12 Stale ingredient fixed in the editor (iOS)
+ios	RecipeTests	screenshot	Recipes 13 Foods after the fix (iOS)
+ios	RecipeTests	screenshot	Recipes 14 Flagged after a label edit (iOS)
+ios	RecipeTests	screenshot	Recipes 15 Recipe without a photo (iOS)
+ios	RecipeTests	screenshot	Recipes 16 Recipe with photo and rating (iOS)
+ios	RecipeTests	screenshot	Recipes 17 Foods with a rated recipe (iOS)
+ios	RecipeTests:evidence	id	Cancel
+ios	RecipeTests:evidence	id	Edit…
+ios	RecipeTests:evidence	id	Foods
+ios	RecipeTests:evidence	id	HealthTracker
+ios	RecipeTests:evidence	id	Log
+ios	RecipeTests:evidence	id	New Recipe
+ios	RecipeTests:evidence	id	Previous Day
+ios	RecipeTests:evidence	id	TopOverflowBarButtonItem
+ios	RecipeTests:evidence	id	add-recipe
+ios	RecipeTests:evidence	id	chevron.backward
+ios	RecipeTests:evidence	id	entry-row-Tomato lentil soup
+ios	RecipeTests:evidence	id	entry-save
+ios	RecipeTests:evidence	id	food-row-Overnight oats
+ios	RecipeTests:evidence	id	food-row-Taco seasoning
+ios	RecipeTests:evidence	id	food-row-Tomato lentil soup
+ios	RecipeTests:evidence	id	fork.knife
+ios	RecipeTests:evidence	id	ingredient-food-Olive oil
+ios	RecipeTests:evidence	id	list.bullet.rectangle
+ios	RecipeTests:evidence	id	recipe-add-ingredient
+ios	RecipeTests:evidence	id	recipe-empty
+ios	RecipeTests:evidence	id	recipe-energy-per-serving
+ios	RecipeTests:evidence	id	recipe-ingredient-Ground cumin
+ios	RecipeTests:evidence	id	recipe-ingredient-Olive oil
+ios	RecipeTests:evidence	id	recipe-ingredient-Rolled oats
+ios	RecipeTests:evidence	id	recipe-name
+ios	RecipeTests:evidence	id	recipe-photo
+ios	RecipeTests:evidence	id	recipe-photo-empty
+ios	RecipeTests:evidence	id	recipe-rating
+ios	RecipeTests:evidence	id	recipe-save
+ios	RecipeTests:evidence	screenshot	Dark Foods with a stale ingredient (iOS)
+ios	RecipeTests:evidence	screenshot	Dark Foods with recipes (iOS)
+ios	RecipeTests:evidence	screenshot	Dark Log with a recipe portion (iOS)
+ios	RecipeTests:evidence	screenshot	Dark ingredient picker (iOS)
+ios	RecipeTests:evidence	screenshot	Dark new recipe (iOS)
+ios	RecipeTests:evidence	screenshot	Dark recipe editor (iOS)
+ios	RecipeTests:evidence	screenshot	Dark recipe with a deleted ingredient (iOS)
+ios	RecipeTests:evidence	screenshot	Dark recipe with photo and rating (iOS)
+ios	RecipeTests:evidence	screenshot	Dark recipe without a photo (iOS)
+ios	RecipeTests:evidence	screenshot	Dark stale ingredient in the editor (iOS)
+ios	RecipeTests:evidence	screenshot	Recipes 18 Foods with a rated recipe, larger text (iOS)
+ios	RecipeTests:evidence	screenshot	Recipes 19 Recipe with photo and rating, larger text (iOS)
+ios	ReferenceFoodsTests	id	BackButton
+ios	ReferenceFoodsTests	id	Cancel
+ios	ReferenceFoodsTests	id	Done
+ios	ReferenceFoodsTests	id	Foods
+ios	ReferenceFoodsTests	id	Log
+ios	ReferenceFoodsTests	id	Search
+ios	ReferenceFoodsTests	id	Search Foods
+ios	ReferenceFoodsTests	id	Today
+ios	ReferenceFoodsTests	id	amount-preset-0
+ios	ReferenceFoodsTests	id	empty-meal-add-Lunch
+ios	ReferenceFoodsTests	id	entry-amount
+ios	ReferenceFoodsTests	id	entry-reference-fdc:168894
+ios	ReferenceFoodsTests	id	entry-row-Wheat flour, white, all-purpose, enriched, bleached
+ios	ReferenceFoodsTests	id	entry-save
+ios	ReferenceFoodsTests	id	food-data-source-cnf
+ios	ReferenceFoodsTests	id	food-row-Apple
+ios	ReferenceFoodsTests	id	food-row-Apple, raw, with skin
+ios	ReferenceFoodsTests	id	food-source
+ios	ReferenceFoodsTests	id	food-source-excludes-fibre
+ios	ReferenceFoodsTests	id	fork.knife
+ios	ReferenceFoodsTests	id	inspector-food-edit
+ios	ReferenceFoodsTests	id	inspector-reference-add
+ios	ReferenceFoodsTests	id	inspector-title
+ios	ReferenceFoodsTests	id	list.bullet.rectangle
+ios	ReferenceFoodsTests	id	open-settings
+ios	ReferenceFoodsTests	id	reference-add
+ios	ReferenceFoodsTests	id	reference-detail-name
+ios	ReferenceFoodsTests	id	reference-excludes-fibre
+ios	ReferenceFoodsTests	id	reference-row-cnf:1487
+ios	ReferenceFoodsTests	id	reference-row-cnf:1696
+ios	ReferenceFoodsTests	id	reference-row-cnf:6770
+ios	ReferenceFoodsTests	id	reference-row-cnf:7654
+ios	ReferenceFoodsTests	id	reference-row-cofid:14-319
+ios	ReferenceFoodsTests	id	reference-row-fndds:27445110
+ios	ReferenceFoodsTests	id	reference-row-fndds:27445250
+ios	ReferenceFoodsTests	id	settings-food-data-sources
+ios	ReferenceFoodsTests	id	settings-form
+ios	ReferenceFoodsTests	id	settings-pane-about
+ios	ReferenceFoodsTests	id	settings-root
+ios	ReferenceFoodsTests	id	sun.max
+ios	ReferenceFoodsTests	id	today-food
+ios	ReferenceFoodsTests	screenshot	Reference 01 Foods search for apple (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 02 UK apple detail (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 03 Canadian apple detail (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 04 Copied food with its Source row (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 05 Add Food search (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 06 Flour by the cup (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 07 Log with reference flour (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 08 Food Data Sources (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 12 Foods search for pizza (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 13 Foods search for chicken stir fry (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 14 FNDDS stir-fry detail (iOS)
+ios	ReferenceFoodsTests	screenshot	Reference 15 Copied FNDDS food with its Source row (iOS)
+ios	ReferenceFoodsTests:evidence	id	BackButton
+ios	ReferenceFoodsTests:evidence	id	Cancel
+ios	ReferenceFoodsTests:evidence	id	Done
+ios	ReferenceFoodsTests:evidence	id	Foods
+ios	ReferenceFoodsTests:evidence	id	Search
+ios	ReferenceFoodsTests:evidence	id	Search Foods
+ios	ReferenceFoodsTests:evidence	id	food-data-source-cnf
+ios	ReferenceFoodsTests:evidence	id	food-source-excludes-fibre
+ios	ReferenceFoodsTests:evidence	id	fork.knife
+ios	ReferenceFoodsTests:evidence	id	inspector-food-edit
+ios	ReferenceFoodsTests:evidence	id	inspector-reference-add
+ios	ReferenceFoodsTests:evidence	id	open-settings
+ios	ReferenceFoodsTests:evidence	id	reference-add
+ios	ReferenceFoodsTests:evidence	id	reference-excludes-fibre
+ios	ReferenceFoodsTests:evidence	id	reference-row-cnf:1487
+ios	ReferenceFoodsTests:evidence	id	reference-row-cofid:14-319
+ios	ReferenceFoodsTests:evidence	id	settings-food-data-sources
+ios	ReferenceFoodsTests:evidence	id	settings-form
+ios	ReferenceFoodsTests:evidence	id	settings-pane-about
+ios	ReferenceFoodsTests:evidence	id	settings-root
+ios	ReferenceFoodsTests:evidence	screenshot	Dark Food Data Sources (iOS)
+ios	ReferenceFoodsTests:evidence	screenshot	Dark Foods search for apple (iOS)
+ios	ReferenceFoodsTests:evidence	screenshot	Dark UK apple detail (iOS)
+ios	ReferenceFoodsTests:evidence	screenshot	Dark copied food with its Source row (iOS)
+ios	ReminderTests	id	0
+ios	ReminderTests	id	Add Food
+ios	ReminderTests	id	Cancel
+ios	ReminderTests	id	New Weight Entry
+ios	ReminderTests	id	Today
+ios	ReminderTests	id	empty-meal-Dinner
+ios	ReminderTests	id	entry-amount
+ios	ReminderTests	id	entry-recent-Whole wheat bread
+ios	ReminderTests	id	entry-row-Whole wheat bread
+ios	ReminderTests	id	entry-save
+ios	ReminderTests	id	meal-actions-Dinner
+ios	ReminderTests	id	meal-actions-Lunch
+ios	ReminderTests	id	open-settings
+ios	ReminderTests	id	reminder-time-breakfast
+ios	ReminderTests	id	reminder-time-lunch
+ios	ReminderTests	id	reminder-time-weight
+ios	ReminderTests	id	reminder-toggle-breakfast
+ios	ReminderTests	id	reminder-toggle-lunch
+ios	ReminderTests	id	reminder-toggle-weight
+ios	ReminderTests	id	reminders-denied
+ios	ReminderTests	id	reminders-footer
+ios	ReminderTests	id	reminders-open-settings
+ios	ReminderTests	id	settings-form
+ios	ReminderTests	id	settings-pane-reminders
+ios	ReminderTests	id	sun.max
+ios	ReminderTests	id	weight-value
+ios	ReminderTests	screenshot	Reminder tap 01 Add Food for Lunch (iOS)
+ios	ReminderTests	screenshot	Reminder tap 02 amount (iOS)
+ios	ReminderTests	screenshot	Reminder tap 03 Lunch logged (iOS)
+ios	ReminderTests	screenshot	Reminder tap weight form (iOS)
+ios	ReminderTests	screenshot	Reminders 01 first run (iOS)
+ios	ReminderTests	screenshot	Reminders 02 Breakfast and Weight on (iOS)
+ios	ReminderTests	screenshot	Reminders 03 permission denied (iOS)
+ios	ReminderTests	screenshot	Reminders 04 permission revoked (iOS)
+ios	ReminderTests:evidence	id	Today
+ios	ReminderTests:evidence	id	open-settings
+ios	ReminderTests:evidence	id	reminder-time-breakfast
+ios	ReminderTests:evidence	id	reminder-toggle-weight
+ios	ReminderTests:evidence	id	reminders-denied
+ios	ReminderTests:evidence	id	reminders-footer
+ios	ReminderTests:evidence	id	settings-form
+ios	ReminderTests:evidence	id	settings-pane-reminders
+ios	ReminderTests:evidence	id	sun.max
+ios	ReminderTests:evidence	screenshot	Reminders 05 Breakfast and Weight on, dark (iOS)
+ios	ReminderTests:evidence	screenshot	Reminders 06 permission revoked, dark (iOS)
+ios	ReminderTests:evidence	screenshot	Reminders 07 Breakfast and Weight on, dark, larger text (iOS)
+ios	ScanFlowTests	id	Cancel
+ios	ScanFlowTests	id	Foods
+ios	ScanFlowTests	id	Log
+ios	ScanFlowTests	id	QLPreviewControllerView
+ios	ScanFlowTests	id	Show Photos
+ios	ScanFlowTests	id	camera-use-photo
+ios	ScanFlowTests	id	capture-camera
+ios	ScanFlowTests	id	capture-cancel
+ios	ScanFlowTests	id	capture-intelligence-notice
+ios	ScanFlowTests	id	capture-next
+ios	ScanFlowTests	id	capture-read
+ios	ScanFlowTests	id	capture-retake
+ios	ScanFlowTests	id	capture-use-sample
+ios	ScanFlowTests	id	empty-meal-add-Lunch
+ios	ScanFlowTests	id	entry-amount
+ios	ScanFlowTests	id	entry-scan-food
+ios	ScanFlowTests	id	flag-brand
+ios	ScanFlowTests	id	food-name
+ios	ScanFlowTests	id	food-row-Pineapple Passion Mango Cocktail
+ios	ScanFlowTests	id	food-save
+ios	ScanFlowTests	id	food-thumbnail-Pineapple Passion Mango Cocktail
+ios	ScanFlowTests	id	foods-favorites-filter
+ios	ScanFlowTests	id	fork.knife
+ios	ScanFlowTests	id	list.bullet.rectangle
+ios	ScanFlowTests	id	pending-scan-Pineapple Passion Mango Cocktail
+ios	ScanFlowTests	id	pending-scan-Scanned Label
+ios	ScanFlowTests	id	pending-scans-header
+ios	ScanFlowTests	id	scan-food
+ios	ScanFlowTests	id	scan-skip
+ios	ScanFlowTests	screenshot	Amount after scanning with the camera (iOS)
+ios	ScanFlowTests	screenshot	Foods after scan (iOS)
+ios	ScanFlowTests	screenshot	Foods with Scan Food (iOS)
+ios	ScanFlowTests	screenshot	Front photo taken (iOS)
+ios	ScanFlowTests	screenshot	Panel photo taken (iOS)
+ios	ScanFlowTests	screenshot	Photos 1 Scanned food saved (iOS)
+ios	ScanFlowTests	screenshot	Photos 2 Context menu with Show Photos (iOS)
+ios	ScanFlowTests	screenshot	Photos 3 Quick Look on the front photo (iOS)
+ios	ScanFlowTests	screenshot	Scan Food photo step (iOS)
+ios	ScanFlowTests	screenshot	Scanned food with a flagged field (iOS)
+ios	ScanFlowTests	screenshot	Stub camera (iOS)
+ios	ScanFlowTests:evidence	id	Foods
+ios	ScanFlowTests:evidence	id	camera-use-photo
+ios	ScanFlowTests:evidence	id	capture-camera
+ios	ScanFlowTests:evidence	id	capture-cancel
+ios	ScanFlowTests:evidence	id	capture-intelligence-notice
+ios	ScanFlowTests:evidence	id	capture-next
+ios	ScanFlowTests:evidence	id	capture-read
+ios	ScanFlowTests:evidence	id	capture-use-sample
+ios	ScanFlowTests:evidence	id	food-name
+ios	ScanFlowTests:evidence	id	food-row-Pineapple Passion Mango Cocktail
+ios	ScanFlowTests:evidence	id	food-save
+ios	ScanFlowTests:evidence	id	pending-scan-Pineapple Passion Mango Cocktail
+ios	ScanFlowTests:evidence	id	pending-scan-Scanned Label
+ios	ScanFlowTests:evidence	id	pending-scans-header
+ios	ScanFlowTests:evidence	id	scan-food
+ios	ScanFlowTests:evidence	id	scan-skip
+ios	ScanFlowTests:evidence	id	ui-appearance-dark
+ios	ScanFlowTests:evidence	id	ui-appearance-light
+ios	ScanFlowTests:evidence	screenshot	Background 01 Scan Label from Foods (iOS)
+ios	ScanFlowTests:evidence	screenshot	Background 02 Reading in To Review, light (iOS)
+ios	ScanFlowTests:evidence	screenshot	Background 03 Reading in To Review, dark (iOS)
+ios	ScanFlowTests:evidence	screenshot	Background 04 Ready to review, dark (iOS)
+ios	ScanFlowTests:evidence	screenshot	Background 05 Ready to review, light (iOS)
+ios	ScanFlowTests:evidence	screenshot	Background 06 Review Scan, light (iOS)
+ios	ScanFlowTests:evidence	screenshot	Background 07 Saved, To Review empty (iOS)
+ios	ScanFlowTests:evidence	screenshot	Waiting 01 Scan Label with Apple Intelligence off, light (iOS)
+ios	ScanFlowTests:evidence	screenshot	Waiting 02 Scan Label with Apple Intelligence off, dark (iOS)
+ios	ScanFlowTests:evidence	screenshot	Waiting 03 Waiting in To Review, dark (iOS)
+ios	ScanFlowTests:evidence	screenshot	Waiting 04 Waiting in To Review, light (iOS)
+ios	ScrollingTests	id	Today
+ios	ScrollingTests	id	Weight
+ios	ScrollingTests	id	sun.max
+ios	ScrollingTests	screenshot	Today 1 top (iOS)
+ios	ScrollingTests	screenshot	Today 2 scrolled (iOS)
+ios	ScrollingTests	screenshot	Today 3 back at top (iOS)
+ios	ScrollingTests	screenshot	Weight 1 top (iOS)
+ios	ScrollingTests	screenshot	Weight 2 scrolled (iOS)
+ios	ScrollingTests	screenshot	Weight 3 back at top (iOS)
+ios	SettingsTests	id	BackButton
+ios	SettingsTests	id	Done
+ios	SettingsTests	id	HealthTracker
+ios	SettingsTests	id	Today
+ios	SettingsTests	id	Trends
+ios	SettingsTests	id	chart.xyaxis.line
+ios	SettingsTests	id	data-export-backup
+ios	SettingsTests	id	developer-fill-sample-data
+ios	SettingsTests	id	food-data-source-cnf
+ios	SettingsTests	id	open-settings
+ios	SettingsTests	id	profile.birthDateToggle
+ios	SettingsTests	id	settings-food-data-sources
+ios	SettingsTests	id	settings-form
+ios	SettingsTests	id	settings-icloud-off
+ios	SettingsTests	id	settings-pane-about
+ios	SettingsTests	id	settings-pane-backup
+ios	SettingsTests	id	settings-pane-health
+ios	SettingsTests	id	settings-pane-myGoals
+ios	SettingsTests	id	settings-pane-reminders
+ios	SettingsTests	id	settings-pane-units
+ios	SettingsTests	id	settings-root
+ios	SettingsTests	id	settings-version
+ios	SettingsTests	id	today-row-goal
+ios	SettingsTests	id	today-set-goal
+ios	SettingsTests	id	trends-range
+ios	SettingsTests	id	trends-set-goal
+ios	SettingsTests:evidence	id	BackButton
+ios	SettingsTests:evidence	id	Done
+ios	SettingsTests:evidence	id	Today
+ios	SettingsTests:evidence	id	goal-value
+ios	SettingsTests:evidence	id	open-settings
+ios	SettingsTests:evidence	id	settings-form
+ios	SettingsTests:evidence	id	settings-pane-about
+ios	SettingsTests:evidence	id	settings-pane-backup
+ios	SettingsTests:evidence	id	settings-pane-health
+ios	SettingsTests:evidence	id	settings-pane-myGoals
+ios	SettingsTests:evidence	id	settings-pane-reminders
+ios	SettingsTests:evidence	id	settings-pane-units
+ios	SettingsTests:evidence	id	settings-root
+ios	SettingsTests:evidence	id	ui-appearance-dark
+ios	SettingsTests:evidence	id	ui-appearance-light
+ios	SettingsTests:evidence	id	weightGoal.result
+ios	SettingsTests:evidence	screenshot	About, dark (iOS)
+ios	SettingsTests:evidence	screenshot	About, light (iOS)
+ios	SettingsTests:evidence	screenshot	Apple Health, dark (iOS)
+ios	SettingsTests:evidence	screenshot	Apple Health, light (iOS)
+ios	SettingsTests:evidence	screenshot	Backup & Restore, dark (iOS)
+ios	SettingsTests:evidence	screenshot	Backup & Restore, light (iOS)
+ios	SettingsTests:evidence	screenshot	My Goals at the largest text size (iOS)
+ios	SettingsTests:evidence	screenshot	My Goals goal-value at the largest text size (iOS)
+ios	SettingsTests:evidence	screenshot	My Goals weightGoal.result at the largest text size (iOS)
+ios	SettingsTests:evidence	screenshot	My Goals, dark (iOS)
+ios	SettingsTests:evidence	screenshot	My Goals, light (iOS)
+ios	SettingsTests:evidence	screenshot	Reminders, dark (iOS)
+ios	SettingsTests:evidence	screenshot	Reminders, light (iOS)
+ios	SettingsTests:evidence	screenshot	Settings root at the largest text size (iOS)
+ios	SettingsTests:evidence	screenshot	Settings root, dark (iOS)
+ios	SettingsTests:evidence	screenshot	Settings root, light (iOS)
+ios	SettingsTests:evidence	screenshot	Units, dark (iOS)
+ios	SettingsTests:evidence	screenshot	Units, light (iOS)
+ios	SiriTests	id	food-name
+ios	SiriTests	id	food-row-Banana bread
+ios	SiriTests	id	food-save
+ios	SiriTests	screenshot	New Food from Siri (iOS)
+ios	SiriTests:evidence	id	food-name
+ios	SiriTests:evidence	id	food-save
+ios	SiriTests:evidence	screenshot	New Food from Siri, dark (iOS)
+ios	SiriTests:evidence	screenshot	New Food from Siri, long name (iOS)
+ios	SiriTests:evidence	screenshot	New Food from Siri, long name, dark (iOS)
+ios	SmokeTests	id	Foods
+ios	SmokeTests	id	Log
+ios	SmokeTests	id	Today
+ios	SmokeTests	id	Trends
+ios	SmokeTests	id	Weight
+ios	SmokeTests	id	add-food
+ios	SmokeTests	id	add-meal
+ios	SmokeTests	id	add-weight
+ios	SmokeTests	id	chart.xyaxis.line
+ios	SmokeTests	id	figure.arms.open
+ios	SmokeTests	id	fork.knife
+ios	SmokeTests	id	list.bullet.rectangle
+ios	SmokeTests	id	today-remaining-no-goal
+ios	SmokeTests	id	trends-range
+ios	SmokeTests	screenshot	Foods empty (iOS)
+ios	SmokeTests	screenshot	Log empty (iOS)
+ios	SmokeTests	screenshot	Today empty (iOS)
+ios	SmokeTests	screenshot	Trends empty (iOS)
+ios	SmokeTests	screenshot	Weight empty (iOS)
+ios	TodayInspectorTests	id	HealthTracker
+ios	TodayInspectorTests	id	Today
+ios	TodayInspectorTests	id	inspector-active-energy-source
+ios	TodayInspectorTests	id	inspector-contribution-Apple
+ios	TodayInspectorTests	id	inspector-contribution-Greek yogurt, plain 2%
+ios	TodayInspectorTests	id	inspector-contribution-Grilled chicken, quinoa and roasted vegetable power bowl with lemon tahini dressing
+ios	TodayInspectorTests	id	inspector-empty
+ios	TodayInspectorTests	id	inspector-goal-since
+ios	TodayInspectorTests	id	inspector-not-listed
+ios	TodayInspectorTests	id	inspector-remaining-sum
+ios	TodayInspectorTests	id	inspector-summary
+ios	TodayInspectorTests	id	inspector-title
+ios	TodayInspectorTests	id	sun.max
+ios	TodayInspectorTests	id	today-active-energy-figure
+ios	TodayInspectorTests	id	today-food
+ios	TodayInspectorTests	id	today-nutrient-dietaryFiber
+ios	TodayInspectorTests	id	today-nutrient-protein
+ios	TodayInspectorTests	id	today-remaining-figure
+ios	TodayInspectorTests	id	today-row-goal
+ios	TodayInspectorTests	screenshot	01 Nothing selected (iOS)
+ios	TodayInspectorTests	screenshot	02 Protein (iOS)
+ios	TodayInspectorTests	screenshot	03 Not listed by (iOS)
+ios	TodayInspectorTests	screenshot	04 Goal (iOS)
+ios	TodayInspectorTests	screenshot	05 Food (iOS)
+ios	TodayInspectorTests	screenshot	06 Calories Remaining (iOS)
+ios	TodayInspectorTests	screenshot	07 Active Energy (iOS)
+ios	TodayInspectorTests:evidence	id	inspector-not-listed
+ios	TodayInspectorTests:evidence	id	inspector-summary
+ios	TodayInspectorTests:evidence	id	inspector-title
+ios	TodayInspectorTests:evidence	id	sun.max
+ios	TodayInspectorTests:evidence	id	today-active-energy-figure
+ios	TodayInspectorTests:evidence	id	today-food
+ios	TodayInspectorTests:evidence	id	today-nutrient-dietaryFiber
+ios	TodayInspectorTests:evidence	id	today-nutrient-protein
+ios	TodayInspectorTests:evidence	id	today-row-goal
+ios	TodayInspectorTests:evidence	id	ui-appearance-dark
+ios	TodayInspectorTests:evidence	screenshot	08 Active Energy without data (iOS)
+ios	TodayInspectorTests:evidence	screenshot	09 Goal not set (iOS)
+ios	TodayInspectorTests:evidence	screenshot	10 Protein in dark mode (iOS)
+ios	TodayInspectorTests:evidence	screenshot	11 Not listed by in dark mode (iOS)
+ios	TodayTests	id	BackButton
+ios	TodayTests	id	Cancel
+ios	TodayTests	id	Done
+ios	TodayTests	id	Log
+ios	TodayTests	id	No activity data
+ios	TodayTests	id	Today
+ios	TodayTests	id	empty-meal-Dinner
+ios	TodayTests	id	entry-amount
+ios	TodayTests	id	entry-food-Salmon with Rice
+ios	TodayTests	id	entry-row-Chicken Caesar Salad
+ios	TodayTests	id	entry-row-Salmon with Rice
+ios	TodayTests	id	entry-save
+ios	TodayTests	id	goal-history-row
+ios	TodayTests	id	goal-save
+ios	TodayTests	id	goal-value
+ios	TodayTests	id	list.bullet.rectangle
+ios	TodayTests	id	meal-actions-Dinner
+ios	TodayTests	id	open-settings
+ios	TodayTests	id	settings-form
+ios	TodayTests	id	settings-pane-myGoals
+ios	TodayTests	id	settings-root
+ios	TodayTests	id	sun.max
+ios	TodayTests	id	today-active-energy
+ios	TodayTests	id	today-add-Dinner
+ios	TodayTests	id	today-add-Lunch
+ios	TodayTests	id	today-meal-Breakfast
+ios	TodayTests	id	today-meal-Dinner
+ios	TodayTests	id	today-meal-Lunch
+ios	TodayTests	id	today-meal-Snack
+ios	TodayTests	id	today-remaining
+ios	TodayTests	id	today-remaining-no-goal
+ios	TodayTests	id	today-set-goal
+ios	TodayTests	screenshot	01 Today under the goal with activity (iOS)
+ios	TodayTests	screenshot	02 Today over the goal with no activity (iOS)
+ios	TodayTests	screenshot	03 Empty day with no goal (iOS)
+ios	TodayTests	screenshot	04 Today before logging dinner (iOS)
+ios	TodayTests	screenshot	05 Add Food for Dinner from Today (iOS)
+ios	TodayTests	screenshot	06 Dinner amount (iOS)
+ios	TodayTests	screenshot	07 Today after logging dinner (iOS)
+ios	TodayTests	screenshot	08 Log with the new Dinner (iOS)
+ios	TodayTests	screenshot	09 Goal typed in Settings (iOS)
+ios	TodayTests	screenshot	10 Today after setting a goal (iOS)
+ios	TodayTests	screenshot	Add Food from Today's Lunch (iOS)
+ios	TodayTests	screenshot	Goal pre-filled in kJ (iOS)
+ios	TodayTests:evidence	id	BackButton
+ios	TodayTests:evidence	id	Done
+ios	TodayTests:evidence	id	HealthTracker
+ios	TodayTests:evidence	id	Today
+ios	TodayTests:evidence	id	goal-value
+ios	TodayTests:evidence	id	open-settings
+ios	TodayTests:evidence	id	settings-form
+ios	TodayTests:evidence	id	settings-pane-myGoals
+ios	TodayTests:evidence	id	settings-root
+ios	TodayTests:evidence	id	sun.max
+ios	TodayTests:evidence	id	today-add-Dinner
+ios	TodayTests:evidence	id	today-remaining
+ios	TodayTests:evidence	id	today-remaining-no-goal
+ios	TodayTests:evidence	id	today-set-goal
+ios	TodayTests:evidence	id	ui-appearance-dark
+ios	TodayTests:evidence	id	ui-appearance-light
+ios	TodayTests:evidence	screenshot	Goal settings pre-filled (iOS)
+ios	TodayTests:evidence	screenshot	Goal settings pre-filled in dark mode (iOS)
+ios	TodayTests:evidence	screenshot	Goal settings without a goal (iOS)
+ios	TodayTests:evidence	screenshot	Goal settings without a goal in dark mode (iOS)
+ios	TodayTests:evidence	screenshot	Today at an accessibility text size (iOS)
+ios	TodayTests:evidence	screenshot	Today in dark mode (iOS)
+ios	TodayTests:evidence	screenshot	Today without a goal (iOS)
+ios	TodayTests:evidence	screenshot	Today without a goal at the largest text size (iOS)
+ios	TodayTests:evidence	screenshot	Today without a goal in dark mode (iOS)
+ios	TodayTests:evidence	screenshot	Today's Goal row at the largest text size (iOS)
+ios	TodayTests:evidence	screenshot	Today's Goal row without a goal (iOS)
+ios	TodayTests:evidence	screenshot	Today's Goal row without a goal in dark mode (iOS)
+ios	TodayTests:evidence	screenshot	Today's Meals at an accessibility text size (iOS)
+ios	TrendsTests	id	6 Months
+ios	TrendsTests	id	HealthTracker
+ios	TrendsTests	id	Log a Meal
+ios	TrendsTests	id	Month
+ios	TrendsTests	id	Nothing logged on this day.
+ios	TrendsTests	id	Trends
+ios	TrendsTests	id	Week
+ios	TrendsTests	id	Year
+ios	TrendsTests	id	add-meal
+ios	TrendsTests	id	chart.xyaxis.line
+ios	TrendsTests	id	inspector-summary
+ios	TrendsTests	id	inspector-title
+ios	TrendsTests	id	trends-calories-chart
+ios	TrendsTests	id	trends-calories-selection
+ios	TrendsTests	id	trends-inspector-eaten
+ios	TrendsTests	id	trends-inspector-food
+ios	TrendsTests	id	trends-inspector-next
+ios	TrendsTests	id	trends-inspector-previous
+ios	TrendsTests	id	trends-inspector-weight
+ios	TrendsTests	id	trends-macros-chart
+ios	TrendsTests	id	trends-macros-selection
+ios	TrendsTests	id	trends-no-meals
+ios	TrendsTests	id	trends-no-weights
+ios	TrendsTests	id	trends-range
+ios	TrendsTests	id	trends-weight-chart
+ios	TrendsTests	id	trends-weight-selection
+ios	TrendsTests	screenshot	01 Trends inspector, latest day (iOS)
+ios	TrendsTests	screenshot	02 Clicked day on Month (iOS)
+ios	TrendsTests	screenshot	03 Next day (iOS)
+ios	TrendsTests	screenshot	04 Previous day (iOS)
+ios	TrendsTests	screenshot	05 Latest week on 6 Months (iOS)
+ios	TrendsTests	screenshot	06 Clicked week on 6 Months (iOS)
+ios	TrendsTests	screenshot	Trends Month (light) (iOS)
+ios	TrendsTests	screenshot	Trends Month (light), macros (iOS)
+ios	TrendsTests	screenshot	Trends Year (light) (iOS)
+ios	TrendsTests	screenshot	Trends Year (light), macros (iOS)
+ios	TrendsTests	screenshot	Trends empty states (iOS)
+ios	TrendsTests:evidence	id	6 Months
+ios	TrendsTests:evidence	id	HealthTracker
+ios	TrendsTests:evidence	id	Month
+ios	TrendsTests:evidence	id	Trends
+ios	TrendsTests:evidence	id	Week
+ios	TrendsTests:evidence	id	Year
+ios	TrendsTests:evidence	id	chart.xyaxis.line
+ios	TrendsTests:evidence	id	trends-calories-chart
+ios	TrendsTests:evidence	id	trends-calories-selection
+ios	TrendsTests:evidence	id	trends-macros-chart
+ios	TrendsTests:evidence	id	trends-macros-selection
+ios	TrendsTests:evidence	id	trends-range
+ios	TrendsTests:evidence	id	trends-weight-chart
+ios	TrendsTests:evidence	id	trends-weight-selection
+ios	TrendsTests:evidence	screenshot	Trends Month (dark) (iOS)
+ios	TrendsTests:evidence	screenshot	Trends Month (dark), macros (iOS)
+ios	TrendsTests:evidence	screenshot	Trends Year (dark) (iOS)
+ios	TrendsTests:evidence	screenshot	Trends Year (dark), macros (iOS)
+ios	WeightGoalTests	id	0
+ios	WeightGoalTests	id	BackButton
+ios	WeightGoalTests	id	Done
+ios	WeightGoalTests	id	Today
+ios	WeightGoalTests	id	dailyGoal.header
+ios	WeightGoalTests	id	dailyGoal.warning
+ios	WeightGoalTests	id	goal-history-row
+ios	WeightGoalTests	id	goal-value
+ios	WeightGoalTests	id	open-settings
+ios	WeightGoalTests	id	profile.birthDate
+ios	WeightGoalTests	id	profile.birthDateToggle
+ios	WeightGoalTests	id	profile.heightCentimetres
+ios	WeightGoalTests	id	settings-form
+ios	WeightGoalTests	id	settings-pane-myGoals
+ios	WeightGoalTests	id	settings-root
+ios	WeightGoalTests	id	today-row-goal
+ios	WeightGoalTests	id	today.weightGoalRow
+ios	WeightGoalTests	id	weightGoal.clear
+ios	WeightGoalTests	id	weightGoal.datePicker
+ios	WeightGoalTests	id	weightGoal.goalField
+ios	WeightGoalTests	id	weightGoal.maintenanceFootnote
+ios	WeightGoalTests	id	weightGoal.result
+ios	WeightGoalTests	id	weightGoal.targetDateToggle
+ios	WeightGoalTests	id	weightGoal.useThisGoal
+ios	WeightGoalTests	id	weightGoal.warning
+ios	WeightGoalTests	screenshot	Daily Goal below the floor (iOS)
+ios	WeightGoalTests	screenshot	Profile entered (iOS)
+ios	WeightGoalTests	screenshot	Weight goal set with a date (iOS)
+ios	WeightGoalTests:evidence	id	BackButton
+ios	WeightGoalTests:evidence	id	Done
+ios	WeightGoalTests:evidence	id	Today
+ios	WeightGoalTests:evidence	id	Trends
+ios	WeightGoalTests:evidence	id	Weight
+ios	WeightGoalTests:evidence	id	chart.xyaxis.line
+ios	WeightGoalTests:evidence	id	dailyGoal.warning
+ios	WeightGoalTests:evidence	id	figure.arms.open
+ios	WeightGoalTests:evidence	id	open-settings
+ios	WeightGoalTests:evidence	id	profile.heightCentimetres
+ios	WeightGoalTests:evidence	id	settings-form
+ios	WeightGoalTests:evidence	id	settings-pane-myGoals
+ios	WeightGoalTests:evidence	id	settings-root
+ios	WeightGoalTests:evidence	id	sun.max
+ios	WeightGoalTests:evidence	id	today-row-goal
+ios	WeightGoalTests:evidence	id	today.weightGoalRow
+ios	WeightGoalTests:evidence	id	trends.weightGoalLine
+ios	WeightGoalTests:evidence	id	trends.weightGoalSummary
+ios	WeightGoalTests:evidence	id	ui-appearance-dark
+ios	WeightGoalTests:evidence	id	ui-appearance-light
+ios	WeightGoalTests:evidence	id	weight.goalHeader
+ios	WeightGoalTests:evidence	id	weightGoal.goalField
+ios	WeightGoalTests:evidence	id	weightGoal.maintenanceFootnote
+ios	WeightGoalTests:evidence	id	weightGoal.result
+ios	WeightGoalTests:evidence	screenshot	Profile, dark (iOS)
+ios	WeightGoalTests:evidence	screenshot	Profile, light (iOS)
+ios	WeightGoalTests:evidence	screenshot	Today's Weight Goal row, dark (iOS)
+ios	WeightGoalTests:evidence	screenshot	Today's Weight Goal row, light (iOS)
+ios	WeightGoalTests:evidence	screenshot	Trends weight chart with the goal line, dark (iOS)
+ios	WeightGoalTests:evidence	screenshot	Trends weight chart with the goal line, light (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal projection, dark (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal projection, light (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal reached, dark (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal reached, light (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal result and footnote, dark (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal result and footnote, light (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal with a floor warning, dark (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal with a floor warning, light (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal with a recommendation, dark (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal with a recommendation, light (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal with nothing available, dark (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight Goal with nothing available, light (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight header with the goal, dark (iOS)
+ios	WeightGoalTests:evidence	screenshot	Weight header with the goal, light (iOS)
+ios	WelcomeTests	id	Kilojoules (kJ)
+ios	WelcomeTests	id	Log
+ios	WelcomeTests	id	Turn Off Tips
+ios	WelcomeTests	id	add-meal
+ios	WelcomeTests	id	open-settings
+ios	WelcomeTests	id	settings-disclaimer
+ios	WelcomeTests	id	settings-form
+ios	WelcomeTests	id	settings-pane-about
+ios	WelcomeTests	id	settings-pane-units
+ios	WelcomeTests	id	settings-show-welcome
+ios	WelcomeTests	id	units-energy
+ios	WelcomeTests	id	welcome-continue
+ios	WelcomeTests	id	welcome-disclaimer
+ios	WelcomeTests	id	welcome-done
+ios	WelcomeTests	id	welcome-get-started
+ios	WelcomeTests	id	welcome-not-now
+ios	WelcomeTests:evidence	id	Turn Off Tips
+ios	WelcomeTests:evidence	id	ui-appearance-dark
+ios	WelcomeTests:evidence	id	ui-appearance-light
+ios	WelcomeTests:evidence	id	units-energy
+ios	WelcomeTests:evidence	id	welcome-continue
+ios	WelcomeTests:evidence	id	welcome-disclaimer
+ios	WelcomeTests:evidence	id	welcome-done
+ios	WelcomeTests:evidence	id	welcome-get-started
+ios	WelcomeTests:evidence	id	welcome-not-now
+ios	WelcomeTests:evidence	screenshot	Today tip, dark (iOS)
+ios	WelcomeTests:evidence	screenshot	Today tip, light (iOS)
+ios	WelcomeTests:evidence	screenshot	Welcome 1 intro, dark (iOS)
+ios	WelcomeTests:evidence	screenshot	Welcome 1 intro, light (iOS)
+ios	WelcomeTests:evidence	screenshot	Welcome 2 units, dark (iOS)
+ios	WelcomeTests:evidence	screenshot	Welcome 2 units, light (iOS)
+ios	WelcomeTests:evidence	screenshot	Welcome 3 weight goal, dark (iOS)
+ios	WelcomeTests:evidence	screenshot	Welcome 3 weight goal, light (iOS)
+macos	AboutVersionTests	id	0.1.0 (d7264c4)
+macos	AboutVersionTests	id	About
+macos	AboutVersionTests	id	About HealthTracker
+macos	AboutVersionTests	id	HealthTracker
+macos	AboutVersionTests	id	com_apple_SwiftUI_Settings_window
+macos	AboutVersionTests	id	menuAction:
+macos	AboutVersionTests	id	settings-form
+macos	AboutVersionTests	id	settings-version
+macos	AboutVersionTests:evidence	id	About
+macos	AboutVersionTests:evidence	id	About HealthTracker
+macos	AboutVersionTests:evidence	id	HealthTracker
+macos	AboutVersionTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	AboutVersionTests:evidence	id	menuAction:
+macos	AboutVersionTests:evidence	id	settings-form
+macos	AboutVersionTests:evidence	id	settings-version
+macos	AboutVersionTests:evidence	id	ui-appearance-dark
+macos	AboutVersionTests:evidence	id	ui-appearance-light
+macos	AboutVersionTests:evidence	screenshot	About panel, dark (macOS)
+macos	AboutVersionTests:evidence	screenshot	About panel, light (macOS)
+macos	AboutVersionTests:evidence	screenshot	About version, dark (macOS)
+macos	AboutVersionTests:evidence	screenshot	About version, light (macOS)
+macos	AddFoodTests	id	HealthTracker
+macos	AddFoodTests	id	Search Foods
+macos	AddFoodTests	id	capture-cancel
+macos	AddFoodTests	id	capture-use-sample
+macos	AddFoodTests	id	com_apple_SwiftUI_Settings_window
+macos	AddFoodTests	id	empty-meal-add-Lunch
+macos	AddFoodTests	id	entry-amount
+macos	AddFoodTests	id	entry-empty-scan-food
+macos	AddFoodTests	id	entry-favorite-Greek yogurt, plain 2%
+macos	AddFoodTests	id	entry-food-Greek yogurt, plain 2%
+macos	AddFoodTests	id	entry-no-results-scan-food
+macos	AddFoodTests	id	entry-row-Pineapple Passion Mango Cocktail
+macos	AddFoodTests	id	entry-save
+macos	AddFoodTests	id	entry-scan-food
+macos	AddFoodTests	id	food-name
+macos	AddFoodTests	id	food-save
+macos	AddFoodTests	id	scan-skip
+macos	AddFoodTests	id	section-log
+macos	AddFoodTests	screenshot	Add Food 1 with foods, light (macOS)
+macos	AddFoodTests	screenshot	Add Food 2 no results, light (macOS)
+macos	AddFoodTests	screenshot	Add Food 3 no foods, dark (macOS)
+macos	AddFoodTests	screenshot	Add Food 4 no results, dark (macOS)
+macos	AddFoodTests	screenshot	Add Food 5 scanned food logged, dark (macOS)
+macos	AmountTests	id	Edit
+macos	AmountTests	id	HealthTracker
+macos	AmountTests	id	add-entry
+macos	AmountTests	id	add-food
+macos	AmountTests	id	amount-preset-0
+macos	AmountTests	id	amount-preset-package
+macos	AmountTests	id	amount-preset-serving
+macos	AmountTests	id	amount-unit
+macos	AmountTests	id	com_apple_SwiftUI_Settings_window
+macos	AmountTests	id	empty-meal-add-Dinner
+macos	AmountTests	id	entry-amount
+macos	AmountTests	id	entry-food-Oat crackers
+macos	AmountTests	id	entry-recent-Oat crackers
+macos	AmountTests	id	entry-row-Chicken chili
+macos	AmountTests	id	entry-row-Oat crackers
+macos	AmountTests	id	entry-save
+macos	AmountTests	id	food-add-serving-size
+macos	AmountTests	id	food-serving-package-0
+macos	AmountTests	id	food-serving-package-1
+macos	AmountTests	id	grams (g)
+macos	AmountTests	id	inspector-amount
+macos	AmountTests	id	menuAction:
+macos	AmountTests	id	section-foods
+macos	AmountTests	id	section-log
+macos	AmountTests	id	undo:
+macos	AmountTests	screenshot	01 Amount opens at the serving (macOS)
+macos	AmountTests	screenshot	02 Package preset (macOS)
+macos	AmountTests	screenshot	03 45 g typed (macOS)
+macos	AmountTests	screenshot	04 Opens at the last amount (macOS)
+macos	AmountTests	screenshot	10 Inspector shows the servings in grams (macOS)
+macos	AmountTests	screenshot	11 Edit > Undo after moving focus (macOS)
+macos	AmountTests	screenshot	12 Edit > Undo Change Amount (macOS)
+macos	AmountTests	screenshot	20 Package on the second size only (macOS)
+macos	AmountTests:evidence	id	add-entry
+macos	AmountTests:evidence	id	amount-preset-package
+macos	AmountTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	AmountTests:evidence	id	entry-amount
+macos	AmountTests:evidence	id	entry-food-Oat crackers
+macos	AmountTests:evidence	id	entry-food-Sourdough toast
+macos	AmountTests:evidence	id	entry-recent-Oat crackers
+macos	AmountTests:evidence	id	entry-recent-Sourdough toast
+macos	AmountTests:evidence	id	entry-row-Chicken chili
+macos	AmountTests:evidence	id	entry-row-Oat crackers
+macos	AmountTests:evidence	id	entry-row-Sourdough toast
+macos	AmountTests:evidence	id	entry-save
+macos	AmountTests:evidence	id	food-name
+macos	AmountTests:evidence	id	food-row-Oat crackers
+macos	AmountTests:evidence	id	food-serving-package-0
+macos	AmountTests:evidence	id	menuAction:
+macos	AmountTests:evidence	id	section-foods
+macos	AmountTests:evidence	id	section-log
+macos	AmountTests:evidence	id	ui-appearance-dark
+macos	AmountTests:evidence	id	ui-appearance-light
+macos	AmountTests:evidence	screenshot	Dark amount screen with presets (macOS)
+macos	AmountTests:evidence	screenshot	Dark amount screen without a weight (macOS)
+macos	AmountTests:evidence	screenshot	Dark inspector with presets (macOS)
+macos	AmountTests:evidence	screenshot	Food form Package toggle (macOS)
+macos	AmountTests:evidence	screenshot	Light amount screen with presets (macOS)
+macos	AmountTests:evidence	screenshot	Light amount screen without a weight (macOS)
+macos	AmountTests:evidence	screenshot	Light inspector with presets (macOS)
+macos	BackupUITests	id	Backup & Restore
+macos	BackupUITests	id	HealthTracker
+macos	BackupUITests	id	OK
+macos	BackupUITests	id	backup-message-ok
+macos	BackupUITests	id	com_apple_SwiftUI_Settings_window
+macos	BackupUITests	id	data-export-backup
+macos	BackupUITests	id	data-export-csv
+macos	BackupUITests	id	data-fresh-start
+macos	BackupUITests	id	data-restore
+macos	BackupUITests	id	data-restore-previous
+macos	BackupUITests	id	fresh-start-cancel
+macos	BackupUITests	id	fresh-start-confirm
+macos	BackupUITests	id	fresh-start-done
+macos	BackupUITests	id	fresh-start-health-toggle
+macos	BackupUITests	id	fresh-start-result
+macos	BackupUITests	id	fresh-start-summary
+macos	BackupUITests	id	fresh-start-warning
+macos	BackupUITests	id	restore-confirm
+macos	BackupUITests	id	restore-done
+macos	BackupUITests	id	restore-replace-warning
+macos	BackupUITests	id	restore-result
+macos	BackupUITests	id	restore-summary
+macos	BackupUITests	id	section-today
+macos	BackupUITests	id	settings-form
+macos	BackupUITests	id	today-remaining
+macos	BackupUITests	id	today-remaining-no-goal
+macos	BackupUITests	screenshot	Export confirmation, .htbackup file (macOS)
+macos	BackupUITests	screenshot	Fresh Start 1, Settings > Backup & Restore before (macOS)
+macos	BackupUITests	screenshot	Fresh Start 2, confirmation (macOS)
+macos	BackupUITests	screenshot	Fresh Start 3, result (macOS)
+macos	BackupUITests	screenshot	Fresh Start 4, Settings > Backup & Restore after (macOS)
+macos	BackupUITests	screenshot	Fresh Start 5, Settings > Backup & Restore restored (macOS)
+macos	BackupUITests	screenshot	Opened backup, restore confirmation (macOS)
+macos	BackupUITests	screenshot	Opened backup, restored (macOS)
+macos	BackupUITests	screenshot	Opened file, not a backup (macOS)
+macos	BackupUITests	screenshot	Restore result (macOS)
+macos	BackupUITests	screenshot	Restore summary (macOS)
+macos	BackupUITests	screenshot	Settings > Backup & Restore (macOS)
+macos	BackupUITests:evidence	id	Backup & Restore
+macos	BackupUITests:evidence	id	HealthTracker
+macos	BackupUITests:evidence	id	OK
+macos	BackupUITests:evidence	id	backup-message-ok
+macos	BackupUITests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	BackupUITests:evidence	id	data-export-backup
+macos	BackupUITests:evidence	id	data-fresh-start
+macos	BackupUITests:evidence	id	data-restore
+macos	BackupUITests:evidence	id	fresh-start-cancel
+macos	BackupUITests:evidence	id	fresh-start-confirm
+macos	BackupUITests:evidence	id	fresh-start-warning
+macos	BackupUITests:evidence	id	restore-cancel
+macos	BackupUITests:evidence	id	restore-replace-warning
+macos	BackupUITests:evidence	id	restore-summary
+macos	BackupUITests:evidence	id	settings-form
+macos	BackupUITests:evidence	screenshot	Fresh Start confirmation, dark (macOS)
+macos	BackupUITests:evidence	screenshot	Restore summary, dark (macOS)
+macos	BackupUITests:evidence	screenshot	Settings > Backup & Restore, dark (macOS)
+macos	BarcodeTests	id	Food
+macos	BarcodeTests	id	Food Data Sources
+macos	BarcodeTests	id	HealthTracker
+macos	BarcodeTests	id	Help
+macos	BarcodeTests	id	Review Scan…
+macos	BarcodeTests	id	barcode-check-label
+macos	BarcodeTests	id	barcode-choose
+macos	BarcodeTests	id	barcode-choose-photos
+macos	BarcodeTests	id	barcode-found-name
+macos	BarcodeTests	id	barcode-found-source
+macos	BarcodeTests	id	barcode-panel-photo
+macos	BarcodeTests	id	barcode-panel-take-photo
+macos	BarcodeTests	id	barcode-save
+macos	BarcodeTests	id	barcode-scan-camera
+macos	BarcodeTests	id	barcode-unknown-code
+macos	BarcodeTests	id	barcode-use-sample
+macos	BarcodeTests	id	barcode-use-sample-photos
+macos	BarcodeTests	id	barcode-use-unknown
+macos	BarcodeTests	id	camera-barcode-scanning
+macos	BarcodeTests	id	camera-cancel
+macos	BarcodeTests	id	camera-use-photo
+macos	BarcodeTests	id	capture-cancel
+macos	BarcodeTests	id	capture-front-photo
+macos	BarcodeTests	id	capture-panel-photo
+macos	BarcodeTests	id	capture-panel-take-photo
+macos	BarcodeTests	id	capture-read
+macos	BarcodeTests	id	capture-use-sample
+macos	BarcodeTests	id	com_apple_SwiftUI_Settings_window
+macos	BarcodeTests	id	correction-apply
+macos	BarcodeTests	id	correction-confirm-apply
+macos	BarcodeTests	id	correction-energy
+macos	BarcodeTests	id	correction-kept-saturatedFat
+macos	BarcodeTests	id	duplicate-row-PEANUT BUTTER
+macos	BarcodeTests	id	empty-meal-add-Lunch
+macos	BarcodeTests	id	entry-amount
+macos	BarcodeTests	id	entry-row-PEANUT BUTTER
+macos	BarcodeTests	id	entry-row-Pineapple Passion Mango Cocktail
+macos	BarcodeTests	id	entry-save
+macos	BarcodeTests	id	entry-scan-food
+macos	BarcodeTests	id	food-barcode
+macos	BarcodeTests	id	food-barcode-source
+macos	BarcodeTests	id	food-data-source-fdcBranded
+macos	BarcodeTests	id	food-data-source-openFoodFacts
+macos	BarcodeTests	id	food-data-sources
+macos	BarcodeTests	id	food-name
+macos	BarcodeTests	id	food-row-Fruity Cheerios Cereal
+macos	BarcodeTests	id	food-row-PEANUT BUTTER
+macos	BarcodeTests	id	food-row-Pineapple Passion Mango Cocktail
+macos	BarcodeTests	id	food-save
+macos	BarcodeTests	id	inspector-food-edit
+macos	BarcodeTests	id	menuAction:
+macos	BarcodeTests	id	pending-scan-PEANUT BUTTER
+macos	BarcodeTests	id	pending-scan-Pineapple Passion Mango Cocktail
+macos	BarcodeTests	id	pending-scan-Scanned Label
+macos	BarcodeTests	id	pending-scans-header
+macos	BarcodeTests	id	scan-food
+macos	BarcodeTests	id	scan-photo-panel
+macos	BarcodeTests	id	scan-photos
+macos	BarcodeTests	id	scan-skip
+macos	BarcodeTests	id	section-foods
+macos	BarcodeTests	id	section-log
+macos	BarcodeTests	screenshot	Barcode 01 Scan Food (macOS)
+macos	BarcodeTests	screenshot	Barcode 02 Product found (macOS)
+macos	BarcodeTests	screenshot	Barcode 03 Foods with To Review (macOS)
+macos	BarcodeTests	screenshot	Barcode 04 Unknown barcode (macOS)
+macos	BarcodeTests	screenshot	Barcode 05 Draft in To Review (macOS)
+macos	BarcodeTests	screenshot	Barcode 06 Draft review (macOS)
+macos	BarcodeTests	screenshot	Barcode 07 To Review states (macOS)
+macos	BarcodeTests	screenshot	Barcode 08 Correction (macOS)
+macos	BarcodeTests	screenshot	Barcode 09 Food Data Sources (macOS)
+macos	BarcodeTests	screenshot	Barcode 14 Correction, kept values (macOS)
+macos	BarcodeTests	screenshot	Barcode 14 US product found (macOS)
+macos	BarcodeTests	screenshot	Barcode 15 US food saved (macOS)
+macos	BarcodeTests	screenshot	Barcode 16 FDC Branded Foods credit (macOS)
+macos	BarcodeTests	screenshot	Barcode 17 US food Source row (macOS)
+macos	BarcodeTests	screenshot	Barcode Mac 01 Barcode step, light (macOS)
+macos	BarcodeTests	screenshot	Barcode Mac 02 Scanning, light (macOS)
+macos	BarcodeTests	screenshot	Barcode Mac 03 Found, empty panel, light (macOS)
+macos	BarcodeTests	screenshot	Barcode Mac 04 Found with panel, light (macOS)
+macos	BarcodeTests	screenshot	Barcode Mac 05 Unknown barcode with photos (macOS)
+macos	BarcodeTests	screenshot	Barcode Mac 06 Barcode step without a camera, light (macOS)
+macos	BarcodeTests	screenshot	Photos 6 Pending scan in Quick Look (macOS)
+macos	BarcodeTests	screenshot	Photos 7 Review photo in Quick Look over the form (macOS)
+macos	BarcodeTests	screenshot	Scan Food 1 Barcode step with Skip, light (macOS)
+macos	BarcodeTests	screenshot	Scan Food 2 Bundled product found, light (macOS)
+macos	BarcodeTests	screenshot	Scan Food 3 Photo step after Skip, light (macOS)
+macos	BarcodeTests	screenshot	Scan Food 4 Queued in To Review, light (macOS)
+macos	BarcodeTests	screenshot	Scan Food 5 Add Food reads now, review, light (macOS)
+macos	BarcodeTests	screenshot	Scan Food Add Food review (macOS)
+macos	BarcodeTests	screenshot	Scan Food Possible Duplicate by barcode (macOS)
+macos	BarcodeTests	screenshot	Scan Food photo barcode in the review (macOS)
+macos	BarcodeTests:evidence	id	barcode-check-label
+macos	BarcodeTests:evidence	id	barcode-choose
+macos	BarcodeTests:evidence	id	barcode-choose-photos
+macos	BarcodeTests:evidence	id	barcode-found-name
+macos	BarcodeTests:evidence	id	barcode-panel-photo
+macos	BarcodeTests:evidence	id	barcode-panel-take-photo
+macos	BarcodeTests:evidence	id	barcode-scan-camera
+macos	BarcodeTests:evidence	id	barcode-use-sample
+macos	BarcodeTests:evidence	id	camera-barcode-scanning
+macos	BarcodeTests:evidence	id	camera-cancel
+macos	BarcodeTests:evidence	id	camera-use-photo
+macos	BarcodeTests:evidence	id	capture-cancel
+macos	BarcodeTests:evidence	id	capture-use-sample
+macos	BarcodeTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	BarcodeTests:evidence	id	correction-apply
+macos	BarcodeTests:evidence	id	correction-close
+macos	BarcodeTests:evidence	id	empty-meal-add-Lunch
+macos	BarcodeTests:evidence	id	entry-scan-food
+macos	BarcodeTests:evidence	id	food-name
+macos	BarcodeTests:evidence	id	food-row-PEANUT BUTTER
+macos	BarcodeTests:evidence	id	food-save
+macos	BarcodeTests:evidence	id	menuAction:
+macos	BarcodeTests:evidence	id	pending-scan-PEANUT BUTTER
+macos	BarcodeTests:evidence	id	pending-scan-Pineapple Passion Mango Cocktail
+macos	BarcodeTests:evidence	id	pending-scans-header
+macos	BarcodeTests:evidence	id	scan-food
+macos	BarcodeTests:evidence	id	scan-skip
+macos	BarcodeTests:evidence	id	section-foods
+macos	BarcodeTests:evidence	id	section-log
+macos	BarcodeTests:evidence	screenshot	Barcode 12 To Review, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Barcode 13 Correction, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Barcode Mac 01 Barcode step, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Barcode Mac 02 Scanning, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Barcode Mac 03 Found, empty panel, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Barcode Mac 04 Found with panel, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Barcode Mac 06 Barcode step without a camera, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Photos 8 Quick Look, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Scan Food 1 Barcode step with Skip, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Scan Food 2 Bundled product found, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Scan Food 3 Photo step after Skip, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Scan Food 4 Queued in To Review, dark (macOS)
+macos	BarcodeTests:evidence	screenshot	Scan Food 5 Add Food reads now, review, dark (macOS)
+macos	DeveloperSettingsUITests	id	Backup & Restore
+macos	DeveloperSettingsUITests	id	HealthTracker
+macos	DeveloperSettingsUITests	id	OK
+macos	DeveloperSettingsUITests	id	com_apple_SwiftUI_Settings_window
+macos	DeveloperSettingsUITests	id	data-restore-previous
+macos	DeveloperSettingsUITests	id	developer-fill-cancel
+macos	DeveloperSettingsUITests	id	developer-fill-confirm
+macos	DeveloperSettingsUITests	id	developer-fill-ok
+macos	DeveloperSettingsUITests	id	developer-fill-sample-data
+macos	DeveloperSettingsUITests	id	entry-row-Whole Wheat Bread
+macos	DeveloperSettingsUITests	id	food-row-Baked Atlantic Salmon
+macos	DeveloperSettingsUITests	id	food-row-Old Cheddar
+macos	DeveloperSettingsUITests	id	section-foods
+macos	DeveloperSettingsUITests	id	section-log
+macos	DeveloperSettingsUITests	id	section-trends
+macos	DeveloperSettingsUITests	id	settings-form
+macos	DeveloperSettingsUITests	id	trends-calories-chart
+macos	DeveloperSettingsUITests	id	trends-weight-chart
+macos	DeveloperSettingsUITests	screenshot	Sample Data 1, Backup & Restore > Developer (macOS)
+macos	DeveloperSettingsUITests	screenshot	Sample Data 2, confirmation (macOS)
+macos	DeveloperSettingsUITests	screenshot	Sample Data 3, Log (macOS)
+macos	DeveloperSettingsUITests	screenshot	Sample Data 4, Trends (macOS)
+macos	DeveloperSettingsUITests:evidence	id	Backup & Restore
+macos	DeveloperSettingsUITests:evidence	id	HealthTracker
+macos	DeveloperSettingsUITests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	DeveloperSettingsUITests:evidence	id	data-restore-previous
+macos	DeveloperSettingsUITests:evidence	id	developer-fill-cancel
+macos	DeveloperSettingsUITests:evidence	id	developer-fill-confirm
+macos	DeveloperSettingsUITests:evidence	id	developer-fill-sample-data
+macos	DeveloperSettingsUITests:evidence	id	settings-form
+macos	DeveloperSettingsUITests:evidence	screenshot	Backup & Restore > Developer, dark (macOS)
+macos	DeveloperSettingsUITests:evidence	screenshot	Sample Data confirmation, dark (macOS)
+macos	DuplicateFoodTests	id	HealthTracker
+macos	DuplicateFoodTests	id	add-entry
+macos	DuplicateFoodTests	id	capture-use-sample
+macos	DuplicateFoodTests	id	com_apple_SwiftUI_Settings_window
+macos	DuplicateFoodTests	id	duplicate-row-Dole Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests	id	duplicate-section
+macos	DuplicateFoodTests	id	duplicate-update-Dole Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests	id	duplicate-update-confirm
+macos	DuplicateFoodTests	id	duplicate-use-Dole Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests	id	entry-amount
+macos	DuplicateFoodTests	id	entry-row-Dole Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests	id	entry-save
+macos	DuplicateFoodTests	id	entry-scan-food
+macos	DuplicateFoodTests	id	food-barcode
+macos	DuplicateFoodTests	id	food-barcode-remove
+macos	DuplicateFoodTests	id	food-name
+macos	DuplicateFoodTests	id	food-row-Dole Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests	id	food-row-Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests	id	food-save
+macos	DuplicateFoodTests	id	food-thumbnail-Dole Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests	id	pending-scan-Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests	id	scan-food
+macos	DuplicateFoodTests	id	scan-skip
+macos	DuplicateFoodTests	id	section-foods
+macos	DuplicateFoodTests	id	section-log
+macos	DuplicateFoodTests	screenshot	Foods after Update Existing (macOS)
+macos	DuplicateFoodTests	screenshot	Possible duplicate in the scan review (macOS)
+macos	DuplicateFoodTests	screenshot	Update Existing confirmation (macOS)
+macos	DuplicateFoodTests:evidence	id	Edit
+macos	DuplicateFoodTests:evidence	id	HealthTracker
+macos	DuplicateFoodTests:evidence	id	Merge Foods…
+macos	DuplicateFoodTests:evidence	id	capture-use-sample
+macos	DuplicateFoodTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	DuplicateFoodTests:evidence	id	duplicate-row-Dole Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests:evidence	id	duplicate-section
+macos	DuplicateFoodTests:evidence	id	duplicate-update-Dole Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests:evidence	id	duplicate-update-confirm
+macos	DuplicateFoodTests:evidence	id	food-row-Greek yogurt, plain 0%
+macos	DuplicateFoodTests:evidence	id	food-row-Plain Greek Yogurt
+macos	DuplicateFoodTests:evidence	id	menuAction:
+macos	DuplicateFoodTests:evidence	id	merge-summary
+macos	DuplicateFoodTests:evidence	id	pending-scan-Pineapple Passion Mango Cocktail
+macos	DuplicateFoodTests:evidence	id	scan-food
+macos	DuplicateFoodTests:evidence	id	scan-skip
+macos	DuplicateFoodTests:evidence	id	section-foods
+macos	DuplicateFoodTests:evidence	screenshot	Edit menu with Merge Foods, dark (macOS)
+macos	DuplicateFoodTests:evidence	screenshot	Merge Foods sheet, dark (macOS)
+macos	DuplicateFoodTests:evidence	screenshot	Possible duplicate in the scan review, dark (macOS)
+macos	DuplicateFoodTests:evidence	screenshot	Update Existing confirmation, dark (macOS)
+macos	EmptyMealsTests	id	Edit Meal…
+macos	EmptyMealsTests	id	File
+macos	EmptyMealsTests	id	HealthTracker
+macos	EmptyMealsTests	id	New Meal
+macos	EmptyMealsTests	id	com_apple_SwiftUI_Settings_window
+macos	EmptyMealsTests	id	empty-meal-Breakfast
+macos	EmptyMealsTests	id	empty-meal-Dinner
+macos	EmptyMealsTests	id	empty-meal-Lunch
+macos	EmptyMealsTests	id	empty-meal-Snack
+macos	EmptyMealsTests	id	empty-meal-actions-Breakfast
+macos	EmptyMealsTests	id	empty-meal-add-Dinner
+macos	EmptyMealsTests	id	entry-amount
+macos	EmptyMealsTests	id	entry-food-Salmon with Rice
+macos	EmptyMealsTests	id	entry-row-Chicken Caesar Salad
+macos	EmptyMealsTests	id	entry-row-Greek Yogurt
+macos	EmptyMealsTests	id	entry-row-Salmon with Rice
+macos	EmptyMealsTests	id	entry-save
+macos	EmptyMealsTests	id	inspector-meal-time
+macos	EmptyMealsTests	id	meal-actions-Dinner
+macos	EmptyMealsTests	id	meal-header
+macos	EmptyMealsTests	id	meal-note
+macos	EmptyMealsTests	id	meal-save
+macos	EmptyMealsTests	id	menuAction:
+macos	EmptyMealsTests	id	section-log
+macos	EmptyMealsTests	screenshot	01 Empty day (macOS)
+macos	EmptyMealsTests	screenshot	02 Today with saved and empty meals (macOS)
+macos	EmptyMealsTests	screenshot	03 Yesterday with typical times (macOS)
+macos	EmptyMealsTests	screenshot	04 Empty Dinner (macOS)
+macos	EmptyMealsTests	screenshot	05 Add Food for Dinner (macOS)
+macos	EmptyMealsTests	screenshot	06 Dinner amount (macOS)
+macos	EmptyMealsTests	screenshot	07 Dinner saved with its first food (macOS)
+macos	EmptyMealsTests	screenshot	08 New Meal form (macOS)
+macos	EmptyMealsTests	screenshot	09 Unsaved extra Lunch (macOS)
+macos	EmptyMealsTests:evidence	id	Edit Meal…
+macos	EmptyMealsTests:evidence	id	HealthTracker
+macos	EmptyMealsTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	EmptyMealsTests:evidence	id	empty-meal-Breakfast
+macos	EmptyMealsTests:evidence	id	empty-meal-actions-Breakfast
+macos	EmptyMealsTests:evidence	id	entry-row-Greek Yogurt
+macos	EmptyMealsTests:evidence	id	inspector-meal-time
+macos	EmptyMealsTests:evidence	id	menuAction:
+macos	EmptyMealsTests:evidence	id	section-log
+macos	EmptyMealsTests:evidence	screenshot	Dark Edit Meal for an empty Breakfast (macOS)
+macos	EmptyMealsTests:evidence	screenshot	Dark today with saved and empty meals (macOS)
+macos	EmptyMealsTests:evidence	screenshot	Dark yesterday with typical times (macOS)
+macos	FoodsWeightInspectorTests	id	Cancel
+macos	FoodsWeightInspectorTests	id	HealthTracker
+macos	FoodsWeightInspectorTests	id	Search Foods
+macos	FoodsWeightInspectorTests	id	com_apple_SwiftUI_Settings_window
+macos	FoodsWeightInspectorTests	id	food-row-Lentils, cooked
+macos	FoodsWeightInspectorTests	id	food-row-Tomato lentil soup
+macos	FoodsWeightInspectorTests	id	inspector-empty
+macos	FoodsWeightInspectorTests	id	inspector-food-edit
+macos	FoodsWeightInspectorTests	id	inspector-food-logged
+macos	FoodsWeightInspectorTests	id	inspector-food-photo
+macos	FoodsWeightInspectorTests	id	inspector-ingredient-Lentils, cooked
+macos	FoodsWeightInspectorTests	id	inspector-multiple
+macos	FoodsWeightInspectorTests	id	inspector-reference-add
+macos	FoodsWeightInspectorTests	id	inspector-title
+macos	FoodsWeightInspectorTests	id	inspector-weight-readonly
+macos	FoodsWeightInspectorTests	id	inspector-weight-value
+macos	FoodsWeightInspectorTests	id	recipe-save
+macos	FoodsWeightInspectorTests	id	reference-row-cnf:1487
+macos	FoodsWeightInspectorTests	id	section-foods
+macos	FoodsWeightInspectorTests	id	section-weight
+macos	FoodsWeightInspectorTests	id	weight-row-health
+macos	FoodsWeightInspectorTests	id	weight-row-value
+macos	FoodsWeightInspectorTests	id	weight-save
+macos	FoodsWeightInspectorTests	screenshot	Foods 01 nothing selected (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Foods 02 recipe selected (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Foods 03 food selected (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Foods 04 several selected (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Foods 05 recipe editor (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Foods 06 reference food selected (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Weight 01 nothing selected (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Weight 02 weight selected (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Weight 03 value changed (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Weight 04 change undone (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Weight 05 several selected (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Weight 06 Health weight read-only (macOS)
+macos	FoodsWeightInspectorTests	screenshot	Weight 07 Edit opens the inspector (macOS)
+macos	HealthUITests	id	Apple Health
+macos	HealthUITests	id	HealthTracker
+macos	HealthUITests	id	com_apple_SwiftUI_Settings_window
+macos	HealthUITests	id	health-status
+macos	HealthUITests	id	settings-form
+macos	HealthUITests	screenshot	Apple Health (macOS)
+macos	InspectorTests	id	Edit Meal…
+macos	InspectorTests	id	HealthTracker
+macos	InspectorTests	id	Snack
+macos	InspectorTests	id	com_apple_SwiftUI_Settings_window
+macos	InspectorTests	id	empty-meal-Dinner
+macos	InspectorTests	id	entry-row-Chicken Caesar Salad
+macos	InspectorTests	id	entry-row-Greek Yogurt
+macos	InspectorTests	id	entry-save
+macos	InspectorTests	id	foods-favorites-filter
+macos	InspectorTests	id	inspector-amount
+macos	InspectorTests	id	inspector-amount-error
+macos	InspectorTests	id	inspector-empty
+macos	InspectorTests	id	inspector-meal-time
+macos	InspectorTests	id	inspector-meal-type
+macos	InspectorTests	id	inspector-multiple
+macos	InspectorTests	id	inspector-summary
+macos	InspectorTests	id	inspector-title
+macos	InspectorTests	id	main-AppWindow-1
+macos	InspectorTests	id	meal-actions-Breakfast
+macos	InspectorTests	id	meal-actions-Lunch
+macos	InspectorTests	id	meal-actions-Snack
+macos	InspectorTests	id	meal-header
+macos	InspectorTests	id	meal-save
+macos	InspectorTests	id	menuAction:
+macos	InspectorTests	id	section-foods
+macos	InspectorTests	id	section-log
+macos	InspectorTests	id	section-today
+macos	InspectorTests	id	today-food
+macos	InspectorTests	id	toggle-inspector
+macos	InspectorTests	screenshot	01 Log inspector with nothing selected (macOS)
+macos	InspectorTests	screenshot	02 Entry selected (macOS)
+macos	InspectorTests	screenshot	03 Amount changed to 620 g (macOS)
+macos	InspectorTests	screenshot	04 Invalid amount (macOS)
+macos	InspectorTests	screenshot	05 Today with the shared empty inspector (macOS)
+macos	InspectorTests	screenshot	06 Amount change undone (macOS)
+macos	InspectorTests	screenshot	07 Saved meal selected (macOS)
+macos	InspectorTests	screenshot	08 Meal type changed to Snack (macOS)
+macos	InspectorTests	screenshot	09 Meal type change undone (macOS)
+macos	InspectorTests	screenshot	10 Empty meal selected (macOS)
+macos	InspectorTests	screenshot	11 Foods with the inspector open (macOS)
+macos	InspectorTests	screenshot	11 Log with the inspector open (macOS)
+macos	InspectorTests	screenshot	11 Several selected (macOS)
+macos	InspectorTests	screenshot	12 Foods with the inspector hidden (macOS)
+macos	InspectorTests	screenshot	12 Inspector hidden (macOS)
+macos	InspectorTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	InspectorTests:evidence	id	empty-meal-Dinner
+macos	InspectorTests:evidence	id	entry-row-Chicken Caesar Salad
+macos	InspectorTests:evidence	id	inspector-amount
+macos	InspectorTests:evidence	id	inspector-empty
+macos	InspectorTests:evidence	id	inspector-meal-time
+macos	InspectorTests:evidence	id	inspector-title
+macos	InspectorTests:evidence	id	meal-header
+macos	InspectorTests:evidence	id	section-log
+macos	InspectorTests:evidence	screenshot	Dark empty meal selected (macOS)
+macos	InspectorTests:evidence	screenshot	Dark entry selected (macOS)
+macos	InspectorTests:evidence	screenshot	Dark nothing selected (macOS)
+macos	InspectorTests:evidence	screenshot	Dark saved meal selected (macOS)
+macos	LogDragTests	id	Edit
+macos	LogDragTests	id	HealthTracker
+macos	LogDragTests	id	com_apple_SwiftUI_Settings_window
+macos	LogDragTests	id	empty-meal-Breakfast
+macos	LogDragTests	id	empty-meal-Dinner
+macos	LogDragTests	id	empty-meal-Lunch
+macos	LogDragTests	id	empty-meal-Snack
+macos	LogDragTests	id	empty-meal-add-Snack
+macos	LogDragTests	id	entry-row-Apple
+macos	LogDragTests	id	entry-row-Iced Tea
+macos	LogDragTests	id	entry-row-Oatmeal
+macos	LogDragTests	id	entry-row-Salmon with Rice
+macos	LogDragTests	id	entry-row-Turkey Sandwich
+macos	LogDragTests	id	meal-actions-Snack
+macos	LogDragTests	id	meal-header
+macos	LogDragTests	id	section-log
+macos	LogDragTests	id	undo:
+macos	LogDragTests	screenshot	01 Apple dropped on Dinner's header (macOS)
+macos	LogDragTests	screenshot	02 Iced Tea dropped on a Breakfast food (macOS)
+macos	LogDragTests	screenshot	03 Turkey Sandwich dropped on the empty Snack (macOS)
+macos	LogDragTests:evidence	id	Edit
+macos	LogDragTests:evidence	id	HealthTracker
+macos	LogDragTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	LogDragTests:evidence	id	empty-meal-Breakfast
+macos	LogDragTests:evidence	id	empty-meal-Dinner
+macos	LogDragTests:evidence	id	empty-meal-Lunch
+macos	LogDragTests:evidence	id	empty-meal-Snack
+macos	LogDragTests:evidence	id	entry-row-Apple
+macos	LogDragTests:evidence	id	entry-row-Iced Tea
+macos	LogDragTests:evidence	id	entry-row-Oatmeal
+macos	LogDragTests:evidence	id	meal-header
+macos	LogDragTests:evidence	id	section-log
+macos	LogDragTests:evidence	id	ui-appearance-dark
+macos	LogDragTests:evidence	id	ui-appearance-light
+macos	LogDragTests:evidence	id	undo:
+macos	LogDragTests:evidence	screenshot	Dark 1 lunch to dinner: after (macOS)
+macos	LogDragTests:evidence	screenshot	Dark 1 lunch to dinner: before (macOS)
+macos	LogDragTests:evidence	screenshot	Light 1 lunch to dinner: after (macOS)
+macos	LogDragTests:evidence	screenshot	Light 1 lunch to dinner: before (macOS)
+macos	LogDragTests:evidence	screenshot	Light 2 several foods: after (macOS)
+macos	LogDragTests:evidence	screenshot	Light 2 several foods: two selected (macOS)
+macos	LoggingFlowTests	id	File
+macos	LoggingFlowTests	id	HealthTracker
+macos	LoggingFlowTests	id	Kilojoules (kJ)
+macos	LoggingFlowTests	id	My Goals
+macos	LoggingFlowTests	id	New Food
+macos	LoggingFlowTests	id	New Meal
+macos	LoggingFlowTests	id	New Weight Entry
+macos	LoggingFlowTests	id	Pounds (lb)
+macos	LoggingFlowTests	id	Units
+macos	LoggingFlowTests	id	add-food
+macos	LoggingFlowTests	id	add-weight
+macos	LoggingFlowTests	id	com_apple_SwiftUI_Settings_window
+macos	LoggingFlowTests	id	empty-meal-Lunch
+macos	LoggingFlowTests	id	empty-meal-add-Lunch
+macos	LoggingFlowTests	id	entry-amount
+macos	LoggingFlowTests	id	entry-food-Test Oats
+macos	LoggingFlowTests	id	entry-row-Test Oats
+macos	LoggingFlowTests	id	entry-save
+macos	LoggingFlowTests	id	food-energy
+macos	LoggingFlowTests	id	food-name
+macos	LoggingFlowTests	id	food-row-Test Oats
+macos	LoggingFlowTests	id	food-save
+macos	LoggingFlowTests	id	goal-value
+macos	LoggingFlowTests	id	meal-header
+macos	LoggingFlowTests	id	meal-save
+macos	LoggingFlowTests	id	menuAction:
+macos	LoggingFlowTests	id	section-foods
+macos	LoggingFlowTests	id	section-log
+macos	LoggingFlowTests	id	section-today
+macos	LoggingFlowTests	id	section-weight
+macos	LoggingFlowTests	id	settings-form
+macos	LoggingFlowTests	id	today-remaining
+macos	LoggingFlowTests	id	units-energy
+macos	LoggingFlowTests	id	units-weight
+macos	LoggingFlowTests	id	weight-row-value
+macos	LoggingFlowTests	id	weight-save
+macos	LoggingFlowTests	id	weight-value
+macos	LoggingFlowTests	screenshot	Foods (macOS)
+macos	LoggingFlowTests	screenshot	Log (macOS)
+macos	LoggingFlowTests	screenshot	Settings (macOS)
+macos	LoggingFlowTests	screenshot	Today kJ (macOS)
+macos	LoggingFlowTests	screenshot	Today kcal (macOS)
+macos	LoggingFlowTests	screenshot	Weight lb (macOS)
+macos	MealRecipeTests	id	Food
+macos	MealRecipeTests	id	HealthTracker
+macos	MealRecipeTests	id	Save Meal as Recipe…
+macos	MealRecipeTests	id	Save as Recipe…
+macos	MealRecipeTests	id	com_apple_SwiftUI_Settings_window
+macos	MealRecipeTests	id	entry-row-Banana
+macos	MealRecipeTests	id	entry-row-Coffee with 2% milk
+macos	MealRecipeTests	id	entry-row-Homemade granola
+macos	MealRecipeTests	id	entry-row-Natural peanut butter
+macos	MealRecipeTests	id	entry-row-Whole wheat bread
+macos	MealRecipeTests	id	food-row-Blueberries
+macos	MealRecipeTests	id	food-row-Peanut Butter Toast Plate
+macos	MealRecipeTests	id	meal-actions-Dinner
+macos	MealRecipeTests	id	meal-actions-Lunch
+macos	MealRecipeTests	id	meal-save-as-recipe
+macos	MealRecipeTests	id	recipe-ingredient-Blueberries
+macos	MealRecipeTests	id	recipe-ingredient-Coffee with 2% milk
+macos	MealRecipeTests	id	recipe-ingredient-Homemade granola
+macos	MealRecipeTests	id	recipe-ingredient-Natural peanut butter
+macos	MealRecipeTests	id	recipe-ingredient-Whole wheat bread
+macos	MealRecipeTests	id	recipe-name
+macos	MealRecipeTests	id	recipe-save
+macos	MealRecipeTests	id	recipe-servings
+macos	MealRecipeTests	id	section-foods
+macos	MealRecipeTests	id	section-log
+macos	MealRecipeTests	screenshot	Meal Recipe 01 Yesterday's lunch (macOS)
+macos	MealRecipeTests	screenshot	Meal Recipe 02 Meal menu with Save as Recipe (macOS)
+macos	MealRecipeTests	screenshot	Meal Recipe 03 Editor pre-filled from the meal (macOS)
+macos	MealRecipeTests	screenshot	Meal Recipe 04 The recipe in Foods (macOS)
+macos	MealRecipeTests	screenshot	Meal Recipe 05 Default name and a deleted food (macOS)
+macos	MealRecipeTests:evidence	id	Food
+macos	MealRecipeTests:evidence	id	HealthTracker
+macos	MealRecipeTests:evidence	id	Save Meal as Recipe…
+macos	MealRecipeTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	MealRecipeTests:evidence	id	entry-row-Natural peanut butter
+macos	MealRecipeTests:evidence	id	entry-row-Whole wheat bread
+macos	MealRecipeTests:evidence	id	meal-actions-Lunch
+macos	MealRecipeTests:evidence	id	meal-save-as-recipe
+macos	MealRecipeTests:evidence	id	recipe-energy-per-serving
+macos	MealRecipeTests:evidence	id	recipe-name
+macos	MealRecipeTests:evidence	id	section-log
+macos	MealRecipeTests:evidence	id	ui-appearance-dark
+macos	MealRecipeTests:evidence	id	ui-appearance-light
+macos	MealRecipeTests:evidence	screenshot	Meal Recipe Food menu (macOS)
+macos	MealRecipeTests:evidence	screenshot	Meal Recipe Selection context menu (macOS)
+macos	MealRecipeTests:evidence	screenshot	Meal Recipe dark editor (macOS)
+macos	MealRecipeTests:evidence	screenshot	Meal Recipe dark editor nutrition (macOS)
+macos	MealRecipeTests:evidence	screenshot	Meal Recipe dark meal menu (macOS)
+macos	MealRecipeTests:evidence	screenshot	Meal Recipe light editor (macOS)
+macos	MealRecipeTests:evidence	screenshot	Meal Recipe light editor nutrition (macOS)
+macos	MealRecipeTests:evidence	screenshot	Meal Recipe light meal menu (macOS)
+macos	QuickLoggingTests	id	Add to Favourites
+macos	QuickLoggingTests	id	Copy Food
+macos	QuickLoggingTests	id	Cut Food
+macos	QuickLoggingTests	id	Delete Meal
+macos	QuickLoggingTests	id	Edit
+macos	QuickLoggingTests	id	Food
+macos	QuickLoggingTests	id	HealthTracker
+macos	QuickLoggingTests	id	Log Again Today
+macos	QuickLoggingTests	id	Log Meal Again Today
+macos	QuickLoggingTests	id	Log Meal Again Today (not shown)
+macos	QuickLoggingTests	id	Paste
+macos	QuickLoggingTests	id	Paste into Breakfast
+macos	QuickLoggingTests	id	Paste into Lunch
+macos	QuickLoggingTests	id	Paste into Meal
+macos	QuickLoggingTests	id	Search Foods
+macos	QuickLoggingTests	id	action-button-1
+macos	QuickLoggingTests	id	com_apple_SwiftUI_Settings_window
+macos	QuickLoggingTests	id	empty-meal-actions-Breakfast
+macos	QuickLoggingTests	id	empty-meal-actions-Dinner
+macos	QuickLoggingTests	id	empty-meal-add-Lunch
+macos	QuickLoggingTests	id	entry-amount
+macos	QuickLoggingTests	id	entry-favorite-Greek yogurt, plain 2%
+macos	QuickLoggingTests	id	entry-recent-Whole wheat bread
+macos	QuickLoggingTests	id	entry-row-Banana
+macos	QuickLoggingTests	id	entry-row-Coffee with 2% milk
+macos	QuickLoggingTests	id	entry-row-Natural peanut butter
+macos	QuickLoggingTests	id	entry-row-Rolled oats
+macos	QuickLoggingTests	id	entry-row-Whole wheat bread
+macos	QuickLoggingTests	id	entry-save
+macos	QuickLoggingTests	id	food-favorite-Apple
+macos	QuickLoggingTests	id	food-favorite-Greek yogurt, plain 2%
+macos	QuickLoggingTests	id	food-favorite-Natural peanut butter
+macos	QuickLoggingTests	id	food-row-Apple
+macos	QuickLoggingTests	id	food-row-Banana
+macos	QuickLoggingTests	id	food-row-Greek yogurt, plain 2%
+macos	QuickLoggingTests	id	food-row-Natural peanut butter
+macos	QuickLoggingTests	id	foods-favorites-filter
+macos	QuickLoggingTests	id	foods-no-favorites
+macos	QuickLoggingTests	id	log-again-confirmation
+macos	QuickLoggingTests	id	log-again-dismiss
+macos	QuickLoggingTests	id	log-again-show-today
+macos	QuickLoggingTests	id	meal-actions-Breakfast
+macos	QuickLoggingTests	id	meal-actions-Lunch
+macos	QuickLoggingTests	id	meal-copy
+macos	QuickLoggingTests	id	meal-log-again
+macos	QuickLoggingTests	id	meal-paste
+macos	QuickLoggingTests	id	menuAction:
+macos	QuickLoggingTests	id	section-foods
+macos	QuickLoggingTests	id	section-log
+macos	QuickLoggingTests	id	section-today
+macos	QuickLoggingTests	id	today-remaining
+macos	QuickLoggingTests	id	undo:
+macos	QuickLoggingTests	screenshot	01 Add Food with Favourites and Recent (macOS)
+macos	QuickLoggingTests	screenshot	02 Amount prefilled from last time (macOS)
+macos	QuickLoggingTests	screenshot	03 Yesterday (macOS)
+macos	QuickLoggingTests	screenshot	04 Log Again confirmation (macOS)
+macos	QuickLoggingTests	screenshot	05 Today after Log Again (macOS)
+macos	QuickLoggingTests	screenshot	06 Today with a second banana (macOS)
+macos	QuickLoggingTests	screenshot	07 Banana pasted twice (macOS)
+macos	QuickLoggingTests	screenshot	08 Lunch pasted into Dinner (macOS)
+macos	QuickLoggingTests	screenshot	09 Foods filtered to favourites (macOS)
+macos	QuickLoggingTests	screenshot	10 No favourites (macOS)
+macos	QuickLoggingTests	screenshot	11 Food menu (macOS)
+macos	QuickLoggingTests	screenshot	12 Pasted with Command-V (macOS)
+macos	QuickLoggingTests	screenshot	13 Edit menu (macOS)
+macos	QuickLoggingTests:evidence	id	Edit
+macos	QuickLoggingTests:evidence	id	HealthTracker
+macos	QuickLoggingTests:evidence	id	Paste into Breakfast
+macos	QuickLoggingTests:evidence	id	add-entry
+macos	QuickLoggingTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	QuickLoggingTests:evidence	id	empty-meal-actions-Dinner
+macos	QuickLoggingTests:evidence	id	entry-amount
+macos	QuickLoggingTests:evidence	id	entry-recent-Natural peanut butter
+macos	QuickLoggingTests:evidence	id	entry-recent-Whole wheat bread
+macos	QuickLoggingTests:evidence	id	entry-row-Coffee with 2% milk
+macos	QuickLoggingTests:evidence	id	entry-row-Natural peanut butter
+macos	QuickLoggingTests:evidence	id	entry-row-Rolled oats
+macos	QuickLoggingTests:evidence	id	entry-row-Whole wheat bread
+macos	QuickLoggingTests:evidence	id	entry-save
+macos	QuickLoggingTests:evidence	id	food-favorite-Greek yogurt, plain 2%
+macos	QuickLoggingTests:evidence	id	food-row-Greek yogurt, plain 2%
+macos	QuickLoggingTests:evidence	id	foods-favorites-filter
+macos	QuickLoggingTests:evidence	id	foods-no-favorites
+macos	QuickLoggingTests:evidence	id	log-again-confirmation
+macos	QuickLoggingTests:evidence	id	log-again-dismiss
+macos	QuickLoggingTests:evidence	id	log-again-show-today
+macos	QuickLoggingTests:evidence	id	meal-actions-Breakfast
+macos	QuickLoggingTests:evidence	id	meal-actions-Lunch
+macos	QuickLoggingTests:evidence	id	meal-log-again
+macos	QuickLoggingTests:evidence	id	meal-paste
+macos	QuickLoggingTests:evidence	id	menuAction:
+macos	QuickLoggingTests:evidence	id	section-foods
+macos	QuickLoggingTests:evidence	id	section-log
+macos	QuickLoggingTests:evidence	id	ui-appearance-dark
+macos	QuickLoggingTests:evidence	id	ui-appearance-light
+macos	QuickLoggingTests:evidence	screenshot	Dark Add Food with Favourites and Recent (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Dark Edit menu (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Dark Foods with a favourite (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Dark Log Again confirmation (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Dark No favourites (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Dark amount prefilled (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Dark cut food dimmed (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Dark empty meal menu with Paste (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Dark food menu with Copy, Cut and Paste (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Dark meal menu with Paste (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Light Edit menu (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Light cut food dimmed (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Light empty meal menu with Paste (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Light food menu with Copy, Cut and Paste (macOS)
+macos	QuickLoggingTests:evidence	screenshot	Light meal menu with Paste (macOS)
+macos	RecipeImportTests	id	File
+macos	RecipeImportTests	id	HealthTracker
+macos	RecipeImportTests	id	Import Recipe…
+macos	RecipeImportTests	id	com_apple_SwiftUI_Settings_window
+macos	RecipeImportTests	id	entry-amount
+macos	RecipeImportTests	id	entry-save
+macos	RecipeImportTests	id	food-row-Garlic toast
+macos	RecipeImportTests	id	food-row-Weeknight Lentil Soup
+macos	RecipeImportTests	id	ingredient-food-Lentils, cooked
+macos	RecipeImportTests	id	ingredient-food-Olive oil
+macos	RecipeImportTests	id	menuAction:
+macos	RecipeImportTests	id	recipe-add-ingredient
+macos	RecipeImportTests	id	recipe-empty
+macos	RecipeImportTests	id	recipe-form
+macos	RecipeImportTests	id	recipe-import-empty-recipe
+macos	RecipeImportTests	id	recipe-import-error
+macos	RecipeImportTests	id	recipe-import-form
+macos	RecipeImportTests	id	recipe-import-link
+macos	RecipeImportTests	id	recipe-import-link-go
+macos	RecipeImportTests	id	recipe-import-link-invalid
+macos	RecipeImportTests	id	recipe-import-notice
+macos	RecipeImportTests	id	recipe-import-photo-2
+macos	RecipeImportTests	id	recipe-import-read-photos
+macos	RecipeImportTests	id	recipe-import-reading
+macos	RecipeImportTests	id	recipe-import-use-sample
+macos	RecipeImportTests	id	recipe-ingredient-Lentils, cooked
+macos	RecipeImportTests	id	recipe-ingredient-Olive oil
+macos	RecipeImportTests	id	recipe-method
+macos	RecipeImportTests	id	recipe-name
+macos	RecipeImportTests	id	recipe-save
+macos	RecipeImportTests	id	recipe-servings
+macos	RecipeImportTests	id	recipe-source
+macos	RecipeImportTests	id	recipe-source-invalid
+macos	RecipeImportTests	id	recipe-source-open
+macos	RecipeImportTests	id	recipe-unmatched-1 cup lentils, rinsed
+macos	RecipeImportTests	id	recipe-unmatched-2 cloves garlic, minced
+macos	RecipeImportTests	id	recipe-unmatched-footer
+macos	RecipeImportTests	id	recipe-unmatched-remove-1 onion, finely chopped
+macos	RecipeImportTests	id	recipe-unmatched-remove-1 tsp ground cumin
+macos	RecipeImportTests	id	recipe-unmatched-remove-4 cups vegetable broth
+macos	RecipeImportTests	id	recipe-unmatched-remove-Salt and pepper, to taste
+macos	RecipeImportTests	id	section-foods
+macos	RecipeImportTests	screenshot	Recipe Import 01 Import sheet (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 02 Link entered (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 03 Pre-filled editor (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 04 Matched ingredients (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 05 Picker for an unmatched line (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 06 Amount from the line (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 07 Method and source (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 08 Saved recipe (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 09 Sheet with photos (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 10 Reading (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 11 Editor from photos (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 12 No recipe found (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 13 Empty method and source (macOS)
+macos	RecipeImportTests	screenshot	Recipe Import 14 Invalid link (macOS)
+macos	RecipeImportTests:evidence	id	File
+macos	RecipeImportTests:evidence	id	HealthTracker
+macos	RecipeImportTests:evidence	id	Import Recipe…
+macos	RecipeImportTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	RecipeImportTests:evidence	id	menuAction:
+macos	RecipeImportTests:evidence	id	recipe-import-form
+macos	RecipeImportTests:evidence	id	recipe-import-link
+macos	RecipeImportTests:evidence	id	recipe-import-link-go
+macos	RecipeImportTests:evidence	id	recipe-import-notice
+macos	RecipeImportTests:evidence	id	recipe-method
+macos	RecipeImportTests:evidence	id	recipe-source
+macos	RecipeImportTests:evidence	id	section-foods
+macos	RecipeImportTests:evidence	screenshot	Dark Recipe Import editor (macOS)
+macos	RecipeImportTests:evidence	screenshot	Dark Recipe Import method and source (macOS)
+macos	RecipeImportTests:evidence	screenshot	Dark Recipe Import sheet (macOS)
+macos	RecipeSharingTests	id	HealthTracker
+macos	RecipeSharingTests	id	OK
+macos	RecipeSharingTests	id	com_apple_SwiftUI_Settings_window
+macos	RecipeSharingTests	id	food-row-Taco seasoning
+macos	RecipeSharingTests	id	food-row-Taco soup
+macos	RecipeSharingTests	id	import-recipe-confirm
+macos	RecipeSharingTests	id	import-recipe-energy
+macos	RecipeSharingTests	id	import-recipe-file-error-ok
+macos	RecipeSharingTests	id	import-recipe-row-Taco seasoning
+macos	RecipeSharingTests	id	import-recipe-row-Taco soup
+macos	RecipeSharingTests	id	import-recipe-summary
+macos	RecipeSharingTests	id	menuAction:
+macos	RecipeSharingTests	id	recipe-import-review
+macos	RecipeSharingTests	id	section-foods
+macos	RecipeSharingTests	screenshot	Share 01 Review of a nested recipe (macOS)
+macos	RecipeSharingTests	screenshot	Share 02 Imported recipes (macOS)
+macos	RecipeSharingTests	screenshot	Share 03 Backup opened as a recipe (macOS)
+macos	RecipeSharingTests:evidence	id	HealthTracker
+macos	RecipeSharingTests:evidence	id	OK
+macos	RecipeSharingTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	RecipeSharingTests:evidence	id	food-row-Tomato lentil soup
+macos	RecipeSharingTests:evidence	id	import-recipe-cancel
+macos	RecipeSharingTests:evidence	id	import-recipe-confirm
+macos	RecipeSharingTests:evidence	id	import-recipe-file-error-ok
+macos	RecipeSharingTests:evidence	id	import-recipe-row-Tomato lentil soup
+macos	RecipeSharingTests:evidence	id	menuAction:
+macos	RecipeSharingTests:evidence	id	recipe-import-review
+macos	RecipeSharingTests:evidence	id	recipe-name
+macos	RecipeSharingTests:evidence	id	section-foods
+macos	RecipeSharingTests:evidence	id	share-recipe
+macos	RecipeSharingTests:evidence	id	ui-appearance-dark
+macos	RecipeSharingTests:evidence	id	ui-appearance-light
+macos	RecipeSharingTests:evidence	screenshot	Share 04 Review, light (macOS)
+macos	RecipeSharingTests:evidence	screenshot	Share 05 Review, dark (macOS)
+macos	RecipeSharingTests:evidence	screenshot	Share 06 Context menu with Share (macOS)
+macos	RecipeSharingTests:evidence	screenshot	Share 07 Recipe editor with Share (macOS)
+macos	RecipeSharingTests:evidence	screenshot	Share 08 Imported recipe selected in Foods (macOS)
+macos	RecipeSharingTests:evidence	screenshot	Share 09 Refused file (macOS)
+macos	RecipeTests	id	HealthTracker
+macos	RecipeTests	id	OKButton
+macos	RecipeTests	id	com_apple_SwiftUI_Settings_window
+macos	RecipeTests	id	entry-amount
+macos	RecipeTests	id	entry-save
+macos	RecipeTests	id	food-row-Chia seeds
+macos	RecipeTests	id	food-row-Overnight oats
+macos	RecipeTests	id	food-row-Taco seasoning
+macos	RecipeTests	id	food-row-Tomato lentil soup
+macos	RecipeTests	id	food-save
+macos	RecipeTests	id	food-serving-grams
+macos	RecipeTests	id	food-thumbnail-Taco seasoning
+macos	RecipeTests	id	food-thumbnail-Tomato lentil soup
+macos	RecipeTests	id	menuAction:
+macos	RecipeTests	id	recipe-form
+macos	RecipeTests	id	recipe-ingredient-Rolled oats
+macos	RecipeTests	id	recipe-photo-choose-file
+macos	RecipeTests	id	recipe-photo-photo
+macos	RecipeTests	id	recipe-photo-remove
+macos	RecipeTests	id	recipe-rating
+macos	RecipeTests	id	recipe-save
+macos	RecipeTests	id	section-foods
+macos	RecipeTests	screenshot	Recipes 10 Foods with a stale ingredient (macOS)
+macos	RecipeTests	screenshot	Recipes 11 Stale ingredient in the editor (macOS)
+macos	RecipeTests	screenshot	Recipes 12 Stale ingredient fixed in the editor (macOS)
+macos	RecipeTests	screenshot	Recipes 13 Foods after the fix (macOS)
+macos	RecipeTests	screenshot	Recipes 14 Flagged after a label edit (macOS)
+macos	RecipeTests	screenshot	Recipes 15 Recipe without a photo (macOS)
+macos	RecipeTests	screenshot	Recipes 16 Recipe with photo and rating (macOS)
+macos	RecipeTests	screenshot	Recipes 17 Foods with a rated recipe (macOS)
+macos	RecipeTests:evidence	id	File
+macos	RecipeTests:evidence	id	HealthTracker
+macos	RecipeTests:evidence	id	New Recipe
+macos	RecipeTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	RecipeTests:evidence	id	entry-row-Tomato lentil soup
+macos	RecipeTests:evidence	id	entry-save
+macos	RecipeTests:evidence	id	food-row-Overnight oats
+macos	RecipeTests:evidence	id	food-row-Taco seasoning
+macos	RecipeTests:evidence	id	food-row-Tomato lentil soup
+macos	RecipeTests:evidence	id	ingredient-food-Olive oil
+macos	RecipeTests:evidence	id	menuAction:
+macos	RecipeTests:evidence	id	recipe-add-ingredient
+macos	RecipeTests:evidence	id	recipe-empty
+macos	RecipeTests:evidence	id	recipe-energy-per-serving
+macos	RecipeTests:evidence	id	recipe-form
+macos	RecipeTests:evidence	id	recipe-ingredient-Ground cumin
+macos	RecipeTests:evidence	id	recipe-ingredient-Olive oil
+macos	RecipeTests:evidence	id	recipe-ingredient-Rolled oats
+macos	RecipeTests:evidence	id	recipe-name
+macos	RecipeTests:evidence	id	recipe-photo-choose-file
+macos	RecipeTests:evidence	id	recipe-photo-photo
+macos	RecipeTests:evidence	id	section-foods
+macos	RecipeTests:evidence	id	section-log
+macos	RecipeTests:evidence	screenshot	Dark Foods with a stale ingredient (macOS)
+macos	RecipeTests:evidence	screenshot	Dark Foods with recipes (macOS)
+macos	RecipeTests:evidence	screenshot	Dark Log with a recipe portion (macOS)
+macos	RecipeTests:evidence	screenshot	Dark ingredient picker (macOS)
+macos	RecipeTests:evidence	screenshot	Dark new recipe (macOS)
+macos	RecipeTests:evidence	screenshot	Dark recipe editor (macOS)
+macos	RecipeTests:evidence	screenshot	Dark recipe with a deleted ingredient (macOS)
+macos	RecipeTests:evidence	screenshot	Dark recipe with photo and rating (macOS)
+macos	RecipeTests:evidence	screenshot	Dark recipe without a photo (macOS)
+macos	RecipeTests:evidence	screenshot	Dark stale ingredient in the editor (macOS)
+macos	ReferenceFoodsTests	id	Add to My Foods
+macos	ReferenceFoodsTests	id	Edit
+macos	ReferenceFoodsTests	id	Food
+macos	ReferenceFoodsTests	id	Food Data Sources
+macos	ReferenceFoodsTests	id	HealthTracker
+macos	ReferenceFoodsTests	id	Help
+macos	ReferenceFoodsTests	id	Search Foods
+macos	ReferenceFoodsTests	id	amount-preset-0
+macos	ReferenceFoodsTests	id	com_apple_SwiftUI_Settings_window
+macos	ReferenceFoodsTests	id	empty-meal-add-Lunch
+macos	ReferenceFoodsTests	id	entry-amount
+macos	ReferenceFoodsTests	id	entry-reference-fdc:168894
+macos	ReferenceFoodsTests	id	entry-row-Wheat flour, white, all-purpose, enriched, bleached
+macos	ReferenceFoodsTests	id	entry-save
+macos	ReferenceFoodsTests	id	food-data-source-cnf
+macos	ReferenceFoodsTests	id	food-data-source-fdc
+macos	ReferenceFoodsTests	id	food-row-Apple
+macos	ReferenceFoodsTests	id	food-row-Apple, Fuji, raw, with skin
+macos	ReferenceFoodsTests	id	food-row-Apple, raw, with skin
+macos	ReferenceFoodsTests	id	food-source
+macos	ReferenceFoodsTests	id	food-source-excludes-fibre
+macos	ReferenceFoodsTests	id	inspector-food-edit
+macos	ReferenceFoodsTests	id	inspector-reference-add
+macos	ReferenceFoodsTests	id	inspector-title
+macos	ReferenceFoodsTests	id	menuAction:
+macos	ReferenceFoodsTests	id	reference-excludes-fibre
+macos	ReferenceFoodsTests	id	reference-row-cnf:1487
+macos	ReferenceFoodsTests	id	reference-row-cnf:1696
+macos	ReferenceFoodsTests	id	reference-row-cnf:6770
+macos	ReferenceFoodsTests	id	reference-row-cnf:7218
+macos	ReferenceFoodsTests	id	reference-row-cnf:7654
+macos	ReferenceFoodsTests	id	reference-row-cofid:14-319
+macos	ReferenceFoodsTests	id	reference-row-fndds:27445110
+macos	ReferenceFoodsTests	id	reference-row-fndds:27445250
+macos	ReferenceFoodsTests	id	section-foods
+macos	ReferenceFoodsTests	id	section-log
+macos	ReferenceFoodsTests	id	section-today
+macos	ReferenceFoodsTests	id	today-food
+macos	ReferenceFoodsTests	id	undo:
+macos	ReferenceFoodsTests	screenshot	Reference 01 Foods search for apple (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 02 UK apple detail (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 03 Canadian apple detail (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 04 Copied food with its Source row (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 05 Add Food search (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 06 Flour by the cup (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 07 Log with reference flour (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 08 Food Data Sources (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 09 Food menu (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 10 Undo Add to My Foods (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 11 Help menu (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 12 Foods search for pizza (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 13 Foods search for chicken stir fry (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 14 FNDDS stir-fry detail (macOS)
+macos	ReferenceFoodsTests	screenshot	Reference 15 Copied FNDDS food with its Source row (macOS)
+macos	ReferenceFoodsTests:evidence	id	Food Data Sources
+macos	ReferenceFoodsTests:evidence	id	HealthTracker
+macos	ReferenceFoodsTests:evidence	id	Help
+macos	ReferenceFoodsTests:evidence	id	Search Foods
+macos	ReferenceFoodsTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	ReferenceFoodsTests:evidence	id	food-data-source-cnf
+macos	ReferenceFoodsTests:evidence	id	food-source-excludes-fibre
+macos	ReferenceFoodsTests:evidence	id	inspector-food-edit
+macos	ReferenceFoodsTests:evidence	id	inspector-reference-add
+macos	ReferenceFoodsTests:evidence	id	menuAction:
+macos	ReferenceFoodsTests:evidence	id	reference-excludes-fibre
+macos	ReferenceFoodsTests:evidence	id	reference-row-cnf:1487
+macos	ReferenceFoodsTests:evidence	id	reference-row-cofid:14-319
+macos	ReferenceFoodsTests:evidence	id	section-foods
+macos	ReferenceFoodsTests:evidence	screenshot	Dark Food Data Sources (macOS)
+macos	ReferenceFoodsTests:evidence	screenshot	Dark Foods search for apple (macOS)
+macos	ReferenceFoodsTests:evidence	screenshot	Dark UK apple detail (macOS)
+macos	ReferenceFoodsTests:evidence	screenshot	Dark copied food with its Source row (macOS)
+macos	ScanFlowTests	id	File
+macos	ScanFlowTests	id	HealthTracker
+macos	ScanFlowTests	id	New Food from Barcode Photo…
+macos	ScanFlowTests	id	New Food from Photos…
+macos	ScanFlowTests	id	OKButton
+macos	ScanFlowTests	id	Quick Look Photo
+macos	ScanFlowTests	id	Scan Barcode…
+macos	ScanFlowTests	id	Scan Food…
+macos	ScanFlowTests	id	Search Foods
+macos	ScanFlowTests	id	barcode-choose
+macos	ScanFlowTests	id	barcode-found-name
+macos	ScanFlowTests	id	barcode-not-found
+macos	ScanFlowTests	id	camera-cancel
+macos	ScanFlowTests	id	camera-denied
+macos	ScanFlowTests	id	camera-none
+macos	ScanFlowTests	id	camera-use-photo
+macos	ScanFlowTests	id	capture-cancel
+macos	ScanFlowTests	id	capture-front-choose-file
+macos	ScanFlowTests	id	capture-front-photo
+macos	ScanFlowTests	id	capture-front-take-photo
+macos	ScanFlowTests	id	capture-intelligence-notice
+macos	ScanFlowTests	id	capture-panel-choose-file
+macos	ScanFlowTests	id	capture-panel-message
+macos	ScanFlowTests	id	capture-panel-photo
+macos	ScanFlowTests	id	capture-panel-take-photo
+macos	ScanFlowTests	id	capture-read
+macos	ScanFlowTests	id	capture-use-sample
+macos	ScanFlowTests	id	com_apple_SwiftUI_Settings_window
+macos	ScanFlowTests	id	flag-brand
+macos	ScanFlowTests	id	food-name
+macos	ScanFlowTests	id	food-row-Natural peanut butter
+macos	ScanFlowTests	id	food-row-Pineapple Passion Mango Cocktail
+macos	ScanFlowTests	id	food-save
+macos	ScanFlowTests	id	food-thumbnail-Pineapple Passion Mango Cocktail
+macos	ScanFlowTests	id	foods-favorites-filter
+macos	ScanFlowTests	id	menuAction:
+macos	ScanFlowTests	id	pending-scan-Pineapple Passion Mango Cocktail
+macos	ScanFlowTests	id	pending-scan-Scanned Label
+macos	ScanFlowTests	id	pending-scans-header
+macos	ScanFlowTests	id	scan-food
+macos	ScanFlowTests	id	scan-skip
+macos	ScanFlowTests	id	section-foods
+macos	ScanFlowTests	screenshot	1 Scan Label, no photos, light (macOS)
+macos	ScanFlowTests	screenshot	2 Camera for the front, light (macOS)
+macos	ScanFlowTests	screenshot	3 Front photo taken, light (macOS)
+macos	ScanFlowTests	screenshot	4 Both photos taken, light (macOS)
+macos	ScanFlowTests	screenshot	5 Review pre-filled from both photos, light (macOS)
+macos	ScanFlowTests	screenshot	6 Unreadable file in the panel slot (macOS)
+macos	ScanFlowTests	screenshot	7 Camera access denied, light (macOS)
+macos	ScanFlowTests	screenshot	7 Camera with no camera, light (macOS)
+macos	ScanFlowTests	screenshot	Foods after scan (macOS)
+macos	ScanFlowTests	screenshot	Foods with Scan Food (macOS)
+macos	ScanFlowTests	screenshot	Photo without a barcode goes to the photo step (macOS)
+macos	ScanFlowTests	screenshot	Photos 1 Scanned food saved (macOS)
+macos	ScanFlowTests	screenshot	Photos 2 Context menu with Show Photos (macOS)
+macos	ScanFlowTests	screenshot	Photos 3 Quick Look on the front photo (macOS)
+macos	ScanFlowTests	screenshot	Photos 4 File menu with Quick Look Photo (macOS)
+macos	ScanFlowTests	screenshot	Photos 5 Quick Look from the File menu (macOS)
+macos	ScanFlowTests	screenshot	Scan Food File menu, light (macOS)
+macos	ScanFlowTests	screenshot	Scan Food opened with the shortcut, light (macOS)
+macos	ScanFlowTests	screenshot	Scan Food photo step (macOS)
+macos	ScanFlowTests	screenshot	Scan queue 01 Searching Foods (macOS)
+macos	ScanFlowTests	screenshot	Scan queue 02 Search cleared, scan in To Review (macOS)
+macos	ScanFlowTests	screenshot	Scanned food with a flagged field (macOS)
+macos	ScanFlowTests:evidence	id	File
+macos	ScanFlowTests:evidence	id	HealthTracker
+macos	ScanFlowTests:evidence	id	New Food from Barcode Photo…
+macos	ScanFlowTests:evidence	id	New Food from Photos…
+macos	ScanFlowTests:evidence	id	Scan Barcode…
+macos	ScanFlowTests:evidence	id	Scan Food…
+macos	ScanFlowTests:evidence	id	camera-cancel
+macos	ScanFlowTests:evidence	id	camera-denied
+macos	ScanFlowTests:evidence	id	camera-none
+macos	ScanFlowTests:evidence	id	camera-use-photo
+macos	ScanFlowTests:evidence	id	capture-cancel
+macos	ScanFlowTests:evidence	id	capture-front-photo
+macos	ScanFlowTests:evidence	id	capture-front-take-photo
+macos	ScanFlowTests:evidence	id	capture-intelligence-notice
+macos	ScanFlowTests:evidence	id	capture-panel-photo
+macos	ScanFlowTests:evidence	id	capture-panel-take-photo
+macos	ScanFlowTests:evidence	id	capture-read
+macos	ScanFlowTests:evidence	id	capture-use-sample
+macos	ScanFlowTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	ScanFlowTests:evidence	id	food-name
+macos	ScanFlowTests:evidence	id	food-row-Pineapple Passion Mango Cocktail
+macos	ScanFlowTests:evidence	id	food-save
+macos	ScanFlowTests:evidence	id	pending-scan-Pineapple Passion Mango Cocktail
+macos	ScanFlowTests:evidence	id	pending-scan-Scanned Label
+macos	ScanFlowTests:evidence	id	pending-scans-header
+macos	ScanFlowTests:evidence	id	scan-food
+macos	ScanFlowTests:evidence	id	scan-skip
+macos	ScanFlowTests:evidence	id	section-foods
+macos	ScanFlowTests:evidence	id	ui-appearance-dark
+macos	ScanFlowTests:evidence	id	ui-appearance-light
+macos	ScanFlowTests:evidence	screenshot	1 Scan Label, no photos, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	2 Camera for the front, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	3 Front photo taken, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	4 Both photos taken, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	5 Review pre-filled from both photos, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	7 Camera access denied, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	7 Camera with no camera, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	Background 01 Scan Label from Foods (macOS)
+macos	ScanFlowTests:evidence	screenshot	Background 02 Reading in To Review, light (macOS)
+macos	ScanFlowTests:evidence	screenshot	Background 03 Reading in To Review, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	Background 04 Ready to review, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	Background 05 Ready to review, light (macOS)
+macos	ScanFlowTests:evidence	screenshot	Background 06 Review Scan, light (macOS)
+macos	ScanFlowTests:evidence	screenshot	Background 07 Saved, To Review empty (macOS)
+macos	ScanFlowTests:evidence	screenshot	Scan Food File menu, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	Scan Food opened with the shortcut, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	Waiting 01 Scan Label with Apple Intelligence off, light (macOS)
+macos	ScanFlowTests:evidence	screenshot	Waiting 02 Scan Label with Apple Intelligence off, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	Waiting 03 Waiting in To Review, dark (macOS)
+macos	ScanFlowTests:evidence	screenshot	Waiting 04 Waiting in To Review, light (macOS)
+macos	SettingsTests	id	.+ would like ((to|full) access|to find) .+
+macos	SettingsTests	id	About
+macos	SettingsTests	id	Apple Health
+macos	SettingsTests	id	Backup & Restore
+macos	SettingsTests	id	HealthTracker
+macos	SettingsTests	id	My Goals
+macos	SettingsTests	id	Trust This 
+macos	SettingsTests	id	Units
+macos	SettingsTests	id	com_apple_SwiftUI_Settings_window
+macos	SettingsTests	id	data-export-backup
+macos	SettingsTests	id	developer-fill-sample-data
+macos	SettingsTests	id	food-data-source-cnf
+macos	SettingsTests	id	main-AppWindow-1
+macos	SettingsTests	id	profile.birthDateToggle
+macos	SettingsTests	id	section-today
+macos	SettingsTests	id	section-trends
+macos	SettingsTests	id	settings-food-data-sources
+macos	SettingsTests	id	settings-form
+macos	SettingsTests	id	settings-icloud-off
+macos	SettingsTests	id	settings-version
+macos	SettingsTests	id	today-row-goal
+macos	SettingsTests	id	today-set-goal
+macos	SettingsTests	id	trends-range
+macos	SettingsTests	id	trends-set-goal
+macos	SettingsTests:evidence	id	About
+macos	SettingsTests:evidence	id	Apple Health
+macos	SettingsTests:evidence	id	Backup & Restore
+macos	SettingsTests:evidence	id	HealthTracker
+macos	SettingsTests:evidence	id	My Goals
+macos	SettingsTests:evidence	id	Units
+macos	SettingsTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	SettingsTests:evidence	id	section-today
+macos	SettingsTests:evidence	id	settings-form
+macos	SettingsTests:evidence	id	ui-appearance-dark
+macos	SettingsTests:evidence	id	ui-appearance-light
+macos	SettingsTests:evidence	screenshot	About, dark (macOS)
+macos	SettingsTests:evidence	screenshot	About, light (macOS)
+macos	SettingsTests:evidence	screenshot	Apple Health, dark (macOS)
+macos	SettingsTests:evidence	screenshot	Apple Health, light (macOS)
+macos	SettingsTests:evidence	screenshot	Backup & Restore, dark (macOS)
+macos	SettingsTests:evidence	screenshot	Backup & Restore, light (macOS)
+macos	SettingsTests:evidence	screenshot	My Goals, dark (macOS)
+macos	SettingsTests:evidence	screenshot	My Goals, light (macOS)
+macos	SettingsTests:evidence	screenshot	Settings root, dark (macOS)
+macos	SettingsTests:evidence	screenshot	Settings root, light (macOS)
+macos	SettingsTests:evidence	screenshot	Units, dark (macOS)
+macos	SettingsTests:evidence	screenshot	Units, light (macOS)
+macos	SiriTests	id	com_apple_SwiftUI_Settings_window
+macos	SiriTests	id	food-name
+macos	SiriTests	id	food-row-Banana bread
+macos	SiriTests	id	food-save
+macos	SiriTests	screenshot	New Food from Siri (macOS)
+macos	SiriTests:evidence	id	food-name
+macos	SiriTests:evidence	id	food-save
+macos	SiriTests:evidence	id	ui-appearance-dark
+macos	SiriTests:evidence	screenshot	New Food from Siri, dark (macOS)
+macos	SiriTests:evidence	screenshot	New Food from Siri, long name (macOS)
+macos	SiriTests:evidence	screenshot	New Food from Siri, long name, dark (macOS)
+macos	SmokeTests	id	add-food
+macos	SmokeTests	id	add-meal
+macos	SmokeTests	id	add-weight
+macos	SmokeTests	id	com_apple_SwiftUI_Settings_window
+macos	SmokeTests	id	section-foods
+macos	SmokeTests	id	section-log
+macos	SmokeTests	id	section-today
+macos	SmokeTests	id	section-trends
+macos	SmokeTests	id	section-weight
+macos	SmokeTests	id	today-remaining-no-goal
+macos	SmokeTests	id	trends-range
+macos	SmokeTests	screenshot	Foods empty (macOS)
+macos	SmokeTests	screenshot	Log empty (macOS)
+macos	SmokeTests	screenshot	Today empty (macOS)
+macos	SmokeTests	screenshot	Trends empty (macOS)
+macos	SmokeTests	screenshot	Weight empty (macOS)
+macos	TodayInspectorTests	id	com_apple_SwiftUI_Settings_window
+macos	TodayInspectorTests	id	inspector-active-energy-source
+macos	TodayInspectorTests	id	inspector-contribution-Apple
+macos	TodayInspectorTests	id	inspector-contribution-Greek yogurt, plain 2%
+macos	TodayInspectorTests	id	inspector-contribution-Grilled chicken, quinoa and roasted vegetable power bowl with lemon tahini dressing
+macos	TodayInspectorTests	id	inspector-empty
+macos	TodayInspectorTests	id	inspector-goal-since
+macos	TodayInspectorTests	id	inspector-not-listed
+macos	TodayInspectorTests	id	inspector-remaining-sum
+macos	TodayInspectorTests	id	inspector-summary
+macos	TodayInspectorTests	id	inspector-title
+macos	TodayInspectorTests	id	section-today
+macos	TodayInspectorTests	id	today-active-energy-figure
+macos	TodayInspectorTests	id	today-food
+macos	TodayInspectorTests	id	today-nutrient-dietaryFiber
+macos	TodayInspectorTests	id	today-nutrient-protein
+macos	TodayInspectorTests	id	today-remaining-figure
+macos	TodayInspectorTests	id	today-row-goal
+macos	TodayInspectorTests	screenshot	01 Nothing selected (macOS)
+macos	TodayInspectorTests	screenshot	02 Protein (macOS)
+macos	TodayInspectorTests	screenshot	03 Not listed by (macOS)
+macos	TodayInspectorTests	screenshot	04 Goal (macOS)
+macos	TodayInspectorTests	screenshot	05 Food (macOS)
+macos	TodayInspectorTests	screenshot	06 Calories Remaining (macOS)
+macos	TodayInspectorTests	screenshot	07 Active Energy (macOS)
+macos	TodayInspectorTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	TodayInspectorTests:evidence	id	inspector-not-listed
+macos	TodayInspectorTests:evidence	id	inspector-summary
+macos	TodayInspectorTests:evidence	id	inspector-title
+macos	TodayInspectorTests:evidence	id	section-today
+macos	TodayInspectorTests:evidence	id	today-active-energy-figure
+macos	TodayInspectorTests:evidence	id	today-food
+macos	TodayInspectorTests:evidence	id	today-nutrient-dietaryFiber
+macos	TodayInspectorTests:evidence	id	today-nutrient-protein
+macos	TodayInspectorTests:evidence	id	today-row-goal
+macos	TodayInspectorTests:evidence	id	ui-appearance-dark
+macos	TodayInspectorTests:evidence	screenshot	08 Active Energy without data (macOS)
+macos	TodayInspectorTests:evidence	screenshot	09 Goal not set (macOS)
+macos	TodayInspectorTests:evidence	screenshot	10 Protein in dark mode (macOS)
+macos	TodayInspectorTests:evidence	screenshot	11 Not listed by in dark mode (macOS)
+macos	TodayTests	id	Cancel
+macos	TodayTests	id	Edit
+macos	TodayTests	id	HealthTracker
+macos	TodayTests	id	My Goals
+macos	TodayTests	id	No activity data
+macos	TodayTests	id	com_apple_SwiftUI_Settings_window
+macos	TodayTests	id	empty-meal-Dinner
+macos	TodayTests	id	entry-amount
+macos	TodayTests	id	entry-food-Salmon with Rice
+macos	TodayTests	id	entry-row-Chicken Caesar Salad
+macos	TodayTests	id	entry-row-Salmon with Rice
+macos	TodayTests	id	entry-save
+macos	TodayTests	id	goal-history-row
+macos	TodayTests	id	goal-save
+macos	TodayTests	id	goal-value
+macos	TodayTests	id	meal-actions-Dinner
+macos	TodayTests	id	section-log
+macos	TodayTests	id	section-today
+macos	TodayTests	id	settings-form
+macos	TodayTests	id	today-active-energy
+macos	TodayTests	id	today-add-Dinner
+macos	TodayTests	id	today-add-Lunch
+macos	TodayTests	id	today-meal-Breakfast
+macos	TodayTests	id	today-meal-Dinner
+macos	TodayTests	id	today-meal-Lunch
+macos	TodayTests	id	today-meal-Snack
+macos	TodayTests	id	today-remaining
+macos	TodayTests	id	today-remaining-no-goal
+macos	TodayTests	id	today-set-goal
+macos	TodayTests	id	undo:
+macos	TodayTests	screenshot	01 Today under the goal with activity (macOS)
+macos	TodayTests	screenshot	02 Today over the goal with no activity (macOS)
+macos	TodayTests	screenshot	03 Empty day with no goal (macOS)
+macos	TodayTests	screenshot	04 Today before logging dinner (macOS)
+macos	TodayTests	screenshot	05 Add Food for Dinner from Today (macOS)
+macos	TodayTests	screenshot	06 Dinner amount (macOS)
+macos	TodayTests	screenshot	07 Today after logging dinner (macOS)
+macos	TodayTests	screenshot	08 Log with the new Dinner (macOS)
+macos	TodayTests	screenshot	09 Goal typed in Settings (macOS)
+macos	TodayTests	screenshot	10 Today after setting a goal (macOS)
+macos	TodayTests	screenshot	Add Food from Today's Lunch (macOS)
+macos	TodayTests	screenshot	Edit > Undo Set Goal (macOS)
+macos	TodayTests	screenshot	Goal pre-filled in kJ (macOS)
+macos	TodayTests:evidence	id	HealthTracker
+macos	TodayTests:evidence	id	My Goals
+macos	TodayTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	TodayTests:evidence	id	goal-value
+macos	TodayTests:evidence	id	section-today
+macos	TodayTests:evidence	id	settings-form
+macos	TodayTests:evidence	id	today-remaining
+macos	TodayTests:evidence	id	today-remaining-no-goal
+macos	TodayTests:evidence	id	today-set-goal
+macos	TodayTests:evidence	id	ui-appearance-dark
+macos	TodayTests:evidence	id	ui-appearance-light
+macos	TodayTests:evidence	screenshot	Goal settings pre-filled (macOS)
+macos	TodayTests:evidence	screenshot	Goal settings pre-filled in dark mode (macOS)
+macos	TodayTests:evidence	screenshot	Goal settings without a goal (macOS)
+macos	TodayTests:evidence	screenshot	Goal settings without a goal in dark mode (macOS)
+macos	TodayTests:evidence	screenshot	Today without a goal (macOS)
+macos	TodayTests:evidence	screenshot	Today without a goal in dark mode (macOS)
+macos	TodayTests:evidence	screenshot	Today's Goal row without a goal (macOS)
+macos	TodayTests:evidence	screenshot	Today's Goal row without a goal in dark mode (macOS)
+macos	TrendsTests	id	HealthTracker
+macos	TrendsTests	id	Log a Meal
+macos	TrendsTests	id	Nothing logged on this day.
+macos	TrendsTests	id	add-meal
+macos	TrendsTests	id	com_apple_SwiftUI_Settings_window
+macos	TrendsTests	id	inspector-summary
+macos	TrendsTests	id	inspector-title
+macos	TrendsTests	id	main-AppWindow-1
+macos	TrendsTests	id	trends-calories-chart
+macos	TrendsTests	id	trends-calories-selection
+macos	TrendsTests	id	trends-inspector-eaten
+macos	TrendsTests	id	trends-inspector-food
+macos	TrendsTests	id	trends-inspector-next
+macos	TrendsTests	id	trends-inspector-previous
+macos	TrendsTests	id	trends-inspector-weight
+macos	TrendsTests	id	trends-macros-chart
+macos	TrendsTests	id	trends-macros-selection
+macos	TrendsTests	id	trends-no-meals
+macos	TrendsTests	id	trends-no-weights
+macos	TrendsTests	id	trends-range
+macos	TrendsTests	id	trends-weight-chart
+macos	TrendsTests	id	trends-weight-selection
+macos	TrendsTests	screenshot	01 Trends inspector, latest day (macOS)
+macos	TrendsTests	screenshot	02 Clicked day on Month (macOS)
+macos	TrendsTests	screenshot	03 Next day (macOS)
+macos	TrendsTests	screenshot	04 Previous day (macOS)
+macos	TrendsTests	screenshot	05 Latest week on 6 Months (macOS)
+macos	TrendsTests	screenshot	06 Clicked week on 6 Months (macOS)
+macos	TrendsTests	screenshot	Trends Month (light) (macOS)
+macos	TrendsTests	screenshot	Trends Month (light), macros (macOS)
+macos	TrendsTests	screenshot	Trends Year (light) (macOS)
+macos	TrendsTests	screenshot	Trends Year (light), macros (macOS)
+macos	TrendsTests	screenshot	Trends empty states (macOS)
+macos	TrendsTests:evidence	id	HealthTracker
+macos	TrendsTests:evidence	id	main-AppWindow-1
+macos	TrendsTests:evidence	id	trends-calories-chart
+macos	TrendsTests:evidence	id	trends-calories-selection
+macos	TrendsTests:evidence	id	trends-macros-chart
+macos	TrendsTests:evidence	id	trends-macros-selection
+macos	TrendsTests:evidence	id	trends-range
+macos	TrendsTests:evidence	id	trends-weight-chart
+macos	TrendsTests:evidence	id	trends-weight-selection
+macos	TrendsTests:evidence	screenshot	Trends Month (dark) (macOS)
+macos	TrendsTests:evidence	screenshot	Trends Month (dark), macros (macOS)
+macos	TrendsTests:evidence	screenshot	Trends Year (dark) (macOS)
+macos	TrendsTests:evidence	screenshot	Trends Year (dark), macros (macOS)
+macos	WeightGoalTests	id	HealthTracker
+macos	WeightGoalTests	id	My Goals
+macos	WeightGoalTests	id	Units
+macos	WeightGoalTests	id	com_apple_SwiftUI_Settings_window
+macos	WeightGoalTests	id	dailyGoal.header
+macos	WeightGoalTests	id	dailyGoal.warning
+macos	WeightGoalTests	id	goal-history-row
+macos	WeightGoalTests	id	goal-value
+macos	WeightGoalTests	id	profile.birthDate
+macos	WeightGoalTests	id	profile.birthDateToggle
+macos	WeightGoalTests	id	profile.heightCentimetres
+macos	WeightGoalTests	id	section-today
+macos	WeightGoalTests	id	settings-form
+macos	WeightGoalTests	id	today-row-goal
+macos	WeightGoalTests	id	today.weightGoalRow
+macos	WeightGoalTests	id	weightGoal.clear
+macos	WeightGoalTests	id	weightGoal.datePicker
+macos	WeightGoalTests	id	weightGoal.goalField
+macos	WeightGoalTests	id	weightGoal.maintenanceFootnote
+macos	WeightGoalTests	id	weightGoal.result
+macos	WeightGoalTests	id	weightGoal.targetDateToggle
+macos	WeightGoalTests	id	weightGoal.useThisGoal
+macos	WeightGoalTests	id	weightGoal.warning
+macos	WeightGoalTests	screenshot	Daily Goal below the floor (macOS)
+macos	WeightGoalTests	screenshot	Profile entered (macOS)
+macos	WeightGoalTests	screenshot	Weight goal set with a date (macOS)
+macos	WeightGoalTests:evidence	id	HealthTracker
+macos	WeightGoalTests:evidence	id	My Goals
+macos	WeightGoalTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	WeightGoalTests:evidence	id	dailyGoal.warning
+macos	WeightGoalTests:evidence	id	profile.heightCentimetres
+macos	WeightGoalTests:evidence	id	section-today
+macos	WeightGoalTests:evidence	id	section-trends
+macos	WeightGoalTests:evidence	id	section-weight
+macos	WeightGoalTests:evidence	id	settings-form
+macos	WeightGoalTests:evidence	id	today-row-goal
+macos	WeightGoalTests:evidence	id	today.weightGoalRow
+macos	WeightGoalTests:evidence	id	trends.weightGoalLine
+macos	WeightGoalTests:evidence	id	trends.weightGoalSummary
+macos	WeightGoalTests:evidence	id	ui-appearance-dark
+macos	WeightGoalTests:evidence	id	ui-appearance-light
+macos	WeightGoalTests:evidence	id	weight.goalHeader
+macos	WeightGoalTests:evidence	id	weightGoal.goalField
+macos	WeightGoalTests:evidence	id	weightGoal.maintenanceFootnote
+macos	WeightGoalTests:evidence	id	weightGoal.result
+macos	WeightGoalTests:evidence	screenshot	Profile, dark (macOS)
+macos	WeightGoalTests:evidence	screenshot	Profile, light (macOS)
+macos	WeightGoalTests:evidence	screenshot	Today's Weight Goal row, dark (macOS)
+macos	WeightGoalTests:evidence	screenshot	Today's Weight Goal row, light (macOS)
+macos	WeightGoalTests:evidence	screenshot	Trends weight chart with the goal line, dark (macOS)
+macos	WeightGoalTests:evidence	screenshot	Trends weight chart with the goal line, light (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal projection, dark (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal projection, light (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal reached, dark (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal reached, light (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal result and footnote, dark (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal result and footnote, light (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal with a floor warning, dark (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal with a floor warning, light (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal with a recommendation, dark (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal with a recommendation, light (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal with nothing available, dark (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight Goal with nothing available, light (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight header with the goal, dark (macOS)
+macos	WeightGoalTests:evidence	screenshot	Weight header with the goal, light (macOS)
+macos	WelcomeTests	id	About
+macos	WelcomeTests	id	HealthTracker
+macos	WelcomeTests	id	Help
+macos	WelcomeTests	id	Kilojoules (kJ)
+macos	WelcomeTests	id	Show Welcome and Tips Again
+macos	WelcomeTests	id	Turn Off Tips
+macos	WelcomeTests	id	Units
+macos	WelcomeTests	id	add-meal
+macos	WelcomeTests	id	com_apple_SwiftUI_Settings_window
+macos	WelcomeTests	id	menuAction:
+macos	WelcomeTests	id	section-log
+macos	WelcomeTests	id	settings-disclaimer
+macos	WelcomeTests	id	settings-form
+macos	WelcomeTests	id	settings-show-welcome
+macos	WelcomeTests	id	units-energy
+macos	WelcomeTests	id	welcome-continue
+macos	WelcomeTests	id	welcome-disclaimer
+macos	WelcomeTests	id	welcome-done
+macos	WelcomeTests	id	welcome-get-started
+macos	WelcomeTests:evidence	id	Turn Off Tips
+macos	WelcomeTests:evidence	id	com_apple_SwiftUI_Settings_window
+macos	WelcomeTests:evidence	id	ui-appearance-dark
+macos	WelcomeTests:evidence	id	ui-appearance-light
+macos	WelcomeTests:evidence	id	units-energy
+macos	WelcomeTests:evidence	id	welcome-continue
+macos	WelcomeTests:evidence	id	welcome-disclaimer
+macos	WelcomeTests:evidence	id	welcome-done
+macos	WelcomeTests:evidence	id	welcome-get-started
+macos	WelcomeTests:evidence	screenshot	Today tip, dark (macOS)
+macos	WelcomeTests:evidence	screenshot	Today tip, light (macOS)
+macos	WelcomeTests:evidence	screenshot	Welcome 1 intro, dark (macOS)
+macos	WelcomeTests:evidence	screenshot	Welcome 1 intro, light (macOS)
+macos	WelcomeTests:evidence	screenshot	Welcome 2 units, dark (macOS)
+macos	WelcomeTests:evidence	screenshot	Welcome 2 units, light (macOS)
+macos	WelcomeTests:evidence	screenshot	Welcome 3 weight goal, dark (macOS)
+macos	WelcomeTests:evidence	screenshot	Welcome 3 weight goal, light (macOS)

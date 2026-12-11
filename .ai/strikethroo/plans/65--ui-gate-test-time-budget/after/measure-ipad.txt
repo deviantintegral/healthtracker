@@ -1,0 +1,19 @@
+# ipad, PR run 48793691958 (d7264c4), measure-log.sh output. Columns: class gate_s evidence_s gate_launches(Open lines) gate_longread_s
+BackupUITests 55 0 1 0
+DuplicateFoodTests 192 60 2 0
+EmptyMealsTests 64 25 2 0
+FoodsWeightInspectorTests 114 0 3 0
+InspectorTests 105 25 3 0
+MealRecipeTests 111 53 3 6
+QuickLoggingTests 146 102 3 0
+RecipeImportTests 290 70 3 5
+RecipeSharingTests 0 56 0 0
+RecipeTests 94 122 2 0
+ReferenceFoodsTests 117 58 1 0
+ReminderTests 121 51 7 0
+SiriTests 15 40 1 0
+TOTAL 1653 847 39 17
+TodayInspectorTests 35 36 1 0
+TodayTests 87 65 4 5
+TrendsTests 109 55 3 0
+WelcomeTests 0 28 0 0

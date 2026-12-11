@@ -1,0 +1,14 @@
+all	DeveloperSettingsUITests	screenshot	Backup & Restore > Developer, dark
+all	DeveloperSettingsUITests	screenshot	Sample Data confirmation, dark
+all	EmptyMealsTests	screenshot	Dark Edit Meal for an empty Breakfast
+all	EmptyMealsTests	screenshot	Dark today with saved and empty meals
+all	EmptyMealsTests	screenshot	Dark yesterday with typical times
+all	QuickLoggingTests	id	add-entry
+all	QuickLoggingTests	screenshot	Dark Add Food with Favourites and Recent
+all	QuickLoggingTests	screenshot	Dark Foods with a favourite
+all	QuickLoggingTests	screenshot	Dark Log Again confirmation
+all	QuickLoggingTests	screenshot	Dark No favourites
+all	QuickLoggingTests	screenshot	Dark amount prefilled
+all	ReferenceFoodsTests	screenshot	Dark Foods search for apple
+all	ReferenceFoodsTests	screenshot	Dark UK apple detail
+all	ReferenceFoodsTests	screenshot	Dark copied food with its Source row

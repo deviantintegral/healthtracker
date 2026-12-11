@@ -2,51 +2,57 @@
 # platform. ui-test-budget.sh compares each job's Test step log with it and
 # writes a table and warnings to the job summary (report only: it never fails
 # a run). A class's seconds are the slowest measured full run plus 15%,
-# rounded up to 5 s; its launches are the measured count, exactly (launches
-# don't vary with runner speed, so a new test that launches the app shows as a
-# warning in its own pull request). A budget leaves out quarantined tests,
-# which don't run in the gate step: the pull request that takes a test off
-# ui-test-quarantine.txt raises its class's line.
+# rounded up to 5 s (at least 5 s, so a class whose tests only skip on a
+# platform can't warn); its launches are the measured count, exactly
+# (launches don't vary with runner speed, so a new test that launches the app
+# shows as a warning in its own pull request). A budget leaves out quarantined
+# tests, which don't run in the gate step: the pull request that takes a test
+# off ui-test-quarantine.txt raises its class's line.
 #
 # Line: Class macos_seconds macos_launches iphone_seconds iphone_launches
 # `-` where a class doesn't run on a platform (the iPad job has no budget).
 # A launch is one `Launch ca.furrypaws.healthtracker` activity inside a gate
 # test; a retried test counts its last run. Line order doesn't matter.
 #
-# Initial numbers (plan 65, before its test changes): nightly run 48470897066
-# (2026-12-10), the macOS job and both iPhone shards, from one run only.
-# LogDragTests (macOS only) comes from PR run 48693379917. AmountTests,
-# SettingsTests and WelcomeTests didn't run in either: their seconds are the
-# iPhone ones from ui-test-durations.txt (also used for the Mac) and their
-# launches are counted from the source, as marked below. Plan 65's final
-# measurement replaces all of it from at least two full runs.
-AboutVersionTests 30 2 35 1
-AddFoodTests 60 2 95 2
-AmountTests 155 3 155 2  # not in the baseline runs: iPhone seconds from ui-test-durations.txt (the Mac's too), launches counted from source
-BackupUITests 70 4 220 5
-BarcodeTests 360 18 605 16
-DeveloperSettingsUITests 45 2 190 3
-DuplicateFoodTests 135 4 165 4
-EmptyMealsTests 45 3 90 3
-FoodsWeightInspectorTests 75 3 0 0
-HealthUITests 10 1 50 1
-InspectorTests 55 3 25 1
-LogDragTests 80 3 - -  # macOS only; measured in PR run 48693379917
-LoggingFlowTests 70 2 105 1
-MealRecipeTests 80 4 140 3
-QuickLoggingTests 170 4 220 4
-RecipeImportTests 145 3 345 3
-RecipeSharingTests 30 2 60 2
-RecipeTests 165 3 315 3
-ReferenceFoodsTests 115 3 160 2
-ReminderTests - - 190 7  # iOS only
-ScanFlowTests 410 14 210 6
-ScrollingTests 0 0 75 2
-SettingsTests 85 2 85 2  # not in the baseline runs: iPhone seconds from ui-test-durations.txt (the Mac's too), launches counted from source
-SiriTests 10 1 20 1
-SmokeTests 15 1 30 1
-TodayInspectorTests 25 1 25 1
-TodayTests 95 7 190 7
-TrendsTests 80 3 70 2
-WeightGoalTests 105 4 135 4
-WelcomeTests 60 3 60 3  # not in the baseline runs: iPhone seconds from ui-test-durations.txt (the Mac's too), launches counted from source
+# Numbers (plan 65, after its test changes): PR run 48793691958 (d7264c4,
+# 2026-12-11), a full run: the macOS job and both iPhone shards. A second full
+# run (PR run 48808049084 on cb9d90e) died of a GitHub Actions internal error
+# before it finished, so the numbers come from this one run.
+# DuplicateFoodTests and RecipeTests also include their quarantined test
+# (testMergeTwoYogurtsKeepsTheLogAndUndoes,
+# testBuildNestedRecipesLogAndRecalculate), which ran in the non-blocking step
+# in that run and counts in the gate step once the quarantine list is empty
+# (#301). Their log isn't in the job log, so those seconds are an estimate: the
+# quarantine step's wall time (macOS 135 s, iPhone 195 s, both tests together,
+# startup included) split by the tests' baseline times, and one launch each.
+# Replace them with measured numbers from the first full run on main.
+AboutVersionTests 15 1 20 1
+AddFoodTests 45 2 85 2
+AmountTests 70 3 105 2
+BackupUITests 85 4 165 5
+BarcodeTests 255 13 485 11
+DeveloperSettingsUITests 30 1 105 2
+DuplicateFoodTests 95 3 145 3
+EmptyMealsTests 35 2 60 2
+FoodsWeightInspectorTests 75 3 5 0
+HealthUITests 10 1 40 1
+InspectorTests 75 3 30 1
+LogDragTests 70 1 - -  # macOS only
+LoggingFlowTests 60 1 105 1
+MealRecipeTests 75 4 130 3
+QuickLoggingTests 160 3 180 3
+RecipeImportTests 110 3 590 3
+RecipeSharingTests 30 2 65 2
+RecipeTests 210 3 290 3
+ReferenceFoodsTests 120 2 135 2
+ReminderTests - - 150 7  # iOS only
+ScanFlowTests 390 10 175 4
+ScrollingTests 5 0 60 1
+SettingsTests 65 2 75 2
+SiriTests 10 1 15 1
+SmokeTests 15 1 35 1
+TodayInspectorTests 25 1 20 1
+TodayTests 100 6 200 6
+TrendsTests 75 3 65 2
+WeightGoalTests 190 8 500 8
+WelcomeTests 45 3 75 3

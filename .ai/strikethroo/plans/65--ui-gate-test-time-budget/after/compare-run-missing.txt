@@ -1,0 +1,174 @@
+ios	BackupUITests	screenshot	Fresh Start 1, Settings > Data before (iOS)
+ios	BackupUITests	screenshot	Fresh Start 4, Settings > Data after (iOS)
+ios	BackupUITests	screenshot	Fresh Start 5, Settings > Data restored (iOS)
+ios	BackupUITests	screenshot	Settings > Data (iOS)
+ios	BackupUITests:evidence	screenshot	Settings > Data, dark (iOS)
+ios	DeveloperSettingsUITests	screenshot	Sample Data 1, Settings > Developer (iOS)
+ios	DeveloperSettingsUITests	screenshot	Sample Data confirmation, dark (iOS)
+ios	DeveloperSettingsUITests	screenshot	Settings > Developer, dark (iOS)
+ios	DuplicateFoodTests	id	Today
+ios	DuplicateFoodTests	id	entry-row-Greek yogurt, plain 0%
+ios	DuplicateFoodTests	id	entry-row-Plain Greek Yogurt
+ios	DuplicateFoodTests	id	food-row-Greek yogurt, plain 0%
+ios	DuplicateFoodTests	id	food-row-Plain Greek Yogurt
+ios	DuplicateFoodTests	id	foods-edit
+ios	DuplicateFoodTests	id	merge-confirm
+ios	DuplicateFoodTests	id	merge-foods-bar
+ios	DuplicateFoodTests	id	merge-keep-Plain Greek Yogurt
+ios	DuplicateFoodTests	id	merge-summary
+ios	DuplicateFoodTests	id	sun.max
+ios	DuplicateFoodTests	id	today-remaining
+ios	DuplicateFoodTests	screenshot	Foods after merge (iOS)
+ios	DuplicateFoodTests	screenshot	Foods in Edit mode (iOS)
+ios	DuplicateFoodTests	screenshot	Merge Foods sheet (iOS)
+ios	EmptyMealsTests	screenshot	Dark Edit Meal for an empty Breakfast (iOS)
+ios	EmptyMealsTests	screenshot	Dark today with saved and empty meals (iOS)
+ios	EmptyMealsTests	screenshot	Dark yesterday with typical times (iOS)
+ios	HealthUITests	id	HealthTracker
+ios	HealthUITests	id	Today
+ios	InspectorTests	screenshot	03 Amount changed to 2 bowls (iOS)
+ios	LoggingFlowTests	id	HealthTracker
+ios	QuickLoggingTests	id	add-entry
+ios	QuickLoggingTests	id	entry-recent-Natural peanut butter
+ios	QuickLoggingTests	screenshot	Dark Add Food with Favourites and Recent (iOS)
+ios	QuickLoggingTests	screenshot	Dark Foods with a favourite (iOS)
+ios	QuickLoggingTests	screenshot	Dark Log Again confirmation (iOS)
+ios	QuickLoggingTests	screenshot	Dark No favourites (iOS)
+ios	QuickLoggingTests	screenshot	Dark amount prefilled (iOS)
+ios	RecipeTests	id	Cancel
+ios	RecipeTests	id	HealthTracker
+ios	RecipeTests	id	Log
+ios	RecipeTests	id	New Recipe
+ios	RecipeTests	id	Today
+ios	RecipeTests	id	TopOverflowBarButtonItem
+ios	RecipeTests	id	add-recipe
+ios	RecipeTests	id	empty-meal-add-Lunch
+ios	RecipeTests	id	entry-food-Lentil spaghetti
+ios	RecipeTests	id	entry-row-Lentil spaghetti
+ios	RecipeTests	id	food-energy
+ios	RecipeTests	id	food-row-Crushed tomatoes
+ios	RecipeTests	id	food-row-Lentil sauce
+ios	RecipeTests	id	food-row-Lentil spaghetti
+ios	RecipeTests	id	ingredient-food-Crushed tomatoes
+ios	RecipeTests	id	ingredient-food-Lentil sauce
+ios	RecipeTests	id	ingredient-food-Lentil spaghetti
+ios	RecipeTests	id	ingredient-food-Lentils, cooked
+ios	RecipeTests	id	ingredient-food-Olive oil
+ios	RecipeTests	id	ingredient-food-Spaghetti, cooked
+ios	RecipeTests	id	list.bullet.rectangle
+ios	RecipeTests	id	recipe-add-ingredient
+ios	RecipeTests	id	recipe-empty
+ios	RecipeTests	id	recipe-energy-per-serving
+ios	RecipeTests	id	recipe-ingredient-Crushed tomatoes
+ios	RecipeTests	id	recipe-ingredient-Ground cumin
+ios	RecipeTests	id	recipe-ingredient-Lentil sauce
+ios	RecipeTests	id	recipe-ingredient-Lentils, cooked
+ios	RecipeTests	id	recipe-ingredient-Spaghetti, cooked
+ios	RecipeTests	id	recipe-name
+ios	RecipeTests	id	recipe-servings
+ios	RecipeTests	id	sun.max
+ios	RecipeTests	id	today-food
+ios	RecipeTests	screenshot	Recipes 01 Foods with recipes (iOS)
+ios	RecipeTests	screenshot	Recipes 02 Recipe with a deleted ingredient (iOS)
+ios	RecipeTests	screenshot	Recipes 03 New recipe (iOS)
+ios	RecipeTests	screenshot	Recipes 04 Ingredient picker (iOS)
+ios	RecipeTests	screenshot	Recipes 05 Lentil sauce (iOS)
+ios	RecipeTests	screenshot	Recipes 06 Nested recipe (iOS)
+ios	RecipeTests	screenshot	Recipes 07 Picker without loops (iOS)
+ios	RecipeTests	screenshot	Recipes 08 Log with a recipe portion (iOS)
+ios	RecipeTests	screenshot	Recipes 09 Recipes after an ingredient edit (iOS)
+ios	ReferenceFoodsTests	screenshot	Dark Food Data Sources (iOS)
+ios	ReferenceFoodsTests	screenshot	Dark Foods search for apple (iOS)
+ios	ReferenceFoodsTests	screenshot	Dark UK apple detail (iOS)
+ios	ReferenceFoodsTests	screenshot	Dark copied food with its Source row (iOS)
+ios	WeightGoalTests:evidence	id	goal-value
+ios	WeightGoalTests:evidence	id	weightGoal.warning
+ios	WelcomeTests	id	list.bullet.rectangle
+macos	AboutVersionTests	id	0.1.0 (d48bdfa)
+macos	AboutVersionTests	id	General
+macos	AboutVersionTests:evidence	id	General
+macos	BackupUITests	id	Data
+macos	BackupUITests	screenshot	Fresh Start 1, Settings > Data before (macOS)
+macos	BackupUITests	screenshot	Fresh Start 4, Settings > Data after (macOS)
+macos	BackupUITests	screenshot	Fresh Start 5, Settings > Data restored (macOS)
+macos	BackupUITests	screenshot	Settings > Data (macOS)
+macos	BackupUITests:evidence	id	Data
+macos	BackupUITests:evidence	screenshot	Settings > Data, dark (macOS)
+macos	DeveloperSettingsUITests	id	Data
+macos	DeveloperSettingsUITests	screenshot	Sample Data 1, Settings > Developer (macOS)
+macos	DeveloperSettingsUITests	screenshot	Sample Data confirmation, dark (macOS)
+macos	DeveloperSettingsUITests	screenshot	Settings > Developer, dark (macOS)
+macos	DuplicateFoodTests	id	Edit
+macos	DuplicateFoodTests	id	Merge Foods…
+macos	DuplicateFoodTests	id	entry-row-Greek yogurt, plain 0%
+macos	DuplicateFoodTests	id	entry-row-Plain Greek Yogurt
+macos	DuplicateFoodTests	id	food-row-Greek yogurt, plain 0%
+macos	DuplicateFoodTests	id	food-row-Plain Greek Yogurt
+macos	DuplicateFoodTests	id	menuAction:
+macos	DuplicateFoodTests	id	merge-confirm
+macos	DuplicateFoodTests	id	merge-keep-Plain Greek Yogurt
+macos	DuplicateFoodTests	id	merge-summary
+macos	DuplicateFoodTests	id	section-today
+macos	DuplicateFoodTests	id	today-remaining
+macos	DuplicateFoodTests	screenshot	Edit menu with Merge Foods (macOS)
+macos	DuplicateFoodTests	screenshot	Foods after merge (macOS)
+macos	DuplicateFoodTests	screenshot	Merge Foods sheet (macOS)
+macos	EmptyMealsTests	screenshot	Dark Edit Meal for an empty Breakfast (macOS)
+macos	EmptyMealsTests	screenshot	Dark today with saved and empty meals (macOS)
+macos	EmptyMealsTests	screenshot	Dark yesterday with typical times (macOS)
+macos	InspectorTests	screenshot	03 Amount changed to 2 bowls (macOS)
+macos	LoggingFlowTests	id	General
+macos	QuickLoggingTests	id	add-entry
+macos	QuickLoggingTests	id	entry-recent-Natural peanut butter
+macos	QuickLoggingTests	screenshot	Dark Add Food with Favourites and Recent (macOS)
+macos	QuickLoggingTests	screenshot	Dark Foods with a favourite (macOS)
+macos	QuickLoggingTests	screenshot	Dark Log Again confirmation (macOS)
+macos	QuickLoggingTests	screenshot	Dark No favourites (macOS)
+macos	QuickLoggingTests	screenshot	Dark amount prefilled (macOS)
+macos	RecipeTests	id	File
+macos	RecipeTests	id	New Recipe
+macos	RecipeTests	id	empty-meal-add-Lunch
+macos	RecipeTests	id	entry-food-Lentil spaghetti
+macos	RecipeTests	id	entry-row-Lentil spaghetti
+macos	RecipeTests	id	food-energy
+macos	RecipeTests	id	food-row-Crushed tomatoes
+macos	RecipeTests	id	food-row-Lentil sauce
+macos	RecipeTests	id	food-row-Lentil spaghetti
+macos	RecipeTests	id	ingredient-food-Crushed tomatoes
+macos	RecipeTests	id	ingredient-food-Lentil sauce
+macos	RecipeTests	id	ingredient-food-Lentil spaghetti
+macos	RecipeTests	id	ingredient-food-Lentils, cooked
+macos	RecipeTests	id	ingredient-food-Olive oil
+macos	RecipeTests	id	ingredient-food-Spaghetti, cooked
+macos	RecipeTests	id	recipe-add-ingredient
+macos	RecipeTests	id	recipe-empty
+macos	RecipeTests	id	recipe-energy-per-serving
+macos	RecipeTests	id	recipe-ingredient-Crushed tomatoes
+macos	RecipeTests	id	recipe-ingredient-Ground cumin
+macos	RecipeTests	id	recipe-ingredient-Lentil sauce
+macos	RecipeTests	id	recipe-ingredient-Lentils, cooked
+macos	RecipeTests	id	recipe-ingredient-Spaghetti, cooked
+macos	RecipeTests	id	recipe-name
+macos	RecipeTests	id	recipe-servings
+macos	RecipeTests	id	section-log
+macos	RecipeTests	id	section-today
+macos	RecipeTests	id	today-food
+macos	RecipeTests	screenshot	Recipes 01 Foods with recipes (macOS)
+macos	RecipeTests	screenshot	Recipes 02 Recipe with a deleted ingredient (macOS)
+macos	RecipeTests	screenshot	Recipes 03 New recipe (macOS)
+macos	RecipeTests	screenshot	Recipes 04 Ingredient picker (macOS)
+macos	RecipeTests	screenshot	Recipes 05 Lentil sauce (macOS)
+macos	RecipeTests	screenshot	Recipes 06 Nested recipe (macOS)
+macos	RecipeTests	screenshot	Recipes 07 Picker without loops (macOS)
+macos	RecipeTests	screenshot	Recipes 08 Log with a recipe portion (macOS)
+macos	RecipeTests	screenshot	Recipes 09 Recipes after an ingredient edit (macOS)
+macos	ReferenceFoodsTests	screenshot	Dark Food Data Sources (macOS)
+macos	ReferenceFoodsTests	screenshot	Dark Foods search for apple (macOS)
+macos	ReferenceFoodsTests	screenshot	Dark UK apple detail (macOS)
+macos	ReferenceFoodsTests	screenshot	Dark copied food with its Source row (macOS)
+macos	TodayTests	id	General
+macos	TodayTests:evidence	id	General
+macos	WeightGoalTests	id	General
+macos	WeightGoalTests:evidence	id	General
+macos	WeightGoalTests:evidence	id	goal-value
+macos	WeightGoalTests:evidence	id	weightGoal.warning

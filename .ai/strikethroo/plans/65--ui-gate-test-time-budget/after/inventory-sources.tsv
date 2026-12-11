@@ -1,0 +1,1858 @@
+all	AboutVersionTests	assert	No Version row in Settings
+all	AboutVersionTests	assert	No version with a commit hash in the Version row. Found: *
+all	AboutVersionTests	id	about
+all	AboutVersionTests	id	settings-version
+all	AboutVersionTests:evidence	id	about
+all	AboutVersionTests:evidence	screenshot	About version, dark
+all	AboutVersionTests:evidence	screenshot	About version, light
+all	AddFoodTests	assert	The scan sheet didn't close
+all	AddFoodTests	assert	food-name
+all	AddFoodTests	id	capture-cancel
+all	AddFoodTests	id	capture-use-sample
+all	AddFoodTests	id	empty-meal-add-Lunch
+all	AddFoodTests	id	entry-amount
+all	AddFoodTests	id	entry-empty-scan-food
+all	AddFoodTests	id	entry-favorite-*
+all	AddFoodTests	id	entry-no-results-scan-food
+all	AddFoodTests	id	entry-row-*
+all	AddFoodTests	id	entry-save
+all	AddFoodTests	id	entry-scan-food
+all	AddFoodTests	id	food-name
+all	AddFoodTests	id	food-save
+all	AddFoodTests	id	scan-skip
+all	AddFoodTests	screenshot	Add Food 1 with foods, light
+all	AddFoodTests	screenshot	Add Food 2 no results, light
+all	AddFoodTests	screenshot	Add Food 3 no foods, dark
+all	AddFoodTests	screenshot	Add Food 4 no results, dark
+all	AddFoodTests	screenshot	Add Food 5 scanned food logged, dark
+all	AmountTests	assert	30
+all	AmountTests	assert	310
+all	AmountTests	assert	45
+all	AmountTests	assert	500
+all	AmountTests	assert	60
+all	AmountTests	assert	900
+all	AmountTests	assert	Edit… missing for *
+all	AmountTests	assert	Package didn't turn on
+all	AmountTests	assert	Package didn't turn on for the second size
+all	AmountTests	assert	The Log didn't show the package's 500 g
+all	AmountTests	assert	The Log row didn't follow the preset
+all	AmountTests	assert	Two sizes were packages
+all	AmountTests	id	45
+all	AmountTests	id	add-entry
+all	AmountTests	id	add-food
+all	AmountTests	id	amount-preset-0
+all	AmountTests	id	amount-preset-package
+all	AmountTests	id	amount-preset-serving
+all	AmountTests	id	empty-meal-add-Dinner
+all	AmountTests	id	entry-amount
+all	AmountTests	id	entry-food-*
+all	AmountTests	id	entry-recent-*
+all	AmountTests	id	entry-row-*
+all	AmountTests	id	entry-save
+all	AmountTests	id	food-name
+all	AmountTests	id	food-row-*
+all	AmountTests	id	inspector-amount
+all	AmountTests	id	package
+all	AmountTests	screenshot	01 Amount opens at the serving
+all	AmountTests	screenshot	02 Package preset
+all	AmountTests	screenshot	03 45 g typed
+all	AmountTests	screenshot	04 Opens at the last amount
+all	AmountTests	screenshot	10 Inspector shows the servings in grams
+all	AmountTests	screenshot	20 Package on the second size only
+all	AmountTests:evidence	assert	The box isn't marked as the package
+all	AmountTests:evidence	id	add-entry
+all	AmountTests:evidence	id	amount-preset-package
+all	AmountTests:evidence	id	entry-amount
+all	AmountTests:evidence	id	entry-row-*
+all	AmountTests:evidence	id	entry-save
+all	AmountTests:evidence	screenshot	* amount screen with presets
+all	AmountTests:evidence	screenshot	* amount screen without a weight
+all	AmountTests:evidence	screenshot	* inspector with presets
+all	AmountTests:evidence	screenshot	Food form Package toggle
+all	BackupUITests	assert	* stayed open
+all	BackupUITests	assert	A restore confirmation appeared for a file that isn't a backup
+all	BackupUITests	assert	Cancelling Fresh Start erased the data
+all	BackupUITests	assert	Export Backup stayed enabled after Fresh Start
+all	BackupUITests	assert	Fresh Start stayed enabled with nothing to erase
+all	BackupUITests	assert	No OK button on “*”
+all	BackupUITests	assert	No not-a-backup message
+all	BackupUITests	assert	No “*” message
+all	BackupUITests	assert	Previous Data was on before any restore or Fresh Start
+all	BackupUITests	assert	Restore Previous Data didn't bring the data back
+all	BackupUITests	assert	Restore Previous Data didn't show the safety copy
+all	BackupUITests	assert	Restore Previous Data stayed disabled after Fresh Start
+all	BackupUITests	assert	Restore Previous Data stayed disabled after a restore
+all	BackupUITests	assert	The Apple Health option showed without Health connected
+all	BackupUITests	assert	The confirmation doesn't name the opened file
+all	BackupUITests	assert	The export confirmation doesn't name a .htbackup file
+all	BackupUITests	assert	The message doesn't describe a backup file
+all	BackupUITests	assert	The message doesn't name the opened file
+all	BackupUITests	assert	The sheet doesn't mention the safety copy
+all	BackupUITests	assert	The summary doesn't name the backup file
+all	BackupUITests	assert	Today still has a goal after Fresh Start
+all	BackupUITests	id	OK
+all	BackupUITests	id	backup
+all	BackupUITests	id	data-export-backup
+all	BackupUITests	id	data-export-csv
+all	BackupUITests	id	data-fresh-start
+all	BackupUITests	id	data-restore
+all	BackupUITests	id	data-restore-previous
+all	BackupUITests	id	fresh-start-cancel
+all	BackupUITests	id	fresh-start-confirm
+all	BackupUITests	id	fresh-start-done
+all	BackupUITests	id	fresh-start-health-toggle
+all	BackupUITests	id	fresh-start-result
+all	BackupUITests	id	fresh-start-summary
+all	BackupUITests	id	fresh-start-warning
+all	BackupUITests	id	not-a-backup
+all	BackupUITests	id	restore-confirm
+all	BackupUITests	id	restore-done
+all	BackupUITests	id	restore-replace-warning
+all	BackupUITests	id	restore-result
+all	BackupUITests	id	restore-summary
+all	BackupUITests	id	today-remaining
+all	BackupUITests	id	today-remaining-no-goal
+all	BackupUITests	screenshot	Export confirmation, .htbackup file
+all	BackupUITests	screenshot	Fresh Start 1, Settings > Backup & Restore before
+all	BackupUITests	screenshot	Fresh Start 2, confirmation
+all	BackupUITests	screenshot	Fresh Start 3, result
+all	BackupUITests	screenshot	Fresh Start 4, Settings > Backup & Restore after
+all	BackupUITests	screenshot	Fresh Start 5, Settings > Backup & Restore restored
+all	BackupUITests	screenshot	Opened backup, restore confirmation
+all	BackupUITests	screenshot	Opened backup, restored
+all	BackupUITests	screenshot	Opened file, not a backup
+all	BackupUITests	screenshot	Restore result
+all	BackupUITests	screenshot	Restore summary
+all	BackupUITests	screenshot	Settings > Backup & Restore
+all	BackupUITests:evidence	id	data-export-backup
+all	BackupUITests:evidence	id	data-fresh-start
+all	BackupUITests:evidence	id	data-restore
+all	BackupUITests:evidence	id	fresh-start-cancel
+all	BackupUITests:evidence	id	restore-cancel
+all	BackupUITests:evidence	id	restore-replace-warning
+all	BackupUITests:evidence	id	restore-summary
+all	BackupUITests:evidence	screenshot	Fresh Start confirmation, dark
+all	BackupUITests:evidence	screenshot	Restore summary, dark
+all	BackupUITests:evidence	screenshot	Settings > Backup & Restore, dark
+all	BarcodeTests	assert	* confirmation missing
+all	BarcodeTests	assert	* still shown
+all	BarcodeTests	assert	Add Food queued a scan
+all	BarcodeTests	assert	Cancel queued a scan
+all	BarcodeTests	assert	Quick Look didn't open on the pending scan's front photo
+all	BarcodeTests	assert	Skip is shown on the photo step
+all	BarcodeTests	assert	Skip kept a barcode
+all	BarcodeTests	assert	Source row reads “*”
+all	BarcodeTests	assert	Tapping the panel photo didn't open Quick Look on it
+all	BarcodeTests	assert	a kept nutrient shows no value
+all	BarcodeTests	assert	food-name
+all	BarcodeTests	assert	found source reads *
+all	BarcodeTests	assert	no Barcode row
+all	BarcodeTests	assert	no Possible Duplicate
+all	BarcodeTests	assert	no Source row
+all	BarcodeTests	assert	no kept row for a nutrient the scan didn't read
+all	BarcodeTests	assert	no reason: *
+all	BarcodeTests	assert	the food with the barcode isn't first
+all	BarcodeTests	assert	the review doesn't show the photo's barcode
+all	BarcodeTests	assert	the saved food lost the barcode
+all	BarcodeTests	assert	the scan added the food again
+all	BarcodeTests	assert	the sheet didn't find FDC's Fruity Cheerios
+all	BarcodeTests	assert	the sheet didn't find the peanut butter
+all	BarcodeTests	id	barcode-check-label
+all	BarcodeTests	id	barcode-found-name
+all	BarcodeTests	id	barcode-found-source
+all	BarcodeTests	id	barcode-save
+all	BarcodeTests	id	barcode-unknown-code
+all	BarcodeTests	id	barcode-use-sample
+all	BarcodeTests	id	barcode-use-sample-photos
+all	BarcodeTests	id	barcode-use-unknown
+all	BarcodeTests	id	capture-cancel
+all	BarcodeTests	id	capture-use-sample
+all	BarcodeTests	id	correction-apply
+all	BarcodeTests	id	correction-confirm-apply
+all	BarcodeTests	id	correction-energy
+all	BarcodeTests	id	correction-kept-saturatedFat
+all	BarcodeTests	id	duplicate-row-
+all	BarcodeTests	id	duplicate-row-*
+all	BarcodeTests	id	empty-meal-add-Lunch
+all	BarcodeTests	id	entry-amount
+all	BarcodeTests	id	entry-row-*
+all	BarcodeTests	id	entry-save
+all	BarcodeTests	id	entry-scan-food
+all	BarcodeTests	id	food-barcode
+all	BarcodeTests	id	food-name
+all	BarcodeTests	id	food-row-*
+all	BarcodeTests	id	food-save
+all	BarcodeTests	id	pending-scan-*
+all	BarcodeTests	id	pending-scan-Scanned Label
+all	BarcodeTests	id	pending-scans-header
+all	BarcodeTests	id	scan-food
+all	BarcodeTests	id	scan-photo-panel
+all	BarcodeTests	id	scan-photos
+all	BarcodeTests	id	scan-skip
+all	BarcodeTests	screenshot	Barcode 01 Scan Food
+all	BarcodeTests	screenshot	Barcode 02 Product found
+all	BarcodeTests	screenshot	Barcode 03 Foods with To Review
+all	BarcodeTests	screenshot	Barcode 04 Unknown barcode
+all	BarcodeTests	screenshot	Barcode 05 Draft in To Review
+all	BarcodeTests	screenshot	Barcode 06 Draft review
+all	BarcodeTests	screenshot	Barcode 07 To Review states
+all	BarcodeTests	screenshot	Barcode 08 Correction
+all	BarcodeTests	screenshot	Barcode 14 Correction, kept values
+all	BarcodeTests	screenshot	Barcode 14 US product found
+all	BarcodeTests	screenshot	Barcode 15 US food saved
+all	BarcodeTests	screenshot	Barcode 17 US food Source row
+all	BarcodeTests	screenshot	Photos 6 Pending scan in Quick Look
+all	BarcodeTests	screenshot	Photos 7 Review photo in Quick Look over the form
+all	BarcodeTests	screenshot	Scan Food 1 Barcode step with Skip, *
+all	BarcodeTests	screenshot	Scan Food 2 Bundled product found, *
+all	BarcodeTests	screenshot	Scan Food 3 Photo step after Skip, *
+all	BarcodeTests	screenshot	Scan Food 4 Queued in To Review, *
+all	BarcodeTests	screenshot	Scan Food 5 Add Food reads now, review, *
+all	BarcodeTests	screenshot	Scan Food Add Food review
+all	BarcodeTests	screenshot	Scan Food Possible Duplicate by barcode
+all	BarcodeTests	screenshot	Scan Food photo barcode in the review
+all	BarcodeTests:evidence	assert	Quick Look didn't open
+all	BarcodeTests:evidence	id	correction-apply
+all	BarcodeTests:evidence	id	correction-close
+all	BarcodeTests:evidence	id	pending-scan-*
+all	BarcodeTests:evidence	screenshot	Barcode 12 To Review, dark
+all	BarcodeTests:evidence	screenshot	Barcode 13 Correction, dark
+all	BarcodeTests:evidence	screenshot	Photos 8 Quick Look, dark
+all	DeveloperSettingsUITests	assert	A food from before the fill is still there
+all	DeveloperSettingsUITests	assert	Cancelling the fill took a safety copy
+all	DeveloperSettingsUITests	assert	No Fill with Sample Data confirmation
+all	DeveloperSettingsUITests	assert	No OK button on the message
+all	DeveloperSettingsUITests	assert	Restore Previous Data stayed disabled after the fill
+all	DeveloperSettingsUITests	assert	The confirmation doesn't mention the safety copy
+all	DeveloperSettingsUITests	assert	The fill didn't finish
+all	DeveloperSettingsUITests	assert	The message doesn't say how to go back
+all	DeveloperSettingsUITests	id	Cancel
+all	DeveloperSettingsUITests	id	OK
+all	DeveloperSettingsUITests	id	backup
+all	DeveloperSettingsUITests	id	data-restore-previous
+all	DeveloperSettingsUITests	id	developer-fill-cancel
+all	DeveloperSettingsUITests	id	developer-fill-confirm
+all	DeveloperSettingsUITests	id	developer-fill-sample-data
+all	DeveloperSettingsUITests	id	entry-row-Whole Wheat Bread
+all	DeveloperSettingsUITests	id	food-row-Baked Atlantic Salmon
+all	DeveloperSettingsUITests	id	food-row-Old Cheddar
+all	DeveloperSettingsUITests	id	trends-calories-chart
+all	DeveloperSettingsUITests	id	trends-weight-chart
+all	DeveloperSettingsUITests	screenshot	Sample Data 1, Backup & Restore > Developer
+all	DeveloperSettingsUITests	screenshot	Sample Data 2, confirmation
+all	DeveloperSettingsUITests	screenshot	Sample Data 3, Log
+all	DeveloperSettingsUITests	screenshot	Sample Data 4, Trends
+all	DeveloperSettingsUITests	screenshot	Sample Data, no result
+all	DeveloperSettingsUITests:evidence	assert	Cancelling the fill took a safety copy
+all	DeveloperSettingsUITests:evidence	id	Cancel
+all	DeveloperSettingsUITests:evidence	id	data-restore-previous
+all	DeveloperSettingsUITests:evidence	id	developer-fill-cancel
+all	DeveloperSettingsUITests:evidence	id	developer-fill-sample-data
+all	DeveloperSettingsUITests:evidence	screenshot	Backup & Restore > Developer, dark
+all	DeveloperSettingsUITests:evidence	screenshot	Sample Data confirmation, dark
+all	DuplicateFoodTests	assert	* still shown
+all	DuplicateFoodTests	assert	Update Existing confirmation missing
+all	DuplicateFoodTests	assert	Update Existing saved a new food
+all	DuplicateFoodTests	assert	Use Existing saved a new food
+all	DuplicateFoodTests	assert	today-remaining
+all	DuplicateFoodTests	id	Update
+all	DuplicateFoodTests	id	add-entry
+all	DuplicateFoodTests	id	capture-use-sample
+all	DuplicateFoodTests	id	duplicate-row-*
+all	DuplicateFoodTests	id	duplicate-section
+all	DuplicateFoodTests	id	duplicate-update-*
+all	DuplicateFoodTests	id	duplicate-update-confirm
+all	DuplicateFoodTests	id	duplicate-use-*
+all	DuplicateFoodTests	id	entry-amount
+all	DuplicateFoodTests	id	entry-row-*
+all	DuplicateFoodTests	id	entry-save
+all	DuplicateFoodTests	id	entry-scan-food
+all	DuplicateFoodTests	id	food-barcode
+all	DuplicateFoodTests	id	food-barcode-remove
+all	DuplicateFoodTests	id	food-row-*
+all	DuplicateFoodTests	id	food-save
+all	DuplicateFoodTests	id	food-thumbnail-*
+all	DuplicateFoodTests	id	merge-confirm
+all	DuplicateFoodTests	id	merge-keep-*
+all	DuplicateFoodTests	id	merge-summary
+all	DuplicateFoodTests	id	pending-scan-*
+all	DuplicateFoodTests	id	scan-skip
+all	DuplicateFoodTests	id	today-remaining
+all	DuplicateFoodTests	screenshot	Foods after Update Existing
+all	DuplicateFoodTests	screenshot	Foods after merge
+all	DuplicateFoodTests	screenshot	Merge Foods sheet
+all	DuplicateFoodTests	screenshot	Possible duplicate in the scan review
+all	DuplicateFoodTests	screenshot	Update Existing confirmation
+all	DuplicateFoodTests:evidence	id	duplicate-row-*
+all	DuplicateFoodTests:evidence	id	duplicate-update-*
+all	DuplicateFoodTests:evidence	id	merge-summary
+all	DuplicateFoodTests:evidence	screenshot	Merge Foods sheet, dark
+all	DuplicateFoodTests:evidence	screenshot	Possible duplicate in the scan review, dark
+all	DuplicateFoodTests:evidence	screenshot	Update Existing confirmation, dark
+all	EmptyMealsTests	assert	* isn't at *: *
+all	EmptyMealsTests	assert	* still shown
+all	EmptyMealsTests	assert	An empty store shows a saved meal
+all	EmptyMealsTests	assert	Edit Meal… missing
+all	EmptyMealsTests	assert	Empty meals aren't in Breakfast, Lunch, Dinner, Snack order
+all	EmptyMealsTests	assert	The unsaved Lunch survived a change of day
+all	EmptyMealsTests	assert	empty-meal-Breakfast
+all	EmptyMealsTests	assert	empty-meal-Lunch
+all	EmptyMealsTests	id	12:00
+all	EmptyMealsTests	id	8:00
+all	EmptyMealsTests	id	Leftovers
+all	EmptyMealsTests	id	empty-meal-*
+all	EmptyMealsTests	id	empty-meal-Breakfast
+all	EmptyMealsTests	id	empty-meal-Dinner
+all	EmptyMealsTests	id	empty-meal-Lunch
+all	EmptyMealsTests	id	empty-meal-Snack
+all	EmptyMealsTests	id	empty-meal-actions-Breakfast
+all	EmptyMealsTests	id	empty-meal-add-Dinner
+all	EmptyMealsTests	id	entry-amount
+all	EmptyMealsTests	id	entry-food-*
+all	EmptyMealsTests	id	entry-row-*
+all	EmptyMealsTests	id	entry-row-Chicken Caesar Salad
+all	EmptyMealsTests	id	entry-row-Greek Yogurt
+all	EmptyMealsTests	id	entry-save
+all	EmptyMealsTests	id	inspector-meal-time
+all	EmptyMealsTests	id	meal-actions-Dinner
+all	EmptyMealsTests	id	meal-header
+all	EmptyMealsTests	id	meal-note
+all	EmptyMealsTests	id	meal-save
+all	EmptyMealsTests	screenshot	01 Empty day
+all	EmptyMealsTests	screenshot	02 Today with saved and empty meals
+all	EmptyMealsTests	screenshot	03 Yesterday with typical times
+all	EmptyMealsTests	screenshot	04 Empty Dinner
+all	EmptyMealsTests	screenshot	05 Add Food for Dinner
+all	EmptyMealsTests	screenshot	06 Dinner amount
+all	EmptyMealsTests	screenshot	07 Dinner saved with its first food
+all	EmptyMealsTests	screenshot	08 New Meal form
+all	EmptyMealsTests	screenshot	09 Unsaved extra Lunch
+all	EmptyMealsTests:evidence	assert	Edit Meal… missing
+all	EmptyMealsTests:evidence	id	empty-meal-Breakfast
+all	EmptyMealsTests:evidence	id	empty-meal-actions-Breakfast
+all	EmptyMealsTests:evidence	id	entry-row-Greek Yogurt
+all	EmptyMealsTests:evidence	id	inspector-meal-time
+all	EmptyMealsTests:evidence	id	meal-save
+all	EmptyMealsTests:evidence	screenshot	Dark Edit Meal for an empty Breakfast
+all	EmptyMealsTests:evidence	screenshot	Dark today with saved and empty meals
+all	EmptyMealsTests:evidence	screenshot	Dark yesterday with typical times
+all	FoodsWeightInspectorTests	assert	A Health weight is editable
+all	FoodsWeightInspectorTests	assert	A food without a photo shows one
+all	FoodsWeightInspectorTests	assert	An app weight shows as read-only
+all	FoodsWeightInspectorTests	assert	Cancel didn't close the editor
+all	FoodsWeightInspectorTests	assert	Edit… opened the Edit Weight sheet
+all	FoodsWeightInspectorTests	assert	No Health weight row
+all	FoodsWeightInspectorTests	assert	No reference food found
+all	FoodsWeightInspectorTests	assert	The inspector doesn't show the food
+all	FoodsWeightInspectorTests	assert	The inspector doesn't show the recipe
+all	FoodsWeightInspectorTests	assert	The recipe's ingredient isn't listed
+all	FoodsWeightInspectorTests	assert	The row didn't show the new value: * → *
+all	FoodsWeightInspectorTests	assert	inspector-title
+all	FoodsWeightInspectorTests	id	Cancel
+all	FoodsWeightInspectorTests	id	apple
+all	FoodsWeightInspectorTests	id	food-row-Lentils, cooked
+all	FoodsWeightInspectorTests	id	food-row-Tomato lentil soup
+all	FoodsWeightInspectorTests	id	inspector-empty
+all	FoodsWeightInspectorTests	id	inspector-food-edit
+all	FoodsWeightInspectorTests	id	inspector-food-logged
+all	FoodsWeightInspectorTests	id	inspector-food-photo
+all	FoodsWeightInspectorTests	id	inspector-ingredient-Lentils, cooked
+all	FoodsWeightInspectorTests	id	inspector-reference-add
+all	FoodsWeightInspectorTests	id	inspector-title
+all	FoodsWeightInspectorTests	id	inspector-weight-readonly
+all	FoodsWeightInspectorTests	id	inspector-weight-value
+all	FoodsWeightInspectorTests	id	recipe-save
+all	FoodsWeightInspectorTests	id	weight-row-health
+all	FoodsWeightInspectorTests	id	weight-row-value
+all	FoodsWeightInspectorTests	id	weight-save
+all	FoodsWeightInspectorTests	screenshot	Foods 01 nothing selected
+all	FoodsWeightInspectorTests	screenshot	Foods 02 recipe selected
+all	FoodsWeightInspectorTests	screenshot	Foods 03 food selected
+all	FoodsWeightInspectorTests	screenshot	Foods 05 recipe editor
+all	FoodsWeightInspectorTests	screenshot	Foods 06 reference food selected
+all	FoodsWeightInspectorTests	screenshot	Weight 01 nothing selected
+all	FoodsWeightInspectorTests	screenshot	Weight 02 weight selected
+all	FoodsWeightInspectorTests	screenshot	Weight 03 value changed
+all	FoodsWeightInspectorTests	screenshot	Weight 06 Health weight read-only
+all	FoodsWeightInspectorTests	screenshot	Weight 07 Edit opens the inspector
+all	HealthUITests	id	health
+all	InspectorTests	assert	* option missing
+all	InspectorTests	assert	310
+all	InspectorTests	assert	An invalid amount was saved
+all	InspectorTests	assert	The Log row didn't update
+all	InspectorTests	assert	The changed meal isn't still selected
+all	InspectorTests	assert	The empty meal lost its selection
+all	InspectorTests	assert	The inspector doesn't show the empty meal
+all	InspectorTests	assert	The inspector doesn't show the selected entry
+all	InspectorTests	assert	The inspector doesn't show the selected meal
+all	InspectorTests	assert	Today's Food didn't include the new amount
+all	InspectorTests	assert	inspector-summary
+all	InspectorTests	id	empty-meal-Dinner
+all	InspectorTests	id	entry-row-*
+all	InspectorTests	id	inspector-amount
+all	InspectorTests	id	inspector-amount-error
+all	InspectorTests	id	inspector-empty
+all	InspectorTests	id	inspector-meal-time
+all	InspectorTests	id	inspector-meal-type
+all	InspectorTests	id	inspector-summary
+all	InspectorTests	id	inspector-title
+all	InspectorTests	id	meal-actions-Snack
+all	InspectorTests	id	meal-header
+all	InspectorTests	id	today-food
+all	InspectorTests	screenshot	01 Log inspector with nothing selected
+all	InspectorTests	screenshot	02 Entry selected
+all	InspectorTests	screenshot	03 Amount changed to 620 g
+all	InspectorTests	screenshot	04 Invalid amount
+all	InspectorTests	screenshot	05 Today with the shared empty inspector
+all	InspectorTests	screenshot	07 Saved meal selected
+all	InspectorTests	screenshot	08 Meal type changed to Snack
+all	InspectorTests	screenshot	10 Empty meal selected
+all	InspectorTests:evidence	assert	inspector-title
+all	InspectorTests:evidence	id	empty-meal-Dinner
+all	InspectorTests:evidence	id	entry-row-*
+all	InspectorTests:evidence	id	inspector-amount
+all	InspectorTests:evidence	id	inspector-empty
+all	InspectorTests:evidence	id	inspector-meal-time
+all	InspectorTests:evidence	id	inspector-title
+all	InspectorTests:evidence	id	meal-header
+all	InspectorTests:evidence	screenshot	Dark empty meal selected
+all	InspectorTests:evidence	screenshot	Dark entry selected
+all	InspectorTests:evidence	screenshot	Dark nothing selected
+all	InspectorTests:evidence	screenshot	Dark saved meal selected
+all	LoggingFlowTests	assert	* option missing
+all	LoggingFlowTests	assert	1,850 kcal
+all	LoggingFlowTests	assert	176.4 lb
+all	LoggingFlowTests	assert	7,740 kJ
+all	LoggingFlowTests	assert	80.0 kg
+all	LoggingFlowTests	assert	The empty Lunch is still shown
+all	LoggingFlowTests	assert	The goal field doesn't show 2000
+all	LoggingFlowTests	assert	The saved meal isn't lunch: *
+all	LoggingFlowTests	id	150
+all	LoggingFlowTests	id	2000
+all	LoggingFlowTests	id	80
+all	LoggingFlowTests	id	Test Oats
+all	LoggingFlowTests	id	add-food
+all	LoggingFlowTests	id	add-weight
+all	LoggingFlowTests	id	empty-meal-Lunch
+all	LoggingFlowTests	id	empty-meal-add-Lunch
+all	LoggingFlowTests	id	entry-amount
+all	LoggingFlowTests	id	entry-food-Test Oats
+all	LoggingFlowTests	id	entry-row-Test Oats
+all	LoggingFlowTests	id	entry-save
+all	LoggingFlowTests	id	food-energy
+all	LoggingFlowTests	id	food-name
+all	LoggingFlowTests	id	food-row-Test Oats
+all	LoggingFlowTests	id	food-save
+all	LoggingFlowTests	id	goal-value
+all	LoggingFlowTests	id	meal-header
+all	LoggingFlowTests	id	myGoals
+all	LoggingFlowTests	id	today-remaining
+all	LoggingFlowTests	id	units
+all	LoggingFlowTests	id	units-energy
+all	LoggingFlowTests	id	units-weight
+all	LoggingFlowTests	id	weight-row-value
+all	LoggingFlowTests	id	weight-save
+all	LoggingFlowTests	id	weight-value
+all	LoggingFlowTests	screenshot	Foods
+all	LoggingFlowTests	screenshot	Log
+all	LoggingFlowTests	screenshot	Settings
+all	LoggingFlowTests	screenshot	Today kJ
+all	LoggingFlowTests	screenshot	Today kcal
+all	LoggingFlowTests	screenshot	Weight lb
+all	MealRecipeTests	assert	(deleted)
+all	MealRecipeTests	assert	1
+all	MealRecipeTests	assert	Cancel saved a recipe
+all	MealRecipeTests	assert	Granola bowl
+all	MealRecipeTests	assert	Recipe · 
+all	MealRecipeTests	assert	Save as Recipe… missing for *
+all	MealRecipeTests	assert	a deleted food blocked Save
+all	MealRecipeTests	assert	a name was suggested without Apple Intelligence
+all	MealRecipeTests	assert	default name was *)
+all	MealRecipeTests	assert	the editor didn't close
+all	MealRecipeTests	assert	the suggested name didn't replace the default
+all	MealRecipeTests	assert	the suggestion overwrote the typed name
+all	MealRecipeTests	id	entry-row-*
+all	MealRecipeTests	id	entry-row-Homemade granola
+all	MealRecipeTests	id	food-row-*
+all	MealRecipeTests	id	food-row-Blueberries
+all	MealRecipeTests	id	meal-actions-*
+all	MealRecipeTests	id	recipe-ingredient-*
+all	MealRecipeTests	id	recipe-ingredient-Blueberries
+all	MealRecipeTests	id	recipe-ingredient-Homemade granola
+all	MealRecipeTests	id	recipe-name
+all	MealRecipeTests	id	recipe-save
+all	MealRecipeTests	id	recipe-servings
+all	MealRecipeTests	screenshot	Meal Recipe 01 Yesterday's lunch
+all	MealRecipeTests	screenshot	Meal Recipe 03 Editor pre-filled from the meal
+all	MealRecipeTests	screenshot	Meal Recipe 04 The recipe in Foods
+all	MealRecipeTests	screenshot	Meal Recipe 05 Default name and a deleted food
+all	MealRecipeTests:evidence	assert	recipe-name
+all	MealRecipeTests:evidence	id	entry-row-*
+all	MealRecipeTests:evidence	id	recipe-energy-per-serving
+all	MealRecipeTests:evidence	id	recipe-name
+all	MealRecipeTests:evidence	screenshot	Meal Recipe * editor
+all	MealRecipeTests:evidence	screenshot	Meal Recipe * editor nutrition
+all	QuickLoggingTests	assert	* is disabled for *
+all	QuickLoggingTests	assert	* menu didn't open
+all	QuickLoggingTests	assert	* missing for *
+all	QuickLoggingTests	assert	* not found
+all	QuickLoggingTests	assert	2,000 kcal
+all	QuickLoggingTests	assert	70
+all	QuickLoggingTests	assert	Banana wasn't pasted
+all	QuickLoggingTests	assert	Banana wasn't pasted again
+all	QuickLoggingTests	assert	Copy Meal missing for *
+all	QuickLoggingTests	assert	Cut foods can be pasted twice
+all	QuickLoggingTests	assert	Cut removed the food
+all	QuickLoggingTests	assert	Dinner is still empty
+all	QuickLoggingTests	assert	Dismiss left the confirmation up
+all	QuickLoggingTests	assert	Log Again Today missing
+all	QuickLoggingTests	assert	Log Meal Again Today
+all	QuickLoggingTests	assert	Log Meal Again Today missing for *
+all	QuickLoggingTests	assert	Paste is disabled for the empty *
+all	QuickLoggingTests	assert	Paste is enabled with nothing copied
+all	QuickLoggingTests	assert	Paste missing for the empty *
+all	QuickLoggingTests	assert	Paste missing from the food menu
+all	QuickLoggingTests	assert	Show Today left the confirmation up
+all	QuickLoggingTests	assert	The cut food stayed on yesterday
+all	QuickLoggingTests	assert	Today's total didn't include the moved coffee
+all	QuickLoggingTests	assert	XCTAssertTrue(again.waitToExist(timeout: 10))
+all	QuickLoggingTests	assert	favourite item missing for *
+all	QuickLoggingTests	assert	filter still shows non-favourites
+all	QuickLoggingTests	assert	second Banana not added
+all	QuickLoggingTests	id	empty-meal-Dinner
+all	QuickLoggingTests	id	empty-meal-actions-*
+all	QuickLoggingTests	id	empty-meal-add-Lunch
+all	QuickLoggingTests	id	entry-amount
+all	QuickLoggingTests	id	entry-favorite-*
+all	QuickLoggingTests	id	entry-recent-*
+all	QuickLoggingTests	id	entry-row-*
+all	QuickLoggingTests	id	entry-row-Banana
+all	QuickLoggingTests	id	entry-row-Rolled oats
+all	QuickLoggingTests	id	entry-save
+all	QuickLoggingTests	id	food-favorite-*
+all	QuickLoggingTests	id	food-favorite-Apple
+all	QuickLoggingTests	id	food-row-*
+all	QuickLoggingTests	id	food-row-Banana
+all	QuickLoggingTests	id	foods-favorites-filter
+all	QuickLoggingTests	id	foods-no-favorites
+all	QuickLoggingTests	id	log-again-confirmation
+all	QuickLoggingTests	id	log-again-dismiss
+all	QuickLoggingTests	id	log-again-show-today
+all	QuickLoggingTests	id	meal-actions-*
+all	QuickLoggingTests	id	today-remaining
+all	QuickLoggingTests	screenshot	01 Add Food with Favourites and Recent
+all	QuickLoggingTests	screenshot	02 Amount prefilled from last time
+all	QuickLoggingTests	screenshot	03 Yesterday
+all	QuickLoggingTests	screenshot	04 Log Again confirmation
+all	QuickLoggingTests	screenshot	05 Today after Log Again
+all	QuickLoggingTests	screenshot	06 Today with a second banana
+all	QuickLoggingTests	screenshot	07 Banana pasted twice
+all	QuickLoggingTests	screenshot	08 Lunch pasted into Dinner
+all	QuickLoggingTests	screenshot	09 Foods filtered to favourites
+all	QuickLoggingTests	screenshot	10 No favourites
+all	QuickLoggingTests:evidence	assert	Dismiss left the confirmation up
+all	QuickLoggingTests:evidence	id	add-entry
+all	QuickLoggingTests:evidence	id	entry-amount
+all	QuickLoggingTests:evidence	id	entry-recent-*
+all	QuickLoggingTests:evidence	id	entry-row-Rolled oats
+all	QuickLoggingTests:evidence	id	entry-save
+all	QuickLoggingTests:evidence	id	food-favorite-*
+all	QuickLoggingTests:evidence	id	foods-favorites-filter
+all	QuickLoggingTests:evidence	id	foods-no-favorites
+all	QuickLoggingTests:evidence	id	log-again-confirmation
+all	QuickLoggingTests:evidence	id	log-again-dismiss
+all	QuickLoggingTests:evidence	id	log-again-show-today
+all	QuickLoggingTests:evidence	screenshot	* cut food dimmed
+all	QuickLoggingTests:evidence	screenshot	* empty meal menu with Paste
+all	QuickLoggingTests:evidence	screenshot	* food menu with Copy, Cut and Paste
+all	QuickLoggingTests:evidence	screenshot	* meal menu with Paste
+all	QuickLoggingTests:evidence	screenshot	Dark Add Food with Favourites and Recent
+all	QuickLoggingTests:evidence	screenshot	Dark Foods with a favourite
+all	QuickLoggingTests:evidence	screenshot	Dark Log Again confirmation
+all	QuickLoggingTests:evidence	screenshot	Dark No favourites
+all	QuickLoggingTests:evidence	screenshot	Dark amount prefilled
+all	RecipeImportTests	assert	Edit… missing for *
+all	RecipeImportTests	assert	Heat the oil
+all	RecipeImportTests	assert	No recipe found
+all	RecipeImportTests	assert	Read from 2 photos
+all	RecipeImportTests	assert	Save is disabled after resolving every line
+all	RecipeImportTests	assert	Save is enabled with an invalid link
+all	RecipeImportTests	assert	Save is enabled with unmatched lines
+all	RecipeImportTests	assert	Simmer for 25 minutes
+all	RecipeImportTests	assert	Toast the bread and drizzle with the oil.
+all	RecipeImportTests	assert	XCTAssertEqual(name.value as? String, soup)
+all	RecipeImportTests	assert	a photo import has no link
+all	RecipeImportTests	assert	https://example.com/toast
+all	RecipeImportTests	assert	recipe-import-link-go
+all	RecipeImportTests	assert	recipe-name
+all	RecipeImportTests	assert	recipe-source
+all	RecipeImportTests	assert	the method wasn't imported
+all	RecipeImportTests	assert	unmatched lines remain
+all	RecipeImportTests	id	1
+all	RecipeImportTests	id	Toast the bread and drizzle with the oil.
+all	RecipeImportTests	id	entry-amount
+all	RecipeImportTests	id	entry-save
+all	RecipeImportTests	id	example.com/about/no-recipe
+all	RecipeImportTests	id	food-row-*
+all	RecipeImportTests	id	ftp://example.com/soup
+all	RecipeImportTests	id	ingredient-food-Lentils, cooked
+all	RecipeImportTests	id	ingredient-food-Olive oil
+all	RecipeImportTests	id	not a link
+all	RecipeImportTests	id	recipe-add-ingredient
+all	RecipeImportTests	id	recipe-empty
+all	RecipeImportTests	id	recipe-import-empty-recipe
+all	RecipeImportTests	id	recipe-import-error
+all	RecipeImportTests	id	recipe-import-link
+all	RecipeImportTests	id	recipe-import-link-go
+all	RecipeImportTests	id	recipe-import-link-invalid
+all	RecipeImportTests	id	recipe-import-notice
+all	RecipeImportTests	id	recipe-import-photo-2
+all	RecipeImportTests	id	recipe-import-read-photos
+all	RecipeImportTests	id	recipe-import-reading
+all	RecipeImportTests	id	recipe-import-use-sample
+all	RecipeImportTests	id	recipe-ingredient-Olive oil
+all	RecipeImportTests	id	recipe-method
+all	RecipeImportTests	id	recipe-name
+all	RecipeImportTests	id	recipe-save
+all	RecipeImportTests	id	recipe-servings
+all	RecipeImportTests	id	recipe-source
+all	RecipeImportTests	id	recipe-source-invalid
+all	RecipeImportTests	id	recipe-source-open
+all	RecipeImportTests	id	recipe-unmatched-footer
+all	RecipeImportTests	id	recipe-unmatched-remove-
+all	RecipeImportTests	screenshot	Recipe Import 01 Import sheet
+all	RecipeImportTests	screenshot	Recipe Import 02 Link entered
+all	RecipeImportTests	screenshot	Recipe Import 03 Pre-filled editor
+all	RecipeImportTests	screenshot	Recipe Import 04 Matched ingredients
+all	RecipeImportTests	screenshot	Recipe Import 05 Picker for an unmatched line
+all	RecipeImportTests	screenshot	Recipe Import 06 Amount from the line
+all	RecipeImportTests	screenshot	Recipe Import 07 Method and source
+all	RecipeImportTests	screenshot	Recipe Import 08 Saved recipe
+all	RecipeImportTests	screenshot	Recipe Import 09 Sheet with photos
+all	RecipeImportTests	screenshot	Recipe Import 10 Reading
+all	RecipeImportTests	screenshot	Recipe Import 11 Editor from photos
+all	RecipeImportTests	screenshot	Recipe Import 12 No recipe found
+all	RecipeImportTests	screenshot	Recipe Import 13 Empty method and source
+all	RecipeImportTests	screenshot	Recipe Import 14 Invalid link
+all	RecipeImportTests:evidence	id	recipe-import-notice
+all	RecipeImportTests:evidence	id	recipe-method
+all	RecipeImportTests:evidence	id	recipe-source
+all	RecipeImportTests:evidence	screenshot	Dark Recipe Import editor
+all	RecipeImportTests:evidence	screenshot	Dark Recipe Import method and source
+all	RecipeImportTests:evidence	screenshot	Dark Recipe Import sheet
+all	RecipeSharingTests	assert	* is still in Foods
+all	RecipeSharingTests	assert	* missing from the menu for *
+all	RecipeSharingTests	assert	A review opened for a backup
+all	RecipeSharingTests	assert	No OK button on the message
+all	RecipeSharingTests	assert	No energy per serving in *
+all	RecipeSharingTests	assert	The imported recipe's energy per serving changed: *
+all	RecipeSharingTests	assert	The message doesn't point to Restore from Backup…
+all	RecipeSharingTests	assert	The message stayed up
+all	RecipeSharingTests	assert	The review shows a different energy per serving than the recipe had
+all	RecipeSharingTests	assert	The review stayed open
+all	RecipeSharingTests	assert	The review stayed open after Import
+all	RecipeSharingTests	assert	The review's summary doesn't name the recipe
+all	RecipeSharingTests	assert	The seeded recipe's row is *
+all	RecipeSharingTests	id	OK
+all	RecipeSharingTests	id	food-row-*
+all	RecipeSharingTests	id	import-recipe-confirm
+all	RecipeSharingTests	id	import-recipe-energy
+all	RecipeSharingTests	id	import-recipe-row-*
+all	RecipeSharingTests	id	import-recipe-summary
+all	RecipeSharingTests	id	recipe-import-review
+all	RecipeSharingTests	id	recipe-name
+all	RecipeSharingTests	screenshot	Share 01 Review of a nested recipe
+all	RecipeSharingTests	screenshot	Share 02 Imported recipes
+all	RecipeSharingTests	screenshot	Share 03 Backup opened as a recipe
+all	RecipeSharingTests:evidence	assert	No message for a file that isn't a recipe
+all	RecipeSharingTests:evidence	assert	No same-name note
+all	RecipeSharingTests:evidence	id	food-row-*
+all	RecipeSharingTests:evidence	id	import-recipe-cancel
+all	RecipeSharingTests:evidence	id	import-recipe-confirm
+all	RecipeSharingTests:evidence	id	import-recipe-row-*
+all	RecipeSharingTests:evidence	id	not-a-recipe
+all	RecipeSharingTests:evidence	id	recipe-import-review
+all	RecipeSharingTests:evidence	id	share-recipe
+all	RecipeSharingTests:evidence	screenshot	Share 04 Review, light
+all	RecipeSharingTests:evidence	screenshot	Share 05 Review, dark
+all	RecipeSharingTests:evidence	screenshot	Share 07 Recipe editor with Share
+all	RecipeSharingTests:evidence	screenshot	Share 08 Imported recipe selected in Foods
+all	RecipeSharingTests:evidence	screenshot	Share 09 Refused file
+all	RecipeTests	assert	140 kcal
+all	RecipeTests	assert	140 kcal per serving
+all	RecipeTests	assert	200 kcal
+all	RecipeTests	assert	210 kcal per serving
+all	RecipeTests	assert	360 kcal
+all	RecipeTests	assert	360 kcal per serving
+all	RecipeTests	assert	420 kcal
+all	RecipeTests	assert	Edit… missing for *
+all	RecipeTests	assert	Rated 4 of 5
+all	RecipeTests	assert	Recipe photo
+all	RecipeTests	assert	Recipe · 3 servings · 150 kcal per serving
+all	RecipeTests	assert	a label edit didn't flag the recipe
+all	RecipeTests	assert	can't be converted
+all	RecipeTests	assert	couldn't clear *
+all	RecipeTests	assert	editing an ingredient didn't reach the nested recipe
+all	RecipeTests	assert	fixing the amount didn't clear the flag
+all	RecipeTests	assert	the amount didn't change
+all	RecipeTests	assert	the nested recipe wasn't recalculated
+all	RecipeTests	assert	the photo wasn't removed
+all	RecipeTests	assert	the picker offers a recipe that contains this one
+all	RecipeTests	assert	the picker offers the recipe itself
+all	RecipeTests	assert	the rating wasn't cleared
+all	RecipeTests	assert	the row doesn't show the rating
+all	RecipeTests	assert	the stale ingredient isn't flagged
+all	RecipeTests	id	1
+all	RecipeTests	id	2
+all	RecipeTests	id	empty-meal-add-Lunch
+all	RecipeTests	id	entry-amount
+all	RecipeTests	id	entry-food-*
+all	RecipeTests	id	entry-row-*
+all	RecipeTests	id	entry-save
+all	RecipeTests	id	food-energy
+all	RecipeTests	id	food-row-*
+all	RecipeTests	id	food-row-Tomato lentil soup
+all	RecipeTests	id	food-save
+all	RecipeTests	id	food-serving-grams
+all	RecipeTests	id	food-thumbnail-*
+all	RecipeTests	id	food-thumbnail-Tomato lentil soup
+all	RecipeTests	id	ingredient-food-*
+all	RecipeTests	id	ingredient-food-Olive oil
+all	RecipeTests	id	recipe-add-ingredient
+all	RecipeTests	id	recipe-empty
+all	RecipeTests	id	recipe-energy-per-serving
+all	RecipeTests	id	recipe-ingredient-*
+all	RecipeTests	id	recipe-ingredient-Rolled oats
+all	RecipeTests	id	recipe-name
+all	RecipeTests	id	recipe-photo-remove
+all	RecipeTests	id	recipe-rating
+all	RecipeTests	id	recipe-save
+all	RecipeTests	id	recipe-servings
+all	RecipeTests	id	today-food
+all	RecipeTests	screenshot	Recipes 01 Foods with recipes
+all	RecipeTests	screenshot	Recipes 02 Recipe with a deleted ingredient
+all	RecipeTests	screenshot	Recipes 03 New recipe
+all	RecipeTests	screenshot	Recipes 05 Lentil sauce
+all	RecipeTests	screenshot	Recipes 06 Nested recipe
+all	RecipeTests	screenshot	Recipes 07 Picker without loops
+all	RecipeTests	screenshot	Recipes 08 Log with a recipe portion
+all	RecipeTests	screenshot	Recipes 09 Recipes after an ingredient edit
+all	RecipeTests	screenshot	Recipes 10 Foods with a stale ingredient
+all	RecipeTests	screenshot	Recipes 11 Stale ingredient in the editor
+all	RecipeTests	screenshot	Recipes 12 Stale ingredient fixed in the editor
+all	RecipeTests	screenshot	Recipes 13 Foods after the fix
+all	RecipeTests	screenshot	Recipes 14 Flagged after a label edit
+all	RecipeTests	screenshot	Recipes 15 Recipe without a photo
+all	RecipeTests	screenshot	Recipes 16 Recipe with photo and rating
+all	RecipeTests	screenshot	Recipes 17 Foods with a rated recipe
+all	RecipeTests:evidence	assert	food-row-Overnight oats
+all	RecipeTests:evidence	id	entry-row-Tomato lentil soup
+all	RecipeTests:evidence	id	entry-save
+all	RecipeTests:evidence	id	food-row-Tomato lentil soup
+all	RecipeTests:evidence	id	ingredient-food-Olive oil
+all	RecipeTests:evidence	id	recipe-add-ingredient
+all	RecipeTests:evidence	id	recipe-empty
+all	RecipeTests:evidence	id	recipe-energy-per-serving
+all	RecipeTests:evidence	id	recipe-ingredient-Olive oil
+all	RecipeTests:evidence	id	recipe-ingredient-Rolled oats
+all	RecipeTests:evidence	screenshot	Dark Foods with a stale ingredient
+all	RecipeTests:evidence	screenshot	Dark Foods with recipes
+all	RecipeTests:evidence	screenshot	Dark Log with a recipe portion
+all	RecipeTests:evidence	screenshot	Dark ingredient picker
+all	RecipeTests:evidence	screenshot	Dark new recipe
+all	RecipeTests:evidence	screenshot	Dark recipe editor
+all	RecipeTests:evidence	screenshot	Dark recipe with a deleted ingredient
+all	RecipeTests:evidence	screenshot	Dark recipe with photo and rating
+all	RecipeTests:evidence	screenshot	Dark recipe without a photo
+all	RecipeTests:evidence	screenshot	Dark stale ingredient in the editor
+all	ReferenceFoodsTests	assert	100
+all	ReferenceFoodsTests	assert	125
+all	ReferenceFoodsTests	assert	455 kcal
+all	ReferenceFoodsTests	assert	Source row reads “*”
+all	ReferenceFoodsTests	assert	the copied reference food is still listed
+all	ReferenceFoodsTests	assert	the detail doesn't show *
+all	ReferenceFoodsTests	id	0
+all	ReferenceFoodsTests	id	all-purpose flour bleached enriched
+all	ReferenceFoodsTests	id	apple
+all	ReferenceFoodsTests	id	apple raw with skin
+all	ReferenceFoodsTests	id	apples eating raw
+all	ReferenceFoodsTests	id	chicken stir fry
+all	ReferenceFoodsTests	id	chicken turkey vegetables including carrots no potatoes soy
+all	ReferenceFoodsTests	id	empty-meal-add-Lunch
+all	ReferenceFoodsTests	id	entry-amount
+all	ReferenceFoodsTests	id	entry-reference-*
+all	ReferenceFoodsTests	id	entry-row-*
+all	ReferenceFoodsTests	id	entry-save
+all	ReferenceFoodsTests	id	food-data-source-cnf
+all	ReferenceFoodsTests	id	food-row-*
+all	ReferenceFoodsTests	id	food-row-Apple
+all	ReferenceFoodsTests	id	food-source
+all	ReferenceFoodsTests	id	food-source-excludes-fibre
+all	ReferenceFoodsTests	id	inspector-food-edit
+all	ReferenceFoodsTests	id	inspector-reference-add
+all	ReferenceFoodsTests	id	inspector-title
+all	ReferenceFoodsTests	id	pizza
+all	ReferenceFoodsTests	id	reference-add
+all	ReferenceFoodsTests	id	reference-detail-name
+all	ReferenceFoodsTests	id	reference-excludes-fibre
+all	ReferenceFoodsTests	id	reference-row-*
+all	ReferenceFoodsTests	id	reference-row-cnf:1487
+all	ReferenceFoodsTests	id	reference-row-cnf:6770
+all	ReferenceFoodsTests	id	today-food
+all	ReferenceFoodsTests	screenshot	Reference 01 Foods search for apple
+all	ReferenceFoodsTests	screenshot	Reference 02 UK apple detail
+all	ReferenceFoodsTests	screenshot	Reference 03 Canadian apple detail
+all	ReferenceFoodsTests	screenshot	Reference 04 Copied food with its Source row
+all	ReferenceFoodsTests	screenshot	Reference 05 Add Food search
+all	ReferenceFoodsTests	screenshot	Reference 06 Flour by the cup
+all	ReferenceFoodsTests	screenshot	Reference 07 Log with reference flour
+all	ReferenceFoodsTests	screenshot	Reference 12 Foods search for pizza
+all	ReferenceFoodsTests	screenshot	Reference 13 Foods search for chicken stir fry
+all	ReferenceFoodsTests	screenshot	Reference 14 FNDDS stir-fry detail
+all	ReferenceFoodsTests	screenshot	Reference 15 Copied FNDDS food with its Source row
+all	ReferenceFoodsTests:evidence	id	apple
+all	ReferenceFoodsTests:evidence	id	apples eating raw
+all	ReferenceFoodsTests:evidence	id	food-data-source-cnf
+all	ReferenceFoodsTests:evidence	id	food-source-excludes-fibre
+all	ReferenceFoodsTests:evidence	id	reference-excludes-fibre
+all	ReferenceFoodsTests:evidence	id	reference-row-*
+all	ReferenceFoodsTests:evidence	id	reference-row-cnf:1487
+all	ReferenceFoodsTests:evidence	screenshot	Dark Foods search for apple
+all	ReferenceFoodsTests:evidence	screenshot	Dark UK apple detail
+all	ReferenceFoodsTests:evidence	screenshot	Dark copied food with its Source row
+all	ScanFlowTests	assert	* still shown
+all	ScanFlowTests	assert	Pineapple Passion Mango Cocktail
+all	ScanFlowTests	assert	Quick Look didn't open on the front photo
+all	ScanFlowTests	assert	The cancelled scan's photo came back
+all	ScanFlowTests	assert	a food with two photos offers Show Photos
+all	ScanFlowTests	assert	unexpected status: *
+all	ScanFlowTests	id	camera-use-photo
+all	ScanFlowTests	id	capture-cancel
+all	ScanFlowTests	id	capture-intelligence-notice
+all	ScanFlowTests	id	capture-read
+all	ScanFlowTests	id	capture-use-sample
+all	ScanFlowTests	id	flag-brand
+all	ScanFlowTests	id	food-name
+all	ScanFlowTests	id	food-row-*
+all	ScanFlowTests	id	food-row-Pineapple Passion Mango Cocktail
+all	ScanFlowTests	id	food-save
+all	ScanFlowTests	id	food-thumbnail-Pineapple Passion Mango Cocktail
+all	ScanFlowTests	id	foods-favorites-filter
+all	ScanFlowTests	id	pending-scan-*
+all	ScanFlowTests	id	pending-scan-Scanned Label
+all	ScanFlowTests	id	pending-scans-header
+all	ScanFlowTests	screenshot	Foods after scan
+all	ScanFlowTests	screenshot	Foods with Scan Food
+all	ScanFlowTests	screenshot	Photos 1 Scanned food saved
+all	ScanFlowTests	screenshot	Photos 2 Context menu with Show Photos
+all	ScanFlowTests	screenshot	Photos 3 Quick Look on the front photo
+all	ScanFlowTests	screenshot	Scan Food photo step
+all	ScanFlowTests	screenshot	Scanned food with a flagged field
+all	ScanFlowTests:evidence	assert	unexpected status: *
+all	ScanFlowTests:evidence	id	capture-cancel
+all	ScanFlowTests:evidence	id	capture-intelligence-notice
+all	ScanFlowTests:evidence	id	capture-use-sample
+all	ScanFlowTests:evidence	id	food-name
+all	ScanFlowTests:evidence	id	food-row-*
+all	ScanFlowTests:evidence	id	food-save
+all	ScanFlowTests:evidence	id	pending-scan-*
+all	ScanFlowTests:evidence	id	pending-scan-Scanned Label
+all	ScanFlowTests:evidence	id	pending-scans-header
+all	ScanFlowTests:evidence	screenshot	Background 01 Scan Label from Foods
+all	ScanFlowTests:evidence	screenshot	Background 02 Reading in To Review, light
+all	ScanFlowTests:evidence	screenshot	Background 03 Reading in To Review, dark
+all	ScanFlowTests:evidence	screenshot	Background 04 Ready to review, dark
+all	ScanFlowTests:evidence	screenshot	Background 05 Ready to review, light
+all	ScanFlowTests:evidence	screenshot	Background 06 Review Scan, light
+all	ScanFlowTests:evidence	screenshot	Background 07 Saved, To Review empty
+all	ScanFlowTests:evidence	screenshot	Waiting 01 Scan Label with Apple Intelligence off, light
+all	ScanFlowTests:evidence	screenshot	Waiting 02 Scan Label with Apple Intelligence off, dark
+all	ScanFlowTests:evidence	screenshot	Waiting 03 Waiting in To Review, dark
+all	ScanFlowTests:evidence	screenshot	Waiting 04 Waiting in To Review, light
+all	SettingsTests	assert	No Developer section in Backup & Restore
+all	SettingsTests	assert	The panes aren't in order: *)
+all	SettingsTests	assert	Two panes share a position
+all	SettingsTests	id	about
+all	SettingsTests	id	backup
+all	SettingsTests	id	data-export-backup
+all	SettingsTests	id	developer-fill-sample-data
+all	SettingsTests	id	food-data-source-cnf
+all	SettingsTests	id	profile.birthDateToggle
+all	SettingsTests	id	settings-food-data-sources
+all	SettingsTests	id	settings-icloud-off
+all	SettingsTests	id	settings-version
+all	SettingsTests	id	today-row-goal
+all	SettingsTests	id	today-set-goal
+all	SettingsTests	id	trends-range
+all	SettingsTests	id	trends-set-goal
+all	SettingsTests:evidence	id	settings-form
+all	SiriTests	assert	XCTAssertEqual(field.value as? String, name)
+all	SiriTests	assert	food-save
+all	SiriTests	id	food-name
+all	SiriTests	id	food-row-*
+all	SiriTests	id	food-save
+all	SiriTests	screenshot	New Food from Siri
+all	SiriTests:evidence	screenshot	New Food from Siri, dark
+all	SmokeTests	id	add-food
+all	SmokeTests	id	add-meal
+all	SmokeTests	id	add-weight
+all	SmokeTests	id	today-remaining-no-goal
+all	SmokeTests	id	trends-range
+all	SmokeTests	screenshot	* empty
+all	TodayInspectorTests	assert	An incomplete total doesn't start with ≥
+all	TodayInspectorTests	assert	Not listed by doesn't name the yogurt
+all	TodayInspectorTests	assert	Protein is listed by every food
+all	TodayInspectorTests	assert	The inspector doesn't show Active Energy
+all	TodayInspectorTests	assert	The inspector doesn't show Calories Remaining
+all	TodayInspectorTests	assert	The inspector doesn't show Food
+all	TodayInspectorTests	assert	The inspector doesn't show Goal
+all	TodayInspectorTests	assert	The inspector doesn't show Protein
+all	TodayInspectorTests	assert	iPhone shows an inspector
+all	TodayInspectorTests	id	inspector-active-energy-source
+all	TodayInspectorTests	id	inspector-contribution-*
+all	TodayInspectorTests	id	inspector-empty
+all	TodayInspectorTests	id	inspector-goal-since
+all	TodayInspectorTests	id	inspector-not-listed
+all	TodayInspectorTests	id	inspector-remaining-sum
+all	TodayInspectorTests	id	inspector-summary
+all	TodayInspectorTests	id	inspector-title
+all	TodayInspectorTests	id	today-active-energy-figure
+all	TodayInspectorTests	id	today-food
+all	TodayInspectorTests	id	today-nutrient-dietaryFiber
+all	TodayInspectorTests	id	today-nutrient-protein
+all	TodayInspectorTests	id	today-remaining-figure
+all	TodayInspectorTests	id	today-row-goal
+all	TodayInspectorTests	screenshot	01 Nothing selected
+all	TodayInspectorTests	screenshot	02 Protein
+all	TodayInspectorTests	screenshot	03 Not listed by
+all	TodayInspectorTests	screenshot	04 Goal
+all	TodayInspectorTests	screenshot	05 Food
+all	TodayInspectorTests	screenshot	06 Calories Remaining
+all	TodayInspectorTests	screenshot	07 Active Energy
+all	TodayInspectorTests:evidence	assert	The inspector doesn't show Active Energy
+all	TodayInspectorTests:evidence	assert	The inspector doesn't show Protein
+all	TodayInspectorTests:evidence	assert	The inspector doesn't show an unset goal
+all	TodayInspectorTests:evidence	id	inspector-not-listed
+all	TodayInspectorTests:evidence	id	inspector-summary
+all	TodayInspectorTests:evidence	id	inspector-title
+all	TodayInspectorTests:evidence	id	today-active-energy-figure
+all	TodayInspectorTests:evidence	id	today-nutrient-dietaryFiber
+all	TodayInspectorTests:evidence	id	today-nutrient-protein
+all	TodayInspectorTests:evidence	id	today-row-goal
+all	TodayInspectorTests:evidence	screenshot	08 Active Energy without data
+all	TodayInspectorTests:evidence	screenshot	09 Goal not set
+all	TodayInspectorTests:evidence	screenshot	10 Protein in dark mode
+all	TodayInspectorTests:evidence	screenshot	11 Not listed by in dark mode
+all	TodayTests	assert	)
+all	TodayTests	assert	), not *
+all	TodayTests	assert	1,114 kcal
+all	TodayTests	assert	1,384 kcal
+all	TodayTests	assert	1,734 kcal
+all	TodayTests	assert	146 kcal
+all	TodayTests	assert	216 kcal
+all	TodayTests	assert	350 kcal
+all	TodayTests	assert	470 kcal
+all	TodayTests	assert	An empty goal was saved
+all	TodayTests	assert	Calories Over
+all	TodayTests	assert	Calories Remaining
+all	TodayTests	assert	Cancelling added a food
+all	TodayTests	assert	Closing Settings didn't save the new goal
+all	TodayTests	assert	Closing Settings saved the unchanged goal
+all	TodayTests	assert	No activity data missing
+all	TodayTests	assert	Nothing logged
+all	TodayTests	assert	Set a Goal stays once there's a goal
+all	TodayTests	assert	Settings still has Save Goal
+all	TodayTests	assert	The Log still shows an empty Dinner
+all	TodayTests	assert	The goal was saved while it was typed
+all	TodayTests	assert	Today's Dinner row didn't update
+all	TodayTests	assert	XCTAssertEqual(goalHistoryCount(in: app), 1)
+all	TodayTests	assert	today-remaining
+all	TodayTests	id	2000
+all	TodayTests	id	No activity data
+all	TodayTests	id	empty-meal-Dinner
+all	TodayTests	id	entry-amount
+all	TodayTests	id	entry-food-*
+all	TodayTests	id	entry-row-*
+all	TodayTests	id	entry-row-Chicken Caesar Salad
+all	TodayTests	id	entry-save
+all	TodayTests	id	goal-history-row
+all	TodayTests	id	goal-save
+all	TodayTests	id	goal-value
+all	TodayTests	id	meal-actions-Dinner
+all	TodayTests	id	myGoals
+all	TodayTests	id	today-active-energy
+all	TodayTests	id	today-add-Dinner
+all	TodayTests	id	today-add-Lunch
+all	TodayTests	id	today-meal-*
+all	TodayTests	id	today-remaining
+all	TodayTests	id	today-remaining-no-goal
+all	TodayTests	id	today-set-goal
+all	TodayTests	screenshot	01 Today under the goal with activity
+all	TodayTests	screenshot	02 Today over the goal with no activity
+all	TodayTests	screenshot	03 Empty day with no goal
+all	TodayTests	screenshot	04 Today before logging dinner
+all	TodayTests	screenshot	05 Add Food for Dinner from Today
+all	TodayTests	screenshot	06 Dinner amount
+all	TodayTests	screenshot	07 Today after logging dinner
+all	TodayTests	screenshot	08 Log with the new Dinner
+all	TodayTests	screenshot	09 Goal typed in Settings
+all	TodayTests	screenshot	10 Today after setting a goal
+all	TodayTests	screenshot	Add Food from Today's Lunch
+all	TodayTests	screenshot	Goal pre-filled in kJ
+all	TodayTests:evidence	id	myGoals
+all	TodayTests:evidence	id	today-remaining-no-goal
+all	TodayTests:evidence	id	today-set-goal
+all	TodayTests:evidence	screenshot	Goal settings pre-filled
+all	TodayTests:evidence	screenshot	Goal settings pre-filled in dark mode
+all	TodayTests:evidence	screenshot	Goal settings without a goal
+all	TodayTests:evidence	screenshot	Goal settings without a goal in dark mode
+all	TodayTests:evidence	screenshot	Today without a goal
+all	TodayTests:evidence	screenshot	Today without a goal in dark mode
+all	TodayTests:evidence	screenshot	Today's Goal row without a goal
+all	TodayTests:evidence	screenshot	Today's Goal row without a goal in dark mode
+all	TrendsTests	assert	* not shown
+all	TrendsTests	assert	6 Months doesn't inspect a week
+all	TrendsTests	assert	A click didn't change the inspected day
+all	TrendsTests	assert	A click didn't change the inspected week
+all	TrendsTests	assert	Next Day
+all	TrendsTests	assert	Next didn't step
+all	TrendsTests	assert	Next is enabled on the latest day
+all	TrendsTests	assert	Previous Day
+all	TrendsTests	assert	Previous Week
+all	TrendsTests	assert	Previous didn't step back
+all	TrendsTests	assert	The inspector doesn't default to today
+all	TrendsTests	assert	The inspector doesn't show an empty day
+all	TrendsTests	id	Log a Meal
+all	TrendsTests	id	Nothing logged on this day.
+all	TrendsTests	id	add-meal
+all	TrendsTests	id	inspector-summary
+all	TrendsTests	id	inspector-title
+all	TrendsTests	id	trends-calories-chart
+all	TrendsTests	id	trends-calories-selection
+all	TrendsTests	id	trends-inspector-eaten
+all	TrendsTests	id	trends-inspector-food
+all	TrendsTests	id	trends-inspector-next
+all	TrendsTests	id	trends-inspector-previous
+all	TrendsTests	id	trends-inspector-weight
+all	TrendsTests	id	trends-macros-chart
+all	TrendsTests	id	trends-macros-selection
+all	TrendsTests	id	trends-no-meals
+all	TrendsTests	id	trends-no-weights
+all	TrendsTests	id	trends-range
+all	TrendsTests	id	trends-weight-chart
+all	TrendsTests	id	trends-weight-selection
+all	TrendsTests	screenshot	*, macros
+all	TrendsTests	screenshot	01 Trends inspector, latest day
+all	TrendsTests	screenshot	02 Clicked day on Month
+all	TrendsTests	screenshot	03 Next day
+all	TrendsTests	screenshot	04 Previous day
+all	TrendsTests	screenshot	05 Latest week on 6 Months
+all	TrendsTests	screenshot	06 Clicked week on 6 Months
+all	TrendsTests	screenshot	Trends empty states
+all	WeightGoalTests	assert	)
+all	WeightGoalTests	assert	), not *
+all	WeightGoalTests	assert	* isn't below the control before it
+all	WeightGoalTests	assert	* not found
+all	WeightGoalTests	assert	* not found in Settings
+all	WeightGoalTests	assert	2,000 kcal warns
+all	WeightGoalTests	assert	A goal below the floor wasn't saved: *
+all	WeightGoalTests	assert	A projection warns beside the result
+all	WeightGoalTests	assert	Clear stays once there is no goal
+all	WeightGoalTests	assert	The Daily Goal warns about 2,000 kcal
+all	WeightGoalTests	assert	The Daily Goal's header reads *
+all	WeightGoalTests	assert	The result stays after Clear Weight Goal
+all	WeightGoalTests	assert	The warning stays beside the result once the goal is set
+all	WeightGoalTests	assert	Today still shows the Weight Goal row
+all	WeightGoalTests	assert	Today's Goal row doesn't show *: *
+all	WeightGoalTests	assert	Use This Goal didn't change the Daily Goal: *
+all	WeightGoalTests	assert	Use This Goal shows before there is a goal
+all	WeightGoalTests	id	165
+all	WeightGoalTests	id	75
+all	WeightGoalTests	id	dailyGoal.header
+all	WeightGoalTests	id	dailyGoal.warning
+all	WeightGoalTests	id	goal-history-row
+all	WeightGoalTests	id	goal-value
+all	WeightGoalTests	id	myGoals
+all	WeightGoalTests	id	profile.birthDate
+all	WeightGoalTests	id	profile.birthDateToggle
+all	WeightGoalTests	id	profile.heightCentimetres
+all	WeightGoalTests	id	today-row-goal
+all	WeightGoalTests	id	today.weightGoalRow
+all	WeightGoalTests	id	weightGoal.clear
+all	WeightGoalTests	id	weightGoal.datePicker
+all	WeightGoalTests	id	weightGoal.goalField
+all	WeightGoalTests	id	weightGoal.maintenanceFootnote
+all	WeightGoalTests	id	weightGoal.result
+all	WeightGoalTests	id	weightGoal.targetDateToggle
+all	WeightGoalTests	id	weightGoal.useThisGoal
+all	WeightGoalTests	id	weightGoal.warning
+all	WeightGoalTests:evidence	id	myGoals
+all	WeightGoalTests:evidence	id	profile.heightCentimetres
+all	WeightGoalTests:evidence	id	today.weightGoalRow
+all	WeightGoalTests:evidence	id	trends.weightGoalLine
+all	WeightGoalTests:evidence	id	trends.weightGoalSummary
+all	WeightGoalTests:evidence	id	weight.goalHeader
+all	WeightGoalTests:evidence	id	weightGoal.goalField
+all	WeightGoalTests:evidence	id	weightGoal.maintenanceFootnote
+all	WeightGoalTests:evidence	id	weightGoal.result
+all	WeightGoalTests:evidence	screenshot	Today's Weight Goal row, *
+all	WeightGoalTests:evidence	screenshot	Trends weight chart with the goal line, *
+all	WeightGoalTests:evidence	screenshot	Weight header with the goal, *
+all	WelcomeTests	assert	)
+all	WelcomeTests	assert	Kilojoules option missing
+all	WelcomeTests	assert	Log still shows a tip after Turn Off Tips
+all	WelcomeTests	assert	The tip didn't close
+all	WelcomeTests	assert	The welcome didn't close
+all	WelcomeTests	assert	The welcome showed on a normal launch
+all	WelcomeTests	assert	Today's tip didn't appear
+all	WelcomeTests	id	Turn Off Tips
+all	WelcomeTests	id	add-meal
+all	WelcomeTests	id	units
+all	WelcomeTests	id	units-energy
+all	WelcomeTests	id	welcome-continue
+all	WelcomeTests	id	welcome-disclaimer
+all	WelcomeTests	id	welcome-done
+all	WelcomeTests	id	welcome-get-started
+all	WelcomeTests	screenshot	*, dark
+all	WelcomeTests	screenshot	*, light
+all	WelcomeTests:evidence	assert	The welcome didn't close
+all	WelcomeTests:evidence	assert	Today's tip didn't appear
+all	WelcomeTests:evidence	id	Turn Off Tips
+all	WelcomeTests:evidence	id	units-energy
+all	WelcomeTests:evidence	id	welcome-continue
+all	WelcomeTests:evidence	id	welcome-disclaimer
+all	WelcomeTests:evidence	id	welcome-done
+all	WelcomeTests:evidence	id	welcome-get-started
+all	XCTestCase	assert	* not found
+all	XCTestCase	assert	* option missing
+all	XCTestCase	assert	Settings didn't close
+all	XCTestCase	assert	Show Photo(s) missing from the context menu
+all	XCTestCase	assert	The app didn't switch to *
+all	XCTestCase	assert	Unknown Settings pane *
+all	XCTestCase	assert	no search field
+all	XCTestCase	id	OS_ACTIVITY_DT_MODE
+all	XCTestCase	id	OS_ACTIVITY_MODE
+all	XCTestCase	id	TZ
+all	XCTestCase	id	UTC
+all	XCTestCase	id	amount-preset-*
+all	XCTestCase	id	amount-unit
+all	XCTestCase	id	entry-amount
+all	XCTestCase	id	scan-food
+all	XCTestCase	id	scan-skip
+all	XCTestCase	id	settings-form
+all	XCTestCase	id	ui-appearance-*
+ios	AboutVersionTests	id	settings-form
+ios	AmountTests	id	Edit…
+ios	AmountTests	id	food-add-serving-size
+ios	AmountTests	id	food-serving-package-*
+ios	BackupUITests	assert	Also remove from Apple Health wasn't off by default
+ios	BackupUITests	assert	Apple Health didn't connect
+ios	BackupUITests	assert	The Apple Health option didn't turn on
+ios	BackupUITests	assert	The footer didn't follow the toggle
+ios	BackupUITests	assert	The footer doesn't say Health is kept
+ios	BackupUITests	id	backup
+ios	BackupUITests	id	data-export-backup
+ios	BackupUITests	id	data-fresh-start
+ios	BackupUITests	id	fresh-start-cancel
+ios	BackupUITests	id	fresh-start-confirm
+ios	BackupUITests	id	fresh-start-health-toggle
+ios	BackupUITests	id	health
+ios	BackupUITests	id	health-connect
+ios	BackupUITests	id	health-status
+ios	BackupUITests	id	settings-form
+ios	BackupUITests	screenshot	Fresh Start, Apple Health option off
+ios	BackupUITests	screenshot	Fresh Start, Apple Health option on
+ios	BarcodeTests	assert	no FoodData Central Branded Foods credit
+ios	BarcodeTests	assert	no Open Food Facts credit
+ios	BarcodeTests	assert	the scan isn't in To Review
+ios	BarcodeTests	assert	unexpected status: *
+ios	BarcodeTests	id	about
+ios	BarcodeTests	id	barcode-camera-denied
+ios	BarcodeTests	id	barcode-library
+ios	BarcodeTests	id	barcode-open-settings
+ios	BarcodeTests	id	barcode-use-unknown
+ios	BarcodeTests	id	capture-intelligence-notice
+ios	BarcodeTests	id	capture-use-sample
+ios	BarcodeTests	id	correction-form
+ios	BarcodeTests	id	food-barcode-source
+ios	BarcodeTests	id	food-data-source-cnf
+ios	BarcodeTests	id	food-data-source-fdcBranded
+ios	BarcodeTests	id	food-data-source-openFoodFacts
+ios	BarcodeTests	id	pending-scan-*
+ios	BarcodeTests	id	pending-scan-Barcode
+ios	BarcodeTests	id	scan-food
+ios	BarcodeTests	id	settings-food-data-sources
+ios	BarcodeTests	id	settings-form
+ios	BarcodeTests	screenshot	Barcode 09 Food Data Sources
+ios	BarcodeTests	screenshot	Barcode 10 Camera access off, *
+ios	BarcodeTests	screenshot	Barcode 11 Apple Intelligence off
+ios	BarcodeTests	screenshot	Barcode 16 FDC Branded Foods credit
+ios	DeveloperSettingsUITests	assert	Apple Health didn't connect
+ios	DeveloperSettingsUITests	assert	Apple Health is still connected after the fill
+ios	DeveloperSettingsUITests	assert	No Developer section at the end of Settings
+ios	DeveloperSettingsUITests	id	backup
+ios	DeveloperSettingsUITests	id	developer-fill-sample-data
+ios	DeveloperSettingsUITests	id	health
+ios	DeveloperSettingsUITests	id	health-connect
+ios	DeveloperSettingsUITests	id	health-status
+ios	DeveloperSettingsUITests	id	settings-form
+ios	DeveloperSettingsUITests	screenshot	Sample Data, Apple Health turned off
+ios	DuplicateFoodTests	assert	* wasn't selected
+ios	DuplicateFoodTests	id	Cancel
+ios	DuplicateFoodTests	id	duplicate-use-*
+ios	DuplicateFoodTests	id	food-barcode-remove
+ios	DuplicateFoodTests	id	foods-edit
+ios	DuplicateFoodTests	id	merge-foods-bar
+ios	DuplicateFoodTests	screenshot	Foods in Edit mode
+ios	DuplicateFoodTests:evidence	id	Cancel
+ios	DuplicateFoodTests:evidence	id	merge-foods-bar
+ios	DuplicateFoodTests:evidence	screenshot	Foods in Edit mode, dark
+ios	EmptyMealsTests	id	Edit Meal…
+ios	EmptyMealsTests	id	Next Day
+ios	EmptyMealsTests	id	Previous Day
+ios	EmptyMealsTests	id	add-meal
+ios	EmptyMealsTests:evidence	id	Edit Meal…
+ios	FoodsWeightInspectorTests	assert	Edit… missing
+ios	FoodsWeightInspectorTests	id	Edit…
+ios	HealthUITests	assert	) *: *
+ios	HealthUITests	assert	Health weight offers Delete
+ios	HealthUITests	assert	Health weight opened an editor
+ios	HealthUITests	assert	Health weight row is missing \"*\": *
+ios	HealthUITests	id	Delete
+ios	HealthUITests	id	health-connect
+ios	HealthUITests	id	health-last-sync
+ios	HealthUITests	id	health-status
+ios	HealthUITests	id	health-sync-now
+ios	HealthUITests	id	weight-row-health
+ios	HealthUITests	id	weight-save
+ios	HealthUITests	screenshot	Apple Health
+ios	HealthUITests	screenshot	Health weight
+ios	InspectorTests	assert	Edit Amount… missing
+ios	InspectorTests	assert	Edit Amount… opened its sheet
+ios	InspectorTests	assert	Edit Meal… missing
+ios	InspectorTests	assert	Hide Inspector didn't hide it
+ios	InspectorTests	assert	Selecting opened the hidden inspector
+ios	InspectorTests	assert	iPhone shows the inspector button
+ios	InspectorTests	id	Cancel
+ios	InspectorTests	id	Edit Amount…
+ios	InspectorTests	id	Edit Meal…
+ios	InspectorTests	id	entry-row-*
+ios	InspectorTests	id	entry-save
+ios	InspectorTests	id	inspector-amount
+ios	InspectorTests	id	inspector-empty
+ios	InspectorTests	id	meal-actions-Breakfast
+ios	InspectorTests	id	meal-save
+ios	InspectorTests	id	toggle-inspector
+ios	InspectorTests	screenshot	12 Inspector hidden
+ios	InspectorTests	screenshot	13 Edit Amount opens the inspector
+ios	MealRecipeTests	assert	the name field didn't take focus
+ios	MealRecipeTests	assert	the sheet didn't close
+ios	MealRecipeTests	id	Cancel
+ios	MealRecipeTests	id	Previous Day
+ios	MealRecipeTests	id	Save as Recipe…
+ios	MealRecipeTests	id	recipe-save
+ios	QuickLoggingTests	assert	), not 3
+ios	QuickLoggingTests	assert	), not 3.52
+ios	QuickLoggingTests	assert	70
+ios	QuickLoggingTests	assert	Done didn't end editing the amount
+ios	QuickLoggingTests	id	Log Again Today
+ios	QuickLoggingTests	id	Next Day
+ios	QuickLoggingTests	id	Previous Day
+ios	QuickLoggingTests	id	empty-meal-add-Lunch
+ios	QuickLoggingTests	id	entry-amount
+ios	QuickLoggingTests	id	entry-recent-*
+ios	QuickLoggingTests	id	entry-row-*
+ios	QuickLoggingTests	id	entry-save
+ios	QuickLoggingTests	id	keyboard-done
+ios	QuickLoggingTests	id	meal-actions-*
+ios	RecipeImportTests	assert	Import Recipe > From a Link or Photos… missing
+ios	RecipeImportTests	id	Cancel
+ios	RecipeImportTests	id	Edit…
+ios	RecipeImportTests	id	Garlic toast\n
+ios	RecipeImportTests	id	add-recipe
+ios	RecipeImportTests	id	import-recipe
+ios	RecipeImportTests	id	import-recipe-link-or-photos
+ios	RecipeImportTests	id	recipe-form
+ios	RecipeImportTests	id	recipe-import-form
+ios	RecipeImportTests	id	recipe-name
+ios	RecipeImportTests:evidence	id	recipe-import-link
+ios	RecipeSharingTests	assert	Import Recipe File… missing from the import menu
+ios	RecipeSharingTests	assert	Import Recipe missing from the toolbar and its More menu
+ios	RecipeSharingTests	assert	the editor didn't close
+ios	RecipeSharingTests	id	Cancel
+ios	RecipeSharingTests	id	TopOverflowBarButtonItem
+ios	RecipeSharingTests	id	import-recipe
+ios	RecipeSharingTests	id	import-recipe-file
+ios	RecipeSharingTests	id	recipe-save
+ios	RecipeTests	assert	couldn't replace *
+ios	RecipeTests	assert	recipe-rating
+ios	RecipeTests	assert	the camera didn't close
+ios	RecipeTests	id	Cancel
+ios	RecipeTests	id	Edit…
+ios	RecipeTests	id	Previous Day
+ios	RecipeTests	id	add-recipe
+ios	RecipeTests	id	camera-use-photo
+ios	RecipeTests	id	recipe-name
+ios	RecipeTests	id	recipe-photo
+ios	RecipeTests	id	recipe-photo-camera
+ios	RecipeTests	id	recipe-photo-empty
+ios	RecipeTests	id	recipe-rating
+ios	RecipeTests:evidence	assert	Rated 4 of 5
+ios	RecipeTests:evidence	id	food-row-Tomato lentil soup
+ios	RecipeTests:evidence	screenshot	Recipes 18 Foods with a rated recipe, larger text
+ios	RecipeTests:evidence	screenshot	Recipes 19 Recipe with photo and rating, larger text
+ios	ReferenceFoodsTests	assert	no search field on Foods after Today
+ios	ReferenceFoodsTests	assert	no search field on Foods at launch
+ios	ReferenceFoodsTests	id	Cancel
+ios	ReferenceFoodsTests	id	Done
+ios	ReferenceFoodsTests	id	about
+ios	ReferenceFoodsTests	id	food-row-Apple
+ios	ReferenceFoodsTests	id	settings-food-data-sources
+ios	ReferenceFoodsTests	id	settings-form
+ios	ReminderTests	assert	* value is *), not *
+ios	ReminderTests	assert	0
+ios	ReminderTests	assert	Add Food isn't shown
+ios	ReminderTests	assert	Cancel left an empty Dinner
+ios	ReminderTests	assert	Dinner isn't an empty meal after Cancel
+ios	ReminderTests	assert	New Weight Entry isn't shown
+ios	ReminderTests	assert	Reminders section not fully shown
+ios	ReminderTests	assert	Weight switch not shown
+ios	ReminderTests	assert	an off reminder shows its time
+ios	ReminderTests	assert	denied notice shown before asking
+ios	ReminderTests	assert	denied reminder shows its time
+ios	ReminderTests	id	Add Food
+ios	ReminderTests	id	Cancel
+ios	ReminderTests	id	New Weight Entry
+ios	ReminderTests	id	empty-meal-Dinner
+ios	ReminderTests	id	entry-amount
+ios	ReminderTests	id	entry-recent-*
+ios	ReminderTests	id	entry-row-*
+ios	ReminderTests	id	entry-save
+ios	ReminderTests	id	meal-actions-Dinner
+ios	ReminderTests	id	meal-actions-Lunch
+ios	ReminderTests	id	reminder-time-breakfast
+ios	ReminderTests	id	reminder-time-lunch
+ios	ReminderTests	id	reminder-time-weight
+ios	ReminderTests	id	reminder-toggle-breakfast
+ios	ReminderTests	id	reminder-toggle-lunch
+ios	ReminderTests	id	reminder-toggle-weight
+ios	ReminderTests	id	reminders
+ios	ReminderTests	id	reminders-denied
+ios	ReminderTests	id	reminders-footer
+ios	ReminderTests	id	reminders-open-settings
+ios	ReminderTests	id	settings-form
+ios	ReminderTests	id	weight-value
+ios	ReminderTests	screenshot	Reminder tap 01 Add Food for Lunch
+ios	ReminderTests	screenshot	Reminder tap 02 amount
+ios	ReminderTests	screenshot	Reminder tap 03 Lunch logged
+ios	ReminderTests	screenshot	Reminder tap weight form
+ios	ReminderTests	screenshot	Reminders 01 first run
+ios	ReminderTests	screenshot	Reminders 02 Breakfast and Weight on
+ios	ReminderTests	screenshot	Reminders 03 permission denied
+ios	ReminderTests	screenshot	Reminders 04 permission revoked
+ios	ReminderTests:evidence	id	reminder-time-breakfast
+ios	ReminderTests:evidence	id	reminders-denied
+ios	ReminderTests:evidence	screenshot	Reminders 05 Breakfast and Weight on, dark
+ios	ReminderTests:evidence	screenshot	Reminders 06 permission revoked, dark
+ios	ReminderTests:evidence	screenshot	Reminders 07 Breakfast and Weight on, dark, larger text
+ios	ScanFlowTests	assert	Pineapple Passion Mango Cocktail
+ios	ScanFlowTests	id	Cancel
+ios	ScanFlowTests	id	camera-use-photo
+ios	ScanFlowTests	id	capture-camera
+ios	ScanFlowTests	id	capture-next
+ios	ScanFlowTests	id	capture-read
+ios	ScanFlowTests	id	capture-retake
+ios	ScanFlowTests	id	empty-meal-add-Lunch
+ios	ScanFlowTests	id	entry-amount
+ios	ScanFlowTests	id	entry-scan-food
+ios	ScanFlowTests	id	food-name
+ios	ScanFlowTests	id	food-save
+ios	ScanFlowTests	id	scan-skip
+ios	ScanFlowTests	screenshot	Amount after scanning with the camera
+ios	ScanFlowTests	screenshot	Front photo taken
+ios	ScanFlowTests	screenshot	Panel photo taken
+ios	ScanFlowTests	screenshot	Stub camera
+ios	ScrollingTests	assert	No list
+ios	ScrollingTests	assert	No navigation bar
+ios	ScrollingTests	assert	No rows
+ios	ScrollingTests	screenshot	* 1 top
+ios	ScrollingTests	screenshot	* 2 scrolled
+ios	ScrollingTests	screenshot	* 3 back at top
+ios	SettingsTests	id	open-settings
+ios	SettingsTests	id	settings-form
+ios	SettingsTests	id	settings-pane-*
+ios	SettingsTests	id	settings-root
+ios	SettingsTests:evidence	id	goal-value
+ios	SettingsTests:evidence	id	myGoals
+ios	SettingsTests:evidence	id	settings-form
+ios	SiriTests:evidence	screenshot	New Food from Siri, long name
+ios	SiriTests:evidence	screenshot	New Food from Siri, long name, dark
+ios	TodayTests	id	Cancel
+ios	TodayTests	id	today-remaining
+ios	TodayTests:evidence	assert	1,734 kcal
+ios	TodayTests:evidence	id	today-add-Dinner
+ios	TodayTests:evidence	id	today-remaining
+ios	TodayTests:evidence	id	today-remaining-no-goal
+ios	TodayTests:evidence	id	today-set-goal
+ios	TodayTests:evidence	screenshot	Today at an accessibility text size
+ios	TodayTests:evidence	screenshot	Today in dark mode
+ios	TodayTests:evidence	screenshot	Today without a goal at the largest text size
+ios	TodayTests:evidence	screenshot	Today's Goal row at the largest text size
+ios	TodayTests:evidence	screenshot	Today's Meals at an accessibility text size
+ios	WeightGoalTests	assert	* not found in Settings
+ios	WeightGoalTests	id	settings-form
+ios	WeightGoalTests	id	settings-pane-myGoals
+ios	WelcomeTests	assert	No disclaimer in Settings
+ios	WelcomeTests	id	Kilojoules (kJ)
+ios	WelcomeTests	id	about
+ios	WelcomeTests	id	settings-disclaimer
+ios	WelcomeTests	id	settings-show-welcome
+ios	WelcomeTests	id	units-energy
+ios	WelcomeTests	id	welcome-not-now
+ios	XCTestCase	assert	* missing from the toolbar and its More menu
+ios	XCTestCase	assert	* tab missing
+ios	XCTestCase	assert	Quick Look didn't draw the photo
+ios	XCTestCase	assert	Settings didn't close
+ios	XCTestCase	assert	XCTFail(message)
+ios	XCTestCase	id	Done
+ios	XCTestCase	id	QLPreviewControllerView
+ios	XCTestCase	id	TopOverflowBarButtonItem
+ios	XCTestCase	id	open-settings
+ios	XCTestCase	id	settings-pane-*
+ios	XCTestCase	id	settings-root
+macos	AboutVersionTests	assert	HealthTracker > About HealthTracker missing
+macos	AboutVersionTests	assert	The About panel doesn't show a version with a commit hash
+macos	AboutVersionTests	id	About HealthTracker
+macos	AboutVersionTests	id	HealthTracker
+macos	AboutVersionTests:evidence	screenshot	About panel, dark
+macos	AboutVersionTests:evidence	screenshot	About panel, light
+macos	AddFoodTests	assert	Return in the search field started a scan
+macos	AddFoodTests	id	entry-food-*
+macos	AddFoodTests	id	scan-skip
+macos	AddFoodTests	id	yogurt
+macos	AmountTests	assert	310
+macos	AmountTests	assert	Edit > Undo missing
+macos	AmountTests	assert	Moving focus away saved the unchanged amount
+macos	AmountTests	assert	The preset wasn't an undoable change
+macos	AmountTests	assert	Undo didn't restore the amount
+macos	AmountTests	id	Edit
+macos	AmountTests	id	entry-row-*
+macos	AmountTests	id	food-add-serving-size
+macos	AmountTests	id	food-serving-package-*
+macos	AmountTests	id	inspector-amount
+macos	BackupUITests	id	data-export-backup
+macos	BackupUITests	id	section-today
+macos	BarcodeTests	assert	Food > Review Scan… is disabled with scans waiting
+macos	BarcodeTests	assert	Food > Review Scan… missing
+macos	BarcodeTests	assert	Help > Food Data Sources missing
+macos	BarcodeTests	assert	Scan with Camera… shown without a camera
+macos	BarcodeTests	assert	Space didn't open Quick Look
+macos	BarcodeTests	assert	no Food Data Sources window
+macos	BarcodeTests	assert	no FoodData Central Branded Foods credit
+macos	BarcodeTests	assert	no Open Food Facts credit
+macos	BarcodeTests	assert	the camera didn't find the peanut butter
+macos	BarcodeTests	assert	the new food took the barcode
+macos	BarcodeTests	id	Food
+macos	BarcodeTests	id	Food Data Sources
+macos	BarcodeTests	id	Help
+macos	BarcodeTests	id	Review Scan…
+macos	BarcodeTests	id	barcode-check-label
+macos	BarcodeTests	id	barcode-choose
+macos	BarcodeTests	id	barcode-choose-photos
+macos	BarcodeTests	id	barcode-found-name
+macos	BarcodeTests	id	barcode-panel-photo
+macos	BarcodeTests	id	barcode-panel-take-photo
+macos	BarcodeTests	id	barcode-save
+macos	BarcodeTests	id	barcode-scan-camera
+macos	BarcodeTests	id	barcode-unknown-code
+macos	BarcodeTests	id	camera-barcode-scanning
+macos	BarcodeTests	id	camera-cancel
+macos	BarcodeTests	id	camera-use-photo
+macos	BarcodeTests	id	capture-front-photo
+macos	BarcodeTests	id	capture-panel-photo
+macos	BarcodeTests	id	capture-panel-take-photo
+macos	BarcodeTests	id	capture-read
+macos	BarcodeTests	id	empty-meal-add-Lunch
+macos	BarcodeTests	id	entry-amount
+macos	BarcodeTests	id	entry-scan-food
+macos	BarcodeTests	id	food-barcode
+macos	BarcodeTests	id	food-barcode-source
+macos	BarcodeTests	id	food-data-source-fdcBranded
+macos	BarcodeTests	id	food-data-source-openFoodFacts
+macos	BarcodeTests	id	food-name
+macos	BarcodeTests	id	food-row-*
+macos	BarcodeTests	id	inspector-food-edit
+macos	BarcodeTests	id	pending-scan-*
+macos	BarcodeTests	id	scan-food
+macos	BarcodeTests	screenshot	Barcode Mac 01 Barcode step, *
+macos	BarcodeTests	screenshot	Barcode Mac 02 Scanning, *
+macos	BarcodeTests	screenshot	Barcode Mac 03 Found, empty panel, *
+macos	BarcodeTests	screenshot	Barcode Mac 04 Found with panel, *
+macos	BarcodeTests	screenshot	Barcode Mac 05 Unknown barcode with photos
+macos	BarcodeTests	screenshot	Barcode Mac 06 Barcode step without a camera, *
+macos	DeveloperSettingsUITests	assert	No Developer section in Settings > Backup & Restore
+macos	DeveloperSettingsUITests	id	data-export-backup
+macos	DuplicateFoodTests	assert	Context menu Merge Foods… missing
+macos	DuplicateFoodTests	assert	Edit > Merge Foods… is disabled with two foods selected
+macos	DuplicateFoodTests	assert	Edit > Merge Foods… missing
+macos	DuplicateFoodTests	assert	Sheet didn't close
+macos	DuplicateFoodTests	assert	Use Existing gave the food a removed barcode
+macos	DuplicateFoodTests	id	Edit
+macos	DuplicateFoodTests	id	Merge Foods…
+macos	DuplicateFoodTests	id	food-barcode
+macos	DuplicateFoodTests	id	food-name
+macos	DuplicateFoodTests	id	food-row-*
+macos	DuplicateFoodTests	id	food-thumbnail-*
+macos	DuplicateFoodTests	id	merge-summary
+macos	EmptyMealsTests	assert	File > New Meal missing
+macos	EmptyMealsTests	assert	Undo left the Dinner meal behind
+macos	EmptyMealsTests	id	Edit Meal…
+macos	EmptyMealsTests	id	File
+macos	EmptyMealsTests	id	New Meal
+macos	EmptyMealsTests	id	empty-meal-Dinner
+macos	EmptyMealsTests	id	entry-row-*
+macos	EmptyMealsTests	id	meal-actions-Dinner
+macos	EmptyMealsTests:evidence	id	Edit Meal…
+macos	FoodsWeightInspectorTests	assert	Double-click didn't focus the weight
+macos	FoodsWeightInspectorTests	assert	No second weight row
+macos	FoodsWeightInspectorTests	assert	Undo didn't restore the weight
+macos	FoodsWeightInspectorTests	assert	weight-row-value
+macos	FoodsWeightInspectorTests	id	food-row-Tomato lentil soup
+macos	FoodsWeightInspectorTests	id	inspector-multiple
+macos	FoodsWeightInspectorTests	id	weight-row-value
+macos	FoodsWeightInspectorTests	screenshot	Foods 04 several selected
+macos	FoodsWeightInspectorTests	screenshot	Weight 04 change undone
+macos	FoodsWeightInspectorTests	screenshot	Weight 05 several selected
+macos	HealthUITests	id	health-status
+macos	HealthUITests	screenshot	Apple Health
+macos	InspectorTests	assert	310
+macos	InspectorTests	assert	Double-click didn't focus the amount
+macos	InspectorTests	assert	Double-click opened the Edit Amount sheet
+macos	InspectorTests	assert	Edit Meal… opened its sheet
+macos	InspectorTests	assert	More than one inspector button
+macos	InspectorTests	assert	More than one inspector button in Foods
+macos	InspectorTests	assert	Selecting opened the hidden inspector
+macos	InspectorTests	assert	Undo didn't restore Today's Food
+macos	InspectorTests	assert	Undo didn't restore the Log row
+macos	InspectorTests	assert	Undo didn't restore the meal in the inspector
+macos	InspectorTests	assert	inspector-title
+macos	InspectorTests	assert	⌃⌘I didn't hide the inspector
+macos	InspectorTests	id	Edit Meal…
+macos	InspectorTests	id	entry-row-*
+macos	InspectorTests	id	entry-save
+macos	InspectorTests	id	foods-favorites-filter
+macos	InspectorTests	id	inspector-amount
+macos	InspectorTests	id	inspector-meal-time
+macos	InspectorTests	id	inspector-multiple
+macos	InspectorTests	id	inspector-title
+macos	InspectorTests	id	meal-actions-Breakfast
+macos	InspectorTests	id	meal-actions-Lunch
+macos	InspectorTests	id	meal-save
+macos	InspectorTests	id	today-food
+macos	InspectorTests	id	toggle-inspector
+macos	InspectorTests	screenshot	06 Amount change undone
+macos	InspectorTests	screenshot	09 Meal type change undone
+macos	InspectorTests	screenshot	11 Several selected
+macos	InspectorTests	screenshot	12 Foods with the inspector hidden
+macos	InspectorTests	screenshot	12 Inspector hidden
+macos	LogDragTests	assert	))
+macos	LogDragTests	assert	, in: app)) Apple rows
+macos	LogDragTests	assert	A drop on its own meal changed the Log
+macos	LogDragTests	assert	An unselected food moved
+macos	LogDragTests	assert	Breakfast
+macos	LogDragTests	assert	Dinner
+macos	LogDragTests	assert	Edit > Undo is disabled
+macos	LogDragTests	assert	Edit > Undo missing
+macos	LogDragTests	assert	Iced Tea isn't under Breakfast
+macos	LogDragTests	assert	Iced Tea isn't under Dinner
+macos	LogDragTests	assert	Lunch
+macos	LogDragTests	assert	Option-drag didn't add a copy
+macos	LogDragTests	assert	The Snack is still empty
+macos	LogDragTests	assert	The drop moved a food that wasn't dragged
+macos	LogDragTests	assert	Turkey Sandwich isn't under Snack
+macos	LogDragTests	assert	Undo didn't remove the copy
+macos	LogDragTests	assert	Undo didn't return Apple to Lunch
+macos	LogDragTests	assert	Undo didn't return Iced Tea to Lunch
+macos	LogDragTests	id	Edit
+macos	LogDragTests	id	empty-meal-*
+macos	LogDragTests	id	empty-meal-Snack
+macos	LogDragTests	id	empty-meal-add-Snack
+macos	LogDragTests	id	entry-row-*
+macos	LogDragTests	id	entry-row-Oatmeal
+macos	LogDragTests	id	meal-actions-Snack
+macos	LogDragTests	id	meal-header
+macos	LogDragTests	id	undo:
+macos	LogDragTests	screenshot	01 Apple dropped on Dinner's header
+macos	LogDragTests	screenshot	02 Iced Tea dropped on a Breakfast food
+macos	LogDragTests	screenshot	03 Turkey Sandwich dropped on the empty Snack
+macos	LogDragTests:evidence	assert	Apple
+macos	LogDragTests:evidence	assert	Apple isn't back under Lunch
+macos	LogDragTests:evidence	assert	Apple isn't under Dinner
+macos	LogDragTests:evidence	assert	Iced Tea
+macos	LogDragTests:evidence	screenshot	* 1 lunch to dinner: after
+macos	LogDragTests:evidence	screenshot	* 1 lunch to dinner: before
+macos	LogDragTests:evidence	screenshot	Light 2 several foods: after
+macos	LogDragTests:evidence	screenshot	Light 2 several foods: two selected
+macos	LoggingFlowTests	assert	* form didn't close
+macos	LoggingFlowTests	assert	File > * missing
+macos	LoggingFlowTests	id	File
+macos	LoggingFlowTests	id	food-name
+macos	LoggingFlowTests	id	meal-save
+macos	LoggingFlowTests	id	weight-value
+macos	MealRecipeTests	assert	Food > Save Meal as Recipe… missing
+macos	MealRecipeTests	assert	Save Meal as Recipe… is enabled for two meals
+macos	MealRecipeTests	assert	Save as Recipe… is enabled for two meals
+macos	MealRecipeTests	assert	Save as Recipe… missing from the context menu
+macos	MealRecipeTests	assert	Undo didn't remove the recipe
+macos	MealRecipeTests	assert	an unselected food was added
+macos	MealRecipeTests	assert	the sheet didn't close
+macos	MealRecipeTests	id	* (not shown)
+macos	MealRecipeTests	id	Food
+macos	MealRecipeTests	id	Save Meal as Recipe…
+macos	MealRecipeTests	id	entry-row-*
+macos	MealRecipeTests	id	entry-row-Banana
+macos	MealRecipeTests	id	food-row-*
+macos	MealRecipeTests	id	recipe-ingredient-*
+macos	MealRecipeTests:evidence	id	Food
+macos	MealRecipeTests:evidence	id	Save Meal as Recipe…
+macos	MealRecipeTests:evidence	id	entry-row-*
+macos	MealRecipeTests:evidence	screenshot	Meal Recipe Food menu
+macos	MealRecipeTests:evidence	screenshot	Meal Recipe Selection context menu
+macos	QuickLoggingTests	assert	Add to Favourites
+macos	QuickLoggingTests	assert	Breakfast wasn't deleted
+macos	QuickLoggingTests	assert	Copy Food
+macos	QuickLoggingTests	assert	Copy Meal left nothing to paste
+macos	QuickLoggingTests	assert	Cut Food
+macos	QuickLoggingTests	assert	Delete Meal isn't undoable
+macos	QuickLoggingTests	assert	Delete didn't delete the banana
+macos	QuickLoggingTests	assert	Deleting the meal cleared the bread's selection
+macos	QuickLoggingTests	assert	Edit > * missing
+macos	QuickLoggingTests	assert	Edit > Paste into Breakfast missing
+macos	QuickLoggingTests	assert	Edit > Undo missing
+macos	QuickLoggingTests	assert	Food > Log Again Today missing
+macos	QuickLoggingTests	assert	Log Meal Again Today
+macos	QuickLoggingTests	assert	Lunch wasn't pasted into Dinner
+macos	QuickLoggingTests	assert	Paste didn't follow the copied food undo restored
+macos	QuickLoggingTests	assert	Paste is enabled after the copied food was deleted
+macos	QuickLoggingTests	assert	Paste stayed enabled after the copied meal was deleted
+macos	QuickLoggingTests	assert	The cut food can be pasted again
+macos	QuickLoggingTests	assert	Undo didn't remove one banana
+macos	QuickLoggingTests	assert	Undo didn't remove the pasted dinner
+macos	QuickLoggingTests	assert	Undo didn't remove the re-logged breakfast
+macos	QuickLoggingTests	assert	Undo of Delete Meal left nothing earlier to undo
+macos	QuickLoggingTests	assert	XCTAssertTrue(logAgainItem.isEnabled)
+macos	QuickLoggingTests	assert	XCTAssertTrue(pasteItem.isEnabled)
+macos	QuickLoggingTests	assert	XCTAssertTrue(search.waitToExist(timeout: 10))
+macos	QuickLoggingTests	assert	oats
+macos	QuickLoggingTests	assert	⌘C copied more than the selected food
+macos	QuickLoggingTests	assert	⌘C is enabled with nothing selected
+macos	QuickLoggingTests	assert	⌘D didn't add two bananas to today
+macos	QuickLoggingTests	assert	⌘V copied the cut food
+macos	QuickLoggingTests	assert	⌘V didn't paste the copied food
+macos	QuickLoggingTests	assert	⌘V is enabled with nothing selected
+macos	QuickLoggingTests	assert	⌘X didn't cut the search text
+macos	QuickLoggingTests	assert	⌥⌘L didn't unfavourite in Foods
+macos	QuickLoggingTests	id	*) (not shown)
+macos	QuickLoggingTests	id	Add to Favourites
+macos	QuickLoggingTests	id	Copy Food
+macos	QuickLoggingTests	id	Cut Food
+macos	QuickLoggingTests	id	Delete Meal
+macos	QuickLoggingTests	id	Edit
+macos	QuickLoggingTests	id	Food
+macos	QuickLoggingTests	id	Log Again Today
+macos	QuickLoggingTests	id	Log Meal Again Today
+macos	QuickLoggingTests	id	Paste into Breakfast
+macos	QuickLoggingTests	id	entry-row-*
+macos	QuickLoggingTests	id	entry-row-Banana
+macos	QuickLoggingTests	id	entry-row-Coffee with 2% milk
+macos	QuickLoggingTests	id	entry-row-Rolled oats
+macos	QuickLoggingTests	id	food-favorite-*
+macos	QuickLoggingTests	id	food-row-*
+macos	QuickLoggingTests	id	log-again-confirmation
+macos	QuickLoggingTests	id	undo:
+macos	QuickLoggingTests	screenshot	12 Pasted with Command-V
+macos	QuickLoggingTests:evidence	id	Edit
+macos	QuickLoggingTests:evidence	id	Paste into Breakfast
+macos	QuickLoggingTests:evidence	id	entry-row-Rolled oats
+macos	QuickLoggingTests:evidence	screenshot	* Edit menu
+macos	RecipeImportTests	assert	File > Import Recipe… missing
+macos	RecipeImportTests	assert	the sheet didn't close
+macos	RecipeImportTests	id	File
+macos	RecipeImportTests	id	Garlic toast
+macos	RecipeImportTests	id	Import Recipe…
+macos	RecipeImportTests	id	recipe-name
+macos	RecipeImportTests:evidence	id	recipe-import-link
+macos	RecipeImportTests:evidence	id	recipe-import-link-go
+macos	RecipeSharingTests	assert	Delete missing from the menu for *
+macos	RecipeSharingTests	assert	the editor didn't close
+macos	RecipeSharingTests	id	food-row-*
+macos	RecipeTests	assert	200 kcal per serving
+macos	RecipeTests	assert	File > New Recipe missing
+macos	RecipeTests	assert	XCTAssertTrue(CGImageDestinationFinalize(destination))
+macos	RecipeTests	assert	let context = try XCTUnwrap(CGContext( data: nil, width: 320, height: 240, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue ))
+macos	RecipeTests	assert	let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
+macos	RecipeTests	assert	let image = try XCTUnwrap(context.makeImage())
+macos	RecipeTests	assert	redo didn't restore the rating
+macos	RecipeTests	assert	the sheet didn't close
+macos	RecipeTests	assert	undo didn't clear the flag
+macos	RecipeTests	assert	undo didn't clear the rating
+macos	RecipeTests	assert	undo didn't remove the photo
+macos	RecipeTests	assert	undo didn't revert the recalculation
+macos	RecipeTests	id	File
+macos	RecipeTests	id	New Recipe
+macos	RecipeTests	id	food-row-*
+macos	RecipeTests	id	food-thumbnail-*
+macos	RecipeTests	id	recipe-name
+macos	RecipeTests	id	recipe-photo-choose-file
+macos	RecipeTests	id	recipe-photo-photo
+macos	ReferenceFoodsTests	assert	Add to My Foods is disabled with a reference food selected
+macos	ReferenceFoodsTests	assert	Add to My Foods is enabled with nothing selected
+macos	ReferenceFoodsTests	assert	Edit > Undo missing
+macos	ReferenceFoodsTests	assert	Food > Add to My Foods missing
+macos	ReferenceFoodsTests	assert	Help > Food Data Sources missing
+macos	ReferenceFoodsTests	assert	XCTAssertTrue(item.waitToExist(timeout: 10))
+macos	ReferenceFoodsTests	assert	no Food Data Sources window
+macos	ReferenceFoodsTests	assert	the detail didn't close
+macos	ReferenceFoodsTests	assert	the sheet didn't close
+macos	ReferenceFoodsTests	assert	the window didn't close
+macos	ReferenceFoodsTests	assert	undo didn't remove the copied flour
+macos	ReferenceFoodsTests	assert	undo didn't remove the copy
+macos	ReferenceFoodsTests	assert	undo didn't remove the entry
+macos	ReferenceFoodsTests	id	* (not shown)
+macos	ReferenceFoodsTests	id	Add to My Foods
+macos	ReferenceFoodsTests	id	Edit
+macos	ReferenceFoodsTests	id	Food
+macos	ReferenceFoodsTests	id	Food Data Sources
+macos	ReferenceFoodsTests	id	Help
+macos	ReferenceFoodsTests	id	apple raw with skin
+macos	ReferenceFoodsTests	id	entry-row-*
+macos	ReferenceFoodsTests	id	food-data-source-fdc
+macos	ReferenceFoodsTests	id	food-row-*
+macos	ReferenceFoodsTests	id	food-row-Apple
+macos	ReferenceFoodsTests	id	reference-row-*
+macos	ReferenceFoodsTests	id	reference-row-cnf:7218
+macos	ScanFlowTests	assert	An unreadable file filled the panel
+macos	ScanFlowTests	assert	File > * is still there
+macos	ScanFlowTests	assert	File > Quick Look Photo didn't open Quick Look
+macos	ScanFlowTests	assert	File > Quick Look Photo missing
+macos	ScanFlowTests	assert	File > Scan Food… is disabled
+macos	ScanFlowTests	assert	File > Scan Food… missing
+macos	ScanFlowTests	assert	No form in the sheet
+macos	ScanFlowTests	assert	Pineapple Passion Mango Cocktail
+macos	ScanFlowTests	assert	Quick Look Photo is disabled with a food selected
+macos	ScanFlowTests	assert	Quick Look Photo is enabled with no selection
+macos	ScanFlowTests	assert	Sheet didn't close
+macos	ScanFlowTests	assert	The front's file went into the panel
+macos	ScanFlowTests	assert	The front's photo went into the panel
+macos	ScanFlowTests	assert	The message stayed after a readable file
+macos	ScanFlowTests	assert	The name field (*) isn't inside the form (*) in the sheet (*)
+macos	ScanFlowTests	assert	The name field is under the title
+macos	ScanFlowTests	assert	The name field isn't hittable
+macos	ScanFlowTests	assert	The queued scan's row isn't on screen
+macos	ScanFlowTests	assert	The scan came back after undo
+macos	ScanFlowTests	assert	The search wasn't cleared: *
+macos	ScanFlowTests	assert	The sheet runs past the window (*, *)
+macos	ScanFlowTests	assert	XCTAssertTrue(CGImageDestinationFinalize(destination))
+macos	ScanFlowTests	assert	let context = try XCTUnwrap(CGContext(data: nil, width: 120, height: 160, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+macos	ScanFlowTests	assert	let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(folder.appendingPathComponent(name) as CFURL, UTType.png.identifier as CFString, 1, nil))
+macos	ScanFlowTests	assert	let image = try XCTUnwrap(context.makeImage())
+macos	ScanFlowTests	assert	the photo's barcode didn't find the peanut butter
+macos	ScanFlowTests	id	File
+macos	ScanFlowTests	id	Quick Look Photo
+macos	ScanFlowTests	id	Scan Food…
+macos	ScanFlowTests	id	barcode-choose
+macos	ScanFlowTests	id	barcode-found-name
+macos	ScanFlowTests	id	barcode-not-found
+macos	ScanFlowTests	id	camera-*
+macos	ScanFlowTests	id	camera-cancel
+macos	ScanFlowTests	id	camera-use-photo
+macos	ScanFlowTests	id	capture-cancel
+macos	ScanFlowTests	id	capture-front-choose-file
+macos	ScanFlowTests	id	capture-front-photo
+macos	ScanFlowTests	id	capture-front-take-photo
+macos	ScanFlowTests	id	capture-panel-choose-file
+macos	ScanFlowTests	id	capture-panel-message
+macos	ScanFlowTests	id	capture-panel-photo
+macos	ScanFlowTests	id	capture-panel-take-photo
+macos	ScanFlowTests	id	capture-read
+macos	ScanFlowTests	id	capture-use-sample
+macos	ScanFlowTests	id	food-name
+macos	ScanFlowTests	id	food-row-Natural peanut butter
+macos	ScanFlowTests	id	not-a-photo.png
+macos	ScanFlowTests	id	peanut
+macos	ScanFlowTests	id	pending-scan-
+macos	ScanFlowTests	id	pending-scan-*
+macos	ScanFlowTests	id	pending-scan-Scanned Label
+macos	ScanFlowTests	id	pending-scans-header
+macos	ScanFlowTests	id	scan-skip
+macos	ScanFlowTests	screenshot	1 Scan Label, no photos, *
+macos	ScanFlowTests	screenshot	2 Camera for the front, *
+macos	ScanFlowTests	screenshot	3 Front photo taken, *
+macos	ScanFlowTests	screenshot	4 Both photos taken, *
+macos	ScanFlowTests	screenshot	5 Review pre-filled from both photos, *
+macos	ScanFlowTests	screenshot	6 Unreadable file in the panel slot
+macos	ScanFlowTests	screenshot	7 Camera \(state == 
+macos	ScanFlowTests	screenshot	Photo without a barcode goes to the photo step
+macos	ScanFlowTests	screenshot	Photos 4 File menu with Quick Look Photo
+macos	ScanFlowTests	screenshot	Photos 5 Quick Look from the File menu
+macos	ScanFlowTests	screenshot	Scan Food File menu, *
+macos	ScanFlowTests	screenshot	Scan Food opened with the shortcut, *
+macos	ScanFlowTests	screenshot	Scan queue 01 Searching Foods
+macos	ScanFlowTests	screenshot	Scan queue 02 Search cleared, scan in To Review
+macos	SettingsTests	assert	My Goals
+macos	SettingsTests	assert	No * tab
+macos	SettingsTests	assert	No Settings window
+macos	SettingsTests	assert	Units shows My Goals
+macos	SettingsTests	id	com_apple_SwiftUI_Settings_window
+macos	SettingsTests	id	profile.birthDateToggle
+macos	SettingsTests	id	today-set-goal
+macos	SettingsTests	id	trends-set-goal
+macos	SettingsTests	id	units
+macos	SiriTests:evidence	screenshot	New Food from Siri, long name
+macos	SiriTests:evidence	screenshot	New Food from Siri, long name, dark
+macos	TodayTests	assert	Add Food didn't close
+macos	TodayTests	assert	Edit > Undo missing
+macos	TodayTests	assert	Return didn't save the goal
+macos	TodayTests	assert	The field doesn't show the goal Undo restored
+macos	TodayTests	assert	Undo didn't remove the new goal
+macos	TodayTests	assert	Undo left the Dinner meal behind
+macos	TodayTests	assert	Undo left the dinner entry
+macos	TodayTests	id	Cancel
+macos	TodayTests	id	Edit
+macos	TodayTests	id	Undo (not shown)
+macos	TodayTests	id	empty-meal-Dinner
+macos	TodayTests	id	entry-row-*
+macos	TodayTests	id	goal-value
+macos	TodayTests	id	meal-actions-Dinner
+macos	TodayTests	screenshot	Edit > Undo Set Goal
+macos	TrendsTests	assert	Command-[ didn't step back
+macos	TrendsTests	assert	Command-] didn't step
+macos	TrendsTests	id	trends-range
+macos	WeightGoalTests	assert	The result stays after Clear Weight Goal
+macos	WeightGoalTests	id	com_apple_SwiftUI_Settings_window
+macos	WeightGoalTests	id	goal-value
+macos	WeightGoalTests	id	myGoals
+macos	WeightGoalTests	id	units
+macos	WeightGoalTests	id	weightGoal.clear
+macos	WeightGoalTests	id	weightGoal.result
+macos	WeightGoalTests	id	weightGoal.useThisGoal
+macos	WelcomeTests	assert	No Help > Show Welcome and Tips Again
+macos	WelcomeTests	assert	No main window
+macos	WelcomeTests	id	Help
+macos	WelcomeTests	id	Kilojoules (kJ)
+macos	WelcomeTests	id	Show Welcome and Tips Again
+macos	WelcomeTests	id	about
+macos	WelcomeTests	id	settings-disclaimer
+macos	WelcomeTests	id	settings-show-welcome
+macos	WelcomeTests:evidence	screenshot	Today tip, dark
+macos	WelcomeTests:evidence	screenshot	Today tip, light
+macos	XCTestCase	assert	No * tab in Settings
+macos	XCTestCase	assert	No Settings window
+macos	XCTestCase	assert	Quick Look didn't close
+macos	XCTestCase	assert	Settings didn't show the * pane
+macos	XCTestCase	assert	The open panel didn't close
+macos	XCTestCase	assert	The open panel didn't open
+macos	XCTestCase	assert	The open panel's Open button never enabled for *
+macos	XCTestCase	id	OKButton
+macos	XCTestCase	id	com_apple_SwiftUI_Settings_window
+macos	XCTestCase	id	section-*
