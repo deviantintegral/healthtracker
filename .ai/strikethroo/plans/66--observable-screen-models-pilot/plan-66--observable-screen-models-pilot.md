@@ -396,3 +396,72 @@ Yes. This plan updates the documentation and CLAUDE.md, and deliberately stops s
 - The pilot can't measure the main argument for the pattern, that later features would write Linux tests in place of some of the 6 to 14 XCUITests recent feature pull requests added. The report may describe what such a test would have looked like for these screens; it doesn't claim a saving.
 - Scan Food, Add Food and the food form were considered and not chosen. Scan Food has the most UI tests but the most camera and platform code; Add Food and the food form are mostly value types already. They are named in the final report only as what a rule would reach next.
 - App and UI code can't be built on the Linux VM. Everything about the views is verified on a Mac VM or CI, and stated as unverified where neither ran.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+Tasks 5, 8 and 11 are the plan's three stops. Each stays `in-progress` until the user's dated answer is recorded in `evaluation-report.md`, so no later phase starts without it.
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 1: Record the baseline] --> 005
+    002[Task 2: Target and import sheet model] --> 003[Task 3: Recipe editor model]
+    002 --> 004[Task 4: Mac VM view-side check]
+    003 --> 005[Task 5: Stop 1 go/no-go report]
+    004 --> 005
+    005 --> 006[Task 6: Rewire the import sheet]
+    006 --> 007[Task 7: Import sheet retirements, map line, docs]
+    007 --> 008[Task 8: Stop 2 report]
+    008 --> 009[Task 9: Rewire the recipe editor]
+    009 --> 010[Task 10: Editor retirements]
+    008 --> 011[Task 11: Stop 3 final report]
+    010 -.continue only.-> 011
+```
+
+### Phase 1: Baseline and import sheet model
+**Parallel Tasks:**
+- Task 1: Record the baseline and the measurement script
+- Task 2: Add the HealthScreenModels target and the import sheet's model
+
+### Phase 2: Editor model and view-side check
+**Parallel Tasks:**
+- Task 3: Write the recipe editor's model and its Linux tests (depends on: 2)
+- Task 4: Check the view side on a Mac VM (depends on: 2)
+
+### Phase 3: Stop 1
+**Parallel Tasks:**
+- Task 5: Stop 1: go/no-go report and draft PR 1 (depends on: 1, 2, 3, 4)
+
+### Phase 4: Import sheet view (after a "go")
+**Parallel Tasks:**
+- Task 6: Rewire the import sheet to its model (depends on: 5)
+
+### Phase 5: Finish PR 1
+**Parallel Tasks:**
+- Task 7: Retire the import sheet's redundant UI tests; map line and docs (depends on: 6)
+
+### Phase 6: Stop 2
+**Parallel Tasks:**
+- Task 8: Stop 2: measure the import sheet and report (depends on: 7)
+
+### Phase 7: Recipe editor view (after "continue")
+**Parallel Tasks:**
+- Task 9: Rewire the recipe editor through an adapter (depends on: 8)
+
+### Phase 8: Finish PR 2
+**Parallel Tasks:**
+- Task 10: Retire the editor's redundant UI tests and merge PR 2 (depends on: 9)
+
+### Phase 9: Stop 3
+**Parallel Tasks:**
+- Task 11: Stop 3: final report, verdict and drafted rule (depends on: 8; and 10 when the user continued)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 9
+- Total Tasks: 11
