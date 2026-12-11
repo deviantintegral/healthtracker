@@ -39,7 +39,10 @@ final class RecipeTests: XCTestCase {
 
     @MainActor
     func testBuildNestedRecipesLogAndRecalculate() {
-        let app = launch(appearance: "light")
+        // UIKit's animations off (iOS): saving Edit Food on Foods, then
+        // switching tabs, stalled for 60 s on CI's iPhones with them on
+        // (#288).
+        let app = launchApp(arguments: ["-seed-recipes", "YES", "-ui-appearance", "light", "-ui-animations", "NO"])
         select(section: "foods", title: "Foods", in: app)
         XCTAssertTrue(displayedText("food-row-Tomato lentil soup", in: app).contains("Recipe · 3 servings · 150 kcal per serving"))
         attachScreenshot(named: "Recipes 01 Foods with recipes", app: app)

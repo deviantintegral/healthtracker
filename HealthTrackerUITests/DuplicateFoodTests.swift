@@ -112,7 +112,9 @@ final class DuplicateFoodTests: XCTestCase {
 
     @MainActor
     func testMergeTwoYogurtsKeepsTheLogAndUndoes() {
-        let app = launchSeeded()
+        // UIKit's animations off (iOS): Edit soon after Foods appears
+        // stalled for 60 s on CI's iPhones with them on (#288).
+        let app = launchSeeded(["-ui-animations", "NO"])
         select(section: "today", title: "Today", in: app)
         XCTAssertEqual(displayedText("today-remaining", in: app), remainingToday)
 
