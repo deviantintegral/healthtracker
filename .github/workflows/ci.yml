@@ -7,6 +7,12 @@ name: CI
 # every evidence test on macOS and iPhone, and the full iPad set. They are
 # the only runs that test evidence tests a PR didn't change (README "CI").
 # 04:00 UTC was the quietest hour for the macOS runners.
+#
+# A second schedule runs every 4 hours (the nightly slot excluded): every
+# gate test, no evidence tests and no iPad, and only when `main` has changed
+# since the newest completed scheduled run. A ready PR runs a narrow set of
+# tests under a time cap (see the selection script); the 4-hourly and
+# nightly runs on `main` are the full runs that cover the rest.
 on:
   push:
     branches:
@@ -18,7 +24,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   schedule:
+    # Nightly: everything. The `changes` job, the concurrency group and the
+    # `report` job tell the two schedules apart by github.event.schedule, so
+    # keep this string in step with them.
     - cron: '0 4 * * *'
+    # Every 4 hours except 04:00: every gate test, when main has changed.
+    - cron: '0 0,8,12,16,20 * * *'
   workflow_dispatch:
 
 permissions:
@@ -38,11 +49,13 @@ permissions:
 # group per commit fixed that but tested every merge, and a burst of
 # merges queued hours of main jobs ahead of the PRs.
 #
-# Scheduled and manual runs have a group of their own per branch, so a
+# Nightly and manual runs have a group of their own per branch, so a
 # nightly run never cancels a main push run on the same commit, or the
-# other way round.
+# other way round. The 4-hourly run has a third group (`batch-`), also
+# never cancelled, so a batch run can't displace a queued nightly run or
+# the other way round.
 concurrency:
-  group: ci-${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('full-{0}', github.ref) || github.event_name == 'pull_request' && github.ref || 'main' }}
+  group: ci-${{ github.event_name == 'schedule' && github.event.schedule != '0 4 * * *' && format('batch-{0}', github.ref) || (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && format('full-{0}', github.ref) || github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -65,8 +78,18 @@ jobs:
   #                      passing main run: the gate classes they reach (as
   #                      for a PR), no evidence tests and no iPad job; `none`
   #                      (every gate test) when they can't be listed
-  #   schedule, manual   `all`
-  # When a PR's files can't be listed, it's `all`.
+  #   4-hourly schedule  `none quarantine-all`: every gate test, no evidence
+  #                      tests, no iPad job, and every quarantined test in
+  #                      the non-blocking step. Skipped (app=false) when
+  #                      main is the commit the newest completed scheduled
+  #                      run had; a failed lookup runs it
+  #   nightly, manual    `all`
+  # When a PR's files can't be listed, it's `all`. The iPad job runs only
+  # for `all`: the ui-evidence label, the nightly run and a manual run.
+  #
+  # A ready PR whose newest green run (its macOS job passed, not skipped) is
+  # an ancestor of its head, and whose commits since then change only
+  # docs-only paths, skips the Apple jobs too (the docs-only check below).
   #
   # It also outputs `full`: `true` when the run covers every gate test (the
   # selection is `all`, or the script's fallback chose every gate test, as for
@@ -96,16 +119,17 @@ jobs:
         with:
           sparse-checkout: |
             .github/scripts
+            scripts/check-ui-test-map.sh
             HealthTrackerUITests
 
-      # The map and its fixture test, so a rename or a new folder can't leave
-      # the selection stale. Both need only the index (`git ls-files`, which
-      # lists every file in a sparse checkout) and the UI test sources. Together
-      # they take under a minute, so they run on every event, not only on PRs.
+      # The map, its durations table, the quarantine list and the fixture
+      # test, so a rename or a new folder can't leave the selection stale.
+      # The wrapper (which developers run before a push) runs both checks.
+      # They need only the index (`git ls-files`, which lists every file in a
+      # sparse checkout) and the UI test sources. Together they take under a
+      # minute, so they run on every event, not only on PRs.
       - name: Check the UI test map
-        run: |
-          .github/scripts/ui-test-selection.sh --check
-          bash .github/scripts/test-ui-test-selection.sh
+        run: bash scripts/check-ui-test-map.sh
 
       - name: Check changed files
         id: filter
@@ -115,10 +139,14 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           EVENT_DRAFT: ${{ github.event.pull_request.draft }}
           SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          SCHEDULE: ${{ github.event.schedule }}
+          RUN_ID: ${{ github.run_id }}
         run: |
           draft=false
           # Paths that can't affect the app build or tests.
-          skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$)|\.md$'
+          skip='^(\.ai/|\.claude/|scripts/mac-vm/|LICENSE|renovate\.json$|release-please-config\.json$|\.release-please-manifest\.json$|version\.txt$|\.github/workflows/(pr-title|release-please)\.yml$)|\.md$'
           if [ "$EVENT" = "pull_request" ]; then
             # A renamed file's old name is listed too: the old path's tests
             # are affected as much as the new one's.
@@ -164,14 +192,62 @@ jobs:
             fi
             echo "UI test selection: $selection"
             echo "selection=$selection" >> "$GITHUB_OUTPUT"
+            # Docs-only commit after a green run: a ready PR (not `all`)
+            # skips the Apple jobs when its newest green run, one whose
+            # macOS job really ran, is an ancestor of the head and every
+            # file changed since is a docs-only path. Any doubt (no run, an
+            # API error, 300 files or more, a force-push or a merge of main,
+            # which make the compare not `ahead`) runs the jobs as usual.
+            if [ "$draft" != true ] && [ "$selection" != all ]; then
+              tested=""
+              # `pull_requests` is empty for some runs, so filter by head
+              # branch and repository, and by PR number when it is listed.
+              if runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+                -f event=pull_request -f status=success -f branch="$HEAD_REF" -f per_page=10 \
+                --jq ".workflow_runs[] | select(.head_repository.full_name == \"$GITHUB_REPOSITORY\") | select((.pull_requests | length) == 0 or any(.pull_requests[]; .number == $PR)) | [.id, .head_sha] | @tsv"); then
+                # Newest first; the first whose macOS job succeeded (a
+                # docs-only run skips it, and its green says nothing).
+                while read -r id sha; do
+                  [ -n "$id" ] || continue
+                  macos=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" \
+                    --jq '[.jobs[] | select(.name == "macOS") | .conclusion] | first // empty') || macos=""
+                  if [ "$macos" = success ]; then
+                    tested=$sha
+                    break
+                  fi
+                done <<< "$runs"
+              fi
+              if [ -z "$tested" ]; then
+                echo "No earlier green run of this PR ran the macOS job; running as usual."
+              elif ! cmp=$(gh api "repos/$GITHUB_REPOSITORY/compare/$tested...$HEAD_SHA") \
+                || ! cmp_status=$(printf '%s' "$cmp" | jq -r '.status') \
+                || ! cmp_count=$(printf '%s' "$cmp" | jq -r '.files | length') \
+                || ! cmp_files=$(printf '%s' "$cmp" | jq -r '.files[] | .filename, (.previous_filename // empty)'); then
+                echo "Couldn't compare with the tested commit $tested; running as usual."
+              else
+                if [ "$cmp_status" != ahead ] || [ "$cmp_count" -eq 0 ] || [ "$cmp_count" -ge 300 ]; then
+                  echo "The head is not a short step ahead of the tested commit $tested (compare: $cmp_status, $cmp_count files); running as usual."
+                elif printf '%s\n' "$cmp_files" | grep -Evq "$skip"; then
+                  echo "Files changed since the tested commit $tested reach the app; running as usual."
+                else
+                  message="Only docs, plans or repository config changed since $tested, which passed the macOS job; skipping the Apple jobs."
+                  echo "$message"
+                  printf '%s\n' "$cmp_files"
+                  echo "$message" >> "$GITHUB_STEP_SUMMARY"
+                  echo "app=false" >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
+              fi
+            fi
           elif [ "$EVENT" = "push" ]; then
             echo "draft=false" >> "$GITHUB_OUTPUT"
             # Gate tests only, picked from the files changed since the
             # newest passing main run (below), as for a PR but with no
             # evidence tests and no iPad job (`gate-only`). When the files
-            # can't be listed, `none`: every gate test. The nightly run is
-            # the full run. To go back to every gate test on each push, set
-            # the selection to `none` here and drop the narrowing below.
+            # can't be listed, `none`: every gate test. The 4-hourly run
+            # and the nightly run are the full runs. To go back to every
+            # gate test on each push, set the selection to `none` here and
+            # drop the narrowing below.
             # Main skips the commits that merged while a run was going (see
             # `concurrency`), so compare with the newest main run that
             # passed, not the previous commit. Otherwise a docs-only merge
@@ -197,8 +273,29 @@ jobs:
             selection="gate-only $(printf '%s\n' "$files" | tr '\n' ' ')"
             echo "UI test selection: $selection"
             echo "selection=$selection" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = "schedule" ] && [ "$SCHEDULE" != '0 4 * * *' ]; then
+            # The 4-hourly run: every gate test, no evidence tests, no
+            # iPad job, quarantined tests non-blocking. It has nothing to
+            # test when main is the commit the newest completed scheduled
+            # run (4-hourly or nightly, whatever its result) had. The
+            # current run isn't completed, but is left out in case of a
+            # re-run. If the lookup fails, the run goes ahead.
+            echo "draft=false" >> "$GITHUB_OUTPUT"
+            echo "selection=none quarantine-all" >> "$GITHUB_OUTPUT"
+            last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=schedule&status=completed&per_page=5" \
+              --jq ".workflow_runs | map(select(.id != $RUN_ID)) | .[0].head_sha // empty") || last=""
+            if [ -n "$last" ] && [ "$last" = "$SHA" ]; then
+              message="main is still at $SHA, which the newest completed scheduled run already had; skipping the test jobs."
+              echo "$message"
+              echo "$message" >> "$GITHUB_STEP_SUMMARY"
+              echo "app=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "main changed since the newest completed scheduled run (${last:-none found}); running every gate test."
+              echo "app=true" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
           else
-            # Scheduled and manual runs run every job and every UI test.
+            # Nightly and manual runs run every job and every UI test.
             {
               echo "app=true"
               echo "draft=false"
@@ -221,6 +318,10 @@ jobs:
       # It also sets `full` (see the job's outputs) from that line: every
       # gate test is "every gate test: ..." on stderr, so the Apple jobs' time
       # limits follow the tests that run, not only the `all` selection.
+      #
+      # The rule lines go to the run's step summary too, including the
+      # `deferred` line (the classes over the time cap), so a PR's author
+      # sees what the run did not cover.
       - name: Log the UI test selection rule
         id: rule
         env:
@@ -228,6 +329,13 @@ jobs:
         run: |
           rule=$(.github/scripts/ui-test-selection.sh ios "$SELECTION" 2>&1 > /dev/null)
           printf '%s\n' "$rule"
+          {
+            echo '### UI test selection'
+            echo
+            echo '```'
+            printf '%s\n' "$rule"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
           if [ "$SELECTION" = all ] || printf '%s\n' "$rule" | grep -q '^ui-test-selection: every gate test'; then
             echo "full=true" >> "$GITHUB_OUTPUT"
           else
@@ -240,8 +348,10 @@ jobs:
       # gets no second job at all, so no runner starts for it.
       #
       # The iPad run only takes screenshots for the PR description, so it
-      # runs only when the selection includes a class in the iPad list
-      # (never on a push to main). Skipped, it counts as passed in `apple`.
+      # runs only when the selection is `all`: the ui-evidence label, the
+      # nightly run and a manual run. A changed iPad-list class doesn't add
+      # it, and neither a push to main nor the 4-hourly run does. Skipped,
+      # it counts as passed in `apple`.
       #
       # Matrix fields: `job` is the selection script's job name, `shard` is
       # K/N (empty when the job isn't sharded), `label` is the job's name
@@ -259,11 +369,10 @@ jobs:
           else
             simulators='{"device":"iPhone","job":"ios","platform":"ios","label":"iPhone","shard":""}'
           fi
-          ipad_tests=$(.github/scripts/ui-test-selection.sh ipad "$SELECTION")
-          if [ -n "$ipad_tests" ]; then
+          if [ "$SELECTION" = all ]; then
             simulators="$simulators"',{"device":"iPad","job":"ipad","platform":"ipad","label":"iPad","shard":""}'
           else
-            echo "No iPad test selected; no iPad job."
+            echo "The selection isn't all; no iPad job."
           fi
           echo "iPhone shards: $shards"
           echo "simulators=[$simulators]" >> "$GITHUB_OUTPUT"
@@ -290,9 +399,11 @@ jobs:
         run: swift test -Xswiftc -warnings-as-errors
 
 
-  # The Apple jobs run in parallel on separate runners: the macOS tests, the
-  # iPhone tests (two shards in a full run) and the iPad screenshots, and one
-  # runner doing them in turn took about 48 minutes. The runner image is
+  # The Apple jobs run in parallel on separate runners: the macOS tests and
+  # the iPhone tests (two shards in a run of every gate test), plus the iPad
+  # screenshots when the selection is `all`. A ready PR normally runs two
+  # jobs, macOS and one iPhone job. One runner doing them all in turn took
+  # about 48 minutes. The runner image is
   # described in .github/actions/setup-xcode.
   #
   # Each Apple job builds, checks build warnings and stops there if there are
@@ -301,8 +412,9 @@ jobs:
   #
   # Job limits leave headroom over the longest passing jobs (macOS about 25
   # minutes, iPhone 48), so a hang can't hold a runner for GitHub's 6-hour
-  # default. Full runs (every evidence test: the nightly run, a manual run
-  # or the ui-evidence label) get longer limits: on a slow runner, gate and
+  # default. Full runs (every gate test: the 4-hourly and nightly runs, a
+  # manual run, the ui-evidence label, or a change to UITestSupport.swift)
+  # get longer limits: on a slow runner, gate and
   # evidence tests together took over 50 minutes on iPhone (run
   # 47616139529, where every test ran 2-3 times slower than usual).
   #
@@ -778,6 +890,11 @@ jobs:
   # doesn't touch the required check. A manual run on another branch reports
   # to the same issue, with the branch in its comment. Whoever fixes the
   # failure closes the issue.
+  #
+  # The comment names the kind of run (4-hourly full run, nightly full run,
+  # manual run, push to main). For a scheduled run it also links the commits
+  # since the newest scheduled run that passed with its macOS job, which are
+  # the ones that could have broken it.
   report:
     name: Report full run failure
     needs: [linux, apple]
@@ -794,6 +911,7 @@ jobs:
           LINUX: ${{ needs.linux.result }}
           APPLE: ${{ needs.apple.result }}
           EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
           BRANCH: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
           RUN_ID: ${{ github.run_id }}
@@ -810,8 +928,40 @@ jobs:
           jobs=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
             --jq '.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped") | "- \(.name): \(.conclusion)"')
           title="Full CI run failed"
-          body=$(printf 'The %s CI run on %s (%s) failed: %s\n\n%s\n' \
-            "$EVENT" "$BRANCH" "$SHA" "$RUN_URL" "${jobs:-No failed job was listed; see the run.}")
+          case "$EVENT" in
+            push) kind="push to main" ;;
+            workflow_dispatch) kind="manual run" ;;
+            schedule)
+              if [ "$SCHEDULE" = '0 4 * * *' ]; then kind="nightly full run"; else kind="4-hourly full run"; fi ;;
+            *) kind="$EVENT run" ;;
+          esac
+          # The newest scheduled run that passed and ran the macOS job (a
+          # skipped run's green says nothing), for the compare link.
+          compare=""
+          if [ "$EVENT" = schedule ]; then
+            base=""
+            if runs=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" \
+              -f branch=main -f event=schedule -f status=success -f per_page=10 \
+              --jq '.workflow_runs[] | [.id, .head_sha] | @tsv'); then
+              while read -r id sha; do
+                [ -n "$id" ] || continue
+                macos=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" \
+                  --jq '[.jobs[] | select(.name == "macOS") | .conclusion] | first // empty') || macos=""
+                if [ "$macos" = success ]; then
+                  base=$sha
+                  break
+                fi
+              done <<< "$runs"
+            fi
+            if [ -n "$base" ]; then
+              compare=$(printf 'Commits since the newest passing full run: %s/%s/compare/%s...%s\n' \
+                "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$base" "$SHA")
+            else
+              compare="No passing full run was found to compare with."
+            fi
+          fi
+          body=$(printf 'CI: the %s on %s (%s) failed: %s\n\n%s\n\n%s\n' \
+            "$kind" "$BRANCH" "$SHA" "$RUN_URL" "$compare" "${jobs:-No failed job was listed; see the run.}")
           issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" \
             --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")
           if [ -n "$issue" ]; then

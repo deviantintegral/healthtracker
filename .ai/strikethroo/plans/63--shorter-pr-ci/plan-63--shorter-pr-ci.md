@@ -333,9 +333,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 3: Quarantine list and the local map-check wrapper (depends on: 2)
 
-### Phase 4: Workflow runs
+### ✅ Phase 4: Workflow runs
 **Parallel Tasks:**
-- Task 4: Workflow: PR shape, 4-hourly full run, docs-only skip and report (depends on: 3)
+- ✔️ Task 4: Workflow: PR shape, 4-hourly full run, docs-only skip and report (depends on: 3)
 
 ### Phase 5: Quarantine steps
 **Parallel Tasks:**
