@@ -91,12 +91,14 @@ struct LogView: View {
         )
             .safeAreaInset(edge: .top, spacing: 0) {
                 // Today has no day navigation: it's always today.
-                if !isToday {
+                if !isToday && !Diag288.noDayBar {
                     VStack(spacing: 0) {
                         DayNavigationBar(day: $day)
-                        DayCalorieSummaryLine(day: day)
-                            .padding(.horizontal)
-                            .padding(.bottom, 8)
+                        if !Diag288.noSummary {
+                            DayCalorieSummaryLine(day: day)
+                                .padding(.horizontal)
+                                .padding(.bottom, 8)
+                        }
                     }
                     .background(.bar)
                 }
@@ -110,7 +112,7 @@ struct LogView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.default, value: banner)
+            .animation(Diag288.noBannerAnimation ? nil : .default, value: banner)
             .navigationTitle(isToday ? AppSection.today.title : AppSection.log.title)
             #if os(iOS)
             // A large title scrolls under the day-navigation inset and is
@@ -123,12 +125,16 @@ struct LogView: View {
                         // Today's tip is on its figures: one tip a screen.
                         newMealButton
                     } else {
-                        addMenu
-                            .screenTip(LogTip.init)
+                        if Diag288.noTip {
+                            addMenu
+                        } else {
+                            addMenu
+                                .screenTip(LogTip.init)
+                        }
                     }
                 }
             }
-            .sectionInspector(isPresented: $inspectorShown) { inspector }
+            .modifier(Diag288Inspector(isPresented: $inspectorShown) { inspector })
             // Today is always today, so ⌘[ and ⌘] stay disabled there.
             .focusedSceneValue(\.logDay, isToday ? nil : $day)
             .focusedSceneValue(\.logSelectionActions, selectionActions)

@@ -62,6 +62,8 @@ struct HealthTrackerApp: App {
             if UITestSeed.turnsOffUIKitAnimations {
                 UIView.setAnimationsEnabled(false)
             }
+            if Diag288.noAnimations { UIView.setAnimationsEnabled(false) }
+            Diag288.startDumping()
             #endif
         }
         onboarding = Onboarding.make()
