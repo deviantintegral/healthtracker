@@ -9,6 +9,8 @@ public final class ReferenceCatalogue: Sendable {
     public let foods: [ReferenceFood]
     private let entries: [Entry]
     private let byID: [String: Int]
+    /// Everyday forms by query key (`EverydayForms.byQuery`).
+    private let everydayForms: [String: [String]]
 
     private struct Entry: Sendable {
         /// Every word of the name, normalised.
@@ -25,6 +27,8 @@ public final class ReferenceCatalogue: Sendable {
         /// 1 when the dataset comes after its source's others
         /// (`ReferenceDataset.searchesAfterItsSource`); otherwise 0.
         var datasetOrder: Int
+        /// The name's words in `EverydayForms.processedWords`.
+        var processedWords: [String]
         var sortName: String
     }
 
@@ -32,17 +36,22 @@ public final class ReferenceCatalogue: Sendable {
         try self.init(file: JSONDecoder().decode(ReferenceCatalogueFile.self, from: data))
     }
 
-    public init(file: ReferenceCatalogueFile) {
+    /// - Parameter everydayForms: reference IDs to show first for a whole
+    ///   query, keyed by `EverydayForms.key(for:)`.
+    public init(file: ReferenceCatalogueFile, everydayForms: [String: [String]] = EverydayForms.byQuery) {
         sources = file.sources
         foods = file.foods
+        self.everydayForms = everydayForms
         entries = file.foods.map { food in
             let segments = food.name.split(separator: ",", omittingEmptySubsequences: false).map { SearchText.words(in: String($0)).count }
+            let words = SearchText.words(in: food.name)
             return Entry(
-                words: SearchText.words(in: food.name),
+                words: words,
                 firstSegmentCount: segments.first ?? 0,
                 twoSegmentCount: segments.prefix(2).reduce(0, +),
                 groupWords: food.dataset.searchesGroup ? SearchText.words(in: food.group) : [],
                 datasetOrder: food.dataset.searchesAfterItsSource ? 1 : 0,
+                processedWords: words.filter { EverydayForms.processedWords.contains($0) },
                 sortName: SearchText.normalize(food.name)
             )
         }
@@ -60,7 +69,14 @@ public final class ReferenceCatalogue: Sendable {
     /// Reference foods whose names contain every word of `query` (as a word
     /// prefix, ignoring case, accents and word order), best first: by match
     /// quality, then the region's own source, then name. Within a source,
-    /// FNDDS's foods as eaten come after USDA's other datasets' foods.
+    /// FNDDS's foods as eaten come after USDA's other datasets' foods, and
+    /// names with a processed form's word ("Milk, condensed", "Egg, dried";
+    /// `EverydayForms.processedWords`) come after plain names, unless the
+    /// query has that word.
+    ///
+    /// When the whole query is a staple's ("milk"), its everyday forms
+    /// (`EverydayForms`) that match come before everything else: the
+    /// region's own source first, each source's in the list's order.
     /// FNDDS foods also match by their category's words ("stir fry" for
     /// "Stir-fry and soy-based sauce mixtures"), after every name match.
     ///
@@ -78,16 +94,25 @@ public final class ReferenceCatalogue: Sendable {
         guard !queryWords.isEmpty, limit > 0 else { return [] }
         let sourceRank = Dictionary(uniqueKeysWithValues: ReferenceSource.ranking(forRegion: region).enumerated().map { ($1, $0) })
 
-        var matches: [(index: Int, quality: Int, source: Int)] = []
+        let everyday = everydayForms[queryWords.joined(separator: " ")] ?? []
+        let everydayRank = Dictionary(everyday.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+
+        var matches: [(index: Int, quality: Int, source: Int, everyday: Int, processed: Bool)] = []
         for (index, entry) in entries.enumerated() {
-            guard let quality = Self.quality(of: entry, for: queryWords), !excluding.contains(foods[index].id) else { continue }
-            matches.append((index, quality, sourceRank[foods[index].source] ?? Int.max))
+            guard var quality = Self.quality(of: entry, for: queryWords), !excluding.contains(foods[index].id) else { continue }
+            let rank = everydayRank[foods[index].id]
+            // Everyday forms make a tier of their own, before quality 0.
+            if rank != nil { quality = -1 }
+            let processed = entry.processedWords.contains { word in !queryWords.contains { word.hasPrefix($0) } }
+            matches.append((index, quality, sourceRank[foods[index].source] ?? Int.max, rank ?? 0, processed))
         }
         matches.sort { lhs, rhs in
             if lhs.quality != rhs.quality { return lhs.quality < rhs.quality }
             if lhs.source != rhs.source { return lhs.source < rhs.source }
+            if lhs.everyday != rhs.everyday { return lhs.everyday < rhs.everyday }
             let lhsOrder = entries[lhs.index].datasetOrder, rhsOrder = entries[rhs.index].datasetOrder
             if lhsOrder != rhsOrder { return lhsOrder < rhsOrder }
+            if lhs.processed != rhs.processed { return !lhs.processed }
             let lhsName = entries[lhs.index].sortName, rhsName = entries[rhs.index].sortName
             if lhsName != rhsName { return lhsName < rhsName }
             return foods[lhs.index].id < foods[rhs.index].id
@@ -105,7 +130,7 @@ public final class ReferenceCatalogue: Sendable {
                 kept += start..<end
             } else {
                 // Sorted by source within the quality, so each source's run
-                // is already in name order.
+                // is already in order (plain names before processed ones).
                 let runs = Dictionary(grouping: start..<end) { matches[$0].source }
                     .sorted { $0.key < $1.key }
                     .map(\.value)

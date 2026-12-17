@@ -3,13 +3,25 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
-/// Meals for one day, with day navigation.
+/// Meals for one day, with day navigation: the Log. Today shows the same
+/// view in its Today mode, so the two share every editing path.
 ///
 /// On the Mac and on iPad in regular width, entries and meal headers are
 /// selectable, and the inspector edits the selected entry's amount or
 /// meal's time, type and note in place. On iPhone and compact iPad, those
 /// edits use sheets.
 struct LogView: View {
+    /// What the view is.
+    enum Mode: Equatable {
+        /// The Log: any day, with day navigation.
+        case log
+        /// Today: `day`'s meals between its calorie summary and its
+        /// nutrients, with no day navigation. `SectionView` rebuilds it
+        /// when the date changes.
+        case today(LoggedDay)
+    }
+
+    let mode: Mode
     @Binding var newItem: NewItem?
     /// The window's Show/Hide Inspector choice.
     @Binding var inspectorShown: Bool
@@ -19,8 +31,12 @@ struct LogView: View {
     /// Whether the window has room for the inspector, which then replaces
     /// the Edit Amount and Edit Meal sheets.
     @Environment(\.inspectorAvailable) private var usesInspector
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettingsWindow
+    @Environment(SettingsSelection.self) private var settingsSelection: SettingsSelection?
+    #endif
 
-    @State private var day = LoggedDay.today
+    @State private var day: LoggedDay
     /// Today as of the last day change, to tell whether `day` was showing
     /// today when the date moved on.
     @State private var lastToday = LoggedDay.today
@@ -49,17 +65,34 @@ struct LogView: View {
     /// change doesn't rebuild it and take focus from the field being edited.
     @State private var emptyMealOrigins: [EmptyMeal.ID: EmptyMeal.ID] = [:]
 
+    init(mode: Mode = .log, newItem: Binding<NewItem?>, inspectorShown: Binding<Bool>) {
+        self.mode = mode
+        _newItem = newItem
+        _inspectorShown = inspectorShown
+        switch mode {
+        case .log: _day = State(initialValue: .today)
+        case .today(let day): _day = State(initialValue: day)
+        }
+    }
+
+    private var isToday: Bool { mode != .log }
+
     var body: some View {
         DayMealsList(
             day: day,
             addedMeals: addedMeals.filter { $0.day == day },
             selection: $selection,
             selectable: usesInspector,
-            actions: actions
+            actions: actions,
+            leading: todaySummary,
+            trailing: todayNutrients
         )
             .safeAreaInset(edge: .top, spacing: 0) {
-                DayNavigationBar(day: $day)
-                    .background(.bar)
+                // Today has no day navigation: it's always today.
+                if !isToday {
+                    DayNavigationBar(day: $day)
+                        .background(.bar)
+                }
             }
             .overlay(alignment: .bottom) {
                 if let confirmation {
@@ -78,21 +111,26 @@ struct LogView: View {
                 }
             }
             .animation(.default, value: confirmation)
-            .navigationTitle(AppSection.log.title)
+            .navigationTitle(isToday ? AppSection.today.title : AppSection.log.title)
             #if os(iOS)
             // A large title scrolls under the day-navigation inset and is
-            // hidden by it, so Log uses the inline title.
-            .navigationBarTitleDisplayMode(.inline)
+            // hidden by it, so Log uses the inline title. Today has no inset.
+            .navigationBarTitleDisplayMode(isToday ? .automatic : .inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button("New Meal", systemImage: "plus") { sheet = .newMeal }
-                        .screenTip(LogTip.init)
-                        .accessibilityIdentifier("add-meal")
+                    if isToday {
+                        // Today's tip is on its figures: one tip a screen.
+                        newMealButton
+                    } else {
+                        newMealButton
+                            .screenTip(LogTip.init)
+                    }
                 }
             }
             .sectionInspector(isPresented: $inspectorShown) { inspector }
-            .focusedSceneValue(\.logDay, $day)
+            // Today is always today, so ⌘[ and ⌘] stay disabled there.
+            .focusedSceneValue(\.logDay, isToday ? nil : $day)
             .focusedSceneValue(\.logSelectionActions, selectionActions)
             // Withheld while a sheet is open or an inspector field has
             // focus, so ⌘X, ⌘C and ⌘V in text fields stay with the
@@ -134,6 +172,11 @@ struct LogView: View {
                     // Saves through RecipeStore in the window's undo; the
                     // meal is unchanged.
                     RecipeEditor(recipe: nil, start: start, undoManager: undoManager)
+                #if os(iOS)
+                case .goals:
+                    SettingsView(initialPane: .myGoals)
+                        .uiTestColorScheme()
+                #endif
                 }
             }
             // Here, not on the meal's section: presented from a List row,
@@ -173,6 +216,36 @@ struct LogView: View {
             }
     }
 
+    private var newMealButton: some View {
+        Button("New Meal", systemImage: "plus") { sheet = .newMeal }
+            .accessibilityIdentifier("add-meal")
+    }
+
+    // MARK: Today
+
+    /// Today's calorie summary, above its meals.
+    private var todaySummary: AnyView? {
+        guard isToday else { return nil }
+        return AnyView(TodaySummarySections(day: day, selection: $selection, selectsRows: usesInspector, openSettings: openSettings))
+    }
+
+    /// Today's nutrient totals, below its meals.
+    private var todayNutrients: AnyView? {
+        guard isToday else { return nil }
+        return AnyView(TodayNutrientsSection(day: day))
+    }
+
+    /// Opens My Goals in Settings, where the goal is set: a sheet on iOS,
+    /// the Settings window on the Mac.
+    private func openSettings() {
+        #if os(iOS)
+        sheet = .goals
+        #else
+        settingsSelection?.pane = .myGoals
+        openSettingsWindow()
+        #endif
+    }
+
     // MARK: Actions
 
     private var actions: LogActions {
@@ -208,11 +281,17 @@ struct LogView: View {
     /// Opens an entry or meal for editing in the inspector: selects it,
     /// shows the inspector and focuses its first field.
     private func inspect(_ item: LogSelection) {
+        // Today's goal opens My Goals, where it's changed.
+        if item == .summary(.goal) {
+            openSettings()
+            return
+        }
         selection = [item]
         inspectorShown = true
         switch item {
         case .entry: pendingFocus = .amount
         case .meal: pendingFocus = .mealTime
+        case .summary: break
         }
     }
 
@@ -401,7 +480,9 @@ struct LogView: View {
     @ViewBuilder
     private var inspector: some View {
         let items = selection.compactMap(inspected)
-        if items.count > 1 {
+        if items.count == 1, case .summary(let row) = items[0] {
+            TodaySummaryInspector(day: day, row: row, openSettings: openSettings)
+        } else if items.count > 1 {
             InspectorMultipleSelection(count: items.count)
         } else if let item = items.first {
             switch item {
@@ -423,7 +504,12 @@ struct LogView: View {
                     isEditingText: $isEditingInInspector
                 )
                 .id(inspectorKey(for: subject))
+            case .summary:
+                // Handled above: a summary row is only ever inspected alone.
+                EmptyView()
             }
+        } else if isToday {
+            InspectorEmptyState(hint: "Select a row to see where its number came from, a food to change its amount, or a meal to change its time, type or note.")
         } else {
             InspectorEmptyState(hint: "Select a food to change its amount, or a meal to change its time, type or note.")
         }
@@ -433,6 +519,8 @@ struct LogView: View {
     private enum InspectedItem {
         case entry(FoodEntry)
         case meal(MealInspector.Subject)
+        /// One of Today's figures or summary rows.
+        case summary(TodayRow)
     }
 
     /// Keys the meal inspector by the meal, keeping an empty meal's first ID
@@ -455,6 +543,8 @@ struct LogView: View {
             return Meal.withID(id, in: modelContext).map { .meal(.saved($0)) }
         case .meal(.empty(let id)):
             return emptyMeal(id).map { .meal(.empty($0)) }
+        case .summary(let row):
+            return .summary(row)
         }
     }
 
@@ -490,7 +580,8 @@ struct LogView: View {
     /// user selected something else.
     private func follow(_ meal: Meal) {
         let target = meal.loggedDay
-        guard target != day, selection == [.meal(.saved(meal.persistentModelID))] else { return }
+        // Today stays on today; the meal leaves its list.
+        guard !isToday, target != day, selection == [.meal(.saved(meal.persistentModelID))] else { return }
         followingSelectedMeal = true
         day = target
     }
@@ -501,9 +592,12 @@ struct LogView: View {
         selection
             .compactMap { item -> FoodEntry? in
                 guard case .entry(let id) = item else { return nil }
-                return modelContext.model(for: id) as? FoodEntry
+                // A fetch, not `model(for:)`: an entry whose insertion was
+                // undone while selected has no data left, and reading
+                // `meal` from it would crash.
+                return FoodEntry.withID(id, in: modelContext)
             }
-            .filter { $0.modelContext != nil && $0.meal != nil }
+            .filter { $0.meal != nil }
             .sorted { $0.createdAt < $1.createdAt }
     }
 
@@ -557,6 +651,8 @@ struct LogView: View {
             case .entry(let id):
                 guard let entry = FoodEntry.withID(id, in: modelContext), let meal = entry.meal else { return nil }
                 return .saved(meal.persistentModelID)
+            case .summary:
+                return nil
             }
         }
         switch LogClipboardRule.pasteTarget(meals) {
@@ -666,13 +762,21 @@ private enum MealRecipeSelection {
 }
 
 /// A selectable row in the Log, where the inspector is available: an entry,
-/// or a meal's header row (saved or empty).
-private enum LogSelection: Hashable {
+/// a meal's header row (saved or empty), or on Today one of its figures or
+/// summary rows.
+enum LogSelection: Hashable {
     case entry(PersistentIdentifier)
     case meal(LogMeal.ID)
+    /// Today's figures, Calories and Nutrients rows: the inspector explains
+    /// them, and nothing else acts on them.
+    case summary(TodayRow)
 
     var isMeal: Bool {
         if case .meal = self { true } else { false }
+    }
+
+    var isSummary: Bool {
+        if case .summary = self { true } else { false }
     }
 }
 
@@ -685,6 +789,10 @@ private enum LogSheet: Identifiable {
     case addToEmptyMeal(EmptyMeal)
     case editEmptyMeal(EmptyMeal)
     case saveAsRecipe(RecipeStart)
+    #if os(iOS)
+    /// Settings opened on My Goals, from Today's goal.
+    case goals
+    #endif
 
     enum ID: Hashable {
         case newMeal
@@ -694,6 +802,9 @@ private enum LogSheet: Identifiable {
         case addToEmptyMeal(EmptyMeal.ID)
         case editEmptyMeal(EmptyMeal.ID)
         case saveAsRecipe(UUID)
+        #if os(iOS)
+        case goals
+        #endif
     }
 
     var id: ID {
@@ -705,6 +816,9 @@ private enum LogSheet: Identifiable {
         case .addToEmptyMeal(let meal): .addToEmptyMeal(meal.id)
         case .editEmptyMeal(let meal): .editEmptyMeal(meal.id)
         case .saveAsRecipe(let start): .saveAsRecipe(start.id)
+        #if os(iOS)
+        case .goals: .goals
+        #endif
         }
     }
 
@@ -715,12 +829,15 @@ private enum LogSheet: Identifiable {
         case .editMeal(let meal): .meal(.saved(meal.persistentModelID))
         case .editEmptyMeal(let meal): .meal(.empty(meal.id))
         case .newMeal, .addEntry, .addToEmptyMeal, .saveAsRecipe: nil
+        #if os(iOS)
+        case .goals: nil
+        #endif
         }
     }
 }
 
 /// A meal in the Log: saved, or empty and not stored yet.
-private enum LogMeal: Identifiable {
+enum LogMeal: Identifiable {
     case saved(Meal)
     case empty(EmptyMeal)
 
@@ -761,15 +878,29 @@ private struct DayMealsList: View {
     /// sheet, and meals have section headers.
     let selectable: Bool
     let actions: LogActions
+    /// Sections before the meals and after them: Today's summary and
+    /// nutrients. The Log has none.
+    let leading: AnyView?
+    let trailing: AnyView?
     @Query private var candidates: [Meal]
     @Environment(\.modelContext) private var modelContext
 
-    init(day: LoggedDay, addedMeals: [EmptyMeal], selection: Binding<Set<LogSelection>>, selectable: Bool, actions: LogActions) {
+    init(
+        day: LoggedDay,
+        addedMeals: [EmptyMeal],
+        selection: Binding<Set<LogSelection>>,
+        selectable: Bool,
+        actions: LogActions,
+        leading: AnyView?,
+        trailing: AnyView?
+    ) {
         self.day = day
         self.addedMeals = addedMeals
         _selection = selection
         self.selectable = selectable
         self.actions = actions
+        self.leading = leading
+        self.trailing = trailing
         _candidates = Query(Meal.candidates(for: day))
     }
 
@@ -814,20 +945,21 @@ private struct DayMealsList: View {
         if selectable {
             selectableList
         } else {
-            List {
-                ForEach(meals) { meal in
-                    section(meal)
-                }
-            }
+            List { content }
         }
     }
 
-    private var selectableList: some View {
-        List(selection: $selection) {
-            ForEach(meals) { meal in
-                section(meal)
-            }
+    @ViewBuilder
+    private var content: some View {
+        leading
+        ForEach(meals) { meal in
+            section(meal)
         }
+        trailing
+    }
+
+    private var selectableList: some View {
+        List(selection: $selection) { content }
         #if os(macOS)
         // Food rows are drag items (`logDragItem`). The selected foods go
         // along with a dragged selected row; meal headers carry no item, so
@@ -852,9 +984,10 @@ private struct DayMealsList: View {
         .contextMenu(forSelectionType: LogSelection.self, menu: menu)
         #endif
         // Drop rows that went away: deleted (here, by undo or by sync), or
-        // an empty meal saved with its first food.
+        // an empty meal saved with its first food. Today's summary rows
+        // stay; its inspector copes with a nutrient whose row went away.
         .onChange(of: selectableRows) { _, rows in
-            let gone = selection.subtracting(rows)
+            let gone = selection.subtracting(rows).filter { !$0.isSummary }
             if !gone.isEmpty { selection.subtract(gone) }
         }
     }
@@ -917,9 +1050,12 @@ private struct DayMealsList: View {
         items
             .compactMap { item -> FoodEntry? in
                 guard case .entry(let id) = item else { return nil }
-                return modelContext.model(for: id) as? FoodEntry
+                // A fetch, not `model(for:)`: an entry whose insertion was
+                // undone while selected has no data left, and reading
+                // `meal` from it would crash.
+                return FoodEntry.withID(id, in: modelContext)
             }
-            .filter { $0.modelContext != nil && $0.meal != nil }
+            .filter { $0.meal != nil }
             .sorted { $0.createdAt < $1.createdAt }
     }
 }
@@ -1107,17 +1243,20 @@ private struct EmptyMealSection: View {
     private var header: some View {
         HStack {
             if meal.followsClock {
-                // Today's empty meals show the current minute.
-                TimelineView(.everyMinute) { context in
-                    title(at: context.date)
-                }
+                // Today's empty meals have no time of their own yet (the
+                // saved meal gets the minute its first food is added), so
+                // they show only their name, and no energy.
+                Text(meal.mealType.name)
+                    .accessibilityLabel("\(meal.mealType.name), nothing logged")
+                    .accessibilityIdentifier("empty-meal-\(meal.mealType.name)")
+                Spacer()
             } else {
                 title(at: .now)
+                Spacer()
+                Text(energyUnit.format(kilocalories: 0))
+                    // The title already says nothing is logged.
+                    .accessibilityHidden(true)
             }
-            Spacer()
-            Text(energyUnit.format(kilocalories: 0))
-                // The title already says nothing is logged.
-                .accessibilityHidden(true)
             Menu("Meal Actions", systemImage: "ellipsis.circle") {
                 Button("Edit Meal…") { actions.present(.editEmptyMeal(meal)) }
                 LogPasteButton(target: .empty(meal), actions: actions)

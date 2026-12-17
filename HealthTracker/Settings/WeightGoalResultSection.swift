@@ -136,12 +136,12 @@ struct WeightGoalResultSection: View {
             String(localized: "Log your weight to see what this goal means for your daily goal.")
         case .maintenance(let missing):
             if missing.contains(.birthDate) || missing.contains(.height) {
-                String(localized: "Add your birth date and height in Profile above, or keep logging meals and weight to learn your maintenance.")
+                String(localized: "Add your birth date and height in Profile below, or keep logging meals and weight to learn your maintenance.")
             } else {
                 String(localized: "Keep logging meals and weight to learn your maintenance.")
             }
         case .noCalorieGoal:
-            String(localized: "Set a Daily Goal below to see when you would reach this goal, or add a target date to get a recommended daily goal.")
+            String(localized: "Set a Daily Goal above to see when you would reach this goal, or add a target date to get a recommended daily goal.")
         }
     }
 

@@ -17,7 +17,7 @@ struct ReferenceCatalogueTests {
         food("cofid:14-319", .cofid, "Apples, eating, raw, flesh and skin"),
         food("cofid:13-001", .cofid, "Crème fraîche"),
         food("cnf:2000", .cnf, "Banana, raw"),
-    ]))
+    ]), everydayForms: [:])
 
     @Test("Matches word prefixes ignoring case, accents and word order")
     func matching() {
@@ -64,7 +64,7 @@ struct ReferenceCatalogueTests {
     func sourceShares() {
         let foods = (0..<60).map { Self.food("fdc:\($0)", .fdcSRLegacy, String(format: "Apples, canned, %02d", $0)) }
             + [Self.food("cofid:14-319", .cofid, "Apples, eating, raw, flesh and skin")]
-        let catalogue = ReferenceCatalogue(file: ReferenceCatalogueFile(sources: [], foods: foods))
+        let catalogue = ReferenceCatalogue(file: ReferenceCatalogueFile(sources: [], foods: foods), everydayForms: [:])
         let results = catalogue.search("apple", region: "US").map(\.id)
         #expect(results.count == ReferenceCatalogue.searchLimit)
         #expect(results.last == "cofid:14-319")
@@ -116,6 +116,67 @@ struct ReferenceCatalogueTests {
         #expect(catalogue.search("burger", region: "US").map(\.id) == ["fndds:27510155"])
         #expect(catalogue.search("poultry", region: "US").isEmpty)
         #expect(catalogue.search("mixed dishes", region: "US").isEmpty)
+    }
+
+    @Test("Shows a staple's everyday forms first, the region's own source first")
+    func everydayForms() {
+        let catalogue = ReferenceCatalogue(file: ReferenceCatalogueFile(sources: [], foods: [
+            Self.food("cnf:68", .cnf, "Milk, condensed, sweetened, canned"),
+            Self.food("cnf:66", .cnf, "Milk, dry whole"),
+            Self.food("cnf:61", .cnf, "Milk, fluid, partly skimmed, 2% M.F."),
+            Self.food("cnf:113", .cnf, "Milk, fluid, whole, 3.25% M.F."),
+            Self.food("fdc:171267", .fdcSRLegacy, "Milk, reduced fat, fluid, 2% milkfat"),
+            Self.food("fdc:171274", .fdcSRLegacy, "Milk, buttermilk, dried"),
+            Self.food("cofid:12-313", .cofid, "Milk, semi-skimmed, pasteurised, average"),
+            Self.food("cnf:1", .cnf, "Chocolate, milk"),
+        ]), everydayForms: [
+            "milk": ["cnf:61", "cnf:113", "fdc:171267", "cofid:12-313", "cnf:1", "cnf:999"],
+            "orange juice": ["cnf:68"],
+        ])
+        // The listed forms in list order within each source, then the rest
+        // as usual. "Chocolate, milk" is listed, so it joins the tier too:
+        // the list only reorders foods the query already matches.
+        #expect(catalogue.search("milk", region: "CA").map(\.id) == [
+            "cnf:61", "cnf:113", "cnf:1", "fdc:171267", "cofid:12-313",
+            "cnf:68", "cnf:66", "fdc:171274",
+        ])
+        #expect(catalogue.search("MILK", region: "GB").prefix(4).map(\.id) == ["cofid:12-313", "fdc:171267", "cnf:61", "cnf:113"])
+        #expect(catalogue.search("milk", region: "US").prefix(3).map(\.id) == ["fdc:171267", "cnf:61", "cnf:113"])
+        // An excluded form (already copied) is left out; the others stay first.
+        #expect(catalogue.search("milk", region: "CA", excluding: ["cnf:61"]).prefix(2).map(\.id) == ["cnf:113", "cnf:1"])
+        // A listed food the query doesn't match is never added.
+        #expect(catalogue.search("orange juice", region: "CA").isEmpty)
+        // Only the whole query counts: not a prefix, not a longer query.
+        // ("Chocolate, milk" goes back to the end.)
+        #expect(catalogue.search("mil", region: "CA").map(\.id) == [
+            "cnf:61", "cnf:113", "cnf:68", "cnf:66", "fdc:171267", "fdc:171274", "cofid:12-313", "cnf:1",
+        ])
+        #expect(catalogue.search("milk chocolate", region: "CA").map(\.id) == ["cnf:1"])
+    }
+
+    @Test("Ranks processed forms after plain ones of the same match and source")
+    func processedForms() {
+        let catalogue = ReferenceCatalogue(file: ReferenceCatalogueFile(sources: [], foods: [
+            Self.food("cnf:1", .cnf, "Egg, chicken, dried, whole"),
+            Self.food("cnf:2", .cnf, "Egg, chicken, white, raw"),
+            Self.food("cnf:3", .cnf, "Egg, chicken, powder, glucose reduced"),
+            Self.food("cnf:4", .cnf, "Egg, chicken, whole, raw"),
+            Self.food("fdc:5", .fdcSRLegacy, "Egg, whole, dried"),
+        ]), everydayForms: [:])
+        // Plain names first, in name order, then processed ones. The
+        // region's source still comes first: CNF's processed eggs come
+        // before USDA's.
+        #expect(catalogue.search("egg", region: "CA").map(\.id) == ["cnf:2", "cnf:4", "cnf:1", "cnf:3", "fdc:5"])
+        // A processed word the query asks for isn't held against a name.
+        #expect(catalogue.search("dried egg", region: "CA").map(\.id) == ["cnf:1", "fdc:5"])
+        #expect(catalogue.search("egg pow", region: "CA").map(\.id) == ["cnf:3"])
+    }
+
+    @Test("Keys the shipped everyday forms by normalised query")
+    func shippedEverydayForms() {
+        #expect(EverydayForms.byQuery["milk"]?.first == "cnf:61")
+        #expect(EverydayForms.byQuery[EverydayForms.key(for: "Orange-Juice")]?.first == "cnf:1620")
+        #expect(EverydayForms.byQuery["oat"] == EverydayForms.byQuery["oats"])
     }
 
     @Test("Round-trips through the compact file format")
