@@ -79,7 +79,13 @@ final class ScrollingTests: XCTestCase {
         list.swipeUp(velocity: .fast)
         list.swipeUp(velocity: .fast)
         attachScreenshot(named: "\(title) 2 scrolled", app: app)
-        for _ in 0..<4 { list.swipeDown(velocity: .fast) }
+        // Back up until no row is under the bar. Never a swipe more: at the
+        // top, a swipe down pulls a sheet away and dismisses it.
+        for _ in 0..<6 {
+            list.swipeDown(velocity: .fast)
+            RunLoop.current.run(until: .now.addingTimeInterval(0.5))
+            if list.cells.firstMatch.frame.minY >= bar.frame.maxY { break }
+        }
 
         // The scroll and the title settle within a few seconds. Before the
         // fix the bar stayed at its inline height (54 against 106 points).
