@@ -313,28 +313,28 @@ graph TD
 
 No circular dependencies.
 
-### Phase 1: Foundations
+### ✅ Phase 1: Foundations
 **Parallel Tasks:**
-- Task 01: Add Food text rules in HealthCore (destination, catalogue count)
-- Task 02: Shared HealthStore logging helper
-- Task 03: General banner with undo guard, and Undo after deleting a logged food
+- ✔️ Task 01: Add Food text rules in HealthCore (destination, catalogue count)
+- ✔️ Task 02: Shared HealthStore logging helper
+- ✔️ Task 03: General banner with undo guard, and Undo after deleting a logged food
 
-### Phase 2: Add Food logging flow
+### ✅ Phase 2: Add Food logging flow
 **Parallel Tasks:**
-- Task 04: Add Food stays open, one-tap logging, row detail lines (depends on: 02, 03)
+- ✔️ Task 04: Add Food stays open, one-tap logging, row detail lines (depends on: 02, 03)
 
-### Phase 3: Add Food list
+### ✅ Phase 3: Add Food list
 **Parallel Tasks:**
-- Task 05: Destination subtitle, search progress, New Food and Quick Calories (depends on: 01, 04)
+- ✔️ Task 05: Destination subtitle, search progress, New Food and Quick Calories (depends on: 01, 04)
 
-### Phase 4: Search scope
+### ✅ Phase 4: Search scope
 **Parallel Tasks:**
-- Task 06: Search All Foods, My Foods and Reference Foods sections (depends on: 01, 05)
+- ✔️ Task 06: Search All Foods, My Foods and Reference Foods sections (depends on: 01, 05)
 
-### Phase 5: Tests and docs
+### ✅ Phase 5: Tests and docs
 **Parallel Tasks:**
-- Task 07: UI tests and evidence (depends on: 03, 04, 05, 06)
-- Task 08: README, CLAUDE.md and glossary (depends on: 04, 05, 06)
+- ✔️ Task 07: UI tests and evidence (depends on: 03, 04, 05, 06)
+- ✔️ Task 08: README, CLAUDE.md and glossary (depends on: 04, 05, 06)
 
 ### Post-phase Actions
 

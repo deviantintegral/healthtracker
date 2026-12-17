@@ -102,7 +102,7 @@ final class RecipeTests: XCTestCase {
         press("empty-meal-add-Lunch", in: app)
         press("entry-food-\(pasta)", in: app)
         _ = element("entry-amount", in: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(pasta)", in: app)
         attachScreenshot(named: "Recipes 08 Log with a recipe portion", app: app)
         select(section: "today", title: "Today", in: app)

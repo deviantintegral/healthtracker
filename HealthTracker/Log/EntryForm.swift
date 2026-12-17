@@ -47,29 +47,32 @@ struct EntryForm: View {
     private let undoManager: UndoManager?
     /// Called after the first food is logged.
     private var onLogged: () -> Void = {}
-    /// The destination's type and day, read once: "Lunch · Today".
-    private let mealType: MealType
-    private let day: LoggedDay
-    /// An existing meal's time and note, read once, for a new meal if it's
-    /// deleted while the sheet is open.
-    private var mealTime: Date?
-    private var mealNote: String?
 
     init(meal: Meal, undoManager: UndoManager?) {
         destination = .meal(meal)
         self.undoManager = undoManager
-        mealType = meal.mealType
-        day = meal.loggedDay
-        mealTime = meal.timestamp
-        mealNote = meal.note
+        // Read once: the presenter re-creates this view, and a meal deleted
+        // meanwhile (another window) has no values left to read.
+        if meal.modelContext != nil, !meal.isDeleted {
+            _target = State(initialValue: MealValues(type: meal.mealType, day: meal.loggedDay, time: meal.timestamp, note: meal.note))
+        }
     }
 
     init(emptyMeal: EmptyMeal, undoManager: UndoManager?, onLogged: @escaping () -> Void = {}) {
         destination = .emptyMeal(emptyMeal)
         self.undoManager = undoManager
         self.onLogged = onLogged
-        mealType = emptyMeal.mealType
-        day = emptyMeal.day
+        _target = State(initialValue: MealValues(type: emptyMeal.mealType, day: emptyMeal.day, time: nil, note: emptyMeal.note))
+    }
+
+    /// The destination's type, day, time and note: "Lunch · Today", and a
+    /// new meal's values if the stored one is gone.
+    private struct MealValues {
+        var type: MealType
+        var day: LoggedDay
+        /// `nil` for an empty meal, whose time follows the clock.
+        var time: Date?
+        var note: String?
     }
 
     @Environment(\.modelContext) private var modelContext
@@ -85,9 +88,10 @@ struct EntryForm: View {
     @State private var sheet: EntryFormSheet?
     /// Whether this sheet has logged anything: Cancel becomes Done.
     @State private var hasLogged = false
-    /// The meal this sheet's first log made for an empty meal, so later
-    /// foods go there too (a meal added with + isn't found by
-    /// `EmptyMeal.savedMeal(in:)`). Resolved with `liveModel`, so a meal
+    @State private var target = MealValues(type: .snack, day: .today)
+    /// The meal this sheet's last log went into, so later foods go there
+    /// too (a meal added with + isn't found by `EmptyMeal.savedMeal(in:)`).
+    /// Resolved with `liveModel`, which follows a meal Undo re-created; one
     /// Undo deleted is made again.
     @State private var loggedMealID: PersistentIdentifier?
     @State private var banner: AddFoodLog?
@@ -103,7 +107,7 @@ struct EntryForm: View {
 
     /// "Lunch · Today".
     private var destinationText: String {
-        AddFoodText.destination(mealType: mealType, day: day, today: .today)
+        AddFoodText.destination(mealType: target.type, day: target.day, today: .today)
     }
 
     var body: some View {
@@ -437,7 +441,7 @@ struct EntryForm: View {
                 food(),
                 amount: amount,
                 into: targetMeal,
-                orNewMealOf: mealType,
+                orNewMealOf: target.type,
                 at: newMealTime,
                 note: newMealNote,
                 in: modelContext
@@ -448,9 +452,7 @@ struct EntryForm: View {
             return
         }
         undoManager?.setActionName(String(localized: "Log Food"))
-        if case .emptyMeal = destination {
-            loggedMealID = entry.meal?.persistentModelID
-        }
+        loggedMealID = entry.meal?.persistentModelID
         if !hasLogged {
             hasLogged = true
             onLogged()
@@ -470,13 +472,13 @@ struct EntryForm: View {
 
     /// The stored meal the next food goes into, if there is one.
     private var targetMeal: Meal? {
+        if let loggedMealID, let meal = modelContext.liveModel(loggedMealID, as: Meal.self) {
+            return meal
+        }
         switch destination {
         case .meal(let meal):
-            return meal
+            return modelContext.liveModel(meal.persistentModelID, as: Meal.self)
         case .emptyMeal(let empty):
-            if let loggedMealID, let meal = modelContext.liveModel(loggedMealID, as: Meal.self) {
-                return meal
-            }
             return empty.savedMeal(in: modelContext)
         }
     }
@@ -485,17 +487,12 @@ struct EntryForm: View {
     /// minute its first food is added.
     private var newMealTime: Date {
         switch destination {
-        case .meal: mealTime ?? .now
+        case .meal: target.time ?? .now
         case .emptyMeal(let empty): empty.time()
         }
     }
 
-    private var newMealNote: String? {
-        switch destination {
-        case .meal: mealNote
-        case .emptyMeal(let empty): empty.note
-        }
-    }
+    private var newMealNote: String? { target.note }
 }
 
 
