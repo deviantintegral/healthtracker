@@ -305,7 +305,7 @@ final class AddFoodTests: XCTestCase {
     private func endSearch(in app: XCUIApplication) {
         #if os(iOS)
         let close = app.buttons.matching(NSPredicate(
-            format: "(label == 'Cancel' OR label == 'Close') AND identifier != 'entry-cancel' AND identifier != 'entry-done'"
+            format: "(label ==[c] 'cancel' OR label ==[c] 'close') AND identifier != 'entry-cancel' AND identifier != 'entry-done'"
         )).firstMatch
         if close.waitToExist(timeout: 5) {
             press(close)
