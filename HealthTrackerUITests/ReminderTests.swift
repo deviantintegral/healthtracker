@@ -47,6 +47,12 @@ final class ReminderTests: XCTestCase {
         _ = element("reminders-open-settings", in: app)
         wait(for: element("reminder-toggle-lunch", in: app), value: "0")
         XCTAssertFalse(exists("reminder-time-lunch", in: app), "denied reminder shows its time")
+        // Now that notifications are off, the switches are disabled.
+        XCTAssertTrue(
+            element("reminder-toggle-lunch", in: app).wait(for: \.isEnabled, toEqual: false, timeout: 10),
+            "The Lunch switch is enabled with notifications off"
+        )
+        XCTAssertFalse(element("reminder-toggle-breakfast", in: app).isEnabled, "The Breakfast switch is enabled with notifications off")
         attachScreenshot(named: "Reminders 03 permission denied", app: app)
 
         // Revoked later: the choices are kept, with the notice.
@@ -54,6 +60,7 @@ final class ReminderTests: XCTestCase {
         showReminders(app)
         _ = element("reminders-denied", in: app)
         wait(for: element("reminder-toggle-breakfast", in: app), value: "1")
+        XCTAssertFalse(element("reminder-toggle-breakfast", in: app).isEnabled, "The Breakfast switch is enabled with notifications off")
         _ = element("reminder-time-breakfast", in: app)
         attachScreenshot(named: "Reminders 04 permission revoked", app: app)
     }
@@ -151,18 +158,6 @@ final class ReminderTests: XCTestCase {
         }
         XCTAssertTrue(footerShown(), "Reminders section not fully shown")
         XCTAssertTrue(element("reminder-toggle-weight", in: app).isHittable, "Weight switch not shown")
-    }
-
-    /// Taps a Toggle's switch. Tapping the middle of the row hits its
-    /// label, which doesn't flip it.
-    @MainActor
-    private func flip(_ toggle: XCUIElement) {
-        let control = toggle.switches.firstMatch
-        if control.exists {
-            control.tap()
-        } else {
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        }
     }
 
     /// Waits up to 10 seconds for a switch's value ("0" off, "1" on).

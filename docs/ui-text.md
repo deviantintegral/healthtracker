@@ -32,6 +32,9 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
     Good: "You have 450 calories left." Bad: "450 kcal remaining · 3 meals".
 14. **Localisable.** Whole sentences through `String(localized:)` or `LocalizedStringKey`, with interpolation. Never fragments joined together.
     Good: `String(localized: "HealthTracker now holds \(foods) foods, \(meals) meals and \(weights) weights from the backup.")`. Bad: `String(localized: "All foods…") + " " + wayBack`.
+15. **Curly apostrophes and quotation marks.** Shown and spoken text uses ’ and “ ”, never ' or ".
+    Good: "Can’t Import Recipe". Bad: "Can't Import Recipe".
+    `.github/scripts/check-ui-apostrophes.sh` (CI's Linux job) fails on a straight apostrophe in the apps' and packages' sources. Text that isn't shown to people and must match other text exactly (model prompts, spoken-name data, patterns) stays straight and is listed, with its reason, in `.github/scripts/ui-apostrophe-allowlist.txt`. The check covers apostrophes only: a straight double quote is also Swift's string syntax, so quotation marks are checked in review.
 
 ## Glossary
 

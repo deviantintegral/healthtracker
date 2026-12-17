@@ -64,9 +64,12 @@ struct ActionBanner: View {
     }
 
     private var dismissButton: some View {
-        Button("Dismiss", systemImage: "xmark", action: dismiss)
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
+        Button(action: dismiss) {
+            Label("Dismiss", systemImage: "xmark")
+                .labelStyle(.iconOnly)
+                .minimumHitTarget()
+        }
+        .buttonStyle(.borderless)
             .foregroundStyle(.secondary)
             .help("Dismiss")
             .accessibilityIdentifier(identifiers.dismiss)

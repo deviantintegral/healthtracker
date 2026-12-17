@@ -319,14 +319,14 @@ graph TD
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: Screen, Settings and Check Changes
+### ✅ Phase 1: Screen, Settings and Check Changes
 **Parallel Tasks:**
-- Task 1: Settings gear on every iPhone and iPad tab
-- Task 2: Tips without Turn Off Tips, and a Show Tips switch in Settings
-- Task 3: 44-point hit targets for icon-only controls on iOS
-- Task 4: Apostrophe check script, CI step and ui-text rule 15
-- Task 6: Choose Another File… in the file alerts, and Fresh Start's button in the form
-- Task 7: Settings panes: Health No data, denied reminders, headers and row label
+- ✔️ Task 1: Settings gear on every iPhone and iPad tab
+- ✔️ Task 2: Tips without Turn Off Tips, and a Show Tips switch in Settings
+- ✔️ Task 3: 44-point hit targets for icon-only controls on iOS
+- ✔️ Task 4: Apostrophe check script, CI step and ui-text rule 15
+- ✔️ Task 6: Choose Another File… in the file alerts, and Fresh Start's button in the form
+- ✔️ Task 7: Settings panes: Health No data, denied reminders, headers and row label
 
 ### Phase 2: Apostrophe Pass
 **Parallel Tasks:**

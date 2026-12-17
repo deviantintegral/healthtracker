@@ -85,10 +85,19 @@ public enum OnboardingRules {
         return result
     }
 
-    /// The settings after Turn Off Tips.
+    /// The settings after Show Tips is switched off.
     public static func tipsTurnedOff(_ settings: OnboardingSettings) -> OnboardingSettings {
         var result = settings
         result.tipsOff = true
+        return result
+    }
+
+    /// The settings after Show Tips is switched on. The tip generation is
+    /// kept, so tips already closed stay closed (`shownAgain` is what makes
+    /// them new).
+    public static func tipsTurnedOn(_ settings: OnboardingSettings) -> OnboardingSettings {
+        var result = settings
+        result.tipsOff = false
         return result
     }
 

@@ -75,22 +75,31 @@ final class WelcomeTests: XCTestCase {
         _ = element("welcome-disclaimer", in: app)
     }
 
-    /// Today's tip has a Turn Off Tips button. Pressing it turns every tip
+    /// Today's tip has no Turn Off Tips button and closes with its close
+    /// button. Settings > About's Show Tips, switched off, turns every tip
     /// off, so Log shows none.
     @MainActor
-    func testTurnOffTips() {
+    func testTipsCloseAndShowTipsTurnsThemOff() {
         let app = launchApp(arguments: ["-show-tips", "YES"])
 
-        let turnOff = app.buttons["Turn Off Tips"].firstMatch
-        XCTAssertTrue(turnOff.waitToExist(timeout: 30), "Today's tip didn't appear")
-        press(turnOff)
-        XCTAssertTrue(turnOff.waitToDisappear(timeout: 10), "The tip didn't close")
+        let today = tipTitle("Your Day at a Glance", in: app)
+        XCTAssertTrue(today.waitToExist(timeout: 30), "Today's tip didn't appear")
+        XCTAssertFalse(app.buttons["Turn Off Tips"].firstMatch.exists, "The tip still has Turn Off Tips")
+        closeTip(in: app)
+        XCTAssertTrue(today.waitToDisappear(timeout: 10), "The tip didn't close")
+
+        openSettings("about", in: app)
+        let showTips = element("settings-show-tips", in: app)
+        XCTAssertEqual(showTips.stringValue, "1", "Show Tips isn't on")
+        flip(showTips)
+        XCTAssertTrue(showTips.wait(for: \.stringValue, toEqual: "0", timeout: 10), "Show Tips didn't turn off")
+        closeSettings(in: app)
 
         select(section: "log", title: "Log", in: app)
         _ = element("log-add-menu", in: app)
         XCTAssertFalse(
-            app.buttons["Turn Off Tips"].firstMatch.waitToExist(timeout: 5),
-            "Log still shows a tip after Turn Off Tips"
+            tipTitle("Log Food", in: app).waitToExist(timeout: 5),
+            "Log still shows a tip with Show Tips off"
         )
     }
 
@@ -115,7 +124,7 @@ final class WelcomeTests: XCTestCase {
         press(done)
         XCTAssertTrue(done.waitToDisappear(timeout: 30), "The welcome didn't close")
         // Tips are on by default in the welcome, so Today's shows next.
-        XCTAssertTrue(app.buttons["Turn Off Tips"].firstMatch.waitToExist(timeout: 30), "Today's tip didn't appear")
+        XCTAssertTrue(tipTitle("Your Day at a Glance", in: app).waitToExist(timeout: 30), "Today's tip didn't appear")
         #if os(macOS)
         // The Mac's popover opens above the window, outside a window shot.
         setAppearance("light", in: app)
@@ -128,6 +137,21 @@ final class WelcomeTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// A tip's title, which is how a tip is found: it has no button of its
+    /// own, only the system's close button.
+    @MainActor
+    private func tipTitle(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", title, title)).firstMatch
+    }
+
+    /// Presses the showing tip's close button.
+    @MainActor
+    private func closeTip(in app: XCUIApplication) {
+        let close = app.popovers.buttons.firstMatch
+        XCTAssertTrue(close.waitToExist(timeout: 10), "The tip has no close button")
+        press(close)
+    }
 
     /// A screenshot in light, then in dark, switching in place.
     @MainActor

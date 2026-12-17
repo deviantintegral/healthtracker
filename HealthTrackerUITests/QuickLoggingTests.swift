@@ -431,7 +431,10 @@ final class QuickLoggingTests: XCTestCase {
         #if os(macOS)
         app.typeKey("[", modifierFlags: .command)
         #else
-        press(app.buttons["Previous Day"].firstMatch)
+        let previous = app.buttons["Previous Day"].firstMatch
+        XCTAssertTrue(previous.waitToExist(timeout: 10), "No Previous Day button")
+        assertMinimumHitTarget(previous)
+        press(previous)
         #endif
     }
 
@@ -556,7 +559,10 @@ final class QuickLoggingTests: XCTestCase {
         #if os(macOS)
         app.typeKey("]", modifierFlags: .command)
         #else
-        press(app.buttons["Next Day"].firstMatch)
+        let next = app.buttons["Next Day"].firstMatch
+        XCTAssertTrue(next.waitToExist(timeout: 10), "No Next Day button")
+        assertMinimumHitTarget(next)
+        press(next)
         #endif
     }
 

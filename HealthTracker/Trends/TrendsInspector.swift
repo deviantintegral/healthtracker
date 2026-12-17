@@ -81,6 +81,7 @@ struct TrendsInspector: View {
                     inspected = steps.previous
                 } label: {
                     Label(steps.isWeekly ? "Previous Week" : "Previous Day", systemImage: "chevron.backward")
+                        .minimumHitTarget()
                 }
                 .disabled(steps.previous == nil)
                 .help(steps.isWeekly ? "Previous Week" : "Previous Day")
@@ -90,6 +91,7 @@ struct TrendsInspector: View {
                     inspected = steps.next
                 } label: {
                     Label(steps.isWeekly ? "Next Week" : "Next Day", systemImage: "chevron.forward")
+                        .minimumHitTarget()
                 }
                 .disabled(steps.next == nil)
                 .help(steps.isWeekly ? "Next Week" : "Next Day")

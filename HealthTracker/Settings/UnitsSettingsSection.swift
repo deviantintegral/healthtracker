@@ -8,7 +8,8 @@ struct UnitsSettingsSection: View {
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
     var body: some View {
-        Section("Units") {
+        // No header: the pane's (and the welcome page's) title says Units.
+        Section {
             Picker("Body Weight", selection: $bodyWeightUnit) {
                 ForEach(BodyWeightUnit.allCases) { Text($0.title).tag($0) }
             }

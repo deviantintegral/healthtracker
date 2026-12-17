@@ -17,6 +17,13 @@ final class SettingsTests: XCTestCase {
         return panes
     }()
 
+    #if os(iOS)
+    /// The tabs, in order: section identifier and title.
+    private static let tabs = [
+        ("today", "Today"), ("log", "Log"), ("foods", "Foods"), ("weight", "Weight"), ("trends", "Trends"),
+    ]
+    #endif
+
     override func setUp() {
         continueAfterFailure = false
     }
@@ -98,6 +105,31 @@ final class SettingsTests: XCTestCase {
         #endif
     }
 
+    #if os(iOS)
+    /// The Settings button is on every tab, in the same place, and opens
+    /// Settings from each.
+    @MainActor
+    func testSettingsFromEveryTab() {
+        let app = launchApp(arguments: ["-ui-appearance", "light"])
+        var positions: [String: CGFloat] = [:]
+        for (id, title) in Self.tabs {
+            select(section: id, title: title, in: app)
+            let gear = settingsButton(in: app)
+            XCTAssertTrue(gear.wait(for: \.isHittable, toEqual: true, timeout: 10), "No Settings button on \(title)")
+            positions[title] = gear.frame.minX
+            press(gear)
+            _ = element("settings-root", in: app)
+            closeSettings(in: app)
+        }
+        let leading = positions.values.min() ?? 0
+        for (title, position) in positions {
+            XCTAssertEqual(position, leading, accuracy: 1, "The Settings button moves on \(title): \(positions)")
+        }
+        // The leading edge: left of the middle of the screen.
+        XCTAssertLessThan(leading, app.windows.firstMatch.frame.midX, "The Settings button isn't on the leading edge")
+    }
+    #endif
+
     // MARK: Evidence tests
 
     /// Every pane, light then dark: the Settings root (iPhone, iPad) or tab
@@ -109,6 +141,16 @@ final class SettingsTests: XCTestCase {
         select(section: "today", title: "Today", in: app)
         for appearance in ["light", "dark"] {
             setAppearance(appearance, in: app)
+
+            #if os(iOS)
+            // The Settings button on tabs other than Today.
+            for (id, title) in Self.tabs where ["log", "foods"].contains(id) {
+                select(section: id, title: title, in: app)
+                _ = settingsButton(in: app).wait(for: \.isHittable, toEqual: true, timeout: 10)
+                attachSettingsScreenshot(named: "Settings button on \(title), \(appearance)", app: app)
+            }
+            select(section: "today", title: "Today", in: app)
+            #endif
 
             openSettingsRoot(app)
             attachSettingsScreenshot(named: "Settings root, \(appearance)", app: app)
@@ -162,6 +204,16 @@ final class SettingsTests: XCTestCase {
         _ = element("settings-root", in: app)
         #endif
     }
+
+    #if os(iOS)
+    /// The Settings button of the tab that is showing.
+    @MainActor
+    private func settingsButton(in app: XCUIApplication) -> XCUIElement {
+        let button = app.buttons.matching(identifier: "open-settings").firstMatch
+        XCTAssertTrue(button.waitToExist(timeout: 10), "No Settings button")
+        return button
+    }
+    #endif
 
     /// Presses a Set a Goal button, scrolling to it on iOS.
     @MainActor

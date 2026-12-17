@@ -423,10 +423,7 @@ struct EntryForm: View {
             Label("Log \(amount.displayText) of \(food.name)", systemImage: "plus.circle")
                 .labelStyle(.iconOnly)
                 .foregroundStyle(.tint)
-                #if os(iOS)
-                .frame(minWidth: 44, minHeight: 44)
-                #endif
-                .contentShape(Rectangle())
+                .minimumHitTarget()
         }
         .buttonStyle(.borderless)
         .help("Log \(amount.displayText) of \(food.name)")

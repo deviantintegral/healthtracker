@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The About pane: version, whether iCloud sync is on, the food data
-/// credits, Show Welcome and Tips Again and the medical disclaimer.
+/// credits, Show Tips, Show Welcome and Tips Again and the medical
+/// disclaimer.
 struct AboutSettingsView: View {
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
@@ -29,6 +30,8 @@ struct AboutSettingsView: View {
                 }
                 .accessibilityIdentifier("settings-food-data-sources")
                 #endif
+                Toggle("Show Tips", isOn: showTips)
+                    .accessibilityIdentifier("settings-show-tips")
                 Button("Show Welcome and Tips Again") {
                     onboarding?.showWelcomeAndTipsAgain()
                 }
@@ -38,5 +41,21 @@ struct AboutSettingsView: View {
                     .accessibilityIdentifier("settings-disclaimer")
             }
         }
+    }
+
+    /// Screen tips on this device: off turns every tip off, on turns them
+    /// back on without showing again the ones already closed. Device-local
+    /// onboarding state, so not undoable, like Show Welcome and Tips Again.
+    private var showTips: Binding<Bool> {
+        Binding(
+            get: { onboarding?.tipsOn ?? false },
+            set: { isOn in
+                if isOn {
+                    onboarding?.turnOnTips()
+                } else {
+                    onboarding?.turnOffTips()
+                }
+            }
+        )
     }
 }

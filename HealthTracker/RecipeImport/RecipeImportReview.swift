@@ -114,9 +114,14 @@ struct UnmatchedIngredientsSection: View {
                     .accessibilityLabel(Text("\(item.text). Needs a food."))
                     .accessibilityHint("Chooses the food for this line")
                     .accessibilityIdentifier("recipe-unmatched-\(item.text)")
-                    Button("Remove", systemImage: "minus.circle", role: .destructive) { remove(item.id) }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
+                    Button(role: .destructive) {
+                        remove(item.id)
+                    } label: {
+                        Label("Remove", systemImage: "minus.circle")
+                            .labelStyle(.iconOnly)
+                            .minimumHitTarget()
+                    }
+                    .buttonStyle(.borderless)
                         .accessibilityLabel(Text("Remove \(item.text)"))
                         .accessibilityIdentifier("recipe-unmatched-remove-\(item.text)")
                 }

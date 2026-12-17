@@ -86,6 +86,10 @@ final class BackupUITests: XCTestCase {
             "The Apple Health option showed without Health connected"
         )
         attachScreenshot(named: "Fresh Start 2, confirmation", app: app)
+        #if os(iOS)
+        // Erase All Data is in the form, not the bar's trailing (Save) spot.
+        XCTAssertFalse(app.navigationBars.buttons["Erase All Data"].firstMatch.exists, "Erase All Data is in the bar")
+        #endif
         press("fresh-start-confirm", in: app)
         _ = element("fresh-start-result", in: app)
         attachScreenshot(named: "Fresh Start 3, result", app: app)
@@ -196,8 +200,14 @@ final class BackupUITests: XCTestCase {
         XCTAssertTrue(text(containing: "Not a HealthTracker Backup", in: app).waitToExist(timeout: 30), "No not-a-backup message")
         XCTAssertTrue(text(containing: "Shopping List.htbackup", in: app).exists, "The message doesn't name the opened file")
         XCTAssertTrue(text(containing: "a .htbackup file", in: app).exists, "The message doesn't describe a backup file")
+        // Another file could work, so the message offers to choose one.
+        _ = element("backup-message-choose-file", in: app)
         attachScreenshot(named: "Opened file, not a backup", app: app)
         dismissMessage(titled: "Not a HealthTracker Backup", in: app)
+        XCTAssertTrue(
+            text(containing: "Not a HealthTracker Backup", in: app).waitToDisappear(timeout: 10),
+            "Cancel didn't close the message"
+        )
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "restore-summary").firstMatch.exists,
             "A restore confirmation appeared for a file that isn't a backup"
@@ -225,14 +235,18 @@ final class BackupUITests: XCTestCase {
     @MainActor
     private func openFreshStartSheet(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         _ = element("fresh-start-warning", in: app, file: file, line: line)
-        _ = element("fresh-start-confirm", in: app, file: file, line: line)
-        #if os(iOS)
-        waitUntilSettled(app.descendants(matching: .any).matching(identifier: "fresh-start-confirm").firstMatch)
-        #endif
         XCTAssertTrue(
-            text(containing: "A safety copy of your current data is saved first", in: app).exists,
+            text(containing: "A safety copy of your current data is saved first", in: app).waitToExist(timeout: 10),
             "The sheet doesn't mention the safety copy", file: file, line: line
         )
+        #if os(iOS)
+        // The button ends the form, which can be below the fold.
+        scroll(
+            to: app.descendants(matching: .any).matching(identifier: "fresh-start-confirm").firstMatch,
+            in: element("fresh-start-summary", in: app, file: file, line: line)
+        )
+        #endif
+        _ = element("fresh-start-confirm", in: app, file: file, line: line)
     }
 
     /// A Settings > Backup & Restore row. On iPhone and iPad, sections above it change
@@ -279,13 +293,14 @@ final class BackupUITests: XCTestCase {
         #endif
     }
 
-    /// Waits for the message titled `title`, then dismisses it with OK.
+    /// Waits for the message titled `title`, then dismisses it with OK, or
+    /// with Cancel when it offers Choose Another File… instead.
     @MainActor
     private func dismissMessage(titled title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(text(containing: title, in: app).waitToExist(timeout: 30), "No “\(title)” message", file: file, line: line)
-        let ok = app.buttons["OK"].firstMatch
-        XCTAssertTrue(ok.waitToExist(timeout: 10), "No OK button on “\(title)”", file: file, line: line)
-        press(ok)
+        let close = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "OK", "Cancel")).firstMatch
+        XCTAssertTrue(close.waitToExist(timeout: 10), "No OK or Cancel button on “\(title)”", file: file, line: line)
+        press(close)
     }
 
     @MainActor

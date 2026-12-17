@@ -155,6 +155,21 @@ extension XCTestCase {
     }
     #endif
 
+    /// Flips a Toggle. On iOS it taps the switch itself: tapping the middle
+    /// of the row hits its label, which doesn't flip it.
+    func flip(_ toggle: XCUIElement) {
+        #if os(macOS)
+        press(toggle)
+        #else
+        let control = toggle.switches.firstMatch
+        if control.exists {
+            control.tap()
+        } else {
+            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
+        #endif
+    }
+
     func press(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         press(element(identifier, in: app, file: file, line: line))
     }
@@ -285,8 +300,8 @@ extension XCTestCase {
 
     /// Opens Settings on a pane: `pane` is a `SettingsPane` raw value
     /// ("myGoals", "units", "health", "backup", "about"; "reminders" on iOS
-    /// only). On iOS it presses Today's `open-settings`, switching to Today
-    /// first when that button isn't showing, then the pane's
+    /// only). On iOS it presses `open-settings`, which every tab has
+    /// (switching to Today first if it isn't showing), then the pane's
     /// `settings-pane-<pane>` row. On the Mac it presses ⌘, and clicks the
     /// pane's tab by title (the window starts on My Goals, but the tab is
     /// always clicked). Then it waits for the pane's `settings-form`.
@@ -323,8 +338,8 @@ extension XCTestCase {
         }
         XCTAssertEqual(window.title, title, "Settings didn't show the \(title) pane", file: file, line: line)
         #else
-        // The app opens on Today, which holds the Settings button. On iPad
-        // the tab bar isn't a `tabBars` element, so only switch if needed.
+        // Every tab has the Settings button. If it isn't showing (a pushed
+        // screen, say), Today's root has it.
         if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
             select(section: "today", title: "Today", in: app)
         }
@@ -355,7 +370,7 @@ extension XCTestCase {
         XCTAssertTrue(root.waitToDisappear(timeout: 30), "Settings didn't close", file: file, line: line)
         // The sheet leaves the hierarchy as it starts to slide away. A tab
         // tapped before it's gone can leave Foods without its search field
-        // (iPhone) or inspector (iPad): wait until Today's Settings button,
+        // (iPhone) or inspector (iPad): wait until the Settings button,
         // under the sheet, takes taps again.
         let open = app.descendants(matching: .any)["open-settings"].firstMatch
         if open.exists {
@@ -386,6 +401,16 @@ extension XCTestCase {
             return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
         }
         return app.tabBars.buttons[title].firstMatch
+    }
+
+    /// Asserts an icon-only control's hit area is at least 44 × 44 points
+    /// (the app's `minimumHitTarget()`).
+    func assertMinimumHitTarget(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let size = element.frame.size
+        XCTAssertTrue(
+            size.width >= 44 && size.height >= 44,
+            "\(element.label) is \(size.width) × \(size.height) points, under 44 × 44", file: file, line: line
+        )
     }
 
     /// Which way `scroll(to:in:)` moves through the content.
@@ -781,8 +806,9 @@ extension XCUIElement {
         return label.contains(text) || (value as? String)?.contains(text) == true
     }
 
-    /// The value as a string: "0" or "1" for a switch.
+    /// The value as a string: "0" or "1" for a switch (which the Mac can
+    /// report as a number).
     var stringValue: String? {
-        value as? String
+        (value as? String) ?? (value as? NSNumber)?.stringValue
     }
 }

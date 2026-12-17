@@ -84,6 +84,19 @@ final class RecipeSharingTests: XCTestCase {
         XCTAssertTrue(message.waitToDisappear(timeout: 10), "The message stayed up")
     }
 
+    /// A file that isn't a recipe gets a message that offers to choose
+    /// another file, and Cancel closes it.
+    @MainActor
+    func testOpeningAFileThatIsNotARecipeOffersAnotherFile() {
+        let app = launchApp(arguments: Self.folderArguments + ["-open-recipe", "not-a-recipe", "-ui-appearance", "light"])
+        let message = refusalMessage(containing: "isn’t a HealthTracker recipe", app: app)
+        XCTAssertTrue(message.waitToExist(timeout: 30), "No message for a file that isn't a recipe")
+        _ = element("import-recipe-file-choose-file", in: app)
+        attachScreenshot(named: "Share 09 Refused file", app: app)
+        dismissMessage(app)
+        XCTAssertTrue(message.waitToDisappear(timeout: 10), "Cancel didn't close the message")
+    }
+
     /// The sharing flow for the PR's evidence, with the recipes still in
     /// Foods: the review with its same-name note and food matches (light
     /// and dark), Share in the context menu and the editor, and the
@@ -140,15 +153,6 @@ final class RecipeSharingTests: XCTestCase {
         attachScreenshot(named: "Share 08 Imported recipe selected in Foods", app: app)
     }
 
-    /// The message for a file that isn't a recipe.
-    @MainActor
-    func testEvidenceRefusedFileAlert() {
-        let app = launchApp(arguments: Self.folderArguments + ["-open-recipe", "not-a-recipe", "-ui-appearance", "light"])
-        let message = refusalMessage(containing: "isn’t a HealthTracker recipe", app: app)
-        XCTAssertTrue(message.waitToExist(timeout: 30), "No message for a file that isn't a recipe")
-        attachScreenshot(named: "Share 09 Refused file", app: app)
-        dismissMessage(app)
-    }
 
     // MARK: Helpers
 
@@ -252,9 +256,10 @@ final class RecipeSharingTests: XCTestCase {
 
     @MainActor
     private func dismissMessage(_ app: XCUIApplication) {
-        let ok = app.buttons["OK"].firstMatch
-        XCTAssertTrue(ok.waitToExist(timeout: 10), "No OK button on the message")
-        press(ok)
+        // OK, or Cancel when the message offers Choose Another File….
+        let close = app.buttons.matching(NSPredicate(format: "label == %@ OR label == %@", "OK", "Cancel")).firstMatch
+        XCTAssertTrue(close.waitToExist(timeout: 10), "No OK or Cancel button on the message")
+        press(close)
     }
 
     /// "116 kcal" from a Foods row's "Recipe · 4 servings · 116 kcal per serving".

@@ -28,6 +28,9 @@ struct FoodsView: View {
     @State private var recipeFileImporterShown = false
     /// Why the last recipe file couldn't be imported.
     @State private var recipeFileFailure: RecipeImportFailure?
+    /// Choose Another File… was pressed in the recipe file alert: the file
+    /// panel opens once the alert has closed.
+    @State private var choosingAnotherRecipeFile = false
     @State private var searchText = ""
     /// Whether the search field is open (iOS), so a queued scan can close it.
     @State private var searchPresented = false
@@ -470,16 +473,28 @@ struct FoodsView: View {
             "Can’t Import Recipe",
             isPresented: Binding(get: { recipeFileFailure != nil }, set: { if !$0 { closeRecipeFileFailure() } }),
             presenting: recipeFileFailure
-        ) { _ in
-            Button("OK") {}
-                .accessibilityIdentifier("import-recipe-file-error-ok")
+        ) { failure in
+            if failure.offersAnotherFile {
+                Button("Choose Another File…") { choosingAnotherRecipeFile = true }
+                    .accessibilityIdentifier("import-recipe-file-choose-file")
+                Button("Cancel", role: .cancel) {}
+                    .accessibilityIdentifier("import-recipe-file-error-cancel")
+            } else {
+                Button("OK") {}
+                    .accessibilityIdentifier("import-recipe-file-error-ok")
+            }
         } message: { failure in
             Text(failure.message)
         }
         .onAppear(perform: receiveOpenedRecipe)
         .onChange(of: openedRecipe) { receiveOpenedRecipe() }
         .onChange(of: sheet == nil) { receiveOpenedRecipe() }
-        .onChange(of: recipeFileFailure == nil) { receiveOpenedRecipe() }
+        .onChange(of: recipeFileFailure == nil) {
+            chooseAnotherRecipeFileIfAsked()
+            receiveOpenedRecipe()
+        }
+        // The alert's button and its closing can arrive in either order.
+        .onChange(of: choosingAnotherRecipeFile) { chooseAnotherRecipeFileIfAsked() }
         .observes(recipeFileImporterShown)
         .observes(recipeFileFailure?.id)
     }
@@ -494,6 +509,14 @@ struct FoodsView: View {
         } else {
             recipeFileImporterShown = true
         }
+    }
+
+    /// After Choose Another File…, opens the file panel once the alert has
+    /// closed. A file opened from outside meanwhile comes first.
+    private func chooseAnotherRecipeFileIfAsked() {
+        guard choosingAnotherRecipeFile, recipeFileFailure == nil else { return }
+        choosingAnotherRecipeFile = false
+        if openedRecipe == nil, sheet == nil { chooseRecipeFile() }
     }
 
     /// Shows the file waiting in `openedRecipe` once nothing else is up.

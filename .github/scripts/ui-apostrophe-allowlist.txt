@@ -1,0 +1,13 @@
+# Lines check-ui-apostrophes.sh lets keep a straight apostrophe.
+#
+# Only text that is not shown or spoken to people and must match other text
+# exactly belongs here: model prompts, spoken-name data, patterns matched
+# against outside text. Everything else uses a curly apostrophe
+# (docs/ui-text.md rule 15).
+#
+# One entry a line, three fields separated by tabs:
+#
+#   path<TAB>fixed text the line contains<TAB># reason
+#
+# The path is relative to the repository root. Blank lines and lines
+# starting with # are ignored.
