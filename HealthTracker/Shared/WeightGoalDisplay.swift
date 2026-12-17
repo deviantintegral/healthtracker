@@ -49,9 +49,16 @@ struct WeightGoalHeader: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(localized: "Goal Weight \(goal)"))
-        .accessibilityValue(summary.progressText(unit: unit, style: .spoken) ?? "")
+        // All in the label: a Mac group element exposes no value.
+        .accessibilityLabel(label(goal: goal))
         .accessibilityIdentifier(identifier)
+    }
+
+    private func label(goal: String) -> String {
+        guard let progress = summary.progressText(unit: unit, style: .spoken) else {
+            return String(localized: "Goal Weight \(goal)")
+        }
+        return String(localized: "Goal Weight \(goal), \(progress)")
     }
 }
 
@@ -74,11 +81,11 @@ struct WeightProgressHeader: View {
                     .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
+            // A button is already one element; its label and value carry
+            // every part, the bar's percentage included.
             .accessibilityLabel(goalLabel(summary))
             .accessibilityValue(goalValue(summary))
             .accessibilityHint("Opens My Goals in Settings.")
-            .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("weight.goalHeader")
         } else if let trendKilograms {
             trendContent(trendKilograms)
@@ -170,8 +177,7 @@ struct WeightProgressHeader: View {
     /// One tint in every state: the bar shows how far along, not good or bad.
     private func progressBar(fraction: Double, summary: WeightGoalSummary) -> some View {
         VStack(spacing: 2) {
-            ProgressView(value: fraction)
-                .progressViewStyle(.linear)
+            ShareBar(fraction: fraction)
                 .accessibilityIdentifier("weight.goalProgressBar")
             if let start = summary.startKilograms {
                 HStack {

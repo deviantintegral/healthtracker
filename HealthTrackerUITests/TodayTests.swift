@@ -31,8 +31,9 @@ final class TodayTests: XCTestCase {
         // The calorie bar, and the Calories section as a sum:
         // 2,000 − 616 + 350 = 1,734.
         _ = element("today-calorie-bar", in: app)
-        XCTAssertEqual(displayedText("today-row-active-energy", in: app), "+350 kcal")
-        XCTAssertEqual(displayedText("today-row-remaining", in: app), "1,734 kcal")
+        // iOS reads a row's label with its value ("Active Energy, +350 kcal").
+        XCTAssertTrue(displayedText("today-row-active-energy", in: app).hasSuffix("+350 kcal"))
+        XCTAssertTrue(displayedText("today-row-remaining", in: app).hasSuffix("1,734 kcal"))
         // Today's log: the logged foods under their meals, and the meals
         // still empty, named without a time.
         XCTAssertTrue(onScreen("entry-row-Greek Yogurt", in: app)[showing: "146 kcal"])
@@ -48,7 +49,7 @@ final class TodayTests: XCTestCase {
         XCTAssertEqual(displayedText("today-remaining", in: app), "216 kcal")
         XCTAssertEqual(element("today-remaining", in: app).label, "Calories Over")
         _ = element("today-calorie-bar", in: app)
-        XCTAssertEqual(displayedText("today-row-remaining", in: app), "216 kcal")
+        XCTAssertTrue(displayedText("today-row-remaining", in: app).hasSuffix("216 kcal"))
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "today-row-active-energy").firstMatch.exists,
             "Active Energy shows in the sum with no activity data"

@@ -156,8 +156,8 @@ struct TodaySummarySections: View {
     private func calorieBar(_ summary: DaySummary) -> some View {
         let budget = CalorieBudget(goal: summary.goalKilocalories, eaten: summary.eatenKilocalories, active: summary.activeKilocalories)
         if let share = budget.eatenShare, let total = budget.budgetKilocalories {
-            ProgressView(value: share)
-                .progressViewStyle(.linear)
+            ShareBar(fraction: share)
+                .accessibilityElement()
                 .accessibilityLabel(Text("Eaten"))
                 .accessibilityValue(Text("\(format(summary.eatenKilocalories)) of \(format(total))"))
                 .accessibilityIdentifier("today-calorie-bar")

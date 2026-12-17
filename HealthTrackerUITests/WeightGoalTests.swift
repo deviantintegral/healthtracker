@@ -115,6 +115,8 @@ final class WeightGoalTests: XCTestCase {
         #endif
 
         closeSettings(in: app)
+        // On iOS Settings opens from Today, so go back to Weight.
+        select(section: "weight", title: "Weight", in: app)
         XCTAssertTrue(header.waitToDisappear(timeout: 30), "Weight still shows the goal header")
         // The weigh-ins are still there, so the trend header takes its place.
         _ = element("weight.setGoal", in: app)
@@ -148,7 +150,7 @@ final class WeightGoalTests: XCTestCase {
         let goalLine = element("trends.weightGoalSummary", in: app)
         XCTAssertTrue(
             goalLine.wait(for: \.[showing: "Trend weight"], toEqual: true, timeout: 30),
-            "Trends' goal line doesn't name the trend weight: \(goalLine.value as? String ?? "")"
+            "Trends' goal line doesn't name the trend weight: \(goalLine.label) \(goalLine.value as? String ?? "")"
         )
     }
 
