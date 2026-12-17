@@ -6,8 +6,11 @@ import Foundation
 /// reorders results: it lists reference IDs and never changes data.
 public enum EverydayForms {
     /// One staple: the whole queries that bring it up and its everyday
-    /// forms, best first within each source. `BundledCatalogueTests` checks
-    /// every ID exists and matches the first query.
+    /// forms, best first within each source. Search shows only forms the
+    /// query matches, so a query is listed only if it matches all of them
+    /// ("oat" does; "eggs" doesn't match CNF's "Egg, …").
+    /// `BundledCatalogueTests` checks every ID exists and matches every
+    /// query.
     public struct Staple: Sendable {
         public var queries: [String]
         public var ids: [String]
@@ -28,7 +31,7 @@ public enum EverydayForms {
             "cofid:12-313", "cofid:12-596", "cofid:12-307",
         ]),
         // Whole egg, raw, then hard-boiled.
-        Staple(queries: ["egg", "eggs"], ids: [
+        Staple(queries: ["egg"], ids: [
             "cnf:125", "cnf:130",
             "fdc:171287", "fdc:173424",
             "cofid:12-937", "cofid:12-940",
@@ -71,24 +74,24 @@ public enum EverydayForms {
         ]),
         // Plain yogurt: CNF's 2-3.9%, low fat, fat free; USDA's whole milk,
         // low fat, Greek; CoFID's whole milk, low fat, Greek style.
-        Staple(queries: ["yogurt", "yogourt"], ids: [
+        Staple(queries: ["yogurt"], ids: [
             "cnf:6961", "cnf:6954", "cnf:6948",
             "fdc:171284", "fdc:170886", "fdc:171304",
             "cofid:12-184", "cofid:12-379", "cofid:12-555",
         ]),
         // Flesh and skin, raw, then baked (CoFID: old potatoes).
-        Staple(queries: ["potato", "potatoes"], ids: [
+        Staple(queries: ["potato"], ids: [
             "cnf:2505", "cnf:2478",
             "fdc:170026", "fdc:170093",
             "cofid:13-489", "cofid:13-491",
         ]),
         // Raw, with skin.
-        Staple(queries: ["apple", "apples"], ids: [
+        Staple(queries: ["apple"], ids: [
             "cnf:1696",
             "fdc:171688",
             "cofid:14-319",
         ]),
-        Staple(queries: ["banana", "bananas"], ids: [
+        Staple(queries: ["banana"], ids: [
             "cnf:1704",
             "fdc:173944",
             "cofid:14-318",
@@ -137,8 +140,9 @@ public enum EverydayForms {
         SearchText.words(in: query).joined(separator: " ")
     }
 
-    /// Words that mark a processed or unusual form. A name with one sorts
-    /// after plain names of the same match, unless the query asked for it.
+    /// Words that mark a processed or unusual form, matched as whole words.
+    /// A name with one sorts after plain names of the same match, unless a
+    /// query word starts it.
     /// Not "canned" or "frozen": canned tuna and frozen peas are everyday.
     public static let processedWords: Set<String> = [
         "condensed", "evaporated", "dry", "dried", "powder", "powdered", "dehydrated",

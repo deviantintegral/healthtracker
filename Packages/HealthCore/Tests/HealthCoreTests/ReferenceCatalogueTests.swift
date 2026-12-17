@@ -176,7 +176,7 @@ struct ReferenceCatalogueTests {
     func shippedEverydayForms() {
         #expect(EverydayForms.byQuery["milk"]?.first == "cnf:61")
         #expect(EverydayForms.byQuery[EverydayForms.key(for: "Orange-Juice")]?.first == "cnf:1620")
-        #expect(EverydayForms.byQuery["eggs"] == EverydayForms.byQuery["egg"])
+        #expect(EverydayForms.byQuery["oat"] == EverydayForms.byQuery["oats"])
     }
 
     @Test("Round-trips through the compact file format")

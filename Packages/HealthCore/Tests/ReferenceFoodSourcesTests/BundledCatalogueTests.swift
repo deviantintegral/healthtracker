@@ -153,7 +153,7 @@ struct BundledCatalogueTests {
         #expect(leading.allSatisfy { SearchText.words(in: $0.name).first?.hasPrefix(ranking.query) == true }, "\(leading.map(\.name))")
     }
 
-    @Test("Every everyday form exists and leads its staple's search", arguments: EverydayForms.staples.map(\.queries[0]))
+    @Test("Every everyday form exists and leads its staple's search", arguments: EverydayForms.staples.flatMap(\.queries))
     func everydayFormsExist(query: String) throws {
         let ids = try #require(EverydayForms.byQuery[query])
         for id in ids {
@@ -171,7 +171,7 @@ struct BundledCatalogueTests {
     }
 
     @Test("Each region sees its own source's everyday form first", arguments: EverydayForms.staples.flatMap { staple in
-        ["CA", "US", "GB"].map { Lead(query: staple.queries[0], region: $0) }
+        staple.queries.flatMap { query in ["CA", "US", "GB"].map { Lead(query: query, region: $0) } }
     })
     func everydayFormLeads(_ lead: Lead) throws {
         let own = try #require(ReferenceSource.ranking(forRegion: lead.region).first)

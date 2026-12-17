@@ -190,3 +190,33 @@ graph TD
 ### Execution Summary
 - Total Phases: 2
 - Total Tasks: 3
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-16
+
+### Results
+
+- `EverydayForms` (HealthCore) lists 17 staples' everyday forms by reference ID across CNF, USDA (SR Legacy) and CoFID, plus the processed-form words. All 74 IDs were checked against the bundled data.
+- `ReferenceCatalogue.search` shows a staple's listed forms first when the whole query is that staple, region's source first, and sorts names with processed words after plain names of the same match and source.
+- "milk" in Canada now starts with CNF's fluid 2%, 1%, whole and skim milk, then USDA's and CoFID's plain milks; the US and UK start with their own source's 2% and semi-skimmed milk.
+- Tests: fixture tests in `ReferenceCatalogueTests`; bundled tests check every listed ID exists, matches every staple query and leads in CA, US and GB. `swift test -Xswiftc -warnings-as-errors` in `Packages/HealthCore`: 448 HealthCoreTests and 34 ReferenceFoodSourcesTests tests pass.
+- README and CLAUDE.md updated. No app code, data file or nutrient value changed.
+
+### Noteworthy Events
+
+- Tasks were executed inline by the orchestrator: three small sequential changes to the same few files.
+- USDA's chicken form was changed from `fdc:171509` ("with added solution") to `fdc:171077` (plain skinless breast, raw) after seeing the first results.
+- Code review gate JSON line, verbatim (first run; the script was run a second time by mistake while looking for its output directory, output not captured, with the same skip):
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code paused the shell command and asked for approval before writing the file, and that approval wasn't given. I haven't tried another way, because any other shell command that writes the file would hit the same approval prompt.\n\nThis is the command I ran. It writes the exact content, including the trailing newline:\n\n```bash\nprintf 'strikethroo-readiness:11f40d8a-e3be-4afa-9828-329b3341d496\\n' > strikethroo-readiness.txt\n```\n\nIf you approve the write when prompted, or allow file writes for this workspace, I'll run it again and check the bytes. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. …"}`
+- An independent reviewer sub-agent reviewed `git diff origin/main...HEAD`. It found the comparator, overflow sharing, exclusion, normalisation and all 74 IDs correct, and no vacuous assertions.
+  - Acted on: plural and spelling aliases ("eggs", "apples", "bananas", "potatoes", "yogourt") didn't match the region's own forms (CNF names "Egg, …"), so "eggs" in Canada led with CoFID's eggs, against the README. Those aliases were removed (only "oat" stays, which matches every listed form), and the bundled tests now run over every listed query.
+  - Acted on: `processedWords`' doc now says it matches whole words.
+  - Ignored: one-letter query words ("d", "i") exempt processed words that start with them, so the order can shift while typing. That exemption is what makes "egg pow" work, and it only touches the tie-break.
+
+### Necessary follow-ups
+
+- #304: CNF staples named "Group, food" rank below dishes for staples not on the list.
+- #305: rank the user's own foods in Add Food search (UX finding A21).
+- Plural queries ("eggs", "apples") still miss CNF's singular names. That's how word-prefix search has always worked; not changed here.
