@@ -92,12 +92,13 @@ public enum LogClipboardSubject: Hashable, Sendable {
 }
 
 public enum LogClipboardRule {
-    /// Entries in the order the Log shows them: by meal type, then meal
-    /// time, then logged time within a meal.
+    /// Entries in the order the Log shows them: by meal time, then meal
+    /// type (as `EmptyMeals.displayOrder` orders saved meals), then logged
+    /// time within a meal.
     public static func logOrder<ID>(_ entries: [LogClipboardEntry<ID>]) -> [ID] {
         let order = Dictionary(uniqueKeysWithValues: MealType.allCases.enumerated().map { ($1, $0) })
         return entries
-            .sorted { (order[$0.mealType]!, $0.mealTimestamp, $0.createdAt) < (order[$1.mealType]!, $1.mealTimestamp, $1.createdAt) }
+            .sorted { ($0.mealTimestamp, order[$0.mealType]!, $0.createdAt) < ($1.mealTimestamp, order[$1.mealType]!, $1.createdAt) }
             .map(\.id)
     }
 

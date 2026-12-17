@@ -176,6 +176,16 @@ extension XCTestCase {
         press(identifier, in: app, file: file, line: line)
     }
 
+    /// Opens the Log's + menu and chooses `item`: `log-add-food` (Add Food
+    /// to the meal for the current hour) or `add-meal` (New Meal…).
+    func chooseFromLogAddMenu(_ item: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        press("log-add-menu", in: app, file: file, line: line)
+        let choice = app.descendants(matching: .any).matching(identifier: item).firstMatch
+        XCTAssertTrue(choice.waitToExist(timeout: 10), "\(item) missing from the + menu", file: file, line: line)
+        waitUntilSettled(choice)
+        press(choice)
+    }
+
     /// Opens Scan Food from Foods and skips the barcode, to the photo step.
     func openScanFoodPhotos(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         pressToolbarButton("scan-food", label: "Scan Food", in: app, file: file, line: line)

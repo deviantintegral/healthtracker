@@ -228,7 +228,7 @@ WelcomeTests/testEvidenceWelcomeAndTips
 # goes after them and never displaces an iPhone class.
 scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests MealRecipeTests"
 health="HealthUITests BackupUITests DeveloperSettingsUITests"
-log="LoggingFlowTests QuickLoggingTests EmptyMealsTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests LogDragTests"
+log="LoggingFlowTests QuickLoggingTests EmptyMealsTests LogDayTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests LogDragTests"
 foods="FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests"
 recipes="RecipeTests MealRecipeTests RecipeImportTests FoodsWeightInspectorTests"
 

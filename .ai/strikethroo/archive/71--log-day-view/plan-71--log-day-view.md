@@ -277,25 +277,25 @@ graph TD
     007 --> 008
 ```
 
-### Phase 1: Rules and independent UI
+### ✅ Phase 1: Rules and independent UI
 **Parallel Tasks:**
-- Task 01: HealthCore rules for the day view and moving foods
-- Task 06: The Log's + menu and File > Add Food to ‹Meal›…
-- Task 07: Larger text and VoiceOver fixes in the Log
+- ✔️ Task 01: HealthCore rules for the day view and moving foods
+- ✔️ Task 06: The Log's + menu and File > Add Food to ‹Meal›…
+- ✔️ Task 07: Larger text and VoiceOver fixes in the Log
 
-### Phase 2: Store helper and day view
+### ✅ Phase 2: Store helper and day view
 **Parallel Tasks:**
-- Task 02: HealthStore move helper (depends on: 01)
-- Task 03: Day bar label and swipe, compact summary, meals by time (depends on: 01)
+- ✔️ Task 02: HealthStore move helper (depends on: 01)
+- ✔️ Task 03: Day bar label and swipe, compact summary, meals by time (depends on: 01)
 
-### Phase 3: Moving foods
+### ✅ Phase 3: Moving foods
 **Parallel Tasks:**
-- Task 04: Move To submenu and Food > Move To with ⌃⌘1–4 (depends on: 01, 02)
-- Task 05: Meal and Date fields in the logged-food editor (depends on: 02)
+- ✔️ Task 04: Move To submenu and Food > Move To with ⌃⌘1–4 (depends on: 01, 02)
+- ✔️ Task 05: Meal and Date fields in the logged-food editor (depends on: 02)
 
-### Phase 4: Evidence and documentation
+### ✅ Phase 4: Evidence and documentation
 **Parallel Tasks:**
-- Task 08: Evidence tests, test map and documentation (depends on: 03, 04, 05, 06, 07)
+- ✔️ Task 08: Evidence tests, test map and documentation (depends on: 03, 04, 05, 06, 07)
 
 ### Post-phase Actions
 
@@ -304,3 +304,39 @@ Tasks 03–07 all edit the Log's views; when run in parallel, they rebase on eac
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 8
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+
+All eight tasks are done, in one pass on a branch from `origin/main` after plan 69 (#329) merged.
+
+- **HealthCore** (Linux tests in `LogDayViewTests`): `EmptyMeals.displayOrder` (saved meals by time, empty ones at their set or typical time), `DayLabel`, `CalorieSummaryLine`, `MoveToRule` and `MealDestinationRule`. `LogClipboardRule.logOrder` now orders by meal time too, so copies paste in the Log's order.
+- **HealthStore**: `FoodEntry.move(_:toDay:mealType:now:timeZone:in:)`, built on `FoodEntry.move`, tested in `QuickLoggingTests.movingToADayAndMealType`.
+- **Log**: the day bar's label button with a calendar popover and an iOS swipe; the summary line (`DayCalorieSummaryLine`, on plan 69's `DaySummaryReader`); meals by time in the shared list (Today too); Move To in both lists' context menus and the Mac's Food menu (⌃⌘1–4); Meal and Date fields in `EntryAmountEditor` and `EntryInspector`; the + menu and File > Add Food to ‹Meal›… (⇧⌘A); meal headers that wrap at accessibility sizes; star buttons that name their food.
+- **Tests and docs**: `LogDayTests` (gate and evidence tests) in the `log` map group; `chooseFromLogAddMenu` in `UITestSupport`; updated markers in four classes and the empty-meal order in `EmptyMealsTests`; a Mac scroll in `TodayTests.onScreen`. CLAUDE.md and README updated.
+
+### Noteworthy Events
+
+- Review gate JSON line (verbatim):
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code wants your approval before a shell command writes a file in this workspace, and the command was stopped at that check.\n\nThis is the command I tried to run:\n\n```\nprintf 'strikethroo-readiness:bc57f39d-fd5e-4c2b-bd07-0869fdfca960\\n' > strikethroo-readiness.txt\n```\n\nIf you approve that write, I'll run it again and check the file's bytes to confirm the content matches exactly, ending in a single `\\n`. You can also run the command yourself. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. ..."}`
+- Independent review (a fresh general-purpose subagent over `git diff origin/main...HEAD`). Fixed:
+  1. The Mac inspector's Date field moved the food on every digit or arrow press: it now moves on Return, focus loss, or after a second without change (as Edit Meal's time), and reports focus so ⌘C/⌘V stay with the field.
+  2. The inspector's Meal and Date went stale when the meal's type or day changed elsewhere: they now follow the meal's ID, type and day.
+  3. The + menu and File > Add Food could open Add Food for a meal deleted since the menu was drawn: the meal is worked out when chosen.
+  4. The sheet's Save rewrote an unchanged amount shown in other units: it now uses `isSameAmount`, as the inspector does.
+  5. The day bar's swipe used `.gesture`, which the buttons inside would win: now `.simultaneousGesture`.
+  6. Add Food and Move To's shortcut picked different empty meals of a type (last vs first): both take the first in the Log's order. A food moved off Today by the inspector is deselected. Move To (and ⌃⌘1–4) is withheld while a sheet is open.
+  Not changed: the editor's destination ignores unsaved meals (window state the store can't see), recorded in issue #332.
+- Meals by time moved Today's empty Dinner below Snack, off the bottom of the Mac window in `TodayTests.testLogDinnerFromToday`, which clicks without scrolling; `onScreen` now scrolls on the Mac.
+- Decision: Food > Move To's ⌃⌘1–4 call the same `transfer` as the context menu, on the item `MoveToRule` marks, rather than the editor's `FoodEntry.move(_:toDay:…)`. That way, the shortcut always does what its menu item says, including moving a food out of an earlier meal of the same type.
+
+### Necessary follow-ups
+
+- Issue #332: a UI test for the day bar swipe, the iPhone sheet's Date field and iOS undo of Move To, and unsaved meals as Meal-field destinations.
+- Issue #312 (A10 and New Meal drafts) stays open; plan 69 already fixed A10.
+- The `LogDayTests` line in `ui-test-durations.txt` is an estimate until the next refresh.
+- Plan 70 (#330) merged during CI. Its shared `ActionBanner` already stacks at larger text, so this plan's `LogAgainBanner` change was dropped in the merge. Add Food now stays open after a log, so `LogDayTests` closes it with `saveAndCloseAddFood`, and `AddFoodTests.openNewMeal` uses the + menu.

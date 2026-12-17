@@ -50,6 +50,9 @@ struct FavoriteButton: View {
                 .foregroundStyle(food.isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
         }
         .buttonStyle(.borderless)
+        // Names the food, so VoiceOver doesn't read a list of identical
+        // "Add to Favourites" buttons. The Food menu keeps its short title.
+        .accessibilityLabel(food.isFavorite ? String(localized: "Remove \(food.name) from Favourites") : String(localized: "Add \(food.name) to Favourites"))
         .accessibilityIdentifier("entry-star-\(food.name)")
     }
 }

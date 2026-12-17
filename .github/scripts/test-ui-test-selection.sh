@@ -136,7 +136,7 @@ narrow "SmokeTests DeveloperSettingsUITests SettingsTests TrendsTests" HealthTra
 narrow "SmokeTests ReminderTests" HealthTracker/Reminders/ReminderScheduler.swift
 # Siri's Spotlight indexing and the watch link run on every save, so they
 # reach every class that saves foods or entries.
-saves="SmokeTests AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests FoodsWeightInspectorTests InspectorTests LogDragTests LoggingFlowTests MealRecipeTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests SiriTests TodayTests UndoTests"
+saves="SmokeTests AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests FoodsWeightInspectorTests InspectorTests LogDayTests LogDragTests LoggingFlowTests MealRecipeTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests SiriTests TodayTests UndoTests"
 wide "$saves" HealthTracker/Siri/SiriSupport.swift
 narrow "SmokeTests BackupUITests DeveloperSettingsUITests" HealthTracker/Backup/BackupFlow.swift
 narrow "SmokeTests FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests UndoTests" HealthTracker/Weight/WeightView.swift
@@ -204,30 +204,30 @@ check "nothing deferred for the core set" "" "$(deferred project.yml)"
 # --- The time cap --------------------------------------------------------
 # The Log folder, in map order (the folder's own classes first). The budget
 # is 450 table seconds: unit tests 10 + SmokeTests 27 + LoggingFlowTests 91 +
-# QuickLoggingTests 153 + EmptyMealsTests 49 leave 120, so AddFoodTests (72)
+# QuickLoggingTests 153 + EmptyMealsTests 49 leave 120, so LogDayTests (60)
 # fits, and the classes after it are deferred until InspectorTests (25) fits.
 # LogDragTests (macOS-only, 0 s on the iPhone) is last and always fits.
-narrow "SmokeTests AddFoodTests EmptyMealsTests InspectorTests LogDragTests LoggingFlowTests QuickLoggingTests" HealthTracker/Log/LogView.swift
-check "log deferrals, in map order" "MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests" "$(deferred HealthTracker/Log/LogView.swift)"
+narrow "SmokeTests EmptyMealsTests InspectorTests LogDayTests LogDragTests LoggingFlowTests QuickLoggingTests" HealthTracker/Log/LogView.swift
+check "log deferrals, in map order" "AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests" "$(deferred HealthTracker/Log/LogView.swift)"
 # Foods: the Foods screen's own classes first.
 narrow "SmokeTests DuplicateFoodTests FoodsWeightInspectorTests MealRecipeTests ReferenceFoodsTests SiriTests" HealthTracker/Foods/FoodsView.swift
 check "foods deferrals, in map order" "RecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests" "$(deferred HealthTracker/Foods/FoodsView.swift)"
 check "the cap names itself" "1" "$("$script" macos HealthTracker/Log/LogView.swift 2>&1 >/dev/null | grep -c '^ui-test-selection: deferred (over the 450 s cap): ')"
 # Paths are taken in the order given, and a class in several lists is judged
 # once, where it first appears.
-check "log then foods" "MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests RecipeImportTests" "$(deferred HealthTracker/Log/LogView.swift HealthTracker/Foods/FoodsView.swift)"
-check "foods then log" "RecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests InspectorTests TodayTests ReminderTests" "$(deferred HealthTracker/Foods/FoodsView.swift HealthTracker/Log/LogView.swift)"
+check "log then foods" "AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests RecipeImportTests" "$(deferred HealthTracker/Log/LogView.swift HealthTracker/Foods/FoodsView.swift)"
+check "foods then log" "RecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests LogDayTests InspectorTests TodayTests ReminderTests" "$(deferred HealthTracker/Foods/FoodsView.swift HealthTracker/Log/LogView.swift)"
 # Always-run classes (a changed test file, with its evidence) are never dropped
 # and count against the budget: BarcodeTests is 421 + 103 s, so nothing
 # mapped fits and every other Log class is deferred, except LogDragTests (0 s).
 narrow "SmokeTests BarcodeTests LogDragTests" HealthTrackerUITests/BarcodeTests.swift HealthTracker/Log/LogView.swift
-check "over-budget always-run classes: the rest deferred" "LoggingFlowTests QuickLoggingTests EmptyMealsTests AddFoodTests MealRecipeTests ScanFlowTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests" "$(deferred HealthTrackerUITests/BarcodeTests.swift HealthTracker/Log/LogView.swift)"
+check "over-budget always-run classes: the rest deferred" "LoggingFlowTests QuickLoggingTests EmptyMealsTests LogDayTests AddFoodTests MealRecipeTests ScanFlowTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests" "$(deferred HealthTrackerUITests/BarcodeTests.swift HealthTracker/Log/LogView.swift)"
 # Class names given as words run too, uncapped.
 narrow "SmokeTests AddFoodTests BarcodeTests LoggingFlowTests RecipeImportTests TodayTests" BarcodeTests RecipeImportTests project.yml
 # A class the table doesn't list costs unknown_seconds (60). With an empty
 # table (the copy in $fake) unit tests and SmokeTests take 70 s, so six
 # Log classes fit and the rest are deferred.
-check "unknown classes cost 60 s" "SmokeTests AddFoodTests EmptyMealsTests LoggingFlowTests MealRecipeTests QuickLoggingTests ScanFlowTests" "$(only_with "$capped_script" macos HealthTracker/Log/LogView.swift | sed 's/^HealthTrackerTests //')"
+check "unknown classes cost 60 s" "SmokeTests AddFoodTests EmptyMealsTests LogDayTests LoggingFlowTests MealRecipeTests QuickLoggingTests" "$(only_with "$capped_script" macos HealthTracker/Log/LogView.swift | sed 's/^HealthTrackerTests //')"
 
 # --- Smoke only --------------------------------------------------------
 narrow "SmokeTests" HealthTrackerWatch/ContentView.swift

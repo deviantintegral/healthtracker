@@ -2,7 +2,7 @@
 id: 8
 group: "wrap-up"
 dependencies: [3, 4, 5, 6, 7]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - xcuitest

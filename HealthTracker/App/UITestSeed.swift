@@ -22,6 +22,11 @@ enum UITestSeed {
     /// Sandwich, Apple and Iced Tea) and dinner (Salmon with Rice), and no
     /// snack, to drag foods between meals.
     static let dragFoodsArgument = "-seed-drag-foods"
+    /// `-seed-log-day YES`: a 2,000 kcal goal from three days ago. Today:
+    /// Breakfast 8:00, Lunch 12:00 (two foods), Snack 15:00 and Dinner
+    /// 18:00, about 1,500 kcal, so some is left. Yesterday: Lunch and
+    /// Dinner, over the goal. Five days ago (before the goal): one Lunch.
+    static let logDayArgument = "-seed-log-day"
     /// `-seed-today-inspector YES`: today's breakfast (yogurt, oats, apple)
     /// and lunch (a bowl with a long name and a brand) for the Today
     /// inspector. Protein is listed by every food. Fibre isn't listed by
@@ -111,6 +116,9 @@ enum UITestSeed {
         }
         if arguments.contains(dragFoodsArgument) {
             seedDragFoods(in: context)
+        }
+        if arguments.contains(logDayArgument) {
+            seedLogDay(in: context)
         }
         if arguments.contains(todayInspectorArgument) {
             seedTodayInspector(in: context)
@@ -295,6 +303,42 @@ enum UITestSeed {
         meal(.breakfast, hour: 8, day: today, in: context, [oatmeal])
         meal(.lunch, hour: 12, day: today, in: context, [sandwich, apple, tea])
         meal(.dinner, hour: 18.5, day: today, in: context, [salmon])
+    }
+
+    @MainActor
+    private static func seedLogDay(in context: ModelContext) {
+        func food(_ name: String, serving: String, grams: Double, _ nutrients: [Nutrient: Double]) -> (Food, EntryAmount) {
+            let food = Food(
+                name: name,
+                labelBasis: .serving(ServingSize(name: serving, grams: grams)),
+                nutrients: NutrientValues(nutrients)
+            )
+            context.insert(food)
+            return (food, .servings(1, servingName: serving))
+        }
+
+        let oatmeal = food("Oatmeal", serving: "1 bowl (250 g)", grams: 250, [.energy: 160, .protein: 6, .totalCarbohydrate: 28, .totalFat: 3])
+        let sandwich = food("Turkey Sandwich", serving: "1 sandwich (220 g)", grams: 220, [.energy: 380, .protein: 24, .totalCarbohydrate: 40, .totalFat: 12])
+        let yogurt = food("Greek Yogurt", serving: "¾ cup (175 g)", grams: 175, [.energy: 146, .protein: 17, .totalCarbohydrate: 7, .totalFat: 3.5])
+        let apple = food("Apple", serving: "1 medium (182 g)", grams: 182, [.energy: 95, .totalCarbohydrate: 25, .totalFat: 0.3])
+        let salmon = food("Salmon with Rice", serving: "1 plate (400 g)", grams: 400, [.energy: 620, .protein: 38, .totalCarbohydrate: 62, .totalFat: 22])
+        let pasta = food("Lasagna", serving: "1 large plate (500 g)", grams: 500, [.energy: 1650, .protein: 60, .totalCarbohydrate: 120, .totalFat: 70])
+
+        let threeDaysAgo = LoggedDay.today.adding(days: -3)
+        _ = try? CalorieGoal.set(kilocalories: 2000, from: threeDaysAgo, in: context)
+
+        let today = LoggedDay.today.start(in: .current)
+        meal(.breakfast, hour: 8, day: today, in: context, [oatmeal])
+        meal(.lunch, hour: 12, day: today, in: context, [sandwich, yogurt])
+        meal(.snack, hour: 15, day: today, in: context, [apple])
+        meal(.dinner, hour: 18, day: today, in: context, [salmon])
+
+        let yesterday = LoggedDay.today.adding(days: -1).start(in: .current)
+        meal(.lunch, hour: 12, day: yesterday, in: context, [sandwich])
+        meal(.dinner, hour: 18.5, day: yesterday, in: context, [pasta, yogurt])
+
+        let fiveDaysAgo = LoggedDay.today.adding(days: -5).start(in: .current)
+        meal(.lunch, hour: 12.5, day: fiveDaysAgo, in: context, [sandwich, apple])
     }
 
     @MainActor

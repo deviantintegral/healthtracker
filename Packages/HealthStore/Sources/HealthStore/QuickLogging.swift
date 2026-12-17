@@ -309,3 +309,48 @@ extension Meal {
         }
     }
 }
+
+extension FoodEntry {
+    /// Moves `entry` to the meal of `type` on `day`, for the logged-food
+    /// editor's Meal and Date fields. HealthCore's `MealDestinationRule`
+    /// picks the meal: none when type and day are unchanged; else the
+    /// day's latest meal of that type (`moveIn`); else a new meal stored
+    /// together with the entry (`paste(_:moving:intoNewMealAt:…)`), so no
+    /// empty meal is ever stored. Built on `FoodEntry.move`, so the entry
+    /// keeps `createdAt`, its Health sync version is bumped and an emptied
+    /// source meal is deleted. Returns the entry's meal afterwards. Callers
+    /// wrap it in `ModelContext.edit(undoManager:_:)`.
+    @discardableResult
+    public static func move(
+        _ entry: FoodEntry,
+        toDay day: LoggedDay,
+        mealType type: MealType,
+        now: Date = .now,
+        timeZone: TimeZone = .current,
+        in context: ModelContext
+    ) throws -> Meal? {
+        guard let source = entry.meal else { return nil }
+        let dayMeals = try Meal.on(day, in: context)
+        let destination = MealDestinationRule.destination(
+            type: type,
+            day: day,
+            dayMeals: dayMeals.map { (id: $0.persistentModelID, type: $0.mealType, time: $0.timestamp) },
+            sourceType: source.mealType,
+            sourceTime: source.timestamp,
+            sourceTimeZone: source.timeZone,
+            sourceDay: source.loggedDay,
+            now: now,
+            timeZone: timeZone
+        )
+        switch destination {
+        case .unchanged:
+            return source
+        case .existing(let id):
+            guard let meal = dayMeals.first(where: { $0.persistentModelID == id }) else { return source }
+            meal.moveIn([entry], in: context)
+            return meal
+        case .newMeal(let timestamp):
+            return Meal.paste([entry], moving: true, intoNewMealAt: timestamp, timeZone: timeZone, mealType: type, now: now, in: context)
+        }
+    }
+}
