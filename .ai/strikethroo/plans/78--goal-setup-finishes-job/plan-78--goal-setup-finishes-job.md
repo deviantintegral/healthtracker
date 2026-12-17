@@ -238,24 +238,24 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Rules and independent UI pieces
+### ✅ Phase 1: Rules and independent UI pieces
 **Parallel Tasks:**
-- Task 001: HealthCore rules (welcome steps, progress, finish title, weight action, gentler target date)
-- Task 002: Optional Birth Date and Target Date rows
-- Task 005: Keyboard Done never covers the field
+- ✔️ Task 001: HealthCore rules (welcome steps, progress, finish title, weight action, gentler target date)
+- ✔️ Task 002: Optional Birth Date and Target Date rows
+- ✔️ Task 005: Keyboard Done never covers the field
 
-### Phase 2: Warnings
+### ✅ Phase 2: Warnings
 **Parallel Tasks:**
-- Task 003: Calm warning row and gentler target date offer (depends on: 001)
+- ✔️ Task 003: Calm warning row and gentler target date offer (depends on: 001)
 
-### Phase 3: Welcome
+### ✅ Phase 3: Welcome
 **Parallel Tasks:**
-- Task 004: Welcome Profile and Weight Goal pages, step count, Skip/Done (depends on: 001, 002, 003)
+- ✔️ Task 004: Welcome Profile and Weight Goal pages, step count, Skip/Done (depends on: 001, 002, 003)
 
-### Phase 4: Tests and docs
+### ✅ Phase 4: Tests and docs
 **Parallel Tasks:**
-- Task 006: UI tests and evidence (depends on: 002, 003, 004, 005)
-- Task 007: README and ui-text glossary (depends on: 002, 003, 004)
+- ✔️ Task 006: UI tests and evidence (depends on: 002, 003, 004, 005)
+- ✔️ Task 007: README and ui-text glossary (depends on: 002, 003, 004)
 
 ### Post-phase Actions
 Open the PR as a draft, run the Mac VM checks, add the `ui-evidence` label once the code is final for iPad screenshots (then remove it), and embed the evidence per `POST_EXECUTION.md`.
