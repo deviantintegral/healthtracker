@@ -186,13 +186,11 @@ struct WeightView: View {
     private func delete(_ entries: [WeightEntry]) {
         let deletable = entries.filter { !$0.isReadOnly }
         guard !deletable.isEmpty else { return }
-        modelContext.edit(undoManager: undoManager) {
-            for entry in deletable {
-                try? HealthRecords.delete(entry, in: modelContext)
-            }
+        let count = modelContext.edit(undoManager: undoManager) {
+            deletable.count { entry in (try? HealthRecords.delete(entry, in: modelContext)) != nil }
         }
         selection.removeAll()
-        let count = deletable.count
+        guard count > 0 else { return }
         undoOffer = UndoOffer.after(
             actionName: count == 1 ? String(localized: "Delete Weight") : String(localized: "Delete Weights"),
             message: count == 1 ? String(localized: "Deleted Weight") : String(localized: "Deleted \(count) Weights"),

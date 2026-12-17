@@ -800,14 +800,20 @@ private struct PendingFoodDeletion: Identifiable {
     let foods: [Food]
     let scans: [PendingScan]
     let impact: FoodDeletionImpact<PersistentIdentifier>
+    /// "Delete Oikos Yogurt?", or "Delete 3 foods?". Read when the question
+    /// opens: a food deleted meanwhile (another window, sync) has no name.
+    let title: String
 
-    /// "Delete Oikos Yogurt?", or "Delete 3 foods?".
     @MainActor
-    var title: String {
+    init(foods: [Food], scans: [PendingScan], impact: FoodDeletionImpact<PersistentIdentifier>) {
+        self.foods = foods
+        self.scans = scans
+        self.impact = impact
         if foods.count == 1, let food = foods.first {
-            return String(localized: "Delete \(food.name)?")
+            title = String(localized: "Delete \(food.name)?")
+        } else {
+            title = String(localized: "Delete \(foods.count) foods?")
         }
-        return String(localized: "Delete \(foods.count) foods?")
     }
 
     /// "Delete Food", or "Delete 3 Foods".
@@ -829,11 +835,11 @@ private struct PendingFoodDeletion: Identifiable {
         case (false, _, true):
             AttributedString(localized: "It has been logged ^[\(logged) time](inflect: true). Your log keeps its nutrition values.")
         case (true, true, false):
-            AttributedString(localized: "They’re in ^[\(recipes) recipe](inflect: true) and have been logged ^[\(logged) time](inflect: true). Recipes and your log keep their nutrition values.")
+            AttributedString(localized: "These foods are in ^[\(recipes) recipe](inflect: true) and have been logged ^[\(logged) time](inflect: true). Recipes and your log keep their nutrition values.")
         case (true, false, false):
-            AttributedString(localized: "They’re in ^[\(recipes) recipe](inflect: true). Recipes keep their nutrition values.")
+            AttributedString(localized: "These foods are in ^[\(recipes) recipe](inflect: true). Recipes keep their nutrition values.")
         case (false, _, false):
-            AttributedString(localized: "They have been logged ^[\(logged) time](inflect: true). Your log keeps their nutrition values.")
+            AttributedString(localized: "These foods have been logged ^[\(logged) time](inflect: true). Your log keeps their nutrition values.")
         }
         return String(message.characters)
     }

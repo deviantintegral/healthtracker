@@ -13,7 +13,10 @@ struct UndoOffer: Identifiable, Hashable {
     /// empty edit or a failed save), so Undo can't reverse an older change.
     ///
     /// Call it straight after `ModelContext.edit(undoManager:_:)`, with the
-    /// same undo manager.
+    /// same undo manager, in the same event: a registration opens an undo
+    /// group that stays open until the event ends (`groupsByEvent`), so an
+    /// open group says the edit registered one. Without one, nothing is
+    /// named either, as naming would rename an older change.
     @MainActor
     static func after(
         actionName: String,
@@ -21,23 +24,14 @@ struct UndoOffer: Identifiable, Hashable {
         undoManager: UndoManager?,
         systemImage: String = "trash"
     ) -> UndoOffer? {
-        guard let undoManager else { return nil }
+        guard let undoManager, undoManager.groupingLevel > 0 else { return nil }
         undoManager.setActionName(actionName)
         #if os(iOS)
-        guard undoManager.registeredUndo(named: actionName) else { return nil }
         AccessibilityNotification.Announcement(message).post()
         return UndoOffer(message: message, systemImage: systemImage)
         #else
         return nil
         #endif
-    }
-}
-
-extension UndoManager {
-    /// Whether the top of the stack is an undo named `actionName`: true
-    /// straight after an edit that registered one and was given that name.
-    func registeredUndo(named actionName: String) -> Bool {
-        canUndo && undoActionName == actionName
     }
 }
 

@@ -195,13 +195,17 @@ struct WeightGoalSettingsSection: View {
         modelContext.edit(undoManager: undoManager) {
             try? WeightGoal.clear(in: modelContext)
         }
-        let offer = UndoOffer.after(
-            actionName: String(localized: "Clear Weight Goal"),
-            message: String(localized: "Cleared Weight Goal"),
-            undoManager: undoManager,
-            systemImage: "xmark.circle"
-        )
-        onClear?(offer)
+        if let onClear {
+            onClear(UndoOffer.after(
+                actionName: String(localized: "Clear Weight Goal"),
+                message: String(localized: "Cleared Weight Goal"),
+                undoManager: undoManager,
+                systemImage: "xmark.circle"
+            ))
+        } else {
+            // No banner here (the welcome), so nothing to announce.
+            undoManager?.setActionName(String(localized: "Clear Weight Goal"))
+        }
         goalValue = nil
         shownValue = nil
         hasDate = false

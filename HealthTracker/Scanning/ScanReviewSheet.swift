@@ -65,7 +65,7 @@ struct ScanReviewSheet: View {
                         }
                 }
                 // Closing cancels the reading; the photos were just taken.
-                .guardsUnsavedChanges(true, title: Self.discardTitle, message: Self.discardMessage)
+                .guardsUnsavedChanges(true, title: Self.discardTitle, message: String(localized: "The photos will be lost."))
                 #if os(macOS)
                 .frame(minWidth: 460, minHeight: 300)
                 #endif

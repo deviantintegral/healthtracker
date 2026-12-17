@@ -19,6 +19,7 @@ final class UndoTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    @MainActor
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         launchApp(arguments: [
             "-seed-empty-meals", "YES", "-seed-recipes", "YES", "-seed-weight-goal", "sparse",
@@ -35,17 +36,17 @@ final class UndoTests: XCTestCase {
 
         // Foods: an unused food deletes at once, and Undo brings it back.
         select(section: "foods", title: "Foods", in: app)
-        swipeDelete(element("food-row-\(unused)", in: app), in: app)
+        swipeDelete(foodRow(unused, in: app), in: app)
         XCTAssertTrue(banner(in: app).wait(for: \.[showing: "Deleted \(unused)"], toEqual: true, timeout: 10), "No Deleted banner")
         XCTAssertTrue(waitForCount(0, of: "food-row-\(unused)", in: app), "\(unused) wasn't deleted")
         pressSettled("undo-banner-undo", in: app)
-        _ = element("food-row-\(unused)", in: app)
+        _ = foodRow(unused, in: app)
         XCTAssertTrue(waitUntilGone("undo-banner", in: app), "The banner stayed after Undo")
 
         // Another change hides the banner, so its Undo can't undo it.
-        swipeDelete(element("food-row-\(unused)", in: app), in: app)
+        swipeDelete(foodRow(unused, in: app), in: app)
         _ = banner(in: app)
-        let other = element("food-row-\(anotherUnused)", in: app)
+        let other = foodRow(anotherUnused, in: app)
         other.swipeRight()
         let favourite = app.buttons["Add to Favourites"].firstMatch
         XCTAssertTrue(favourite.waitToExist(timeout: 10), "No Add to Favourites swipe action")
@@ -55,7 +56,7 @@ final class UndoTests: XCTestCase {
         XCTAssertFalse(exists("food-row-\(unused)", in: app), "The deleted food came back")
 
         // A food in a recipe asks first; Cancel keeps it.
-        swipeDelete(element("food-row-\(inRecipe)", in: app), in: app)
+        swipeDelete(foodRow(inRecipe, in: app), in: app)
         let confirm = element("confirm-delete-food", in: app)
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "in 1 recipe")).firstMatch.waitToExist(timeout: 10),
@@ -63,14 +64,14 @@ final class UndoTests: XCTestCase {
         )
         XCTAssertEqual(confirm.label, "Delete Food")
         cancelDialog(confirm, in: app)
-        _ = element("food-row-\(inRecipe)", in: app)
+        _ = foodRow(inRecipe, in: app)
         // Delete Food deletes it, with the banner.
-        swipeDelete(element("food-row-\(inRecipe)", in: app), in: app)
+        swipeDelete(foodRow(inRecipe, in: app), in: app)
         press("confirm-delete-food", in: app)
         XCTAssertTrue(waitForCount(0, of: "food-row-\(inRecipe)", in: app), "Delete Food didn't delete it")
         XCTAssertTrue(banner(in: app).wait(for: \.[showing: "Deleted \(inRecipe)"], toEqual: true, timeout: 10))
         pressSettled("undo-banner-undo", in: app)
-        _ = element("food-row-\(inRecipe)", in: app)
+        _ = foodRow(inRecipe, in: app)
 
         // Weight: deleting a weight offers Undo.
         select(section: "weight", title: "Weight", in: app)
@@ -108,7 +109,10 @@ final class UndoTests: XCTestCase {
         pressToolbarButton("add-food", label: "New Food", in: app)
         type("Test pasta", into: "food-name", in: app)
         app.navigationBars["New Food"].swipeDown(velocity: .fast)
-        XCTAssertTrue(element("food-name", in: app).waitToExist(timeout: 5), "The dirty sheet was swiped away")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "food-name").firstMatch.waitToDisappear(timeout: 3),
+            "The dirty sheet was swiped away"
+        )
         press(app.navigationBars["New Food"].buttons["Cancel"].firstMatch)
         cancelDialog(element("discard-changes", in: app), in: app)
         XCTAssertEqual(element("food-name", in: app).value as? String, "Test pasta", "Keep Editing lost the text")
@@ -146,7 +150,7 @@ final class UndoTests: XCTestCase {
         let undo = app.menuBars.menuItems["Undo Delete Food"].firstMatch
         XCTAssertTrue(undo.waitToExist(timeout: 10), "Edit > Undo Delete Food missing")
         undo.click()
-        _ = element("food-row-\(inRecipe)", in: app)
+        _ = foodRow(inRecipe, in: app)
 
         // An unused food deletes without asking.
         press("food-row-\(unused)", in: app)
@@ -174,11 +178,11 @@ final class UndoTests: XCTestCase {
             setAppearance(appearance, in: app)
             select(section: "foods", title: "Foods", in: app)
             #if os(iOS)
-            swipeDelete(element("food-row-\(unused)", in: app), in: app)
+            swipeDelete(foodRow(unused, in: app), in: app)
             waitUntilSettled(element("undo-banner-undo", in: app))
             attachScreenshot(named: "Undo 1 Foods banner, \(appearance)", app: app)
             pressSettled("undo-banner-undo", in: app)
-            swipeDelete(element("food-row-\(inRecipe)", in: app), in: app)
+            swipeDelete(foodRow(inRecipe, in: app), in: app)
             #else
             press("food-row-\(inRecipe)", in: app)
             app.typeKey(.delete, modifierFlags: [])
@@ -222,15 +226,29 @@ final class UndoTests: XCTestCase {
         app.terminate()
         app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         select(section: "foods", title: "Foods", in: app)
-        let row = element("food-row-\(unused)", in: app)
-        scroll(to: row, in: app)
-        swipeDelete(row, in: app)
+        swipeDelete(foodRow(unused, in: app), in: app)
         waitUntilSettled(element("undo-banner-undo", in: app))
         attachScreenshot(named: "Undo 6 Foods banner, accessibility text size", app: app)
         #endif
     }
 
     // MARK: Helpers
+
+    /// A Foods row, scrolled into view on iOS (the seeded list is longer
+    /// than the screen).
+    @MainActor
+    private func foodRow(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        let row = app.descendants(matching: .any).matching(identifier: "food-row-\(name)").firstMatch
+        #if os(iOS)
+        if !(row.exists && row.isHittable) {
+            scroll(to: row, in: app, maxDrags: 20)
+        }
+        if !(row.exists && row.isHittable) {
+            scroll(to: row, in: app, direction: .up, maxDrags: 20)
+        }
+        #endif
+        return element("food-row-\(name)", in: app)
+    }
 
     @MainActor
     private func banner(in app: XCUIApplication) -> XCUIElement {
@@ -251,7 +269,7 @@ final class UndoTests: XCTestCase {
     private func swipeDelete(_ row: XCUIElement, in app: XCUIApplication) {
         row.swipeLeft()
         let delete = app.buttons["Delete"].firstMatch
-        if delete.waitToExist(timeout: 5) {
+        if delete.waitToExist(timeout: 3) {
             press(delete)
         }
     }
@@ -287,8 +305,15 @@ final class UndoTests: XCTestCase {
             #if os(macOS)
             app.typeKey(.escape, modifierFlags: [])
             #else
-            // A popover dialog has no Cancel: a tap outside closes it.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
+            // iOS shows the dialog as a popover without a Cancel button: a
+            // tap outside it closes it. The popover sits above or below its
+            // anchor, so tap the other half of the screen (clear of the
+            // status bar, which ignores taps).
+            let popover = app.popovers.firstMatch
+            XCTAssertTrue(popover.waitToExist(timeout: 5), "No Cancel button and no popover to close")
+            let screen = app.windows.firstMatch.frame
+            let inTopHalf = popover.frame.midY < screen.midY
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: inTopHalf ? 0.7 : 0.15)).tap()
             #endif
         }
         XCTAssertTrue(button.waitToDisappear(timeout: 10), "The question didn't close")

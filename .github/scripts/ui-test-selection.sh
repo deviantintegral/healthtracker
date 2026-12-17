@@ -280,7 +280,7 @@ HealthTracker/App/SampleDishPhoto.swift $recipes
 HealthTracker/App/ core
 HealthTracker/Shared/ActionBanner.swift UndoTests AddFoodTests QuickLoggingTests WeightGoalTests
 HealthTracker/Shared/UndoBanner.swift UndoTests AddFoodTests WeightGoalTests
-HealthTracker/Shared/UnsavedChanges.swift UndoTests ScanFlowTests RecipeImportTests RecipeTests MealRecipeTests RecipeSharingTests
+HealthTracker/Shared/UnsavedChanges.swift UndoTests ScanFlowTests RecipeImportTests RecipeTests MealRecipeTests RecipeSharingTests DuplicateFoodTests ScrollingTests FoodsWeightInspectorTests ReferenceFoodsTests BarcodeTests
 HealthTracker/Shared/ core
 HealthTracker/Sections/ core
 HealthTracker/Inspector/ core

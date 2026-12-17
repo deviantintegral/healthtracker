@@ -275,28 +275,28 @@ graph TD
     006 --> 008
 ```
 
-### Phase 1: Rule, banner reuse and the form guard
+### ✅ Phase 1: Rule, banner reuse and the form guard
 **Parallel Tasks:**
-- Task 1: HealthCore rule: FoodDeletionImpact
-- Task 2: Reuse plan 70's banner and undo guard on any screen
-- Task 5: Unsaved-changes guard, food form and scan review
+- ✔️ Task 1: HealthCore rule: FoodDeletionImpact
+- ✔️ Task 2: Reuse plan 70's banner and undo guard on any screen
+- ✔️ Task 5: Unsaved-changes guard, food form and scan review
 
-### Phase 2: Recipe forms
+### ✅ Phase 2: Recipe forms
 **Parallel Tasks:**
-- Task 6: Unsaved-changes guard, recipe editor and recipe import (depends on: 5)
+- ✔️ Task 6: Unsaved-changes guard, recipe editor and recipe import (depends on: 5)
 
-### Phase 3: Banner call sites
+### ✅ Phase 3: Banner call sites
 **Parallel Tasks:**
-- Task 3: Offer Undo after every delete and destructive edit on iOS (depends on: 2)
+- ✔️ Task 3: Offer Undo after every delete and destructive edit on iOS (depends on: 2)
 
-### Phase 4: Food-in-use confirmation
+### ✅ Phase 4: Food-in-use confirmation
 **Parallel Tasks:**
-- Task 4: Confirm deleting a food in use (depends on: 1, 3)
+- ✔️ Task 4: Confirm deleting a food in use (depends on: 1, 3)
 
-### Phase 5: Tests and docs
+### ✅ Phase 5: Tests and docs
 **Parallel Tasks:**
-- Task 7: UndoTests, existing test fixes and the selection map (depends on: 3, 4, 6)
-- Task 8: Document Undo, the confirmation and the discard guard (depends on: 3, 4, 6)
+- ✔️ Task 7: UndoTests, existing test fixes and the selection map (depends on: 3, 4, 6)
+- ✔️ Task 8: Document Undo, the confirmation and the discard guard (depends on: 3, 4, 6)
 
 ### Post-phase Actions
 
