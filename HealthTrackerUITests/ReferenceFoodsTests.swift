@@ -59,7 +59,7 @@ final class ReferenceFoodsTests: XCTestCase {
         _ = element("entry-row-\(usdaFlourName)", in: app)
         attachScreenshot(named: "Reference 07 Log with reference flour", app: app)
         select(section: "today", title: "Today", in: app)
-        XCTAssertEqual(shownValue("today-food", app: app), "455 kcal")
+        XCTAssertEqual(shownValue("today-food", app: app), "\u{2212}455 kcal")
 
         #if os(macOS)
         // One undo removes both the entry and the copy.

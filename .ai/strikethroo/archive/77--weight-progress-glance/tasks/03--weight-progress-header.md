@@ -2,7 +2,7 @@
 id: 3
 group: "weight-screen"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui

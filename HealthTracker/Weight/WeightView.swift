@@ -3,12 +3,17 @@ import HealthStore
 import SwiftData
 import SwiftUI
 
-/// Body weight history, newest first.
+/// Body weight history, newest first under month headers, below a header
+/// with the trend weight and the goal's progress.
 struct WeightView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
     @AppStorage(PreferenceKey.bodyWeightUnit) private var unit: BodyWeightUnit = .localeDefault
     @Query(WeightEntry.newestFirst) private var weights: [WeightEntry]
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettingsWindow
+    @Environment(SettingsSelection.self) private var settingsSelection: SettingsSelection?
+    #endif
     // Not drawn: they make the goal header reload when the goal, the calorie
     // goal (a projection uses it) or a weight changes. Logged food isn't
     // watched (it only sharpens the maintenance estimate); the header
@@ -24,25 +29,35 @@ struct WeightView: View {
     @State private var selection = Set<PersistentIdentifier>()
     @State private var sheet: WeightSheet?
     @State private var pendingFocus: WeightInspectorField?
-    /// The weight goal's progress; `nil` without a goal.
-    @State private var goalSummary: WeightGoalSummary?
+    /// The trend weight and the goal's progress (`nil` until loaded).
+    @State private var goalStatus: WeightGoalStatus?
     /// The Undo banner after a delete (iOS).
     @State private var undoOffer: UndoOffer?
 
     var body: some View {
         List(selection: $selection) {
-            if let goalSummary {
-                WeightGoalHeader(summary: goalSummary, unit: unit, identifier: "weight.goalHeader")
-                    .selectionDisabled()
+            if !weights.isEmpty {
+                WeightProgressHeader(
+                    trendKilograms: goalStatus?.trendKilograms,
+                    summary: goalStatus?.summary,
+                    unit: unit,
+                    openGoals: openSettings
+                )
+                .selectionDisabled()
             }
-            ForEach(weights) { weight in
-                WeightRow(weight: weight, unit: unit)
-                    .siriEntity(weight)
-                    // Health-origin weights are read-only: HealthKit only
-                    // lets the app delete its own samples.
-                    .deleteDisabled(weight.isReadOnly)
+            ForEach(MonthSections.group(weights, date: \.timestamp)) { section in
+                Section(section.title) {
+                    ForEach(section.items) { weight in
+                        WeightRow(weight: weight, unit: unit)
+                            .siriEntity(weight)
+                            // Health-origin weights are read-only: HealthKit only
+                            // lets the app delete its own samples.
+                            .deleteDisabled(weight.isReadOnly)
+                    }
+                    // Offsets are within the section, so delete by entry.
+                    .onDelete { offsets in delete(offsets.map { section.items[$0] }) }
+                }
             }
-            .onDelete { offsets in delete(offsets.map { weights[$0] }) }
         }
         // On iPad with the inspector there is no primary action, so a tap
         // selects (as in the Log) instead of opening an editor.
@@ -57,18 +72,24 @@ struct WeightView: View {
                 ContentUnavailableView {
                     Label("No Weights", systemImage: AppSection.weight.systemImage)
                 } description: {
-                    Text("Record your weight to track it over time.")
+                    Text("Log your weight to track it over time.")
+                } actions: {
+                    Button("Log Weight") { sheet = .new }
+                        .accessibilityIdentifier("weight-empty-log")
+                    #if os(iOS)
+                    ConnectHealthPrompt(identifier: "weight-connect-health")
+                    #endif
                 }
             }
         }
         .undoBanner($undoOffer, undoManager: undoManager)
         .navigationTitle(AppSection.weight.title)
         // Before the sheet: wrapping `.sheet` in the inspector kept File >
-        // New Weight Entry's form from appearing on the Mac.
+        // Log Weight…'s form from appearing on the Mac.
         .sectionInspector(isPresented: $inspectorShown) { inspector }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("New Weight Entry", systemImage: "plus") { sheet = .new }
+                Button("Log Weight", systemImage: "plus") { sheet = .new }
                     .screenTip(WeightTip.init)
                     .accessibilityIdentifier("add-weight")
             }
@@ -77,13 +98,18 @@ struct WeightView: View {
             switch sheet {
             case .new: WeightForm()
             case .edit(let weight): WeightForm(weight: weight)
+            #if os(iOS)
+            case .goals:
+                SettingsView(initialPane: .myGoals)
+                    .uiTestColorScheme()
+            #endif
             }
         }
         .onNewItem(.weight, request: $newItem) { sheet = .new }
         // The toolbar button sets `sheet`; see `observes(_:)`.
         .observes(sheet == nil)
         .task(id: goalKey) {
-            goalSummary = try? WeightGoalStatus.load(today: .today, in: modelContext).summary
+            goalStatus = try? WeightGoalStatus.load(today: .today, in: modelContext)
         }
         .onChange(of: usesInspector) { _, available in
             if !available { selection.removeAll() }
@@ -114,6 +140,17 @@ struct WeightView: View {
             hasher.combine(weight.timestamp)
         }
         return hasher.finalize()
+    }
+
+    /// Opens My Goals in Settings, where the goal is set: a sheet on iOS,
+    /// the Settings window on the Mac.
+    private func openSettings() {
+        #if os(iOS)
+        sheet = .goals
+        #else
+        settingsSelection?.pane = .myGoals
+        openSettingsWindow()
+        #endif
     }
 
     /// The selected weight, or what to show for none or several.
@@ -199,8 +236,9 @@ struct WeightView: View {
     }
 }
 
-/// One weight. A weight imported from Health shows its source and says
-/// where to delete it.
+/// One weight: the day ("Today", "Yesterday", "Mon, Dec 14") over the
+/// time, with the value in the primary colour. A weight imported from
+/// Health shows its source.
 private struct WeightRow: View {
     let weight: WeightEntry
     let unit: BodyWeightUnit
@@ -218,9 +256,13 @@ private struct WeightRow: View {
     private var content: some View {
         LabeledContent {
             Text(unit.format(kilograms: weight.kilograms))
+                .foregroundStyle(.primary)
+                .monospacedDigit()
                 .accessibilityIdentifier("weight-row-value")
         } label: {
-            Text(weight.timestamp.formatted(date: .abbreviated, time: .shortened))
+            Text(LoggedDay(date: weight.timestamp, timeZone: .current).label())
+                .accessibilityIdentifier("weight-row-day")
+            Text(weight.timestamp.formatted(date: .omitted, time: .shortened))
             if let note = weight.note {
                 Text(note)
             }
@@ -239,11 +281,24 @@ private extension WeightEntry {
 private enum WeightSheet: Identifiable {
     case new
     case edit(WeightEntry)
+    #if os(iOS)
+    /// My Goals in Settings, from the header.
+    case goals
+    #endif
 
-    var id: PersistentIdentifier? {
+    enum ID: Hashable {
+        case new
+        case edit(PersistentIdentifier)
+        case goals
+    }
+
+    var id: ID {
         switch self {
-        case .new: nil
-        case .edit(let weight): weight.persistentModelID
+        case .new: .new
+        case .edit(let weight): .edit(weight.persistentModelID)
+        #if os(iOS)
+        case .goals: .goals
+        #endif
         }
     }
 }

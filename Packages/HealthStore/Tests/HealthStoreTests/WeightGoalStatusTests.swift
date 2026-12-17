@@ -89,7 +89,7 @@ struct WeightGoalStatusTests {
         }
         #expect(recommendation.recommendedKilocalories == 1000)
         #expect(recommendation.daysLeft == 77)
-        #expect(status.summary == WeightGoalSummary.make(goal: try #require(status.goal), plan: try #require(status.plan)))
+        #expect(status.summary == WeightGoalSummary.make(goal: try #require(status.goal), plan: try #require(status.plan), trendKilograms: status.trendKilograms))
         #expect(status.summary?.date?.day == target)
     }
 

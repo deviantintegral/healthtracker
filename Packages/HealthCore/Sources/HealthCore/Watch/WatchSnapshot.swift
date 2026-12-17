@@ -122,6 +122,10 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
     /// Why there's no date: `"notMovingTowardsGoal"` or `"moreThanTwoYears"`;
     /// `nil` otherwise. Optional, for snapshots from before this field.
     public var goalUnreachableReason: String?
+    /// The trend weight the goal's progress is measured from, so the watch's
+    /// goal line names it as the iPhone's does; `nil` without a goal or a
+    /// trend. Optional, for snapshots from before this field.
+    public var trendKilograms: Double?
 
     /// `goalDate` as the goal text takes it.
     public var goalDisplayDate: WeightGoalSummary.DisplayDate? {
@@ -172,6 +176,7 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         goalDate = weightGoal?.date?.day
         goalReached = weightGoal?.isReached
         goalDateIsTarget = weightGoal?.date.map { if case .target = $0 { true } else { false } }
+        trendKilograms = weightGoal?.trendKilograms
         goalUnreachableReason = weightGoal?.unreachable.map {
             switch $0 {
             case .notMovingTowardsGoal: "notMovingTowardsGoal"

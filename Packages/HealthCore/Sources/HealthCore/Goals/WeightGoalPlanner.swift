@@ -203,7 +203,21 @@ public enum WeightGoalPlanner {
     }
 
     private static func roundedToTen(_ kilocalories: Double) -> Double {
+        MaintenanceEstimate.roundedToTen(kilocalories)
+    }
+}
+
+extension MaintenanceEstimate {
+    /// Kilocalories to the nearest 10, as the planner rounds goals: an
+    /// estimate shown to the single calorie claims more precision than it has.
+    public static func roundedToTen(_ kilocalories: Double) -> Double {
         (kilocalories / 10).rounded() * 10
+    }
+
+    /// The estimate as screens show it, to the nearest 10 kcal. The planner
+    /// keeps using the unrounded `kilocaloriesPerDay`.
+    public var displayKilocaloriesPerDay: Double {
+        Self.roundedToTen(kilocaloriesPerDay)
     }
 }
 
@@ -234,21 +248,56 @@ public struct WeightGoalSummary: Equatable, Sendable {
     public let isReached: Bool
     /// Set when today's calorie goal gives no projected date.
     public let unreachable: Unreachable?
+    /// The trend weight when the goal was set, which gives its direction;
+    /// `nil` only for summaries built without it.
+    public let startKilograms: Double?
+    /// The trend weight progress is measured from; `nil` before the first weigh-in.
+    public let trendKilograms: Double?
+    /// How far the trend has come from the start weight to the goal, 0…1:
+    /// 0 at the start or when moving away, 1 once reached. `nil` without a
+    /// trend or a start weight.
+    public let progressFraction: Double?
+    /// The trend minus the start weight (negative when it went down); `nil`
+    /// without a trend or a start weight.
+    public let changeKilograms: Double?
 
     public init(
         goalKilograms: Double, weightToGoKilograms: Double?, date: DisplayDate?,
-        isReached: Bool, unreachable: Unreachable? = nil
+        isReached: Bool, unreachable: Unreachable? = nil,
+        startKilograms: Double? = nil, trendKilograms: Double? = nil
     ) {
         self.goalKilograms = goalKilograms
         self.weightToGoKilograms = weightToGoKilograms
         self.date = date
         self.isReached = isReached
         self.unreachable = unreachable
+        self.startKilograms = startKilograms
+        self.trendKilograms = trendKilograms
+        if let startKilograms, let trendKilograms {
+            progressFraction = Self.progressFraction(
+                start: startKilograms, goal: goalKilograms, trend: trendKilograms, isReached: isReached
+            )
+            changeKilograms = trendKilograms - startKilograms
+        } else {
+            progressFraction = nil
+            changeKilograms = nil
+        }
+    }
+
+    /// The share of the start-to-goal distance the trend has covered,
+    /// clamped to 0…1. Exactly 1 when reached or when the start is the
+    /// goal. Direction comes from the start weight, as the planner's does.
+    public static func progressFraction(start: Double, goal: Double, trend: Double, isReached: Bool) -> Double {
+        if isReached { return 1 }
+        let total = goal - start
+        guard total != 0 else { return 1 }
+        return min(max((trend - start) / total, 0), 1)
     }
 
     /// The target day if it's still ahead, else the projected day (none when
-    /// reached or when the projection has no date).
-    public static func make(goal: WeightGoalRecord, plan: WeightGoalPlan) -> WeightGoalSummary {
+    /// reached or when the projection has no date). `trendKilograms` is the
+    /// trend the plan was made from.
+    public static func make(goal: WeightGoalRecord, plan: WeightGoalPlan, trendKilograms: Double? = nil) -> WeightGoalSummary {
         var date: DisplayDate?
         var unreachable: Unreachable?
         var isReached = false
@@ -266,7 +315,8 @@ public struct WeightGoalSummary: Equatable, Sendable {
         }
         return WeightGoalSummary(
             goalKilograms: goal.goalKilograms, weightToGoKilograms: plan.weightToGoKilograms,
-            date: date, isReached: isReached, unreachable: unreachable
+            date: date, isReached: isReached, unreachable: unreachable,
+            startKilograms: goal.startKilograms, trendKilograms: trendKilograms
         )
     }
 }

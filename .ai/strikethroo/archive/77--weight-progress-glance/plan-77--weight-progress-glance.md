@@ -278,21 +278,21 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: HealthCore Rules
+### ✅ Phase 1: HealthCore Rules
 **Parallel Tasks:**
-- Task 001: Goal progress fields, trend wording, maintenance rounding, watch snapshot field
-- Task 002: Calorie budget share, day wording, month grouping
+- ✔️ Task 001: Goal progress fields, trend wording, maintenance rounding, watch snapshot field
+- ✔️ Task 002: Calorie budget share, day wording, month grouping
 
-### Phase 2: Screens
+### ✅ Phase 2: Screens
 **Parallel Tasks:**
-- Task 003: Weight tab progress header (depends on: 001)
-- Task 004: Log Weight wording, focused form, rows, empty state (depends on: 002)
-- Task 005: My Goals result and watch goal line (depends on: 001)
-- Task 006: Today calorie bar and full sum (depends on: 002; plan 69 merged)
+- ✔️ Task 003: Weight tab progress header (depends on: 001)
+- ✔️ Task 004: Log Weight wording, focused form, rows, empty state (depends on: 002)
+- ✔️ Task 005: My Goals result and watch goal line (depends on: 001)
+- ✔️ Task 006: Today calorie bar and full sum (depends on: 002; plan 69 merged)
 
-### Phase 3: Docs and Test Selection
+### ✅ Phase 3: Docs and Test Selection
 **Parallel Tasks:**
-- Task 007: Glossary, README, UI test selection map (depends on: 003, 004, 005, 006)
+- ✔️ Task 007: Glossary, README, UI test selection map (depends on: 003, 004, 005, 006)
 
 ### Post-phase Actions
 Tasks 003 and 004 both edit `WeightView.swift`; run them one after the other or rebase the second. If plan 69 hasn't merged when Phase 2's other tasks are done, finish the PR without task 006 and do it as a follow-up PR under this plan (task 007's Today README line moves with it).
@@ -300,3 +300,23 @@ Tasks 003 and 004 both edit `WeightView.swift`; run them one after the other or 
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 7
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+All seven tasks landed in PR #334. HealthCore: `WeightGoalSummary` start/trend/fraction/change, `WeightGoalText` trend wording and change line, `MaintenanceEstimate.displayKilocaloriesPerDay`, `WatchSnapshot.trendKilograms`, `CalorieBudget`, `EnergyUnit.signedText`, `MonthSections` (weight rows reuse plan 71's `DayLabel`). App: Weight progress header (opens My Goals), month-grouped rows, empty state with Log Weight and Connect Apple Health, "Log Weight" wording (File > Log Weight…), a focused weight form with the last weight as placeholder, My Goals' trend lines and rounded footnote, the watch's trend line, and Today's calorie bar and Calories sum. No schema or backup change.
+
+### Noteworthy Events
+- Code review gate: skipped, as the shared brief records for this repository (the reviewer can't write its readiness file); `code-review.cjs` was not run. An independent general-purpose subagent reviewed `git diff origin/main...HEAD` instead.
+  - Fixed: the Weight header used `.accessibilityElement(children: .ignore)` on its Button, replacing the real button; it now sets label, value and hint on the Button itself.
+  - Ignored with reason: focus timing (VM runs showed the field focused on iOS and macOS, including from a reminder); `.plain` instead of borderless for the header button (the macOS test opens Settings with a click); shared selection tags between Today's figures and the new sum rows (cosmetic, inspector content is right); the calorie bar as its own VoiceOver element (decision below); three-sentence footnote and joined text fragments (the plan's wording and `WeightGoalText`'s existing pattern); the missing Log Weight… shortcut (issue #337).
+- First macOS VM run: Today and Settings tests hung with "main thread busy" after a calorie change. Cause: a linear `ProgressView` inside Today's `ViewThatFits` figures made the Mac layout loop when its fill changed. Replaced both bars with a shape-drawn `ShareBar` whose size doesn't depend on its fill; the reruns passed.
+- `WeightGoalTests` is over the PR selection cap, so the `HealthTracker/Weight/` map entry defers it; a PR runs it when its own file changes.
+- Deviations: day wording reuses plan 71's HealthCore `DayLabel` (and the app's `LoggedDay.label()`) instead of a new `DayText`. The calorie bar is a separate VoiceOver element ("Eaten, 882 kcal of 2,616 kcal") so `today-remaining`'s value stays the figure the UI tests read. The Weight rows/empty-state gate checks live in `WeightGoalTests` (already seeding weigh-ins and now mapped to Weight). Trends' goal footer puts the spoken progress in its label, because a Mac group element exposes no value. No `weight.trendHeader` container identifier test; the no-goal header is found by `weight.trendValue` and `weight.setGoal`.
+
+### Necessary follow-ups
+- #337: shortcuts for File > Log Weight… and New Food.
+- Screen recording of logging a weight with the keyboard up was not made (XCTest can't record under `xcodebuild test`); the focused-form screenshots stand in.

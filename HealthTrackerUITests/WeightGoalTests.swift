@@ -1,7 +1,8 @@
 import XCTest
 
-/// The weight goal: Settings' Weight Goal and Profile sections, Today's
-/// Weight Goal row, the Weight header and Trends' goal line.
+/// The weight goal: Settings' Weight Goal and Profile sections, the Weight
+/// tab's progress header, its history and empty state, and Trends' goal
+/// line.
 ///
 /// Launched with `-seed-weight-goal <variant>` (`UITestSeed+WeightGoal`):
 /// about six weeks of meals and weigh-ins trending from 82 to 79 kg, Active
@@ -121,7 +122,65 @@ final class WeightGoalTests: XCTestCase {
         )
 
         closeSettings(in: app)
+        // On iOS Settings opens from Today, so go back to Weight.
+        select(section: "weight", title: "Weight", in: app)
         XCTAssertTrue(header.waitToDisappear(timeout: 30), "Weight still shows the goal header")
+        // The weigh-ins are still there, so the trend header takes its place.
+        _ = element("weight.setGoal", in: app)
+    }
+
+    /// The Weight header with the seeded goal: the trend weight, the goal,
+    /// the progress line without the trend and the change since the goal
+    /// was set, read as one element; a tap opens My Goals. The history
+    /// names the day, and Trends' goal line names the trend weight.
+    @MainActor
+    func testWeightHeaderShowsProgressAndOpensMyGoals() {
+        let app = launch("full")
+        select(section: "weight", title: "Weight", in: app)
+        let header = element("weight.goalHeader", in: app)
+        XCTAssertTrue(header.label.contains("Trend Weight"), "The header doesn't name the trend weight: \(header.label)")
+        XCTAssertTrue(header.label.contains("Goal 75.0 kg"), "The header doesn't show the goal: \(header.label)")
+        let value = header.value as? String ?? ""
+        for part in ["kilograms to go", "Down", "from 82", "of the way to your goal"] {
+            XCTAssertTrue(value.contains(part), "The header's value is missing \"\(part)\": \(value)")
+        }
+        XCTAssertFalse(value.contains("Trend weight"), "The progress line repeats the trend weight: \(value)")
+
+        // The newest weigh-in is today's, titled by its day.
+        XCTAssertEqual(displayedText("weight-row-day", in: app), "Today")
+
+        press(header)
+        _ = element("goal-value", in: app)
+        closeSettings(in: app)
+
+        select(section: "trends", title: "Trends", in: app)
+        let goalLine = element("trends.weightGoalSummary", in: app)
+        XCTAssertTrue(
+            goalLine.wait(for: \.[showing: "Trend weight"], toEqual: true, timeout: 30),
+            "Trends' goal line doesn't name the trend weight: \(goalLine.label) \(goalLine.value as? String ?? "")"
+        )
+    }
+
+    /// Weigh-ins without a goal: the trend weight and Set a Goal, which
+    /// opens My Goals. With no weights at all: the empty state's Log Weight.
+    @MainActor
+    func testWeightHeaderWithoutAGoalAndEmptyWeight() {
+        var app = launch("noGoal")
+        select(section: "weight", title: "Weight", in: app)
+        _ = element("weight.trendValue", in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "weight.goalHeader").firstMatch.exists,
+            "The goal header shows without a goal"
+        )
+        press("weight.setGoal", in: app)
+        _ = element("goal-value", in: app)
+        closeSettings(in: app)
+
+        app.terminate()
+        app = launchApp(arguments: ["-ui-appearance", "light"])
+        select(section: "weight", title: "Weight", in: app)
+        press("weight-empty-log", in: app)
+        XCTAssertTrue(waitForKeyboardFocus("weight-value", in: app), "Log Weight didn't focus the weight field")
     }
 
     /// With no profile and almost no data, nothing can be estimated. A
@@ -310,12 +369,51 @@ final class WeightGoalTests: XCTestCase {
             select(section: "weight", title: "Weight", in: app)
             _ = element("weight.goalHeader", in: app)
             attachScreenshot(named: "Weight header with the goal, \(appearance)", app: app)
+            press("add-weight", in: app)
+            _ = waitForKeyboardFocus("weight-value", in: app)
+            attachScreenshot(named: "Log Weight form, focused, \(appearance)", app: app)
+            press(app.buttons["Cancel"].firstMatch)
+            XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "weight-value").firstMatch.waitToDisappear(timeout: 30), "Log Weight didn't close")
 
             select(section: "trends", title: "Trends", in: app)
             _ = element("trends.weightGoalLine", in: app)
             _ = element("trends.weightGoalSummary", in: app)
             attachScreenshot(named: "Trends weight chart with the goal line, \(appearance)", app: app)
         }
+    }
+
+    /// The Weight header once the goal is reached, and without a goal.
+    @MainActor
+    func testEvidenceWeightHeaderReachedAndWithoutAGoal() {
+        for (variant, name, identifier) in [("reached", "reached", "weight.goalHeader"), ("noGoal", "without a goal", "weight.trendValue")] {
+            let app = launch(variant)
+            select(section: "weight", title: "Weight", in: app)
+            _ = element(identifier, in: app)
+            for appearance in ["light", "dark"] {
+                setAppearance(appearance, in: app)
+                attachScreenshot(named: "Weight header \(name), \(appearance)", app: app)
+            }
+            app.terminate()
+        }
+    }
+
+    /// The Weight header, history and the empty Weight screen at a larger
+    /// text size.
+    @MainActor
+    func testEvidenceWeightLargerText() {
+        let larger = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        var app = launchApp(arguments: ["-seed-weight-goal", "full", "-ui-appearance", "light", "-bodyWeightUnit", "kg"] + larger)
+        select(section: "weight", title: "Weight", in: app)
+        _ = element("weight.goalHeader", in: app)
+        attachScreenshot(named: "Weight header with the goal, larger text", app: app)
+        app.terminate()
+
+        app = launchApp(arguments: ["-ui-appearance", "light"] + larger)
+        select(section: "weight", title: "Weight", in: app)
+        _ = element("weight-empty-log", in: app)
+        attachScreenshot(named: "Empty Weight, larger text", app: app)
+        setAppearance("dark", in: app)
+        attachScreenshot(named: "Empty Weight, dark, larger text", app: app)
     }
 
     /// Settings' Weight Goal with a Daily Goal below the floor.

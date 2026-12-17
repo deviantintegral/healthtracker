@@ -192,6 +192,15 @@ extension XCTestCase {
         press("scan-skip", in: app, file: file, line: line)
     }
 
+    /// Waits for the field with `identifier` to have the keyboard focus
+    /// without touching it, as a form that focuses its field on opening
+    /// should give it.
+    func waitForKeyboardFocus(_ identifier: String, in app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
+        app.descendants(matching: .any).matching(identifier: identifier)
+            .matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+            .waitForExistence(timeout: timeout)
+    }
+
     func type(_ text: String, into identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let field = element(identifier, in: app, file: file, line: line)
         press(field)
@@ -557,10 +566,22 @@ extension XCTestCase {
     func closeAddFood(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         _ = element("add-food-logged", in: app, file: file, line: line)
         #if os(iOS)
-        // After a log from a search, iPhone gives the search field its
-        // focus back, which hides the toolbar until the search ends.
-        if !app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch.waitToExist(timeout: 3) {
+        // After a log from a search, iOS keeps the cleared search presented
+        // (plan 70). iPhone hides the toolbar until the search ends.
+        let done = app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch
+        if !done.waitToExist(timeout: 3) {
             endSearch(in: app)
+        } else if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad keeps Done on screen, with no Cancel beside the search
+            // field, but hides the sheet's title while the search is
+            // presented, and a tap anywhere outside the field, Done
+            // included, only ends the search (issue #335). Tap Done once
+            // for that, as a user would, and wait for the title to return.
+            let title = app.navigationBars["Add Food"].staticTexts["Add Food"]
+            if !title.waitToExist(timeout: 3) {
+                press(done)
+                XCTAssertTrue(title.waitToExist(timeout: 10), "Add Food's search didn't end", file: file, line: line)
+            }
         }
         #endif
         press("entry-done", in: app, file: file, line: line)
