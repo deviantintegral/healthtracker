@@ -3,12 +3,12 @@ import XCTest
 import UIKit
 #endif
 
-/// The amount screen's grams and millilitres, size presets and Package
-/// toggle (`-seed-amounts`): oat crackers (30 g serving, 500 g package,
-/// 1 cup of 60 g), sourdough with a "1 slice" serving and no weight, and
-/// a chicken chili (310 g serving, 900 g package) logged today at lunch
-/// as one serving. The Mac and iPad inspector shows the chili in grams and
-/// doesn't save it again unless the amount changes.
+/// The amount screen's units (grams, millilitres and the food's named
+/// sizes), its ½ stepper and the Package toggle (`-seed-amounts`): oat
+/// crackers (30 g serving, 500 g package, 1 cup of 60 g), sourdough with a
+/// "1 slice" serving and no weight, and a chicken chili (310 g serving,
+/// 900 g package) logged today at lunch as one serving. Reference milk
+/// (CNF) offers millilitres from its measured 250 ml.
 ///
 /// XCTest has no screen recording under `xcodebuild test`; the PR's flow
 /// video is made from the numbered screenshots in order.
@@ -16,6 +16,8 @@ final class AmountTests: XCTestCase {
     private let crackers = "Oat crackers"
     private let sourdough = "Sourdough toast"
     private let chili = "Chicken chili"
+    private let milk = "cnf:61"
+    private let milkName = "Milk, fluid, partly skimmed, 2% M.F."
 
     override func setUp() {
         continueAfterFailure = false
@@ -35,35 +37,35 @@ final class AmountTests: XCTestCase {
         #endif
     }
 
-    /// A food opens at its serving in grams with Serving, Package and the
-    /// other sizes as presets; Package fills in 500 g and logs it. The next
-    /// Add Food opens at the amount last logged, in the unit it was logged.
+    /// A food with a label serving opens at one of it; the stepper makes
+    /// it 1.5, which is logged as servings. The next Add Food opens at 1.5
+    /// servings; switching to grams shows 45, which is logged, and the
+    /// next opens at 45 g.
     @MainActor
-    func testDefaultPresetsAndLastAmount() {
+    func testServingsStepperAndLastUnit() {
         let app = launch(appearance: "light")
         select(section: "log", title: "Log", in: app)
 
-        // 1. A 30 g serving: Serving and Package, then the 1 cup size.
+        // 1. One serving, stepped to 1.5 (195 kcal).
         press("empty-meal-add-Dinner", in: app)
         press("entry-food-\(crackers)", in: app)
-        XCTAssertEqual(element("entry-amount", in: app).stringValue, "30")
-        XCTAssertTrue(element("amount-preset-serving", in: app).label.contains("30"))
-        XCTAssertTrue(element("amount-preset-package", in: app).label.contains("500"))
-        XCTAssertTrue(element("amount-preset-0", in: app).label.contains("60"))
-        attachScreenshot(named: "01 Amount opens at the serving", app: app)
-        pressPreset("package", in: app)
-        XCTAssertEqual(element("entry-amount", in: app).stringValue, "500")
-        attachScreenshot(named: "02 Package preset", app: app)
+        XCTAssertEqual(element("entry-amount", in: app).stringValue, "1")
+        XCTAssertTrue(waitForText("Serving (30 g)", in: "amount-unit", app: app), "The amount screen didn't open at the serving")
+        attachScreenshot(named: "01 Amount opens at one serving", app: app)
+        stepAmount(up: true, in: app)
+        XCTAssertEqual(element("entry-amount", in: app).stringValue, "1.5")
+        XCTAssertTrue(waitForText("195 kcal", in: "amount-energy", app: app), "Energy didn't follow the stepper")
+        attachScreenshot(named: "02 Stepped to 1.5 servings", app: app)
         press("entry-save", in: app)
-        XCTAssertTrue(waitForText("500 g", in: "entry-row-\(crackers)", app: app), "The Log didn't show the package's 500 g")
+        XCTAssertTrue(waitForText("1.5 × 1 serving (30 g)", in: "entry-row-\(crackers)", app: app), "The Log didn't show 1.5 servings")
 
-        // 2. It now opens at 500 g; 45 g typed in the Unit picker's grams
-        // is logged.
+        // 2. It opens at 1.5 servings again; grams show the same 45 g.
         press("add-entry", in: app)
         press("entry-recent-\(crackers)", in: app)
-        XCTAssertEqual(element("entry-amount", in: app).stringValue, "500")
-        setAmount("45", unit: "grams (g)", in: app)
-        attachScreenshot(named: "03 45 g typed", app: app)
+        XCTAssertEqual(element("entry-amount", in: app).stringValue, "1.5")
+        chooseUnit("grams (g)", in: app)
+        XCTAssertEqual(element("entry-amount", in: app).stringValue, "45")
+        attachScreenshot(named: "03 Switched to grams", app: app)
         press("entry-save", in: app)
         _ = element("entry-row-\(crackers)", in: app)
 
@@ -71,41 +73,57 @@ final class AmountTests: XCTestCase {
         press("add-entry", in: app)
         press("entry-recent-\(crackers)", in: app)
         XCTAssertEqual(element("entry-amount", in: app).stringValue, "45")
-        attachScreenshot(named: "04 Opens at the last amount", app: app)
+        attachScreenshot(named: "04 Opens at the last unit", app: app)
     }
 
-    /// The inspector (Mac and iPad) shows an entry stored as servings in
-    /// grams. Selecting it and moving focus away saves nothing, so Undo
-    /// stays unavailable (Mac); a preset saves one "Change Amount".
+    /// Reference milk offers millilitres from its source's 250 ml measure
+    /// and opens at 100 ml; 250 ml is logged.
     @MainActor
-    func testInspectorShowsGramsAndOnlySavesChanges() throws {
+    func testReferenceMilkInMillilitres() {
+        let app = launch(appearance: "light")
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Dinner", in: app)
+        search("milk fluid partly skimmed 2%", in: app)
+        press("entry-reference-\(milk)", in: app)
+        XCTAssertEqual(element("entry-amount", in: app).stringValue, "100")
+        XCTAssertTrue(waitForText("millilitres", in: "amount-unit", app: app), "Milk didn't open in millilitres")
+        attachScreenshot(named: "05 Reference milk in millilitres", app: app)
+        setAmount("250", in: app)
+        press("entry-save", in: app)
+        XCTAssertTrue(waitForText("250 ml", in: "entry-row-\(milkName)", app: app), "The Log didn't show 250 ml of milk")
+    }
+
+    /// The inspector (Mac and iPad) shows an entry as stored, in servings.
+    /// Selecting it and moving focus away saves nothing, so Undo stays
+    /// unavailable (Mac); a stepper tap saves one "Change Amount".
+    @MainActor
+    func testInspectorShowsServingsAndOnlySavesChanges() throws {
         try XCTSkipUnless(hasInspector, "iPhone has no inspector")
         let app = launch(appearance: "light")
         select(section: "log", title: "Log", in: app)
 
         press("entry-row-\(chili)", in: app)
         let amount = element("inspector-amount", in: app)
-        XCTAssertEqual(amount.stringValue, "310")
-        XCTAssertTrue(element("amount-preset-serving", in: app).label.contains("310"))
-        attachScreenshot(named: "10 Inspector shows the servings in grams", app: app)
+        XCTAssertEqual(amount.stringValue, "1")
+        attachScreenshot(named: "10 Inspector shows one serving", app: app)
 
         // Focus in and out of the field changes nothing.
         press(amount)
         press("entry-row-\(chili)", in: app)
-        XCTAssertEqual(amount.stringValue, "310")
+        XCTAssertEqual(amount.stringValue, "1")
         #if os(macOS)
         XCTAssertFalse(undoIsAvailable(app, screenshot: "11 Edit > Undo after moving focus"), "Moving focus away saved the unchanged amount")
         #endif
 
-        // The package preset is a change.
-        pressPreset("package", in: app)
-        XCTAssertEqual(element("inspector-amount", in: app).stringValue, "900")
-        XCTAssertTrue(waitForText("1,365 kcal", in: "entry-row-\(chili)", app: app), "The Log row didn't follow the preset")
+        // A stepper tap is a change: 1.5 × 470 kcal.
+        stepAmount(up: true, in: app)
+        XCTAssertEqual(element("inspector-amount", in: app).stringValue, "1.5")
+        XCTAssertTrue(waitForText("705 kcal", in: "entry-row-\(chili)", app: app), "The Log row didn't follow the stepper")
         #if os(macOS)
-        XCTAssertTrue(undoIsAvailable(app, screenshot: "12 Edit > Undo Change Amount"), "The preset wasn't an undoable change")
+        XCTAssertTrue(undoIsAvailable(app, screenshot: "12 Edit > Undo Change Amount"), "The stepper wasn't an undoable change")
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(waitForText("470 kcal", in: "entry-row-\(chili)", app: app), "Undo didn't restore the amount")
-        XCTAssertEqual(element("inspector-amount", in: app).stringValue, "310")
+        XCTAssertEqual(element("inspector-amount", in: app).stringValue, "1")
         #endif
     }
 
@@ -127,8 +145,9 @@ final class AmountTests: XCTestCase {
         attachScreenshot(named: "20 Package on the second size only", app: app)
     }
 
-    /// The amount screen with presets, the no-weight fallback, the
-    /// inspector and the food form's Package toggle, in light and dark.
+    /// The amount screen at a named size with the stepper, the no-weight
+    /// fallback, reference milk in millilitres, the inspector and the food
+    /// form's Package toggle, in light and dark.
     @MainActor
     func testEvidenceAmountScreens() {
         let app = launch(appearance: "light")
@@ -142,8 +161,8 @@ final class AmountTests: XCTestCase {
             // Each sheet is closed by saving.
             press("add-entry", in: app)
             pick(crackers, in: app)
-            _ = element("amount-preset-package", in: app)
-            attachScreenshot(named: "\(name) amount screen with presets", app: app)
+            _ = element("amount-stepper", in: app)
+            attachScreenshot(named: "\(name) amount screen at a serving", app: app)
             press("entry-save", in: app)
             _ = element("entry-row-\(crackers)", in: app)
 
@@ -154,10 +173,17 @@ final class AmountTests: XCTestCase {
             press("entry-save", in: app)
             _ = element("entry-row-\(sourdough)", in: app)
 
+            press("add-entry", in: app)
+            pickMilk(in: app)
+            _ = element("entry-amount", in: app)
+            attachScreenshot(named: "\(name) reference milk in millilitres", app: app)
+            press("entry-save", in: app)
+            _ = element("entry-row-\(milkName)", in: app)
+
             if hasInspector {
                 press("entry-row-\(chili)", in: app)
-                _ = element("amount-preset-package", in: app)
-                attachScreenshot(named: "\(name) inspector with presets", app: app)
+                _ = element("amount-stepper", in: app)
+                attachScreenshot(named: "\(name) inspector at a serving", app: app)
             }
         }
 
@@ -209,6 +235,15 @@ final class AmountTests: XCTestCase {
     private func pick(_ food: String, in app: XCUIApplication) {
         let recent = app.descendants(matching: .any).matching(identifier: "entry-recent-\(food)").firstMatch
         press(recent.waitToExist(timeout: 3) ? recent : element("entry-food-\(food)", in: app))
+    }
+
+    /// Searches for the reference milk and picks it: the reference row the
+    /// first time, then the user's copy, which search lists instead.
+    @MainActor
+    private func pickMilk(in app: XCUIApplication) {
+        search("milk fluid partly skimmed 2%", in: app)
+        let reference = app.descendants(matching: .any).matching(identifier: "entry-reference-\(milk)").firstMatch
+        press(reference.waitToExist(timeout: 5) ? reference : element("entry-food-\(milkName)", in: app))
     }
 
     /// The Package switch of the nth serving size, scrolled into view.
