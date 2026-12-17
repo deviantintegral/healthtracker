@@ -478,4 +478,53 @@ struct QuickLoggingTests {
         undoManager.undo()
         #expect(try ModelContext(context.container).fetch(Food.favorites).isEmpty)
     }
+
+    @Test func addFoodLogsIntoTheMealItMadeUntilItIsDeleted() throws {
+        let oats = food("Rolled oats", serving: "½ cup (40 g)", grams: 40, kcal: 150)
+        let banana = food("Banana", kcal: 105)
+        let lunch = try meal(.lunch, on: today, hour: 12, [])
+        try context.save()
+        let lunchTime = today.start(in: toronto).addingTimeInterval(13 * 3600)
+
+        // Into a stored meal.
+        let first = try FoodEntry.log(oats, amount: .grams(60), into: lunch, orNewMealOf: .lunch, at: lunchTime, timeZone: toronto, in: context)
+        #expect(first.meal === lunch)
+        #expect(first.nutrients[.energy] == 225)
+
+        // No meal yet: a new one, from the plain values.
+        let made = try FoodEntry.log(banana, amount: .servings(1, servingName: "1 serving"), into: nil, orNewMealOf: .snack, at: lunchTime, timeZone: toronto, note: "Desk", in: context)
+        let snack = try #require(made.meal)
+        try context.save()
+        #expect(snack.mealType == .snack)
+        #expect(snack.timestamp == lunchTime)
+        #expect(snack.note == "Desk")
+
+        // A second log passed that meal goes into it: still one snack.
+        let second = try FoodEntry.log(oats, amount: .grams(40), into: snack, orNewMealOf: .snack, at: lunchTime, timeZone: toronto, in: context)
+        try context.save()
+        #expect(second.meal === snack)
+        #expect(snack.entries?.count == 2)
+        #expect(try meals(on: today).count == 2)
+
+        // The meal was deleted (Undo of its first log): a new meal again.
+        context.delete(snack)
+        try context.save()
+        let third = try FoodEntry.log(banana, amount: .servings(1, servingName: "1 serving"), into: snack, orNewMealOf: .snack, at: lunchTime, timeZone: toronto, in: context)
+        try context.save()
+        #expect(third.meal !== snack)
+        #expect(third.meal?.mealType == .snack)
+        #expect(try meals(on: today).count == 2)
+    }
+
+    @Test func addFoodLogsNothingWhenTheAmountDoesNotScale() throws {
+        let banana = food("Banana", kcal: 105)
+        try context.save()
+        let entriesBefore = try stored(FoodEntry.self)
+        #expect(throws: ScalingError.self) {
+            try FoodEntry.log(banana, amount: .grams(100), into: nil, orNewMealOf: .lunch, at: now, timeZone: toronto, in: context)
+        }
+        try context.save()
+        #expect(try stored(FoodEntry.self) == entriesBefore)
+        #expect(try stored(Meal.self) == 0)
+    }
 }
