@@ -201,7 +201,8 @@ final class BackupUITests: XCTestCase {
         XCTAssertTrue(text(containing: "Shopping List.htbackup", in: app).exists, "The message doesn't name the opened file")
         XCTAssertTrue(text(containing: "a .htbackup file", in: app).exists, "The message doesn't describe a backup file")
         // Another file could work, so the message offers to choose one.
-        _ = element("backup-message-choose-file", in: app)
+        // (By its title: iOS drops an alert button's identifier.)
+        XCTAssertTrue(app.buttons["Choose Another File…"].firstMatch.waitToExist(timeout: 10), "The message doesn't offer another file")
         attachScreenshot(named: "Opened file, not a backup", app: app)
         dismissMessage(titled: "Not a HealthTracker Backup", in: app)
         XCTAssertTrue(

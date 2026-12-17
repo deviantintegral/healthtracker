@@ -343,7 +343,13 @@ extension XCTestCase {
         if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
             select(section: "today", title: "Today", in: app)
         }
-        press("open-settings", in: app, file: file, line: line)
+        // Straight after launch the bar is still laying out (on iPad the
+        // tab bar animates in beside it), and a tap aimed at the button's
+        // earlier frame misses.
+        let gear = element("open-settings", in: app, file: file, line: line)
+        _ = gear.wait(for: \.isHittable, toEqual: true, timeout: 10)
+        waitUntilSettled(gear)
+        press(gear)
         press("settings-pane-\(pane)", in: app, file: file, line: line)
         #endif
         _ = element("settings-form", in: app, file: file, line: line)
@@ -363,7 +369,7 @@ extension XCTestCase {
         let done = app.navigationBars.buttons["Done"].firstMatch
         for _ in 0..<4 {
             if done.waitToExist(timeout: 2) { break }
-            press(app.navigationBars.buttons.firstMatch)
+            press(sheetBackButton(in: app))
         }
         press(done)
         let root = app.descendants(matching: .any)["settings-root"].firstMatch
@@ -392,6 +398,15 @@ extension XCTestCase {
     }
 
     #if os(iOS)
+    /// Back in the frontmost sheet: the first button of the last navigation
+    /// bar. On iPad the tab's own bar, with its Settings button first, is
+    /// still in the hierarchy behind a sheet, so the first button of all
+    /// isn't the sheet's.
+    func sheetBackButton(in app: XCUIApplication) -> XCUIElement {
+        let bars = app.navigationBars
+        return bars.element(boundBy: max(bars.count - 1, 0)).buttons.firstMatch
+    }
+
     /// A tab's button. iPhone has a tab bar; on iPad the tabs sit in the
     /// navigation area, not in a `tabBars` element. Choosing by device,
     /// rather than trying the tab bar first, saves waiting out a timeout on

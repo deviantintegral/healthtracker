@@ -91,6 +91,9 @@ final class WelcomeTests: XCTestCase {
         openSettings("about", in: app)
         let showTips = element("settings-show-tips", in: app)
         XCTAssertEqual(showTips.stringValue, "1", "Show Tips isn't on")
+        // Let the pane's push finish: a tap during it misses the switch.
+        _ = showTips.wait(for: \.isHittable, toEqual: true, timeout: 10)
+        waitUntilSettled(showTips)
         flip(showTips)
         XCTAssertTrue(showTips.wait(for: \.stringValue, toEqual: "0", timeout: 10), "Show Tips didn't turn off")
         closeSettings(in: app)

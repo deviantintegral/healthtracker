@@ -91,7 +91,8 @@ final class RecipeSharingTests: XCTestCase {
         let app = launchApp(arguments: Self.folderArguments + ["-open-recipe", "not-a-recipe", "-ui-appearance", "light"])
         let message = refusalMessage(containing: "isn’t a HealthTracker recipe", app: app)
         XCTAssertTrue(message.waitToExist(timeout: 30), "No message for a file that isn't a recipe")
-        _ = element("import-recipe-file-choose-file", in: app)
+        // By its title: iOS drops an alert button's identifier.
+        XCTAssertTrue(app.buttons["Choose Another File…"].firstMatch.waitToExist(timeout: 10), "The message doesn't offer another file")
         attachScreenshot(named: "Share 09 Refused file", app: app)
         dismissMessage(app)
         XCTAssertTrue(message.waitToDisappear(timeout: 10), "Cancel didn't close the message")
