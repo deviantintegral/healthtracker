@@ -35,7 +35,9 @@ RecipeTests 252 102
 ReferenceFoodsTests 115 46
 ReminderTests 128 55
 ScanFlowTests 148 65
-ScrollingTests 50 0
+# ScrollingTests: its Foods, Edit Food and scan review stages, measured on
+# a Mac VM iPhone (89 s), until a full run refreshes it.
+ScrollingTests 90 0
 SettingsTests 61 154
 SiriTests 13 32
 SmokeTests 27 0
