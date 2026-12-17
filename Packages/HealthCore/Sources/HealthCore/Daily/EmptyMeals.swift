@@ -7,6 +7,10 @@ import Foundation
 /// extra meals the user added with + (also unsaved). Today an empty meal
 /// follows the clock, so the saved meal gets the minute its first food was
 /// added; on other days it sits at the type's typical time.
+///
+/// The Log lists a day's meals in `displayOrder`: saved meals by their
+/// time, and empty ones at their type's typical time (or the time the user
+/// set), so a 3 pm snack shows above a 6 pm dinner.
 public enum EmptyMeals {
     /// A local time of day.
     public struct TimeOfDay: Hashable, Sendable {
@@ -31,7 +35,7 @@ public enum EmptyMeals {
     }
 
     /// The meal types that need an empty meal, in `MealType.allCases`
-    /// order: those with neither a saved meal (`saved`, even one with no
+    /// order (the Log shows them in `displayOrder`): those with neither a saved meal (`saved`, even one with no
     /// foods) nor an unsaved one the user added (`unsaved`).
     public static func missingTypes(saved: some Sequence<MealType>, unsaved: some Sequence<MealType>) -> [MealType] {
         let present = Set(saved).union(unsaved)
@@ -47,6 +51,58 @@ public enum EmptyMeals {
     /// user added with + is always saved as its own meal.
     public static func savedMeal<ID>(for type: MealType, among meals: [(id: ID, type: MealType, time: Date)]) -> ID? {
         meals.filter { $0.type == type }.max { $0.time < $1.time }?.id
+    }
+
+    /// A saved meal, as `displayOrder` sorts it.
+    public struct SavedMeal<ID: Hashable>: Hashable {
+        public let id: ID
+        public let type: MealType
+        public let time: Date
+
+        public init(id: ID, type: MealType, time: Date) {
+            self.id = id
+            self.type = type
+            self.time = time
+        }
+    }
+
+    /// An empty (unsaved) meal, as `displayOrder` sorts it.
+    public struct UnsavedMeal<ID: Hashable>: Hashable {
+        public let id: ID
+        public let type: MealType
+        /// The time the user set (Edit Meal…), if any.
+        public let fixedTime: Date?
+
+        public init(id: ID, type: MealType, fixedTime: Date? = nil) {
+            self.id = id
+            self.type = type
+            self.fixedTime = fixedTime
+        }
+    }
+
+    /// The order the Log lists `day`'s meals in. A saved meal sorts by its
+    /// time, whatever its type. An empty meal sorts by the time the user
+    /// set, else its type's typical time on `day` in `timeZone`, never the
+    /// clock: today's empty meals show the current minute, but sorting by
+    /// it would move them as the minutes pass. At equal times saved meals
+    /// come first, then `MealType.allCases` order, then the order given.
+    public static func displayOrder<ID: Hashable>(
+        saved: [SavedMeal<ID>],
+        empty: [UnsavedMeal<ID>],
+        on day: LoggedDay,
+        timeZone: TimeZone
+    ) -> [ID] {
+        let typeOrder = Dictionary(uniqueKeysWithValues: MealType.allCases.enumerated().map { ($1, $0) })
+        typealias Key = (time: Date, unsaved: Int, type: Int, index: Int)
+        var keyed: [(key: Key, id: ID)] = []
+        for (index, meal) in saved.enumerated() {
+            keyed.append(((meal.time, 0, typeOrder[meal.type]!, index), meal.id))
+        }
+        for (index, meal) in empty.enumerated() {
+            let time = meal.fixedTime ?? Self.time(typicalTime(of: meal.type), on: day, in: timeZone)
+            keyed.append(((time, 1, typeOrder[meal.type]!, saved.count + index), meal.id))
+        }
+        return keyed.sorted { $0.key < $1.key }.map(\.id)
     }
 
     /// An empty meal's time: `fixed` if the user set one; otherwise the

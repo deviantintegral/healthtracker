@@ -195,3 +195,109 @@ public enum FavoriteRule {
         return current
     }
 }
+
+/// A meal of the day shown, as Move To lists it.
+public struct MoveToMeal<ID: Hashable>: Hashable {
+    public let id: ID
+    public let type: MealType
+    /// The time the Log shows for it.
+    public let time: Date
+    /// Whether it's stored; an empty meal is stored with the moved foods.
+    public let isSaved: Bool
+
+    public init(id: ID, type: MealType, time: Date, isSaved: Bool) {
+        self.id = id
+        self.type = type
+        self.time = time
+        self.isSaved = isSaved
+    }
+}
+
+/// One item of a Move To menu.
+public struct MoveToTarget<ID: Hashable>: Hashable {
+    public let meal: MoveToMeal<ID>
+    /// Whether the label adds the meal's time: another meal of the day
+    /// has the same name.
+    public let showsTime: Bool
+    /// Every chosen food is already in this meal: the context menu leaves
+    /// it out and the Mac's Food menu disables it.
+    public let isCurrent: Bool
+    /// The meal type whose ⌃⌘ shortcut (on the Mac) lands on this item.
+    public let shortcut: MealType?
+}
+
+/// Move To for logged foods: which of the day's meals they can move to.
+public enum MoveToRule {
+    /// Every meal of the day, in `meals`' order (the Log's), as Move To
+    /// targets. `chosenMeals` are the meals the chosen foods are in; when
+    /// that's one meal, its item is marked current. A label adds the time
+    /// when two of the day's meals share a name. Each meal type's shortcut
+    /// lands on its latest saved meal, else its first empty one: the meal a
+    /// new food of that type goes into (`EmptyMeals.savedMeal`).
+    public static func targets<ID: Hashable>(meals: [MoveToMeal<ID>], chosenMeals: some Sequence<ID>) -> [MoveToTarget<ID>] {
+        let chosen = Set(chosenMeals)
+        let current = chosen.count == 1 ? chosen.first : nil
+        var counts: [MealType: Int] = [:]
+        for meal in meals { counts[meal.type, default: 0] += 1 }
+        var shortcuts: [ID: MealType] = [:]
+        for type in MealType.allCases {
+            let ofType = meals.filter { $0.type == type }
+            let saved = EmptyMeals.savedMeal(for: type, among: ofType.filter(\.isSaved).map { (id: $0.id, type: $0.type, time: $0.time) })
+            if let id = saved ?? ofType.first(where: { !$0.isSaved })?.id {
+                shortcuts[id] = type
+            }
+        }
+        return meals.map { meal in
+            MoveToTarget(
+                meal: meal,
+                showsTime: counts[meal.type, default: 0] > 1,
+                isCurrent: meal.id == current,
+                shortcut: shortcuts[meal.id]
+            )
+        }
+    }
+}
+
+/// Where a logged food goes when its meal type or day is changed in the
+/// logged-food editor.
+public enum MealDestination<ID: Hashable>: Equatable {
+    /// The same type on the same day: the food stays in its meal.
+    case unchanged
+    /// The latest saved meal of that type on that day.
+    case existing(ID)
+    /// A new meal at this time, stored together with the food.
+    case newMeal(Date)
+}
+
+public enum MealDestinationRule {
+    /// The destination for a food in a meal of `sourceType` at `sourceTime`
+    /// (logged in `sourceTimeZone`, on `sourceDay`) moved to `type` on
+    /// `day`. With the type and day unchanged it stays put, even if its
+    /// meal isn't the latest of its type. Otherwise it joins the latest of
+    /// `dayMeals` (the target day's saved meals) of `type`; with none, a
+    /// new meal is made at the source meal's time of day when the type is
+    /// unchanged (`PasteRule.timestamp`), else where the Log's empty meal
+    /// of that type would be (`EmptyMeals.time`: the current minute on
+    /// today, the type's typical time on other days).
+    ///
+    /// The Log's rule, not Siri's (`SpokenLogTarget`), whose new meals are
+    /// timed differently.
+    public static func destination<ID: Hashable>(
+        type: MealType,
+        day: LoggedDay,
+        dayMeals: [(id: ID, type: MealType, time: Date)],
+        sourceType: MealType,
+        sourceTime: Date,
+        sourceTimeZone: TimeZone,
+        sourceDay: LoggedDay,
+        now: Date,
+        timeZone: TimeZone
+    ) -> MealDestination<ID> {
+        if type == sourceType, day == sourceDay { return .unchanged }
+        if let id = EmptyMeals.savedMeal(for: type, among: dayMeals) { return .existing(id) }
+        if type == sourceType {
+            return .newMeal(PasteRule.timestamp(of: sourceTime, sourceTimeZone: sourceTimeZone, onto: day, timeZone: timeZone))
+        }
+        return .newMeal(EmptyMeals.time(for: type, on: day, now: now, timeZone: timeZone))
+    }
+}

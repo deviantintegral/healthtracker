@@ -46,14 +46,26 @@ extension View {
 extension FocusedValues {
     /// Set by the focused window; a command sets it to open that item's form.
     @Entry var newItem: Binding<NewItem?>?
+    /// Set while the focused window shows the Log with no sheet open: File >
+    /// Add Food to ‹Meal›….
+    @Entry var logAddFood: LogAddFoodAction?
+}
+
+/// File > Add Food to ‹Meal›…: opens Add Food for the meal the Log's + menu
+/// names (the current hour's type on the day shown).
+struct LogAddFoodAction {
+    let mealName: String
+    let perform: () -> Void
 }
 
 /// File menu: New Meal takes ⌘N as the primary action (as New Message does
 /// in Mail), so New Window moves to ⌥⌘N. New Recipe takes ⇧⌘N, and Import
 /// Recipe… ⌥⇧⌘N. Import Recipe File… takes ⌘O, as Open does elsewhere,
-/// since the app has no documents to open. Scan Food… takes ⇧⌘O.
+/// since the app has no documents to open. Scan Food… takes ⇧⌘O. Add Food
+/// to ‹Meal›… takes ⇧⌘A and acts only on a window showing the Log.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
+    @FocusedValue(\.logAddFood) private var addFood
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
@@ -61,6 +73,11 @@ struct NewItemCommands: Commands {
             Button("New Meal") { newItem?.wrappedValue = .meal }
                 .keyboardShortcut("n", modifiers: .command)
                 .disabled(newItem == nil)
+            Button(addFood.map { String(localized: "Add Food to \($0.mealName)…") } ?? String(localized: "Add Food to Meal…")) {
+                addFood?.perform()
+            }
+            .keyboardShortcut("a", modifiers: [.command, .shift])
+            .disabled(addFood == nil)
             Button("New Food") { newItem?.wrappedValue = .food }
                 .disabled(newItem == nil)
             Button("Scan Food…") { newItem?.wrappedValue = .scanFood }

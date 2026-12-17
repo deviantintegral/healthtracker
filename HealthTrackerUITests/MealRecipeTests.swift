@@ -80,7 +80,7 @@ final class MealRecipeTests: XCTestCase {
         let app = launch(intelligenceOff: true)
         select(section: "log", title: "Log", in: app)
         previousDay(app)
-        _ = element("entry-row-Homemade granola", in: app)
+        _ = logRow("entry-row-Homemade granola", in: app)
 
         saveAsRecipe("Dinner", app: app)
         let name = element("recipe-name", in: app)
@@ -109,7 +109,7 @@ final class MealRecipeTests: XCTestCase {
         let app = launch(nameDelay: 4)
         select(section: "log", title: "Log", in: app)
         previousDay(app)
-        _ = element("entry-row-Homemade granola", in: app)
+        _ = logRow("entry-row-Homemade granola", in: app)
 
         saveAsRecipe("Dinner", app: app)
         let name = element("recipe-name", in: app)
@@ -227,6 +227,16 @@ final class MealRecipeTests: XCTestCase {
         press(app.navigationBars.buttons["Cancel"].firstMatch)
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "recipe-save").firstMatch.waitToDisappear(timeout: 10), "the sheet didn't close")
         #endif
+    }
+
+    /// A Log row, scrolled to on iOS: meals are listed by time, so
+    /// yesterday's Dinner can start below the iPhone's screen.
+    @MainActor
+    private func logRow(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        #if os(iOS)
+        _ = scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: app)
+        #endif
+        return element(identifier, in: app)
     }
 
     /// The element, after scrolling the editor's form on iOS until it's

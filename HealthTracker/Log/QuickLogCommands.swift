@@ -72,6 +72,9 @@ struct LogSelectionActions {
     /// Opens the recipe editor with the selected meal's foods (all of
     /// them when its header is selected).
     let saveAsRecipe: (() -> Void)?
+    /// Food > Move To for the selected foods: the day's meals, the foods'
+    /// own one disabled. Empty when no foods are selected.
+    var moveTo: [MoveToItem] = []
 }
 
 /// Copy, Cut and Paste in the focused window's Log. A `nil` item is
@@ -159,6 +162,7 @@ struct FoodCommands: Commands {
             Button("Save Meal as Recipe…") { log?.saveAsRecipe?() }
                 .keyboardShortcut("r", modifiers: [.command, .option, .shift])
                 .disabled(log?.saveAsRecipe == nil)
+            moveToMenu
             Divider()
             Button(favorites.map { Favorites.title(for: $0.foods) } ?? String(localized: "Add to Favourites")) {
                 favorites?.toggle()
@@ -177,5 +181,26 @@ struct FoodCommands: Commands {
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(rescanScans == nil)
         }
+    }
+
+    /// Move To for the selected foods. ⌃⌘1 Breakfast, ⌃⌘2 Lunch, ⌃⌘3
+    /// Dinner and ⌃⌘4 Snack go to the day's latest meal of that type, else
+    /// its empty meal (HealthCore's `MoveToRule`), so each means the same
+    /// on every day. A second meal of a type has no shortcut.
+    private var moveToMenu: some View {
+        let items = log?.moveTo ?? []
+        return Menu("Move To") {
+            ForEach(items) { item in
+                Button(item.title, action: item.perform)
+                    .keyboardShortcut(item.shortcut.map(Self.shortcut(for:)))
+                    .disabled(item.isCurrent)
+            }
+        }
+        .disabled(items.isEmpty)
+    }
+
+    private static func shortcut(for type: MealType) -> KeyboardShortcut {
+        let number = (MealType.allCases.firstIndex(of: type) ?? 0) + 1
+        return KeyboardShortcut(KeyEquivalent(Character(String(number))), modifiers: [.command, .control])
     }
 }
