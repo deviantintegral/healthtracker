@@ -263,3 +263,28 @@ Open the PR as a draft, run the Mac VM checks, add the `ui-evidence` label once 
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 7
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+- HealthCore: `WelcomeStep.profile`, `OnboardingRules.progress(of:in:)`, `finishTitle(...)` (`WelcomeFinish`), `currentWeightAction(...)` (`WelcomeWeightAction`), and `WeightGoalPlan.Recommendation.gentlerTarget` (earliest later day, within 2 years, whose rounded recommendation has no warning). Linux tests cover each case (473 tests pass).
+- App: `OptionalDateRow` (Birth Date, Target Date: saved only on Done, Remove in the picker); one calm `CalorieGoalWarningRow` per goal with "what helps"; "Change Target Date to …" in the result; the welcome's Profile page (new `WelcomeCurrentWeightSection`) and Weight Goal page (result, Use This Goal, Daily Goal, Show Tips), "Step N of M", Skip Setup trailing on iOS, Skip/Done.
+- Keyboard Done (C6, D13): reproduced. On the iPhone simulator the floating Done bar covered My Goals' height field (frames overlapped). Fixed once in `NumberField.swift` (`numberFieldForm()`: bottom safe-area padding while a number field is focused), applied to every form with number fields. The new gate assertion passes.
+- Tests: `WelcomeTests` (flow with steps and Skip, full goal setup, Health prefill), `WeightGoalTests` (gentler date, birth date Cancel/Done/Remove, evidence), `SettingsTests` (keyboard assertion). Seeds `steep`, `healthWeighIn`, `healthWeighInWithProfile`.
+- Docs: README "Weight goal" and "Welcome and tips", `docs/ui-text.md` glossary.
+
+### Noteworthy Events
+- Tasks were executed directly by the plan agent, not by per-task sub-agents. The plan is one tightly coupled UI change, and separate agents would have kept rebuilding the same context.
+- Code review gate result (verbatim): {"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."} (stderr/stdout detail about the blocked readiness-file write and missing codex/cursor/gemini/copilot/opencode executables trimmed from the detail field.)
+- Independent review (fresh general-purpose agent):
+  - Fixed: the Health UI test looked for `weight-row-day`, which a Health row hides. The full-flow test didn't prove a correction happened (it now dismisses the keypad, checks "Logged" and the corrected value). The gentler date could show without its warning. The logged weigh-in is now tracked by `syncID`, so Undo then Redo doesn't add a second entry. The gentler button no longer records an empty edit.
+  - Deferred to issue #346: the Skip label ignores a value typed but not yet saved.
+  - Ignored: the correct-path undo name being set when `update` no-ops. It can't no-op, because the action only runs when the value differs. The welcome's own `@Query` reads only decide Skip or Done, following the Settings sections' existing practice.
+- The iOS simulator offers Apple Health, so the iPhone welcome there has 4 steps. The tests read the count rather than assume 3.
+
+### Necessary follow-ups
+- #346 (Skip label and unsaved typing).
+- `WeightInspector` (iPad and Mac inspector) doesn't use `numberFieldForm()`. Its keypad case on iPad is unverified.
