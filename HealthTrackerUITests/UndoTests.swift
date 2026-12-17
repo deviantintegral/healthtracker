@@ -136,14 +136,13 @@ final class UndoTests: XCTestCase {
     #endif
 
     #if os(macOS)
-    /// ⌫ on a food in a recipe asks, Delete Food deletes it, and Edit > Undo
-    /// restores it. Cancel in a food form with changes asks too.
+    /// Deleting a food in a recipe asks, Delete Food deletes it, and Edit >
+    /// Undo restores it. Cancel in a food form with changes asks too.
     @MainActor
     func testMacFoodInUseAndDiscardChanges() {
         let app = launch()
         select(section: "foods", title: "Foods", in: app)
-        press("food-row-\(inRecipe)", in: app)
-        app.typeKey(.delete, modifierFlags: [])
+        macDelete("food-row-\(inRecipe)", in: app)
         press("confirm-delete-food", in: app)
         XCTAssertTrue(waitForCount(0, of: "food-row-\(inRecipe)", in: app), "Delete Food didn't delete it")
         app.menuBars.menuBarItems["Edit"].click()
@@ -155,9 +154,8 @@ final class UndoTests: XCTestCase {
         _ = foodRow(inRecipe, in: app)
 
         // An unused food deletes without asking.
-        press("food-row-\(unused)", in: app)
-        app.typeKey(.delete, modifierFlags: [])
-        XCTAssertTrue(waitForCount(0, of: "food-row-\(unused)", in: app), "⌫ didn't delete the unused food")
+        macDelete("food-row-\(unused)", in: app)
+        XCTAssertTrue(waitForCount(0, of: "food-row-\(unused)", in: app), "Delete didn't delete the unused food")
         XCTAssertFalse(exists("confirm-delete-food", in: app), "An unused food asked first")
 
         // Cancel in New Food with a name typed asks. (Not Escape: in a
@@ -187,8 +185,7 @@ final class UndoTests: XCTestCase {
             pressSettled("undo-banner-undo", in: app)
             swipeDelete(foodRow(inRecipe, in: app), in: app)
             #else
-            press("food-row-\(inRecipe)", in: app)
-            app.typeKey(.delete, modifierFlags: [])
+            macDelete("food-row-\(inRecipe)", in: app)
             #endif
             let confirm = element("confirm-delete-food", in: app)
             waitUntilSettled(confirm)
@@ -311,6 +308,18 @@ final class UndoTests: XCTestCase {
     }
 
     #if os(macOS)
+    /// Deletes a Foods row from its context menu, the route ⌫ and Edit >
+    /// Delete share (`requestDelete`). Not ⌫ itself: the search field can
+    /// keep the keyboard focus after a row is clicked, and take the key.
+    @MainActor
+    private func macDelete(_ identifier: String, in app: XCUIApplication) {
+        element(identifier, in: app).rightClick()
+        // The visible item: a plain query finds Edit > Delete first.
+        let delete = visibleMenuItem(startingWith: "Delete", in: app)
+        XCTAssertTrue(delete.exists, "No Delete in \(identifier)'s menu")
+        delete.click()
+    }
+
     /// The open menu's visible item whose title starts with `prefix`, or an
     /// element that doesn't exist.
     @MainActor
