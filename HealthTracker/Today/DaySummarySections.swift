@@ -28,7 +28,10 @@ struct DaySummarySections: View {
     }
 }
 
-/// A day's Calories section: the Daily Goal, then the food eaten. Its rows carry
+/// A day's Calories section, as a sum: the Daily Goal, the food eaten
+/// (minus), Active Energy (plus; left out with no activity data), then
+/// what remains or how far over (left out with no goal), so the column adds
+/// up to the Calories Remaining figure. Its rows carry
 /// `tag(row)`, which a selectable list (Today's) selects; elsewhere (the
 /// Trends inspector) the tags do nothing.
 struct DayCaloriesSection<Tag: Hashable>: View {
@@ -36,7 +39,8 @@ struct DayCaloriesSection<Tag: Hashable>: View {
     let energyUnit: EnergyUnit
     /// The Food value's accessibility identifier.
     let foodIdentifier: String
-    /// Starts the Goal row's accessibility identifier ("<prefix>-row-goal").
+    /// Starts the rows' accessibility identifiers ("<prefix>-row-goal",
+    /// "<prefix>-row-active-energy", "<prefix>-row-remaining").
     var rowIdentifierPrefix = "day"
     /// Takes "No goal set"'s place in the Goal row when there's no goal:
     /// Today's Set a Goal. The Trends inspector has none.
@@ -51,11 +55,49 @@ struct DayCaloriesSection<Tag: Hashable>: View {
             goalRow
             // No identifier on the row: on macOS it would hide the value's.
             LabeledContent("Food") {
-                Text(energyUnit.format(kilocalories: summary?.eatenKilocalories ?? 0))
+                Text(energyUnit.signedText(kilocalories: -(summary?.eatenKilocalories ?? 0)))
+                    .monospacedDigit()
                     .accessibilityIdentifier(foodIdentifier)
             }
             .tag(tag(.food))
+            if let active = summary?.activeKilocalories {
+                LabeledContent("Active Energy") {
+                    Text(energyUnit.signedText(kilocalories: active))
+                        .monospacedDigit()
+                        .accessibilityIdentifier("\(rowIdentifierPrefix)-row-active-energy")
+                }
+                .tag(tag(.activeEnergy))
+            }
+            remainingRow
         }
+    }
+
+    /// The sum's result, worded as the figure is: Remaining, or Over past
+    /// the goal. None without a goal.
+    @ViewBuilder
+    private var remainingRow: some View {
+        switch summary?.remaining.display ?? .noGoal {
+        case .noGoal:
+            EmptyView()
+        case .remaining(let value):
+            resultRow("Remaining", value: value)
+        case .over(let value):
+            resultRow("Over", value: value)
+        }
+    }
+
+    private func resultRow(_ title: LocalizedStringKey, value: Double) -> some View {
+        LabeledContent {
+            Text(energyUnit.format(kilocalories: value))
+                .fontWeight(.semibold)
+                .foregroundStyle(.primary)
+                .monospacedDigit()
+                .accessibilityIdentifier("\(rowIdentifierPrefix)-row-remaining")
+        } label: {
+            Text(title)
+                .fontWeight(.semibold)
+        }
+        .tag(tag(.remaining))
     }
 
     @ViewBuilder

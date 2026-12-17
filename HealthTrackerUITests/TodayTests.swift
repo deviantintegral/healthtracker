@@ -28,6 +28,11 @@ final class TodayTests: XCTestCase {
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
         XCTAssertEqual(element("today-remaining", in: app).label, "Calories Remaining")
         XCTAssertEqual(displayedText("today-active-energy", in: app), "350 kcal")
+        // The calorie bar, and the Calories section as a sum:
+        // 2,000 − 616 + 350 = 1,734.
+        _ = element("today-calorie-bar", in: app)
+        XCTAssertEqual(displayedText("today-row-active-energy", in: app), "+350 kcal")
+        XCTAssertEqual(displayedText("today-row-remaining", in: app), "1,734 kcal")
         // Today's log: the logged foods under their meals, and the meals
         // still empty, named without a time.
         XCTAssertTrue(onScreen("entry-row-Greek Yogurt", in: app)[showing: "146 kcal"])
@@ -42,6 +47,12 @@ final class TodayTests: XCTestCase {
         app = launchToday(goal: 400)
         XCTAssertEqual(displayedText("today-remaining", in: app), "216 kcal")
         XCTAssertEqual(element("today-remaining", in: app).label, "Calories Over")
+        _ = element("today-calorie-bar", in: app)
+        XCTAssertEqual(displayedText("today-row-remaining", in: app), "216 kcal")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "today-row-active-energy").firstMatch.exists,
+            "Active Energy shows in the sum with no activity data"
+        )
         XCTAssertTrue(app.staticTexts["No activity data"].firstMatch.waitToExist(timeout: 10), "No activity data missing")
         attachScreenshot(named: "02 Today over the goal with no activity", app: app)
 
@@ -52,6 +63,8 @@ final class TodayTests: XCTestCase {
         select(section: "today", title: "Today", in: app)
         _ = element("today-remaining-no-goal", in: app)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "today-remaining").firstMatch.exists)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "today-calorie-bar").firstMatch.exists, "The calorie bar shows with no goal")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "today-row-remaining").firstMatch.exists, "Remaining shows with no goal")
         _ = onScreen("today-set-goal", in: app)
         XCTAssertTrue(app.staticTexts["No activity data"].firstMatch.waitToExist(timeout: 10), "No activity data missing")
         for type in ["Breakfast", "Lunch", "Dinner", "Snack"] {

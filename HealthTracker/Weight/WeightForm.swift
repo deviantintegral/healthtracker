@@ -14,6 +14,9 @@ struct WeightForm: View {
     @State private var timestamp: Date
     @State private var value: Double?
     @State private var note: String
+    /// The latest weight, the field's placeholder for a new weight.
+    @State private var placeholder: String?
+    @FocusState private var valueFocused: Bool
 
     init(weight: WeightEntry? = nil) {
         self.weight = weight
@@ -27,16 +30,20 @@ struct WeightForm: View {
             Form {
                 LabeledContent("Weight") {
                     HStack {
-                        NumberField(title: "Weight", value: $value, maximumFractionDigits: 1)
-                            .accessibilityIdentifier("weight-value")
+                        NumberField(
+                            title: "Weight", value: $value, maximumFractionDigits: 1,
+                            prompt: placeholder.map { Text(verbatim: $0) }
+                        )
+                        .focused($valueFocused)
+                        .accessibilityIdentifier("weight-value")
                         Text(unit.rawValue).foregroundStyle(.secondary)
                     }
                 }
-                DatePicker("Time", selection: $timestamp)
+                DatePicker("Date", selection: $timestamp)
                 TextField("Note", text: $note, axis: .vertical)
             }
             .formStyle(.grouped)
-            .navigationTitle(weight == nil ? "New Weight Entry" : "Edit Weight")
+            .navigationTitle(weight == nil ? "Log Weight" : "Edit Weight")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -51,6 +58,24 @@ struct WeightForm: View {
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 240)
         #endif
+        .task {
+            // A new weight: the keyboard comes up at once (and the Mac's
+            // field takes focus), from the button, File menu, empty state
+            // or a reminder. The last weight is the placeholder, not a
+            // prefill, so an untouched field still can't be saved.
+            // Editing leaves focus alone.
+            guard weight == nil else { return }
+            placeholder = latestWeightText()
+            valueFocused = true
+        }
+    }
+
+    private func latestWeightText() -> String? {
+        var descriptor = WeightEntry.newestFirst
+        descriptor.fetchLimit = 1
+        guard let latest = try? modelContext.fetch(descriptor).first else { return nil }
+        let value = unit.value(fromKilograms: latest.kilograms)
+        return value.formatted(.number.precision(.fractionLength(1)).grouping(.never))
     }
 
     private func save() {

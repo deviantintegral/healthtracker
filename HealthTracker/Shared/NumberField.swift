@@ -16,6 +16,8 @@ struct NumberField: View {
     let title: LocalizedStringKey
     @Binding var value: Double?
     var maximumFractionDigits = 2
+    /// The placeholder; the title when `nil`.
+    var prompt: Text?
 
     @State private var text = ""
     /// What `typed` kept of a refused edit, for `onChange(of: text)` to show.
@@ -29,7 +31,7 @@ struct NumberField: View {
         // typing could otherwise lose a keystroke: when the
         // `onChange(of: value)` below ran for "200", the text was already
         // "2000", so it was put back to "200".
-        TextField(title, text: Binding(get: { text }, set: typed), selection: $selection)
+        TextField(title, text: Binding(get: { text }, set: typed), selection: $selection, prompt: prompt)
             .multilineTextAlignment(.trailing)
             .labelsHidden()
             .focused($isFocused)

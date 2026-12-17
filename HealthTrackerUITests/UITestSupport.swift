@@ -192,6 +192,15 @@ extension XCTestCase {
         press("scan-skip", in: app, file: file, line: line)
     }
 
+    /// Waits for the field with `identifier` to have the keyboard focus
+    /// without touching it, as a form that focuses its field on opening
+    /// should give it.
+    func waitForKeyboardFocus(_ identifier: String, in app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
+        app.descendants(matching: .any).matching(identifier: identifier)
+            .matching(NSPredicate(format: "hasKeyboardFocus == true")).firstMatch
+            .waitForExistence(timeout: timeout)
+    }
+
     func type(_ text: String, into identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let field = element(identifier, in: app, file: file, line: line)
         press(field)

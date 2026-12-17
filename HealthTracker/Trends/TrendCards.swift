@@ -223,7 +223,7 @@ struct WeightCard: View {
                 ContentUnavailableView {
                     Label("No Weights", systemImage: AppSection.weight.systemImage)
                 } description: {
-                    Text("Record your weight, or connect Apple Health, to see your trend.")
+                    Text("Log your weight to track it over time.")
                 } actions: {
                     newWeightButton
                 }
@@ -262,7 +262,7 @@ struct WeightCard: View {
     }
 
     private var newWeightButton: some View {
-        Button("New Weight Entry") { newItem = .weight }
+        Button("Log Weight") { newItem = .weight }
             .accessibilityIdentifier("trends-new-weight")
     }
 

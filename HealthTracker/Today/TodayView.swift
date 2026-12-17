@@ -56,8 +56,10 @@ struct DaySummaryReader<Content: View>: View {
     }
 }
 
-/// Today's calorie summary, above its meals: Calories Remaining and Active
-/// Energy in large type, then the Calories section (Goal and Food). Where
+/// Today's calorie summary, above its meals: Calories Remaining (with a bar
+/// of the food eaten against the day's budget) and Active Energy in large
+/// type, then the Calories section, which reads as a sum: Goal, Food,
+/// Active Energy, Remaining. Where
 /// the inspector is available its figures and rows select into it;
 /// elsewhere the Goal row opens My Goals.
 struct TodaySummarySections: View {
@@ -134,11 +136,39 @@ struct TodaySummarySections: View {
         }
     }
 
+    /// Calories Remaining or Over, with the calorie bar under it when
+    /// there's a goal. Both of `ViewThatFits`'s layouts build it, so both
+    /// show the bar.
+    private func remainingFigure(_ summary: DaySummary?) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            remainingValue(summary)
+            if let summary {
+                calorieBar(summary)
+            }
+        }
+    }
+
+    /// Food eaten as a share of the day's budget (the goal plus Active
+    /// Energy), from HealthCore's `CalorieBudget`: full once over, in one
+    /// colour in every state, so Calories Over stays neutral. Hidden
+    /// without a goal.
+    @ViewBuilder
+    private func calorieBar(_ summary: DaySummary) -> some View {
+        let budget = CalorieBudget(goal: summary.goalKilocalories, eaten: summary.eatenKilocalories, active: summary.activeKilocalories)
+        if let share = budget.eatenShare, let total = budget.budgetKilocalories {
+            ProgressView(value: share)
+                .progressViewStyle(.linear)
+                .accessibilityLabel(Text("Eaten"))
+                .accessibilityValue(Text("\(format(summary.eatenKilocalories)) of \(format(total))"))
+                .accessibilityIdentifier("today-calorie-bar")
+        }
+    }
+
     /// Calories Remaining, or Calories Over once the day is past its goal.
     /// With no goal, "No goal" takes the number's place; Set a Goal is on
     /// the Goal row.
     @ViewBuilder
-    private func remainingFigure(_ summary: DaySummary?) -> some View {
+    private func remainingValue(_ summary: DaySummary?) -> some View {
         switch summary?.remaining.display ?? .noGoal {
         case .noGoal:
             SummaryFigure(title: String(localized: "Calories Remaining"), value: nil, identifier: "today-remaining", prominence: .primary) {
@@ -270,9 +300,12 @@ private struct SummaryFigure<Fallback: View>: View {
 }
 
 #if os(iOS)
-/// Offers to connect Apple Health when Today has no Active Energy. Shows
-/// nothing once connected, or on a device without Health.
+/// Offers to connect Apple Health when Today has no Active Energy, or when
+/// Weight has no weights. Shows nothing once connected, or on a device
+/// without Health.
 struct ConnectHealthPrompt: View {
+    var identifier = "today-connect-health"
+
     /// Optional, so previews without a coordinator don't crash.
     @Environment(HealthSyncCoordinator.self) private var healthSync: HealthSyncCoordinator?
 
@@ -282,7 +315,7 @@ struct ConnectHealthPrompt: View {
                 Task { await healthSync.connect() }
             }
             .buttonStyle(.borderless)
-            .accessibilityIdentifier("today-connect-health")
+            .accessibilityIdentifier(identifier)
         }
     }
 }

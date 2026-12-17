@@ -139,7 +139,11 @@ narrow "SmokeTests ReminderTests" HealthTracker/Reminders/ReminderScheduler.swif
 saves="SmokeTests AddFoodTests BarcodeTests DeveloperSettingsUITests DuplicateFoodTests EmptyMealsTests FoodsWeightInspectorTests InspectorTests LogDayTests LogDragTests LoggingFlowTests MealRecipeTests QuickLoggingTests RecipeImportTests RecipeTests ReferenceFoodsTests ReminderTests ScanFlowTests SiriTests TodayTests"
 wide "$saves" HealthTracker/Siri/SiriSupport.swift
 narrow "SmokeTests BackupUITests DeveloperSettingsUITests" HealthTracker/Backup/BackupFlow.swift
-narrow "SmokeTests FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests" HealthTracker/Weight/WeightView.swift
+# The Weight header and wording also show in WeightGoalTests, TrendsTests
+# and ReminderTests; WeightGoalTests is over the cap, so a PR runs it only
+# when its own file changes.
+narrow "SmokeTests FoodsWeightInspectorTests HealthUITests LoggingFlowTests ReminderTests ScrollingTests TrendsTests" HealthTracker/Weight/WeightView.swift
+wide "SmokeTests FoodsWeightInspectorTests HealthUITests LoggingFlowTests ReminderTests ScrollingTests TrendsTests WeightGoalTests" HealthTracker/Weight/WeightView.swift
 wide "SmokeTests BarcodeTests" HealthTracker/App/UITestSeed+Barcodes.swift
 check "a class over the budget is deferred" "BarcodeTests" "$(deferred HealthTracker/App/UITestSeed+Barcodes.swift)"
 narrow "SmokeTests FoodsWeightInspectorTests TrendsTests" HealthTracker/App/UITestSeed+Trends.swift
