@@ -129,6 +129,22 @@ struct FoodsView: View {
                 .onChange(of: shownScans.map(\.persistentModelID)) { scrollToRevealedScan(with: proxy) }
                 .onChange(of: revealedScan) { scrollToRevealedScan(with: proxy) }
         }
+        .undoBanner($undoOffer, undoManager: undoManager)
+        // On the list, not a row: a dialog presented from a row breaks the
+        // Mac's undo (#256).
+        .confirmationDialog(
+            pendingDeletion?.title ?? "",
+            isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingDeletion
+        ) { deletion in
+            Button(deletion.buttonTitle, role: .destructive) {
+                delete(deletion.foods, scans: deletion.scans)
+            }
+            .accessibilityIdentifier("confirm-delete-food")
+        } message: { deletion in
+            Text(deletion.message)
+        }
     }
 
     /// Scrolls to the queued scan once the list shows it, then forgets it.
@@ -240,22 +256,6 @@ struct FoodsView: View {
                 }
                 .accessibilityIdentifier("foods-no-favorites")
             }
-        }
-        .undoBanner($undoOffer, undoManager: undoManager)
-        // On the list, not a row: a dialog presented from a row breaks the
-        // Mac's undo (#256).
-        .confirmationDialog(
-            pendingDeletion?.title ?? "",
-            isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
-            titleVisibility: .visible,
-            presenting: pendingDeletion
-        ) { deletion in
-            Button(deletion.buttonTitle, role: .destructive) {
-                delete(deletion.foods, scans: deletion.scans)
-            }
-            .accessibilityIdentifier("confirm-delete-food")
-        } message: { deletion in
-            Text(deletion.message)
         }
         .navigationTitle(AppSection.foods.title)
         .toolbar {
@@ -816,22 +816,22 @@ private struct PendingFoodDeletion: Identifiable {
     }
 
     /// What uses the foods, then what they keep: "It’s in 2 recipes and
-    /// has been logged 14 times. The recipes and your log keep its
-    /// nutrition values."
+    /// has been logged 14 times. Recipes and your log keep its nutrition
+    /// values."
     var message: String {
         let recipes = impact.recipeCount
         let logged = impact.loggedCount
         let message: AttributedString = switch (recipes > 0, logged > 0, foods.count == 1) {
         case (true, true, true):
-            AttributedString(localized: "It’s in ^[\(recipes) recipe](inflect: true) and has been logged ^[\(logged) time](inflect: true). The recipes and your log keep its nutrition values.")
+            AttributedString(localized: "It’s in ^[\(recipes) recipe](inflect: true) and has been logged ^[\(logged) time](inflect: true). Recipes and your log keep its nutrition values.")
         case (true, false, true):
-            AttributedString(localized: "It’s in ^[\(recipes) recipe](inflect: true). The recipes keep its nutrition values.")
+            AttributedString(localized: "It’s in ^[\(recipes) recipe](inflect: true). Recipes keep its nutrition values.")
         case (false, _, true):
             AttributedString(localized: "It has been logged ^[\(logged) time](inflect: true). Your log keeps its nutrition values.")
         case (true, true, false):
-            AttributedString(localized: "They’re in ^[\(recipes) recipe](inflect: true) and have been logged ^[\(logged) time](inflect: true). The recipes and your log keep their nutrition values.")
+            AttributedString(localized: "They’re in ^[\(recipes) recipe](inflect: true) and have been logged ^[\(logged) time](inflect: true). Recipes and your log keep their nutrition values.")
         case (true, false, false):
-            AttributedString(localized: "They’re in ^[\(recipes) recipe](inflect: true). The recipes keep their nutrition values.")
+            AttributedString(localized: "They’re in ^[\(recipes) recipe](inflect: true). Recipes keep their nutrition values.")
         case (false, _, false):
             AttributedString(localized: "They have been logged ^[\(logged) time](inflect: true). Your log keeps their nutrition values.")
         }

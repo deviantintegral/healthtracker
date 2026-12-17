@@ -84,7 +84,8 @@ final class WeightGoalTests: XCTestCase {
     }
 
     /// Clear Weight Goal removes the goal, its result and Weight's goal
-    /// header. On the Mac Undo brings the goal back.
+    /// header. Undo (⌘Z on the Mac, the banner on iOS) brings the goal
+    /// back.
     @MainActor
     func testClearGoal() {
         let app = launch("full")
@@ -104,14 +105,20 @@ final class WeightGoalTests: XCTestCase {
 
         #if os(macOS)
         app.typeKey("z", modifierFlags: .command)
+        #else
+        // iPhone and iPad offer Undo in a banner (plan 72).
+        let undo = element("undo-banner-undo", in: app)
+        XCTAssertTrue(element("undo-banner", in: app).wait(for: \.[showing: "Cleared Weight Goal"], toEqual: true, timeout: 10), "No Cleared Weight Goal banner")
+        waitUntilSettled(undo)
+        press(undo)
+        #endif
         _ = element("weightGoal.result", in: app)
-        _ = element("weightGoal.clear", in: app)
+        reveal("weightGoal.clear", in: app)
         press("weightGoal.clear", in: app)
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "weightGoal.result").firstMatch.waitToDisappear(timeout: 10),
             "The result stays after Clear Weight Goal"
         )
-        #endif
 
         closeSettings(in: app)
         XCTAssertTrue(header.waitToDisappear(timeout: 30), "Weight still shows the goal header")

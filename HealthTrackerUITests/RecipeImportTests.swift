@@ -115,10 +115,13 @@ final class RecipeImportTests: XCTestCase {
         XCTAssertTrue((scrolledTo("recipe-method", app: app).value as? String ?? "").contains("Simmer for 25 minutes"))
         let source = scrolledTo("recipe-source", app: app)
         XCTAssertTrue((source.value as? String ?? "").isEmpty || source.value as? String == "https://example.com/recipe", "a photo import has no link")
-        cancelSheet(app)
+        cancelSheet(app, discarding: true)
 
         openImport(app, viaShortcut: false)
         type("example.com/about/no-recipe", into: "recipe-import-link", in: app)
+        // A link typed in: Cancel asks before discarding it (plan 72).
+        keepEditingAfterCancel(app)
+        XCTAssertEqual(element("recipe-import-link", in: app).value as? String, "example.com/about/no-recipe", "Keep Editing lost the link")
         press("recipe-import-link-go", in: app)
         XCTAssertTrue(displayedText("recipe-import-error", in: app).contains("No recipe found"))
         attachScreenshot(named: "Recipe Import 12 No recipe found", app: app)
@@ -188,7 +191,7 @@ final class RecipeImportTests: XCTestCase {
         _ = scrolledTo("recipe-method", app: app)
         _ = scrolledTo("recipe-source", app: app)
         attachScreenshot(named: "Dark Recipe Import method and source", app: app)
-        cancelSheet(app)
+        cancelSheet(app, discarding: true)
     }
 
     // MARK: Helpers
@@ -271,13 +274,50 @@ final class RecipeImportTests: XCTestCase {
         _ = element("recipe-name", in: app)
     }
 
+    /// Cancel. `discarding`: the editor holds unsaved work (an import, or
+    /// an edit), so Cancel asks first and the test discards it.
     @MainActor
-    private func cancelSheet(_ app: XCUIApplication) {
+    private func cancelSheet(_ app: XCUIApplication, discarding: Bool = false) {
         #if os(macOS)
         app.typeKey(.escape, modifierFlags: [])
+        if discarding { discardChanges(app) }
         XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "the sheet didn't close")
         #else
         press(app.navigationBars.buttons["Cancel"].firstMatch)
+        if discarding { discardChanges(app) }
         #endif
+    }
+
+    /// Presses Cancel, checks it asks, and answers Keep Editing (or closes
+    /// the question where iOS shows it as a popover without that button).
+    @MainActor
+    private func keepEditingAfterCancel(_ app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        press(app.navigationBars.buttons["Cancel"].firstMatch)
+        #endif
+        let discard = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "discard-changes", "Discard Changes")).firstMatch
+        XCTAssertTrue(discard.waitToExist(timeout: 10), "Cancel didn't ask before discarding the link")
+        let keep = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "keep-editing", "Keep Editing")).firstMatch
+        if keep.exists && keep.isHittable {
+            press(keep)
+        } else {
+            #if os(macOS)
+            app.typeKey(.escape, modifierFlags: [])
+            #else
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
+            #endif
+        }
+        XCTAssertTrue(discard.waitToDisappear(timeout: 10), "The question didn't close")
+    }
+
+    /// Answers Cancel's "Discard …?" question (plan 72) with Discard
+    /// Changes.
+    @MainActor
+    private func discardChanges(_ app: XCUIApplication) {
+        let discard = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "discard-changes", "Discard Changes")).firstMatch
+        XCTAssertTrue(discard.waitToExist(timeout: 10), "Cancel didn't ask before discarding")
+        press(discard)
     }
 }
