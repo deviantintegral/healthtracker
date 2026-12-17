@@ -239,7 +239,8 @@ final class AddFoodTests: XCTestCase {
             _ = element("empty-meal-add-Dinner", in: app)
             #if os(iOS)
             deleteRow(seededYogurt, in: app)
-            _ = element("log-deleted-undo", in: app)
+            // The banner slides in from the bottom: let it arrive first.
+            waitUntilSettled(element("log-deleted-undo", in: app))
             attachScreenshot(named: "Log deleted food with Undo, \(appearance)", app: app)
             press("log-deleted-undo", in: app)
             _ = element("entry-row-\(seededYogurt)", in: app)
