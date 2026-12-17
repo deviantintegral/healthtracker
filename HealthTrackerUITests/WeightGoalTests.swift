@@ -8,8 +8,9 @@ import XCTest
 /// about six weeks of meals and weigh-ins trending from 82 to 79 kg, Active
 /// Energy and a profile, relative to today. Variants: `full` (a 75 kg goal
 /// with a target date, a 2,000 kcal Daily Goal), `noGoal`, `noDate` (a
-/// projection), `lowGoal` (a Daily Goal below the floor), `reached` and
-/// `sparse` (no profile, almost no data).
+/// projection), `lowGoal` (a Daily Goal below the floor), `reached`,
+/// `sparse` (no profile, almost no data) and `steep` (a recommendation
+/// under the floor that a later target date clears).
 ///
 /// The gate tests cover the flows. The `testEvidence…` tests only take
 /// screenshots (light, then dark, in place) for the PR.
@@ -40,9 +41,11 @@ final class WeightGoalTests: XCTestCase {
         // moves focus and saves.
         app.typeKey(.return, modifierFlags: [])
         #endif
-        reveal("weightGoal.targetDateToggle", in: app)
-        flip("weightGoal.targetDateToggle", in: app)
-        _ = element("weightGoal.datePicker", in: app)
+        // Add saves the typed goal weight with the picked date, on Done.
+        reveal("weightGoal.targetDateAdd", in: app)
+        press("weightGoal.targetDateAdd", in: app)
+        press("weightGoal.targetDateDone", in: app)
+        _ = element("weightGoal.targetDate", in: app)
 
         // The goal weight is saved. Reopen Settings to put the number pad
         // away, which on iOS covers the rows below.
@@ -184,7 +187,8 @@ final class WeightGoalTests: XCTestCase {
     }
 
     /// With no profile and almost no data, nothing can be estimated. A
-    /// birth date and a height are enough for the formula.
+    /// birth date and a height are enough for the formula. The birth date
+    /// saves only on Done: Cancel writes nothing, and Remove clears it.
     @MainActor
     func testEnterProfile() {
         let app = launch("sparse")
@@ -197,18 +201,69 @@ final class WeightGoalTests: XCTestCase {
         #if os(macOS)
         app.typeKey(.return, modifierFlags: [])
         #endif
-        reveal("profile.birthDateToggle", in: app)
-        flip("profile.birthDateToggle", in: app)
+        // Closing Settings saves the height (the number pad has no Return
+        // key to end editing).
+        reopenSettings(app)
+
+        // Cancel writes nothing: the row still offers Add.
+        reveal("profile.birthDateAdd", in: app)
+        press("profile.birthDateAdd", in: app)
+        press("profile.birthDateCancel", in: app)
+        let add = element("profile.birthDateAdd", in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "profile.birthDate").firstMatch.exists,
+            "Cancel saved a birth date")
+        press(add)
+        press("profile.birthDateDone", in: app)
         _ = element("profile.birthDate", in: app)
         attachSettingsScreenshot(named: "Profile entered", app: app)
 
-        // Closing Settings saves the height (the number pad has no Return
-        // key to end editing), and reopening shows the result without it.
-        reopenSettings(app)
         reveal("weightGoal.result", in: app)
         waitForText("To reach 75.0 kg by", in: "weightGoal.result", app: app)
         reveal("weightGoal.maintenanceFootnote", in: app)
         waitForText("profile", in: "weightGoal.maintenanceFootnote", app: app)
+
+        // Remove clears it, and the result asks for it again.
+        reveal("profile.birthDate", in: app)
+        press("profile.birthDate", in: app)
+        press("profile.birthDateRemove", in: app)
+        _ = element("profile.birthDateAdd", in: app)
+        reveal("weightGoal.result", in: app)
+        waitForText("birth date and height", in: "weightGoal.result", app: app)
+    }
+
+    /// A recommendation under the floor and too fast shows one calm warning
+    /// row and offers the earliest target date that clears it. Use This
+    /// Goal stays enabled. Changing the date removes the warning.
+    @MainActor
+    func testGentlerTargetDateClearsTheWarning() {
+        let app = launch("steep")
+        openSettings("myGoals", in: app)
+        reveal("weightGoal.result", in: app)
+        waitForText("To reach 74.0 kg by", in: "weightGoal.result", app: app)
+        reveal("weightGoal.warning", in: app)
+        XCTAssertEqual(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.warning").count, 1,
+            "The warnings aren't one row")
+        waitForText("A later target date", in: "weightGoal.warning", app: app)
+        reveal("weightGoal.useThisGoal", in: app)
+        waitForUseThisGoal(enabled: true, in: app)
+        reveal("weightGoal.gentlerDate", in: app)
+        let gentler = element("weightGoal.gentlerDate", in: app)
+        XCTAssertTrue(gentler.label.contains("Change Target Date to"), "The offer reads \(gentler.label)")
+        press(gentler)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.waitToDisappear(timeout: 10),
+            "The warning stays after the gentler date")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.gentlerDate").firstMatch.exists,
+            "A date is still offered once there's no warning")
+        waitForText("To reach 74.0 kg by", in: "weightGoal.result", app: app)
+        #if os(macOS)
+        // One undoable change: Undo brings the warning back.
+        app.typeKey("z", modifierFlags: .command)
+        _ = element("weightGoal.warning", in: app)
+        #endif
     }
 
     /// A Daily Goal below the floor warns as it is typed, and still saves.
@@ -223,7 +278,7 @@ final class WeightGoalTests: XCTestCase {
             "2,000 kcal warns"
         )
         replaceGoal(with: "1000", in: app)
-        waitForText("below 1,200", in: "dailyGoal.warning", app: app)
+        waitForText("1,200 kcal a day is lower than usually advised", in: "dailyGoal.warning", app: app)
         attachSettingsScreenshot(named: "Daily Goal below the floor", app: app)
 
         closeSettings(in: app)
@@ -243,7 +298,7 @@ final class WeightGoalTests: XCTestCase {
         // The first section, so it's on screen as My Goals opens.
         let header = displayedText("dailyGoal.header", in: app)
         XCTAssertEqual(header.lowercased(), "daily calorie goal", "The Daily Goal's header reads \(header)")
-        let order = ["goal-value", "weightGoal.goalField", "weightGoal.result", "profile.birthDateToggle", "goal-history-row"]
+        let order = ["goal-value", "weightGoal.goalField", "weightGoal.result", "profile.birthDate", "goal-history-row"]
         var previous: XCUIElement?
         for identifier in order {
             revealBelow(identifier, in: app)
@@ -426,6 +481,45 @@ final class WeightGoalTests: XCTestCase {
         )
     }
 
+    /// The calm warning row with the gentler target date, and the target
+    /// date picker before Done (the row still empty behind it).
+    @MainActor
+    func testEvidenceWeightGoalWarningAndDatePicker() {
+        var app = launch("steep")
+        captureSettings(
+            "Weight Goal warning and gentler date", result: "weightGoal.result", containing: "To reach",
+            extra: "weightGoal.gentlerDate", in: app
+        )
+        reveal("weightGoal.gentlerDate", in: app)
+        press("weightGoal.gentlerDate", in: app)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.waitToDisappear(timeout: 10),
+            "The warning stays after the gentler date")
+        reveal("weightGoal.result", in: app)
+        attachSettingsScreenshot(named: "Weight Goal after the gentler date, dark", app: app)
+        app.terminate()
+
+        app = launch("sparse")
+        openSettings("myGoals", in: app)
+        reveal("profile.birthDateAdd", in: app)
+        attachSettingsScreenshot(named: "Birth Date and Target Date rows, light", app: app)
+        // The colour scheme switches before the picker opens (iOS sheets
+        // keep the scheme they opened with).
+        for appearance in ["light", "dark"] {
+            setAppearance(appearance, in: app)
+            reveal("profile.birthDateAdd", in: app)
+            press("profile.birthDateAdd", in: app)
+            _ = element("profile.birthDateDone", in: app)
+            #if os(macOS)
+            attachFullScreenshot(named: "Birth Date picker before Done, \(appearance)")
+            #else
+            attachScreenshot(named: "Birth Date picker before Done, \(appearance)", app: app)
+            #endif
+            press("profile.birthDateCancel", in: app)
+            _ = element("profile.birthDateAdd", in: app)
+        }
+    }
+
     /// Settings' Weight Goal with no target date: where today's goal leads.
     @MainActor
     func testEvidenceWeightGoalProjection() {
@@ -529,23 +623,6 @@ final class WeightGoalTests: XCTestCase {
         }
         #endif
         XCTAssertTrue(target.exists, "\(identifier) not found in Settings", file: file, line: line)
-    }
-
-    /// Flips a switch. On iOS a tap in the middle of the row hits its
-    /// label, which doesn't flip it.
-    @MainActor
-    private func flip(_ identifier: String, in app: XCUIApplication) {
-        let toggle = element(identifier, in: app)
-        #if os(macOS)
-        toggle.click()
-        #else
-        let control = toggle.switches.firstMatch
-        if control.exists {
-            control.tap()
-        } else {
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        }
-        #endif
     }
 
     /// Waits for a text element to contain `text`.

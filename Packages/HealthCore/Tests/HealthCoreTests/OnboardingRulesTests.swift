@@ -27,17 +27,57 @@ struct OnboardingRulesTests {
 
     @Test func stepsDependOnTheDevice() {
         #expect(OnboardingRules.steps(healthAvailable: true, healthConnected: false)
-            == [.intro, .appleHealth, .units, .weightGoal])
+            == [.intro, .appleHealth, .units, .profile, .weightGoal])
         #expect(OnboardingRules.steps(healthAvailable: true, healthConnected: true)
-            == [.intro, .units, .weightGoal])
+            == [.intro, .units, .profile, .weightGoal])
         #expect(OnboardingRules.steps(healthAvailable: false, healthConnected: false)
-            == [.intro, .units, .weightGoal])
+            == [.intro, .units, .profile, .weightGoal])
+    }
+
+    @Test func progressCountsSetupPagesOnly() {
+        let withHealth = OnboardingRules.steps(healthAvailable: true, healthConnected: false)
+        #expect(OnboardingRules.progress(of: .intro, in: withHealth) == nil)
+        #expect(OnboardingRules.progress(of: .appleHealth, in: withHealth).map { [$0.number, $0.total] } == [1, 4])
+        #expect(OnboardingRules.progress(of: .weightGoal, in: withHealth).map { [$0.number, $0.total] } == [4, 4])
+
+        let mac = OnboardingRules.steps(healthAvailable: false, healthConnected: false)
+        #expect(OnboardingRules.progress(of: .units, in: mac).map { [$0.number, $0.total] } == [1, 3])
+        #expect(OnboardingRules.progress(of: .profile, in: mac).map { [$0.number, $0.total] } == [2, 3])
+        #expect(OnboardingRules.progress(of: .weightGoal, in: mac).map { [$0.number, $0.total] } == [3, 3])
+        #expect(OnboardingRules.progress(of: .appleHealth, in: mac) == nil)
+    }
+
+    @Test func finishTitleIsSkipUntilSomethingWasEntered() {
+        #expect(OnboardingRules.finishTitle(
+            hasWeightGoal: false, hasDailyGoal: false, profileChanged: false, weightChanged: false) == .skip)
+        #expect(OnboardingRules.finishTitle(
+            hasWeightGoal: true, hasDailyGoal: false, profileChanged: false, weightChanged: false) == .done)
+        #expect(OnboardingRules.finishTitle(
+            hasWeightGoal: false, hasDailyGoal: true, profileChanged: false, weightChanged: false) == .done)
+        #expect(OnboardingRules.finishTitle(
+            hasWeightGoal: false, hasDailyGoal: false, profileChanged: true, weightChanged: false) == .done)
+        #expect(OnboardingRules.finishTitle(
+            hasWeightGoal: false, hasDailyGoal: false, profileChanged: false, weightChanged: true) == .done)
+    }
+
+    @Test func currentWeightLogsOnceThenCorrects() {
+        // Nothing typed, nonsense, or the prefill left as it is: nothing to save.
+        #expect(OnboardingRules.currentWeightAction(typed: nil, prefilled: 84.2, loggedThisVisit: false) == .none)
+        #expect(OnboardingRules.currentWeightAction(typed: 0, prefilled: nil, loggedThisVisit: false) == .none)
+        #expect(OnboardingRules.currentWeightAction(typed: -3, prefilled: nil, loggedThisVisit: true) == .none)
+        #expect(OnboardingRules.currentWeightAction(typed: 84.2, prefilled: 84.2, loggedThisVisit: false) == .none)
+        // A new or changed value logs; once this visit logged, it corrects that entry.
+        #expect(OnboardingRules.currentWeightAction(typed: 84.2, prefilled: nil, loggedThisVisit: false) == .log)
+        #expect(OnboardingRules.currentWeightAction(typed: 83.9, prefilled: 84.2, loggedThisVisit: false) == .log)
+        #expect(OnboardingRules.currentWeightAction(typed: 83.5, prefilled: 83.9, loggedThisVisit: true) == .correct)
+        #expect(OnboardingRules.currentWeightAction(typed: 83.9, prefilled: 83.9, loggedThisVisit: true) == .none)
     }
 
     @Test func nextStepEndsWithNil() {
         let steps = OnboardingRules.steps(healthAvailable: true, healthConnected: false)
         #expect(OnboardingRules.step(after: .intro, in: steps) == .appleHealth)
-        #expect(OnboardingRules.step(after: .units, in: steps) == .weightGoal)
+        #expect(OnboardingRules.step(after: .units, in: steps) == .profile)
+        #expect(OnboardingRules.step(after: .profile, in: steps) == .weightGoal)
         #expect(OnboardingRules.step(after: .weightGoal, in: steps) == nil)
         // A step that isn't in the list has no next step.
         let withoutHealth = OnboardingRules.steps(healthAvailable: false, healthConnected: false)

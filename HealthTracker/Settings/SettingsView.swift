@@ -126,6 +126,7 @@ private extension View {
         #else
         accessibilityIdentifier("settings-form")
             .navigationTitle(pane.title)
+            .numberFieldForm()
         #endif
     }
 }

@@ -2,7 +2,7 @@
 id: 2
 group: "settings-ui"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui

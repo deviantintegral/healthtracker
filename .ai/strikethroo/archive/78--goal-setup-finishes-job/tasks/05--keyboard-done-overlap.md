@@ -2,7 +2,7 @@
 id: 5
 group: "number-field"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - xcuitest
