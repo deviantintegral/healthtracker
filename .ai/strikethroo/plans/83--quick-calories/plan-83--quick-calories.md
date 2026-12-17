@@ -274,10 +274,10 @@ No circular dependencies.
 **Parallel Tasks:**
 - ✔️ Task 3: Add HealthStore helpers to log, edit and re-log quick entries (depends on: 1, 2)
 
-### Phase 3: Siri and the form
+### ✅ Phase 3: Siri and the form
 **Parallel Tasks:**
-- Task 4: Log quick calories by Siri and Shortcuts (depends on: 1, 3)
-- Task 5: Add the Quick Calories form and its logging entry points (depends on: 3)
+- ✔️ Task 4: Log quick calories by Siri and Shortcuts (depends on: 1, 3)
+- ✔️ Task 5: Add the Quick Calories form and its logging entry points (depends on: 3)
 
 ### Phase 4: Editing and docs
 **Parallel Tasks:**

@@ -10,10 +10,13 @@ import HealthStore
 /// ask how much. Everything goes into one meal in one save, and only once
 /// every item is resolved. If any item matches nothing, nothing is logged:
 /// Siri names it and offers to open New Food with the name filled in.
-/// Nutrition is never estimated.
+/// Nutrition is never estimated: an item that states its own calories
+/// ("2 slices of pizza at 260 calories each") is logged as given, as quick
+/// calories with no food, and Siri asks "each, or in total?" when several
+/// servings leave it unclear.
 public struct LogFoodIntent: AppIntent {
     public static let title: LocalizedStringResource = "Log Food"
-    public static let description = IntentDescription("Logs foods from My Foods to a meal.")
+    public static let description = IntentDescription("Logs foods from My Foods to a meal. Calories you state, such as “a coffee, 90 calories”, are logged as given.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     /// Runs in the background, and continues in the app only to open New
     /// Food for a food the library doesn't have.
@@ -36,6 +39,11 @@ public struct LogFoodIntent: AppIntent {
     /// Asked for only when an item's amount fits none of its servings.
     @Parameter(title: "Amount")
     public var amount: String?
+
+    /// Asked for only when an item states calories for several servings
+    /// without saying "each" or "in total".
+    @Parameter(title: "Each or In Total")
+    public var basis: QuickCaloriesBasisAppEnum?
 
     @Dependency private var environment: HealthIntentsEnvironment
 
@@ -74,6 +82,14 @@ public struct LogFoodIntent: AppIntent {
                 }
             case .needsAmount(let food):
                 resolved.append(SpokenLogItem(food: food, amount: try await askAmount(for: food, actions: actions)))
+            case .quickCalories(let value):
+                resolved.append(SpokenLogItem(quickCalories: value))
+            case .quickCaloriesBasisUnclear(let parsed):
+                let answer = try await $basis.requestValue(IntentDialog.spoken(actions.quickCaloriesBasisQuestion(for: parsed)))
+                guard let value = actions.quickCalories(parsed, basis: answer.basis) else {
+                    throw SiriIntentError(SiriActionError.invalidQuickCalories.message)
+                }
+                resolved.append(SpokenLogItem(quickCalories: value))
             case .notFound(let name):
                 // Log nothing. Siri says which food it couldn't find and
                 // offers to continue in the app, where New Food opens with
@@ -84,8 +100,12 @@ public struct LogFoodIntent: AppIntent {
             }
         }
         let day = day.map { LoggedDay(date: $0, timeZone: actions.timeZone) }
-        let answer = try actions.log(resolved, meal: meal?.mealType, day: day).answer
-        return .result(dialog: IntentDialog.spoken(answer))
+        do {
+            let answer = try actions.log(resolved, meal: meal?.mealType, day: day).answer
+            return .result(dialog: IntentDialog.spoken(answer))
+        } catch let error as SiriActionError {
+            throw SiriIntentError(error.message)
+        }
     }
 
     @MainActor
@@ -138,6 +158,63 @@ public struct LogWeightIntent: AppIntent {
         guard kilograms > 0 else { throw SiriIntentError("That weight doesn't look right, so I didn't log it.") }
         let answer = environment.actions().logWeight(kilograms: kilograms, at: date).answer
         return .result(dialog: IntentDialog.spoken(answer))
+    }
+}
+
+/// Logs calories the user states, with no food: "Log quick calories" for
+/// Shortcuts, with typed values. Energy is per serving; servings default to
+/// one. Calories are logged as given, never estimated, and values outside
+/// the Quick Calories form's limits log nothing.
+public struct LogQuickCaloriesIntent: AppIntent {
+    public static let title: LocalizedStringResource = "Log Quick Calories"
+    public static let description = IntentDescription("Logs calories you state to a meal, without a food from My Foods.")
+    public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+    public static let supportedModes: IntentModes = .background
+
+    /// Per serving. "Calories" and kilocalories both mean food calories;
+    /// kilojoules are converted.
+    @Parameter(title: "Energy", description: "The calories in one serving.", defaultUnit: .kilocalories)
+    public var energy: Measurement<UnitEnergy>
+
+    @Parameter(title: "Name", description: "What you ate, such as “Pizza”. Leave it empty for Quick Calories.")
+    public var name: String?
+
+    /// No value means one serving.
+    @Parameter(title: "Servings", description: "How many servings you ate. One if empty.")
+    public var servings: Double?
+
+    @Parameter(title: "Meal")
+    public var meal: MealTypeAppEnum?
+
+    @Parameter(title: "Day")
+    public var day: Date?
+
+    @Dependency private var environment: HealthIntentsEnvironment
+
+    public init() {}
+
+    public static var parameterSummary: some ParameterSummary {
+        Summary("Log \(\.$energy) quick calories") {
+            \.$name
+            \.$servings
+            \.$meal
+            \.$day
+        }
+    }
+
+    @MainActor
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        let actions = environment.actions()
+        guard let value = actions.quickCalories(energy: energy, name: name, servings: servings) else {
+            throw SiriIntentError(SiriActionError.invalidQuickCalories.message)
+        }
+        let day = day.map { LoggedDay(date: $0, timeZone: actions.timeZone) }
+        do {
+            let answer = try actions.logQuickCalories(value, meal: meal?.mealType, day: day).answer
+            return .result(dialog: IntentDialog.spoken(answer))
+        } catch let error as SiriActionError {
+            throw SiriIntentError(error.message)
+        }
     }
 }
 

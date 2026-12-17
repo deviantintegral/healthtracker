@@ -16,6 +16,14 @@ struct HealthShortcuts: AppShortcutsProvider {
             systemImageName: "fork.knife"
         )
         AppShortcut(
+            intent: LogQuickCaloriesIntent(),
+            phrases: [
+                "Log quick calories in \(.applicationName)",
+            ],
+            shortTitle: "Quick Calories",
+            systemImageName: "flame"
+        )
+        AppShortcut(
             intent: LogWeightIntent(),
             phrases: [
                 "Log my weight in \(.applicationName)",
