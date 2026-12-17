@@ -71,7 +71,8 @@ final class LogDayTests: XCTestCase {
         attachFullScreenshot(named: "Log Day 03 The + menu")
         waitUntilSettled(item)
         press(item)
-        press("entry-food-Apple", in: app)
+        // Apple was logged today, so it's under Recent.
+        press("entry-recent-Apple", in: app)
         _ = element("entry-amount", in: app)
         press("entry-save", in: app)
         XCTAssertTrue(waitForMeal("Lunch", of: "Apple", in: app, count: 2), "Apple wasn't logged to Lunch")
@@ -84,7 +85,13 @@ final class LogDayTests: XCTestCase {
     func testMoveToMovesAFood() {
         let app = launch()
         openContextMenu(of: element("entry-row-Apple", in: app))
-        press(menuItem("Move To", in: app))
+        let moveTo = menuItem("Move To", in: app)
+        #if os(macOS)
+        // A submenu opens on hover.
+        moveTo.hover()
+        #else
+        press(moveTo)
+        #endif
         let lunch = menuItem("Lunch", in: app)
         attachFullScreenshot(named: "Log Day 04 Move To open")
         waitUntilSettled(lunch)
@@ -154,7 +161,7 @@ final class LogDayTests: XCTestCase {
         XCTAssertTrue(addFood.waitToExist(timeout: 10), "File > Add Food to Lunch… missing")
         app.typeKey(.escape, modifierFlags: [])
         app.typeKey("a", modifierFlags: [.command, .shift])
-        _ = element("entry-food-Apple", in: app)
+        _ = element("entry-recent-Apple", in: app)
         press(app.buttons["Cancel"].firstMatch)
     }
     #endif
@@ -196,7 +203,7 @@ final class LogDayTests: XCTestCase {
             let moveTo = app.menuBars.menuItems["Move To"]
             XCTAssertTrue(moveTo.waitToExist(timeout: 10))
             moveTo.hover()
-            _ = app.menuBars.menuItems["Lunch"].waitToExist(timeout: 5)
+            XCTAssertTrue(app.menuBars.menuItems["Lunch"].waitToExist(timeout: 5), "Food > Move To doesn't list Lunch")
             attachFullScreenshot(named: "Log Day \(appearance) 06 Food menu Move To")
             app.typeKey(.escape, modifierFlags: [])
             app.typeKey(.escape, modifierFlags: [])
@@ -237,9 +244,11 @@ final class LogDayTests: XCTestCase {
             XCTAssertTrue(waitForLabel("Today,", app: app))
             attachScreenshot(named: "Log Day large text \(appearance) 02 Today", app: app)
             chooseFromLogAddMenu("log-add-food", in: app)
-            _ = element("entry-food-Apple", in: app)
+            // Large rows push the food below the fold.
+            let apple = app.descendants(matching: .any).matching(identifier: "entry-recent-Apple").firstMatch
+            if !apple.exists { scroll(to: apple, in: app) }
             attachScreenshot(named: "Log Day large text \(appearance) 03 Add Food", app: app)
-            press("entry-food-Apple", in: app)
+            press(apple)
             _ = element("entry-amount", in: app)
             attachScreenshot(named: "Log Day large text \(appearance) 04 Amount", app: app)
             press(app.buttons["Cancel"].firstMatch)

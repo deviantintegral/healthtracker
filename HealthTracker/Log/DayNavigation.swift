@@ -83,7 +83,9 @@ struct DayNavigationBar: View {
         .padding(.vertical, 8)
         #if os(iOS)
         .contentShape(.rect)
-        .gesture(swipe)
+        // Simultaneous, so a swipe that starts on the day's name or a
+        // button still changes day; a tap still presses the button.
+        .simultaneousGesture(swipe)
         #endif
     }
 

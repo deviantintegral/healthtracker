@@ -501,9 +501,11 @@ struct QuickLoggingTests {
         #expect(moved.healthSyncVersion == version)
 
         // Same day, another type with two meals: joins the latest.
+        var joined: Meal?
         let undoManager = try undoably {
-            #expect(try FoodEntry.move(moved, toDay: today, mealType: .snack, now: now, timeZone: toronto, in: context) === lateSnack)
+            joined = try FoodEntry.move(moved, toDay: today, mealType: .snack, now: now, timeZone: toronto, in: context)
         }
+        #expect(joined === lateSnack)
         #expect(moved.meal === lateSnack)
         #expect(moved.syncID == syncID && moved.createdAt == logged && moved.healthSyncVersion == version + 1)
         undoManager.undo()
@@ -523,7 +525,7 @@ struct QuickLoggingTests {
         // The last food of a meal moved away: the emptied meal is deleted.
         let lastFood = try #require(newBreakfast.sortedEntries.first)
         _ = try undoably {
-            try FoodEntry.move(lastFood, toDay: yesterday, mealType: .lunch, now: now, timeZone: toronto, in: context)
+            _ = try FoodEntry.move(lastFood, toDay: yesterday, mealType: .lunch, now: now, timeZone: toronto, in: context)
         }
         #expect(lastFood.meal === yesterdaysLunch)
         #expect(try meals(on: yesterday).map(\.mealType) == [.lunch])

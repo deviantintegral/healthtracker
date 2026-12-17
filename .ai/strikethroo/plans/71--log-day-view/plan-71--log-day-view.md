@@ -277,25 +277,25 @@ graph TD
     007 --> 008
 ```
 
-### Phase 1: Rules and independent UI
+### ✅ Phase 1: Rules and independent UI
 **Parallel Tasks:**
-- Task 01: HealthCore rules for the day view and moving foods
-- Task 06: The Log's + menu and File > Add Food to ‹Meal›…
-- Task 07: Larger text and VoiceOver fixes in the Log
+- ✔️ Task 01: HealthCore rules for the day view and moving foods
+- ✔️ Task 06: The Log's + menu and File > Add Food to ‹Meal›…
+- ✔️ Task 07: Larger text and VoiceOver fixes in the Log
 
-### Phase 2: Store helper and day view
+### ✅ Phase 2: Store helper and day view
 **Parallel Tasks:**
-- Task 02: HealthStore move helper (depends on: 01)
-- Task 03: Day bar label and swipe, compact summary, meals by time (depends on: 01)
+- ✔️ Task 02: HealthStore move helper (depends on: 01)
+- ✔️ Task 03: Day bar label and swipe, compact summary, meals by time (depends on: 01)
 
-### Phase 3: Moving foods
+### ✅ Phase 3: Moving foods
 **Parallel Tasks:**
-- Task 04: Move To submenu and Food > Move To with ⌃⌘1–4 (depends on: 01, 02)
-- Task 05: Meal and Date fields in the logged-food editor (depends on: 02)
+- ✔️ Task 04: Move To submenu and Food > Move To with ⌃⌘1–4 (depends on: 01, 02)
+- ✔️ Task 05: Meal and Date fields in the logged-food editor (depends on: 02)
 
-### Phase 4: Evidence and documentation
+### ✅ Phase 4: Evidence and documentation
 **Parallel Tasks:**
-- Task 08: Evidence tests, test map and documentation (depends on: 03, 04, 05, 06, 07)
+- ✔️ Task 08: Evidence tests, test map and documentation (depends on: 03, 04, 05, 06, 07)
 
 ### Post-phase Actions
 

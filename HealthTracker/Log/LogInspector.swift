@@ -36,6 +36,7 @@ struct EntryInspector: View {
     /// user makes moves the entry (`moveIfChanged`).
     @State private var mealType: MealType
     @State private var date: Date
+    @FocusState private var dateFocused: Bool
 
     init(
         entry: FoodEntry,
@@ -80,6 +81,7 @@ struct EntryInspector: View {
                     // time is the meal's: Edit Meal… changes it.
                     MealTypePicker(selection: $mealType, identifier: "inspector-entry-meal")
                     DatePicker("Date", selection: $date, displayedComponents: .date)
+                        .focused($dateFocused)
                         .accessibilityIdentifier("inspector-entry-date")
                     LabeledContent("Time", value: meal.timestamp.formatted(date: .omitted, time: .shortened))
                 }
@@ -122,7 +124,7 @@ struct EntryInspector: View {
         // focus loss.
         .onChange(of: choice) { commit() }
         .commitsOnSubmitOrFocusChange(amountFocused, perform: commit)
-        .reportsEditing(amountFocused, to: $isEditingText)
+        .reportsEditing(amountFocused || dateFocused, to: $isEditingText)
         // Undo, or another window, changed the amount: show it, unless the
         // user is typing a new one.
         .onChange(of: entry.amount) { _, amount in
@@ -130,14 +132,37 @@ struct EntryInspector: View {
             (choice, quantity) = options.values(showing: amount)
         }
         .focusesOnRequest($pendingFocus, for: .amount) { amountFocused = true }
+        // A meal pick moves the food at once. The date moves it on
+        // Return or focus loss, or once it has stopped changing for a
+        // second (the Mac's field changes with each digit or arrow press,
+        // and each step would otherwise be a move), as Edit Meal's time.
         .onChange(of: mealType) { moveIfChanged() }
-        .onChange(of: date) { moveIfChanged() }
-        // Undo, another window or sync moved the entry: show where it is.
-        .onChange(of: entry.meal?.persistentModelID) {
-            guard let meal = entry.meal else { return }
-            if mealType != meal.mealType { mealType = meal.mealType }
-            if LoggedDay(date: date, timeZone: .current) != meal.loggedDay { date = meal.loggedDay.start(in: .current) }
+        .commitsOnSubmitOrFocusChange(dateFocused, perform: moveIfChanged)
+        .task(id: date) {
+            guard let meal = entry.meal, LoggedDay(date: date, timeZone: .current) != meal.loggedDay else { return }
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { moveIfChanged() }
         }
+        // Undo, another window, Edit Meal… or sync changed where the entry
+        // is (its meal, or that meal's type or day): show it, unless the
+        // user is editing the date.
+        .onChange(of: placement) { _, placement in
+            guard let placement, !dateFocused else { return }
+            if mealType != placement.type { mealType = placement.type }
+            if LoggedDay(date: date, timeZone: .current) != placement.day { date = placement.day.start(in: .current) }
+        }
+    }
+
+    /// Where the entry is logged, to notice changes made elsewhere.
+    private struct Placement: Equatable {
+        let meal: PersistentIdentifier
+        let type: MealType
+        let day: LoggedDay
+    }
+
+    private var placement: Placement? {
+        guard let meal = entry.meal, !meal.isDeleted else { return nil }
+        return Placement(meal: meal.persistentModelID, type: meal.mealType, day: meal.loggedDay)
     }
 
     /// Moves the entry to the fields' meal type and day, as one undoable

@@ -231,9 +231,8 @@ struct LogView: View {
     /// The Log's +: Add Food to the meal for the current hour first, the
     /// frequent action, then New Meal….
     private var addMenu: some View {
-        let target = addFoodTarget
-        return Menu {
-            Button("Add Food to \(target.mealType.name)", systemImage: "fork.knife") { addFood(to: target) }
+        Menu {
+            Button("Add Food to \(addFoodTarget.mealType.name)", systemImage: "fork.knife") { addFoodNow() }
                 .accessibilityIdentifier("log-add-food")
             Button("New Meal…", systemImage: "plus.square.on.square") { sheet = .newMeal }
                 .accessibilityIdentifier("add-meal")
@@ -254,17 +253,21 @@ struct LogView: View {
         if let meal = saved.first(where: { $0.persistentModelID == id }) {
             return .saved(meal)
         }
-        // A meal of that type added with + takes the type's slot.
-        if let added = addedMeals.last(where: { $0.day == day && $0.mealType == type }) {
-            return .empty(added)
+        // A meal of that type added with + takes the type's slot: the
+        // first in the Log's order, as Move To's shortcut picks it.
+        let added = addedMeals.filter { $0.day == day && $0.mealType == type }
+        if let first = LogMeal.ordered(saved: [], empty: added, on: day).first {
+            return first
         }
         return .empty(.slot(type, on: day))
     }
 
-    /// Opens Add Food for `meal`. An empty meal is saved with its first
-    /// food, so cancelling leaves no empty meal.
-    private func addFood(to meal: LogMeal) {
-        switch meal {
+    /// Opens Add Food for the meal `addFoodTarget` names now: worked out
+    /// again when chosen, so a meal deleted since the menu was drawn (or
+    /// the hour having moved on) isn't used. An empty meal is saved with
+    /// its first food, so cancelling leaves no empty meal.
+    private func addFoodNow() {
+        switch addFoodTarget {
         case .saved(let saved): sheet = .addEntry(saved)
         case .empty(let empty): sheet = .addToEmptyMeal(empty)
         }
@@ -274,8 +277,7 @@ struct LogView: View {
     /// is open.
     private var addFoodAction: LogAddFoodAction? {
         guard sheet == nil else { return nil }
-        let target = addFoodTarget
-        return LogAddFoodAction(mealName: target.mealType.name) { addFood(to: target) }
+        return LogAddFoodAction(mealName: addFoodTarget.mealType.name) { addFoodNow() }
     }
 
     // MARK: Today
@@ -649,7 +651,13 @@ struct LogView: View {
     /// goes there (keeping the food selected where rows are selectable), so
     /// the food doesn't silently vanish. Today stays on today.
     private func followMoved(_ entry: FoodEntry, to target: LoggedDay) {
-        guard !isToday, target != day else { return }
+        guard target != day else { return }
+        guard !isToday else {
+            // It left Today's list: don't leave the Food menu and Edit
+            // commands acting on a food that isn't shown.
+            selection.remove(.entry(entry.persistentModelID))
+            return
+        }
         if usesInspector {
             guard selection == [.entry(entry.persistentModelID)] else { return }
             followingSelectedMeal = true
@@ -729,7 +737,9 @@ struct LogView: View {
             logAgain: entries.isEmpty ? nil : { logAgain(entries) },
             logMealAgain: logMealAgain,
             saveAsRecipe: saveAsRecipe,
-            moveTo: entries.isEmpty ? [] : MoveToItem.items(for: entries, meals: dayMeals) { move(entries, to: $0) }
+            // Withheld while a sheet is open, so ⌃⌘1–4 don't move foods
+            // behind it.
+            moveTo: entries.isEmpty || sheet != nil ? [] : MoveToItem.items(for: entries, meals: dayMeals) { move(entries, to: $0) }
         )
     }
 
