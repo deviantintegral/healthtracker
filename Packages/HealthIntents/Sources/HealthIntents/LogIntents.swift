@@ -162,7 +162,7 @@ public struct LogWeightIntent: AppIntent {
     @MainActor
     public func perform() async throws -> some IntentResult & ProvidesDialog {
         let kilograms = weight.converted(to: .kilograms).value
-        guard kilograms > 0 else { throw SiriIntentError("That weight doesn't look right, so I didn't log it.") }
+        guard kilograms > 0 else { throw SiriIntentError("That weight doesn’t look right, so I didn’t log it.") }
         let answer = environment.actions().logWeight(kilograms: kilograms, at: date).answer
         return .result(dialog: IntentDialog.spoken(answer))
     }

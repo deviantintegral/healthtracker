@@ -1731,7 +1731,7 @@ struct LogAgainConfirmation: Hashable {
     var message: String {
         var seen = Set<MealType>()
         let names = mealTypes.filter { seen.insert($0).inserted }.map(\.name)
-        return String(localized: "Added to today's \(names.formatted(.list(type: .and)))")
+        return String(localized: "Added to today’s \(names.formatted(.list(type: .and)))")
     }
 }
 

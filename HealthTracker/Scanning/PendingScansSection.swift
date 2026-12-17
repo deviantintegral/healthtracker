@@ -89,7 +89,7 @@ struct PendingScanStatus {
             // The photos can be filled in by hand meanwhile.
             canReview = !scan.isCorrection && scan.hasPhotos
         case .failed:
-            text = String(localized: "The label couldn't be read")
+            text = String(localized: "The label couldn’t be read")
             isAttention = true
             canRescan = canRead
             canReview = !scan.isCorrection
@@ -113,7 +113,7 @@ struct PendingScanStatus {
                     text = String(localized: "Waiting for the food to sync")
                     canReview = false
                 } else {
-                    text = String(localized: "The label couldn't be read")
+                    text = String(localized: "The label couldn’t be read")
                     isAttention = true
                     canRescan = canRead
                 }
@@ -284,7 +284,7 @@ private struct CorrectionReview: View {
                         } header: {
                             Text(keptHeader(correction))
                         } footer: {
-                            Text("The scan didn't read these. Apply keeps the saved values.")
+                            Text("The scan didn’t read these. Apply keeps the saved values.")
                         }
                     }
                     if !correction.newServings.isEmpty {
@@ -298,14 +298,14 @@ private struct CorrectionReview: View {
                         Section {
                             // Only an incomparable label can't be applied.
                             Text(correction.applied == nil
-                                ? "The label's values couldn't be compared, because its serving has no weight or volume, so Apply isn't available. Check the photos and edit the food instead."
-                                : "The label's values couldn't be compared, because its serving has no weight or volume. Check the photos.")
+                                ? "The label’s values couldn’t be compared, because its serving has no weight or volume, so Apply isn’t available. Check the photos and edit the food instead."
+                                : "The label’s values couldn’t be compared, because its serving has no weight or volume. Check the photos.")
                                 .foregroundStyle(.secondary)
                         }
                     }
                 } else {
                     Section {
-                        Text("This scan can't be compared with the food.")
+                        Text("This scan can’t be compared with the food.")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -340,7 +340,7 @@ private struct CorrectionReview: View {
                 Button("Apply Scanned Label") { apply() }
                     .accessibilityIdentifier("correction-confirm-apply")
             } message: {
-                Text("The food takes the scanned values and serving, and keeps the values the scan didn't read. Recipes using it are recalculated; logged foods don't change.")
+                Text("The food takes the scanned values and serving, and keeps the values the scan didn’t read. Recipes using it are recalculated; logged foods don’t change.")
             }
             .scanPhotos(photos, isPresented: $photosShown)
             // The toolbar buttons set `confirmingApply` and `photosShown`;

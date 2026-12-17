@@ -130,7 +130,7 @@ struct TrendsInspector: View {
                 Text("Macros")
             } footer: {
                 if !macros.incomplete.isEmpty {
-                    Text("≥ means some of the week's foods don't list that macro, so the average is at least this much.")
+                    Text("≥ means some of the week’s foods don’t list that macro, so the average is at least this much.")
                 }
             }
         }
@@ -187,7 +187,7 @@ private struct TrendDayDetails: View {
             summary: summary,
             energyUnit: energyUnit,
             nothingLogged: "Nothing logged on this day.",
-            incompleteFooter: "≥ means some of this day's foods don't list that nutrient, so the total is at least this much.",
+            incompleteFooter: "≥ means some of this day’s foods don’t list that nutrient, so the total is at least this much.",
             foodIdentifier: "trends-inspector-food"
         )
     }

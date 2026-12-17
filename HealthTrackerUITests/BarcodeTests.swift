@@ -153,7 +153,7 @@ final class BarcodeTests: XCTestCase {
         #if os(iOS)
         scroll(to: kept, in: element("correction-form", in: app), maxDrags: 8)
         #endif
-        XCTAssertTrue(kept.waitToExist(timeout: 15), "no kept row for a nutrient the scan didn't read")
+        XCTAssertTrue(kept.waitToExist(timeout: 15), "no kept row for a nutrient the scan didn’t read")
         XCTAssertFalse("\(kept.label) \(kept.value ?? "")".contains("—"), "a kept nutrient shows no value")
         attachScreenshot(named: "Barcode 14 Correction, kept values", app: app)
 

@@ -201,7 +201,7 @@ private struct PhotoPreviewModifier: ViewModifier {
                     folder = nil
                 }
             }
-            .alert("The photo couldn't be opened.", isPresented: $failed) {
+            .alert("The photo couldn’t be opened.", isPresented: $failed) {
                 Button("OK", role: .cancel) {}
             }
     }

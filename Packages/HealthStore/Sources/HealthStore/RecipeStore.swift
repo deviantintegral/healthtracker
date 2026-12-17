@@ -412,7 +412,7 @@ public enum RecipeStore {
             }
             let update = graph.updateOrder(after: food.persistentModelID)
             if !update.inLoop.isEmpty {
-                logger.error("\(update.inLoop.count, privacy: .public) recipes contain themselves and weren't recalculated")
+                logger.error("\(update.inLoop.count, privacy: .public) recipes contain themselves and weren’t recalculated")
             }
             for id in update.order {
                 if let recipe = byID[id] {
@@ -420,7 +420,7 @@ public enum RecipeStore {
                 }
             }
         } catch {
-            logger.error("Couldn't recalculate the recipes containing a food: \(error, privacy: .public)")
+            logger.error("Couldn’t recalculate the recipes containing a food: \(error, privacy: .public)")
         }
     }
 

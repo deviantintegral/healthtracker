@@ -197,7 +197,7 @@ struct FoodForm: View {
         } header: {
             Text("Other Serving Sizes")
         } footer: {
-            Text("For example \"1 cup\" weighing 80 g. Per-100 ml foods need the volume.")
+            Text("For example “1 cup” weighing 80 g. Per-100 ml foods need the volume.")
         }
     }
 

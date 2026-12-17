@@ -328,13 +328,13 @@ graph TD
 - ✔️ Task 6: Choose Another File… in the file alerts, and Fresh Start's button in the form
 - ✔️ Task 7: Settings panes: Health No data, denied reminders, headers and row label
 
-### Phase 2: Apostrophe Pass
+### ✅ Phase 2: Apostrophe Pass
 **Parallel Tasks:**
-- Task 5: Convert straight apostrophes to curly across shown text (depends on: 1, 2, 3, 4, 6, 7)
+- ✔️ Task 5: Convert straight apostrophes to curly across shown text (depends on: 1, 2, 3, 4, 6, 7)
 
-### Phase 3: Docs
+### ✅ Phase 3: Docs
 **Parallel Tasks:**
-- Task 8: README, CLAUDE.md and UI text glossary (depends on: 1, 2, 3, 4, 5, 6, 7)
+- ✔️ Task 8: README, CLAUDE.md and UI text glossary (depends on: 1, 2, 3, 4, 5, 6, 7)
 
 ### Post-phase Actions
 

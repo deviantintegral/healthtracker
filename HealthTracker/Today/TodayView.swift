@@ -245,7 +245,7 @@ struct TodayNutrientsSection: View {
                 summary: summary,
                 energyUnit: energyUnit,
                 nothingLogged: "Nothing logged today.",
-                incompleteFooter: "≥ means some of today's foods don't list that nutrient, so the total is at least this much.",
+                incompleteFooter: "≥ means some of today’s foods don’t list that nutrient, so the total is at least this much.",
                 rowIdentifierPrefix: "today",
                 tag: LogSelection.summary
             )

@@ -115,13 +115,13 @@ struct ReminderPlannerTests {
         let planned = plan(settings([.lunch: nil, .weight: nil]), now: "2026-05-10T11:00:00Z", days: 1)
         let lunch = planned.first { $0.reminder == .lunch }
         #expect(lunch?.title == "Log lunch")
-        #expect(lunch?.body == "You haven't logged lunch today.")
+        #expect(lunch?.body == "You haven’t logged lunch today.")
         #expect(lunch?.identifier == "reminder.lunch.2026-05-10")
         let weight = planned.first { $0.reminder == .weight }
         #expect(weight?.title == "Log your weight")
-        #expect(weight?.body == "You haven't logged your weight today.")
+        #expect(weight?.body == "You haven’t logged your weight today.")
         #expect(ReminderPlanner.title(for: .breakfast) == "Log breakfast")
-        #expect(ReminderPlanner.body(for: .dinner) == "You haven't logged dinner today.")
+        #expect(ReminderPlanner.body(for: .dinner) == "You haven’t logged dinner today.")
     }
 
     @Test func remindersMapToMealTypes() {

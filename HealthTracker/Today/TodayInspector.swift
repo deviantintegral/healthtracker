@@ -93,7 +93,7 @@ struct TodayInspector: View {
                     Text("Not listed by")
                 } footer: {
                     if breakdown.isListed {
-                        Text("These foods don't list \(nutrient.name), so the total is at least this much.")
+                        Text("These foods don’t list \(nutrient.name), so the total is at least this much.")
                     } else {
                         Text("None of these foods list \(nutrient.name).")
                     }

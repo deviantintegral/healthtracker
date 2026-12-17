@@ -211,7 +211,7 @@ public enum ReminderPlanner {
     }
 
     public static func body(for reminder: Reminder) -> String {
-        "You haven't logged \(subject(of: reminder)) today."
+        "You haven’t logged \(subject(of: reminder)) today."
     }
 
     private static func subject(of reminder: Reminder) -> String {

@@ -297,7 +297,7 @@ struct RecipeEditor: View {
         Section {
             if containsLoop {
                 Label {
-                    Text("This recipe contains itself through another recipe, so it can't be recalculated. Remove that recipe from this recipe's ingredients.")
+                    Text("This recipe contains itself through another recipe, so it can’t be recalculated. Remove that recipe from this recipe’s ingredients.")
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }
@@ -387,7 +387,7 @@ struct RecipeEditor: View {
             Text("Nutrition per Serving")
         } footer: {
             if !calculation.incomplete.isEmpty, !ingredients.isEmpty {
-                Text("≥ means some ingredients don't list that nutrient, so the recipe has at least this much.")
+                Text("≥ means some ingredients don’t list that nutrient, so the recipe has at least this much.")
             }
         }
     }
@@ -523,7 +523,7 @@ struct RecipeEditor: View {
     /// why.
     private func setPhoto(_ image: CGImage?) {
         guard let image, let jpeg = LabelImage.thumbnailJPEG(from: image) else {
-            photoMessage = String(localized: "This photo couldn't be read. Choose another one.")
+            photoMessage = String(localized: "This photo couldn’t be read. Choose another one.")
             return
         }
         photo = jpeg
@@ -622,7 +622,7 @@ enum RecipeRoute: Hashable {
 private struct RecipeSaveAlert: LocalizedError {
     let error: RecipeSaveError
 
-    var errorDescription: String? { String(localized: "Couldn't Save the Recipe") }
+    var errorDescription: String? { String(localized: "Couldn’t Save the Recipe") }
 
     var recoverySuggestion: String? {
         switch error {
@@ -654,7 +654,7 @@ private struct IngredientRow: View {
                     .foregroundStyle(draft.isDeleted ? .secondary : .primary)
                 if unscalable {
                     Label {
-                        Text("This amount can't be converted for this food. Choose another amount.")
+                        Text("This amount can’t be converted for this food. Choose another amount.")
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                     }
@@ -744,9 +744,9 @@ struct IngredientPicker: View {
         .overlay {
             if candidates == nil {
                 ContentUnavailableView {
-                    Label("Can't Add Ingredients", systemImage: "exclamationmark.triangle")
+                    Label("Can’t Add Ingredients", systemImage: "exclamationmark.triangle")
                 } description: {
-                    Text("This recipe contains itself through another recipe. Remove that recipe from this recipe's ingredients first.")
+                    Text("This recipe contains itself through another recipe. Remove that recipe from this recipe’s ingredients first.")
                 }
             } else if foods.isEmpty && !isSearching {
                 ContentUnavailableView {

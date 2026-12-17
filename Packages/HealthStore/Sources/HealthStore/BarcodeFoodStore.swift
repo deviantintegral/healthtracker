@@ -56,7 +56,7 @@ public enum BarcodeFoodStore {
         do {
             return try context.fetch(descriptor).first { !$0.isDeleted }
         } catch {
-            logger.error("Couldn't look up a food by barcode: \(error, privacy: .public)")
+            logger.error("Couldn’t look up a food by barcode: \(error, privacy: .public)")
             return nil
         }
     }
