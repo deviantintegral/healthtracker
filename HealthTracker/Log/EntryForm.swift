@@ -838,11 +838,9 @@ struct EntryAmountEditor: View {
     /// when the food moved. Nothing changed: nothing is recorded.
     private func save(_ amount: EntryAmount) {
         let moving = moves
-        // The form may show a serving amount in grams or millilitres:
-        // the same amount in other units isn't a change, so it isn't
-        // rewritten (as in the inspector).
-        let options = AmountOptions(basis: entry.snapshotBasis, servings: entry.snapshotServingSizes, labelNutrients: entry.labelNutrients)
-        let amountChanged = !options.rules.isSameAmount(amount, entry.amount)
+        // The form shows the amount as stored, so only a different amount
+        // is a change.
+        let amountChanged = amount != entry.amount
         guard moving || amountChanged else {
             dismiss()
             return
