@@ -5,7 +5,8 @@ import SwiftUI
 
 /// The profile the maintenance formula needs: birth date, sex and height.
 /// Every field is optional, saved on any device and synced through iCloud.
-/// Birth date and sex save as they change; height saves when its field loses
+/// Birth date saves only once a date is picked (never a made-up default),
+/// sex as it changes; height saves when its field loses
 /// focus, when it's submitted (Return) and when Settings closes, like the
 /// Weight Goal field. Height shows in cm when the weight unit is kg and in
 /// feet and inches when it's lb, and is stored in cm.
@@ -45,11 +46,12 @@ struct ProfileSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Birth Date", isOn: hasBirthDate)
-                .accessibilityIdentifier("profile.birthDateToggle")
-            if let birthDate = saved.birthDate {
-                DatePicker("Date", selection: birthDateBinding(birthDate), in: ...Date.now, displayedComponents: .date)
-                    .accessibilityIdentifier("profile.birthDate")
+            OptionalDateRow(
+                title: "Birth Date", removeTitle: "Remove Birth Date", value: saved.birthDate,
+                range: Self.birthDateRange, draftDefault: Self.birthDateDraft, identifier: "profile.birthDate"
+            ) { date in
+                guard date != saved.birthDate else { return }
+                update { $0.birthDate = date }
             }
             Picker("Sex", selection: sexBinding) {
                 Text("Not Set").tag(BodySex.notSet)
@@ -171,24 +173,15 @@ struct ProfileSettingsSection: View {
 
     // MARK: - Birth date and sex
 
-    private static var defaultBirthDate: Date {
+    /// Where the picker starts for a new birth date: 30 years ago. Only a
+    /// date the user picks is saved, so this never feeds the estimate.
+    private static var birthDateDraft: Date {
         Calendar.current.date(byAdding: .year, value: -30, to: .now) ?? .now
     }
 
-    private var hasBirthDate: Binding<Bool> {
-        Binding(
-            get: { saved.birthDate != nil },
-            set: { isOn in
-                update { $0.birthDate = isOn ? $0.birthDate ?? Self.defaultBirthDate : nil }
-            }
-        )
-    }
-
-    private func birthDateBinding(_ current: Date) -> Binding<Date> {
-        Binding(
-            get: { current },
-            set: { newDate in update { $0.birthDate = newDate } }
-        )
+    /// Up to today, back 120 years.
+    private static var birthDateRange: ClosedRange<Date> {
+        (Calendar.current.date(byAdding: .year, value: -120, to: .now) ?? .distantPast)...Date.now
     }
 
     private var sexBinding: Binding<BodySex> {

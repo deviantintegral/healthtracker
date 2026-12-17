@@ -9,20 +9,33 @@ final class WelcomeTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Get Started through Units (Kilojoules) and Weight Goal to Done, which
-    /// closes the welcome and leaves Today in kJ.
+    /// Get Started through Units (Kilojoules), Profile and Weight Goal with
+    /// nothing entered: each setup page counts its step, Skip Setup is on
+    /// the trailing side on iPhone, the last button reads Skip and closes
+    /// the welcome, and Today is in kJ.
     @MainActor
     func testWelcomeFlow() {
         let app = launchApp(arguments: ["-show-welcome", "YES"])
 
         _ = element("welcome-disclaimer", in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "welcome-show-tips").firstMatch.exists,
+            "Show Tips is still on the intro")
         press("welcome-get-started", in: app)
 
         skipAppleHealthIfShown(in: app)
+        let total = expectStep(1, in: app)
+        expectSkipSetupTrailing(in: app)
         chooseKilojoules(in: app)
+        press("welcome-continue", in: app)
+        _ = element("welcome.currentWeight", in: app)
+        XCTAssertEqual(expectStep(2, in: app), total)
         press("welcome-continue", in: app)
 
         let done = element("welcome-done", in: app)
+        XCTAssertEqual(expectStep(3, in: app), total)
+        XCTAssertEqual(done.label, "Skip", "Nothing was entered, but the last button reads \(done.label)")
+        revealInWelcome("welcome-show-tips", in: app)
         press(done)
         XCTAssertTrue(done.waitToDisappear(timeout: 30), "The welcome didn't close")
         // The units page wrote the preference Settings shows.
@@ -39,6 +52,103 @@ final class WelcomeTests: XCTestCase {
         _ = element("settings-disclaimer", in: app)
         _ = element("settings-show-welcome", in: app)
         #endif
+    }
+
+    /// The welcome finishes goal setup: a current weight (typed twice, so
+    /// the second corrects the first), a birth date from the picker and a
+    /// height on Profile; a goal weight and target date on Weight Goal show
+    /// the recommendation, Use This Goal sets the daily goal, and the last
+    /// button reads Done. Afterwards Weight has one entry and My Goals has
+    /// the goal and the daily goal. On iPhone the keyboard's Done stays
+    /// clear of the Daily Goal field.
+    @MainActor
+    func testWelcomeFinishesGoalSetup() {
+        let app = launchApp(arguments: ["-show-welcome", "YES", "-bodyWeightUnit", "kg"])
+        press("welcome-get-started", in: app)
+        skipAppleHealthIfShown(in: app)
+        press("welcome-continue", in: app)
+
+        // Profile.
+        type("84.5", into: "welcome.currentWeight", in: app)
+        commitField(in: app)
+        // Add moves focus, which logs the weight; the picker saves on Done.
+        press("profile.birthDateAdd", in: app)
+        press("profile.birthDateDone", in: app)
+        _ = element("profile.birthDate", in: app)
+        replaceText("84.2", in: "welcome.currentWeight", app: app)
+        commitField(in: app)
+        type("172", into: "profile.heightCentimetres", in: app)
+        commitField(in: app)
+        press("welcome-continue", in: app)
+
+        // Weight Goal.
+        let done = element("welcome-done", in: app)
+        XCTAssertEqual(done.label, "Done", "The profile was entered, but the last button reads \(done.label)")
+        type("76", into: "weightGoal.goalField", in: app)
+        commitField(in: app)
+        press("weightGoal.targetDateAdd", in: app)
+        press("weightGoal.targetDateDone", in: app)
+        _ = element("weightGoal.targetDate", in: app)
+        dismissKeyboardIfShown(in: app)
+        revealInWelcome("weightGoal.result", in: app)
+        let result = element("weightGoal.result", in: app)
+        XCTAssertTrue(
+            result.wait(for: \.[showing: "To reach 76.0 kg by"], toEqual: true, timeout: 30),
+            "No recommendation: \(result.label) \(result.value as? String ?? "")")
+        revealInWelcome("weightGoal.useThisGoal", in: app)
+        press("weightGoal.useThisGoal", in: app)
+        let useThisGoal = element("weightGoal.useThisGoal", in: app)
+        XCTAssertTrue(useThisGoal.wait(for: \.isEnabled, toEqual: false, timeout: 10), "Use This Goal didn't set the daily goal")
+        revealInWelcome("goal-value", in: app)
+        let dailyGoal = element("goal-value", in: app).stringValue ?? ""
+        XCTAssertFalse(dailyGoal.isEmpty, "The Daily Goal is empty after Use This Goal")
+        #if os(iOS)
+        assertKeyboardDoneClear(of: element("goal-value", in: app), in: app, name: "welcome Daily Goal")
+        dismissKeyboardIfShown(in: app)
+        #endif
+        press(done)
+        XCTAssertTrue(done.waitToDisappear(timeout: 30), "The welcome didn't close")
+
+        // One weigh-in: the second value corrected the first.
+        select(section: "weight", title: "Weight", in: app)
+        _ = element("weight-row-day", in: app)
+        XCTAssertEqual(
+            app.descendants(matching: .any).matching(identifier: "weight-row-day").count, 1,
+            "The welcome logged more than one weigh-in")
+
+        openSettings("myGoals", in: app)
+        let goalWeight = element("weightGoal.goalField", in: app)
+        XCTAssertTrue(goalWeight.wait(for: \.stringValue, toEqual: "76", timeout: 10), "My Goals shows \(goalWeight.stringValue ?? "no goal weight")")
+        let goal = element("goal-value", in: app)
+        XCTAssertTrue(goal.wait(for: \.stringValue, toEqual: dailyGoal, timeout: 10), "My Goals' Daily Goal is \(goal.stringValue ?? "empty"), not \(dailyGoal)")
+    }
+
+    /// With a weigh-in from Apple Health, Current Weight shows it and its
+    /// source. Leaving it unchanged logs nothing, so the last button still
+    /// reads Skip, and Weight keeps only the Health weigh-in.
+    @MainActor
+    func testCurrentWeightFromAppleHealth() {
+        let app = launchApp(arguments: ["-show-welcome", "YES", "-seed-weight-goal", "healthWeighIn", "-bodyWeightUnit", "kg"])
+        press("welcome-get-started", in: app)
+        skipAppleHealthIfShown(in: app)
+        press("welcome-continue", in: app)
+
+        let weight = element("welcome.currentWeight", in: app)
+        XCTAssertTrue(weight.wait(for: \.stringValue, toEqual: "84.2", timeout: 10), "Current Weight shows \(weight.stringValue ?? "nothing")")
+        let source = element("welcome.currentWeightSource", in: app)
+        XCTAssertTrue(source[showing: "From Apple Health"], "The source reads \(source.label) \(source.value as? String ?? "")")
+        press("welcome-continue", in: app)
+
+        let done = element("welcome-done", in: app)
+        XCTAssertEqual(done.label, "Skip", "An unchanged weight counted as entered: \(done.label)")
+        press(done)
+        XCTAssertTrue(done.waitToDisappear(timeout: 30), "The welcome didn't close")
+
+        select(section: "weight", title: "Weight", in: app)
+        _ = element("weight-row-day", in: app)
+        XCTAssertEqual(
+            app.descendants(matching: .any).matching(identifier: "weight-row-day").count, 1,
+            "An unchanged Current Weight was logged")
     }
 
     /// A normal launch has no welcome. Settings > About shows the
@@ -94,10 +204,15 @@ final class WelcomeTests: XCTestCase {
         )
     }
 
-    /// Every welcome page and Today's tip, in light and dark.
+    /// Every welcome page and Today's tip, in light and dark: Profile with
+    /// a weigh-in from Apple Health, Weight Goal empty, with a goal weight
+    /// and no target date (the Daily Goal under the result), and with a
+    /// target date (the recommendation), then Show Tips at the bottom.
     @MainActor
     func testEvidenceWelcomeAndTips() {
-        let app = launchApp(arguments: ["-show-welcome", "YES", "-show-tips", "YES"])
+        let app = launchApp(arguments: [
+            "-show-welcome", "YES", "-show-tips", "YES", "-seed-weight-goal", "healthWeighInWithProfile", "-bodyWeightUnit", "kg",
+        ])
 
         _ = element("welcome-disclaimer", in: app)
         shoot("Welcome 1 intro", in: app)
@@ -108,8 +223,29 @@ final class WelcomeTests: XCTestCase {
         shoot("Welcome 2 units", in: app)
 
         press("welcome-continue", in: app)
+        _ = element("welcome.currentWeightSource", in: app)
+        shoot("Welcome 3 profile", in: app)
+
+        press("welcome-continue", in: app)
         _ = element("welcome-done", in: app)
-        shoot("Welcome 3 weight goal", in: app)
+        shoot("Welcome 4 weight goal, empty", in: app)
+
+        type("76", into: "weightGoal.goalField", in: app)
+        commitField(in: app)
+        dismissKeyboardIfShown(in: app)
+        revealInWelcome("weightGoal.result", in: app)
+        _ = element("weightGoal.result", in: app).wait(for: \.[showing: "Daily Goal"], toEqual: true, timeout: 30)
+        revealInWelcome("goal-value", in: app)
+        shoot("Welcome 5 weight goal without a target date", in: app)
+
+        revealInWelcome("weightGoal.targetDateAdd", in: app)
+        press("weightGoal.targetDateAdd", in: app)
+        press("weightGoal.targetDateDone", in: app)
+        revealInWelcome("weightGoal.result", in: app)
+        _ = element("weightGoal.result", in: app).wait(for: \.[showing: "To reach"], toEqual: true, timeout: 30)
+        shoot("Welcome 6 weight goal with a recommendation", in: app)
+        revealInWelcome("welcome-show-tips", in: app)
+        shoot("Welcome 7 show tips", in: app)
 
         let done = element("welcome-done", in: app)
         press(done)
@@ -127,7 +263,102 @@ final class WelcomeTests: XCTestCase {
         #endif
     }
 
+    #if os(iOS)
+    /// Profile and Weight Goal at a larger text size.
+    @MainActor
+    func testEvidenceWelcomeLargerText() {
+        let app = launchApp(arguments: [
+            "-show-welcome", "YES", "-seed-weight-goal", "healthWeighInWithProfile", "-bodyWeightUnit", "kg",
+            "-ui-appearance", "light", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
+        ])
+        press("welcome-get-started", in: app)
+        skipAppleHealthIfShown(in: app)
+        press("welcome-continue", in: app)
+        _ = element("welcome.currentWeight", in: app)
+        attachScreenshot(named: "Welcome profile, larger text", app: app)
+        press("welcome-continue", in: app)
+        _ = element("welcome-done", in: app)
+        attachScreenshot(named: "Welcome weight goal, larger text", app: app)
+    }
+    #endif
+
     // MARK: Helpers
+
+    /// Checks the page's "Step N of M" (the navigation subtitle on iOS, the
+    /// button bar's caption on the Mac) and returns M.
+    @MainActor
+    @discardableResult
+    private func expectStep(_ number: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Int {
+        let prefix = "Step \(number) of "
+        #if os(macOS)
+        let progress = element("welcome-progress", in: app, file: file, line: line)
+        XCTAssertTrue(progress.wait(for: \.[showing: prefix], toEqual: true, timeout: 10), "No \"\(prefix)…\": \(progress.value as? String ?? progress.label)", file: file, line: line)
+        let text = (progress.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? progress.label
+        #else
+        let progress = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+        XCTAssertTrue(progress.waitToExist(timeout: 10), "No \"\(prefix)…\" on the page", file: file, line: line)
+        let text = progress.label
+        #endif
+        return Int(text.replacingOccurrences(of: prefix, with: "")) ?? 0
+    }
+
+    /// Skip Setup sits on the trailing side of the navigation bar on iPhone
+    /// and iPad, clear of Back and the title.
+    @MainActor
+    private func expectSkipSetupTrailing(in app: XCUIApplication) {
+        #if os(iOS)
+        let skip = element("welcome-skip-setup", in: app)
+        XCTAssertGreaterThan(skip.frame.midX, app.windows.firstMatch.frame.midX, "Skip Setup isn't on the trailing side")
+        #endif
+    }
+
+    /// Ends editing a number field: Return on the Mac. On iOS the next
+    /// tap moves focus, which saves.
+    @MainActor
+    private func commitField(in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(.return, modifierFlags: [])
+        #endif
+    }
+
+    /// Puts the number pad away, so rows below it can be reached.
+    @MainActor
+    private func dismissKeyboardIfShown(in app: XCUIApplication) {
+        #if os(iOS)
+        let done = app.buttons["keyboard-done"].firstMatch
+        if done.exists {
+            press(done)
+            _ = done.waitToDisappear(timeout: 5)
+        }
+        #endif
+    }
+
+    /// Replaces a number field's text. On iOS the field selects its number
+    /// when focused, so typing replaces it.
+    @MainActor
+    private func replaceText(_ text: String, in identifier: String, app: XCUIApplication) {
+        let field = element(identifier, in: app)
+        press(field)
+        #if os(macOS)
+        field.typeKey("a", modifierFlags: .command)
+        #endif
+        field.typeText(text)
+        XCTAssertTrue(field.wait(for: \.stringValue, toEqual: text, timeout: 5), "\(identifier) shows \(field.stringValue ?? "nothing"), not \(text)")
+    }
+
+    /// Scrolls the welcome's page to an element below the fold.
+    @MainActor
+    private func revealInWelcome(_ identifier: String, in app: XCUIApplication) {
+        let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        #if os(iOS)
+        if !(target.exists && target.isHittable) {
+            scroll(to: target, in: app, direction: .down, maxDrags: 12)
+        }
+        #else
+        if target.waitToExist(timeout: 10) { reveal(target) }
+        #endif
+        XCTAssertTrue(target.exists, "\(identifier) not found in the welcome")
+    }
 
     /// A screenshot in light, then in dark, switching in place.
     @MainActor

@@ -98,6 +98,21 @@ final class SettingsTests: XCTestCase {
         #endif
     }
 
+    #if os(iOS)
+    /// The number pad's Done button never covers the field being typed:
+    /// the last number field in My Goals, low on the form, is clear of it
+    /// once the keyboard has settled (C6, D13).
+    @MainActor
+    func testKeyboardDoneClearsTheLastField() {
+        let app = launchApp(arguments: ["-seed-weight-goal", "full", "-ui-appearance", "light", "-bodyWeightUnit", "kg"])
+        select(section: "today", title: "Today", in: app)
+        openSettings("myGoals", in: app)
+        let field = app.descendants(matching: .any).matching(identifier: "profile.heightCentimetres").firstMatch
+        scroll(to: field, in: element("settings-form", in: app), maxDrags: 16)
+        assertKeyboardDoneClear(of: field, in: app, name: "My Goals height")
+    }
+    #endif
+
     // MARK: Evidence tests
 
     /// Every pane, light then dark: the Settings root (iPhone, iPad) or tab
@@ -202,3 +217,25 @@ final class SettingsTests: XCTestCase {
         #endif
     }
 }
+
+#if os(iOS)
+extension XCTestCase {
+    /// Focuses a number field and checks that the keyboard's Done button
+    /// (`NumberField`'s, above the number pad) doesn't overlap or hide it once both
+    /// have stopped moving, with a screenshot. Leaves the keyboard up.
+    @MainActor
+    func assertKeyboardDoneClear(of field: XCUIElement, in app: XCUIApplication, name: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(field.waitToExist(timeout: 10), "\(name): no field", file: file, line: line)
+        press(field)
+        let done = app.buttons["keyboard-done"].firstMatch
+        XCTAssertTrue(done.waitToExist(timeout: 10), "\(name): no keyboard Done button", file: file, line: line)
+        waitUntilSettled(done)
+        waitUntilSettled(field)
+        attachScreenshot(named: "Keyboard Done and \(name)", app: app)
+        // Above the bar, not just beside it: a field behind the keyboard
+        // wouldn't intersect the button either.
+        XCTAssertFalse(field.frame.intersects(done.frame), "\(name): the keyboard's Done (\(done.frame)) covers the field (\(field.frame))", file: file, line: line)
+        XCTAssertLessThanOrEqual(field.frame.maxY, done.frame.minY, "\(name): the field (\(field.frame)) is below the keyboard's Done (\(done.frame))", file: file, line: line)
+    }
+}
+#endif

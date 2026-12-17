@@ -5,8 +5,8 @@ import SwiftUI
 
 /// The weight goal: a goal weight with an optional target date. Like the
 /// Daily Goal field, a changed goal weight saves when the field loses focus,
-/// when it's submitted (Return) and when Settings closes; the date toggle and
-/// picker save as they change.
+/// when it's submitted (Return) and when Settings closes. The target date is
+/// an optional row that saves only once a date is picked (`OptionalDateRow`).
 /// This section is the input and the only loader of the status;
 /// `WeightGoalResultSection` draws the result. The rules live in HealthCore
 /// (`WeightGoalPlanner`) and the loader in HealthStore (`WeightGoalStatus`).
@@ -45,8 +45,6 @@ struct WeightGoalSettingsSection: View {
     /// (in the weight unit, rounded). Only a different value is saved as a
     /// new goal weight, so a kg/lb round trip never resets the start weight.
     @State private var shownValue: Double?
-    @State private var hasDate = false
-    @State private var date = Self.defaultDate
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -77,7 +75,7 @@ struct WeightGoalSettingsSection: View {
             // the user is typing a different number. Closing Settings then
             // can't write the old number back.
             .onChange(of: savedGoal) {
-                guard displayed(savedGoal?.kilograms) != shownValue || savedGoal?.targetDay != targetDay else { return }
+                guard displayed(savedGoal?.kilograms) != shownValue else { return }
                 if !focused || goalValue == shownValue { showSavedGoal() }
             }
             // Choosing a unit moves focus first, which saves what was typed.
@@ -93,14 +91,14 @@ struct WeightGoalSettingsSection: View {
                 status = try? WeightGoalStatus.load(today: .today, in: modelContext)
             }
 
-            Toggle("Target Date", isOn: $hasDate)
-                .accessibilityIdentifier("weightGoal.targetDateToggle")
-                .onChange(of: hasDate) { save() }
-            if hasDate {
-                DatePicker("Date", selection: $date, in: dateRange, displayedComponents: .date)
-                    .accessibilityIdentifier("weightGoal.datePicker")
-                    .onChange(of: date) { save() }
-            }
+            OptionalDateRow(
+                title: "Target Date", removeTitle: "Remove Target Date",
+                value: savedGoal?.targetDay?.start(in: .current),
+                range: dateRange, draftDefault: Self.defaultDate, identifier: "weightGoal.targetDate",
+                onSave: saveTarget
+            )
+            // A target date belongs to a goal weight: Add waits for one.
+            .disabled(savedGoal == nil && !(goalValue.map { $0 > 0 } ?? false))
             if savedGoal != nil {
                 Button("Clear Weight Goal", role: .destructive, action: clear)
                     .accessibilityIdentifier("weightGoal.clear")
@@ -127,21 +125,18 @@ struct WeightGoalSettingsSection: View {
         let targetDay: LoggedDay?
     }
 
-    /// The target day as the toggle and picker show it.
-    private var targetDay: LoggedDay? {
-        hasDate ? LoggedDay(date: date, timeZone: .current) : nil
-    }
-
-    /// A target date offered when the toggle is switched on: about 3 months out.
+    /// Where the target date picker starts: about 3 months out. Only a date
+    /// the user picks is saved.
     private static var defaultDate: Date {
         LoggedDay.today.adding(days: 90).start(in: .current)
     }
 
-    /// From tomorrow on. A target date that has already passed stays
-    /// selectable, so showing it doesn't change it.
-    private var dateRange: PartialRangeFrom<Date> {
+    /// From tomorrow, up to 10 years out. A target date that has already
+    /// passed stays selectable, so showing it doesn't change it.
+    private var dateRange: ClosedRange<Date> {
         let tomorrow = LoggedDay.today.adding(days: 1).start(in: .current)
-        return min(tomorrow, date)...
+        let start = min(tomorrow, savedGoal?.targetDay?.start(in: .current) ?? tomorrow)
+        return start...LoggedDay.today.adding(days: 3_650).start(in: .current)
     }
 
     /// Fills the fields with the stored goal: the goal weight as displayed
@@ -150,12 +145,6 @@ struct WeightGoalSettingsSection: View {
         let shown = displayed(savedGoal?.kilograms)
         shownValue = shown
         goalValue = shown
-        if let day = savedGoal?.targetDay {
-            hasDate = true
-            date = day.start(in: .current)
-        } else {
-            hasDate = false
-        }
     }
 
     /// A goal weight in kg as the field shows it.
@@ -163,8 +152,8 @@ struct WeightGoalSettingsSection: View {
         kilograms.map { (weightUnit.value(fromKilograms: $0) * 10).rounded() / 10 }
     }
 
-    /// Saves the typed goal weight and target date when they're a goal above
-    /// zero that differs from the stored one. Anything else saves nothing and
+    /// Saves the typed goal weight, keeping the stored target date, when it's
+    /// a goal above zero that differs from the stored one. Anything else saves nothing and
     /// puts the field back. An unchanged goal weight keeps its stored kg
     /// (not the rounded, converted number), so only a real change resets
     /// the start weight.
@@ -177,7 +166,7 @@ struct WeightGoalSettingsSection: View {
         let kilograms = goalValue == shownValue
             ? saved?.kilograms ?? weightUnit.kilograms(from: goalValue)
             : weightUnit.kilograms(from: goalValue)
-        let target = targetDay
+        let target = saved?.targetDay
         if let saved, abs(saved.kilograms - kilograms) < 0.001, saved.targetDay == target { return }
         let trend = status?.trendKilograms
         modelContext.edit(undoManager: undoManager) {
@@ -187,6 +176,29 @@ struct WeightGoalSettingsSection: View {
         shownValue = goalValue
     }
 
+    /// Saves a picked target date (or `nil`, Remove) with the goal weight:
+    /// one typed but not yet saved, else the stored one (its kg, not
+    /// re-rounded). Writes nothing without a goal weight or when unchanged.
+    private func saveTarget(_ date: Date?) {
+        let target = date.map { LoggedDay(date: $0, timeZone: .current) }
+        let saved = savedGoal
+        let kilograms: Double
+        if let goalValue, goalValue > 0, goalValue != shownValue || saved == nil {
+            kilograms = weightUnit.kilograms(from: goalValue)
+        } else if let saved {
+            kilograms = saved.kilograms
+        } else {
+            return
+        }
+        if let saved, abs(saved.kilograms - kilograms) < 0.001, saved.targetDay == target { return }
+        let trend = status?.trendKilograms
+        modelContext.edit(undoManager: undoManager) {
+            _ = try? WeightGoal.set(goalKilograms: kilograms, trendKilograms: trend, targetDay: target, in: modelContext)
+        }
+        undoManager?.setActionName(String(localized: "Set Weight Goal"))
+        if let goalValue, goalValue > 0 { shownValue = goalValue }
+    }
+
     private func clear() {
         modelContext.edit(undoManager: undoManager) {
             try? WeightGoal.clear(in: modelContext)
@@ -194,7 +206,6 @@ struct WeightGoalSettingsSection: View {
         undoManager?.setActionName(String(localized: "Clear Weight Goal"))
         goalValue = nil
         shownValue = nil
-        hasDate = false
     }
 
     // MARK: - Observing
@@ -226,28 +237,64 @@ struct WeightGoalSettingsSection: View {
     }
 }
 
-/// One warning about a daily goal, as a line of text. Warnings inform; they
-/// never block saving.
+/// The warnings about one daily goal, as one calm row: each says why the
+/// number is a concern, then what helps when a later target date would clear
+/// them. An information symbol in the secondary style, never colour alone.
+/// Warnings inform; they never block saving or Use This Goal.
 struct CalorieGoalWarningRow: View {
-    let warning: CalorieGoalWarning
+    let warnings: [CalorieGoalWarning]
+    /// Whether a later target date clears the warnings (the planner found a
+    /// gentler date), which adds "A later target date raises it." or
+    /// "…slows it.". A typed Daily Goal has no date to move, so never.
+    var laterDateHelps = false
     let energyUnit: EnergyUnit
     let weightUnit: BodyWeightUnit
 
     var body: some View {
-        Label(text, systemImage: "exclamationmark.triangle")
-            .font(.callout)
-            .foregroundStyle(.orange)
-            .accessibilityElement(children: .combine)
+        Label {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(Array(sentences.enumerated()), id: \.offset) { _, sentence in
+                    Text(sentence)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } icon: {
+            Image(systemName: "info.circle")
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
     }
 
-    private var text: String {
+    private var sentences: [String] {
+        var result = warnings.map(text)
+        if laterDateHelps, let help {
+            result.append(help)
+        }
+        return result
+    }
+
+    private func text(_ warning: CalorieGoalWarning) -> String {
         switch warning {
         case .belowMinimum(let kilocalories):
-            String(localized: "This is below \(energyUnit.format(kilocalories: kilocalories)) a day.")
-        case .fastPace(let weekly, let limit):
+            String(localized: "Below \(energyUnit.format(kilocalories: kilocalories)) a day is lower than usually advised without medical support.")
+        case .fastPace(let weekly, _):
             weekly < 0
-                ? String(localized: "At this goal you would lose about \(weightUnit.format(kilograms: abs(weekly))) a week, more than 1% of your weight (\(weightUnit.format(kilograms: limit))).")
-                : String(localized: "At this goal you would gain about \(weightUnit.format(kilograms: abs(weekly))) a week, more than 1% of your weight (\(weightUnit.format(kilograms: limit))).")
+                ? String(localized: "This would lose about \(weightUnit.format(kilograms: abs(weekly))) a week, more than 1% of your weight.")
+                : String(localized: "This would gain about \(weightUnit.format(kilograms: abs(weekly))) a week, more than 1% of your weight.")
+        }
+    }
+
+    /// What a later target date does: raises a goal under the floor, slows
+    /// a pace that is too fast, or both.
+    private var help: String? {
+        let floor = warnings.contains { if case .belowMinimum = $0 { true } else { false } }
+        let pace = warnings.contains { if case .fastPace = $0 { true } else { false } }
+        switch (floor, pace) {
+        case (true, true): return String(localized: "A later target date raises it and slows the pace.")
+        case (true, false): return String(localized: "A later target date raises it.")
+        case (false, true): return String(localized: "A later target date slows it.")
+        case (false, false): return nil
         }
     }
 }

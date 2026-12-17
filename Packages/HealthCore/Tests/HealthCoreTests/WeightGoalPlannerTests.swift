@@ -29,6 +29,7 @@ struct WeightGoalPlannerTests {
         #expect(rec.weightToGoKilograms == 5)
         #expect(rec.maintenance == MaintenanceEstimate(kilocaloriesPerDay: 2200, source: .learned))
         #expect(rec.warnings.isEmpty)
+        #expect(rec.gentlerTarget == nil)
         #expect(result.maintenance?.source == .learned)
         #expect(!result.targetDatePassed)
     }
@@ -254,5 +255,43 @@ struct WeightGoalPlannerTests {
         #expect(MaintenanceEstimate(kilocaloriesPerDay: 2152, source: .learned).displayKilocaloriesPerDay == 2150)
         #expect(MaintenanceEstimate(kilocaloriesPerDay: 2155, source: .learned).displayKilocaloriesPerDay == 2160)
         #expect(MaintenanceEstimate.roundedToTen(1815) == 1820)
+    }
+
+    private func gentler(
+        maintenance kcal: Double, trend: Double, goal: Double, days: Int, sex: BodySex = .notSet
+    ) -> WeightGoalPlan.Recommendation? {
+        let result = plan(
+            goal: WeightGoalRecord(goalKilograms: goal, startKilograms: trend, targetDay: today.adding(days: days)),
+            trend: trend, maintenance: MaintenanceResult(estimate: MaintenanceEstimate(kilocaloriesPerDay: kcal, source: .formula)),
+            sex: sex)
+        guard case .recommendation(let rec) = result else { Issue.record("\(result)"); return nil }
+        return rec
+    }
+
+    @Test func gentlerTargetIsTheEarliestDayWithoutWarnings() {
+        // Floor only: 80 to 78 kg in 60 days from 1,400 kcal is 1,140. Day 75
+        // rounds to 1,190 (still under), day 76 to 1,200.
+        let floor = gentler(maintenance: 1400, trend: 80, goal: 78, days: 60)
+        #expect(floor?.warnings == [.belowMinimum(kilocalories: 1200)])
+        #expect(floor?.gentlerTarget == .init(day: today.adding(days: 76), recommendedKilocalories: 1200))
+
+        // Pace only, gaining: 80 to 86 kg in 30 days is 1.4 kg a week.
+        let gain = gentler(maintenance: 2200, trend: 80, goal: 86, days: 30)
+        #expect(gain?.recommendedKilocalories == 3740)
+        #expect(gain?.gentlerTarget == .init(day: today.adding(days: 53), recommendedKilocalories: 3070))
+
+        // Both: the pace clears later than the floor, so the pace decides.
+        let both = gentler(maintenance: 2200, trend: 80, goal: 74, days: 30)
+        #expect(both?.warnings.count == 2)
+        #expect(both?.gentlerTarget == .init(day: today.adding(days: 53), recommendedKilocalories: 1330))
+
+        // Male floor (1,500) needs a later day than the pace.
+        let male = gentler(maintenance: 2200, trend: 80, goal: 74, days: 30, sex: .male)
+        #expect(male?.gentlerTarget == .init(day: today.adding(days: 66), recommendedKilocalories: 1500))
+
+        // Maintenance under the floor: no date clears it, so none is offered.
+        let low = gentler(maintenance: 1150, trend: 60, goal: 58, days: 30)
+        #expect(low?.warnings == [.belowMinimum(kilocalories: 1200)])
+        #expect(low?.gentlerTarget == nil)
     }
 }

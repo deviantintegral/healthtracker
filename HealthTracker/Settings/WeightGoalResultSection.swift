@@ -42,9 +42,16 @@ struct WeightGoalResultSection: View {
                 }
                 // Only while today's goal differs: once it's set, the Daily Goal
                 // field shows the same warnings for the same value.
-                if todaysCalorieGoal != recommendation.recommendedKilocalories {
-                    warnings(recommendation.warnings)
+                if todaysCalorieGoal != recommendation.recommendedKilocalories, !recommendation.warnings.isEmpty {
+                    CalorieGoalWarningRow(
+                        warnings: recommendation.warnings, laterDateHelps: recommendation.gentlerTarget != nil,
+                        energyUnit: energyUnit, weightUnit: weightUnit)
+                        .accessibilityIdentifier("weightGoal.warning")
                 }
+                if let gentler = recommendation.gentlerTarget {
+                    gentlerDate(gentler)
+                }
+                // Never disabled by a warning: warnings inform, the user decides.
                 useThisGoal(recommendation.recommendedKilocalories)
             case .projection(let projection):
                 resultText {
@@ -118,11 +125,24 @@ struct WeightGoalResultSection: View {
         .accessibilityIdentifier("weightGoal.result")
     }
 
-    private func warnings(_ warnings: [CalorieGoalWarning]) -> some View {
-        ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
-            CalorieGoalWarningRow(warning: warning, energyUnit: energyUnit, weightUnit: weightUnit)
-                .accessibilityIdentifier("weightGoal.warning")
+    /// The earliest later target date that clears the warnings, as one tap.
+    /// It changes only the target date; the user still chooses Use This Goal.
+    @ViewBuilder private func gentlerDate(_ gentler: WeightGoalPlan.GentlerTarget) -> some View {
+        let day = shortFormat(gentler.day)
+        Text("By \(day) this would be \(energyUnit.format(kilocalories: gentler.recommendedKilocalories)) a day.")
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("weightGoal.gentlerDateText")
+        Button("Change Target Date to \(day)") {
+            modelContext.edit(undoManager: undoManager) {
+                guard let goal = try? WeightGoal.current(in: modelContext) else { return }
+                _ = try? WeightGoal.set(
+                    goalKilograms: goal.goalKilograms, trendKilograms: status?.trendKilograms,
+                    targetDay: gentler.day, in: modelContext)
+            }
+            undoManager?.setActionName(String(localized: "Set Weight Goal"))
         }
+        .accessibilityIdentifier("weightGoal.gentlerDate")
     }
 
     /// Today's calorie goal, read straight from the query as the Daily Goal
@@ -152,12 +172,12 @@ struct WeightGoalResultSection: View {
             String(localized: "Log your weight to see what this goal means for your daily goal.")
         case .maintenance(let missing):
             if missing.contains(.birthDate) || missing.contains(.height) {
-                String(localized: "Add your birth date and height in Profile below, or keep logging meals and weight to learn your maintenance.")
+                String(localized: "Add your birth date and height in Profile, or keep logging meals and weight to learn your maintenance.")
             } else {
                 String(localized: "Keep logging meals and weight to learn your maintenance.")
             }
         case .noCalorieGoal:
-            String(localized: "Set a Daily Goal above to see when you would reach this goal, or add a target date to get a recommended daily goal.")
+            String(localized: "Set a Daily Goal to see when you would reach this goal, or add a target date to get a recommended daily goal.")
         }
     }
 
@@ -180,5 +200,15 @@ struct WeightGoalResultSection: View {
 
     private func format(_ day: LoggedDay) -> String {
         day.start(in: .current).formatted(date: .abbreviated, time: .omitted)
+    }
+
+    /// "May 30" this year, "May 30, 2028" in another, for the gentler date.
+    private func shortFormat(_ day: LoggedDay) -> String {
+        let date = day.start(in: .current)
+        let calendar = Calendar.current
+        guard calendar.component(.year, from: date) == calendar.component(.year, from: .now) else {
+            return format(day)
+        }
+        return date.formatted(.dateTime.month(.abbreviated).day())
     }
 }

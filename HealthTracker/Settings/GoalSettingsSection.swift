@@ -62,8 +62,8 @@ struct GoalSettingsSection: View {
             .onChange(of: energyUnit) { showTodaysGoal() }
 
             // For the goal in the field, as it's typed. Warnings never block saving.
-            ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
-                CalorieGoalWarningRow(warning: warning, energyUnit: energyUnit, weightUnit: weightUnit)
+            if !warnings.isEmpty {
+                CalorieGoalWarningRow(warnings: warnings, energyUnit: energyUnit, weightUnit: weightUnit)
                     .accessibilityIdentifier("dailyGoal.warning")
             }
         } header: {
