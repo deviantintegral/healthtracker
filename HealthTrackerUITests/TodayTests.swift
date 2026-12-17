@@ -200,11 +200,7 @@ final class TodayTests: XCTestCase {
         press(app.navigationBars.buttons["Cancel"].firstMatch)
         #endif
         _ = onScreen("empty-meal-Dinner", in: app)
-        #if os(iOS)
-        // Dinner is last (meals by time), so the summary is above the screen.
-        _ = scroll(to: app.descendants(matching: .any).matching(identifier: "today-remaining").firstMatch, in: app, direction: .up)
-        #endif
-        XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
+        XCTAssertEqual(remaining(in: app), "1,734 kcal")
         select(section: "log", title: "Log", in: app)
         _ = element("entry-row-Chicken Caesar Salad", in: app)
         XCTAssertFalse(exists("entry-row-\(dinnerFood)", in: app), "Cancelling added a food")
@@ -235,7 +231,7 @@ final class TodayTests: XCTestCase {
         _ = onScreen("meal-actions-Dinner", in: app)
         XCTAssertFalse(exists("empty-meal-Dinner", in: app), "Today still shows an empty Dinner")
         // 1,734 − 620.
-        XCTAssertEqual(displayedText("today-remaining", in: app), "1,114 kcal")
+        XCTAssertEqual(remaining(in: app), "1,114 kcal")
         attachScreenshot(named: "07 Today after logging dinner", app: app)
 
         select(section: "log", title: "Log", in: app)
@@ -270,7 +266,7 @@ final class TodayTests: XCTestCase {
         XCTAssertTrue(delete.waitToExist(timeout: 10), "Delete missing from the food's menu")
         press(delete)
         XCTAssertTrue(entry.waitToDisappear(timeout: 10), "Delete left the dinner entry")
-        XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
+        XCTAssertEqual(remaining(in: app), "1,734 kcal")
         #endif
     }
 
@@ -484,6 +480,17 @@ final class TodayTests: XCTestCase {
         }
         #endif
         return element(identifier, in: app)
+    }
+
+    /// Today's remaining calories. On iOS, after scrolling up to them:
+    /// Dinner is listed last (meals by time), so from Dinner the summary is
+    /// above the screen.
+    @MainActor
+    private func remaining(in app: XCUIApplication) -> String {
+        #if os(iOS)
+        _ = scroll(to: app.descendants(matching: .any).matching(identifier: "today-remaining").firstMatch, in: app, direction: .up)
+        #endif
+        return displayedText("today-remaining", in: app)
     }
 
     @MainActor
