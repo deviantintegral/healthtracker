@@ -200,6 +200,10 @@ final class TodayTests: XCTestCase {
         press(app.navigationBars.buttons["Cancel"].firstMatch)
         #endif
         _ = onScreen("empty-meal-Dinner", in: app)
+        #if os(iOS)
+        // Dinner is last (meals by time), so the summary is above the screen.
+        _ = scroll(to: app.descendants(matching: .any).matching(identifier: "today-remaining").firstMatch, in: app, direction: .up)
+        #endif
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
         select(section: "log", title: "Log", in: app)
         _ = element("entry-row-Chicken Caesar Salad", in: app)
