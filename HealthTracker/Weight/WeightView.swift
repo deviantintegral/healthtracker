@@ -26,6 +26,8 @@ struct WeightView: View {
     @State private var pendingFocus: WeightInspectorField?
     /// The weight goal's progress; `nil` without a goal.
     @State private var goalSummary: WeightGoalSummary?
+    /// The Undo banner after a delete (iOS).
+    @State private var undoOffer: UndoOffer?
 
     var body: some View {
         List(selection: $selection) {
@@ -59,6 +61,7 @@ struct WeightView: View {
                 }
             }
         }
+        .undoBanner($undoOffer, undoManager: undoManager)
         .navigationTitle(AppSection.weight.title)
         // Before the sheet: wrapping `.sheet` in the inspector kept File >
         // New Weight Entry's form from appearing on the Mac.
@@ -189,6 +192,12 @@ struct WeightView: View {
             }
         }
         selection.removeAll()
+        let count = deletable.count
+        undoOffer = UndoOffer.after(
+            actionName: count == 1 ? String(localized: "Delete Weight") : String(localized: "Delete Weights"),
+            message: count == 1 ? String(localized: "Deleted Weight") : String(localized: "Deleted \(count) Weights"),
+            undoManager: undoManager
+        )
     }
 }
 

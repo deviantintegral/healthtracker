@@ -349,6 +349,21 @@ public enum RecipeStore {
         }
     }
 
+    /// What deleting `foods` affects: the recipes that contain them
+    /// (except recipes deleted with them) and how many times they've been
+    /// logged. The Foods screen asks first when `needsConfirmation`.
+    /// Deleted ingredient rows, recipes and entries don't count.
+    public static func deletionImpact(of foods: [Food], in context: ModelContext) -> FoodDeletionImpact<PersistentIdentifier> {
+        FoodDeletionImpact(uses: foods.map { food in
+            let recipes = (food.usedIn ?? []).compactMap { row -> PersistentIdentifier? in
+                guard !row.isDeleted, let recipe = row.recipe, !recipe.isDeleted else { return nil }
+                return recipe.persistentModelID
+            }
+            let logged = (food.entries ?? []).count { !$0.isDeleted }
+            return .init(food: food.persistentModelID, recipes: recipes, loggedCount: logged)
+        })
+    }
+
     // MARK: Merging foods
 
     /// Whether merging `merged` into `kept` would make a recipe contain

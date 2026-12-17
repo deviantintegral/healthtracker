@@ -58,6 +58,11 @@ struct RecipeEditor: View {
     @State private var fileImporterShown = false
     /// A meal's foods to start a new recipe from (Save as Recipe…).
     private let start: RecipeStart?
+    /// Whether the editor opened with unsaved work (an import, or a meal's
+    /// foods), so Cancel asks even before an edit.
+    private let startsDirty: Bool
+    /// The form as it opened, for the unsaved-changes guard.
+    @State private var openedState: RecipeFormState
     /// The name field's selection: all of a meal's default name, so typing
     /// replaces it.
     @State private var nameSelection: TextSelection?
@@ -77,15 +82,48 @@ struct RecipeEditor: View {
         self.windowUndoManager = undoManager
         self.start = start
         let review = RecipeImportReview.start(imported)
-        _photo = State(initialValue: recipe?.thumbnailData)
-        _rating = State(initialValue: RecipeRating.normalized(recipe?.rating))
-        _name = State(initialValue: recipe?.name ?? imported?.name ?? start?.name ?? "")
-        _servings = State(initialValue: recipe?.recipeServings ?? imported?.servings ?? start?.servings)
-        _cookedWeightGrams = State(initialValue: recipe?.recipeCookedWeightGrams)
-        _ingredients = State(initialValue: recipe?.sortedIngredients.map(RecipeIngredientDraft.init) ?? start?.ingredients ?? review.ingredients)
-        _method = State(initialValue: recipe?.recipeMethod ?? imported?.method ?? "")
-        _sourceLink = State(initialValue: recipe?.recipeSourceURL ?? imported?.sourceLink ?? "")
+        let opened = RecipeFormState(
+            name: recipe?.name ?? imported?.name ?? start?.name ?? "",
+            servings: recipe?.recipeServings ?? imported?.servings ?? start?.servings,
+            cookedWeightGrams: recipe?.recipeCookedWeightGrams,
+            ingredients: recipe?.sortedIngredients.map(RecipeIngredientDraft.init) ?? start?.ingredients ?? review.ingredients,
+            method: recipe?.recipeMethod ?? imported?.method ?? "",
+            sourceLink: recipe?.recipeSourceURL ?? imported?.sourceLink ?? "",
+            photo: recipe?.thumbnailData,
+            rating: RecipeRating.normalized(recipe?.rating)
+        )
+        _photo = State(initialValue: opened.photo)
+        _rating = State(initialValue: opened.rating)
+        _name = State(initialValue: opened.name)
+        _servings = State(initialValue: opened.servings)
+        _cookedWeightGrams = State(initialValue: opened.cookedWeightGrams)
+        _ingredients = State(initialValue: opened.drafts)
+        _method = State(initialValue: opened.method)
+        _sourceLink = State(initialValue: opened.sourceLink)
         _review = State(initialValue: review.review)
+        startsDirty = imported != nil || start != nil
+        _openedState = State(initialValue: opened)
+    }
+
+    /// The form as it is now, to compare with `openedState`.
+    private var formState: RecipeFormState {
+        RecipeFormState(
+            name: name,
+            servings: servings,
+            cookedWeightGrams: cookedWeightGrams,
+            ingredients: ingredients,
+            method: method,
+            sourceLink: sourceLink,
+            photo: photo,
+            rating: rating
+        )
+    }
+
+    /// Whether Cancel would lose anything: an import or a meal's foods, or
+    /// any change since the editor opened. Unlike `hasUnsavedChanges`, a
+    /// blank new recipe has none.
+    private var isDirty: Bool {
+        startsDirty || formState != openedState
     }
 
     private var calculation: RecipeCalculation {
@@ -172,7 +210,7 @@ struct RecipeEditor: View {
             .navigationTitle(recipe == nil ? String(localized: "New Recipe") : String(localized: "Edit Recipe"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    CancelButton()
                 }
                 #if os(iOS)
                 if let recipe, recipe.modelContext != nil, !recipe.isDeleted {
@@ -227,6 +265,10 @@ struct RecipeEditor: View {
             .observes(photosPickerShown)
             .observes(fileImporterShown)
         }
+        .guardsUnsavedChanges(
+            isDirty,
+            title: recipe == nil ? String(localized: "Discard this new recipe?") : String(localized: "Discard your changes to this recipe?")
+        )
         .task {
             if let recipe {
                 containsLoop = RecipeStore.containsLoop(recipe, in: modelContext)
@@ -796,5 +838,59 @@ struct IngredientPicker: View {
     private func loadCandidates() -> [Food]? {
         _ = foods.count
         return try? RecipeStore.candidates(for: recipe, in: modelContext)
+    }
+}
+
+/// What the recipe editor holds, compared with what it opened with to tell
+/// whether Cancel would lose anything.
+private struct RecipeFormState: Equatable {
+    struct Ingredient: Equatable {
+        let id: UUID
+        let food: PersistentIdentifier?
+        let reference: String?
+        let amount: EntryAmount
+    }
+
+    let name: String
+    let servings: Double?
+    let cookedWeightGrams: Double?
+    let ingredients: [Ingredient]
+    let method: String
+    let sourceLink: String
+    let photo: Data?
+    let rating: Int?
+    /// The ingredients themselves, to fill the editor with; compared
+    /// through `ingredients`.
+    let drafts: [RecipeIngredientDraft]
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.name == rhs.name && lhs.servings == rhs.servings
+            && lhs.cookedWeightGrams == rhs.cookedWeightGrams && lhs.ingredients == rhs.ingredients
+            && lhs.method == rhs.method && lhs.sourceLink == rhs.sourceLink
+            && lhs.photo == rhs.photo && lhs.rating == rhs.rating
+    }
+
+    @MainActor
+    init(
+        name: String,
+        servings: Double?,
+        cookedWeightGrams: Double?,
+        ingredients: [RecipeIngredientDraft],
+        method: String,
+        sourceLink: String,
+        photo: Data?,
+        rating: Int?
+    ) {
+        self.name = name
+        self.servings = servings
+        self.cookedWeightGrams = cookedWeightGrams
+        self.ingredients = ingredients.map {
+            Ingredient(id: $0.id, food: $0.food?.persistentModelID, reference: $0.reference?.id, amount: $0.amount)
+        }
+        self.method = method
+        self.sourceLink = sourceLink
+        self.photo = photo
+        self.rating = rating
+        drafts = ingredients
     }
 }

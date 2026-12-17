@@ -38,6 +38,10 @@ struct FoodsView: View {
     /// The photos being shown full size in Quick Look.
     @State private var photoPreview: PhotoPreviewRequest?
     @State private var referenceResults = ReferenceResults()
+    /// The Undo banner after a delete, dismiss or merge (iOS).
+    @State private var undoOffer: UndoOffer?
+    /// Foods (and scans) waiting for the in-use confirmation.
+    @State private var pendingDeletion: PendingFoodDeletion?
     @SceneStorage("foodsFavoritesOnly") private var favoritesOnly = false
     #if os(iOS)
     /// Edit mode gives the list multiple selection on iPhone and iPad.
@@ -154,7 +158,7 @@ struct FoodsView: View {
     private var list: some View {
         List(selection: $selection) {
             PendingScansSection(scans: shownScans) { scans in
-                PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
+                undoOffer = PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
             } row: { scan in
                 PendingScanRow(scan: scan)
                     .id(FoodListItem.pendingScan(scan.persistentModelID))
@@ -171,7 +175,7 @@ struct FoodsView: View {
                     }
             }
             .onDelete { offsets in
-                delete(offsets.map { filteredFoods[$0] })
+                requestDelete(offsets.map { filteredFoods[$0] })
             }
             ReferenceFoodsSection(results: referenceFoods) { reference in
                 ReferenceFoodRow(food: reference, energyUnit: energyUnit)
@@ -206,13 +210,7 @@ struct FoodsView: View {
         }
         .onDeleteCommand {
             // One undo step for scans and foods together.
-            let scans = selection.compactMap(scan(for:))
-            let chosen = selection.compactMap(food(for:))
-            modelContext.edit(undoManager: undoManager) {
-                for scan in scans { scan.dismiss(in: modelContext) }
-                RecipeStore.delete(chosen, in: modelContext)
-            }
-            selection.removeAll()
+            requestDelete(selection.compactMap(food(for:)), scans: selection.compactMap(scan(for:)))
         }
         // Photos dropped, pasted or imported from an iPhone open Scan Food
         // with them.
@@ -242,6 +240,22 @@ struct FoodsView: View {
                 }
                 .accessibilityIdentifier("foods-no-favorites")
             }
+        }
+        .undoBanner($undoOffer, undoManager: undoManager)
+        // On the list, not a row: a dialog presented from a row breaks the
+        // Mac's undo (#256).
+        .confirmationDialog(
+            pendingDeletion?.title ?? "",
+            isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingDeletion
+        ) { deletion in
+            Button(deletion.buttonTitle, role: .destructive) {
+                delete(deletion.foods, scans: deletion.scans)
+            }
+            .accessibilityIdentifier("confirm-delete-food")
+        } message: { deletion in
+            Text(deletion.message)
         }
         .navigationTitle(AppSection.foods.title)
         .toolbar {
@@ -291,7 +305,7 @@ struct FoodsView: View {
             }
             ToolbarItem(placement: .bottomBar) {
                 if editMode.isEditing {
-                    Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(selectedFoods) }
+                    Button(mergeBarTitle, systemImage: "arrow.triangle.merge") { merge(selectedFoods) }
                         .labelStyle(.titleAndIcon)
                         .disabled(selectedFoods.count < 2)
                         .accessibilityIdentifier("merge-foods-bar")
@@ -314,7 +328,11 @@ struct FoodsView: View {
             case .new(let draft):
                 NewFoodSheet(draft: draft)
             case .editFood(let food):
-                FoodForm(title: String(localized: "Edit Food"), draft: FoodDraft(food: food)) { draft in
+                FoodForm(
+                    title: String(localized: "Edit Food"),
+                    draft: FoodDraft(food: food),
+                    discardTitle: String(localized: "Discard your changes to this food?")
+                ) { draft in
                     // Recipes containing the food are recalculated in the
                     // same undoable change.
                     modelContext.edit(undoManager: undoManager) {
@@ -358,12 +376,23 @@ struct FoodsView: View {
                 PendingScanReview(scan: scan, undoManager: undoManager) { food in
                     self.sheet = nil
                     select(food)
+                } onDismissScan: { offer in
+                    self.sheet = nil
+                    undoOffer = offer
                 }
             case .merge(let foods):
                 MergeFoodsSheet(foods: foods) { plan in
+                    let keptName = plan.kept.name
+                    let count = plan.merged.count + 1
                     modelContext.edit(undoManager: undoManager) {
                         Food.merge(plan, in: modelContext)
                     }
+                    undoOffer = UndoOffer.after(
+                        actionName: String(localized: "Merge Foods"),
+                        message: String(localized: "Merged \(count) Foods into \(keptName)"),
+                        undoManager: undoManager,
+                        systemImage: "arrow.triangle.merge"
+                    )
                     select(plan.kept)
                 }
             case .reference(let reference):
@@ -541,7 +570,7 @@ struct FoodsView: View {
             }
             .disabled(!scans.allSatisfy { PendingScanStatus($0).canRescan })
             Button("Dismiss", role: .destructive) {
-                PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
+                undoOffer = PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
                 selection.removeAll()
             }
         } else if references.isEmpty {
@@ -578,7 +607,7 @@ struct FoodsView: View {
                 .accessibilityIdentifier("merge-foods")
         }
         if !chosen.isEmpty {
-            Button("Delete", role: .destructive) { delete(chosen) }
+            Button("Delete", role: .destructive) { requestDelete(chosen) }
         }
     }
 
@@ -715,13 +744,98 @@ struct FoodsView: View {
         #endif
     }
 
+    /// Edit mode's bottom-bar Merge button, with the selected count.
+    private var mergeBarTitle: String {
+        let count = selectedFoods.count
+        return count >= 2 ? String(localized: "Merge \(count) Foods…") : String(localized: "Merge Foods…")
+    }
+
+    /// Every Foods delete route (swipe, context menu, Edit > Delete and
+    /// ⌫): deletes at once, or asks first when a recipe contains one of
+    /// the foods or one has been logged (`FoodDeletionImpact`). Scans
+    /// chosen with them are dismissed in the same change.
+    private func requestDelete(_ foods: [Food], scans: [PendingScan] = []) {
+        let impact = RecipeStore.deletionImpact(of: foods, in: modelContext)
+        if impact.needsConfirmation {
+            pendingDeletion = PendingFoodDeletion(foods: foods, scans: scans, impact: impact)
+        } else {
+            delete(foods, scans: scans)
+        }
+    }
+
     /// Recipes that contained a deleted food keep it as a deleted
     /// ingredient, and logged entries keep their snapshots.
-    private func delete(_ foods: [Food]) {
+    private func delete(_ foods: [Food], scans: [PendingScan] = []) {
+        let live = foods.filter { !$0.isDeleted }
+        let liveScans = scans.filter { !$0.isDeleted }
+        guard !live.isEmpty || !liveScans.isEmpty else { return }
+        // Read before deleting: a deleted model's values are gone.
+        let names = live.map(\.name)
         modelContext.edit(undoManager: undoManager) {
-            RecipeStore.delete(foods, in: modelContext)
+            for scan in liveScans { scan.dismiss(in: modelContext) }
+            RecipeStore.delete(live, in: modelContext)
         }
         selection.removeAll()
+        if let name = names.first, names.count == 1 {
+            undoOffer = UndoOffer.after(
+                actionName: String(localized: "Delete Food"),
+                message: String(localized: "Deleted \(name)"),
+                undoManager: undoManager
+            )
+        } else if names.count > 1 {
+            undoOffer = UndoOffer.after(
+                actionName: String(localized: "Delete Foods"),
+                message: String(localized: "Deleted \(names.count) Foods"),
+                undoManager: undoManager
+            )
+        } else {
+            undoOffer = PendingScanActions.offer(dismissing: liveScans.count, undoManager: undoManager)
+        }
+    }
+}
+
+/// Foods waiting for the in-use confirmation, with what it names.
+private struct PendingFoodDeletion: Identifiable {
+    let id = UUID()
+    let foods: [Food]
+    let scans: [PendingScan]
+    let impact: FoodDeletionImpact<PersistentIdentifier>
+
+    /// "Delete Oikos Yogurt?", or "Delete 3 foods?".
+    @MainActor
+    var title: String {
+        if foods.count == 1, let food = foods.first {
+            return String(localized: "Delete \(food.name)?")
+        }
+        return String(localized: "Delete \(foods.count) foods?")
+    }
+
+    /// "Delete Food", or "Delete 3 Foods".
+    var buttonTitle: String {
+        foods.count == 1 ? String(localized: "Delete Food") : String(localized: "Delete \(foods.count) Foods")
+    }
+
+    /// What uses the foods, then what they keep: "It’s in 2 recipes and
+    /// has been logged 14 times. The recipes and your log keep its
+    /// nutrition values."
+    var message: String {
+        let recipes = impact.recipeCount
+        let logged = impact.loggedCount
+        let message: AttributedString = switch (recipes > 0, logged > 0, foods.count == 1) {
+        case (true, true, true):
+            AttributedString(localized: "It’s in ^[\(recipes) recipe](inflect: true) and has been logged ^[\(logged) time](inflect: true). The recipes and your log keep its nutrition values.")
+        case (true, false, true):
+            AttributedString(localized: "It’s in ^[\(recipes) recipe](inflect: true). The recipes keep its nutrition values.")
+        case (false, _, true):
+            AttributedString(localized: "It has been logged ^[\(logged) time](inflect: true). Your log keeps its nutrition values.")
+        case (true, true, false):
+            AttributedString(localized: "They’re in ^[\(recipes) recipe](inflect: true) and have been logged ^[\(logged) time](inflect: true). The recipes and your log keep their nutrition values.")
+        case (true, false, false):
+            AttributedString(localized: "They’re in ^[\(recipes) recipe](inflect: true). The recipes keep their nutrition values.")
+        case (false, _, false):
+            AttributedString(localized: "They have been logged ^[\(logged) time](inflect: true). Your log keeps their nutrition values.")
+        }
+        return String(message.characters)
     }
 }
 
