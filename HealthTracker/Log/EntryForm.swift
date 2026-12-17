@@ -13,24 +13,81 @@ enum EntryDestination {
     case emptyMeal(EmptyMeal)
 }
 
-/// Adds a food to a meal: pick a food, then an amount.
+/// What Add Food presents over its list. One sheet modifier: two on one
+/// view don't reliably present on macOS.
+private enum EntryFormSheet: Identifiable, Equatable {
+    case scan
+    /// New Food, named from the search.
+    case newFood(name: String)
+
+    var id: String {
+        switch self {
+        case .scan: "scan"
+        case .newFood(let name): "new-food-\(name)"
+        }
+    }
+}
+
+/// A food's row identity in one of Add Food's sections. A food can be in
+/// Favourites, Recent and My Foods at once; rows sharing an ID in one
+/// `List` get mixed up on macOS (a Recent row drawn as a My Foods row).
+private struct EntryRowID: Hashable {
+    enum Section { case favorites, recent, myFoods }
+    let section: Section
+    let food: PersistentIdentifier
+}
+
+extension Food {
+    fileprivate var favoriteRowID: EntryRowID { EntryRowID(section: .favorites, food: persistentModelID) }
+    fileprivate var recentRowID: EntryRowID { EntryRowID(section: .recent, food: persistentModelID) }
+    fileprivate var myFoodsRowID: EntryRowID { EntryRowID(section: .myFoods, food: persistentModelID) }
+}
+
+/// A food Add Food just logged, for its Undo banner.
+private struct AddFoodLog: Hashable {
+    let id = UUID()
+    let name: String
+
+    /// "Logged Oats".
+    var message: String { String(localized: "Logged \(name)") }
+}
+
+/// Adds foods to a meal: pick a food, then an amount, or log a recent or
+/// favourite food's amount in one tap. It stays open after each log, so a
+/// whole meal is logged in one go, and says what it logged, with Undo.
 struct EntryForm: View {
     let destination: EntryDestination
     /// The presenting window's undo manager, which records the add. A
     /// sheet's own may not be its window's on macOS.
     private let undoManager: UndoManager?
-    /// Called after the food is logged.
+    /// Called after the first food is logged.
     private var onLogged: () -> Void = {}
 
     init(meal: Meal, undoManager: UndoManager?) {
         destination = .meal(meal)
         self.undoManager = undoManager
+        // Read once: the presenter re-creates this view, and a meal deleted
+        // meanwhile (another window) has no values left to read.
+        if meal.modelContext != nil, !meal.isDeleted {
+            _target = State(initialValue: MealValues(type: meal.mealType, day: meal.loggedDay, time: meal.timestamp, note: meal.note))
+        }
     }
 
     init(emptyMeal: EmptyMeal, undoManager: UndoManager?, onLogged: @escaping () -> Void = {}) {
         destination = .emptyMeal(emptyMeal)
         self.undoManager = undoManager
         self.onLogged = onLogged
+        _target = State(initialValue: MealValues(type: emptyMeal.mealType, day: emptyMeal.day, time: nil, note: emptyMeal.note))
+    }
+
+    /// The destination's type, day, time and note: "Lunch · Today", and a
+    /// new meal's values if the stored one is gone.
+    private struct MealValues {
+        var type: MealType
+        var day: LoggedDay
+        /// `nil` for an empty meal, whose time follows the clock.
+        var time: Date?
+        var note: String?
     }
 
     @Environment(\.modelContext) private var modelContext
@@ -43,7 +100,19 @@ struct EntryForm: View {
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
-    @State private var scanning = false
+    @State private var sheet: EntryFormSheet?
+    /// Whether this sheet has logged anything: Cancel becomes Done.
+    @State private var hasLogged = false
+    @State private var target = MealValues(type: .snack, day: .today)
+    /// The meal this sheet's last log went into, so later foods go there
+    /// too (a meal added with + isn't found by `EmptyMeal.savedMeal(in:)`).
+    /// Resolved with `liveModel`, which follows a meal Undo re-created; one
+    /// Undo deleted is made again.
+    @State private var loggedMealID: PersistentIdentifier?
+    @State private var banner: AddFoodLog?
+    @State private var logFailed = false
+    /// The number of Reference Foods, for the search scope footer.
+    @State private var catalogueSize: Int?
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
 
@@ -51,142 +120,245 @@ struct EntryForm: View {
         isSearching ? referenceResults.foods : []
     }
 
+    /// "Lunch · Today".
+    private var destinationText: String {
+        AddFoodText.destination(mealType: target.type, day: target.day, today: .today)
+    }
+
     var body: some View {
         NavigationStack {
-            List {
-                if isSearching {
-                    ForEach(foods.filter { $0.matches(searchText) }) { food in
-                        row(food, identifier: "entry-food-\(food.name)")
-                    }
-                    ReferenceFoodsSection(results: referenceFoods) { reference in
-                        referenceRow(reference)
-                    }
-                } else {
-                    // Sections with nothing in them are left out, so a new
-                    // user sees only All Foods.
-                    let favorites = foods.filter(\.isFavorite)
-                    if !favorites.isEmpty {
-                        Section("Favourites") {
-                            ForEach(favorites) { food in
-                                row(food, identifier: "entry-favorite-\(food.name)")
-                            }
+            list
+                .overlay { emptyState }
+                // Stays until the user acts on it, dismisses it, logs
+                // again or changes anything else (`ActionBanner`).
+                .overlay(alignment: .bottom) {
+                    if let banner {
+                        ActionBanner(
+                            message: banner.message,
+                            actionTitle: "Undo",
+                            identifiers: ("add-food-logged", "add-food-undo", "add-food-dismiss")
+                        ) {
+                            self.banner = nil
+                            undoManager?.undo()
+                        } dismiss: {
+                            self.banner = nil
                         }
-                    }
-                    let recents = Food.recents(from: recentHistory)
-                    if !recents.isEmpty {
-                        Section("Recent") {
-                            ForEach(recents) { recent in
-                                row(recent.food, lastAmount: recent.lastAmount, identifier: "entry-recent-\(recent.food.name)")
-                            }
+                        // Undo only ever undoes this log.
+                        .expiresOnUndoChange(of: undoManager) {
+                            if self.banner == banner { self.banner = nil }
                         }
-                    }
-                    Section("All Foods") {
-                        ForEach(foods) { food in
-                            row(food, identifier: "entry-food-\(food.name)")
-                        }
+                        .padding()
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-            }
-            // When there's nothing to pick, scanning the food is the next
-            // step, so both empty states offer it.
-            .overlay {
-                if foods.isEmpty && !isSearching {
-                    ContentUnavailableView {
-                        Label("No Foods", systemImage: AppSection.foods.systemImage)
-                    } description: {
-                        Text("Add foods in the Foods section, or search for Reference Foods, such as apples or flour.")
-                    } actions: {
-                        scanButton(identifier: "entry-empty-scan-food")
-                    }
-                } else if isSearching && !foods.contains(where: { $0.matches(searchText) })
-                            && referenceFoods.isEmpty && referenceResults.isCurrent(for: searchText) {
-                    // `ContentUnavailableView.search(text:)` with an action.
-                    ContentUnavailableView {
-                        Label("No Results for “\(searchText.trimmed)”", systemImage: "magnifyingglass")
-                    } description: {
-                        Text("Check the spelling or try a new search, or scan the food.")
-                    } actions: {
-                        scanButton(identifier: "entry-no-results-scan-food")
-                    }
+                .animation(.default, value: banner)
+                // Searches the reference foods off the main thread, again
+                // whenever the text or the user's copies change.
+                .task(id: ReferenceQuery(text: searchText, copied: ReferenceSearch.copiedIDs(foods))) {
+                    let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
+                    if !Task.isCancelled { referenceResults = results }
                 }
-            }
-            // Searches the reference foods off the main thread, again
-            // whenever the text or the user's copies change.
-            .task(id: ReferenceQuery(text: searchText, copied: ReferenceSearch.copiedIDs(foods))) {
-                let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
-                if !Task.isCancelled { referenceResults = results }
-            }
-            .searchable(text: $searchText, prompt: "Search Foods")
-            .navigationTitle("Add Food")
-            .navigationDestination(item: $chosenFood) { food in
-                AmountForm(
-                    title: food.name,
-                    brand: food.brand,
-                    basis: food.labelBasis,
-                    servings: food.servingSizes,
-                    labelNutrients: food.nutrients,
-                    initial: food.suggestedAmount,
-                    confirmTitle: "Log"
-                ) { amount in
-                    add(food, amount: amount)
+                // Also decodes the catalogue now, so the first search is
+                // quicker.
+                .task {
+                    catalogueSize = await FoodSearchScope.catalogueSize()
                 }
-            }
-            .navigationDestination(item: $chosenReference) { reference in
-                AmountForm(
-                    title: reference.name,
-                    basis: reference.labelBasis,
-                    servings: reference.portions,
-                    labelNutrients: reference.nutrients,
-                    confirmTitle: "Log"
-                ) { amount in
-                    add(reference, amount: amount)
-                }
-            }
-            // The list step has no default button: picking a row is its
-            // action, and the amount's Save is the commit (issue #86). In a
-            // macOS sheet `.primaryAction` is drawn as the blue default
-            // button and takes Return from the search field, so the scan
-            // buttons use `.automatic` there: ordinary buttons. On iOS
-            // `.primaryAction` is already plain trailing icons.
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                #if os(macOS)
-                ToolbarItem(placement: .automatic) { scanFoodButton }
-                #else
-                ToolbarItem(placement: .primaryAction) { scanFoodButton }
+                .searchable(text: $searchText, prompt: FoodSearchScope.prompt)
+                .navigationTitle("Add Food")
+                #if os(iOS)
+                .navigationSubtitle(destinationText)
                 #endif
-            }
-            // The scan's food (new, or an existing one used or updated
-            // instead, or the one a barcode found) goes straight to
-            // choosing its amount. One sheet modifier: two on one view don't
-            // reliably present on macOS.
-            .sheet(isPresented: $scanning) {
-                // Its photos are read now, for the review.
-                ScanFoodSheet(reads: .now, undoManager: undoManager) { food in
-                    scanning = false
-                    chosenFood = food
+                .navigationDestination(item: $chosenFood) { food in
+                    AmountForm(
+                        title: food.name,
+                        brand: food.brand,
+                        basis: food.labelBasis,
+                        servings: food.servingSizes,
+                        labelNutrients: food.nutrients,
+                        initial: food.suggestedAmount,
+                        confirmTitle: "Log"
+                    ) { amount in
+                        add(food, amount: amount)
+                    }
                 }
-            }
-            // The Scan Food buttons set `scanning`; see `observes(_:)`.
-            .observes(scanning)
+                .navigationDestination(item: $chosenReference) { reference in
+                    AmountForm(
+                        title: reference.name,
+                        basis: reference.labelBasis,
+                        servings: reference.portions,
+                        labelNutrients: reference.nutrients,
+                        confirmTitle: "Log"
+                    ) { amount in
+                        add(reference, amount: amount)
+                    }
+                }
+                // The list step has no default button: picking a row is its
+                // action, and the amount's Save is the commit (issue #86). In
+                // a macOS sheet `.primaryAction` is drawn as the blue default
+                // button and takes Return from the search field, so the scan
+                // buttons use `.automatic` there: ordinary buttons. On iOS
+                // `.primaryAction` is already plain trailing icons.
+                .toolbar {
+                    // Cancel until something is logged: then the logs stay,
+                    // and Done says so. Both close with Escape on the Mac.
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(hasLogged ? "Done" : "Cancel") { dismiss() }
+                            .accessibilityIdentifier(hasLogged ? "entry-done" : "entry-cancel")
+                    }
+                    #if os(macOS)
+                    ToolbarItem(placement: .automatic) { scanFoodButton }
+                    #else
+                    ToolbarItem(placement: .primaryAction) { scanFoodButton }
+                    #endif
+                }
+                // The scan's food (new, or an existing one used or updated
+                // instead, or the one a barcode found) and a new food go
+                // straight to choosing their amount.
+                .sheet(item: $sheet) { sheet in
+                    switch sheet {
+                    case .scan:
+                        // Its photos are read now, for the review.
+                        ScanFoodSheet(reads: .now, undoManager: undoManager) { food in
+                            self.sheet = nil
+                            chosenFood = food
+                        }
+                    case .newFood(let name):
+                        NewFoodSheet(draft: Self.draft(named: name), windowUndoManager: undoManager) { food in
+                            self.sheet = nil
+                            chosenFood = food
+                        }
+                    }
+                }
+                // The Scan Food buttons set `sheet`; see `observes(_:)`.
+                .observes(sheet)
+        }
+        // On the stack, so it shows over the amount screen as well as the
+        // list.
+        .alert("Couldn’t Log This Food", isPresented: $logFailed) {
+            Button("OK") {}
+        } message: {
+            Text("Try again.")
         }
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif
     }
 
-    /// Scan Food in an empty state. It sets the same `scanning` as the
-    /// toolbar button, so the scan goes on to the amount the same way.
-    private func scanButton(identifier: String) -> some View {
-        Button("Scan Food", systemImage: "barcode.viewfinder") { scanning = true }
+    private var list: some View {
+        List {
+            #if os(macOS)
+            // A macOS sheet has no navigation subtitle.
+            Text(destinationText)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("entry-destination")
+            #endif
+            if isSearching {
+                let matches = foods.filter { $0.matches(searchText) }
+                if !matches.isEmpty {
+                    MyFoodsSection {
+                        ForEach(matches) { food in
+                            row(food, amount: food.suggestedAmount, identifier: "entry-food-\(food.name)")
+                        }
+                    }
+                }
+                if !referenceResults.isCurrent(for: searchText) {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                        Text("Searching Reference Foods…")
+                            .foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("entry-searching")
+                }
+                ReferenceFoodsSection(results: referenceFoods) { reference in
+                    referenceRow(reference)
+                }
+            } else {
+                // Sections with nothing in them are left out, so a new
+                // user sees only My Foods.
+                let favorites = foods.filter(\.isFavorite)
+                if !favorites.isEmpty {
+                    Section("Favourites") {
+                        ForEach(favorites, id: \.favoriteRowID) { food in
+                            row(food, amount: food.suggestedAmount, quickLogs: true, identifier: "entry-favorite-\(food.name)")
+                        }
+                    }
+                }
+                let recents = Food.recents(from: recentHistory)
+                if !recents.isEmpty {
+                    Section("Recent") {
+                        ForEach(recents, id: \.food.recentRowID) { recent in
+                            let food = recent.food
+                            let amount = AmountPrefill.initialAmount(lastAmount: recent.lastAmount, basis: food.labelBasis, servingSizes: food.servingSizes, foodName: food.name)
+                            row(food, amount: amount, quickLogs: true, identifier: "entry-recent-\(food.name)")
+                        }
+                    }
+                }
+                if !foods.isEmpty {
+                    MyFoodsSection {
+                        ForEach(foods, id: \.myFoodsRowID) { food in
+                            row(food, amount: food.suggestedAmount, identifier: "entry-food-\(food.name)")
+                        }
+                    } footer: {
+                        FoodSearchScopeFooter(catalogueSize: catalogueSize, identifier: "entry-search-scope")
+                    }
+                }
+            }
+        }
+    }
+
+    /// When there's nothing to pick: adding the food, or scanning it.
+    @ViewBuilder
+    private var emptyState: some View {
+        if foods.isEmpty && !isSearching {
+            ContentUnavailableView {
+                Label("No Foods", systemImage: AppSection.foods.systemImage)
+            } description: {
+                Text("Add a food from its nutrition label, or search for Reference Foods, such as apples or flour.")
+            } actions: {
+                newFoodButton(identifier: "entry-empty-new-food")
+                scanButton(identifier: "entry-empty-scan-food")
+            }
+        } else if isSearching && !foods.contains(where: { $0.matches(searchText) })
+                    && referenceFoods.isEmpty && referenceResults.isCurrent(for: searchText) {
+            // `ContentUnavailableView.search(text:)` with actions.
+            ContentUnavailableView {
+                Label("No Results for “\(searchText.trimmed)”", systemImage: "magnifyingglass")
+            } description: {
+                Text("Check the spelling or try a new search, or add the food yourself.")
+            } actions: {
+                newFoodButton(identifier: "entry-no-results-new-food")
+                scanButton(identifier: "entry-no-results-scan-food")
+            }
+        }
+    }
+
+    /// New Food, named from the search. Nothing is saved until the user
+    /// fills in the label and saves.
+    private func newFoodButton(identifier: String) -> some View {
+        Button("New Food", systemImage: "plus") { sheet = .newFood(name: searchText.trimmed) }
             .accessibilityIdentifier(identifier)
     }
 
-    /// A food to choose, with a star to favourite it in place. Recent rows
-    /// also show the last amount and its energy.
-    private func row(_ food: Food, lastAmount: EntryAmount? = nil, identifier: String) -> some View {
+    private static func draft(named name: String) -> FoodDraft {
+        var draft = FoodDraft()
+        draft.name = name
+        return draft
+    }
+
+    /// Scan Food in an empty state. It presents the same scan as the
+    /// toolbar button, so the scan goes on to the amount the same way.
+    private func scanButton(identifier: String) -> some View {
+        Button("Scan Food", systemImage: "barcode.viewfinder") { sheet = .scan }
+            .accessibilityIdentifier(identifier)
+    }
+
+    /// A food to choose, with its amount and energy, and a star to
+    /// favourite it in place. Recent and favourite rows also log `amount`
+    /// in one tap.
+    private func row(_ food: Food, amount: EntryAmount?, quickLogs: Bool = false, identifier: String) -> some View {
         HStack {
             Button {
                 chosenFood = food
@@ -194,7 +366,7 @@ struct EntryForm: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(food.name)
-                        if let detail = detail(food, lastAmount: lastAmount) {
+                        if let detail = detail(food, amount: amount) {
                             Text(detail)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
@@ -206,8 +378,29 @@ struct EntryForm: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(identifier)
+            if quickLogs, let amount {
+                quickLogButton(food, amount: amount)
+            }
             FavoriteButton(food: food)
         }
+    }
+
+    /// Logs `amount` of `food` at once, the amount the row shows.
+    private func quickLogButton(_ food: Food, amount: EntryAmount) -> some View {
+        Button {
+            log(amount: amount) { food }
+        } label: {
+            Label("Log \(amount.displayText) of \(food.name)", systemImage: "plus.circle")
+                .labelStyle(.iconOnly)
+                .foregroundStyle(.tint)
+                #if os(iOS)
+                .frame(minWidth: 44, minHeight: 44)
+                #endif
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .help("Log \(amount.displayText) of \(food.name)")
+        .accessibilityIdentifier("entry-quick-log-\(food.name)")
     }
 
     /// A reference food to choose, with a star that copies and favourites
@@ -229,15 +422,15 @@ struct EntryForm: View {
         }
     }
 
-    /// "Brand · 2 × 1 slice · 180 kcal" ("Recipe · …" for a recipe),
-    /// leaving out what's unknown.
-    private func detail(_ food: Food, lastAmount: EntryAmount?) -> String? {
+    /// "Brand · 2 × 1 slice · 180 kcal" ("Recipe · …" for a recipe) for
+    /// the amount the row would log, leaving out what's unknown.
+    private func detail(_ food: Food, amount: EntryAmount?) -> String? {
         var parts: [String] = []
         if food.isRecipe { parts.append(String(localized: "Recipe")) }
         if let brand = food.brand { parts.append(brand) }
-        if let lastAmount {
-            parts.append(lastAmount.displayText)
-            if let factor = try? ServingScaler.factor(for: lastAmount, basis: food.labelBasis, servings: food.servingSizes),
+        if let amount {
+            parts.append(amount.displayText)
+            if let factor = try? ServingScaler.factor(for: amount, basis: food.labelBasis, servings: food.servingSizes),
                let energy = food.nutrients[.energy] {
                 parts.append(energyUnit.format(kilocalories: energy * factor))
             }
@@ -256,32 +449,70 @@ struct EntryForm: View {
     }
 
     /// Logs `amount` of `food()` into the destination meal, in one undoable
-    /// edit. An empty meal is inserted along with it, so one Undo removes
-    /// the meal, the entry and any food copied for it.
+    /// edit, through `FoodEntry.log`. An empty meal is inserted along with
+    /// its first food, so one Undo removes the meal, the entry and any food
+    /// copied for it. Then it's back to the list with "Logged Oats", or an
+    /// alert if nothing was logged.
     private func log(amount: EntryAmount, food: () -> Food) {
-        let logged = modelContext.edit(undoManager: undoManager) { () -> Bool in
-            guard let entry = try? FoodEntry.make(food: food(), amount: amount) else { return false }
-            let meal: Meal
-            switch destination {
-            case .meal(let saved):
-                meal = saved
-            case .emptyMeal(let empty):
-                if let saved = empty.savedMeal(in: modelContext) {
-                    meal = saved
-                } else {
-                    // Today the meal takes the minute its first food is
-                    // added.
-                    meal = Meal(timestamp: empty.time(), timeZone: .current, mealType: empty.mealType, note: empty.note)
-                    modelContext.insert(meal)
-                }
-            }
-            modelContext.insert(entry)
-            entry.meal = meal
-            return true
+        let entry = modelContext.edit(undoManager: undoManager) { () -> FoodEntry? in
+            try? FoodEntry.log(
+                food(),
+                amount: amount,
+                into: targetMeal,
+                orNewMealOf: target.type,
+                at: newMealTime,
+                note: newMealNote,
+                in: modelContext
+            )
         }
-        if logged { onLogged() }
-        dismiss()
+        guard let entry else {
+            logFailed = true
+            return
+        }
+        undoManager?.setActionName(String(localized: "Log Food"))
+        loggedMealID = entry.meal?.persistentModelID
+        if !hasLogged {
+            hasLogged = true
+            onLogged()
+        }
+        let logged = AddFoodLog(name: entry.name)
+        chosenFood = nil
+        chosenReference = nil
+        // After a log from a search, iPhone gives the cleared search field
+        // its focus back, ready for the meal's next food.
+        searchText = ""
+        banner = nil
+        // Back to the list first, then the banner on the next update, so
+        // the two don't animate in one transaction.
+        Task { @MainActor in
+            banner = logged
+            AccessibilityNotification.Announcement(logged.message).post()
+        }
     }
+
+    /// The stored meal the next food goes into, if there is one.
+    private var targetMeal: Meal? {
+        if let loggedMealID, let meal = modelContext.liveModel(loggedMealID, as: Meal.self) {
+            return meal
+        }
+        switch destination {
+        case .meal(let meal):
+            return modelContext.liveModel(meal.persistentModelID, as: Meal.self)
+        case .emptyMeal(let empty):
+            return empty.savedMeal(in: modelContext)
+        }
+    }
+
+    /// A new meal's time, when there's no stored one: today it takes the
+    /// minute its first food is added.
+    private var newMealTime: Date {
+        switch destination {
+        case .meal: target.time ?? .now
+        case .emptyMeal(let empty): empty.time()
+        }
+    }
+
+    private var newMealNote: String? { target.note }
 }
 
 extension AmountOptions {
@@ -572,7 +803,7 @@ struct EntryAmountEditor: View {
 
 extension EntryForm {
     fileprivate var scanFoodButton: some View {
-        Button("Scan Food", systemImage: "barcode.viewfinder") { scanning = true }
+        Button("Scan Food", systemImage: "barcode.viewfinder") { sheet = .scan }
             .accessibilityIdentifier("entry-scan-food")
     }
 }

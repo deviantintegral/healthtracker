@@ -48,7 +48,9 @@ RecipeTests 210 3 290 3
 ReferenceFoodsTests 150 2 135 2
 ReminderTests - - 150 7  # iOS only
 ScanFlowTests 390 10 190 4
-ScrollingTests 5 0 60 1
+# ScrollingTests: raised for its Foods, Edit Food and scan review stages
+# (89-103 s on a Mac VM iPhone, plus 15%), until a full run measures it.
+ScrollingTests 5 0 120 1
 SettingsTests 65 2 80 2
 SiriTests 10 1 25 1
 SmokeTests 15 1 35 1

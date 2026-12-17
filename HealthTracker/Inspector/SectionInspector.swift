@@ -126,7 +126,7 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
             // window's focused values never settled: each update re-rendered
             // the window, whose TabView reset its tabs and updated every tab
             // again. On iPad that could hang the app when switching tabs.
-            .inspector(isPresented: $isPresented) {
+            .inspectorColumn(isAvailable: true, isPresented: $isPresented) {
                 inspector()
                     .inspectorColumnWidth(min: InspectorLayout.minWidth, ideal: InspectorLayout.idealWidth)
                     #if os(macOS)
@@ -172,6 +172,29 @@ private struct SectionInspectorModifier<Inspector: View>: ViewModifier {
 }
 
 extension View {
+    /// SwiftUI's `.inspector`, only where `isAvailable`; elsewhere the view
+    /// is returned untouched. The app's only use of `.inspector`
+    /// (`scripts/check-ui-patterns.sh` fails on any other).
+    ///
+    /// Even never presented, `.inspector` hosts the view in a container the
+    /// navigation bar can't follow: on iPhone a list's or form's large title
+    /// collapsed on scrolling and didn't come back at the top (issue #272,
+    /// and Edit Food's form after it). So pass `false` wherever the column
+    /// can't show (iPhone, compact iPad) or has nothing to show, and present
+    /// the content some other way there (a sheet).
+    @ViewBuilder
+    func inspectorColumn<Content: View>(
+        isAvailable: Bool,
+        isPresented: Binding<Bool>,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        if isAvailable {
+            inspector(isPresented: isPresented, content: content)
+        } else {
+            self
+        }
+    }
+
     /// The inspectors' save rule for text, number and date fields: `commit`
     /// runs when the field is submitted, when focus moves (`focus` is the
     /// inspector's `@FocusState` value), and when the editor goes away (the

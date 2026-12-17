@@ -56,7 +56,7 @@ final class AmountTests: XCTestCase {
         XCTAssertEqual(element("entry-amount", in: app).stringValue, "1.5")
         XCTAssertTrue(waitForText("195 kcal", in: "amount-energy", app: app), "Energy didn't follow the stepper")
         attachScreenshot(named: "02 Stepped to 1.5 servings", app: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         XCTAssertTrue(waitForText("1.5 × 1 serving (30 g)", in: "entry-row-\(crackers)", app: app), "The Log didn't show 1.5 servings")
 
         // 2. It opens at 1.5 servings again; grams show the same 45 g.
@@ -66,7 +66,7 @@ final class AmountTests: XCTestCase {
         chooseUnit("grams (g)", in: app)
         XCTAssertEqual(element("entry-amount", in: app).stringValue, "45")
         attachScreenshot(named: "03 Switched to grams", app: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(crackers)", in: app)
 
         // 3. And then at 45 g.
@@ -89,7 +89,7 @@ final class AmountTests: XCTestCase {
         XCTAssertTrue(waitForText("millilitres", in: "amount-unit", app: app), "Milk didn't open in millilitres")
         attachScreenshot(named: "05 Reference milk in millilitres", app: app)
         setAmount("250", in: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         XCTAssertTrue(waitForText("250 ml", in: "entry-row-\(milkName)", app: app), "The Log didn't show 250 ml of milk")
     }
 
@@ -163,21 +163,21 @@ final class AmountTests: XCTestCase {
             pick(crackers, in: app)
             _ = element("amount-stepper", in: app)
             attachScreenshot(named: "\(name) amount screen at a serving", app: app)
-            press("entry-save", in: app)
+            saveAndCloseAddFood(in: app)
             _ = element("entry-row-\(crackers)", in: app)
 
             press("add-entry", in: app)
             pick(sourdough, in: app)
             _ = element("entry-amount", in: app)
             attachScreenshot(named: "\(name) amount screen without a weight", app: app)
-            press("entry-save", in: app)
+            saveAndCloseAddFood(in: app)
             _ = element("entry-row-\(sourdough)", in: app)
 
             press("add-entry", in: app)
             pickMilk(in: app)
             _ = element("entry-amount", in: app)
             attachScreenshot(named: "\(name) reference milk in millilitres", app: app)
-            press("entry-save", in: app)
+            saveAndCloseAddFood(in: app)
             _ = element("entry-row-\(milkName)", in: app)
 
             if hasInspector {
@@ -230,7 +230,7 @@ final class AmountTests: XCTestCase {
     }
 
     /// Picks a food in Add Food: under Recent once it has been logged, else
-    /// under All Foods.
+    /// under My Foods.
     @MainActor
     private func pick(_ food: String, in app: XCUIApplication) {
         let recent = app.descendants(matching: .any).matching(identifier: "entry-recent-\(food)").firstMatch

@@ -48,6 +48,9 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Log (verb) | Recording that you ate a food or weighed in: "Log Again Today", "Log a Meal", and the amount screen's confirm button in Add Food ("Save" when editing an amount). | "Add" for this. |
 | Add | Putting something into a list or form: "Add Ingredient", "Add to Favourites", "Add Serving Size". "Add Food" stays as the name of the logging dialog. | "Log" for these. |
 | Logged food | A food in a meal in the Log, in prose and counts ("Logged Foods"). | "Food Entry", "Item". |
+| Search All Foods | The prompt of a search that covers My Foods and Reference Foods (Add Food). Its results show My Foods, then Reference Foods. | "Search Foods" for such a search: it reads as filtering only the short list on screen. |
+| Done | The button that closes a dialog after something was saved in it (Add Food after a log). It replaces Cancel, which would suggest the log is thrown away. | "Close", or "Cancel" after a save. |
+| Logged, Deleted | Undo banners name what changed, then offer Undo: "Logged Oats", "Deleted Banana", "Deleted 2 Foods". | "Added", "Removed", "Success". |
 | Food | Any food or recipe the user can log. | "Item", "Product" (except a scanned "product" barcode, where the label says so). |
 | Weight | A weight the user records, as in "Log Weight". | "Body Weight", except where it must be told apart from food weight (the Units picker). |
 | Goal Weight | The weight the user is aiming for, as on the Weight screen and Trends. Progress is one line from `WeightGoalText`: "2.4 kg to go · by Mar 12" (target date), "2.4 kg to go · Projected Mar 12", or "Goal Reached". | "Target Weight", "Ideal Weight". |

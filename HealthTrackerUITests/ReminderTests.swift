@@ -92,7 +92,7 @@ final class ReminderTests: XCTestCase {
         press("entry-recent-\(bread)", in: app)
         _ = element("entry-amount", in: app)
         attachScreenshot(named: "Reminder tap 02 amount", app: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
 
         _ = element("entry-row-\(bread)", in: app)
         _ = element("meal-actions-Lunch", in: app)

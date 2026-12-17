@@ -60,6 +60,43 @@ extension FoodEntry {
         return entry
     }
 
+    /// Logs `amount` of `food` into `meal` while it's still stored, else
+    /// into a new meal of `mealType` at `timestamp` (Add Food's empty meal,
+    /// or the meal an earlier log in the same dialog made, which Undo may
+    /// have deleted). Returns the entry; its `meal` is the meal used.
+    ///
+    /// Throws, inserting nothing, when the amount doesn't scale against the
+    /// food's label. The caller wraps it in `ModelContext.edit(undoManager:)`
+    /// with anything that goes with it (copying a reference food), so one
+    /// Undo removes the entry and a meal made for it. Add Food logs only
+    /// through this, from its amount screen and its quick-log buttons.
+    @discardableResult
+    public static func log(
+        _ food: Food,
+        amount: EntryAmount,
+        into meal: Meal?,
+        orNewMealOf mealType: MealType,
+        at timestamp: Date,
+        timeZone: TimeZone = .current,
+        note: String? = nil,
+        in context: ModelContext
+    ) throws(ScalingError) -> FoodEntry {
+        // Checked first: `make` links the entry to the food, which inserts
+        // it into the food's context.
+        _ = try ServingScaler.factor(for: amount, basis: food.labelBasis, servings: food.servingSizes)
+        let entry = try FoodEntry.make(food: food, amount: amount)
+        let target: Meal
+        if let meal, let stored = Meal.withID(meal.persistentModelID, in: context) {
+            target = stored
+        } else {
+            target = Meal(timestamp: timestamp, timeZone: timeZone, mealType: mealType, note: note)
+            context.insert(target)
+        }
+        context.insert(entry)
+        entry.meal = target
+        return entry
+    }
+
     /// Logs `entries` again on today: each goes to today's meal of its
     /// meal's type (its own meal if already on today), creating a meal only
     /// when there is none. Returns the meals that received entries, in the
