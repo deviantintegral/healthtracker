@@ -1,5 +1,6 @@
 import HealthCore
 import HealthStore
+import SwiftData
 import SwiftUI
 #if os(iOS)
 import HealthSync
@@ -7,8 +8,11 @@ import HealthSync
 
 /// The welcome, shown once per device as a sheet on the main window
 /// (`RootView`): what the app does, privacy and a medical disclaimer, then
-/// optional setup pages (Apple Health on iPhone and iPad, Units, Weight
-/// Goal). Which pages and in what order is `OnboardingRules`. The sheet
+/// optional setup pages (Apple Health on iPhone and iPad, Units, Profile with
+/// the current weight, then Weight Goal with its result, the daily goal and
+/// Show Tips). Which pages, in what order, their "Step N of M" and the last
+/// button's Skip or Done are `OnboardingRules`. The pages write only through
+/// the sections Settings uses and the welcome's Current Weight. The sheet
 /// records that it was seen when it closes, however it closes, so this view
 /// never calls `finishWelcome` itself.
 struct WelcomeView: View {
@@ -31,17 +35,44 @@ struct WelcomeView: View {
     @State private var frozenSteps: [WelcomeStep]?
     /// Loaded by the Weight Goal section, as in Settings.
     @State private var weightGoalStatus: WeightGoalStatus?
+    /// What the goal pages started from, taken when Profile first shows, so
+    /// the last button reads Done only once something was entered.
+    @State private var snapshot: GoalSnapshot?
+
+    // What the snapshot compares, read live.
+    @Query(sort: [SortDescriptor(\UserProfile.updatedAt, order: .reverse), SortDescriptor(\UserProfile.createdAt)])
+    private var profiles: [UserProfile]
+    @Query private var latestWeights: [WeightEntry]
+    @Query private var weightGoals: [WeightGoal]
+    @Query(CalorieGoal.history) private var calorieGoals: [CalorieGoal]
+
+    init(showTips: Binding<Bool>) {
+        _showTips = showTips
+        var latest = WeightEntry.newestFirst
+        latest.fetchLimit = 1
+        _latestWeights = Query(latest)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
             intro
                 .navigationDestination(for: WelcomeStep.self) { step in
                     page(for: step)
+                        #if os(iOS)
+                        .navigationSubtitle(progressText(step) ?? "")
+                        #endif
                         .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("Skip Setup") { dismiss() }
-                                    .accessibilityIdentifier("welcome-skip-setup")
+                            // Trailing on iPhone and iPad, clear of Back and
+                            // the title; the Mac keeps it on Escape.
+                            #if os(iOS)
+                            ToolbarItem(placement: .topBarTrailing) {
+                                skipSetup
                             }
+                            #else
+                            ToolbarItem(placement: .cancellationAction) {
+                                skipSetup
+                            }
+                            #endif
                         }
                 }
         }
@@ -51,6 +82,11 @@ struct WelcomeView: View {
         // the main window's default 640-point height; the pages scroll.
         .frame(width: 520, height: 440)
         #endif
+    }
+
+    private var skipSetup: some View {
+        Button("Skip Setup") { dismiss() }
+            .accessibilityIdentifier("welcome-skip-setup")
     }
 
     // MARK: Pages
@@ -83,12 +119,6 @@ struct WelcomeView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("welcome-disclaimer")
-
-                    Toggle("Show Tips", isOn: $showTips)
-                        .accessibilityIdentifier("welcome-show-tips")
-                    Text("A short tip appears the first time you open each screen.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
             }
             .padding(.horizontal, 24)
@@ -98,7 +128,7 @@ struct WelcomeView: View {
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom) {
-            WelcomeButtonBar {
+            WelcomeButtonBar(progress: nil) {
                 Button("Get Started") { advance(from: .intro) }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
@@ -124,6 +154,8 @@ struct WelcomeView: View {
             appleHealth
         case .units:
             units
+        case .profile:
+            profile
         case .weightGoal:
             weightGoal
         }
@@ -148,7 +180,7 @@ struct WelcomeView: View {
         .navigationTitle("Apple Health")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
-            WelcomeButtonBar {
+            WelcomeButtonBar(progress: progressText(.appleHealth)) {
                 Button("Connect Apple Health") { connectHealth() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
@@ -188,7 +220,7 @@ struct WelcomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .safeAreaInset(edge: .bottom) {
-            WelcomeButtonBar {
+            WelcomeButtonBar(progress: progressText(.units)) {
                 Button("Continue") { advance(from: .units) }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
@@ -197,27 +229,105 @@ struct WelcomeView: View {
         }
     }
 
-    private var weightGoal: some View {
+    /// The current weight and what the maintenance estimate needs, saved
+    /// before Weight Goal opens, so its result appears right under the goal.
+    private var profile: some View {
         Form {
-            Section {
-                Text("Set a goal weight to get a recommended daily goal. You can change it later in Settings.")
-                    .foregroundStyle(.secondary)
-            }
-            WeightGoalSettingsSection(status: $weightGoalStatus)
+            WelcomeCurrentWeightSection()
             ProfileSettingsSection()
         }
         .formStyle(.grouped)
+        .numberFieldForm()
+        .navigationTitle("Profile")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .onAppear(perform: takeSnapshot)
+        .safeAreaInset(edge: .bottom) {
+            WelcomeButtonBar(progress: progressText(.profile)) {
+                Button("Continue") { advance(from: .profile) }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+                    .accessibilityIdentifier("welcome-continue")
+            }
+        }
+    }
+
+    /// The goal, its result with Use This Goal, the daily goal (for a goal
+    /// without a target date), then Show Tips.
+    private var weightGoal: some View {
+        Form {
+            Section {
+                Text("Optional. You can change these later in Settings > My Goals.")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("welcome-goal-note")
+            }
+            WeightGoalSettingsSection(status: $weightGoalStatus)
+            WeightGoalResultSection(status: weightGoalStatus)
+            GoalSettingsSection(status: weightGoalStatus)
+            Section {
+                Toggle("Show Tips", isOn: $showTips)
+                    .accessibilityIdentifier("welcome-show-tips")
+            } footer: {
+                Text("A short tip appears the first time you open each screen.")
+            }
+        }
+        .formStyle(.grouped)
+        .numberFieldForm()
         .navigationTitle("Weight Goal")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .onAppear(perform: takeSnapshot)
         .safeAreaInset(edge: .bottom) {
-            WelcomeButtonBar {
-                Button("Done") { advance(from: .weightGoal) }
+            WelcomeButtonBar(progress: progressText(.weightGoal)) {
+                Button(finishTitle) { advance(from: .weightGoal) }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("welcome-done")
             }
+        }
+    }
+
+    // MARK: Progress and the last button
+
+    /// "Step 2 of 3" for a setup page; nil for the intro.
+    private func progressText(_ step: WelcomeStep) -> String? {
+        OnboardingRules.progress(of: step, in: frozenSteps ?? currentSteps).map {
+            String(localized: "Step \($0.number) of \($0.total)")
+        }
+    }
+
+    /// What the goal pages compare against to tell Skip from Done.
+    private struct GoalSnapshot {
+        let profile: BodyProfile
+        let latestWeight: PersistentIdentifier?
+        let latestKilograms: Double?
+    }
+
+    private var liveSnapshot: GoalSnapshot {
+        GoalSnapshot(
+            profile: profiles.first?.profile ?? BodyProfile(),
+            latestWeight: latestWeights.first?.persistentModelID,
+            latestKilograms: latestWeights.first?.kilograms)
+    }
+
+    /// Taken once, when the first goal page shows.
+    private func takeSnapshot() {
+        if snapshot == nil { snapshot = liveSnapshot }
+    }
+
+    private var finishTitle: LocalizedStringKey {
+        let live = liveSnapshot
+        let start = snapshot ?? live
+        let finish = OnboardingRules.finishTitle(
+            hasWeightGoal: !weightGoals.isEmpty,
+            hasDailyGoal: CalorieGoalSelector.goal(for: .today, in: calorieGoals.map(\.record)) != nil,
+            profileChanged: live.profile != start.profile,
+            weightChanged: live.latestWeight != start.latestWeight || live.latestKilograms != start.latestKilograms)
+        switch finish {
+        case .skip: return "Skip"
+        case .done: return "Done"
         }
     }
 
@@ -274,10 +384,21 @@ private struct WelcomePoint: View {
 /// The buttons pinned under a page, so large text never pushes them out of
 /// reach of a scrolling page.
 private struct WelcomeButtonBar<Content: View>: View {
+    /// "Step 2 of 3", shown here on the Mac, where a sheet has no subtitle;
+    /// iPhone and iPad show it under the navigation title.
+    let progress: String?
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(spacing: 8) {
+            #if os(macOS)
+            if let progress {
+                Text(progress)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("welcome-progress")
+            }
+            #endif
             content
         }
         .controlSize(.large)

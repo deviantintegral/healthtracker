@@ -34,6 +34,16 @@ extension UITestSeed {
         /// yesterday's lunch, with a 75 kg goal and a target date. Nothing
         /// can be estimated.
         case sparse
+        /// As `full`, with a 74 kg goal 45 days out: the recommendation is
+        /// under the floor and too fast, and a later target date clears it.
+        case steep
+        /// For the welcome: only an Apple Health weigh-in yesterday morning
+        /// (84.2 kg), as if Health had just been connected. No goals, no
+        /// profile.
+        case healthWeighIn
+        /// As `healthWeighIn`, with a profile (born 1988, female, 172 cm), so
+        /// the welcome's Weight Goal page can recommend a daily goal.
+        case healthWeighInWithProfile
     }
 
     @MainActor
@@ -83,6 +93,21 @@ extension UITestSeed {
             entry.createdAt = meal.timestamp
         }
 
+        if variant == .healthWeighIn || variant == .healthWeighInWithProfile {
+            let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: .now)) ?? .now
+            try WeightEntry.upsertFromHealth(
+                sampleUUID: UUID(), date: yesterday.addingTimeInterval(7 * 3600), kilograms: 84.2,
+                sourceName: "Health", in: context)
+            if variant == .healthWeighInWithProfile {
+                try UserProfile.update(in: context) {
+                    $0.birthDate = calendar.date(from: DateComponents(year: 1988, month: 4, day: 12))
+                    $0.sex = .female
+                    $0.heightCentimetres = 172
+                }
+            }
+            return
+        }
+
         if variant == .sparse {
             try log(chicken, as: .lunch, hour: 12.5, on: today.adding(days: -1))
             let when = calendar.date(byAdding: .day, value: -2, to: calendar.startOfDay(for: .now)) ?? .now
@@ -128,10 +153,10 @@ extension UITestSeed {
 
         let dailyGoal: Double
         switch variant {
-        case .full, .noGoal, .reached: dailyGoal = 2000
+        case .full, .noGoal, .reached, .steep: dailyGoal = 2000
         case .noDate: dailyGoal = 1800
         case .lowGoal: dailyGoal = 1100
-        case .sparse: return
+        case .sparse, .healthWeighIn, .healthWeighInWithProfile: return
         }
         _ = try CalorieGoal.set(kilocalories: dailyGoal, from: today.adding(days: -days), timeZone: timeZone, in: context)
 
@@ -139,7 +164,8 @@ extension UITestSeed {
         case .full: try WeightGoal.set(goalKilograms: 75, trendKilograms: 82, targetDay: today.adding(days: 120), in: context)
         case .noDate, .lowGoal: try WeightGoal.set(goalKilograms: 75, trendKilograms: 82, targetDay: nil, in: context)
         case .reached: try WeightGoal.set(goalKilograms: 80, trendKilograms: 82, targetDay: nil, in: context)
-        case .noGoal, .sparse: break
+        case .steep: try WeightGoal.set(goalKilograms: 74, trendKilograms: 82, targetDay: today.adding(days: 45), in: context)
+        case .noGoal, .sparse, .healthWeighIn, .healthWeighInWithProfile: break
         }
     }
 }

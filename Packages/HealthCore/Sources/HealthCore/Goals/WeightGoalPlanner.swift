@@ -23,6 +23,23 @@ public enum WeightGoalPlan: Equatable, Sendable {
         public let weightToGoKilograms: Double
         /// Warnings about the recommended goal.
         public let warnings: [CalorieGoalWarning]
+        /// A later target date whose recommendation has no warnings, offered
+        /// to the user instead of a warning alone. Set only when `warnings`
+        /// isn't empty; nil when no date within `GoalConstants.projectionCapYears`
+        /// clears them (maintenance itself is under the floor, for example).
+        public let gentlerTarget: GentlerTarget?
+    }
+
+    /// The earliest target day that clears a recommendation's warnings, and
+    /// the daily goal (to the nearest 10 kcal) it would recommend.
+    public struct GentlerTarget: Equatable, Sendable {
+        public let day: LoggedDay
+        public let recommendedKilocalories: Double
+
+        public init(day: LoggedDay, recommendedKilocalories: Double) {
+            self.day = day
+            self.recommendedKilocalories = recommendedKilocalories
+        }
     }
 
     public struct Projection: Equatable, Sendable {
@@ -165,10 +182,14 @@ public enum WeightGoalPlanner {
             let days = today.days(to: target)
             let change = needed * GoalConstants.kilocaloriesPerKilogram / Double(days)
             let recommended = roundedToTen(estimate.kilocaloriesPerDay + change)
+            let warnings = CalorieGoalWarning.warnings(
+                forGoal: recommended, maintenance: estimate, trendKilograms: trend, sex: sex)
+            let gentler = warnings.isEmpty ? nil : gentlerTarget(
+                after: target, needed: needed, maintenance: estimate, trend: trend, sex: sex, today: today)
             return .recommendation(.init(
                 maintenance: estimate, recommendedKilocalories: recommended, dailyChangeKilocalories: change,
                 daysLeft: days, targetDay: target, weightToGoKilograms: toGo,
-                warnings: CalorieGoalWarning.warnings(forGoal: recommended, maintenance: estimate, trendKilograms: trend, sex: sex)
+                warnings: warnings, gentlerTarget: gentler
             ))
         }
 
@@ -190,6 +211,29 @@ public enum WeightGoalPlanner {
             weightToGoKilograms: toGo, targetDatePassed: targetPassed,
             warnings: CalorieGoalWarning.warnings(forGoal: calorieGoal, maintenance: estimate, trendKilograms: trend, sex: sex)
         ))
+    }
+
+    /// The earliest day after `target`, up to `GoalConstants.projectionCapYears`
+    /// from today, whose rounded recommendation carries no warning. Checked day
+    /// by day on the rounded value (as the recommendation itself is), so
+    /// rounding to 10 kcal can never offer a date that still warns.
+    private static func gentlerTarget(
+        after target: LoggedDay, needed: Double, maintenance: MaintenanceEstimate,
+        trend: Double, sex: BodySex, today: LoggedDay
+    ) -> WeightGoalPlan.GentlerTarget? {
+        let firstDays = today.days(to: target) + 1
+        let lastDays = GoalConstants.projectionCapYears * 365
+        guard firstDays <= lastDays else { return nil }
+        for days in firstDays...lastDays {
+            let change = needed * GoalConstants.kilocaloriesPerKilogram / Double(days)
+            let recommended = roundedToTen(maintenance.kilocaloriesPerDay + change)
+            let warnings = CalorieGoalWarning.warnings(
+                forGoal: recommended, maintenance: maintenance, trendKilograms: trend, sex: sex)
+            if warnings.isEmpty {
+                return .init(day: today.adding(days: days), recommendedKilocalories: recommended)
+            }
+        }
+        return nil
     }
 
     /// The distance left when the goal counts as reached (0 once passed), else nil.

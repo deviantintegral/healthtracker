@@ -42,6 +42,10 @@ struct NumberField: View {
                 // wherever the tap left the cursor: in the right-aligned
                 // field it often lands before the number.
                 if isFocused { selectAll() }
+                NumberFieldFocus.shared.isFocused = isFocused
+            }
+            .onDisappear {
+                if isFocused { NumberFieldFocus.shared.isFocused = false }
             }
             .toolbar {
                 // Only the focused field adds the button, or every number
@@ -135,5 +139,30 @@ struct NumberField: View {
 
     private func format(_ value: Double?) -> String {
         value?.formatted(.number.precision(.fractionLength(0...maximumFractionDigits)).grouping(.never)) ?? ""
+    }
+}
+
+#if os(iOS)
+/// Whether a number field has the keyboard, for `numberFieldForm()`.
+@MainActor @Observable
+final class NumberFieldFocus {
+    static let shared = NumberFieldFocus()
+    var isFocused = false
+}
+#endif
+
+extension View {
+    /// For a form that holds `NumberField`s. On iPhone and iPad the keypad's
+    /// Done bar floats above the keyboard, outside the area the form keeps
+    /// the focused row clear of, so a field low on the form ended up behind
+    /// it. While a number field is focused, the form's bottom safe
+    /// area grows by the bar's height, so the row scrolls clear of it.
+    @ViewBuilder
+    func numberFieldForm() -> some View {
+        #if os(iOS)
+        safeAreaPadding(.bottom, NumberFieldFocus.shared.isFocused ? 56 : 0)
+        #else
+        self
+        #endif
     }
 }

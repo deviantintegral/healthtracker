@@ -774,6 +774,7 @@ struct AmountForm: View {
             }
         }
         .formStyle(.grouped)
+        .numberFieldForm()
         .navigationTitle(title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

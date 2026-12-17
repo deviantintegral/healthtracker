@@ -41,7 +41,25 @@ public enum WelcomeStep: String, CaseIterable, Sendable {
     case intro
     case appleHealth
     case units
+    case profile
     case weightGoal
+}
+
+/// The welcome's last button: Skip until anything was entered on its goal
+/// pages, then Done. The app owns the words.
+public enum WelcomeFinish: Equatable, Sendable {
+    case skip
+    case done
+}
+
+/// What to do with the welcome's Current Weight field when it is saved.
+public enum WelcomeWeightAction: Equatable, Sendable {
+    /// Nothing to save: empty, not above zero, or the prefilled weight unchanged.
+    case none
+    /// Log a new weigh-in.
+    case log
+    /// Correct the weigh-in this visit already logged, so retyping never adds a second.
+    case correct
 }
 
 /// The onboarding decisions.
@@ -63,8 +81,37 @@ public enum OnboardingRules {
         if healthAvailable && !healthConnected {
             steps.append(.appleHealth)
         }
-        steps.append(contentsOf: [.units, .weightGoal])
+        steps.append(contentsOf: [.units, .profile, .weightGoal])
         return steps
+    }
+
+    /// A setup page's place in the welcome, for "Step 2 of 3": its number
+    /// (from 1) and the number of setup pages. The intro isn't a setup page, so
+    /// it (and a step not in the list) has none.
+    public static func progress(of step: WelcomeStep, in steps: [WelcomeStep]) -> (number: Int, total: Int)? {
+        let setup = steps.filter { $0 != .intro }
+        guard let index = setup.firstIndex(of: step) else { return nil }
+        return (index + 1, setup.count)
+    }
+
+    /// The last page's button. Done once a weight goal or today's daily goal
+    /// exists, or the profile or latest weigh-in differs from when the goal
+    /// pages first opened; otherwise Skip, because nothing would be kept.
+    public static func finishTitle(
+        hasWeightGoal: Bool, hasDailyGoal: Bool, profileChanged: Bool, weightChanged: Bool
+    ) -> WelcomeFinish {
+        hasWeightGoal || hasDailyGoal || profileChanged || weightChanged ? .done : .skip
+    }
+
+    /// What saving the welcome's Current Weight does. `typed` and `prefilled`
+    /// are the values as the field shows them (rounded to its precision, in
+    /// the user's unit), so an untouched prefill never logs. `loggedThisVisit`
+    /// is whether this visit already logged a weigh-in, which is then corrected.
+    public static func currentWeightAction(
+        typed: Double?, prefilled: Double?, loggedThisVisit: Bool
+    ) -> WelcomeWeightAction {
+        guard let typed, typed > 0, typed != prefilled else { return .none }
+        return loggedThisVisit ? .correct : .log
     }
 
     /// The page after `step`, or `nil` after the last one (which finishes the

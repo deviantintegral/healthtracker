@@ -2,7 +2,7 @@
 id: 4
 group: "welcome"
 dependencies: [1, 2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui
