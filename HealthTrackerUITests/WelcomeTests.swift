@@ -24,8 +24,8 @@ final class WelcomeTests: XCTestCase {
         press("welcome-get-started", in: app)
 
         skipAppleHealthIfShown(in: app)
-        // Units is step 1, or 2 after the Apple Health step.
-        let units = step("Units", in: app)
+        // Units is step 1 of 3, or 2 of 4 after the Apple Health step.
+        let units = step("Units", in: app, oneOf: ["Step 1 of 3", "Step 2 of 4"])
         XCTAssertEqual(units.total - units.number, 2, "Units isn't two steps from the end: \(units)")
         expectSkipSetupTrailing(in: app)
         chooseKilojoules(in: app)
@@ -302,11 +302,13 @@ final class WelcomeTests: XCTestCase {
     /// The page's "Step N of M" (the navigation subtitle on iOS, read from
     /// the bar titled `title`, so a page still leaving can't answer; the
     /// button bar's caption on the Mac). With `after`, waits for the step
-    /// after it.
+    /// after it; with `oneOf`, for one of those texts. During the push the
+    /// new bar can still show the old page's step, so the wait names the
+    /// text it expects.
     @MainActor
     private func step(
         _ title: String, in app: XCUIApplication, after previous: (number: Int, total: Int)? = nil,
-        file: StaticString = #filePath, line: UInt = #line
+        oneOf accepted: [String] = [], file: StaticString = #filePath, line: UInt = #line
     ) -> (number: Int, total: Int) {
         let prefix = previous.map { "Step \($0.number + 1) of " } ?? "Step "
         #if os(macOS)
@@ -314,7 +316,10 @@ final class WelcomeTests: XCTestCase {
         XCTAssertTrue(progress.wait(for: \.[showing: prefix], toEqual: true, timeout: 10), "No \"\(prefix)…\": \(progress.value as? String ?? progress.label)", file: file, line: line)
         let text = (progress.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? progress.label
         #else
-        let progress = app.navigationBars[title].staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+        let predicate = accepted.isEmpty
+            ? NSPredicate(format: "label BEGINSWITH %@", prefix)
+            : NSPredicate(format: "label IN %@", accepted)
+        let progress = app.navigationBars[title].staticTexts.matching(predicate).firstMatch
         XCTAssertTrue(progress.waitToExist(timeout: 10), "No \"\(prefix)…\" on the page", file: file, line: line)
         let text = progress.label
         #endif

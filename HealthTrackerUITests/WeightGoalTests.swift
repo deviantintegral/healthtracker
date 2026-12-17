@@ -233,7 +233,7 @@ final class WeightGoalTests: XCTestCase {
         let app = launch("steep")
         openSettings("myGoals", in: app)
         reveal("weightGoal.result", in: app)
-        waitForText("To reach 70.0 kg by", in: "weightGoal.result", app: app)
+        waitForText("To reach 74.0 kg by", in: "weightGoal.result", app: app)
         reveal("weightGoal.warning", in: app)
         XCTAssertEqual(
             app.descendants(matching: .any).matching(identifier: "weightGoal.warning").count, 1,
@@ -251,7 +251,7 @@ final class WeightGoalTests: XCTestCase {
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "weightGoal.gentlerDate").firstMatch.exists,
             "A date is still offered once there's no warning")
-        waitForText("To reach 70.0 kg by", in: "weightGoal.result", app: app)
+        waitForText("To reach 74.0 kg by", in: "weightGoal.result", app: app)
         #if os(macOS)
         // One undoable change: Undo brings the warning back.
         app.typeKey("z", modifierFlags: .command)

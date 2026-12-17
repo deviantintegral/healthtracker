@@ -34,7 +34,7 @@ extension UITestSeed {
         /// yesterday's lunch, with a 75 kg goal and a target date. Nothing
         /// can be estimated.
         case sparse
-        /// As `full`, with a 70 kg goal 30 days out: the recommendation is
+        /// As `full`, with a 74 kg goal 45 days out: the recommendation is
         /// under the floor and too fast, and a later target date clears it.
         case steep
         /// For the welcome: only an Apple Health weigh-in yesterday morning
@@ -164,7 +164,7 @@ extension UITestSeed {
         case .full: try WeightGoal.set(goalKilograms: 75, trendKilograms: 82, targetDay: today.adding(days: 120), in: context)
         case .noDate, .lowGoal: try WeightGoal.set(goalKilograms: 75, trendKilograms: 82, targetDay: nil, in: context)
         case .reached: try WeightGoal.set(goalKilograms: 80, trendKilograms: 82, targetDay: nil, in: context)
-        case .steep: try WeightGoal.set(goalKilograms: 70, trendKilograms: 82, targetDay: today.adding(days: 30), in: context)
+        case .steep: try WeightGoal.set(goalKilograms: 74, trendKilograms: 82, targetDay: today.adding(days: 45), in: context)
         case .noGoal, .sparse, .healthWeighIn, .healthWeighInWithProfile: break
         }
     }
