@@ -12,7 +12,7 @@
 #                 `inspectorColumn`, passing `false` where the column can't
 #                 show.
 #
-# Comment lines are ignored. Works from any directory; CI's Linux job runs
+# Text after `//` is ignored. Works from any directory; CI's Linux job runs
 # it. Prints one line, `UI pattern check: passed` or `... failed`, after any
 # offending lines. bash 3.2 compatible.
 #
@@ -23,28 +23,37 @@ set -o pipefail
 root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$root" || exit 2
 
-# pattern|allowed file (relative to the root)|what to do instead
-rules='\.inspector[[:space:]]*\(|HealthTracker/Inspector/SectionInspector.swift|use inspectorColumn(isAvailable:isPresented:content:), off where the column cannot show (see scripts/check-ui-patterns.sh)'
+# One rule a line, fields separated by @: a pattern (an awk extended
+# regex), the allowed file (relative to the root), what to do instead. `.inspector(isPresented:` is SwiftUI's only inspector call,
+# with or without the dot; `inspectorColumn(` and `inspector()` don't match.
+rules='(^|[^A-Za-z0-9_])inspector[ \t]*\([ \t]*isPresented@HealthTracker/Inspector/SectionInspector.swift@use inspectorColumn(isAvailable:isPresented:content:), off where the column cannot show (see scripts/check-ui-patterns.sh)'
+
+# Prints FILE:LINE:TEXT for each line of the Swift sources of the apps and
+# packages matching $1, ignoring whatever follows `//` (comments).
+uses() {
+  find HealthTracker* Packages -name '*.swift' -not -path '*/.build/*' -print0 2>/dev/null \
+    | xargs -0 awk -v pattern="$1" '{ code = $0; sub(/\/\/.*/, "", code); if (code ~ pattern) print FILENAME ":" FNR ":" $0 }'
+}
 
 status=0
-while IFS='|' read -r pattern allowed advice; do
+while IFS='@' read -r pattern allowed advice; do
   [ -n "$pattern" ] || continue
-  # Swift sources of the apps and packages. A match counts only when no `/`
-  # comes before it on its line, so `//` and `///` comments don't count.
-  matches=$(find HealthTracker* Packages -name '*.swift' -not -path '*/.build/*' -print0 2>/dev/null \
-    | xargs -0 grep -nE "^[^/]*$pattern" 2>/dev/null \
-    | grep -v "^$allowed:" || true)
-  if [ -n "$matches" ]; then
+  if ! all=$(uses "$pattern"); then
+    echo "UI pattern check: couldn't search the sources"
+    exit 2
+  fi
+  others=$(printf '%s\n' "$all" | grep -v "^$allowed:" | grep -v '^$' || true)
+  if [ -n "$others" ]; then
     status=1
     while IFS= read -r match; do
       echo "error: $match: $advice" >&2
-    done <<< "$matches"
+    done <<< "$others"
   fi
-  # The allowed file keeps exactly one use, the approved helper's.
-  count=$(grep -cE "^[^/]*$pattern" "$allowed" 2>/dev/null || true)
+  # The allowed file keeps one use, the approved helper's.
+  count=$(printf '%s\n' "$all" | grep -c "^$allowed:" || true)
   if [ "${count:-0}" -gt 1 ]; then
     status=1
-    echo "error: $allowed uses $pattern $count times; only its helper may" >&2
+    echo "error: $allowed calls it $count times; only its helper may" >&2
   fi
 done <<< "$rules"
 
