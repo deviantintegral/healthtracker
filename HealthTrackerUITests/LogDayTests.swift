@@ -251,10 +251,8 @@ final class LogDayTests: XCTestCase {
             press(apple)
             _ = element("entry-amount", in: app)
             attachScreenshot(named: "Log Day large text \(appearance) 04 Amount", app: app)
-            press(app.buttons["Cancel"].firstMatch)
-            if app.buttons["Cancel"].firstMatch.waitToExist(timeout: 2) {
-                press(app.buttons["Cancel"].firstMatch)
-            }
+            // The amount screen is pushed inside Add Food: Save closes both.
+            press("entry-save", in: app)
             _ = element("log-add-menu", in: app)
         }
     }
@@ -287,7 +285,15 @@ final class LogDayTests: XCTestCase {
     @MainActor
     private func menuItem(_ title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         #if os(macOS)
-        let item = app.menuItems[title].firstMatch
+        // The open menu's, not the menu bar's hidden item of the same
+        // title (Food > Move To and its meals).
+        let query = app.menuItems.matching(NSPredicate(format: "title == %@", title))
+        let deadline = Date.now.addingTimeInterval(10)
+        repeat {
+            if let item = query.allElementsBoundByIndex.first(where: { $0.isHittable }) { return item }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        let item = app.menuItems["\(title) (not shown)"]
         #else
         let item = app.buttons[title].firstMatch
         #endif

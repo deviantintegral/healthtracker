@@ -463,6 +463,21 @@ final class TodayTests: XCTestCase {
         let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         #if os(iOS)
         scroll(to: target, in: app)
+        #else
+        // The Mac doesn't scroll before a click, and a row below the
+        // window's bottom edge takes no click: scroll its list until the
+        // row is inside the window (meals by time put Dinner last).
+        if target.waitToExist(timeout: 10) {
+            let window = app.windows.firstMatch
+            let list = app.scrollViews.containing(.any, identifier: identifier).firstMatch
+            var delta: CGFloat = target.frame.midY > window.frame.midY ? -150 : 150
+            for _ in 0..<12 {
+                if target.frame.minY >= window.frame.minY && target.frame.maxY <= window.frame.maxY { break }
+                let before = abs(target.frame.midY - window.frame.midY)
+                list.scroll(byDeltaX: 0, deltaY: delta)
+                if abs(target.frame.midY - window.frame.midY) > before { delta = -delta }
+            }
+        }
         #endif
         return element(identifier, in: app)
     }
