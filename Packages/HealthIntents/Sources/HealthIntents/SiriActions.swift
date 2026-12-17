@@ -127,7 +127,7 @@ public struct SiriActions {
         }
         let summary = try DaySummary.load(day: target.day, in: context)
         let answer = SiriAnswers.logged(
-            items.map(\.food.name),
+            items.map(\.name),
             mealType: logged.meal.mealType,
             dayPhrase: dayPhrase(target.day),
             remaining: summary.remaining,

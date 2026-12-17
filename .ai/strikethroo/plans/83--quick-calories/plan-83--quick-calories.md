@@ -270,9 +270,9 @@ No circular dependencies.
 - ✔️ Task 1: Add QuickCalories, SpokenQuickCalories and their Siri phrases to HealthCore
 - ✔️ Task 2: Add FoodEntry.isQuickCalories in SchemaV14, with backup and undo coverage
 
-### Phase 2: HealthStore helpers
+### ✅ Phase 2: HealthStore helpers
 **Parallel Tasks:**
-- Task 3: Add HealthStore helpers to log, edit and re-log quick entries (depends on: 1, 2)
+- ✔️ Task 3: Add HealthStore helpers to log, edit and re-log quick entries (depends on: 1, 2)
 
 ### Phase 3: Siri and the form
 **Parallel Tasks:**

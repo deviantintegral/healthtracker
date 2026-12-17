@@ -58,22 +58,53 @@ extension Meal {
     }
 }
 
-/// One food and amount to log by voice.
+/// One item to log by voice: a food and amount, or quick calories (energy
+/// the user stated, logged with no food).
 public struct SpokenLogItem {
-    public let food: Food
-    public let amount: EntryAmount
+    public enum Content {
+        case food(Food, amount: EntryAmount)
+        case quickCalories(QuickCalories)
+    }
+
+    public let content: Content
 
     public init(food: Food, amount: EntryAmount) {
-        self.food = food
-        self.amount = amount
+        content = .food(food, amount: amount)
+    }
+
+    public init(quickCalories: QuickCalories) {
+        content = .quickCalories(quickCalories)
+    }
+
+    /// The food to log, or `nil` for quick calories.
+    public var food: Food? {
+        if case .food(let food, _) = content { return food }
+        return nil
+    }
+
+    /// The amount of the food to log, or `nil` for quick calories.
+    public var amount: EntryAmount? {
+        if case .food(_, let amount) = content { return amount }
+        return nil
+    }
+
+    /// The name the entry gets, for Siri's answer.
+    public var name: String {
+        switch content {
+        case .food(let food, _): food.name
+        case .quickCalories(let value): value.displayName
+        }
     }
 }
 
 extension FoodEntry {
     /// Logs every item into the meal `target` names: the existing meal, or
-    /// a new one of its type at its time. Each entry snapshots its food. If
-    /// any amount doesn't scale against its food, nothing is inserted.
-    /// Returns the meal and the new entries, in the items' order.
+    /// a new one of its type at its time. Each food entry snapshots its
+    /// food; each quick calories item becomes a quick calories entry (as
+    /// `logQuickCalories` makes it). If any amount doesn't scale against
+    /// its food (`ScalingError`), or any quick calories isn't valid
+    /// (`QuickCaloriesError.invalid`), nothing is inserted. Returns the
+    /// meal and the new entries, in the items' order.
     @discardableResult
     public static func log(
         _ items: [SpokenLogItem],
@@ -81,16 +112,26 @@ extension FoodEntry {
         timeZone: TimeZone = .current,
         now: Date = .now,
         in context: ModelContext
-    ) throws(ScalingError) -> (meal: Meal, entries: [FoodEntry]) {
-        // Check every amount before making any entry: `make` links the
+    ) throws -> (meal: Meal, entries: [FoodEntry]) {
+        // Check every item before making any entry: `make` links the
         // entry to its food, which inserts it into the food's context, so a
         // failure after the first entry would leave it behind.
         for item in items {
-            _ = try ServingScaler.factor(for: item.amount, basis: item.food.labelBasis, servings: item.food.servingSizes)
+            switch item.content {
+            case .food(let food, let amount):
+                _ = try ServingScaler.factor(for: amount, basis: food.labelBasis, servings: food.servingSizes)
+            case .quickCalories(let value):
+                guard value.isValid else { throw QuickCaloriesError.invalid }
+            }
         }
         var entries: [FoodEntry] = []
         for item in items {
-            entries.append(try FoodEntry.make(food: item.food, amount: item.amount))
+            switch item.content {
+            case .food(let food, let amount):
+                entries.append(try FoodEntry.make(food: food, amount: amount))
+            case .quickCalories(let value):
+                entries.append(FoodEntry.makeQuickCalories(value))
+            }
         }
         let meal: Meal
         switch target.meal {
