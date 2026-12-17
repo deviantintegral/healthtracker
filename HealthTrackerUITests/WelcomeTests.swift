@@ -24,16 +24,20 @@ final class WelcomeTests: XCTestCase {
         press("welcome-get-started", in: app)
 
         skipAppleHealthIfShown(in: app)
-        let total = expectStep(1, in: app)
+        // Units is step 1, or 2 after the Apple Health step.
+        let units = step("Units", in: app)
+        XCTAssertEqual(units.total - units.number, 2, "Units isn't two steps from the end: \(units)")
         expectSkipSetupTrailing(in: app)
         chooseKilojoules(in: app)
         press("welcome-continue", in: app)
         _ = element("welcome.currentWeight", in: app)
-        XCTAssertEqual(expectStep(2, in: app), total)
+        let profile = step("Profile", in: app, after: units)
+        XCTAssertEqual([profile.number, profile.total], [units.number + 1, units.total])
         press("welcome-continue", in: app)
 
         let done = element("welcome-done", in: app)
-        XCTAssertEqual(expectStep(3, in: app), total)
+        let weightGoal = step("Weight Goal", in: app, after: profile)
+        XCTAssertEqual([weightGoal.number, weightGoal.total], [units.total, units.total])
         XCTAssertEqual(done.label, "Skip", "Nothing was entered, but the last button reads \(done.label)")
         revealInWelcome("welcome-show-tips", in: app)
         press(done)
@@ -71,12 +75,17 @@ final class WelcomeTests: XCTestCase {
         // Profile.
         type("84.5", into: "welcome.currentWeight", in: app)
         commitField(in: app)
-        // Add moves focus, which logs the weight; the picker saves on Done.
+        dismissKeyboardIfShown(in: app)
+        // Leaving the field logged it.
+        let source = element("welcome.currentWeightSource", in: app)
+        XCTAssertTrue(source.wait(for: \.[showing: "Logged"], toEqual: true, timeout: 10), "84.5 wasn't logged: \(source.label)")
+        // The picker saves on Done.
         press("profile.birthDateAdd", in: app)
         press("profile.birthDateDone", in: app)
         _ = element("profile.birthDate", in: app)
         replaceText("84.2", in: "welcome.currentWeight", app: app)
         commitField(in: app)
+        dismissKeyboardIfShown(in: app)
         type("172", into: "profile.heightCentimetres", in: app)
         commitField(in: app)
         press("welcome-continue", in: app)
@@ -99,6 +108,9 @@ final class WelcomeTests: XCTestCase {
         press("weightGoal.useThisGoal", in: app)
         let useThisGoal = element("weightGoal.useThisGoal", in: app)
         XCTAssertTrue(useThisGoal.wait(for: \.isEnabled, toEqual: false, timeout: 10), "Use This Goal didn't set the daily goal")
+        // Show Tips is below the Daily Goal, so this brings the field well
+        // clear of the button bar.
+        revealInWelcome("welcome-show-tips", in: app)
         revealInWelcome("goal-value", in: app)
         let dailyGoal = element("goal-value", in: app).stringValue ?? ""
         XCTAssertFalse(dailyGoal.isEmpty, "The Daily Goal is empty after Use This Goal")
@@ -115,6 +127,8 @@ final class WelcomeTests: XCTestCase {
         XCTAssertEqual(
             app.descendants(matching: .any).matching(identifier: "weight-row-day").count, 1,
             "The welcome logged more than one weigh-in")
+        let value = element("weight-row-value", in: app)
+        XCTAssertTrue(value[showing: "84.2"], "The weigh-in wasn't corrected to 84.2: \(value.label)")
 
         openSettings("myGoals", in: app)
         let goalWeight = element("weightGoal.goalField", in: app)
@@ -144,11 +158,12 @@ final class WelcomeTests: XCTestCase {
         press(done)
         XCTAssertTrue(done.waitToDisappear(timeout: 30), "The welcome didn't close")
 
+        // Skip above already shows nothing was logged (the latest weigh-in
+        // is unchanged); Weight still shows the Health weigh-in.
         select(section: "weight", title: "Weight", in: app)
-        _ = element("weight-row-day", in: app)
-        XCTAssertEqual(
-            app.descendants(matching: .any).matching(identifier: "weight-row-day").count, 1,
-            "An unchanged Current Weight was logged")
+        let row = element("weight-row-health", in: app)
+        XCTAssertTrue(row[showing: "84.2"], "Weight doesn't show the Health weigh-in: \(row.label)")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "weight-row-health").count, 1)
     }
 
     /// A normal launch has no welcome. Settings > About shows the
@@ -284,22 +299,28 @@ final class WelcomeTests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Checks the page's "Step N of M" (the navigation subtitle on iOS, the
-    /// button bar's caption on the Mac) and returns M.
+    /// The page's "Step N of M" (the navigation subtitle on iOS, read from
+    /// the bar titled `title`, so a page still leaving can't answer; the
+    /// button bar's caption on the Mac). With `after`, waits for the step
+    /// after it.
     @MainActor
-    @discardableResult
-    private func expectStep(_ number: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> Int {
-        let prefix = "Step \(number) of "
+    private func step(
+        _ title: String, in app: XCUIApplication, after previous: (number: Int, total: Int)? = nil,
+        file: StaticString = #filePath, line: UInt = #line
+    ) -> (number: Int, total: Int) {
+        let prefix = previous.map { "Step \($0.number + 1) of " } ?? "Step "
         #if os(macOS)
         let progress = element("welcome-progress", in: app, file: file, line: line)
         XCTAssertTrue(progress.wait(for: \.[showing: prefix], toEqual: true, timeout: 10), "No \"\(prefix)…\": \(progress.value as? String ?? progress.label)", file: file, line: line)
         let text = (progress.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? progress.label
         #else
-        let progress = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+        let progress = app.navigationBars[title].staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
         XCTAssertTrue(progress.waitToExist(timeout: 10), "No \"\(prefix)…\" on the page", file: file, line: line)
         let text = progress.label
         #endif
-        return Int(text.replacingOccurrences(of: prefix, with: "")) ?? 0
+        let numbers = text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        XCTAssertEqual(numbers.count, 2, "Unexpected step text: \(text)", file: file, line: line)
+        return (numbers.first ?? 0, numbers.last ?? 0)
     }
 
     /// Skip Setup sits on the trailing side of the navigation bar on iPhone
@@ -377,6 +398,8 @@ final class WelcomeTests: XCTestCase {
         let notNow = app.descendants(matching: .any).matching(identifier: "welcome-not-now").firstMatch
         let units = app.descendants(matching: .any).matching(identifier: "units-energy").firstMatch
         if !units.waitToExist(timeout: 2), notNow.waitToExist(timeout: 10) {
+            // The page slides in: a press mid-push lands where Not Now was.
+            waitUntilSettled(notNow)
             press(notNow)
         }
         #endif

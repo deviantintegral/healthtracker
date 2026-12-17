@@ -22,9 +22,10 @@ struct WelcomeCurrentWeightSection: View {
     /// The latest weigh-in as the field last showed or saved it (in the
     /// weight unit, to one decimal place).
     @State private var shownValue: Double?
-    /// The weigh-in this visit logged, corrected by a later save. `nil`
-    /// again if it was undone.
-    @State private var loggedID: PersistentIdentifier?
+    /// The sync ID of the weigh-in this visit logged, corrected by a later
+    /// save. Looked up by sync ID, which survives Undo and Redo (Redo
+    /// inserts a new object with the same sync ID); gone if it was undone.
+    @State private var loggedSyncID: UUID?
     @FocusState private var focused: Bool
 
     init() {
@@ -103,7 +104,7 @@ struct WelcomeCurrentWeightSection: View {
 
     private func save() {
         let typed = value.map(rounded)
-        let logged = loggedID.flatMap { WeightEntry.withID($0, in: modelContext) }
+        let logged = loggedSyncID.flatMap(loggedEntry)
         switch OnboardingRules.currentWeightAction(typed: typed, prefilled: shownValue, loggedThisVisit: logged != nil) {
         case .none:
             // Empty or not above zero: put the field back.
@@ -115,8 +116,7 @@ struct WelcomeCurrentWeightSection: View {
             let entry = modelContext.edit(undoManager: undoManager) {
                 WeightEntry.log(kilograms: kilograms, in: modelContext)
             }
-            // Read after the save, so the identifier is the permanent one.
-            loggedID = entry.persistentModelID
+            loggedSyncID = entry.syncID
         case .correct:
             guard let typed, let logged else { return }
             modelContext.edit(undoManager: undoManager) {
@@ -127,5 +127,11 @@ struct WelcomeCurrentWeightSection: View {
         }
         undoManager?.setActionName(String(localized: "Log Weight"))
         shownValue = typed
+    }
+
+    /// The app-origin weigh-in with `syncID`, if it still exists.
+    private func loggedEntry(_ syncID: UUID) -> WeightEntry? {
+        let descriptor = FetchDescriptor<WeightEntry>(predicate: #Predicate { $0.syncID == syncID })
+        return (try? modelContext.fetch(descriptor))?.first { $0.origin == .app }
     }
 }

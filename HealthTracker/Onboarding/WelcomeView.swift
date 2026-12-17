@@ -237,6 +237,7 @@ struct WelcomeView: View {
             ProfileSettingsSection()
         }
         .formStyle(.grouped)
+        .numberFieldForm()
         .navigationTitle("Profile")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -272,6 +273,7 @@ struct WelcomeView: View {
             }
         }
         .formStyle(.grouped)
+        .numberFieldForm()
         .navigationTitle("Weight Goal")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

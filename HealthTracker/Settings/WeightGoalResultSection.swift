@@ -48,7 +48,8 @@ struct WeightGoalResultSection: View {
                         energyUnit: energyUnit, weightUnit: weightUnit)
                         .accessibilityIdentifier("weightGoal.warning")
                 }
-                if let gentler = recommendation.gentlerTarget {
+                // With the warning it answers, so never on its own.
+                if todaysCalorieGoal != recommendation.recommendedKilocalories, let gentler = recommendation.gentlerTarget {
                     gentlerDate(gentler)
                 }
                 // Never disabled by a warning: warnings inform, the user decides.
@@ -134,8 +135,8 @@ struct WeightGoalResultSection: View {
             .foregroundStyle(.secondary)
             .accessibilityIdentifier("weightGoal.gentlerDateText")
         Button("Change Target Date to \(day)") {
+            guard let goal = try? WeightGoal.current(in: modelContext) else { return }
             modelContext.edit(undoManager: undoManager) {
-                guard let goal = try? WeightGoal.current(in: modelContext) else { return }
                 _ = try? WeightGoal.set(
                     goalKilograms: goal.goalKilograms, trendKilograms: status?.trendKilograms,
                     targetDay: gentler.day, in: modelContext)

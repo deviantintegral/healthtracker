@@ -101,7 +101,7 @@ final class SettingsTests: XCTestCase {
     #if os(iOS)
     /// The number pad's Done button never covers the field being typed:
     /// the last number field in My Goals, low on the form, is clear of it
-    /// once the keyboard has settled (C6, D13).
+    /// once the keyboard has settled.
     @MainActor
     func testKeyboardDoneClearsTheLastField() {
         let app = launchApp(arguments: ["-seed-weight-goal", "full", "-ui-appearance", "light", "-bodyWeightUnit", "kg"])
