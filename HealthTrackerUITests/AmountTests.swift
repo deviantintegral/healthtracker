@@ -204,7 +204,7 @@ final class AmountTests: XCTestCase {
     }
 
     /// Picks a food in Add Food: under Recent once it has been logged, else
-    /// under All Foods.
+    /// under My Foods.
     @MainActor
     private func pick(_ food: String, in app: XCUIApplication) {
         let recent = app.descendants(matching: .any).matching(identifier: "entry-recent-\(food)").firstMatch

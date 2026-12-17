@@ -72,22 +72,6 @@ struct GoalSettingsSection: View {
         } footer: {
             Text("A new goal applies from today. Past days keep the goal they had.")
         }
-
-        if !goals.isEmpty {
-            Section("Goal History") {
-                ForEach(goals) { goal in
-                    LabeledContent(
-                        goal.effectiveFrom.formatted(Date.FormatStyle(
-                            date: .abbreviated,
-                            time: .omitted,
-                            timeZone: TimeZone(identifier: goal.timeZoneIdentifier) ?? .current
-                        )),
-                        value: energyUnit.format(kilocalories: goal.kilocalories)
-                    )
-                    .accessibilityIdentifier("goal-history-row")
-                }
-            }
-        }
     }
 
     /// Today's goal in kcal, from `goals`, so the view updates when it
@@ -142,5 +126,30 @@ struct GoalSettingsSection: View {
         }
         undoManager?.setActionName(String(localized: "Set Goal"))
         shownValue = goalValue
+    }
+}
+
+/// Every daily calorie goal and the day it applied from, newest first: the
+/// last section of My Goals, so a long history never pushes the goals down.
+struct GoalHistorySection: View {
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+    @Query(CalorieGoal.history) private var goals: [CalorieGoal]
+
+    var body: some View {
+        if !goals.isEmpty {
+            Section("Goal History") {
+                ForEach(goals) { goal in
+                    LabeledContent(
+                        goal.effectiveFrom.formatted(Date.FormatStyle(
+                            date: .abbreviated,
+                            time: .omitted,
+                            timeZone: TimeZone(identifier: goal.timeZoneIdentifier) ?? .current
+                        )),
+                        value: energyUnit.format(kilocalories: goal.kilocalories)
+                    )
+                    .accessibilityIdentifier("goal-history-row")
+                }
+            }
+        }
     }
 }

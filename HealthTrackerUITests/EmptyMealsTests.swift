@@ -44,6 +44,8 @@ final class EmptyMealsTests: XCTestCase {
         _ = element("empty-meal-Snack", in: app)
         XCTAssertFalse(exists("empty-meal-Breakfast", in: app))
         XCTAssertFalse(exists("empty-meal-Lunch", in: app))
+        // Today's empty meals have no time of their own yet: just the name.
+        XCTAssertFalse(displayedText("empty-meal-Dinner", in: app).contains(":"), "Today's empty Dinner shows a time")
         attachScreenshot(named: "02 Today with saved and empty meals", app: app)
 
         // Another day: every empty meal at its type's typical time.

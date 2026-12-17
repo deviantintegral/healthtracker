@@ -141,19 +141,4 @@ struct NutrientBreakdownTests {
         #expect(breakdown.total == 0)
         #expect(breakdown.notListed.map(\.name) == ["Apple", "Tea"])
     }
-
-    @Test func aMealTypeBreaksDownOnlyItsOwnEntries() {
-        let entries = [
-            logged(1, "Toast", [.energy: 150], meal: .breakfast, at: breakfast),
-            logged(2, "Eggs", [.energy: 140], meal: .breakfast, at: breakfast),
-            logged(3, "Salad", [.energy: 470], meal: .lunch, at: lunch),
-            logged(4, "Coffee", [:], meal: .breakfast, at: breakfast),
-        ]
-        let breakdown = NutrientBreakdown.compute(.energy, entries: entries, mealType: .breakfast)
-        #expect(breakdown.total == 290)
-        #expect(breakdown.contributions.map(\.entry.name) == ["Toast", "Eggs"])
-        #expect(breakdown.notListed.map(\.name) == ["Coffee"])
-        #expect(breakdown.isIncomplete)
-        #expect(breakdown.meals.map(\.mealType) == [.breakfast])
-    }
 }

@@ -1,13 +1,14 @@
 import XCTest
 
-/// Today's summary (Calories Remaining or Over, and Active Energy) and
-/// logging today's meals from its Meals section.
+/// Today's summary (Calories Remaining or Over, and Active Energy), and
+/// today's log below it: the Log's meals and foods, edited the Log's way.
 ///
 /// `-seed-empty-meals` logs today's breakfast (Greek Yogurt, 146 kcal) and
 /// lunch (Chicken Caesar Salad, 470 kcal). `-seed-today-goal` and
 /// `-seed-today-active` set today's goal and Active Energy;
 /// `-seed-earlier-goal` sets a goal that started a week ago. The goal is
-/// set in Settings from the Goal row's Set a Goal.
+/// set in Settings from the Goal row's Set a Goal, and the Goal row opens
+/// it again once set.
 ///
 /// XCTest has no screen recording under `xcodebuild test`; the PR's flow
 /// video is made from the numbered screenshots in order.
@@ -27,10 +28,14 @@ final class TodayTests: XCTestCase {
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
         XCTAssertEqual(element("today-remaining", in: app).label, "Calories Remaining")
         XCTAssertEqual(displayedText("today-active-energy", in: app), "350 kcal")
-        XCTAssertTrue(mealRow("Breakfast", in: app).contains("146 kcal"))
-        XCTAssertTrue(mealRow("Lunch", in: app).contains("470 kcal"))
-        XCTAssertTrue(mealRow("Dinner", in: app).contains("Nothing logged"))
+        // Today's log: the logged foods under their meals, and the meals
+        // still empty, named without a time.
+        XCTAssertTrue(onScreen("entry-row-Greek Yogurt", in: app)[showing: "146 kcal"])
+        XCTAssertTrue(onScreen("entry-row-Chicken Caesar Salad", in: app)[showing: "470 kcal"])
+        expectEmptyMealWithoutTime("Dinner", in: app)
         attachScreenshot(named: "01 Today under the goal with activity", app: app)
+        _ = onScreen("today-nutrient-protein", in: app)
+        attachScreenshot(named: "01b Today's log and nutrients", app: app)
 
         // 400 − 616: 216 over, shown as a positive amount.
         app.terminate()
@@ -49,7 +54,9 @@ final class TodayTests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "today-remaining").firstMatch.exists)
         _ = onScreen("today-set-goal", in: app)
         XCTAssertTrue(app.staticTexts["No activity data"].firstMatch.waitToExist(timeout: 10), "No activity data missing")
-        XCTAssertTrue(mealRow("Snack", in: app).contains("Nothing logged"))
+        for type in ["Breakfast", "Lunch", "Dinner", "Snack"] {
+            expectEmptyMealWithoutTime(type, in: app)
+        }
         attachScreenshot(named: "03 Empty day with no goal", app: app)
     }
 
@@ -79,6 +86,23 @@ final class TodayTests: XCTestCase {
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,384 kcal")
         XCTAssertFalse(exists("today-set-goal", in: app), "Set a Goal stays once there's a goal")
         attachScreenshot(named: "10 Today after setting a goal", app: app)
+
+        // With a goal, the Goal row leads back to My Goals, which starts
+        // with the Daily Goal: on iPhone a tap on the row, on the Mac a
+        // double-click, and on iPad (where a tap selects the row) the
+        // inspector's Change Goal.
+        #if os(macOS)
+        element("today-row-goal", in: app).doubleClick()
+        #else
+        pressOnScreen("today-row-goal", in: app)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            press("inspector-set-goal", in: app)
+        }
+        #endif
+        expectGoalField("2000", in: app)
+        XCTAssertTrue(element("goal-value", in: app).isHittable, "My Goals doesn't open on the Daily Goal")
+        attachScreenshot(named: "11 My Goals from Today's Goal row", app: app)
+        closeSettings(in: app)
     }
 
     /// The goal field shows today's goal and saves only a real change: in
@@ -162,12 +186,12 @@ final class TodayTests: XCTestCase {
         }
     }
 
-    /// Cancelling Add Food from Today's Lunch saves nothing.
+    /// Cancelling Add Food from Today's empty Dinner saves nothing.
     @MainActor
     private func cancelAddFoodFromTodaySavesNothing(in app: XCUIApplication) {
-        pressOnScreen("today-add-Lunch", in: app)
+        pressOnScreen("empty-meal-add-Dinner", in: app)
         _ = element("entry-food-\(dinnerFood)", in: app)
-        attachScreenshot(named: "Add Food from Today's Lunch", app: app)
+        attachScreenshot(named: "Add Food from Today's Dinner", app: app)
         #if os(macOS)
         // Escape only leaves the search field, so press Cancel.
         press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
@@ -175,15 +199,16 @@ final class TodayTests: XCTestCase {
         #else
         press(app.navigationBars.buttons["Cancel"].firstMatch)
         #endif
-        XCTAssertTrue(mealRow("Lunch", in: app).contains("470 kcal"))
+        _ = onScreen("empty-meal-Dinner", in: app)
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
         select(section: "log", title: "Log", in: app)
         _ = element("entry-row-Chicken Caesar Salad", in: app)
         XCTAssertFalse(exists("entry-row-\(dinnerFood)", in: app), "Cancelling added a food")
     }
 
-    /// Add Food on Today's Dinner saves a Dinner with the food, updates
-    /// Today, shows in the Log, and (macOS) undoes in one step.
+    /// Add Food on Today's empty Dinner saves a Dinner with the food,
+    /// updates Today, shows in the Log, opens the Log's amount editor from
+    /// Today, and is deleted from Today (macOS: undone in one step).
     @MainActor
     private func logDinnerFromToday(in app: XCUIApplication) {
         // Back on Today from the Log, at its top as after a launch.
@@ -192,7 +217,7 @@ final class TodayTests: XCTestCase {
         scroll(to: element("today-remaining", in: app), in: app, direction: .up)
         #endif
         attachScreenshot(named: "04 Today before logging dinner", app: app)
-        pressOnScreen("today-add-Dinner", in: app)
+        pressOnScreen("empty-meal-add-Dinner", in: app)
         _ = element("entry-food-\(dinnerFood)", in: app)
         attachScreenshot(named: "05 Add Food for Dinner from Today", app: app)
         press("entry-food-\(dinnerFood)", in: app)
@@ -200,7 +225,11 @@ final class TodayTests: XCTestCase {
         attachScreenshot(named: "06 Dinner amount", app: app)
         saveAndCloseAddFood(in: app)
 
-        XCTAssertTrue(waitFor(mealRowContains: "620 kcal", type: "Dinner", in: app), "Today's Dinner row didn't update")
+        // The food shows under a saved Dinner on Today, and the empty
+        // Dinner is gone.
+        XCTAssertTrue(waitFor(rowShowing: "620 kcal", identifier: "entry-row-\(dinnerFood)", in: app), "Today's Dinner didn't show the food")
+        _ = onScreen("meal-actions-Dinner", in: app)
+        XCTAssertFalse(exists("empty-meal-Dinner", in: app), "Today still shows an empty Dinner")
         // 1,734 − 620.
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,114 kcal")
         attachScreenshot(named: "07 Today after logging dinner", app: app)
@@ -211,13 +240,33 @@ final class TodayTests: XCTestCase {
         XCTAssertFalse(exists("empty-meal-Dinner", in: app), "The Log still shows an empty Dinner")
         attachScreenshot(named: "08 Log with the new Dinner", app: app)
 
-        #if os(macOS)
-        // One undo removes the meal and its food.
-        app.typeKey("z", modifierFlags: .command)
+        select(section: "today", title: "Today", in: app)
         let entry = app.descendants(matching: .any).matching(identifier: "entry-row-\(dinnerFood)").firstMatch
+        #if os(macOS)
+        // Selecting the food opens the Log's amount editor in the
+        // inspector; one undo removes the meal and its food.
+        press(onScreen("entry-row-\(dinnerFood)", in: app))
+        _ = element("inspector-amount", in: app)
+        attachScreenshot(named: "08b Today's food in the inspector", app: app)
+        app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(entry.waitToDisappear(timeout: 10), "Undo left the dinner entry")
         _ = element("empty-meal-Dinner", in: app)
         XCTAssertFalse(exists("meal-actions-Dinner", in: app), "Undo left the Dinner meal behind")
+        #else
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            // A tap opens the Log's Edit Amount sheet.
+            pressOnScreen("entry-row-\(dinnerFood)", in: app)
+            _ = element("entry-amount", in: app)
+            attachScreenshot(named: "08b Edit Amount from Today", app: app)
+            press(app.navigationBars.buttons["Cancel"].firstMatch)
+        }
+        // The context menu's Delete removes it.
+        onScreen("entry-row-\(dinnerFood)", in: app).press(forDuration: 1)
+        let delete = app.buttons["Delete"].firstMatch
+        XCTAssertTrue(delete.waitToExist(timeout: 10), "Delete missing from the food's menu")
+        press(delete)
+        XCTAssertTrue(entry.waitToDisappear(timeout: 10), "Delete left the dinner entry")
+        XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
         #endif
     }
 
@@ -237,8 +286,10 @@ final class TodayTests: XCTestCase {
         ])
         XCTAssertEqual(displayedText("today-remaining", in: app), "1,734 kcal")
         attachScreenshot(named: "Today at an accessibility text size", app: app)
-        _ = onScreen("today-add-Dinner", in: app)
-        attachScreenshot(named: "Today's Meals at an accessibility text size", app: app)
+        _ = onScreen("entry-row-Chicken Caesar Salad", in: app)
+        attachScreenshot(named: "Today's log at an accessibility text size", app: app)
+        _ = onScreen("empty-meal-Dinner", in: app)
+        attachScreenshot(named: "Today's empty meals at an accessibility text size", app: app)
     }
     #endif
 
@@ -352,11 +403,21 @@ final class TodayTests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "goal-history-row").element(boundBy: index)
     }
 
-    /// How many goals Goal History lists, once the first has appeared.
+    /// How many goals Goal History lists, once the first has appeared. On
+    /// iOS it scrolls down to the history, My Goals' last section, and back
+    /// up to the Daily Goal.
     @MainActor
     private func goalHistoryCount(in app: XCUIApplication) -> Int {
+        #if os(iOS)
+        let form = element("settings-form", in: app)
+        scroll(to: goalHistoryRow(0, in: app), in: form, maxDrags: 8)
+        #endif
         _ = element("goal-history-row", in: app)
-        return app.descendants(matching: .any).matching(identifier: "goal-history-row").count
+        let count = app.descendants(matching: .any).matching(identifier: "goal-history-row").count
+        #if os(iOS)
+        scroll(to: app.descendants(matching: .any).matching(identifier: "goal-value").firstMatch, in: form, direction: .up, maxDrags: 8)
+        #endif
+        return count
     }
 
     @MainActor
@@ -369,15 +430,18 @@ final class TodayTests: XCTestCase {
         return app
     }
 
-    /// A Meals row's label and value together ("Dinner, 620 kcal").
+    /// Today's empty meal of `type` is named without a time: "Dinner" (VoiceOver
+    /// adds "nothing logged"), never "Dinner · 12:33 PM".
     @MainActor
-    private func mealRow(_ type: String, in app: XCUIApplication) -> String {
-        let row = onScreen("today-meal-\(type)", in: app)
-        return [row.label, row.value as? String ?? ""].joined(separator: " ")
+    private func expectEmptyMealWithoutTime(_ type: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        _ = onScreen("empty-meal-\(type)", in: app)
+        let title = displayedText("empty-meal-\(type)", in: app, file: file, line: line)
+        XCTAssertTrue(title.hasPrefix(type), "Today's empty \(type) reads \(title)", file: file, line: line)
+        XCTAssertFalse(title.contains(":"), "Today's empty \(type) shows a time: \(title)", file: file, line: line)
     }
 
     @MainActor
-    private func waitFor(mealRowContains text: String, type: String, in app: XCUIApplication) -> Bool {
+    private func waitFor(rowShowing text: String, identifier: String, in app: XCUIApplication) -> Bool {
         // As `element(_:in:)`: macOS can take far longer to update
         // accessibility after a sheet closes.
         #if os(macOS)
@@ -385,7 +449,10 @@ final class TodayTests: XCTestCase {
         #else
         let timeout: TimeInterval = 10
         #endif
-        let row = app.descendants(matching: .any).matching(identifier: "today-meal-\(type)").firstMatch
+        let row = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        #if os(iOS)
+        scroll(to: row, in: app)
+        #endif
         return row.wait(for: \.[showing: text], toEqual: true, timeout: timeout)
     }
 

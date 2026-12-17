@@ -62,7 +62,8 @@ final class SettingsTests: XCTestCase {
     }
 
     /// Today's Set a Goal and Trends' Set Goal open My Goals itself, with
-    /// no pane chosen. On the Mac also while Settings is open on Units.
+    /// no pane chosen, on its first section, the Daily Goal. On the Mac
+    /// also while Settings is open on Units.
     @MainActor
     func testSetAGoalOpensMyGoals() {
         // Sparse: a meal yesterday, so Trends has a Calories card, and no
@@ -72,27 +73,27 @@ final class SettingsTests: XCTestCase {
         _ = element("today-row-goal", in: app)
 
         pressSetGoal("today-set-goal", in: app)
-        _ = element("profile.birthDateToggle", in: app)
+        _ = element("goal-value", in: app)
         closeSettings(in: app)
 
         select(section: "trends", title: "Trends", in: app)
         _ = element("trends-range", in: app)
         pressSetGoal("trends-set-goal", in: app)
-        _ = element("profile.birthDateToggle", in: app)
+        _ = element("goal-value", in: app)
         closeSettings(in: app)
 
         #if os(macOS)
         // Settings open on Units: Set a Goal switches it to My Goals.
         openSettings("units", in: app)
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "profile.birthDateToggle").firstMatch.exists, "Units shows My Goals")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "goal-value").firstMatch.exists, "Units shows My Goals")
         pressSetGoal("trends-set-goal", in: app)
-        _ = element("profile.birthDateToggle", in: app)
+        _ = element("goal-value", in: app)
         XCTAssertEqual(settingsWindow(in: app).title, "My Goals")
 
         openSettings("units", in: app)
         select(section: "today", title: "Today", in: app)
         pressSetGoal("today-set-goal", in: app)
-        _ = element("profile.birthDateToggle", in: app)
+        _ = element("goal-value", in: app)
         XCTAssertEqual(settingsWindow(in: app).title, "My Goals")
         #endif
     }
@@ -139,7 +140,7 @@ final class SettingsTests: XCTestCase {
         openSettings("myGoals", in: app)
         attachSettingsScreenshot(named: "My Goals at the largest text size", app: app)
         let form = element("settings-form", in: app)
-        for identifier in ["weightGoal.result", "goal-value"] {
+        for identifier in ["weightGoal.result", "profile.heightCentimetres"] {
             scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: form, maxDrags: 16)
             attachSettingsScreenshot(named: "My Goals \(identifier) at the largest text size", app: app)
         }

@@ -83,16 +83,13 @@ final class WeightGoalTests: XCTestCase {
         )
     }
 
-    /// Clear Weight Goal removes the goal, its result and Today's Weight
-    /// Goal row. On the Mac Undo brings the goal back.
+    /// Clear Weight Goal removes the goal, its result and Weight's goal
+    /// header. On the Mac Undo brings the goal back.
     @MainActor
     func testClearGoal() {
         let app = launch("full")
-        let todayRow = app.descendants(matching: .any).matching(identifier: "today.weightGoalRow").firstMatch
-        #if os(iOS)
-        scroll(to: todayRow, in: app)
-        #endif
-        _ = element("today.weightGoalRow", in: app)
+        select(section: "weight", title: "Weight", in: app)
+        let header = element("weight.goalHeader", in: app)
 
         openSettings("myGoals", in: app)
         reveal("weightGoal.result", in: app)
@@ -117,7 +114,7 @@ final class WeightGoalTests: XCTestCase {
         #endif
 
         closeSettings(in: app)
-        XCTAssertTrue(todayRow.waitToDisappear(timeout: 30), "Today still shows the Weight Goal row")
+        XCTAssertTrue(header.waitToDisappear(timeout: 30), "Weight still shows the goal header")
     }
 
     /// With no profile and almost no data, nothing can be estimated. A
@@ -171,13 +168,16 @@ final class WeightGoalTests: XCTestCase {
         )
     }
 
-    /// My Goals runs Profile, Weight Goal, the result, the Daily Goal and
-    /// its history, and the Daily Goal's header names it.
+    /// My Goals runs the Daily Goal, Weight Goal, the result, Profile and
+    /// the goal history, and the Daily Goal's header names it.
     @MainActor
     func testMyGoalsOrderAndDailyGoalHeader() {
         let app = launch("full")
         openSettings("myGoals", in: app)
-        let order = ["profile.birthDateToggle", "weightGoal.goalField", "weightGoal.result", "goal-value", "goal-history-row"]
+        // The first section, so it's on screen as My Goals opens.
+        let header = displayedText("dailyGoal.header", in: app)
+        XCTAssertEqual(header.lowercased(), "daily calorie goal", "The Daily Goal's header reads \(header)")
+        let order = ["goal-value", "weightGoal.goalField", "weightGoal.result", "profile.birthDateToggle", "goal-history-row"]
         var previous: XCUIElement?
         for identifier in order {
             revealBelow(identifier, in: app)
@@ -190,9 +190,6 @@ final class WeightGoalTests: XCTestCase {
             }
             previous = current
         }
-        revealBelow("dailyGoal.header", in: app)
-        let header = displayedText("dailyGoal.header", in: app)
-        XCTAssertEqual(header.lowercased(), "daily calorie goal", "The Daily Goal's header reads \(header)")
     }
 
     /// A recommendation that breaks the floor warns beside the result until
@@ -302,14 +299,6 @@ final class WeightGoalTests: XCTestCase {
             reveal("profile.heightCentimetres", in: app)
             attachSettingsScreenshot(named: "Profile, \(appearance)", app: app)
             closeSettings(in: app)
-
-            select(section: "today", title: "Today", in: app)
-            let todayRow = app.descendants(matching: .any).matching(identifier: "today.weightGoalRow").firstMatch
-            #if os(iOS)
-            scroll(to: todayRow, in: app)
-            #endif
-            _ = element("today.weightGoalRow", in: app)
-            attachScreenshot(named: "Today's Weight Goal row, \(appearance)", app: app)
 
             select(section: "weight", title: "Weight", in: app)
             _ = element("weight.goalHeader", in: app)

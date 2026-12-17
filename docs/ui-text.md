@@ -54,9 +54,9 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Food | Any food or recipe the user can log. | "Item", "Product" (except a scanned "product" barcode, where the label says so). |
 | Weight | A weight the user records, as in "Log Weight". | "Body Weight", except where it must be told apart from food weight (the Units picker). |
 | Goal Weight | The weight the user is aiming for, as on the Weight screen and Trends. Progress is one line from `WeightGoalText`: "2.4 kg to go · by Mar 12" (target date), "2.4 kg to go · Projected Mar 12", or "Goal Reached". | "Target Weight", "Ideal Weight". |
-| My Goals | The Settings pane with Profile, Weight Goal, Daily Calorie Goal and Goal History, in that order. Set a Goal opens it. | "Goals", "Targets". |
+| My Goals | The Settings pane with Daily Calorie Goal, Weight Goal, Profile and Goal History, in that order. Set a Goal and Today's Daily Goal row open it. | "Goals", "Targets". |
 | Daily Calorie Goal | My Goals' section header for the calorie goal. Its field is the Daily Goal. | "Calorie Goal" as the header. |
-| Weight Goal | The feature and its My Goals section, Today row and inspector heading. The goal itself is the Goal Weight. | "Target", "Weight Target". |
+| Weight Goal | The feature and its My Goals section. The goal itself is the Goal Weight. | "Target", "Weight Target". |
 | Target Date | The optional date the user wants to reach the Goal Weight by. Progress shows it as "by Mar 12". | "Deadline", "End Date". |
 | Projected Date | When the current Daily Goal would reach the Goal Weight, when there is no Target Date: "Projected Mar 12", "around Mar 12" in Settings. When it never does: "No projected date", "Over 2 years away". | "Estimated Date", "ETA". |
 | Maintenance | The daily energy that keeps weight steady, in My Goals' weight goal footnote ("Maintenance is about 2,100 kcal a day, from your last 28 days." or "…estimated from your profile."), always followed by "These numbers are estimates." | "TDEE", "Baseline", "Maintenance calories" as a label. |
