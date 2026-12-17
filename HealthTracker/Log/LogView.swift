@@ -170,7 +170,12 @@ struct LogView: View {
                         if case .empty(let empty) = meal { addedMeals.removeAll { $0.id == empty.id } }
                     }
                 case .editMeal(let meal): MealForm(meal: meal, undoManager: undoManager)
-                case .editEntry(let entry): EntryAmountEditor(entry: entry, moved: followMoved)
+                case .editEntry(let entry):
+                    if entry.isQuickCalories {
+                        QuickCaloriesEditSheet(entry: entry)
+                    } else {
+                        EntryAmountEditor(entry: entry, moved: followMoved)
+                    }
                 case .addToEmptyMeal(let meal):
                     // Once saved, the meal fills its type's slot itself.
                     EntryForm(emptyMeal: meal, undoManager: undoManager) { addedMeals.removeAll { $0.id == meal.id } }
@@ -1175,7 +1180,7 @@ private struct DayMealsList: View {
         let chosen = entries(for: items)
         let recipe = MealRecipeSelection(meals: savedMeals(for: items), entries: chosen)
         if !chosen.isEmpty {
-            Button("Edit Amount…") { actions.present(.editEntry(chosen[0])) }
+            EditEntryButton(entry: chosen[0], actions: actions)
                 .disabled(items.count != 1)
             Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain(chosen) }
                 .accessibilityIdentifier("entry-log-again")
@@ -1343,7 +1348,7 @@ private struct MealSection: View {
             .accessibilityIdentifier("entry-row-\(entry.name)")
             .siriEntity(entry)
             .contextMenu {
-                Button("Edit Amount…") { actions.present(.editEntry(entry)) }
+                EditEntryButton(entry: entry, actions: actions)
                 Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }
                     .accessibilityIdentifier("entry-log-again")
                 Divider()
@@ -1651,6 +1656,22 @@ private extension View {
     }
 }
 
+/// The context menu's edit item: "Edit Amount…", or "Edit Quick Calories…"
+/// for a quick entry (which has fields rather than an amount).
+private struct EditEntryButton: View {
+    let entry: FoodEntry
+    let actions: LogActions
+
+    var body: some View {
+        if entry.isQuickCalories {
+            Button("Edit Quick Calories…") { actions.present(.editEntry(entry)) }
+                .accessibilityIdentifier("entry-edit-quick-calories")
+        } else {
+            Button("Edit Amount…") { actions.present(.editEntry(entry)) }
+        }
+    }
+}
+
 private struct EntryRow: View {
     let entry: FoodEntry
     let energyUnit: EnergyUnit
@@ -1667,13 +1688,22 @@ private struct EntryRow: View {
         }
     }
 
+    /// A quick entry of one plain "serving" reads "Quick Calories · 300
+    /// kcal", not "1 serving".
+    private var hidesAmount: Bool {
+        guard let quick = entry.quickCalories else { return false }
+        return quick.servings == 1 && quick.servingName == QuickCalories.defaultServingName
+    }
+
     private var content: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)
-                Text(entry.amount.displayText)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                if !hidesAmount {
+                    Text(entry.amount.displayText)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer()
             Text(entry.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? "—")

@@ -51,6 +51,24 @@ struct QuickCaloriesDraft: Equatable {
     }
 }
 
+/// The Quick Calories fields that can have focus, for editors that save in
+/// place when focus moves.
+enum QuickCaloriesField: Hashable {
+    case name, energy, servings, protein, carbohydrate, fat
+}
+
+private extension View {
+    /// Tracks the field's focus in `focus`, when an editor passed one.
+    @ViewBuilder
+    func tracksFocus(_ focus: FocusState<QuickCaloriesField?>.Binding?, as field: QuickCaloriesField) -> some View {
+        if let focus {
+            self.focused(focus, equals: field)
+        } else {
+            self
+        }
+    }
+}
+
 /// The Quick Calories fields, as `Form` sections: Name, Energy, Servings
 /// (with a ½ stepper, as the amount screen has) and the optional macros,
 /// then the total when there is more than one serving. Shared by the add
@@ -60,6 +78,8 @@ struct QuickCaloriesFields: View {
     /// Called after the stepper changed the servings, for editors that save
     /// in place.
     var onStep: () -> Void = {}
+    /// Tracks which field has focus, for editors that save in place.
+    var focus: FocusState<QuickCaloriesField?>.Binding?
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
@@ -72,12 +92,14 @@ struct QuickCaloriesFields: View {
                     #if os(iOS)
                     .textInputAutocapitalization(.words)
                     #endif
+                    .tracksFocus(focus, as: .name)
                     .accessibilityIdentifier("quick-calories-name")
             }
-            field("Energy", value: $draft.energy, unit: energyUnit.rawValue, identifier: "quick-calories-energy")
+            field("Energy", value: $draft.energy, unit: energyUnit.rawValue, identifier: "quick-calories-energy", focus: .energy)
             LabeledContent("Servings") {
                 HStack {
                     NumberField(title: "Servings", value: $draft.servings)
+                            .tracksFocus(focus, as: .servings)
                         .accessibilityIdentifier("quick-calories-servings")
                     Stepper {
                         Text("Servings")
@@ -104,9 +126,9 @@ struct QuickCaloriesFields: View {
             }
         }
         Section {
-            macroField(.protein, value: $draft.protein, identifier: "quick-calories-protein")
-            macroField(.totalCarbohydrate, value: $draft.carbohydrate, identifier: "quick-calories-carbohydrate")
-            macroField(.totalFat, value: $draft.fat, identifier: "quick-calories-fat")
+            macroField(.protein, value: $draft.protein, identifier: "quick-calories-protein", focus: .protein)
+            macroField(.totalCarbohydrate, value: $draft.carbohydrate, identifier: "quick-calories-carbohydrate", focus: .carbohydrate)
+            macroField(.totalFat, value: $draft.fat, identifier: "quick-calories-fat", focus: .fat)
         } header: {
             Text("Nutrients")
         } footer: {
@@ -122,18 +144,19 @@ struct QuickCaloriesFields: View {
         return value.totalKilocalories
     }
 
-    private func field(_ label: LocalizedStringKey, value: Binding<Double?>, unit: String, identifier: String) -> some View {
+    private func field(_ label: LocalizedStringKey, value: Binding<Double?>, unit: String, identifier: String, focus field: QuickCaloriesField) -> some View {
         LabeledContent(label) {
             HStack {
                 NumberField(title: label, value: value)
+                    .tracksFocus(focus, as: field)
                     .accessibilityIdentifier(identifier)
                 Text(unit).foregroundStyle(.secondary)
             }
         }
     }
 
-    private func macroField(_ nutrient: Nutrient, value: Binding<Double?>, identifier: String) -> some View {
-        field(LocalizedStringKey(nutrient.name), value: value, unit: nutrient.unit.symbol, identifier: identifier)
+    private func macroField(_ nutrient: Nutrient, value: Binding<Double?>, identifier: String, focus: QuickCaloriesField) -> some View {
+        field(LocalizedStringKey(nutrient.name), value: value, unit: nutrient.unit.symbol, identifier: identifier, focus: focus)
     }
 
     private func step(up: Bool) {
@@ -158,12 +181,13 @@ extension EntryDestination {
 /// Logging goes through `FoodEntry.logQuickCalories` in one undoable edit
 /// ("Log Quick Calories"), which also inserts an empty destination meal.
 ///
-/// Editing an entry (a later task) adds a `.edit(FoodEntry)` mode: the
-/// fields are `QuickCaloriesFields`, the draft `QuickCaloriesDraft`, and
-/// only `confirm` and the confirm title differ.
+/// In edit mode (`.edit`) the fields start from the entry and Save writes
+/// them through `FoodEntry.setQuickCalories` in one undoable edit ("Change
+/// Quick Calories"). The Mac and iPad inspector edits in place instead.
 struct QuickCaloriesForm: View {
     enum Mode {
         case add(EntryDestination)
+        case edit(FoodEntry)
     }
 
     private let mode: Mode
@@ -208,6 +232,15 @@ struct QuickCaloriesForm: View {
         }
     }
 
+    /// Edits `entry`, a quick calories entry (`entry.isQuickCalories`).
+    init(entry: FoodEntry, undoManager: UndoManager?) {
+        mode = .edit(entry)
+        self.undoManager = undoManager
+        onLogged = { _ in }
+        loggedMeal = nil
+        _draft = State(initialValue: entry.quickCalories.map { QuickCaloriesDraft($0, energyUnit: .current) } ?? QuickCaloriesDraft())
+    }
+
     private let loggedMeal: PersistentIdentifier?
     private var values = MealValues(type: .snack)
 
@@ -235,7 +268,7 @@ struct QuickCaloriesForm: View {
                     .accessibilityIdentifier("quick-calories-log")
             }
         }
-        .alert("Couldn’t Log Quick Calories", isPresented: $logFailed) {
+        .alert(failureTitle, isPresented: $logFailed) {
             Button("OK") {}
         } message: {
             Text("Try again.")
@@ -245,6 +278,14 @@ struct QuickCaloriesForm: View {
     private var confirmTitle: LocalizedStringKey {
         switch mode {
         case .add: "Log"
+        case .edit: "Save"
+        }
+    }
+
+    private var failureTitle: LocalizedStringKey {
+        switch mode {
+        case .add: "Couldn’t Log Quick Calories"
+        case .edit: "Couldn’t Save Quick Calories"
         }
     }
 
@@ -252,7 +293,30 @@ struct QuickCaloriesForm: View {
         guard let value else { return }
         switch mode {
         case .add(let destination): log(value, to: destination)
+        case .edit(let entry): save(value, to: entry)
         }
+    }
+
+    private func save(_ value: QuickCalories, to entry: FoodEntry) {
+        guard !entry.isDeleted, entry.modelContext != nil else {
+            dismiss()
+            return
+        }
+        // The form shows the entry as stored, so only a different value is
+        // a change (and nothing is recorded for none).
+        guard value != entry.quickCalories else {
+            dismiss()
+            return
+        }
+        let saved = modelContext.edit(undoManager: undoManager) { () -> Bool in
+            (try? entry.setQuickCalories(value)) != nil
+        }
+        guard saved else {
+            logFailed = true
+            return
+        }
+        undoManager?.setActionName(String(localized: "Change Quick Calories"))
+        dismiss()
     }
 
     private func log(_ value: QuickCalories, to destination: EntryDestination) {
@@ -293,6 +357,28 @@ struct QuickCaloriesForm: View {
         let meal = Meal(timestamp: time, mealType: values.type, note: values.note)
         modelContext.insert(meal)
         return meal
+    }
+}
+
+/// `QuickCaloriesForm` in edit mode, in its own sheet, with Cancel.
+struct QuickCaloriesEditSheet: View {
+    let entry: FoodEntry
+    @Environment(\.undoManager) private var undoManager
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            QuickCaloriesForm(entry: entry, undoManager: undoManager)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                            .accessibilityIdentifier("quick-calories-cancel")
+                    }
+                }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 380)
+        #endif
     }
 }
 

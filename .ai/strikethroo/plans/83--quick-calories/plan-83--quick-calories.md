@@ -279,10 +279,10 @@ No circular dependencies.
 - ✔️ Task 4: Log quick calories by Siri and Shortcuts (depends on: 1, 3)
 - ✔️ Task 5: Add the Quick Calories form and its logging entry points (depends on: 3)
 
-### Phase 4: Editing and docs
+### ✅ Phase 4: Editing and docs
 **Parallel Tasks:**
-- Task 6: Edit quick entries on iPhone and in the Mac/iPad inspector (depends on: 5)
-- Task 8: Document Quick Calories in CLAUDE.md, README and ui-text.md (depends on: 3, 4)
+- ✔️ Task 6: Edit quick entries on iPhone and in the Mac/iPad inspector (depends on: 5)
+- ✔️ Task 8: Document Quick Calories in CLAUDE.md, README and ui-text.md (depends on: 3, 4)
 
 ### Phase 5: UI tests
 **Parallel Tasks:**
