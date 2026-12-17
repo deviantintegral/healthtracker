@@ -478,4 +478,55 @@ struct QuickLoggingTests {
         undoManager.undo()
         #expect(try ModelContext(context.container).fetch(Food.favorites).isEmpty)
     }
+
+    /// The logged-food editor's Meal and Date fields (plan 71): a move to
+    /// another type or day joins that day's latest meal of the type, or a
+    /// new meal stored with the food; the food keeps its identity and
+    /// logged time, its sync version is bumped, an emptied meal goes, and
+    /// one undo puts it back.
+    @Test func movingToADayAndMealType() throws {
+        let oats = food("Rolled oats", kcal: 150)
+        let banana = food("Banana", kcal: 105)
+        let one = EntryAmount.servings(1, servingName: "1 serving")
+        let breakfast = try meal(.breakfast, on: today, hour: 8, [(oats, one), (banana, one)])
+        try meal(.snack, on: today, hour: 15, [(oats, one)])
+        let lateSnack = try meal(.snack, on: today, hour: 16, [(oats, one)])
+        let yesterdaysLunch = try meal(.lunch, on: yesterday, hour: 12, [(banana, one)])
+        try context.save()
+        let moved = try #require(breakfast.sortedEntries.last)
+        let (syncID, logged, version) = (moved.syncID, moved.createdAt, moved.healthSyncVersion)
+
+        // Same type and day: nothing changes.
+        #expect(try FoodEntry.move(moved, toDay: today, mealType: .breakfast, now: now, timeZone: toronto, in: context) === breakfast)
+        #expect(moved.healthSyncVersion == version)
+
+        // Same day, another type with two meals: joins the latest.
+        let undoManager = try undoably {
+            #expect(try FoodEntry.move(moved, toDay: today, mealType: .snack, now: now, timeZone: toronto, in: context) === lateSnack)
+        }
+        #expect(moved.meal === lateSnack)
+        #expect(moved.syncID == syncID && moved.createdAt == logged && moved.healthSyncVersion == version + 1)
+        undoManager.undo()
+        #expect(moved.meal === breakfast)
+
+        // Another day, same type, no meal there: a new Breakfast at 8:00
+        // yesterday, stored with the food.
+        var destination: Meal?
+        _ = try undoably {
+            destination = try FoodEntry.move(moved, toDay: yesterday, mealType: .breakfast, now: now, timeZone: toronto, in: context)
+        }
+        let newBreakfast = try #require(destination)
+        #expect(newBreakfast.mealType == .breakfast && newBreakfast.loggedDay == yesterday)
+        #expect(newBreakfast.timestamp == yesterday.start(in: toronto).addingTimeInterval(8 * 3600))
+        #expect(newBreakfast.sortedEntries.map(\.persistentModelID) == [moved.persistentModelID])
+
+        // The last food of a meal moved away: the emptied meal is deleted.
+        let lastFood = try #require(newBreakfast.sortedEntries.first)
+        _ = try undoably {
+            try FoodEntry.move(lastFood, toDay: yesterday, mealType: .lunch, now: now, timeZone: toronto, in: context)
+        }
+        #expect(lastFood.meal === yesterdaysLunch)
+        #expect(try meals(on: yesterday).map(\.mealType) == [.lunch])
+        #expect(try stored(PendingHealthDeletion.self) == 0)
+    }
 }

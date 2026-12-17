@@ -10,19 +10,70 @@ extension LoggedDay {
     static var today: LoggedDay { LoggedDay(date: .now, timeZone: .current) }
 }
 
-/// Previous/next buttons around a date picker.
+extension LoggedDay {
+    /// The day bar's name for this day: "Today", "Yesterday", "Tomorrow",
+    /// or its weekday and date ("Tue, Dec 15"), with the year when it
+    /// isn't the current one (HealthCore's `DayLabel`).
+    func label(today: LoggedDay = .today) -> String {
+        switch DayLabel(self, today: today) {
+        case .today: String(localized: "Today")
+        case .yesterday: String(localized: "Yesterday")
+        case .tomorrow: String(localized: "Tomorrow")
+        case .date(let includesYear):
+            includesYear
+                ? start(in: .current).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year())
+                : start(in: .current).formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        }
+    }
+
+    /// What VoiceOver reads for the day bar's label: the name and the full
+    /// date ("Today, Wednesday, December 16"), so "Today" is never all it
+    /// hears.
+    func spokenLabel(today: LoggedDay = .today) -> String {
+        let date = start(in: .current).formatted(.dateTime.weekday(.wide).month(.wide).day().year())
+        switch DayLabel(self, today: today) {
+        case .date: return date
+        default: return String(localized: "\(label(today: today)), \(date)")
+        }
+    }
+}
+
+/// Previous and Next Day around the day's name, a button that opens a
+/// calendar. On iOS a horizontal swipe on the bar changes day too; the
+/// list below has no such gesture, so swipe-to-delete is untouched.
 struct DayNavigationBar: View {
     @Binding var day: LoggedDay
+    @State private var choosingDate = false
 
     var body: some View {
         HStack {
             Button("Previous Day", systemImage: "chevron.backward") { day = day.adding(days: -1) }
                 .labelStyle(.iconOnly)
             Spacer()
-            DatePicker("Day", selection: date, displayedComponents: .date)
-                .labelsHidden()
+            Button {
+                choosingDate = true
+            } label: {
+                Text(day.label())
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(day.spokenLabel())
+            .accessibilityHint("Opens a calendar to choose the day.")
+            .accessibilityIdentifier("log-day-label")
+            .popover(isPresented: $choosingDate) {
+                DatePicker("Day", selection: date, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .labelsHidden()
+                    .padding()
+                    .frame(minWidth: 320)
+                    .presentationCompactAdaptation(.popover)
+                    .accessibilityIdentifier("log-day-picker")
+            }
             if day != .today {
                 Button("Today") { day = .today }
+                    .accessibilityIdentifier("log-day-today")
             }
             Spacer()
             Button("Next Day", systemImage: "chevron.forward") { day = day.adding(days: 1) }
@@ -30,12 +81,33 @@ struct DayNavigationBar: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        #if os(iOS)
+        .contentShape(.rect)
+        .gesture(swipe)
+        #endif
     }
 
+    #if os(iOS)
+    /// A horizontal swipe past a threshold: to the left shows the next
+    /// day, to the right the previous one. Taps still reach the buttons.
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 24)
+            .onEnded { value in
+                let width = value.translation.width
+                guard abs(width) > 60, abs(width) > abs(value.translation.height) * 2 else { return }
+                day = day.adding(days: width < 0 ? 1 : -1)
+            }
+    }
+    #endif
+
+    /// The calendar's date. Choosing one closes it.
     private var date: Binding<Date> {
         Binding(
             get: { day.start(in: .current) },
-            set: { day = LoggedDay(date: $0, timeZone: .current) }
+            set: {
+                day = LoggedDay(date: $0, timeZone: .current)
+                choosingDate = false
+            }
         )
     }
 }

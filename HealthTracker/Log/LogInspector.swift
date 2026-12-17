@@ -12,12 +12,15 @@ enum LogInspectorField: Hashable {
     case mealTime
 }
 
-/// The selected entry in the Log's inspector: what was logged, its amount,
-/// which saves in place, and its nutrients.
+/// The selected entry in the Log's inspector: what was logged, its meal
+/// and date and its amount, which save in place, and its nutrients.
 struct EntryInspector: View {
     let entry: FoodEntry
     /// The Log window's undo manager, which records each change.
     let undoManager: UndoManager?
+    /// Called after a Meal or Date change moved the entry, with the day it
+    /// is on now, so the Log can follow it there.
+    var moved: (FoodEntry, LoggedDay) -> Void = { _, _ in }
     /// Set by an "open for editing" action; cleared once focus moves.
     @Binding var pendingFocus: LogInspectorField?
     /// Whether a field here has focus, so the Log leaves ⌘C and ⌘V to it.
@@ -29,12 +32,25 @@ struct EntryInspector: View {
     @State private var choice: AmountUnit?
     @State private var quantity: Double?
     @FocusState private var amountFocused: Bool
+    /// The Meal and Date fields, mirroring the entry's meal: a change the
+    /// user makes moves the entry (`moveIfChanged`).
+    @State private var mealType: MealType
+    @State private var date: Date
 
-    init(entry: FoodEntry, undoManager: UndoManager?, pendingFocus: Binding<LogInspectorField?>, isEditingText: Binding<Bool>) {
+    init(
+        entry: FoodEntry,
+        undoManager: UndoManager?,
+        pendingFocus: Binding<LogInspectorField?>,
+        isEditingText: Binding<Bool>,
+        moved: @escaping (FoodEntry, LoggedDay) -> Void = { _, _ in }
+    ) {
         self.entry = entry
         self.undoManager = undoManager
+        self.moved = moved
         _pendingFocus = pendingFocus
         _isEditingText = isEditingText
+        _mealType = State(initialValue: entry.meal?.mealType ?? .snack)
+        _date = State(initialValue: (entry.meal?.loggedDay ?? .today).start(in: .current))
         // Shown in grams or millilitres where the serving has a weight or
         // volume. Showing it that way isn't a change: see `commit()`.
         let (unit, shownQuantity) = Self.options(for: entry).values(showing: entry.amount)
@@ -59,8 +75,13 @@ struct EntryInspector: View {
         InspectorPane(title: entry.name, summary: entry.brand) {
             if let meal = entry.meal {
                 Section {
-                    LabeledContent("Meal", value: meal.mealType.name)
-                    LabeledContent("Time", value: meal.timestamp.formatted(date: .abbreviated, time: .shortened))
+                    // A change moves the food to that day's meal of that
+                    // type, or a new one (`FoodEntry.move(_:toDay:…)`). The
+                    // time is the meal's: Edit Meal… changes it.
+                    MealTypePicker(selection: $mealType, identifier: "inspector-entry-meal")
+                    DatePicker("Date", selection: $date, displayedComponents: .date)
+                        .accessibilityIdentifier("inspector-entry-date")
+                    LabeledContent("Time", value: meal.timestamp.formatted(date: .omitted, time: .shortened))
                 }
             }
             Section("Amount") {
@@ -109,6 +130,28 @@ struct EntryInspector: View {
             (choice, quantity) = options.values(showing: amount)
         }
         .focusesOnRequest($pendingFocus, for: .amount) { amountFocused = true }
+        .onChange(of: mealType) { moveIfChanged() }
+        .onChange(of: date) { moveIfChanged() }
+        // Undo, another window or sync moved the entry: show where it is.
+        .onChange(of: entry.meal?.persistentModelID) {
+            guard let meal = entry.meal else { return }
+            if mealType != meal.mealType { mealType = meal.mealType }
+            if LoggedDay(date: date, timeZone: .current) != meal.loggedDay { date = meal.loggedDay.start(in: .current) }
+        }
+    }
+
+    /// Moves the entry to the fields' meal type and day, as one undoable
+    /// change named "Move". Nothing happens when they match its meal
+    /// already (including when they were just synced from it).
+    private func moveIfChanged() {
+        guard !entry.isDeleted, entry.modelContext != nil, let meal = entry.meal else { return }
+        let day = LoggedDay(date: date, timeZone: .current)
+        guard mealType != meal.mealType || day != meal.loggedDay else { return }
+        let destination = modelContext.edit(undoManager: undoManager) {
+            try? FoodEntry.move(entry, toDay: day, mealType: mealType, in: modelContext)
+        }
+        undoManager?.setActionName(String(localized: "Move"))
+        if let destination { moved(entry, destination.loggedDay) }
     }
 
     /// Saves a valid, changed amount as one undoable change. The same

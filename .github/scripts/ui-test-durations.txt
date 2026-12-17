@@ -13,7 +13,7 @@
 # class's evidence tests. Every class a HealthTrackerUITests file declares has a
 # line. Refresh it from a full run's logs when the balance drifts; line order
 # doesn't matter. LogDragTests is macOS-only, so it costs the iPhone nothing
-# (0 0).
+# (0 0). LogDayTests (plan 71) is an estimate until the next refresh.
 AboutVersionTests 17 22
 AddFoodTests 72 0
 AmountTests 89 49
@@ -25,6 +25,7 @@ EmptyMealsTests 49 20
 FoodsWeightInspectorTests 0 0
 HealthUITests 32 0
 InspectorTests 25 0
+LogDayTests 60 40
 LogDragTests 0 0
 LoggingFlowTests 91 0
 MealRecipeTests 111 51

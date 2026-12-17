@@ -187,6 +187,7 @@ struct ReferenceFavoriteButton: View {
                 .foregroundStyle(.secondary)
         }
         .buttonStyle(.borderless)
+        .accessibilityLabel(String(localized: "Add \(food.name) to Favourites"))
         .accessibilityIdentifier("reference-star-\(food.id)")
     }
 }

@@ -185,7 +185,7 @@ final class EmptyMealsTests: XCTestCase {
         XCTAssertTrue(item.waitToExist(timeout: 10), "File > New Meal missing")
         item.click()
         #else
-        press("add-meal", in: app)
+        chooseFromLogAddMenu("add-meal", in: app)
         #endif
         _ = element("meal-save", in: app)
     }

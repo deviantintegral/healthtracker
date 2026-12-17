@@ -90,8 +90,13 @@ struct LogView: View {
             .safeAreaInset(edge: .top, spacing: 0) {
                 // Today has no day navigation: it's always today.
                 if !isToday {
-                    DayNavigationBar(day: $day)
-                        .background(.bar)
+                    VStack(spacing: 0) {
+                        DayNavigationBar(day: $day)
+                        DayCalorieSummaryLine(day: day)
+                            .padding(.horizontal)
+                            .padding(.bottom, 8)
+                    }
+                    .background(.bar)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -123,7 +128,7 @@ struct LogView: View {
                         // Today's tip is on its figures: one tip a screen.
                         newMealButton
                     } else {
-                        newMealButton
+                        addMenu
                             .screenTip(LogTip.init)
                     }
                 }
@@ -132,6 +137,8 @@ struct LogView: View {
             // Today is always today, so ⌘[ and ⌘] stay disabled there.
             .focusedSceneValue(\.logDay, isToday ? nil : $day)
             .focusedSceneValue(\.logSelectionActions, selectionActions)
+            // File > Add Food to ‹Meal›…: the Log's, not Today's.
+            .focusedSceneValue(\.logAddFood, isToday ? nil : addFoodAction)
             // Withheld while a sheet is open or an inspector field has
             // focus, so ⌘X, ⌘C and ⌘V in text fields stay with the
             // system's Cut, Copy and Paste.
@@ -162,7 +169,7 @@ struct LogView: View {
                     MealForm(day: day) { [day] draft in addedMeals.append(.added(draft, on: day)) }
                 case .addEntry(let meal): EntryForm(meal: meal, undoManager: undoManager)
                 case .editMeal(let meal): MealForm(meal: meal, undoManager: undoManager)
-                case .editEntry(let entry): EntryAmountEditor(entry: entry)
+                case .editEntry(let entry): EntryAmountEditor(entry: entry, moved: followMoved)
                 case .addToEmptyMeal(let meal):
                     // Once saved, the meal fills its type's slot itself.
                     EntryForm(emptyMeal: meal, undoManager: undoManager) { addedMeals.removeAll { $0.id == meal.id } }
@@ -221,6 +228,56 @@ struct LogView: View {
             .accessibilityIdentifier("add-meal")
     }
 
+    /// The Log's +: Add Food to the meal for the current hour first, the
+    /// frequent action, then New Meal….
+    private var addMenu: some View {
+        let target = addFoodTarget
+        return Menu {
+            Button("Add Food to \(target.mealType.name)", systemImage: "fork.knife") { addFood(to: target) }
+                .accessibilityIdentifier("log-add-food")
+            Button("New Meal…", systemImage: "plus.square.on.square") { sheet = .newMeal }
+                .accessibilityIdentifier("add-meal")
+        } label: {
+            Label("Add", systemImage: "plus")
+        }
+        .accessibilityIdentifier("log-add-menu")
+    }
+
+    /// The meal Add Food goes to, on the day shown: the type for the
+    /// current hour (`MealType.default(forHour:)`), then the day's latest
+    /// saved meal of that type, else that type's empty meal, as a meal
+    /// reminder picks it (`EmptyMeals.savedMeal`).
+    private var addFoodTarget: LogMeal {
+        let type = MealType.default(forHour: Calendar.current.component(.hour, from: .now))
+        let saved = (try? Meal.on(day, in: modelContext)) ?? []
+        let id = EmptyMeals.savedMeal(for: type, among: saved.map { (id: $0.persistentModelID, type: $0.mealType, time: $0.timestamp) })
+        if let meal = saved.first(where: { $0.persistentModelID == id }) {
+            return .saved(meal)
+        }
+        // A meal of that type added with + takes the type's slot.
+        if let added = addedMeals.last(where: { $0.day == day && $0.mealType == type }) {
+            return .empty(added)
+        }
+        return .empty(.slot(type, on: day))
+    }
+
+    /// Opens Add Food for `meal`. An empty meal is saved with its first
+    /// food, so cancelling leaves no empty meal.
+    private func addFood(to meal: LogMeal) {
+        switch meal {
+        case .saved(let saved): sheet = .addEntry(saved)
+        case .empty(let empty): sheet = .addToEmptyMeal(empty)
+        }
+    }
+
+    /// File > Add Food to ‹Meal›… for this window, withheld while a sheet
+    /// is open.
+    private var addFoodAction: LogAddFoodAction? {
+        guard sheet == nil else { return nil }
+        let target = addFoodTarget
+        return LogAddFoodAction(mealName: target.mealType.name) { addFood(to: target) }
+    }
+
     // MARK: Today
 
     /// Today's calorie summary, above its meals.
@@ -263,6 +320,7 @@ struct LogView: View {
             canPaste: { !clipboardEntries.isEmpty },
             isCut: { LogClipboard.shared.content?.isCut($0.persistentModelID) ?? false },
             saveAsRecipe: saveAsRecipe,
+            move: move,
             delete: delete,
             confirmDeleteMeal: { mealToDelete = $0 }
         )
@@ -491,7 +549,8 @@ struct LogView: View {
                     entry: entry,
                     undoManager: undoManager,
                     pendingFocus: $pendingFocus,
-                    isEditingText: $isEditingInInspector
+                    isEditingText: $isEditingInInspector,
+                    moved: followMoved
                 )
                 .id(LogSelection.entry(entry.persistentModelID))
             case .meal(let subject):
@@ -586,6 +645,38 @@ struct LogView: View {
         day = target
     }
 
+    /// The editor's Meal or Date field moved a food to another day: the Log
+    /// goes there (keeping the food selected where rows are selectable), so
+    /// the food doesn't silently vanish. Today stays on today.
+    private func followMoved(_ entry: FoodEntry, to target: LoggedDay) {
+        guard !isToday, target != day else { return }
+        if usesInspector {
+            guard selection == [.entry(entry.persistentModelID)] else { return }
+            followingSelectedMeal = true
+        }
+        day = target
+    }
+
+    // MARK: Move To
+
+    /// The day's meals, saved and empty, in the Log's order.
+    private var dayMeals: [LogMeal] {
+        let saved = (try? Meal.on(day, in: modelContext)) ?? []
+        let added = addedMeals.filter { $0.day == day }
+        let slots = EmptyMeals.missingTypes(saved: saved.map(\.mealType), unsaved: added.map(\.mealType))
+            .map { EmptyMeal.slot($0, on: day) }
+        return LogMeal.ordered(saved: saved, empty: added + slots, on: day)
+    }
+
+    /// Move To: moves `entries` into the day's meal with `id` through
+    /// `transfer` (one undoable change named "Move"). A meal gone since the
+    /// menu opened (deleted here, in another window or by sync) gets
+    /// nothing.
+    private func move(_ entries: [FoodEntry], to id: LogMeal.ID) {
+        guard let meal = dayMeals.first(where: { $0.id == id }) else { return }
+        transfer(entries, moving: true, into: meal)
+    }
+
     // MARK: Selection
 
     private var selectedEntries: [FoodEntry] {
@@ -637,7 +728,8 @@ struct LogView: View {
         return LogSelectionActions(
             logAgain: entries.isEmpty ? nil : { logAgain(entries) },
             logMealAgain: logMealAgain,
-            saveAsRecipe: saveAsRecipe
+            saveAsRecipe: saveAsRecipe,
+            moveTo: entries.isEmpty ? [] : MoveToItem.items(for: entries, meals: dayMeals) { move(entries, to: $0) }
         )
     }
 
@@ -720,6 +812,8 @@ private struct LogActions {
     /// Opens the recipe editor with these foods of the meal (Save as
     /// Recipe…).
     let saveAsRecipe: (Meal, [FoodEntry]) -> Void
+    /// Move To: moves foods into one of the day's meals.
+    let move: ([FoodEntry], LogMeal.ID) -> Void
     let delete: ([FoodEntry]) -> Void
     /// Delete Meal…: asks, then deletes the meal and its foods.
     let confirmDeleteMeal: (Meal) -> Void
@@ -866,6 +960,24 @@ enum LogMeal: Identifiable {
         case .empty(let meal): meal.time()
         }
     }
+
+    var isSaved: Bool {
+        if case .saved = self { true } else { false }
+    }
+
+    /// `day`'s meals in the order the Log lists them
+    /// (`EmptyMeals.displayOrder`).
+    static func ordered(saved: [Meal], empty: [EmptyMeal], on day: LoggedDay) -> [LogMeal] {
+        var byID: [ID: LogMeal] = [:]
+        for meal in saved.map(LogMeal.saved) + empty.map(LogMeal.empty) { byID[meal.id] = meal }
+        let order = EmptyMeals.displayOrder(
+            saved: saved.map { EmptyMeals.SavedMeal(id: ID.saved($0.persistentModelID), type: $0.mealType, time: $0.timestamp) },
+            empty: empty.map { EmptyMeals.UnsavedMeal(id: ID.empty($0.id), type: $0.mealType, fixedTime: $0.fixedTime) },
+            on: day,
+            timeZone: .current
+        )
+        return order.compactMap { byID[$0] }
+    }
 }
 
 private struct DayMealsList: View {
@@ -905,18 +1017,14 @@ private struct DayMealsList: View {
     }
 
     /// Saved meals, added meals, and an empty meal for each type the day
-    /// has neither of; grouped by meal type, then in time order.
-    ///
-    /// Only the empty meals for missing types follow the clock, and none
-    /// shares a type with another meal, so the order doesn't change as the
-    /// minutes pass.
+    /// has neither of, in HealthCore's order (`EmptyMeals.displayOrder`):
+    /// saved meals by time, empty ones at their set or typical time, so
+    /// the order doesn't change as the minutes pass.
     private var meals: [LogMeal] {
         let saved = candidates.filter { $0.loggedDay == day }
         let slots = EmptyMeals.missingTypes(saved: saved.map(\.mealType), unsaved: addedMeals.map(\.mealType))
             .map { EmptyMeal.slot($0, on: day) }
-        let all = saved.map(LogMeal.saved) + (addedMeals + slots).map(LogMeal.empty)
-        let order = Dictionary(uniqueKeysWithValues: MealType.allCases.enumerated().map { ($1, $0) })
-        return all.sorted { (order[$0.mealType]!, $0.time) < (order[$1.mealType]!, $1.time) }
+        return LogMeal.ordered(saved: saved, empty: addedMeals + slots, on: day)
     }
 
     /// Every row that can be selected now.
@@ -936,7 +1044,7 @@ private struct DayMealsList: View {
     @ViewBuilder
     private func section(_ meal: LogMeal) -> some View {
         switch meal {
-        case .saved(let meal): MealSection(meal: meal, selectable: selectable, actions: actions)
+        case .saved(let meal): MealSection(meal: meal, dayMeals: meals, selectable: selectable, actions: actions)
         case .empty(let meal): EmptyMealSection(meal: meal, selectable: selectable, actions: actions)
         }
     }
@@ -1004,6 +1112,7 @@ private struct DayMealsList: View {
                 .accessibilityIdentifier("entry-log-again")
             saveAsRecipeButton(recipe)
             Divider()
+            MoveToMenu(entries: chosen, meals: meals, actions: actions)
             EntryClipboardItems(entries: chosen, target: pasteTarget(for: chosen), actions: actions)
             Divider()
             Button("Delete", role: .destructive) { actions.delete(chosen) }
@@ -1062,6 +1171,8 @@ private struct DayMealsList: View {
 
 private struct MealSection: View {
     let meal: Meal
+    /// Every meal of the day, in the Log's order, for Move To.
+    let dayMeals: [LogMeal]
     let selectable: Bool
     let actions: LogActions
 
@@ -1110,10 +1221,14 @@ private struct MealSection: View {
 
     private var header: some View {
         HStack {
-            Text("\(meal.mealType.name) · \(meal.timestamp.formatted(date: .omitted, time: .shortened))")
-                .accessibilityIdentifier("meal-header")
-            Spacer()
-            Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
+            // At accessibility sizes the energy goes under the name and
+            // time, so neither is squeezed beside the Meal Actions menu.
+            MealHeaderTitle {
+                Text("\(meal.mealType.name) · \(meal.timestamp.formatted(date: .omitted, time: .shortened))")
+                    .accessibilityIdentifier("meal-header")
+            } energy: {
+                Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
+            }
             Menu("Meal Actions", systemImage: "ellipsis.circle") {
                 Button("Edit Meal…") { actions.present(.editMeal(meal)) }
                 if meal.canLogAgain() {
@@ -1161,11 +1276,73 @@ private struct MealSection: View {
                 Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }
                     .accessibilityIdentifier("entry-log-again")
                 Divider()
+                MoveToMenu(entries: [entry], meals: dayMeals, actions: actions)
                 EntryClipboardItems(entries: [entry], target: .saved(meal), actions: actions)
                 Divider()
                 Button("Delete", role: .destructive) { actions.delete([entry]) }
             }
         }
+    }
+}
+
+/// A Move To item: one of the day's meals that logged foods can move to.
+struct MoveToItem: Identifiable {
+    let id: LogMeal.ID
+    /// The meal's name, with its time when two of the day's meals share it.
+    let title: String
+    /// For UI tests: "move-to-Lunch", or "move-to-Lunch-2" for a second
+    /// Lunch.
+    let identifier: String
+    /// The meal type whose ⌃⌘ shortcut lands here (Mac Food menu).
+    let shortcut: MealType?
+    /// The chosen foods are all in this meal already.
+    let isCurrent: Bool
+    let perform: () -> Void
+
+    /// The items for moving `entries` among `meals` (the day's, in the
+    /// Log's order), by HealthCore's `MoveToRule`.
+    @MainActor
+    static func items(for entries: [FoodEntry], meals: [LogMeal], move: @escaping (LogMeal.ID) -> Void) -> [MoveToItem] {
+        let targets = MoveToRule.targets(
+            meals: meals.map { MoveToMeal(id: $0.id, type: $0.mealType, time: $0.time, isSaved: $0.isSaved) },
+            chosenMeals: entries.compactMap { $0.meal.map { LogMeal.ID.saved($0.persistentModelID) } }
+        )
+        var seen: [MealType: Int] = [:]
+        return targets.map { target in
+            let type = target.meal.type
+            seen[type, default: 0] += 1
+            let count = seen[type]!
+            let time = target.meal.time.formatted(date: .omitted, time: .shortened)
+            return MoveToItem(
+                id: target.meal.id,
+                title: target.showsTime ? String(localized: "\(type.name) · \(time)") : type.name,
+                identifier: count == 1 ? "move-to-\(type.name)" : "move-to-\(type.name)-\(count)",
+                shortcut: target.shortcut,
+                isCurrent: target.isCurrent,
+                perform: { move(target.meal.id) }
+            )
+        }
+    }
+}
+
+/// Move To in a logged food's context menu: the day's other meals, saved
+/// and empty, in the Log's order. Choosing one moves the foods there in
+/// one undoable change; an empty meal is stored with them.
+private struct MoveToMenu: View {
+    let entries: [FoodEntry]
+    let meals: [LogMeal]
+    let actions: LogActions
+
+    var body: some View {
+        let items = MoveToItem.items(for: entries, meals: meals) { actions.move(entries, $0) }.filter { !$0.isCurrent }
+        Menu("Move To", systemImage: "arrow.right.circle") {
+            ForEach(items) { item in
+                Button(item.title, action: item.perform)
+                    .accessibilityIdentifier(item.identifier)
+            }
+        }
+        .disabled(items.isEmpty)
+        .accessibilityIdentifier("entry-move-to")
     }
 }
 
@@ -1251,11 +1428,13 @@ private struct EmptyMealSection: View {
                     .accessibilityIdentifier("empty-meal-\(meal.mealType.name)")
                 Spacer()
             } else {
-                title(at: .now)
-                Spacer()
-                Text(energyUnit.format(kilocalories: 0))
-                    // The title already says nothing is logged.
-                    .accessibilityHidden(true)
+                MealHeaderTitle {
+                    title(at: .now)
+                } energy: {
+                    Text(energyUnit.format(kilocalories: 0))
+                        // The title already says nothing is logged.
+                        .accessibilityHidden(true)
+                }
             }
             Menu("Meal Actions", systemImage: "ellipsis.circle") {
                 Button("Edit Meal…") { actions.present(.editEmptyMeal(meal)) }
@@ -1272,6 +1451,30 @@ private struct EmptyMealSection: View {
         return Text("\(meal.mealType.name) · \(time)")
             .accessibilityLabel("\(meal.mealType.name), nothing logged, \(time)")
             .accessibilityIdentifier("empty-meal-\(meal.mealType.name)")
+    }
+}
+
+/// A meal header's title and energy: side by side with the energy at the
+/// trailing edge, or, at accessibility text sizes, the energy under the
+/// title. Either way it fills the row up to the Meal Actions menu.
+private struct MealHeaderTitle<Title: View, Energy: View>: View {
+    @ViewBuilder let title: Title
+    @ViewBuilder let energy: Energy
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 2) {
+                title
+                energy
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            title
+            Spacer()
+            energy
+        }
     }
 }
 
@@ -1429,23 +1632,46 @@ private struct LogAgainBanner: View {
     let dismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            Label(confirmation.message, systemImage: "checkmark.circle.fill")
-                .accessibilityIdentifier("log-again-confirmation")
-            Button("Show Today", action: showToday)
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("log-again-show-today")
-            Button("Dismiss", systemImage: "xmark", action: dismiss)
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .help("Dismiss")
-                .accessibilityIdentifier("log-again-dismiss")
+        // One row in a capsule when it fits; otherwise (larger text, a
+        // narrow window) the message above the buttons, in a rounded
+        // rectangle, so nothing clips.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                message
+                buttons
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.regularMaterial, in: .capsule)
+            VStack(alignment: .leading, spacing: 10) {
+                message
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 12) {
+                    buttons
+                }
+            }
+            .padding(16)
+            .background(.regularMaterial, in: .rect(cornerRadius: 20))
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(.regularMaterial, in: .capsule)
         .shadow(radius: 4, y: 2)
         .accessibilityElement(children: .contain)
+    }
+
+    private var message: some View {
+        Label(confirmation.message, systemImage: "checkmark.circle.fill")
+            .accessibilityIdentifier("log-again-confirmation")
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        Button("Show Today", action: showToday)
+            .buttonStyle(.borderedProminent)
+            .accessibilityIdentifier("log-again-show-today")
+        Button("Dismiss", systemImage: "xmark", action: dismiss)
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .help("Dismiss")
+            .accessibilityIdentifier("log-again-dismiss")
     }
 }

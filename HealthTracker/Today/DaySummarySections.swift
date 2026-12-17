@@ -147,3 +147,45 @@ struct DayNutrientsSection<Tag: Hashable>: View {
         }
     }
 }
+
+/// A day's calories in one line, under the Log's day bar: "616 kcal eaten ·
+/// 1,734 kcal left", "… over" past the goal, or only what was eaten with no
+/// goal. The same figures as Today's summary (`DaySummaryReader`,
+/// HealthCore's `CalorieSummaryLine`), so the two never disagree. It
+/// reloads when the day's meals, goals or activity change.
+struct DayCalorieSummaryLine: View {
+    let day: LoggedDay
+
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+
+    var body: some View {
+        DaySummaryReader(day: day) { summary in
+            Text(text(summary))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .multilineTextAlignment(.center)
+                // Wraps at large sizes; never truncates the numbers.
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("log-calorie-summary")
+        }
+    }
+
+    private func text(_ summary: DaySummary?) -> String {
+        let eaten = summary?.eatenKilocalories ?? 0
+        let line = CalorieSummaryLine(eaten: eaten, remaining: summary?.remaining ?? .noGoal)
+        switch line {
+        case .eaten(let eaten):
+            return String(localized: "\(format(eaten)) eaten")
+        case .eatenAndLeft(let eaten, let left):
+            return String(localized: "\(format(eaten)) eaten · \(format(left)) left")
+        case .eatenAndOver(let eaten, let over):
+            return String(localized: "\(format(eaten)) eaten · \(format(over)) over")
+        }
+    }
+
+    private func format(_ kilocalories: Double) -> String {
+        energyUnit.format(kilocalories: kilocalories)
+    }
+}

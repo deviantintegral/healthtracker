@@ -6,7 +6,7 @@ final class SmokeTests: XCTestCase {
     /// Each section and an element only that section's screen shows.
     private let sections: [(id: String, title: String, marker: String)] = [
         ("today", "Today", "today-remaining-no-goal"),
-        ("log", "Log", "add-meal"),
+        ("log", "Log", "log-add-menu"),
         ("foods", "Foods", "add-food"),
         ("weight", "Weight", "add-weight"),
         ("trends", "Trends", "trends-range"),
