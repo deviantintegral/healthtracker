@@ -201,7 +201,9 @@ final class QuickLoggingTests: XCTestCase {
         logMealAgain("Breakfast", app: app)
         pressConfirmationButton("log-again-show-today", app: app)
         press("add-entry", in: app)
-        _ = element("entry-recent-\(bread)", in: app)
+        // Peanut butter, not the bread below it: iPad's Add Food sheet is
+        // too short to show the bread without scrolling (issue #335).
+        _ = element("entry-recent-\(peanutButter)", in: app)
         attachScreenshot(named: "Dark Add Food with Favourites and Recent", app: app)
         press("entry-recent-\(peanutButter)", in: app)
         _ = element("entry-amount", in: app)
