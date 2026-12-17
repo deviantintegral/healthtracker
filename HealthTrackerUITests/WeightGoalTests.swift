@@ -343,7 +343,7 @@ final class WeightGoalTests: XCTestCase {
     /// Weight Goal row, the Weight header and Trends' goal line.
     @MainActor
     func testEvidenceWeightGoalScreens() {
-        let app = launch("full")
+        let app = launch("full", animations: true)
         for appearance in ["light", "dark"] {
             setAppearance(appearance, in: app)
 
