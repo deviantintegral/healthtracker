@@ -114,7 +114,7 @@ struct TrendsInspector: View {
                 LabeledContent("Budget", value: energyUnit.format(kilocalories: budget))
             }
             if let goal = calories?.goalKilocalories {
-                LabeledContent("Goal", value: energyUnit.format(kilocalories: goal))
+                LabeledContent("Daily Goal", value: energyUnit.format(kilocalories: goal))
             }
         }
         if let macros = report.macros.point(containing: bucket.start), macros.isLogged {

@@ -118,6 +118,9 @@ private struct TrendsContent: View {
     @Query private var goals: [CalorieGoal]
     @Query private var weightGoals: [WeightGoal]
     @Query private var profiles: [UserProfile]
+    /// The first meal ever logged. The queries above start at the range, so
+    /// they miss a meal logged before it, which moves the charts' start.
+    @Query private var earliestMeals: [Meal]
 
     init(
         range: Binding<TrendRange>,
@@ -138,6 +141,9 @@ private struct TrendsContent: View {
         _meals = Query(filter: #Predicate<Meal> { $0.timestamp >= since })
         _entries = Query(filter: #Predicate<FoodEntry> { $0.createdAt >= since })
         _activities = Query(filter: #Predicate<DailyActivity> { $0.day >= since })
+        var earliest = FetchDescriptor<Meal>(sortBy: [SortDescriptor(\.timestamp)])
+        earliest.fetchLimit = 1
+        _earliestMeals = Query(earliest)
     }
 
     var body: some View {
@@ -203,8 +209,9 @@ private struct TrendsContent: View {
         TrendLoader.changeToken(meals: meals, entries: entries, activities: activities, weights: weights, goals: goals)
     }
 
-    /// `changeToken`, the weight goal and the profile (behind the goal's
-    /// maintenance estimate), which the token doesn't cover.
+    /// `changeToken`, plus what the token doesn't cover: the weight goal,
+    /// the profile (behind the goal's maintenance estimate) and the first
+    /// meal ever logged (where the charts start).
     private var reloadKey: Int {
         var hasher = Hasher()
         hasher.combine(changeToken)
@@ -218,6 +225,7 @@ private struct TrendsContent: View {
             hasher.combine(profile.persistentModelID)
             hasher.combine(profile.updatedAt)
         }
+        hasher.combine(earliestMeals.first?.timestamp)
         return hasher.finalize()
     }
 
