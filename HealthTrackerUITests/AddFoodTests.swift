@@ -187,6 +187,14 @@ final class AddFoodTests: XCTestCase {
         waitUntilSettled(newFood)
         press(newFood)
         XCTAssertEqual(element("food-name", in: app).value as? String, noMatch)
+        #if os(iOS)
+        // The form loads its rows lazily (#328), and Energy is below the
+        // first screen.
+        scroll(
+            to: app.descendants(matching: .any).matching(identifier: "food-energy").firstMatch,
+            in: app.collectionViews.matching(identifier: "food-form").firstMatch
+        )
+        #endif
         type("150", into: "food-energy", in: app)
         press("food-save", in: app)
         _ = element("entry-amount", in: app)

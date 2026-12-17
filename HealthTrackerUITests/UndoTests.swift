@@ -137,7 +137,7 @@ final class UndoTests: XCTestCase {
 
     #if os(macOS)
     /// ⌫ on a food in a recipe asks, Delete Food deletes it, and Edit > Undo
-    /// restores it. Escape in a food form with changes asks too.
+    /// restores it. Cancel in a food form with changes asks too.
     @MainActor
     func testMacFoodInUseAndDiscardChanges() {
         let app = launch()
@@ -147,8 +147,10 @@ final class UndoTests: XCTestCase {
         press("confirm-delete-food", in: app)
         XCTAssertTrue(waitForCount(0, of: "food-row-\(inRecipe)", in: app), "Delete Food didn't delete it")
         app.menuBars.menuBarItems["Edit"].click()
-        let undo = app.menuBars.menuItems["Undo Delete Food"].firstMatch
-        XCTAssertTrue(undo.waitToExist(timeout: 10), "Edit > Undo Delete Food missing")
+        // XCTest reads the item's title as plain "Undo" (as in
+        // ReferenceFoodsTests), so the restored food is checked instead.
+        let undo = visibleMenuItem(startingWith: "Undo", in: app)
+        XCTAssertTrue(undo.exists, "Edit > Undo missing")
         undo.click()
         _ = foodRow(inRecipe, in: app)
 
@@ -158,10 +160,11 @@ final class UndoTests: XCTestCase {
         XCTAssertTrue(waitForCount(0, of: "food-row-\(unused)", in: app), "⌫ didn't delete the unused food")
         XCTAssertFalse(exists("confirm-delete-food", in: app), "An unused food asked first")
 
-        // Escape in New Food with a name typed asks.
+        // Cancel in New Food with a name typed asks. (Not Escape: in a
+        // focused text field, AppKit's Escape first offers completions.)
         pressToolbarButton("add-food", label: "New Food", in: app)
         type("Test pasta", into: "food-name", in: app)
-        app.typeKey(.escape, modifierFlags: [])
+        press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
         press("discard-changes", in: app)
         XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "Discard Changes didn't close New Food")
         XCTAssertFalse(exists("food-row-Test pasta", in: app), "Discard Changes saved the food")
@@ -197,7 +200,7 @@ final class UndoTests: XCTestCase {
             #if os(iOS)
             press(app.navigationBars["New Food"].buttons["Cancel"].firstMatch)
             #else
-            app.typeKey(.escape, modifierFlags: [])
+            press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
             #endif
             let discard = element("discard-changes", in: app)
             waitUntilSettled(discard)
@@ -302,22 +305,25 @@ final class UndoTests: XCTestCase {
         if let found = candidates.first(where: { $0.exists && $0.isHittable }) {
             press(found)
         } else {
-            #if os(macOS)
-            app.typeKey(.escape, modifierFlags: [])
-            #else
-            // iOS shows the dialog as a popover without a Cancel button: a
-            // tap outside it closes it. The popover sits above or below its
-            // anchor, so tap the other half of the screen (clear of the
-            // status bar, which ignores taps).
-            let popover = app.popovers.firstMatch
-            XCTAssertTrue(popover.waitToExist(timeout: 5), "No Cancel button and no popover to close")
-            let screen = app.windows.firstMatch.frame
-            let inTopHalf = popover.frame.midY < screen.midY
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: inTopHalf ? 0.7 : 0.15)).tap()
-            #endif
+            closeDialogWithoutAnswering(in: app)
         }
         XCTAssertTrue(button.waitToDisappear(timeout: 10), "The question didn't close")
     }
+
+    #if os(macOS)
+    /// The open menu's visible item whose title starts with `prefix`, or an
+    /// element that doesn't exist.
+    @MainActor
+    private func visibleMenuItem(startingWith prefix: String, in app: XCUIApplication) -> XCUIElement {
+        let query = app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", prefix))
+        let deadline = Date.now.addingTimeInterval(10)
+        repeat {
+            if let item = query.allElementsBoundByIndex.first(where: { $0.isHittable }) { return item }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        return app.menuItems["\(prefix) (not shown)"]
+    }
+    #endif
 
     @MainActor
     private func exists(_ identifier: String, in app: XCUIApplication) -> Bool {

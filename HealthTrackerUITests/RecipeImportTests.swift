@@ -283,8 +283,12 @@ final class RecipeImportTests: XCTestCase {
         if discarding { discardChanges(app) }
         XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "the sheet didn't close")
         #else
-        press(app.navigationBars.buttons["Cancel"].firstMatch)
+        let cancel = app.navigationBars.buttons["Cancel"].firstMatch
+        press(cancel)
         if discarding { discardChanges(app) }
+        // Wait out the sheet's dismissal: a tap while it slides away (on a
+        // tab, say) is lost.
+        XCTAssertTrue(cancel.waitToDisappear(timeout: 10), "the sheet didn't close")
         #endif
     }
 
@@ -293,7 +297,9 @@ final class RecipeImportTests: XCTestCase {
     @MainActor
     private func keepEditingAfterCancel(_ app: XCUIApplication) {
         #if os(macOS)
-        app.typeKey(.escape, modifierFlags: [])
+        // The link field is focused, and its own Escape handling can take
+        // the key first, so press the sheet's Cancel.
+        press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
         #else
         press(app.navigationBars.buttons["Cancel"].firstMatch)
         #endif
@@ -303,11 +309,7 @@ final class RecipeImportTests: XCTestCase {
         if keep.exists && keep.isHittable {
             press(keep)
         } else {
-            #if os(macOS)
-            app.typeKey(.escape, modifierFlags: [])
-            #else
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
-            #endif
+            closeDialogWithoutAnswering(in: app)
         }
         XCTAssertTrue(discard.waitToDisappear(timeout: 10), "The question didn't close")
     }

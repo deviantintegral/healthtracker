@@ -398,7 +398,7 @@ final class ScanFlowTests: XCTestCase {
         if keep.exists && keep.isHittable {
             press(keep)
         } else {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap()
+            closeDialogWithoutAnswering(in: app)
         }
         XCTAssertTrue(discard.waitToDisappear(timeout: 10), "The discard question didn't close")
         XCTAssertEqual(name.value as? String, "Pineapple Passion Mango Cocktail", "Keep Editing lost the review")

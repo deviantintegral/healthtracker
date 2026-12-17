@@ -489,8 +489,12 @@ final class RecipeTests: XCTestCase {
         if discarding { discardChanges(app) }
         XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "the sheet didn't close")
         #else
-        press(app.navigationBars.buttons["Cancel"].firstMatch)
+        let cancel = app.navigationBars.buttons["Cancel"].firstMatch
+        press(cancel)
         if discarding { discardChanges(app) }
+        // Wait out the sheet's dismissal: a tap while it slides away (on a
+        // tab, say) is lost.
+        XCTAssertTrue(cancel.waitToDisappear(timeout: 10), "the sheet didn't close")
         #endif
     }
 
