@@ -112,6 +112,7 @@ struct FoodForm: View {
                 }
             }
             .formStyle(.grouped)
+            .numberFieldForm()
             // ScrollingTests finds the form's list by this, under the sheet's
             // bar: its rows load lazily, so no row identifies it once scrolled.
             .accessibilityIdentifier("food-form")

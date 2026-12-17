@@ -43,6 +43,7 @@ struct WeightForm: View {
                 TextField("Note", text: $note, axis: .vertical)
             }
             .formStyle(.grouped)
+            .numberFieldForm()
             .navigationTitle(weight == nil ? "Log Weight" : "Edit Weight")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
