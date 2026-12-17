@@ -28,7 +28,7 @@ struct DaySummarySections: View {
     }
 }
 
-/// A day's Calories section: the goal, then the food eaten. Its rows carry
+/// A day's Calories section: the Daily Goal, then the food eaten. Its rows carry
 /// `tag(row)`, which a selectable list (Today's) selects; elsewhere (the
 /// Trends inspector) the tags do nothing.
 struct DayCaloriesSection<Tag: Hashable>: View {
@@ -67,7 +67,7 @@ struct DayCaloriesSection<Tag: Hashable>: View {
             // the label, not the row: on macOS a row identifier would
             // hide the button's.
             HStack {
-                Text("Goal")
+                Text("Daily Goal")
                     .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
                 Spacer()
                 setGoal
@@ -78,7 +78,7 @@ struct DayCaloriesSection<Tag: Hashable>: View {
             let value = energyUnit.format(kilocalories: goal)
             Button(action: editGoal) {
                 HStack {
-                    Text("Goal")
+                    Text("Daily Goal")
                     Spacer()
                     Text(value)
                         .foregroundStyle(.secondary)
@@ -91,14 +91,14 @@ struct DayCaloriesSection<Tag: Hashable>: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Goal")
+            .accessibilityLabel("Daily Goal")
             .accessibilityValue(value)
             .accessibilityHint("Opens My Goals in Settings.")
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
             .tag(tag(.goal))
         } else {
-            LabeledContent("Goal", value: summary?.goalKilocalories.map(energyUnit.format(kilocalories:)) ?? String(localized: "No goal set"))
+            LabeledContent("Daily Goal", value: summary?.goalKilocalories.map(energyUnit.format(kilocalories:)) ?? String(localized: "No goal set"))
                 .tag(tag(.goal))
                 .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
         }

@@ -142,7 +142,7 @@ struct TodayInspector: View {
 
     private var goal: some View {
         InspectorPane(
-            title: String(localized: "Goal"),
+            title: String(localized: "Daily Goal"),
             summary: summary?.goalKilocalories.map(format) ?? String(localized: "No goal set")
         ) {
             Section {
@@ -181,7 +181,7 @@ struct TodayInspector: View {
     private func remainingSum(title: String, resultLabel: String, value: Double) -> some View {
         InspectorPane(title: title, summary: format(value)) {
             Section {
-                LabeledContent("Goal", value: summary?.goalKilocalories.map(format) ?? "")
+                LabeledContent("Daily Goal", value: summary?.goalKilocalories.map(format) ?? "")
                 // "≥" as on the Food row, when some foods don't list energy.
                 LabeledContent("− Food", value: (foodIsLowerBound ? "≥ " : "") + format(summary?.eatenKilocalories ?? 0))
                 LabeledContent("+ Active Energy", value: summary?.activeKilocalories.map(format) ?? String(localized: "None"))

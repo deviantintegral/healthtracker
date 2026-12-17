@@ -4,8 +4,8 @@ import UIKit
 #endif
 
 /// Today's inspector on the Mac and iPad: selecting a nutrient, Goal, Food
-/// or a figure explains how its number is made. iPhone keeps the rows
-/// plain.
+/// or a figure explains how its number is made, and selecting a food in
+/// Today's log edits it as in the Log. iPhone keeps the rows plain.
 ///
 /// `-seed-today-inspector` logs today's breakfast (Greek yogurt, Rolled
 /// oats, Apple) and lunch (a bowl with a long name and a brand). Every
@@ -76,6 +76,15 @@ final class TodayInspectorTests: XCTestCase {
         XCTAssertTrue(shows("Active Energy", in: "inspector-title", app: app), "The inspector doesn't show Active Energy")
         _ = element("inspector-active-energy-source", in: app)
         attachScreenshot(named: "07 Active Energy", app: app)
+
+        // Today's log shares the list: a food selects into the Log's amount
+        // editor, and a summary row back into Today's explanation.
+        pressOnScreen("entry-row-\(apple)", in: app)
+        XCTAssertTrue(shows(apple, in: "inspector-title", app: app), "The inspector doesn't show the selected food")
+        _ = element("inspector-amount", in: app)
+        attachScreenshot(named: "07b A food on Today", app: app)
+        pressOnScreen("today-nutrient-protein", in: app)
+        XCTAssertTrue(shows("Protein", in: "inspector-title", app: app), "Selecting a nutrient after a food doesn't explain it")
     }
 
     /// States for the PR: no Active Energy, no goal, and dark mode.
