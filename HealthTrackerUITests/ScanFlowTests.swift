@@ -629,4 +629,21 @@ final class ScanFlowTests: XCTestCase {
         let found = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         XCTAssertTrue(found.waitToDisappear(timeout: 30), "\(identifier) still shown", file: file, line: line)
     }
+
+    /// Closes a confirmation dialog without answering it: Escape on macOS;
+    /// on iOS, where a dialog shows as a popover with no Cancel button, a
+    /// tap on the half of the screen the popover isn't in (clear of the
+    /// status bar, which ignores taps).
+    @MainActor
+    private func closeDialogWithoutAnswering(in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        let popover = app.popovers.firstMatch
+        XCTAssertTrue(popover.waitToExist(timeout: 5), "No popover to close")
+        let inTopHalf = popover.frame.midY < app.windows.firstMatch.frame.midY
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: inTopHalf ? 0.7 : 0.15)).tap()
+        #endif
+    }
 }
+
