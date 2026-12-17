@@ -43,7 +43,7 @@ LoggingFlowTests 70 1 110 1
 MealRecipeTests 80 4 145 3
 QuickLoggingTests 170 3 190 3
 RecipeImportTests 140 3 590 3
-RecipeSharingTests 30 2 70 2
+RecipeSharingTests 45 3 85 3  # plan 80: the refused-file alert is a gate test (estimate)
 RecipeTests 210 3 290 3
 ReferenceFoodsTests 150 2 135 2
 ReminderTests - - 150 7  # iOS only
@@ -51,7 +51,7 @@ ScanFlowTests 390 10 190 4
 # ScrollingTests: raised for its Foods, Edit Food and scan review stages
 # (89-103 s on a Mac VM iPhone, plus 15%), until a full run measures it.
 ScrollingTests 5 0 120 1
-SettingsTests 65 2 80 2
+SettingsTests 65 2 125 2  # plan 80: the gear on every tab, iPhone only (estimate)
 SiriTests 10 1 25 1
 SmokeTests 15 1 35 1
 TodayInspectorTests 30 1 25 1

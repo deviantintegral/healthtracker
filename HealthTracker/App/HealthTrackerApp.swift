@@ -67,15 +67,18 @@ struct HealthTrackerApp: App {
         onboarding = Onboarding.make()
         // Tips use TipKit's default datastore, which stays on the device. UI
         // tests configure it only when they ask for tips (`-show-tips YES`),
-        // so no popover appears in any other test.
+        // so no popover appears in any other test. Those launches start from
+        // an empty datastore, so every tip is new, and a tip the test closes
+        // stays closed as it does for a user (`showAllTipsForTesting()`
+        // would show it again, over whatever the test opened next).
         if !isUITesting || Onboarding.showsTipsForTesting() {
+            if isUITesting { try? Tips.resetDatastore() }
             do {
                 try Tips.configure([.displayFrequency(.immediate)])
             } catch {
                 // Tips are a nicety: if TipKit can't start (say its datastore
                 // can't open), the app runs on without them.
             }
-            if isUITesting { Tips.showAllTipsForTesting() }
         }
         // iCloud key-value storage needs the iCloud entitlement, which only
         // iCloud builds have. UI tests never touch iCloud.

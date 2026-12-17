@@ -398,13 +398,13 @@ extension XCTestCase {
     }
 
     #if os(iOS)
-    /// Back in the frontmost sheet: the first button of the last navigation
-    /// bar. On iPad the tab's own bar, with its Settings button first, is
-    /// still in the hierarchy behind a sheet, so the first button of all
-    /// isn't the sheet's.
+    /// Back in the frontmost sheet: the system's back button (identifier
+    /// `BackButton`), the last one in the hierarchy. Not the first button
+    /// of the first navigation bar: on iPad the tab's own bar, with its
+    /// Settings button first, is still in the hierarchy behind a sheet.
     func sheetBackButton(in app: XCUIApplication) -> XCUIElement {
-        let bars = app.navigationBars
-        return bars.element(boundBy: max(bars.count - 1, 0)).buttons.firstMatch
+        let buttons = app.navigationBars.buttons.matching(identifier: "BackButton")
+        return buttons.element(boundBy: max(buttons.count - 1, 0))
     }
 
     /// A tab's button. iPhone has a tab bar; on iPad the tabs sit in the

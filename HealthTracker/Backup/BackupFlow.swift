@@ -235,6 +235,9 @@ private struct BackupFlow: ViewModifier {
 
     private func presentWaitingFile() {
         guard canPresentOpenedFile, !isPresenting, let url = waitingFile else { return }
+        // The opened file comes instead of Choose Another File…'s panel,
+        // whichever of the button and the message closing arrived first.
+        choosingAnotherFile = false
         waitingFile = nil
         shownFile = url
         openBackup(at: url)

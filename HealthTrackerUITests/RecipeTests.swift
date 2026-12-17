@@ -235,7 +235,7 @@ final class RecipeTests: XCTestCase {
         // The editor marks the same ingredient. Its amount form starts from
         // the one unit the new label offers: 1 packet.
         openForEditing("Overnight oats", app: app)
-        XCTAssertTrue(displayedText("recipe-ingredient-Rolled oats", in: app).contains("can't be converted"))
+        XCTAssertTrue(displayedText("recipe-ingredient-Rolled oats", in: app).contains("can’t be converted"))
         attachScreenshot(named: "Recipes 11 Stale ingredient in the editor", app: app)
         press("recipe-ingredient-Rolled oats", in: app)
         _ = element("entry-amount", in: app)

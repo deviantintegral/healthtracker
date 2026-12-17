@@ -522,6 +522,9 @@ struct FoodsView: View {
     /// Shows the file waiting in `openedRecipe` once nothing else is up.
     private func receiveOpenedRecipe() {
         guard let url = openedRecipe, sheet == nil, recipeFileFailure == nil else { return }
+        // The opened file comes instead of Choose Another File…'s panel,
+        // whichever of the button and the alert closing arrived first.
+        choosingAnotherRecipeFile = false
         openedRecipe = nil
         openRecipeFile(url)
     }
