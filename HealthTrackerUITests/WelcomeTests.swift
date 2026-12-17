@@ -143,10 +143,11 @@ final class WelcomeTests: XCTestCase {
     // MARK: Helpers
 
     /// A tip's title, which is how a tip is found: it has no button of its
-    /// own, only the system's close button.
+    /// own, only the system's close button. Found by label among all
+    /// elements: a static-text query doesn't find a Mac tip's title.
     @MainActor
     private func tipTitle(_ title: String, in app: XCUIApplication) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@", title, title)).firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
 
     /// Presses the showing tip's close button.
