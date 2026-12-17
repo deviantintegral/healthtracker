@@ -72,20 +72,21 @@ final class InspectorTests: XCTestCase {
         press("entry-row-\(salad)", in: app)
         XCTAssertTrue(waitForText(salad, in: "inspector-title", app: app), "The inspector doesn't show the selected entry")
         let amount = element("inspector-amount", in: app)
-        XCTAssertEqual(amount.value as? String, "310")
+        // Shown as stored: one bowl.
+        XCTAssertEqual(amount.value as? String, "1")
         attachScreenshot(named: "02 Entry selected", app: app)
 
-        // 2 bowls (620 g): 940 kcal, saved without a Save button.
-        replaceText(in: amount, with: "620")
+        // 2 bowls: 940 kcal, saved without a Save button.
+        replaceText(in: amount, with: "2")
         XCTAssertTrue(waitForText("940 kcal", in: "entry-row-\(salad)", app: app), "The Log row didn't update")
-        attachScreenshot(named: "03 Amount changed to 620 g", app: app)
+        attachScreenshot(named: "03 Amount changed to 2 bowls", app: app)
 
         // An invalid amount shows an error and isn't saved.
         replaceText(in: amount, with: "0")
         _ = element("inspector-amount-error", in: app)
         XCTAssertTrue(waitForText("940 kcal", in: "entry-row-\(salad)", app: app), "An invalid amount was saved")
         attachScreenshot(named: "04 Invalid amount", app: app)
-        replaceText(in: amount, with: "620")
+        replaceText(in: amount, with: "2")
 
         // Today's Food: 146 + 940.
         select(section: "today", title: "Today", in: app)
@@ -100,7 +101,7 @@ final class InspectorTests: XCTestCase {
         select(section: "log", title: "Log", in: app)
         XCTAssertTrue(waitForText("470 kcal", in: "entry-row-\(salad)", app: app), "Undo didn't restore the Log row")
         press("entry-row-\(salad)", in: app)
-        XCTAssertEqual(element("inspector-amount", in: app).value as? String, "310")
+        XCTAssertEqual(element("inspector-amount", in: app).value as? String, "1")
         attachScreenshot(named: "06 Amount change undone", app: app)
         #endif
     }

@@ -171,10 +171,12 @@ struct EntryForm: View {
                 .navigationDestination(item: $chosenFood) { food in
                     AmountForm(
                         title: food.name,
+                        brand: food.brand,
                         basis: food.labelBasis,
                         servings: food.servingSizes,
                         labelNutrients: food.nutrients,
-                        initial: food.suggestedAmount
+                        initial: food.suggestedAmount,
+                        confirmTitle: "Log"
                     ) { amount in
                         add(food, amount: amount)
                     }
@@ -184,7 +186,8 @@ struct EntryForm: View {
                         title: reference.name,
                         basis: reference.labelBasis,
                         servings: reference.portions,
-                        labelNutrients: reference.nutrients
+                        labelNutrients: reference.nutrients,
+                        confirmTitle: "Log"
                     ) { amount in
                         add(reference, amount: amount)
                     }
@@ -288,7 +291,7 @@ struct EntryForm: View {
                     Section("Recent") {
                         ForEach(recents, id: \.food.recentRowID) { recent in
                             let food = recent.food
-                            let amount = AmountPrefill.initialAmount(lastAmount: recent.lastAmount, basis: food.labelBasis, servingSizes: food.servingSizes)
+                            let amount = AmountPrefill.initialAmount(lastAmount: recent.lastAmount, basis: food.labelBasis, servingSizes: food.servingSizes, foodName: food.name)
                             row(food, amount: amount, quickLogs: true, identifier: "entry-recent-\(food.name)")
                         }
                     }
@@ -512,54 +515,35 @@ struct EntryForm: View {
     private var newMealNote: String? { target.note }
 }
 
-
-extension AmountUnit {
-    /// The unit picker's title.
-    var label: String {
-        switch self {
-        case .grams: String(localized: "grams (g)")
-        case .milliliters: String(localized: "millilitres (ml)")
-        case .serving(let name): name
-        }
-    }
-}
-
-extension AmountPreset {
-    /// The button's title: "Serving · 30 g", "Package · 500 g",
-    /// "1 cup · 250 ml" or, for a name that gives its amount, "1 cup (60 g)".
-    var title: String {
-        let text = amount.displayText
-        return switch kind {
-        case .serving: String(localized: "Serving · \(text)")
-        case .package: String(localized: "Package · \(text)")
-        // A name that already gives the amount, such as "1 cup (60 g)",
-        // isn't repeated as "1 cup (60 g) · 60 g".
-        case .other(let name) where name.contains(text): name
-        case .other(let name): String(localized: "\(name) · \(text)")
-        }
-    }
-
-    /// What VoiceOver reads, in words: "Serving, 30 grams".
-    var spokenTitle: String {
-        let spoken = spokenAmount
-        return switch kind {
-        case .serving: String(localized: "Serving, \(spoken)")
-        case .package: String(localized: "Package, \(spoken)")
-        case .other(let name): String(localized: "\(name), \(spoken)")
+extension AmountOptions {
+    /// The unit picker's title: "grams (g)", "Serving (30 g)",
+    /// "Package (500 g)", "1 cup (244 g)", or a name that already gives its
+    /// amount ("250 ml chopped") or has none ("1 slice") as it is.
+    func label(for unit: AmountUnit) -> String {
+        switch unit {
+        case .grams: return String(localized: "grams (g)")
+        case .milliliters: return String(localized: "millilitres (ml)")
+        case .serving(let name):
+            guard let named = rules.namedUnit(for: unit) else { return name }
+            let measure = named.measure?.displayText
+            switch named.kind {
+            // A size with no weight or volume ("1 slice") keeps its own
+            // name, which says what it is.
+            case .serving:
+                return measure.map { String(localized: "Serving (\($0))") } ?? name
+            case .package:
+                return measure.map { String(localized: "Package (\($0))") } ?? name
+            case .other:
+                guard let measure, !name.contains(measure) else { return name }
+                return "\(name) (\(measure))"
+            }
         }
     }
 
-    private var spokenAmount: String {
-        switch amount {
-        case .grams(let grams):
-            Measurement(value: grams, unit: UnitMass.grams)
-                .formatted(.measurement(width: .wide, usage: .asProvided))
-        case .milliliters(let ml):
-            Measurement(value: ml, unit: UnitVolume.milliliters)
-                .formatted(.measurement(width: .wide, usage: .asProvided))
-        case .servings:
-            amount.displayText
-        }
+    /// Whether the unit is one of the food's named sizes, counted in halves
+    /// with the stepper.
+    func isNamed(_ unit: AmountUnit?) -> Bool {
+        if case .serving = unit { true } else { false }
     }
 }
 
@@ -570,15 +554,13 @@ struct AmountOptions {
     let basis: LabelBasis
     let servings: [ServingSize]
     let labelNutrients: NutrientValues
+    /// The food's name, which tells a drink for the default unit.
+    var foodName: String?
 
-    var rules: AmountRules { AmountRules(basis: basis, servings: servings) }
+    var rules: AmountRules { AmountRules(basis: basis, servings: servings, foodName: foodName) }
 
-    /// Grams and millilitres where they scale, then servings with no weight
-    /// or volume.
+    /// Grams and millilitres where they scale, then the named sizes.
     var choices: [AmountUnit] { rules.units }
-
-    /// The food's serving, package and other sizes as one-tap amounts.
-    var presets: [AmountPreset] { rules.presets }
 
     /// The amount, or `nil` unless it's a positive quantity that scales.
     func amount(_ choice: AmountUnit?, _ quantity: Double?) -> EntryAmount? {
@@ -587,49 +569,76 @@ struct AmountOptions {
         return ServingScaler.canScale(amount, basis: basis, servings: servings) ? amount : nil
     }
 
-    /// The unit and quantity that show `amount`: in grams or millilitres
-    /// when its serving has a weight or volume.
-    func values(showing amount: EntryAmount) -> (AmountUnit, Double) {
-        AmountUnit.values(for: rules.converted(amount))
-    }
-
-    /// The energy `amount` comes to, formatted, or "—".
-    func energy(of amount: EntryAmount?, in unit: EnergyUnit) -> String {
+    /// The nutrient `amount` comes to, formatted, or `nil` when it can't be
+    /// worked out or the label doesn't state it.
+    func value(of nutrient: Nutrient, for amount: EntryAmount?, energyUnit: EnergyUnit) -> String? {
         guard let amount,
               let factor = try? ServingScaler.factor(for: amount, basis: basis, servings: servings),
-              let energy = labelNutrients[.energy]
-        else { return "—" }
-        return unit.format(kilocalories: energy * factor)
+              let value = labelNutrients[nutrient]
+        else { return nil }
+        return nutrient == .energy ? energyUnit.format(kilocalories: value * factor) : nutrient.format(value * factor)
     }
 }
 
-/// The unit picker, amount field, preset buttons and energy preview, for a
-/// `Form`. `showsError` explains an invalid amount under the field, for
-/// editors that have no Save button to disable.
+/// The unit picker, amount field (with a ½ stepper for named sizes) and a
+/// preview of what the amount comes to, for a `Form`. `showsError` explains
+/// an invalid amount under the field, for editors that have no Save button
+/// to disable. `showsMacros` adds protein, carbohydrate and fat under
+/// Energy, for screens that don't list the nutrients anyway.
 struct AmountFields: View {
     let options: AmountOptions
     @Binding var choice: AmountUnit?
     @Binding var quantity: Double?
     var amountIdentifier = "entry-amount"
     var showsError = false
+    var showsMacros = true
     /// Tracks and moves focus to the amount field.
     var amountFocused: FocusState<Bool>.Binding?
-    /// Called after a preset has set the unit and amount, for editors that
+    /// Called after the stepper has changed the amount, for editors that
     /// save in place.
-    var onPreset: () -> Void = {}
+    var onStep: () -> Void = {}
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
+    /// The macronutrients previewed under Energy.
+    private static let macros: [Nutrient] = [.protein, .totalCarbohydrate, .totalFat]
+
     var body: some View {
-        Picker("Unit", selection: $choice) {
+        // A pick the user makes converts the number (one of a named size,
+        // or the current amount in g or ml). Restoring a stored amount sets
+        // `choice` directly, so it keeps its number.
+        Picker("Unit", selection: Binding(
+            get: { choice },
+            set: { newChoice in
+                if let newChoice, newChoice != choice,
+                   let converted = options.rules.quantity(switching: amount, to: newChoice) {
+                    quantity = converted
+                }
+                choice = newChoice
+            }
+        )) {
             ForEach(pickerChoices, id: \.self) { choice in
-                Text(choice.label).tag(Optional(choice))
+                Text(options.label(for: choice)).tag(Optional(choice))
             }
         }
         .accessibilityIdentifier("amount-unit")
         LabeledContent {
-            amountField
-                .accessibilityIdentifier(amountIdentifier)
+            HStack {
+                amountField
+                    .accessibilityIdentifier(amountIdentifier)
+                if options.isNamed(choice) {
+                    Stepper {
+                        Text("Amount")
+                    } onIncrement: {
+                        step(up: true)
+                    } onDecrement: {
+                        step(up: false)
+                    }
+                    .labelsHidden()
+                    .accessibilityValue(amount?.displayText ?? "")
+                    .accessibilityIdentifier("amount-stepper")
+                }
+            }
         } label: {
             Text("Amount")
             // In the field's row rather than a row of its own: on iPad,
@@ -640,16 +649,21 @@ struct AmountFields: View {
                     .accessibilityIdentifier("\(amountIdentifier)-error")
             }
         }
-        let presets = options.presets
-        if !presets.isEmpty {
-            // One row when the buttons fit, else one each, so no title
-            // truncates at larger text sizes.
-            ViewThatFits(in: .horizontal) {
-                HStack { presetButtons(presets) }
-                VStack(alignment: .leading) { presetButtons(presets) }
+        let energy = options.value(of: .energy, for: amount, energyUnit: energyUnit) ?? "—"
+        LabeledContent("Energy", value: energy)
+            .accessibilityIdentifier("amount-energy")
+            // A new row for each value: on macOS the row's accessibility
+            // value sometimes kept the old energy after the stepper changed
+            // it, though the screen showed the new one.
+            .id(energy)
+        if showsMacros {
+            ForEach(Self.macros) { nutrient in
+                if let value = options.value(of: nutrient, for: amount, energyUnit: energyUnit) {
+                    LabeledContent(nutrient.name, value: value)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
-        LabeledContent("Energy", value: options.energy(of: amount, in: energyUnit))
     }
 
     private var amount: EntryAmount? { options.amount(choice, quantity) }
@@ -662,35 +676,9 @@ struct AmountFields: View {
         return choices + [choice]
     }
 
-    /// Bordered, so each is its own tap target in a form row. A tap sets
-    /// the unit and the amount together.
-    @ViewBuilder
-    private func presetButtons(_ presets: [AmountPreset]) -> some View {
-        ForEach(Array(presets.enumerated()), id: \.offset) { _, preset in
-            Button(preset.title) {
-                (choice, quantity) = AmountUnit.values(for: preset.amount)
-                onPreset()
-            }
-            .buttonStyle(.bordered)
-            .accessibilityLabel(preset.spokenTitle)
-            .accessibilityIdentifier(Self.identifier(of: preset, in: presets))
-        }
-    }
-
-    /// `amount-preset-serving`, `amount-preset-package`, or
-    /// `amount-preset-<n>` for the nth other size, counting from 0.
-    private static func identifier(of preset: AmountPreset, in presets: [AmountPreset]) -> String {
-        switch preset.kind {
-        case .serving:
-            return "amount-preset-serving"
-        case .package:
-            return "amount-preset-package"
-        case .other:
-            let others = presets.filter {
-                if case .other = $0.kind { true } else { false }
-            }
-            return "amount-preset-\(others.firstIndex(of: preset) ?? 0)"
-        }
+    private func step(up: Bool) {
+        quantity = AmountRules.halfStep(from: quantity, up: up)
+        onStep()
     }
 
     @ViewBuilder
@@ -704,14 +692,17 @@ struct AmountFields: View {
     }
 }
 
-/// Chooses how much was eaten, in grams or millilitres where the label
-/// allows, with the food's sizes as presets.
+/// Chooses how much was eaten, in grams, millilitres or one of the food's
+/// named sizes.
 struct AmountForm: View {
     let title: String
+    var brand: String?
     let basis: LabelBasis
     let servings: [ServingSize]
     let labelNutrients: NutrientValues
     var initial: EntryAmount?
+    /// "Log" when adding to the Log, else "Save".
+    var confirmTitle: LocalizedStringKey = "Save"
     /// Rows above the amount, in their own section: the logged-food
     /// editor's Meal and Date.
     var leading: AnyView?
@@ -721,22 +712,42 @@ struct AmountForm: View {
     @State private var quantity: Double?
 
     private var options: AmountOptions {
-        AmountOptions(basis: basis, servings: servings, labelNutrients: labelNutrients)
+        AmountOptions(basis: basis, servings: servings, labelNutrients: labelNutrients, foodName: title)
     }
 
     var body: some View {
         Form {
+            // The full name, wrapping: reference food names are long, and a
+            // large title truncates them.
+            Section {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.headline)
+                    if let brand {
+                        Text(brand)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("amount-food-name")
+            }
             if let leading {
                 Section { leading }
             }
-            AmountFields(options: options, choice: $choice, quantity: $quantity)
+            Section {
+                AmountFields(options: options, choice: $choice, quantity: $quantity)
+            }
         }
         .formStyle(.grouped)
         .navigationTitle(title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
         .onAppear(perform: setInitialValues)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") {
+                Button(confirmTitle) {
                     if let amount { onSave(amount) }
                 }
                 .disabled(amount == nil)
@@ -747,10 +758,10 @@ struct AmountForm: View {
 
     private var amount: EntryAmount? { options.amount(choice, quantity) }
 
-    /// Starts from `initial` in grams or millilitres while it still scales,
-    /// else from HealthCore's default (the label's serving, else 100 g or
-    /// 100 ml), so the picker never shows a unit it doesn't offer (a recipe
-    /// ingredient whose food's label changed).
+    /// Starts from HealthCore's default: `initial` while it still scales,
+    /// else one of the label's serving, else 100 ml for a drink, else 100 g
+    /// or 100 ml, so the picker never shows a unit it doesn't offer (a
+    /// recipe ingredient whose food's label changed).
     private func setInitialValues() {
         guard choice == nil else { return }
         if let start = options.rules.defaultAmount(lastAmount: initial) {
@@ -796,6 +807,7 @@ struct EntryAmountEditor: View {
         NavigationStack {
             AmountForm(
                 title: entry.name,
+                brand: entry.brand,
                 basis: entry.snapshotBasis,
                 servings: entry.snapshotServingSizes,
                 labelNutrients: entry.labelNutrients,
@@ -826,11 +838,9 @@ struct EntryAmountEditor: View {
     /// when the food moved. Nothing changed: nothing is recorded.
     private func save(_ amount: EntryAmount) {
         let moving = moves
-        // The form may show a serving amount in grams or millilitres:
-        // the same amount in other units isn't a change, so it isn't
-        // rewritten (as in the inspector).
-        let options = AmountOptions(basis: entry.snapshotBasis, servings: entry.snapshotServingSizes, labelNutrients: entry.labelNutrients)
-        let amountChanged = !options.rules.isSameAmount(amount, entry.amount)
+        // The form shows the amount as stored, so only a different amount
+        // is a change.
+        let amountChanged = amount != entry.amount
         guard moving || amountChanged else {
             dismiss()
             return

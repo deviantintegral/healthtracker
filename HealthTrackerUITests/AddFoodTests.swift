@@ -166,7 +166,7 @@ final class AddFoodTests: XCTestCase {
         // Before typing: every row shows its amount and energy, and the
         // last section says what a search covers, with the catalogue's
         // size once it's loaded.
-        XCTAssertTrue(element("entry-food-\(salmon)", in: app)[showing: "400 g · 620 kcal"], "My Foods rows don't show their amount")
+        XCTAssertTrue(element("entry-food-\(salmon)", in: app)[showing: "1 plate (400 g) · 620 kcal"], "My Foods rows don't show their amount")
         let scope = element("entry-search-scope", in: app)
         XCTAssertTrue(scope.wait(for: \.[showing: "000+ Reference Foods from Health Canada, USDA and UK data."], toEqual: true, timeout: 20), "The scope footer is missing its count")
 
@@ -188,8 +188,8 @@ final class AddFoodTests: XCTestCase {
         press(newFood)
         XCTAssertEqual(element("food-name", in: app).value as? String, noMatch)
         #if os(iOS)
-        // The form loads its rows lazily (#328), and Energy is below the
-        // first screen.
+        // The form loads its rows lazily, and on a smaller iPhone Energy is
+        // below the first screen: scroll to it, as LoggingFlowTests does.
         scroll(
             to: app.descendants(matching: .any).matching(identifier: "food-energy").firstMatch,
             in: app.collectionViews.matching(identifier: "food-form").firstMatch

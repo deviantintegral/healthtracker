@@ -31,7 +31,12 @@ public enum CatalogueWriter {
         }
         parts.append("\"v\":{\(values.joined(separator: ","))}")
         if !food.portions.isEmpty {
-            let portions = food.portions.map { "[\(string($0.name)),\(NumberText.format($0.grams ?? 0))]" }
+            // A portion's volume, when its name is only a volume, is a third
+            // element: `["250 ml",257.819,250]`.
+            let portions = food.portions.map { portion in
+                let volume = portion.milliliters.map { ",\(NumberText.format($0))" } ?? ""
+                return "[\(string(portion.name)),\(NumberText.format(portion.grams ?? 0))\(volume)]"
+            }
             parts.append("\"p\":[\(portions.joined(separator: ","))]")
         }
         return "{\(parts.joined(separator: ","))}"

@@ -12,6 +12,11 @@
       "matchDepTypes": ["action"],
       "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
       "automerge": true
+    },
+    {
+      "description": "Keep GitHub Actions update titles within CI's 64-character PR title limit: use the short action name without the repeated \"action\" (\"update release-please-action to v5.0.3\").",
+      "matchManagers": ["github-actions"],
+      "commitMessageTopic": "{{depNameShort}}"
     }
   ]
 }

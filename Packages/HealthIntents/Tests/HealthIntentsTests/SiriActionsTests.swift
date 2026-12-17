@@ -133,7 +133,7 @@ struct SiriActionsTests {
         let oikos = food("Greek yogurt", brand: "Oikos", serving: "¾ cup (175 g)", grams: 175, kcal: 130)
         try context.save()
         #expect(actions.amount(inItem: "two greek yogurts", for: oikos) == .servings(2, servingName: "¾ cup (175 g)"))
-        #expect(actions.amount(inItem: "greek yogurt", for: oikos) == .grams(175))
+        #expect(actions.amount(inItem: "greek yogurt", for: oikos) == .servings(1, servingName: "¾ cup (175 g)"))
     }
 
     @Test func aRecipePortionIsLoggedByName() throws {
