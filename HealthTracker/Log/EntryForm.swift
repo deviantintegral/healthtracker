@@ -296,10 +296,12 @@ extension AmountOptions {
             guard let named = rules.namedUnit(for: unit) else { return name }
             let measure = named.measure?.displayText
             switch named.kind {
+            // A size with no weight or volume ("1 slice") keeps its own
+            // name, which says what it is.
             case .serving:
-                return measure.map { String(localized: "Serving (\($0))") } ?? String(localized: "Serving")
+                return measure.map { String(localized: "Serving (\($0))") } ?? name
             case .package:
-                return measure.map { String(localized: "Package (\($0))") } ?? String(localized: "Package")
+                return measure.map { String(localized: "Package (\($0))") } ?? name
             case .other:
                 guard let measure, !name.contains(measure) else { return name }
                 return "\(name) (\(measure))"

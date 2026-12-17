@@ -67,6 +67,9 @@ struct AmountRulesTests {
         // Words match whole: "Steak" isn't tea.
         #expect(!AmountRules(basis: .per100Grams, servings: measures, foodName: "Steak, grilled").isLiquid)
         #expect(AmountRules(basis: .per100Grams, servings: measures, foodName: "Juice, orange").isLiquid)
+        // Only the name's first part says what the food is.
+        #expect(!AmountRules(basis: .per100Grams, servings: measures, foodName: "Cheese, ricotta, whole milk").isLiquid)
+        #expect(!AmountRules(basis: .per100Grams, servings: measures, foodName: "Fish, tuna, light, canned in water, drained").isLiquid)
     }
 
     @Test func aServingWithoutWeightStaysInServings() {
@@ -91,6 +94,10 @@ struct AmountRulesTests {
         // Grams show the current amount, rounded to a whole number.
         #expect(rules.quantity(switching: .servings(1.5, servingName: cup.name), to: .grams) == 45)
         #expect(rules.quantity(switching: .servings(1, servingName: "1 cup (30 g)"), to: .grams) == 30)
+        // Small amounts keep two decimals rather than rounding away.
+        let spice = AmountRules(basis: .serving(ServingSize(name: "1 tsp (2.7 g)", grams: 2.7)), servings: [])
+        #expect(spice.quantity(switching: .servings(1, servingName: "1 tsp (2.7 g)"), to: .grams) == 2.7)
+        #expect(spice.quantity(switching: .servings(0.1, servingName: "1 tsp (2.7 g)"), to: .grams) == 0.27)
         // Nothing to convert, or a unit that doesn't scale: keep the number.
         #expect(rules.quantity(switching: nil, to: .grams) == nil)
         #expect(rules.quantity(switching: .grams(45), to: .milliliters) == nil)
@@ -106,7 +113,9 @@ struct AmountRulesTests {
         #expect(AmountRules.halfStep(from: 1.3, up: false) == 1)
         #expect(AmountRules.halfStep(from: 2, up: false) == 1.5)
         #expect(AmountRules.halfStep(from: 0.5, up: false) == 0.5)
-        #expect(AmountRules.halfStep(from: 0.25, up: false) == 0.5)
+        // Below ½, down leaves it alone rather than going up.
+        #expect(AmountRules.halfStep(from: 0.25, up: false) == 0.25)
+        #expect(AmountRules.halfStep(from: 0.25, up: true) == 0.5)
         #expect(AmountRules.halfStep(from: nil, up: true) == 1)
         #expect(AmountRules.halfStep(from: nil, up: false) == 0.5)
     }

@@ -76,8 +76,6 @@ public enum ServingScaler {
                 }
                 throw .notConvertible
             }
-        } catch {
-            throw error
         }
     }
 

@@ -160,11 +160,17 @@ public struct AmountRules: Hashable, Sendable {
     static let dryWords: Set<String> = ["powder", "powdered", "dry", "dried", "mix", "flakes"]
 
     /// Whether the food is a drink people measure by volume: millilitres
-    /// scale, and its name has a drink word and no dry word.
+    /// scale, the first part of its name (before any comma) has a drink
+    /// word, and no part has a dry word. "Milk, fluid, 2%" and "Orange
+    /// juice" are drinks; "Cheese, ricotta, whole milk" and "Tuna, canned
+    /// in water" aren't.
     public var isLiquid: Bool {
         guard millilitersScale, let foodName else { return false }
-        let words = Set(foodName.lowercased().split { !$0.isLetter }.map(String.init))
-        return !words.isDisjoint(with: Self.drinkWords) && words.isDisjoint(with: Self.dryWords)
+        func words(_ text: some StringProtocol) -> Set<String> {
+            Set(text.lowercased().split { !$0.isLetter }.map(String.init))
+        }
+        let head = foodName.split(separator: ",", maxSplits: 1).first ?? ""
+        return !words(head).isDisjoint(with: Self.drinkWords) && words(foodName).isDisjoint(with: Self.dryWords)
     }
 
     // MARK: Defaults and editing
@@ -187,7 +193,8 @@ public struct AmountRules: Hashable, Sendable {
 
     /// The quantity to show after the user picks `unit`: one of a named
     /// size; the current amount in grams or millilitres, to the nearest
-    /// whole number; or `nil` to keep the number shown, when there's nothing
+    /// whole number from 10 up and to two decimals below (the field's
+    /// precision); or `nil` to keep the number shown, when there's nothing
     /// to convert.
     public func quantity(switching amount: EntryAmount?, to unit: AmountUnit) -> Double? {
         if case .serving = unit { return 1 }
@@ -196,14 +203,17 @@ public struct AmountRules: Hashable, Sendable {
               let perUnit = try? ServingScaler.factor(for: unit.amount(1), basis: basis, servings: servings),
               perUnit > 0
         else { return nil }
-        let quantity = (factor / perUnit).rounded()
+        let exact = factor / perUnit
+        let quantity = exact >= 10 ? exact.rounded() : (exact * 100).rounded() / 100
         return quantity > 0 ? quantity : nil
     }
 
     /// The next multiple of ½ above (`up`) or below `quantity`, never less
-    /// than ½. With no quantity, 1 going up and ½ going down.
+    /// than ½; a quantity of ½ or less doesn't go down. With no quantity, 1
+    /// going up and ½ going down.
     public static func halfStep(from quantity: Double?, up: Bool) -> Double {
         guard let quantity else { return up ? 1 : 0.5 }
+        if !up, quantity <= 0.5 { return quantity }
         let halves = quantity * 2
         let next = up ? (halves + 1e-9).rounded(.down) + 1 : (halves - 1e-9).rounded(.up) - 1
         return max(next / 2, 0.5)
