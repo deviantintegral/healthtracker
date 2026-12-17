@@ -60,7 +60,7 @@ final class TrendsTests: XCTestCase {
         scrollIntoView(logMeal, in: app)
         #endif
         press(logMeal)
-        _ = element("add-meal", in: app)
+        _ = element("log-add-menu", in: app)
     }
 
     @MainActor

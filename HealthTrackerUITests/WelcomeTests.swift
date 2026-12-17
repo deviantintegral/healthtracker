@@ -87,7 +87,7 @@ final class WelcomeTests: XCTestCase {
         XCTAssertTrue(turnOff.waitToDisappear(timeout: 10), "The tip didn't close")
 
         select(section: "log", title: "Log", in: app)
-        _ = element("add-meal", in: app)
+        _ = element("log-add-menu", in: app)
         XCTAssertFalse(
             app.buttons["Turn Off Tips"].firstMatch.waitToExist(timeout: 5),
             "Log still shows a tip after Turn Off Tips"

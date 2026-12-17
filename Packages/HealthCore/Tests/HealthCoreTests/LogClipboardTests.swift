@@ -49,7 +49,9 @@ struct LogClipboardTests {
             entry("bread", .lunch, meal: noon, created: 10),
             entry("oats", .breakfast, meal: morning, created: 5),
         ])
-        #expect(order == ["oats", "banana", "bread", "coffee", "snack"])
+        // By meal time first: the morning Snack comes before Lunch, and
+        // after the Breakfast logged at the same time.
+        #expect(order == ["oats", "banana", "snack", "bread", "coffee"])
     }
 
     @Test func aSelectionPastesOnlyIntoTheOneMealItIsIn() {

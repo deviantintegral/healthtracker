@@ -703,6 +703,9 @@ struct AmountForm: View {
     var initial: EntryAmount?
     /// "Log" when adding to the Log, else "Save".
     var confirmTitle: LocalizedStringKey = "Save"
+    /// Rows above the amount, in their own section: the logged-food
+    /// editor's Meal and Date.
+    var leading: AnyView?
     let onSave: (EntryAmount) -> Void
 
     @State private var choice: AmountUnit?
@@ -728,6 +731,9 @@ struct AmountForm: View {
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("amount-food-name")
+            }
+            if let leading {
+                Section { leading }
             }
             Section {
                 AmountFields(options: options, choice: $choice, quantity: $quantity)
@@ -766,13 +772,36 @@ struct AmountForm: View {
     }
 }
 
-/// Edits an existing entry's amount against its logged snapshot.
+/// Edits an existing entry's amount against its logged snapshot, and its
+/// meal and date: a change there moves it to that day's meal of that type,
+/// or a new one (`FoodEntry.move(_:toDay:…)`). The time is the meal's, so
+/// there's no time field: Edit Meal… changes it.
 struct EntryAmountEditor: View {
     let entry: FoodEntry
+    /// Called after Save moved the entry, with the day it's on now, so the
+    /// Log can show that day.
+    var moved: (FoodEntry, LoggedDay) -> Void = { _, _ in }
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
+    @State private var mealType: MealType
+    @State private var date: Date
+
+    init(entry: FoodEntry, moved: @escaping (FoodEntry, LoggedDay) -> Void = { _, _ in }) {
+        self.entry = entry
+        self.moved = moved
+        _mealType = State(initialValue: entry.meal?.mealType ?? .snack)
+        _date = State(initialValue: (entry.meal?.loggedDay ?? .today).start(in: .current))
+    }
+
+    private var day: LoggedDay { LoggedDay(date: date, timeZone: .current) }
+
+    /// Whether the Meal or Date field differs from the entry's meal.
+    private var moves: Bool {
+        guard let meal = entry.meal else { return false }
+        return mealType != meal.mealType || day != meal.loggedDay
+    }
 
     var body: some View {
         NavigationStack {
@@ -782,12 +811,10 @@ struct EntryAmountEditor: View {
                 basis: entry.snapshotBasis,
                 servings: entry.snapshotServingSizes,
                 labelNutrients: entry.labelNutrients,
-                initial: entry.amount
+                initial: entry.amount,
+                leading: entry.meal == nil ? nil : AnyView(mealFields)
             ) { amount in
-                modelContext.edit(undoManager: undoManager) {
-                    try? entry.setAmount(amount)
-                }
-                dismiss()
+                save(amount)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -796,8 +823,40 @@ struct EntryAmountEditor: View {
             }
         }
         #if os(macOS)
-        .frame(minWidth: 380, minHeight: 260)
+        .frame(minWidth: 380, minHeight: 320)
         #endif
+    }
+
+    @ViewBuilder
+    private var mealFields: some View {
+        MealTypePicker(selection: $mealType, identifier: "entry-meal")
+        DatePicker("Date", selection: $date, displayedComponents: .date)
+            .accessibilityIdentifier("entry-date")
+    }
+
+    /// Saves the amount and the move as one undoable change, named "Move"
+    /// when the food moved. Nothing changed: nothing is recorded.
+    private func save(_ amount: EntryAmount) {
+        let moving = moves
+        // The form may show a serving amount in grams or millilitres:
+        // the same amount in other units isn't a change, so it isn't
+        // rewritten (as in the inspector).
+        let options = AmountOptions(basis: entry.snapshotBasis, servings: entry.snapshotServingSizes, labelNutrients: entry.labelNutrients)
+        let amountChanged = !options.rules.isSameAmount(amount, entry.amount)
+        guard moving || amountChanged else {
+            dismiss()
+            return
+        }
+        let destination = modelContext.edit(undoManager: undoManager) { () -> Meal? in
+            if amountChanged { try? entry.setAmount(amount) }
+            guard moving else { return nil }
+            return try? FoodEntry.move(entry, toDay: day, mealType: mealType, in: modelContext)
+        }
+        if moving {
+            undoManager?.setActionName(String(localized: "Move"))
+        }
+        dismiss()
+        if let destination { moved(entry, destination.loggedDay) }
     }
 }
 

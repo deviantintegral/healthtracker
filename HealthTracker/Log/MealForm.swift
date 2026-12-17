@@ -152,10 +152,7 @@ struct MealFields: View {
         timePicker
             .focused(focus, equals: .time)
             .accessibilityIdentifier("\(identifierPrefix)-time")
-        Picker("Meal", selection: $mealType) {
-            ForEach(MealType.allCases) { Text($0.name).tag($0) }
-        }
-        .accessibilityIdentifier("\(identifierPrefix)-type")
+        MealTypePicker(selection: $mealType, identifier: "\(identifierPrefix)-type")
         TextField("Note", text: $note, axis: .vertical)
             .focused(focus, equals: .note)
             .accessibilityIdentifier("\(identifierPrefix)-note")
@@ -170,5 +167,20 @@ struct MealFields: View {
         } else {
             DatePicker("Time", selection: $timestamp)
         }
+    }
+}
+
+/// The Meal picker: the four meal types. The Meal form's, and the
+/// logged-food editor's (sheet and inspector), where a change moves the
+/// food.
+struct MealTypePicker: View {
+    @Binding var selection: MealType
+    let identifier: String
+
+    var body: some View {
+        Picker("Meal", selection: $selection) {
+            ForEach(MealType.allCases) { Text($0.name).tag($0) }
+        }
+        .accessibilityIdentifier(identifier)
     }
 }

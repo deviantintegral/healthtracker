@@ -20,13 +20,14 @@ final class EmptyMealsTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// A day with nothing logged shows the four empty meals in type order.
+    /// A day with nothing logged shows the four empty meals at their
+    /// typical times: Breakfast 8:00, Lunch 12:00, Snack 15:00, Dinner 18:00.
     @MainActor
     func testEmptyDayShowsAnEmptyMealPerType() {
         let app = launchApp()
         select(section: "log", title: "Log", in: app)
-        let tops = types.map { element("empty-meal-\($0)", in: app).frame.minY }
-        XCTAssertEqual(tops, tops.sorted(), "Empty meals aren't in Breakfast, Lunch, Dinner, Snack order")
+        let tops = ["Breakfast", "Lunch", "Snack", "Dinner"].map { element("empty-meal-\($0)", in: app).frame.minY }
+        XCTAssertEqual(tops, tops.sorted(), "Empty meals aren't in Breakfast, Lunch, Snack, Dinner order")
         XCTAssertFalse(exists("meal-header", in: app), "An empty store shows a saved meal")
         attachScreenshot(named: "01 Empty day", app: app)
     }
@@ -185,7 +186,7 @@ final class EmptyMealsTests: XCTestCase {
         XCTAssertTrue(item.waitToExist(timeout: 10), "File > New Meal missing")
         item.click()
         #else
-        press("add-meal", in: app)
+        chooseFromLogAddMenu("add-meal", in: app)
         #endif
         _ = element("meal-save", in: app)
     }

@@ -96,6 +96,25 @@ public enum RemainingCalories: Equatable, Sendable {
     }
 }
 
+/// The Log's one-line calorie summary for a day: what was eaten, and how
+/// much of the goal is left or how far over it the day is. The figures
+/// match Today's (`RemainingCalories.display`); the app words each case as
+/// one sentence ("616 kcal eaten · 1,734 kcal left").
+public enum CalorieSummaryLine: Equatable, Sendable {
+    /// No goal for the day: only what was eaten.
+    case eaten(Double)
+    case eatenAndLeft(eaten: Double, left: Double)
+    case eatenAndOver(eaten: Double, over: Double)
+
+    public init(eaten: Double, remaining: RemainingCalories) {
+        switch remaining.display {
+        case .noGoal: self = .eaten(eaten)
+        case .remaining(let left): self = .eatenAndLeft(eaten: eaten, left: left)
+        case .over(let over): self = .eatenAndOver(eaten: eaten, over: over)
+        }
+    }
+}
+
 public enum MealType: String, CaseIterable, Codable, Sendable, Identifiable {
     case breakfast
     case lunch
