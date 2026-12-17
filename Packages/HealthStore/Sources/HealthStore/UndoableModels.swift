@@ -212,6 +212,7 @@ extension FoodEntry: UndoableModel {
         var createdAt: Date
         var syncID: UUID
         var healthSyncVersion: Int
+        var isQuickCalories: Bool
         var foodID: PersistentIdentifier?
         var mealID: PersistentIdentifier?
     }
@@ -221,7 +222,7 @@ extension FoodEntry: UndoableModel {
             amountData: amountData, name: name, brand: brand,
             basisData: basisData, servingSizesData: servingSizesData, labelNutrientsData: labelNutrientsData,
             incompleteNutrientsData: incompleteNutrientsData, createdAt: createdAt, syncID: syncID, healthSyncVersion: healthSyncVersion,
-            foodID: food?.persistentModelID, mealID: meal?.persistentModelID
+            isQuickCalories: isQuickCalories, foodID: food?.persistentModelID, mealID: meal?.persistentModelID
         )
     }
 
@@ -236,6 +237,7 @@ extension FoodEntry: UndoableModel {
         createdAt = values.createdAt
         syncID = values.syncID
         healthSyncVersion = values.healthSyncVersion
+        isQuickCalories = values.isQuickCalories
         food = resolver.model(values.foodID, as: Food.self)
         meal = resolver.model(values.mealID, as: Meal.self)
     }
@@ -247,7 +249,7 @@ extension FoodEntry: UndoableModel {
     public static var undoPropertyNames: Set<String> {
         [
             "amountData", "name", "brand", "basisData", "servingSizesData", "labelNutrientsData",
-            "incompleteNutrientsData", "createdAt", "syncID", "healthSyncVersion", "food", "meal",
+            "incompleteNutrientsData", "createdAt", "syncID", "healthSyncVersion", "isQuickCalories", "food", "meal",
         ]
     }
 

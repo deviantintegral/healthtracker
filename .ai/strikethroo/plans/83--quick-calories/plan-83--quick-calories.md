@@ -265,10 +265,10 @@ graph TD
 
 No circular dependencies.
 
-### Phase 1: Rules and schema
+### ✅ Phase 1: Rules and schema
 **Parallel Tasks:**
-- Task 1: Add QuickCalories, SpokenQuickCalories and their Siri phrases to HealthCore
-- Task 2: Add FoodEntry.isQuickCalories in SchemaV14, with backup and undo coverage
+- ✔️ Task 1: Add QuickCalories, SpokenQuickCalories and their Siri phrases to HealthCore
+- ✔️ Task 2: Add FoodEntry.isQuickCalories in SchemaV14, with backup and undo coverage
 
 ### Phase 2: HealthStore helpers
 **Parallel Tasks:**

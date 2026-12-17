@@ -69,7 +69,8 @@ public enum BackupExporter {
                             servingSizes: entry.snapshotServingSizes,
                             labelNutrients: entry.labelNutrients,
                             createdAt: entry.createdAt,
-                            incompleteNutrients: entry.incompleteNutrients.backupValue
+                            incompleteNutrients: entry.incompleteNutrients.backupValue,
+                            isQuickCalories: entry.isQuickCalories ? true : nil
                         )
                     }
                 )
