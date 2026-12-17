@@ -34,6 +34,7 @@ struct MyFoodsSection<Content: View, Footer: View>: View {
             content()
         } header: {
             Text("My Foods")
+                .accessibilityIdentifier("my-foods-header")
         } footer: {
             footer()
         }

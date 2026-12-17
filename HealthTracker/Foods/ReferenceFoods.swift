@@ -205,6 +205,7 @@ struct ReferenceFoodsSection<Row: View>: View {
                 }
             } header: {
                 Text("Reference Foods")
+                    .accessibilityIdentifier("reference-foods-header")
             } footer: {
                 Text("Foods from Health Canada, USDA and UK data. Using one adds it to My Foods.")
             }

@@ -173,8 +173,8 @@ final class AddFoodTests: XCTestCase {
         // A search: My Foods, then Reference Foods.
         search("yogurt", in: app)
         XCTAssertEqual(app.searchFields.firstMatch.placeholderValue, "Search All Foods")
-        let myFoods = header("My Foods", in: app)
-        let referenceFoods = header("Reference Foods", in: app)
+        let myFoods = app.descendants(matching: .any).matching(identifier: "my-foods-header").firstMatch
+        let referenceFoods = app.descendants(matching: .any).matching(identifier: "reference-foods-header").firstMatch
         XCTAssertTrue(myFoods.waitToExist(timeout: 10), "No My Foods header in a search")
         XCTAssertTrue(referenceFoods.waitToExist(timeout: 20), "No Reference Foods header in a search")
         XCTAssertLessThan(myFoods.frame.minY, referenceFoods.frame.minY, "My Foods isn't above Reference Foods")
@@ -233,6 +233,7 @@ final class AddFoodTests: XCTestCase {
             search(noMatch, in: app)
             _ = element("entry-no-results-new-food", in: app)
             attachScreenshot(named: "Add Food 8 no results with New Food, \(appearance)", app: app)
+            endSearch(in: app)
             press("entry-done", in: app)
             _ = waitUntilGone("entry-done", in: app)
             _ = element("empty-meal-add-Dinner", in: app)
@@ -286,12 +287,6 @@ final class AddFoodTests: XCTestCase {
         #endif
     }
 
-    /// A list's section header, in any letter case.
-    @MainActor
-    private func header(_ title: String, in app: XCUIApplication) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@ OR value ==[c] %@", title, title)).firstMatch
-    }
-
     @MainActor
     private func openNewMeal(_ app: XCUIApplication) {
         #if os(macOS)
@@ -303,6 +298,21 @@ final class AddFoodTests: XCTestCase {
         press("add-meal", in: app)
         #endif
         _ = element("meal-save", in: app)
+    }
+
+    /// Ends the search: on iPhone an active search hides the toolbar.
+    @MainActor
+    private func endSearch(in app: XCUIApplication) {
+        #if os(iOS)
+        let close = app.buttons.matching(NSPredicate(
+            format: "(label == 'Cancel' OR label == 'Close') AND identifier != 'entry-cancel' AND identifier != 'entry-done'"
+        )).firstMatch
+        if close.waitToExist(timeout: 5) {
+            press(close)
+        }
+        #else
+        app.typeKey(.escape, modifierFlags: [])
+        #endif
     }
 
     #if os(iOS)

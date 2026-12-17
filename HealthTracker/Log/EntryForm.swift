@@ -28,6 +28,21 @@ private enum EntryFormSheet: Identifiable, Equatable {
     }
 }
 
+/// A food's row identity in one of Add Food's sections. A food can be in
+/// Favourites, Recent and My Foods at once; rows sharing an ID in one
+/// `List` get mixed up on macOS (a Recent row drawn as a My Foods row).
+private struct EntryRowID: Hashable {
+    enum Section { case favorites, recent, myFoods }
+    let section: Section
+    let food: PersistentIdentifier
+}
+
+extension Food {
+    fileprivate var favoriteRowID: EntryRowID { EntryRowID(section: .favorites, food: persistentModelID) }
+    fileprivate var recentRowID: EntryRowID { EntryRowID(section: .recent, food: persistentModelID) }
+    fileprivate var myFoodsRowID: EntryRowID { EntryRowID(section: .myFoods, food: persistentModelID) }
+}
+
 /// A food Add Food just logged, for its Undo banner.
 private struct AddFoodLog: Hashable {
     let id = UUID()
@@ -82,6 +97,9 @@ struct EntryForm: View {
     @Query(FoodEntry.recentHistory) private var recentHistory: [FoodEntry]
 
     @State private var searchText = ""
+    /// Whether the search field is active. A log ends the search: on iPhone
+    /// an active search hides the toolbar, and with it Done.
+    @State private var searchPresented = false
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
@@ -148,7 +166,7 @@ struct EntryForm: View {
                 .task {
                     catalogueSize = await FoodSearchScope.catalogueSize()
                 }
-                .searchable(text: $searchText, prompt: FoodSearchScope.prompt)
+                .searchable(text: $searchText, isPresented: $searchPresented, prompt: FoodSearchScope.prompt)
                 .navigationTitle("Add Food")
                 #if os(iOS)
                 .navigationSubtitle(destinationText)
@@ -263,7 +281,7 @@ struct EntryForm: View {
                 let favorites = foods.filter(\.isFavorite)
                 if !favorites.isEmpty {
                     Section("Favourites") {
-                        ForEach(favorites) { food in
+                        ForEach(favorites, id: \.favoriteRowID) { food in
                             row(food, amount: food.suggestedAmount, quickLogs: true, identifier: "entry-favorite-\(food.name)")
                         }
                     }
@@ -271,7 +289,7 @@ struct EntryForm: View {
                 let recents = Food.recents(from: recentHistory)
                 if !recents.isEmpty {
                     Section("Recent") {
-                        ForEach(recents) { recent in
+                        ForEach(recents, id: \.food.recentRowID) { recent in
                             let food = recent.food
                             let amount = AmountPrefill.initialAmount(lastAmount: recent.lastAmount, basis: food.labelBasis, servingSizes: food.servingSizes)
                             row(food, amount: amount, quickLogs: true, identifier: "entry-recent-\(food.name)")
@@ -280,7 +298,7 @@ struct EntryForm: View {
                 }
                 if !foods.isEmpty {
                     MyFoodsSection {
-                        ForEach(foods) { food in
+                        ForEach(foods, id: \.myFoodsRowID) { food in
                             row(food, amount: food.suggestedAmount, identifier: "entry-food-\(food.name)")
                         }
                     } footer: {
@@ -461,6 +479,7 @@ struct EntryForm: View {
         chosenFood = nil
         chosenReference = nil
         searchText = ""
+        searchPresented = false
         banner = nil
         // Back to the list first, then the banner on the next update, so
         // the two don't animate in one transaction.

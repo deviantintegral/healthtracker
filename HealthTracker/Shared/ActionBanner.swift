@@ -45,9 +45,16 @@ struct ActionBanner: View {
         .accessibilityElement(children: .contain)
     }
 
+    /// One element that reads the message, without the symbol's name.
     private var label: some View {
-        Label(message, systemImage: systemImage)
-            .accessibilityIdentifier(identifiers.message)
+        Label {
+            Text(message)
+        } icon: {
+            Image(systemName: systemImage)
+                .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(identifiers.message)
     }
 
     private var actionButton: some View {
