@@ -500,8 +500,9 @@ extension XCTestCase {
         XCTAssertTrue(marker.waitToExist(timeout: 10), "The app didn't switch to \(appearance)", file: file, line: line)
     }
 
-    /// Picks `unit` ("grams (g)", "millilitres (ml)" or a serving name) in
-    /// the amount screen's Unit picker.
+    /// Picks `unit` ("grams (g)", "millilitres (ml)", or a named size as
+    /// the picker shows it, such as "Serving (30 g)") in the amount
+    /// screen's Unit picker.
     func chooseUnit(_ unit: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         press("amount-unit", in: app, file: file, line: line)
         #if os(macOS)
@@ -530,10 +531,28 @@ extension XCTestCase {
         field.typeText(quantity + (submit ? XCUIKeyboardKey.return.rawValue : ""))
     }
 
-    /// Taps a preset button: `serving`, `package`, or `0`, `1`… for the
-    /// other sizes.
-    func pressPreset(_ name: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
-        press("amount-preset-\(name)", in: app, file: file, line: line)
+    /// Steps the amount of a named size by ½ with the amount screen's
+    /// stepper, up or down.
+    func stepAmount(up: Bool, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let stepper = element("amount-stepper", in: app, file: file, line: line)
+        #if os(macOS)
+        let arrow = up ? stepper.incrementArrows.firstMatch : stepper.decrementArrows.firstMatch
+        #else
+        // SwiftUI may put the identifier on the stepper or on each of its
+        // buttons ("Increment", "Decrement"), so look in both places.
+        let word = up ? "Increment" : "Decrement"
+        let label = NSPredicate(format: "label CONTAINS[c] %@ OR identifier CONTAINS[c] %@", word, word)
+        let nested = stepper.buttons.matching(label).firstMatch
+        let arrow = nested.waitToExist(timeout: 2)
+            ? nested
+            : app.buttons.matching(identifier: "amount-stepper").matching(label).firstMatch
+        #endif
+        guard arrow.waitToExist(timeout: 10) else {
+            print("stepAmount: \(stepper.debugDescription)")
+            XCTFail("The stepper's \(up ? "increment" : "decrement") arrow is missing", file: file, line: line)
+            return
+        }
+        press(arrow)
     }
 
     /// Saves the amount screen in Add Food, waits for its "Logged …"

@@ -410,6 +410,7 @@ struct RecipeEditor: View {
         case .newAmount(let food):
             AmountForm(
                 title: food.name,
+                brand: food.brand,
                 basis: food.labelBasis,
                 servings: food.servingSizes,
                 labelNutrients: food.nutrients
@@ -439,6 +440,7 @@ struct RecipeEditor: View {
         case .resolveAmount(let id, let food):
             AmountForm(
                 title: food.name,
+                brand: food.brand,
                 basis: food.labelBasis,
                 servings: food.servingSizes,
                 labelNutrients: food.nutrients,

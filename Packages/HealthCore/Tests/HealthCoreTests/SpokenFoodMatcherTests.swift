@@ -113,7 +113,7 @@ struct SpokenFoodMatcherTests {
         #expect(last == .grams(60))
         // A last amount that no longer scales falls back to the label's serving.
         let stale = SpokenFoodMatcher.amount("  ", basis: .serving(halfCup), servingSizes: [], lastAmount: .servings(1, servingName: "gone"))
-        #expect(stale == .grams(40))
+        #expect(stale == .servings(1, servingName: halfCup.name))
         // Per-100 g with no servings and no history: 100 g.
         let rice = food("rice", "Rice")
         #expect(SpokenFoodMatcher.amount(nil, basis: .per100Grams, servingSizes: [], lastAmount: nil) == .grams(100))
@@ -145,7 +145,7 @@ struct SpokenFoodMatcherTests {
         // cooked weight is known.
         let chili = food("chili", "Turkey chili", basis: .serving(ServingSize(name: RecipeCalculator.servingName, grams: 350)))
         let serving = RecipeCalculator.servingName
-        #expect(SpokenFoodMatcher.match(food: "turkey chili", amount: nil, candidates: [chili]) == .single("chili", .grams(350)))
+        #expect(SpokenFoodMatcher.match(food: "turkey chili", amount: nil, candidates: [chili]) == .single("chili", .servings(1, servingName: serving)))
         #expect(SpokenFoodMatcher.match(food: "turkey chili", amount: "two servings", candidates: [chili]) == .single("chili", .servings(2, servingName: serving)))
         #expect(SpokenFoodMatcher.match(food: "a portion of turkey chili", amount: nil, candidates: [chili]) == .single("chili", .servings(1, servingName: serving)))
         #expect(SpokenFoodMatcher.match(food: "half a portion of turkey chili", amount: nil, candidates: [chili]) == .single("chili", .servings(0.5, servingName: serving)))

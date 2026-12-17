@@ -95,7 +95,9 @@ public struct ReferenceFood: Identifiable, Hashable, Sendable {
     /// Per 100 g.
     public var nutrients: NutrientValues
     /// Household measures with their gram weights, such as "1 medium" with
-    /// 182 g. Empty when the source has none; grams always work.
+    /// 182 g, and a volume when the name is only a volume ("250 ml" with
+    /// 257.819 g and 250 ml). Empty when the source has none; grams always
+    /// work.
     public var portions: [ServingSize]
 
     public init(id: String, dataset: ReferenceDataset, name: String, group: String, nutrients: NutrientValues, portions: [ServingSize] = []) {
@@ -168,7 +170,8 @@ extension ReferenceFood: Codable {
         }
     }
 
-    /// A portion as a two-element array: `["1 medium", 182]`.
+    /// A portion as a two-element array, `["1 medium", 182]`, or with its
+    /// volume as a third element: `["250 ml", 257.819, 250]`.
     private struct Portion: Codable {
         var serving: ServingSize
 
@@ -178,13 +181,17 @@ extension ReferenceFood: Codable {
             var container = try decoder.unkeyedContainer()
             let name = try container.decode(String.self)
             let grams = try container.decode(Double.self)
-            serving = ServingSize(name: name, grams: grams)
+            let milliliters = container.isAtEnd ? nil : try container.decode(Double.self)
+            serving = ServingSize(name: name, grams: grams, milliliters: milliliters)
         }
 
         func encode(to encoder: any Encoder) throws {
             var container = encoder.unkeyedContainer()
             try container.encode(serving.name)
             try container.encode(serving.grams ?? 0)
+            if let milliliters = serving.milliliters {
+                try container.encode(milliliters)
+            }
         }
     }
 }

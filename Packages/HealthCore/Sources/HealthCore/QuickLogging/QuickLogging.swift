@@ -62,13 +62,13 @@ public enum RecentFoods {
 /// The amount the amount screen starts with.
 public enum AmountPrefill {
     /// The amount to start with (`AmountRules.defaultAmount`): the food's
-    /// last logged amount, converted to grams or millilitres, if it still
-    /// scales against the current label (a serving size may have been
-    /// removed since); else the label's serving by weight or volume, else
-    /// 100 g or 100 ml, else one of a serving with no weight. `nil` only
-    /// when the food can't be logged in any amount.
-    public static func initialAmount(lastAmount: EntryAmount?, basis: LabelBasis, servingSizes: [ServingSize]) -> EntryAmount? {
-        AmountRules(basis: basis, servings: servingSizes).defaultAmount(lastAmount: lastAmount)
+    /// last logged amount, in the unit it was logged in, if it still scales
+    /// against the current label (a serving size may have been removed
+    /// since); else one of the label's serving, else 100 ml for a per-100 ml
+    /// label or a drink, else 100 g, else 100 ml, else one of a named size.
+    /// `nil` only when the food can't be logged in any amount.
+    public static func initialAmount(lastAmount: EntryAmount?, basis: LabelBasis, servingSizes: [ServingSize], foodName: String? = nil) -> EntryAmount? {
+        AmountRules(basis: basis, servings: servingSizes, foodName: foodName).defaultAmount(lastAmount: lastAmount)
     }
 }
 

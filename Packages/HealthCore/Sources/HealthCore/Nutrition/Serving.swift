@@ -51,7 +51,45 @@ public enum ServingScaler {
     ///   - amount: what was eaten.
     ///   - basis: what the label's values refer to.
     ///   - servings: the food's other named serving sizes.
+    ///
+    /// When the amount's unit doesn't match the label (millilitres against
+    /// a per-100 g label, say), it converts through the food's own measured
+    /// ratio: the first size, label serving first, with both a weight and a
+    /// volume (CNF's "250 ml" weighing 257.819 g). Never a guessed density.
     public static func factor(for amount: EntryAmount, basis: LabelBasis, servings: [ServingSize]) throws(ScalingError) -> Double {
+        do {
+            return try directFactor(for: amount, basis: basis, servings: servings)
+        } catch .notConvertible {
+            guard let density = gramsPerMilliliter(basis: basis, servings: servings) else { throw .notConvertible }
+            switch amount {
+            case .grams(let grams):
+                return try directFactor(for: .milliliters(grams / density), basis: basis, servings: servings)
+            case .milliliters(let ml):
+                return try directFactor(for: .grams(ml * density), basis: basis, servings: servings)
+            case .servings(let count, let name):
+                let serving = try lookup(name, basis: basis, servings: servings)
+                if let grams = serving.grams, grams > 0 {
+                    return try factor(for: .grams(count * grams), basis: basis, servings: servings)
+                }
+                if let ml = serving.milliliters, ml > 0 {
+                    return try factor(for: .milliliters(count * ml), basis: basis, servings: servings)
+                }
+                throw .notConvertible
+            }
+        }
+    }
+
+    /// The food's measured density: grams per millilitre of the first size
+    /// with both, or `nil` when no size measures both.
+    public static func gramsPerMilliliter(basis: LabelBasis, servings: [ServingSize]) -> Double? {
+        allServings(basis: basis, servings: servings).lazy.compactMap { size -> Double? in
+            guard let grams = size.grams, grams > 0, let ml = size.milliliters, ml > 0 else { return nil }
+            return grams / ml
+        }.first
+    }
+
+    /// The factor without converting between weight and volume.
+    private static func directFactor(for amount: EntryAmount, basis: LabelBasis, servings: [ServingSize]) throws(ScalingError) -> Double {
         switch basis {
         case .serving(let base):
             switch amount {

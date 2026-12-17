@@ -106,7 +106,7 @@ public enum FDCMapper {
             }
             if unit == "g", amount == 100 { continue }
             guard !PortionRules.isDroppedPortion(name: name), seen.insert(name).inserted else { continue }
-            result.append(ServingSize(name: name, grams: grams))
+            result.append(ServingSize(name: name, grams: grams, milliliters: PortionRules.milliliters(inName: name, usCustomary: true)))
         }
         return result
     }

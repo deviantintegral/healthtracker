@@ -93,7 +93,7 @@ public enum CNFMapper {
                   !PortionRules.isDroppedPortion(name: name),
                   !(portions[row[weightFood]] ?? []).contains(where: { $0.name == name })
             else { continue }
-            portions[row[weightFood], default: []].append(ServingSize(name: name, grams: grams))
+            portions[row[weightFood], default: []].append(ServingSize(name: name, grams: grams, milliliters: PortionRules.milliliters(inName: name, usCustomary: false)))
         }
 
         let foodCode = try tables.foodName.column("Food_Code")
