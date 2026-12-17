@@ -13,14 +13,37 @@ final class AnimationStallDiagnosticTests: XCTestCase {
         executionTimeAllowance = 600
     }
 
+    private final class Load: @unchecked Sendable {
+        private let lock = NSLock()
+        private var running = true
+        var isRunning: Bool { lock.withLock { running } }
+        func stop() { lock.withLock { running = false } }
+    }
+
+    /// Spins `threads` threads in the test runner, which shares the Mac's
+    /// CPUs with the simulator, until the returned load is stopped.
+    private func startLoad(threads: Int) -> Load {
+        let load = Load()
+        for _ in 0..<threads {
+            Thread.detachNewThread {
+                var x: UInt64 = 1
+                while load.isRunning { for _ in 0..<100_000 { x = x &* 6364136223846793005 &+ 1 } }
+                _ = x
+            }
+        }
+        return load
+    }
+
     private func dumps() -> [String] {
         guard let text = try? String(contentsOfFile: dumpPath, encoding: .utf8) else { return ["(no dump file)"] }
         return text.components(separatedBy: "DUMP ").map { "DUMP " + $0 }
     }
 
     @MainActor
-    private func run(_ variant: String, arguments: [String] = [], pause: TimeInterval = 0, dump: Bool = true) {
+    private func run(_ variant: String, arguments: [String] = [], pause: TimeInterval = 0, dump: Bool = true, loadThreads: Int = 0) {
         #if os(iOS)
+        let load = loadThreads > 0 ? startLoad(threads: loadThreads) : nil
+        defer { load?.stop() }
         var stalls = 0
         var times: [String] = []
         var printedQuiet = false
@@ -55,8 +78,35 @@ final class AnimationStallDiagnosticTests: XCTestCase {
         #endif
     }
 
+    /// Lists XCTest's private idle-wait methods, to see what could cap the wait.
+    func testP_ProbeXCTest() {
+        for name in ["XCUIApplicationProcess", "XCUIApplication", "XCUIApplicationImpl", "XCUIDevice", "XCTRunnerDaemonSession", "XCAXClient_iOS", "XCUIApplicationMonitor"] {
+            guard let cls = NSClassFromString(name) else { print("DIAG288 PROBE \(name): missing"); continue }
+            var found: [String] = []
+            var current: AnyClass? = cls
+            while let c = current, String(cString: class_getName(c)).hasPrefix("XC") {
+                var count: UInt32 = 0
+                if let methods = class_copyMethodList(c, &count) {
+                    for index in 0..<Int(count) {
+                        let selector = NSStringFromSelector(method_getName(methods[index]))
+                        let lower = selector.lowercased()
+                        if lower.contains("quiescen") || lower.contains("idle") || lower.contains("animation") {
+                            let types = method_getTypeEncoding(methods[index]).map { String(cString: $0) } ?? "?"
+                            found.append("\(String(cString: class_getName(c))).\(selector) [\(types)]")
+                        }
+                    }
+                    free(methods)
+                }
+                current = class_getSuperclass(c)
+            }
+            print("DIAG288 PROBE \(name):\n  " + found.joined(separator: "\n  "))
+        }
+    }
+
     @MainActor func testA_Baseline() { run("baseline-no-dump", dump: false) }
     @MainActor func testA2_BaselineDump() { run("baseline-dump") }
+    @MainActor func testL1_Load() { run("load-cpus", loadThreads: ProcessInfo.processInfo.activeProcessorCount) }
+    @MainActor func testL2_LoadDouble() { run("load-2x-cpus", loadThreads: ProcessInfo.processInfo.activeProcessorCount * 2) }
     @MainActor func testB_NoAnimations() { run("no-animations", arguments: ["-diag-no-animations", "YES"]) }
     @MainActor func testC_NoTip() { run("no-tip", arguments: ["-diag-no-tip", "YES"]) }
     @MainActor func testD_NoDayBar() { run("no-day-bar", arguments: ["-diag-no-day-bar", "YES"]) }
