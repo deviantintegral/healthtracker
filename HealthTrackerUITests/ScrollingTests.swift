@@ -59,6 +59,21 @@ final class ScrollingTests: XCTestCase {
     }
 
     #if os(iOS)
+    /// Waits, up to 5 seconds, until `element` stays put for a quarter of a
+    /// second: a fling has stopped. (`waitUntilSettled` reads back to back,
+    /// too close together for a slowing fling.)
+    @MainActor
+    private func waitUntilStill(_ element: XCUIElement) {
+        var previous = element.frame
+        let deadline = Date.now.addingTimeInterval(5)
+        while Date.now < deadline {
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+            let current = element.frame
+            if current == previous { return }
+            previous = current
+        }
+    }
+
     /// The food form's list, not the Foods list under its sheet.
     @MainActor
     private func foodForm(in app: XCUIApplication) -> XCUIElement {
@@ -82,9 +97,11 @@ final class ScrollingTests: XCTestCase {
         if inSheet {
             // Back up until no row is under the bar. Never a swipe more: at
             // the top, a swipe down pulls a sheet away and dismisses it.
+            // Each check waits for the fling to stop, so a fling still on its
+            // way to the top isn't followed by one more swipe.
             for _ in 0..<6 {
                 list.swipeDown(velocity: .fast)
-                RunLoop.current.run(until: .now.addingTimeInterval(0.5))
+                waitUntilStill(list.cells.firstMatch)
                 if list.cells.firstMatch.frame.minY >= bar.frame.maxY { break }
             }
         } else {
