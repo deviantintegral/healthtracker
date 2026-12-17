@@ -50,7 +50,8 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Logged food | A food in a meal in the Log, in prose and counts ("Logged Foods"). | "Food Entry", "Item". |
 | Search All Foods | The prompt of a search that covers My Foods and Reference Foods (Add Food). Its results show My Foods, then Reference Foods. | "Search Foods" for such a search: it reads as filtering only the short list on screen. |
 | Done | The button that closes a dialog after something was saved in it (Add Food after a log). It replaces Cancel, which would suggest the log is thrown away. | "Close", or "Cancel" after a save. |
-| Logged, Deleted | Undo banners name what changed, then offer Undo: "Logged Oats", "Deleted Banana", "Deleted 2 Foods". | "Added", "Removed", "Success". |
+| Logged, Deleted | Undo banners name what changed in the past tense, then offer Undo: "Logged Oats", "Deleted Banana", "Deleted 2 Foods", "Deleted Breakfast", "Deleted Weight", "Dismissed Scan", "Merged 2 Foods into Oikos Yogurt", "Cleared Weight Goal". | "Added", "Removed", "Success". |
+| Discard Changes, Keep Editing | The two answers when Cancel would lose unsaved changes. The question names what's lost: "Discard this new food?", "Discard your changes to this recipe?", "Discard this scan?" (with "The label reading and photos will be lost."). | "Don't Save", "Delete", "OK". |
 | Food | Any food or recipe the user can log. | "Item", "Product" (except a scanned "product" barcode, where the label says so). |
 | Weight | A weight the user records, as in "Log Weight". | "Body Weight", except where it must be told apart from food weight (the Units picker). |
 | Goal Weight | The weight the user is aiming for, as on the Weight screen and Trends. Progress is one line from `WeightGoalText`: "2.4 kg to go · by Mar 12" (target date), "2.4 kg to go · Projected Mar 12", or "Goal Reached". | "Target Weight", "Ideal Weight". |
