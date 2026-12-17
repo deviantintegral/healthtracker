@@ -1,0 +1,164 @@
+---
+id: 67
+summary: "Rank everyday forms of staples (fluid milk, raw apples, cooked rice) first in reference food search, with a curated list in HealthCore plus a processed-qualifier tie-break"
+created: 2026-12-16
+---
+
+# Plan: Everyday Forms First in Reference Food Search
+
+## Original Work Order
+
+> Finding basics like 'Milk' is hard. The top results are condensed, powders, and the like. You have to search or find Fluid.
+
+(User, 2026-12-16, from the UX review.)
+
+## Plan Clarifications
+
+| Question | Answer |
+| --- | --- |
+| What approach? | **User:** a small curated "everyday form" list in HealthCore (milk → fluid partly skimmed 2%, and the other staples where the same problem shows: egg, butter, rice, oats, cheese, chicken, bread, yogurt, potato, apple, banana, coffee, tea, orange juice, sugar, flour, each checked against the bundled data), **plus** a general heuristic that ranks processed or unusual qualifiers (condensed, dry, powder, dehydrated, evaporated, canned in syrup, infant formula and so on) below plain forms. |
+| Where does the list live? | **User:** code or data in HealthCore's source, keyed by reference ID or normalised query. It never edits the generated `ReferenceFoods.json` or any CNF value. It works in every region (CA, US, GB and elsewhere), keeping today's preference for the region's own source. |
+| What does it affect? | **User:** reference food ordering only. The user's own foods still come first (the app lists them above the Reference Foods section, unchanged). |
+| Should Siri's `SpokenFoodMatcher` or the watch search share the ranking? | **Coordinator:** no. Neither searches the reference catalogue: Siri matches only the user's library ("Intents never estimate or create Foods"), and the watch searches only the user's foods and recipes on the iPhone (CLAUDE.md, README "Apple Watch"). There's nothing to share. Recipe import's ingredient matching does call `ReferenceCatalogue.search` (limit 20), so it gets the new order for free; its matcher needs a single exact name match whatever the order, so only the 20-result cut can change, which the HealthCore tests cover. |
+| When does the curated list apply? | **Coordinator:** only when the whole normalised query equals one of a staple's listed queries ("milk", "orange juice", "eggs"), not on prefixes while typing ("mil"). An exact-word trigger is predictable and can't hijack a longer query such as "milk chocolate". The heuristic covers every other query. Low rework risk: widening the trigger later is a one-line change. |
+| How are curated rows ordered between sources? | **Coordinator:** the curated rows form a tier above every other match. Inside it, the region's own source comes first (today's `ReferenceSource.ranking(forRegion:)`), then the others, and each source's rows keep the list's order (milk: 2%, 1%, whole, skim). So a Canadian sees CNF's 2% milk first, a US user USDA's, a UK user CoFID's semi-skimmed, and every region sees the other sources' plain milks next rather than condensed milk. |
+| Can a curated ID appear for a query its name doesn't match? | **Coordinator:** no. A curated row is promoted only if it already matches the query by the normal word-prefix rule, so the list can only reorder results, never inject unrelated foods. A test checks every curated ID exists in the bundled catalogue and matches its primary query. |
+| Which USDA rows does the list pick when SR Legacy and Foundation both have the food? | **Coordinator:** SR Legacy. Its rows have complete nutrient profiles and household portions ("1 cup", "1 large"); Foundation rows often have neither. |
+| Which qualifiers does the heuristic demote? | **Coordinator:** condensed, evaporated, dry, dried, powder, powdered, dehydrated, concentrate, concentrated, infant, formula, syrup, imitation, mix and instant. Not "canned" or "frozen": canned tuna, corn and beans and frozen peas are everyday forms, and the user's list named only "canned in syrup". A qualifier the query itself contains isn't demoted ("dry milk", "instant coffee" still lead with what was asked for). |
+| Where does the heuristic sit in the ordering? | **Coordinator:** as a tie-break only: after match quality, the region's source and USDA's dataset order, before the name. Plan 11's contract (better matches first, then the region's own source) and plan 33's source sharing stay intact. |
+| Should shorter or plainer names come first on ties? | **Coordinator:** no. A length tie-break would scramble today's alphabetical variety lists (cheeses, apple varieties, breads), which are easier to scan, and the curated list already puts the plain form first for the reported staples. Not deferred: rejected for now. |
+| CNF names many staples "Group, food" ("Grains, rice", "Sweets, sugars"), so they rank below dishes. Fix generally? | **Coordinator:** deferred to issue #304. The curated list covers the reported staples (rice, sugar, flour, oats) by ID; a general rule needs its own check against noise. |
+| Should this plan also rank the user's own foods in search (UX finding A21: alphabetical today, no header)? | **Coordinator:** no, deferred to issue #305. It's app code in `EntryForm` with UI tests, groups with the other "Faster Add Food" findings, and would overlap plan 68's work on the same screen; this plan stays HealthCore-only. |
+| Which form leads for staples with no single everyday form (cheese, chicken, bread)? | **Coordinator** (refinement): the most common plain form in the bundled sources: cheddar for "cheese" (CNF medium cheddar, USDA cheddar, CoFID English Cheddar), skinless breast meat for "chicken" (raw, then roasted), white then whole wheat (wholemeal) bread. Each is one line in the list, so a later preference is cheap to change. |
+| Do the bundled "first ten start with the food searched for" checks still hold? | **Auto-resolved** (refinement): not for rice, sugar, flour and oats in Canada, where the curated CNF rows are named "Grains, rice, …" or "Sweets, sugars, …". That check is relaxed to skip curated rows; the rest of the first ten must still start with the query. |
+| Is backwards compatibility needed? | **Coordinator:** no. Search order isn't stored anywhere; no schema, backup or data-file change. |
+
+## Executive Summary
+
+Reference food search ranks by match quality, then the region's own source, then name. Every CNF "Milk, …" row matches "milk" equally well, so they tie and fall to alphabetical order: condensed, dry, evaporated, and only then fluid. The same happens for eggs (dried first), apples (canned and dehydrated first), rice (cheese-flavoured mix first; CNF's plain rice is named "Grains, rice, …" and ranks further down), sugar, flour, oats and coffee.
+
+This plan adds two things to HealthCore's `ReferenceCatalogue`. First, a small curated list of everyday forms for about 17 staples, keyed by query and listing reference IDs from all three sources. When the query is exactly one of those staples, its listed rows come first, region's source first. Second, a tie-break that puts names with processed qualifiers (condensed, powder, dehydrated, …) after plain names of the same match quality and source, so queries outside the list also improve.
+
+Nothing else changes: the generated data, nutrient values, the user's own foods above reference foods, the region preference, and the source sharing when the list is full all stay as they are.
+
+## Context
+
+### Current State vs Target State
+
+| Current State | Target State | Why? |
+| --- | --- | --- |
+| "milk" in Canada starts with condensed, dry and evaporated milk; fluid 2% milk is past 20th | "milk" starts with CNF's fluid 2%, 1%, whole and skim, then USDA's and CoFID's plain milks | The user's report |
+| Ties inside a match quality and source sort by name only | Names with processed qualifiers sort after plain names, then by name | Queries outside the curated list improve too |
+| CNF's "Grains, rice, white, long-grain, regular, cooked" ranks below "Rice, cheese flavour, dry mix" | Curated staples (rice, sugar, flour, oats) put the plain row first | Same report, other staples |
+| No curated knowledge of everyday forms | `EverydayForms` in HealthCore: staples → reference IDs, checked against the bundled data by tests | User decision |
+| `BundledCatalogueTests` pins milk's first three as condensed and dry milk | Pins the new order per region for each staple | The old pin documents the bug |
+
+### Background
+
+- `ReferenceCatalogue.search` (Packages/HealthCore/Sources/HealthCore/ReferenceFoods/ReferenceCatalogue.swift) scores quality 0–4 by where the query matches, sorts by quality, source rank, USDA dataset order, then normalised name, and shares places between sources when a quality tier overflows the 50-result limit (plan 33).
+- Plan 11 set the ranking contract; plan 33 considered ranking tweaks and recorded the "Group, food" naming problem as a follow-up (now issue #304).
+- Plan 68 (running in parallel) changes how portions are stored in the catalogue and may regenerate `ReferenceFoods.json`. This plan doesn't touch decoding, portions or the generator; the catalogue's `Entry` gains only search-side data built from the name. If plan 68 regenerates the file, the IDs this plan lists are the sources' own codes and don't change.
+- Checked against the bundled data (region CA unless noted), today's first rows: milk → condensed, dry ×4, evaporated ×3; egg → dried whole egg; apple → canned, dehydrated, dried; rice → cheese-flavoured dry mix, Spanish rice; coffee → espresso, decaffeinated; yogurt → USDA's chocolate yogurt (CNF's "Yogourt (yogurt)" matches only part of its first segment); orange juice → "Juice, Orange-strawberry-banana", canned.
+
+## Architectural Approach
+
+```mermaid
+flowchart TD
+    Q[Query] --> N[Normalised words]
+    N --> M[Match every entry: quality 0-4]
+    N --> C{Whole query is a staple in EverydayForms?}
+    C -- yes --> T[Listed IDs that matched move to a curated tier above quality 0]
+    C -- no --> S
+    T --> S[Sort: tier/quality, region's source, list order or dataset order, processed-qualifier flag, name]
+    M --> S
+    S --> L[Limit 50, sharing places between sources as today]
+```
+
+### Curated everyday forms
+
+**Objective**: For the staples users search most, the plain form a person means comes first.
+
+A new HealthCore file next to `ReferenceCatalogue` (Foundation-only) holds the list: each staple has its queries (the word and, where its rows still match, its plural or a spelling variant: "egg"/"eggs", "yogurt"/"yogourt") and an ordered list of reference IDs across CNF, USDA (SR Legacy preferred) and CoFID. It's plain Swift data, reviewed like code, with a comment per staple saying which form comes first and why.
+
+Starting staples, each checked against the bundled catalogue: milk (fluid 2%, 1%, whole, skim; CoFID semi-skimmed, whole, skimmed), egg (whole raw, hard-boiled), butter (salted/regular, unsalted), rice (white long-grain cooked, raw), oats (dry rolled/regular), cheese (cheddar), chicken (breast meat, raw and roasted), bread (white, whole wheat), yogurt (plain), potato (flesh and skin, raw and baked), apple (raw with skin), banana (raw), coffee (brewed), tea (black, brewed), orange juice (chilled or fresh), sugar (white granulated), flour (white all-purpose).
+
+`ReferenceCatalogue` takes the list as an initialiser parameter that defaults to the shipped list, so unit tests can use their own small list (or none) with fixture catalogues. `search` looks the joined normalised query words up in the list. Listed IDs that matched the query (and weren't excluded) get a tier above quality 0; inside it they sort by source rank, then list position. The tier is never larger than the limit, so the overflow sharing never splits it.
+
+### Processed-qualifier tie-break
+
+**Objective**: Plain forms come before processed ones for every query, not only listed staples.
+
+A fixed set of qualifier words (see Clarifications) lives in the same file. When the catalogue builds each entry, it records the qualifier words in the name. During a search, an entry is flagged when it has a qualifier word that no query word is a prefix of. The flag is a sort key after USDA's dataset order and before the name. The overflow sharing between sources still takes each source's run in sorted order, so when places are short, the plain rows are the ones kept.
+
+### Tests
+
+**Objective**: The ranking is pinned so it can't regress silently.
+
+- `ReferenceCatalogueTests` (fixture catalogues): the curated tier comes first, region's source first, list order kept; a listed ID that doesn't match the query, or is excluded, isn't shown; prefixes and longer queries don't trigger the list; qualifier names sort after plain names of the same quality and source; a qualifier in the query isn't demoted; the existing base-ranking tests run with an empty list and keep their expectations.
+- `BundledCatalogueTests` (the real catalogue): every curated ID exists and matches its staple's first query; for each staple, the region's first listed row is the first result in CA, US and GB; the milk pin changes to fluid milk; the existing "first ten start with the food searched for" check stays (adjusted only where curated rows such as CNF's "Grains, rice" legitimately lead).
+- `ReferenceCataloguePerformanceTests`' search budget still passes.
+
+## Risk Considerations and Mitigation Strategies
+
+<details>
+<summary>Technical Risks</summary>
+
+- **A curated ID disappears or changes meaning when the data is regenerated (plan 68 or a new pin)**: the row would silently drop out.
+    - **Mitigation**: `BundledCatalogueTests` fails when a curated ID is missing or no longer matches its staple's query.
+- **The qualifier tie-break reorders queries in surprising ways**: for example "dry" also means uncooked for rice and oats.
+    - **Mitigation**: it's only a tie-break inside the same match quality and source; rice and oats are on the curated list; the qualifier set leaves out canned and frozen. Before/after top-10 lists for the staples and a few other queries (tuna, beans, corn, peas) go in the PR body.
+- **Search speed**: an extra lookup and a flag per match.
+    - **Mitigation**: qualifier words are found once per entry when the catalogue loads; the existing performance test keeps its budget.
+</details>
+
+<details>
+<summary>Implementation Risks</summary>
+
+- **Merge conflicts with plan 68** in `ReferenceCatalogue.swift` or `BundledCatalogueTests.swift`.
+    - **Mitigation**: no change to decoding, portions or the generator; the curated data sits in its own file; edits to `ReferenceCatalogue` stay inside `Entry`, its construction and `search`.
+- **Recipe import's limit-20 search sees a different top 20.**
+    - **Mitigation**: its matcher is order-independent apart from that cut; the HealthCore recipe import tests must still pass.
+</details>
+
+## Success Criteria
+
+### Primary Success Criteria
+
+1. Searching "milk" in Canada returns CNF's fluid partly skimmed 2% milk first, and no condensed, dry, powdered or evaporated milk in the first ten; in the US, USDA's 2% milk first; in the UK, CoFID's semi-skimmed milk first.
+2. For each curated staple, in CA, US and GB, the region's first listed everyday form is the first reference result.
+3. The user's own foods still list above reference foods (no app change), and no generated data file or nutrient value changes.
+4. `swift test` in `Packages/HealthCore` passes, including the updated bundled ranking pins and the performance budget.
+
+## Self Validation
+
+1. Run `swift test` in `Packages/HealthCore` and confirm every test passes.
+2. Print the top 10 reference results for "milk", "egg", "apple", "rice", "yogurt", "coffee", "orange juice" and "sugar" in CA (and "milk" in US and GB) on `origin/main` and on the branch, with a temporary test or script, and paste both into the PR body. Check by eye that plain forms lead and nothing unrelated was injected.
+3. Print the top 10 for a few queries outside the list ("tuna", "beans", "corn", "peas", "cranberries") before and after, and check the qualifier tie-break made no everyday form worse.
+4. `git diff --stat origin/main` shows no change under `HealthCoreReferenceData/Resources` and nothing outside HealthCore apart from docs and the plan.
+
+## Documentation
+
+- README "Reference foods" > **Search**: say that a plain search for a common staple ("milk", "rice") shows its everyday forms first, and that processed forms (condensed, powdered, dried, …) come after plain ones of the same match.
+- CLAUDE.md: one line saying the everyday-form list and the qualifier rule live in HealthCore next to `ReferenceCatalogue`, list reference IDs only (never data edits), and that `BundledCatalogueTests` checks the IDs.
+- No UI text changes. No screenshots: the screens are unchanged; only the order of reference results changes, shown as text lists in the PR body.
+
+## Resource Requirements
+
+### Development Skills
+
+Swift (Foundation-only), Swift Testing, familiarity with the CNF, USDA and CoFID naming styles.
+
+### Technical Infrastructure
+
+The Linux VM's Swift toolchain (`swift test` in `Packages/HealthCore`). No Mac VM needed: no app code changes, and CI's Linux job runs the HealthCore tests. No new dependencies.
+
+## Notes
+
+- The curated list is English only, like the bundled data's names.
+- Issue #304 tracks the general "Group, food" ranking problem for staples not on the list.
+
+### Change Log
+
+- 2026-12-16: Created (autonomous; user decisions from the coordinator).
+- 2026-12-16: Refined: recorded the lead form for cheese, chicken and bread, how the bundled "first ten" check treats curated "Group, food" rows, and deferred own-food ranking (UX finding A21) to issue #305.
+
