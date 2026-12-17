@@ -95,7 +95,7 @@ struct BundledCatalogueTests {
             id: "fndds:27445110",
             name: "Chicken or turkey and vegetables including carrots, broccoli, and/or dark-green leafy; no potatoes, soy-based sauce",
             values: [.energy: 95, .protein: 8.18, .totalFat: 4.56, .totalCarbohydrate: 5.38, .sodium: 413],
-            portions: [ServingSize(name: "1 cup", grams: 217)]
+            portions: [ServingSize(name: "1 cup", grams: 217, milliliters: 236.588)]
         ),
         Spot(
             id: "fndds:27510155", name: "Cheeseburger, NFS",
@@ -106,7 +106,7 @@ struct BundledCatalogueTests {
             id: "fndds:92101900", name: "Coffee, Latte",
             values: [.energy: 43, .protein: 2.81, .totalFat: 1.61, .totalCarbohydrate: 4.35, .sodium: 35, .dietaryFiber: 0],
             portions: [
-                ServingSize(name: "1 fl oz", grams: 30), ServingSize(name: "1 cup (8 fl oz)", grams: 240),
+                ServingSize(name: "1 fl oz", grams: 30, milliliters: 29.574), ServingSize(name: "1 cup (8 fl oz)", grams: 240, milliliters: 236.588),
                 ServingSize(name: "1 small", grams: 360), ServingSize(name: "1 medium", grams: 480), ServingSize(name: "1 large", grams: 600),
             ]
         ),
@@ -247,5 +247,21 @@ struct BundledCatalogueTests {
         // The flour the UI test logs by the cup.
         let cup = catalogue.search("all-purpose flour bleached enriched", region: "CA")
         #expect(cup.contains { $0.id == "fdc:168894" && $0.portions.contains { $0.name == "1 cup" } })
+    }
+
+    @Test("Milk offers millilitres from its own measures, and starts in them")
+    func milkInMillilitres() throws {
+        let milk = try #require(catalogue.food(id: "cnf:61"))
+        #expect(milk.name == "Milk, fluid, partly skimmed, 2% M.F.")
+        let glass = try #require(milk.portions.first { $0.name == "250 ml" })
+        #expect(glass.milliliters == 250)
+        #expect(glass.grams == 257.819)
+        let rules = AmountRules(basis: milk.labelBasis, servings: milk.portions, foodName: milk.name)
+        #expect(rules.units == [.grams, .milliliters])
+        #expect(rules.defaultAmount(lastAmount: nil) == .milliliters(100))
+        // USDA's "1 cup" measures a volume too.
+        let usMilk = try #require(catalogue.food(id: "fdc:171267"))
+        #expect(usMilk.portions.first { $0.name == "1 cup" }?.milliliters == 236.588)
+        #expect(AmountRules(basis: usMilk.labelBasis, servings: usMilk.portions, foodName: usMilk.name).units.contains(.milliliters))
     }
 }

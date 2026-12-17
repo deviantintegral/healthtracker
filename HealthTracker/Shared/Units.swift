@@ -108,10 +108,12 @@ enum PreferenceKey {
 }
 
 extension EntryAmount {
-    /// How an amount reads in lists: "2 × 1 slice", "60 g" or "250 ml".
+    /// How an amount reads in lists: "1 slice (35 g)" for one of a size,
+    /// "1.5 × 1 slice (35 g)", "60 g" or "250 ml". One of a size reads as
+    /// its name, as Siri says it (`SiriAnswers.amount`).
     var displayText: String {
         switch self {
-        case .servings(let count, let name): "\(count.formatted()) × \(name)"
+        case .servings(let count, let name): count == 1 ? name : "\(count.formatted()) × \(name)"
         case .grams(let grams): "\(grams.formatted()) g"
         case .milliliters(let ml): "\(ml.formatted()) ml"
         }
