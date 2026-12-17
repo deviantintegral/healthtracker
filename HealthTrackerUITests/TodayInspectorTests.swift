@@ -40,22 +40,20 @@ final class TodayInspectorTests: XCTestCase {
         _ = element("inspector-empty", in: app)
         attachScreenshot(named: "01 Nothing selected", app: app)
 
-        // Protein: every food lists it, so no "Not listed by".
-        pressOnScreen("today-nutrient-protein", in: app)
-        XCTAssertTrue(shows("Protein", in: "inspector-title", app: app), "The inspector doesn't show Protein")
-        _ = element("inspector-contribution-\(yogurt)", in: app)
-        _ = element("inspector-contribution-\(bowl)", in: app)
-        XCTAssertFalse(exists("inspector-not-listed", in: app), "Protein is listed by every food")
-        attachScreenshot(named: "02 Protein", app: app)
+        // Top to bottom, as the list reads: the Mac's list lays out only
+        // rows near the screen, so a row far above isn't clickable.
+        // The figures: 2,000 - 1,001 + 350.
+        pressOnScreen("today-remaining-figure", in: app)
+        XCTAssertTrue(shows("Calories Remaining", in: "inspector-title", app: app), "The inspector doesn't show Calories Remaining")
+        _ = element("inspector-remaining-sum", in: app)
+        attachScreenshot(named: "02 Calories Remaining", app: app)
 
-        // Fibre: the yogurt doesn't list it.
-        pressOnScreen("today-nutrient-dietaryFiber", in: app)
-        XCTAssertTrue(shows("≥", in: "inspector-summary", app: app), "An incomplete total doesn't start with ≥")
-        let notListed = element("inspector-not-listed", in: app)
-        XCTAssertTrue(notListed.wait(for: \.[showing: yogurt], toEqual: true, timeout: 10), "Not listed by doesn't name the yogurt")
-        attachScreenshot(named: "03 Not listed by", app: app)
+        pressOnScreen("today-active-energy-figure", in: app)
+        XCTAssertTrue(shows("Active Energy", in: "inspector-title", app: app), "The inspector doesn't show Active Energy")
+        _ = element("inspector-active-energy-source", in: app)
+        attachScreenshot(named: "03 Active Energy", app: app)
 
-        // Goal and Food.
+        // Daily Goal and Food.
         pressOnScreen("today-row-goal", in: app)
         XCTAssertTrue(shows("Goal", in: "inspector-title", app: app), "The inspector doesn't show Goal")
         _ = element("inspector-goal-since", in: app)
@@ -66,25 +64,27 @@ final class TodayInspectorTests: XCTestCase {
         _ = element("inspector-contribution-\(apple)", in: app)
         attachScreenshot(named: "05 Food", app: app)
 
-        // The figures: 2,000 - 1,001 + 350.
-        pressOnScreen("today-remaining-figure", in: app)
-        XCTAssertTrue(shows("Calories Remaining", in: "inspector-title", app: app), "The inspector doesn't show Calories Remaining")
-        _ = element("inspector-remaining-sum", in: app)
-        attachScreenshot(named: "06 Calories Remaining", app: app)
-
-        pressOnScreen("today-active-energy-figure", in: app)
-        XCTAssertTrue(shows("Active Energy", in: "inspector-title", app: app), "The inspector doesn't show Active Energy")
-        _ = element("inspector-active-energy-source", in: app)
-        attachScreenshot(named: "07 Active Energy", app: app)
-
         // Today's log shares the list: a food selects into the Log's amount
-        // editor, and a summary row back into Today's explanation.
+        // editor, and a nutrient below it back into Today's explanation.
         pressOnScreen("entry-row-\(apple)", in: app)
         XCTAssertTrue(shows(apple, in: "inspector-title", app: app), "The inspector doesn't show the selected food")
         _ = element("inspector-amount", in: app)
-        attachScreenshot(named: "07b A food on Today", app: app)
+        attachScreenshot(named: "06 A food on Today", app: app)
+
+        // Protein: every food lists it, so no "Not listed by".
         pressOnScreen("today-nutrient-protein", in: app)
-        XCTAssertTrue(shows("Protein", in: "inspector-title", app: app), "Selecting a nutrient after a food doesn't explain it")
+        XCTAssertTrue(shows("Protein", in: "inspector-title", app: app), "The inspector doesn't show Protein")
+        _ = element("inspector-contribution-\(yogurt)", in: app)
+        _ = element("inspector-contribution-\(bowl)", in: app)
+        XCTAssertFalse(exists("inspector-not-listed", in: app), "Protein is listed by every food")
+        attachScreenshot(named: "07 Protein", app: app)
+
+        // Fibre: the yogurt doesn't list it.
+        pressOnScreen("today-nutrient-dietaryFiber", in: app)
+        XCTAssertTrue(shows("≥", in: "inspector-summary", app: app), "An incomplete total doesn't start with ≥")
+        let notListed = element("inspector-not-listed", in: app)
+        XCTAssertTrue(notListed.wait(for: \.[showing: yogurt], toEqual: true, timeout: 10), "Not listed by doesn't name the yogurt")
+        attachScreenshot(named: "08 Not listed by", app: app)
     }
 
     /// States for the PR: no Active Energy, no goal, and dark mode.

@@ -592,9 +592,12 @@ struct LogView: View {
         selection
             .compactMap { item -> FoodEntry? in
                 guard case .entry(let id) = item else { return nil }
-                return modelContext.model(for: id) as? FoodEntry
+                // A fetch, not `model(for:)`: an entry whose insertion was
+                // undone while selected has no data left, and reading
+                // `meal` from it would crash.
+                return FoodEntry.withID(id, in: modelContext)
             }
-            .filter { $0.modelContext != nil && $0.meal != nil }
+            .filter { $0.meal != nil }
             .sorted { $0.createdAt < $1.createdAt }
     }
 
@@ -1047,9 +1050,12 @@ private struct DayMealsList: View {
         items
             .compactMap { item -> FoodEntry? in
                 guard case .entry(let id) = item else { return nil }
-                return modelContext.model(for: id) as? FoodEntry
+                // A fetch, not `model(for:)`: an entry whose insertion was
+                // undone while selected has no data left, and reading
+                // `meal` from it would crash.
+                return FoodEntry.withID(id, in: modelContext)
             }
-            .filter { $0.modelContext != nil && $0.meal != nil }
+            .filter { $0.meal != nil }
             .sorted { $0.createdAt < $1.createdAt }
     }
 }
