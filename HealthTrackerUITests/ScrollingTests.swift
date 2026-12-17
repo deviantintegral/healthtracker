@@ -1,21 +1,30 @@
 import XCTest
 
-/// Scrolling the iPhone's large-title sections (issue #272): after
-/// scrolling down and back to the top, the large title comes back and the
-/// list sits where it started.
+/// Scrolling the iPhone's large-title sections (issue #272) and sheets:
+/// after scrolling down and back to the top, the large title comes back and
+/// the list sits where it started.
+///
+/// The failure this guards against comes from a container around the list
+/// (SwiftUI's `.inspector`, even never shown), which only shows on scroll.
+/// `scripts/check-ui-patterns.sh` catches the known cause statically; this
+/// test checks the behaviour.
 final class ScrollingTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
-    /// One launch, two stages: Weight, then Today (the same launch
-    /// arguments, and each stage leaves the app on its own section).
+    /// One launch, in stages: Weight, Today, Foods, then two sheets over
+    /// Foods, Edit Food and a scan's review (each stage leaves the app where
+    /// the next can start). The pending scans give the review its photos.
     @MainActor
     func testWeightReturnsToLargeTitle() throws {
         #if os(macOS)
         throw XCTSkip("The Mac has no large titles")
         #else
-        let app = launchApp(arguments: ["-seed-trends", "YES", "-ui-appearance", "dark"])
+        let app = launchApp(arguments: [
+            "-seed-trends", "YES", "-ui-appearance", "dark",
+            "-stub-label-scanner", "YES", "-barcode-region", "CA", "-seed-pending-scans", "YES",
+        ])
         XCTContext.runActivity(named: "testWeightReturnsToLargeTitle") { _ in
             select(section: "weight", title: "Weight", in: app)
             scrollDownAndBack(title: "Weight", list: app.collectionViews.firstMatch, in: app)
@@ -24,12 +33,55 @@ final class ScrollingTests: XCTestCase {
             select(section: "today", title: "Today", in: app)
             scrollDownAndBack(title: "Today", list: app.collectionViews.firstMatch, in: app)
         }
+        XCTContext.runActivity(named: "testFoodsReturnsToLargeTitle") { _ in
+            select(section: "foods", title: "Foods", in: app)
+            scrollDownAndBack(title: "Foods", list: app.collectionViews.firstMatch, in: app)
+        }
+        // Edit Food's form, in a sheet over Foods (the 2026-12-16 report):
+        // the scan photos' `.inspector` wrapped it even with no photos.
+        XCTContext.runActivity(named: "testEditFoodReturnsToLargeTitle") { _ in
+            let row = element("food-row-Banana", in: app)
+            row.press(forDuration: 1)
+            let edit = app.buttons["Edit…"].firstMatch
+            XCTAssertTrue(edit.waitForExistence(timeout: 10), "Edit… missing")
+            press(edit)
+            scrollDownAndBack(title: "Edit Food", list: foodForm(in: app), inSheet: true, in: app)
+            press(app.navigationBars.buttons["Cancel"].firstMatch)
+            XCTAssertTrue(foodForm(in: app).waitToDisappear(timeout: 10), "Edit Food didn't close")
+        }
+        // The food form with a scan's photos, which on iPhone show in a
+        // sheet of their own, not an inspector.
+        XCTContext.runActivity(named: "testScanReviewReturnsToLargeTitle") { _ in
+            element("pending-scan-Pineapple Passion Mango Cocktail", in: app).tap()
+            scrollDownAndBack(title: "New Food", list: foodForm(in: app), inSheet: true, in: app)
+        }
         #endif
     }
 
     #if os(iOS)
+    /// Waits, up to 5 seconds, until `element` stays put for a quarter of a
+    /// second: a fling has stopped. (`waitUntilSettled` reads back to back,
+    /// too close together for a slowing fling.)
     @MainActor
-    private func scrollDownAndBack(title: String, list: XCUIElement, in app: XCUIApplication) {
+    private func waitUntilStill(_ element: XCUIElement) {
+        var previous = element.frame
+        let deadline = Date.now.addingTimeInterval(5)
+        while Date.now < deadline {
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+            let current = element.frame
+            if current == previous { return }
+            previous = current
+        }
+    }
+
+    /// The food form's list, not the Foods list under its sheet.
+    @MainActor
+    private func foodForm(in app: XCUIApplication) -> XCUIElement {
+        app.collectionViews.matching(identifier: "food-form").firstMatch
+    }
+
+    @MainActor
+    private func scrollDownAndBack(title: String, list: XCUIElement, inSheet: Bool = false, in app: XCUIApplication) {
         XCTAssertTrue(list.waitForExistence(timeout: 10), "No list")
         let bar = app.navigationBars[title].firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 10), "No navigation bar")
@@ -42,7 +94,21 @@ final class ScrollingTests: XCTestCase {
         list.swipeUp(velocity: .fast)
         list.swipeUp(velocity: .fast)
         attachScreenshot(named: "\(title) 2 scrolled", app: app)
-        for _ in 0..<4 { list.swipeDown(velocity: .fast) }
+        if inSheet {
+            // Back up until no row is under the bar. Never a swipe more: at
+            // the top, a swipe down pulls a sheet away and dismisses it.
+            // Each check waits for the fling to stop, so a fling still on its
+            // way to the top isn't followed by one more swipe.
+            for _ in 0..<6 {
+                list.swipeDown(velocity: .fast)
+                waitUntilStill(list.cells.firstMatch)
+                if list.cells.firstMatch.frame.minY >= bar.frame.maxY { break }
+            }
+        } else {
+            // Past the top: a section's search field (Foods) comes back
+            // only on a pull down at the top, as in any iOS list.
+            for _ in 0..<4 { list.swipeDown(velocity: .fast) }
+        }
 
         // The scroll and the title settle within a few seconds. Before the
         // fix the bar stayed at its inline height (54 against 106 points).

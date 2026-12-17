@@ -112,6 +112,9 @@ struct FoodForm: View {
                 }
             }
             .formStyle(.grouped)
+            // ScrollingTests finds the form's list by this, under the sheet's
+            // bar: its rows load lazily, so no row identifies it once scrolled.
+            .accessibilityIdentifier("food-form")
             .navigationTitle(title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -254,12 +257,17 @@ struct FoodForm: View {
 
 extension View {
     /// Shows the scan's photos beside the form while `isPresented`. Tapping a
-    /// photo shows it full size in Quick Look, presented from this view.
+    /// photo shows it full size in Quick Look.
     ///
-    /// iOS uses an inspector. On macOS, an inspector inside a sheet's
-    /// navigation stack drops the title bar's safe area from the form, so
-    /// the form opens with its first row under the title bar. A plain
-    /// column keeps the form's safe area.
+    /// iPad in regular width uses an inspector column, and iPhone (and
+    /// compact iPad) a sheet. Never an inspector there, even an unshown one:
+    /// it hosts the form in a container the navigation bar can't follow,
+    /// so the large title collapsed on scrolling and didn't come back (see
+    /// `inspectorColumn`). With no photos (New Food, Edit Food) nothing is
+    /// added. On macOS, an inspector inside a sheet's navigation stack drops
+    /// the title bar's safe area from the form, so the form opens with its
+    /// first row under the title bar. A plain column keeps the form's safe
+    /// area.
     func scanPhotos(_ photos: ScanPhotos?, isPresented: Binding<Bool>) -> some View {
         modifier(ScanPhotosModifier(photos: photos, isPresented: isPresented))
     }
@@ -269,14 +277,14 @@ private struct ScanPhotosModifier: ViewModifier {
     let photos: ScanPhotos?
     @Binding var isPresented: Bool
     @State private var preview: PhotoPreviewRequest?
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
 
-    func body(content: Content) -> some View {
-        layout(content)
-            .photoPreview($preview)
-    }
+    private var hasPhotos: Bool { photos?.isEmpty == false }
 
     @ViewBuilder
-    private func layout(_ content: Content) -> some View {
+    func body(content: Content) -> some View {
         #if os(macOS)
         HStack(spacing: 0) {
             content
@@ -286,14 +294,32 @@ private struct ScanPhotosModifier: ViewModifier {
                     .frame(width: 320)
             }
         }
+        .photoPreview($preview)
         #else
-        content
-            .inspector(isPresented: $isPresented) {
-                if let photos {
-                    ScanPhotosView(photos: photos, show: show)
-                        .inspectorColumnWidth(min: 240, ideal: 320)
+        if horizontalSizeClass == .regular {
+            content
+                .inspectorColumn(isAvailable: hasPhotos, isPresented: $isPresented) {
+                    if let photos {
+                        ScanPhotosView(photos: photos, show: show)
+                            .inspectorColumnWidth(min: 240, ideal: 320)
+                    }
                 }
-            }
+                .photoPreview($preview)
+        } else {
+            content
+                .sheet(isPresented: $isPresented) {
+                    if let photos {
+                        ScanPhotosView(photos: photos, show: show)
+                            // Half height leaves the form usable beside
+                            // the photos, as the inspector does on iPad.
+                            .presentationDetents([.medium, .large])
+                            .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                            // Presented from the sheet: the form under it
+                            // can't present Quick Look while the sheet is up.
+                            .photoPreview($preview)
+                    }
+                }
+        }
         #endif
     }
 

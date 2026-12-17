@@ -782,15 +782,27 @@ private enum FoodListItem: Hashable {
 /// The New Food form, used by the Foods toolbar and File > New Food.
 struct NewFoodSheet: View {
     var draft = FoodDraft()
+    /// The presenting window's undo manager, from a sheet whose own may not
+    /// be its window's on macOS (Add Food). Else the environment's.
+    var windowUndoManager: UndoManager?
+    /// Called with the saved food (Add Food goes on to its amount).
+    var onSaved: (Food) -> Void = { _ in }
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.undoManager) private var undoManager
+    @Environment(\.undoManager) private var environmentUndoManager
 
     var body: some View {
         FoodForm(title: String(localized: "New Food"), draft: draft) { draft in
-            modelContext.edit(undoManager: undoManager) {
-                modelContext.insert(draft.makeFood())
+            let undoManager = windowUndoManager ?? environmentUndoManager
+            // A plain new food is inserted directly: no recipe contains it
+            // yet.
+            let food = modelContext.edit(undoManager: undoManager) {
+                let food = draft.makeFood()
+                modelContext.insert(food)
+                return food
             }
+            undoManager?.setActionName(String(localized: "New Food"))
+            onSaved(food)
         }
     }
 }

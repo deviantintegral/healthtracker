@@ -39,7 +39,17 @@ final class LoggingFlowTests: XCTestCase {
         // Food: 150 kcal per serving.
         select(section: "foods", title: "Foods", in: app)
         press("add-food", in: app)
+        #if os(macOS)
         type("Test Oats", into: "food-name", in: app)
+        #else
+        // Return closes the keyboard, then the form scrolls to Energy: the
+        // form loads its rows lazily, and Energy is below the first screen.
+        type("Test Oats\n", into: "food-name", in: app)
+        scroll(
+            to: app.descendants(matching: .any).matching(identifier: "food-energy").firstMatch,
+            in: app.collectionViews.matching(identifier: "food-form").firstMatch
+        )
+        #endif
         type("150", into: "food-energy", in: app)
         press("food-save", in: app)
         _ = element("food-row-Test Oats", in: app)
@@ -51,7 +61,7 @@ final class LoggingFlowTests: XCTestCase {
         press("empty-meal-add-Lunch", in: app)
         press("entry-food-Test Oats", in: app)
         _ = element("entry-amount", in: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-Test Oats", in: app)
         let header = displayedText("meal-header", in: app)
         XCTAssertTrue(header.hasPrefix("Lunch ·"), "The saved meal isn't lunch: \(header)")

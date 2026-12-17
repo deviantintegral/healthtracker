@@ -54,7 +54,7 @@ final class BarcodeTests: XCTestCase {
         press("entry-scan-food", in: app)
         press("barcode-use-sample", in: app)
         _ = element("entry-amount", in: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(peanutButter)", in: app)
     }
 
@@ -525,7 +525,7 @@ final class BarcodeTests: XCTestCase {
         attachScreenshot(named: "Scan Food Add Food review", app: app)
         press("food-save", in: app)
         _ = element("entry-amount", in: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(juice)", in: app)
 
         select(section: "foods", title: "Foods", in: app)

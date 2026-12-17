@@ -527,6 +527,44 @@ extension XCTestCase {
         press("amount-preset-\(name)", in: app, file: file, line: line)
     }
 
+    /// Saves the amount screen in Add Food, waits for its "Logged …"
+    /// banner (Add Food stays open after a log), and closes it with Done.
+    func saveAndCloseAddFood(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        press("entry-save", in: app, file: file, line: line)
+        closeAddFood(in: app, file: file, line: line)
+    }
+
+    /// Waits for Add Food's "Logged …" banner, then closes it with Done.
+    func closeAddFood(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        _ = element("add-food-logged", in: app, file: file, line: line)
+        #if os(iOS)
+        // After a log from a search, iPhone gives the search field its
+        // focus back, which hides the toolbar until the search ends.
+        if !app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch.waitToExist(timeout: 3) {
+            endSearch(in: app)
+        }
+        #endif
+        press("entry-done", in: app, file: file, line: line)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch.waitToDisappear(timeout: 10),
+            "Done didn't close Add Food", file: file, line: line)
+    }
+
+    /// Ends an active search. On iPhone an active search hides the
+    /// navigation bar's buttons; its close button ends it.
+    func endSearch(in app: XCUIApplication) {
+        #if os(iOS)
+        let close = app.buttons.matching(NSPredicate(
+            format: "(label ==[c] 'cancel' OR label ==[c] 'close') AND identifier != 'entry-cancel' AND identifier != 'entry-done'"
+        )).firstMatch
+        if close.waitToExist(timeout: 5) {
+            press(close)
+        }
+        #else
+        app.typeKey(.escape, modifierFlags: [])
+        #endif
+    }
+
     /// A whole-screen screenshot, so an open menu or Quick Look (drawn by a
     /// system service on iOS, a separate panel on macOS) is included.
     func attachFullScreenshot(named name: String) {

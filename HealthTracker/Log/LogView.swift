@@ -43,7 +43,9 @@ struct LogView: View {
     @State private var sheet: LogSheet?
     /// Selected entries and meals, where the inspector is available.
     @State private var selection = Set<LogSelection>()
-    @State private var confirmation: LogAgainConfirmation?
+    /// The banner at the bottom: Log Again's confirmation, or Undo after
+    /// a delete (iOS). One slot, so the newest replaces the other.
+    @State private var banner: LogBanner?
     /// The meal Delete Meal… asks about.
     @State private var mealToDelete: Meal?
     /// Counts drops, so every meal clears its drop highlight after one.
@@ -100,22 +102,15 @@ struct LogView: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                if let confirmation {
-                    // Stays until the user acts: Show Today, Dismiss, or
-                    // moving to another day. It has a button, so it doesn't
-                    // time out: someone using VoiceOver or Switch Control
-                    // can take longer than any fixed time to reach it.
-                    LogAgainBanner(confirmation: confirmation) {
-                        day = .today
-                        self.confirmation = nil
-                    } dismiss: {
-                        self.confirmation = nil
-                    }
-                    .padding()
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                // Stays until the user acts on it, dismisses it, or moves
+                // to another day (`ActionBanner`).
+                if let banner {
+                    bannerView(banner)
+                        .padding()
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            .animation(.default, value: confirmation)
+            .animation(.default, value: banner)
             .navigationTitle(isToday ? AppSection.today.title : AppSection.log.title)
             #if os(iOS)
             // A large title scrolls under the day-navigation inset and is
@@ -152,7 +147,7 @@ struct LogView: View {
                 }
                 addedMeals.removeAll()
                 emptyMealOrigins.removeAll()
-                confirmation = nil
+                banner = nil
             }
             // A selection made where the inspector was available would
             // otherwise stay behind the compact list (iPad Split View),
@@ -377,8 +372,41 @@ struct LogView: View {
     private func confirm(_ targets: [Meal]) {
         guard day != .today, !targets.isEmpty else { return }
         let confirmation = LogAgainConfirmation(mealTypes: targets.map(\.mealType))
-        self.confirmation = confirmation
+        banner = .logAgain(confirmation)
         AccessibilityNotification.Announcement(confirmation.message).post()
+    }
+
+    @ViewBuilder
+    private func bannerView(_ banner: LogBanner) -> some View {
+        switch banner {
+        case .logAgain(let confirmation):
+            ActionBanner(
+                message: confirmation.message,
+                actionTitle: "Show Today",
+                identifiers: ("log-again-confirmation", "log-again-show-today", "log-again-dismiss")
+            ) {
+                day = .today
+                self.banner = nil
+            } dismiss: {
+                self.banner = nil
+            }
+        case .deleted(let deletion):
+            ActionBanner(
+                message: deletion.message,
+                systemImage: "trash",
+                actionTitle: "Undo",
+                identifiers: ("log-deleted", "log-deleted-undo", "log-deleted-dismiss")
+            ) {
+                self.banner = nil
+                undoManager?.undo()
+            } dismiss: {
+                self.banner = nil
+            }
+            // Undo only ever undoes this delete.
+            .expiresOnUndoChange(of: undoManager) {
+                if self.banner == banner { self.banner = nil }
+            }
+        }
     }
 
     // MARK: Clipboard
@@ -512,6 +540,9 @@ struct LogView: View {
     }
 
     private func delete(_ entries: [FoodEntry]) {
+        // Read before deleting: a deleted model's values are gone.
+        let names = entries.map(\.name)
+        let ids = entries.map { LogSelection.entry($0.persistentModelID) }
         // Through HealthRecords, so each entry's Health samples are deleted
         // too.
         modelContext.edit(undoManager: undoManager) {
@@ -519,7 +550,17 @@ struct LogView: View {
                 HealthRecords.delete(entry, in: modelContext)
             }
         }
-        selection.subtract(entries.map { .entry($0.persistentModelID) })
+        undoManager?.setActionName(String(localized: "Delete Food"))
+        selection.subtract(ids)
+        #if os(iOS)
+        // Undo is otherwise shake-only on iPhone. The Mac has Edit > Undo
+        // Delete Food and no swipe.
+        if !names.isEmpty {
+            let deletion = LogDeletion(names: names)
+            banner = .deleted(deletion)
+            AccessibilityNotification.Announcement(deletion.message).post()
+        }
+        #endif
     }
 
     /// Deletes `meal` and its foods, in one undoable change.
@@ -1634,54 +1675,22 @@ struct LogAgainConfirmation: Hashable {
     }
 }
 
-/// A short confirmation at the bottom of the Log with Show Today and
-/// Dismiss buttons.
-private struct LogAgainBanner: View {
-    let confirmation: LogAgainConfirmation
-    let showToday: () -> Void
-    let dismiss: () -> Void
+/// What the Log's banner shows.
+enum LogBanner: Hashable {
+    case logAgain(LogAgainConfirmation)
+    case deleted(LogDeletion)
+}
 
-    var body: some View {
-        // One row in a capsule when it fits; otherwise (larger text, a
-        // narrow window) the message above the buttons, in a rounded
-        // rectangle, so nothing clips.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                message
-                buttons
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(.regularMaterial, in: .capsule)
-            VStack(alignment: .leading, spacing: 10) {
-                message
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 12) {
-                    buttons
-                }
-            }
-            .padding(16)
-            .background(.regularMaterial, in: .rect(cornerRadius: 20))
+/// Logged foods the Log just deleted, for the Undo banner.
+struct LogDeletion: Hashable {
+    let id = UUID()
+    let names: [String]
+
+    /// "Deleted Banana", or "Deleted 2 Foods".
+    var message: String {
+        if names.count == 1, let name = names.first {
+            return String(localized: "Deleted \(name)")
         }
-        .shadow(radius: 4, y: 2)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var message: some View {
-        Label(confirmation.message, systemImage: "checkmark.circle.fill")
-            .accessibilityIdentifier("log-again-confirmation")
-    }
-
-    @ViewBuilder
-    private var buttons: some View {
-        Button("Show Today", action: showToday)
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier("log-again-show-today")
-        Button("Dismiss", systemImage: "xmark", action: dismiss)
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .help("Dismiss")
-            .accessibilityIdentifier("log-again-dismiss")
+        return String(localized: "Deleted \(names.count) Foods")
     }
 }

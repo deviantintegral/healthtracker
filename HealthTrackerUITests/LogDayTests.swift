@@ -74,7 +74,7 @@ final class LogDayTests: XCTestCase {
         // Apple was logged today, so it's under Recent.
         press("entry-recent-Apple", in: app)
         _ = element("entry-amount", in: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         XCTAssertTrue(waitForMeal("Lunch", of: "Apple", in: app, count: 2), "Apple wasn't logged to Lunch")
         XCTAssertTrue(waitForText("1,496 kcal eaten · 504 kcal left", in: "log-calorie-summary", app: app), "The summary didn't follow the new food")
     }
@@ -162,7 +162,7 @@ final class LogDayTests: XCTestCase {
         app.typeKey(.escape, modifierFlags: [])
         app.typeKey("a", modifierFlags: [.command, .shift])
         _ = element("entry-recent-Apple", in: app)
-        press(app.buttons["Cancel"].firstMatch)
+        press("entry-cancel", in: app)
     }
     #endif
 
@@ -251,8 +251,7 @@ final class LogDayTests: XCTestCase {
             press(apple)
             _ = element("entry-amount", in: app)
             attachScreenshot(named: "Log Day large text \(appearance) 04 Amount", app: app)
-            // The amount screen is pushed inside Add Food: Save closes both.
-            press("entry-save", in: app)
+            saveAndCloseAddFood(in: app)
             _ = element("log-add-menu", in: app)
         }
     }

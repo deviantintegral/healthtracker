@@ -316,7 +316,7 @@ All eight tasks are done, in one pass on a branch from `origin/main` after plan 
 
 - **HealthCore** (Linux tests in `LogDayViewTests`): `EmptyMeals.displayOrder` (saved meals by time, empty ones at their set or typical time), `DayLabel`, `CalorieSummaryLine`, `MoveToRule` and `MealDestinationRule`. `LogClipboardRule.logOrder` now orders by meal time too, so copies paste in the Log's order.
 - **HealthStore**: `FoodEntry.move(_:toDay:mealType:now:timeZone:in:)`, built on `FoodEntry.move`, tested in `QuickLoggingTests.movingToADayAndMealType`.
-- **Log**: the day bar's label button with a calendar popover and an iOS swipe; the summary line (`DayCalorieSummaryLine`, on plan 69's `DaySummaryReader`); meals by time in the shared list (Today too); Move To in both lists' context menus and the Mac's Food menu (⌃⌘1–4); Meal and Date fields in `EntryAmountEditor` and `EntryInspector`; the + menu and File > Add Food to ‹Meal›… (⇧⌘A); `ViewThatFits` for the Log Again banner; meal headers that wrap at accessibility sizes; star buttons that name their food.
+- **Log**: the day bar's label button with a calendar popover and an iOS swipe; the summary line (`DayCalorieSummaryLine`, on plan 69's `DaySummaryReader`); meals by time in the shared list (Today too); Move To in both lists' context menus and the Mac's Food menu (⌃⌘1–4); Meal and Date fields in `EntryAmountEditor` and `EntryInspector`; the + menu and File > Add Food to ‹Meal›… (⇧⌘A); meal headers that wrap at accessibility sizes; star buttons that name their food.
 - **Tests and docs**: `LogDayTests` (gate and evidence tests) in the `log` map group; `chooseFromLogAddMenu` in `UITestSupport`; updated markers in four classes and the empty-meal order in `EmptyMealsTests`; a Mac scroll in `TodayTests.onScreen`. CLAUDE.md and README updated.
 
 ### Noteworthy Events
@@ -339,3 +339,4 @@ All eight tasks are done, in one pass on a branch from `origin/main` after plan 
 - Issue #332: a UI test for the day bar swipe, the iPhone sheet's Date field and iOS undo of Move To, and unsaved meals as Meal-field destinations.
 - Issue #312 (A10 and New Meal drafts) stays open; plan 69 already fixed A10.
 - The `LogDayTests` line in `ui-test-durations.txt` is an estimate until the next refresh.
+- Plan 70 (#330) merged during CI. Its shared `ActionBanner` already stacks at larger text, so this plan's `LogAgainBanner` change was dropped in the merge. Add Food now stays open after a log, so `LogDayTests` closes it with `saveAndCloseAddFood`, and `AddFoodTests.openNewMeal` uses the + menu.
