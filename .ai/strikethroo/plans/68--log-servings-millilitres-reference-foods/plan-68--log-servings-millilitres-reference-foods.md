@@ -230,3 +230,40 @@ HealthCore scaling and rules land first with tests, then the generator change an
 ### Change Log
 
 - 2026-12-16: Folded in UX findings A11, A12, A19 and A22 (A17, A23 and plurals deferred to #306, #307, #308). Refinement: recorded the measured ratio's effect on other `canScale` callers, the serving/package labels for metric-named sizes, and that the "1 ×" rule matches Siri's.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 1: HealthCore amount rules] --> 002[Task 2: Reference catalogue volumes]
+    001 --> 003[Task 3: Amount screen]
+    002 --> 004[Task 4: Package and UI tests]
+    003 --> 004
+    003 --> 005[Task 5: Documentation]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: HealthCore rules
+**Parallel Tasks:**
+- ✔️ Task 1: Measured ratios and the new amount rules
+
+### Phase 2: Data and screen
+**Parallel Tasks:**
+- Task 2: Record measured volumes on reference portions (depends on: 1)
+- Task 3: Amount screen: named units, ½ stepper, details (depends on: 1)
+
+### Phase 3: Tests and documentation
+**Parallel Tasks:**
+- Task 4: HealthStore, HealthIntents and UI tests (depends on: 2, 3)
+- Task 5: Documentation (depends on: 3)
+
+### Post-phase Actions
+Commit each phase with a conventional commit (POST_PHASE).
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 5

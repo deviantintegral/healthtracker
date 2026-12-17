@@ -81,11 +81,11 @@ public enum SpokenFoodMatcher {
 
     /// Resolves a spoken amount for one food; nil when it fits nothing (or
     /// nothing was said and there is no default).
-    public static func amount(_ spoken: String?, basis: LabelBasis, servingSizes: [ServingSize], lastAmount: EntryAmount?) -> EntryAmount? {
+    public static func amount(_ spoken: String?, basis: LabelBasis, servingSizes: [ServingSize], lastAmount: EntryAmount?, foodName: String? = nil) -> EntryAmount? {
         let servings = ServingScaler.allServings(basis: basis, servings: servingSizes)
         let words = SpokenText.words(spoken ?? "")
         guard !words.isEmpty else {
-            return AmountPrefill.initialAmount(lastAmount: lastAmount, basis: basis, servingSizes: servingSizes)
+            return AmountPrefill.initialAmount(lastAmount: lastAmount, basis: basis, servingSizes: servingSizes, foodName: foodName)
         }
 
         let (parsed, rest) = SpokenText.leadingQuantity(words)
@@ -190,7 +190,7 @@ public enum SpokenFoodMatcher {
     }
 
     private static func resolve<ID>(_ candidate: SpokenFoodCandidate<ID>, spokenAmount: String?) -> SpokenFoodMatch<ID> {
-        if let amount = amount(spokenAmount, basis: candidate.basis, servingSizes: candidate.servingSizes, lastAmount: candidate.lastAmount) {
+        if let amount = amount(spokenAmount, basis: candidate.basis, servingSizes: candidate.servingSizes, lastAmount: candidate.lastAmount, foodName: candidate.name) {
             return .single(candidate.id, amount)
         }
         return .needsAmount(candidate.id, ServingScaler.allServings(basis: candidate.basis, servings: candidate.servingSizes))

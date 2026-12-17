@@ -1,5 +1,7 @@
-/// One way to give an amount: grams, millilitres, or servings of a named
-/// size that has neither a weight nor a volume.
+import Foundation
+
+/// One way to give an amount: grams, millilitres, or a number of one of the
+/// food's named sizes ("Serving (30 g)", "1 cup (244 g)").
 public enum AmountUnit: Hashable, Sendable {
     case grams
     case milliliters
@@ -24,40 +26,52 @@ public enum AmountUnit: Hashable, Sendable {
     }
 }
 
-/// A named size the amount screen offers as one tap, in grams or
-/// millilitres.
-public struct AmountPreset: Hashable, Sendable {
-    public enum Kind: Hashable, Sendable {
-        case serving
-        case package
-        /// A size without a kind, shown under its own name.
-        case other(String)
-    }
-
-    public var kind: Kind
-    /// Always `.grams` or `.milliliters`.
-    public var amount: EntryAmount
-
-    public init(kind: Kind, amount: EntryAmount) {
-        self.kind = kind
-        self.amount = amount
-    }
-}
-
 /// What the amount screen offers for a label, and the amount it starts
-/// with. Amounts are logged in grams or millilitres where the label allows;
-/// servings are kept for sizes with no weight or volume.
+/// with. Amounts are given in grams, millilitres (where the label or a
+/// measured size relates them) or any of the food's named sizes, and are
+/// stored in the unit they were given in.
 public struct AmountRules: Hashable, Sendable {
     public var basis: LabelBasis
     public var servings: [ServingSize]
+    /// The food's name, for telling a drink (`isLiquid`).
+    public var foodName: String?
 
-    public init(basis: LabelBasis, servings: [ServingSize]) {
+    public init(basis: LabelBasis, servings: [ServingSize], foodName: String? = nil) {
         self.basis = basis
         self.servings = servings
+        self.foodName = foodName
+    }
+
+    /// A named size as the unit picker shows it.
+    public struct NamedUnit: Hashable, Sendable {
+        public enum Kind: Hashable, Sendable {
+            /// The label's serving: "Serving (30 g)".
+            case serving
+            /// The package: "Package (500 g)".
+            case package
+            /// Any other size, under its own name: "1 cup (244 g)".
+            case other
+        }
+
+        public var kind: Kind
+        public var name: String
+        /// Its weight (preferred) or volume, or `nil` with neither.
+        public var measure: EntryAmount?
+
+        public init(kind: Kind, name: String, measure: EntryAmount?) {
+            self.kind = kind
+            self.name = name
+            self.measure = measure
+        }
     }
 
     private var allServings: [ServingSize] {
         ServingScaler.allServings(basis: basis, servings: servings)
+    }
+
+    private var baseName: String? {
+        if case .serving(let base) = basis { return base.name }
+        return nil
     }
 
     private func scales(_ amount: EntryAmount) -> Bool {
@@ -72,96 +86,126 @@ public struct AmountRules: Hashable, Sendable {
         return value
     }
 
-    /// The sizes with neither a weight nor a volume that can still be logged.
-    private var unweightedServings: [ServingSize] {
-        allServings.filter {
-            Self.positive($0.grams) == nil && Self.positive($0.milliliters) == nil
-                && scales(.servings(1, servingName: $0.name))
+    private func kind(of size: ServingSize) -> NamedUnit.Kind {
+        if size.name == baseName || size.kind == .serving { return .serving }
+        if size.kind == .package { return .package }
+        return .other
+    }
+
+    /// The named sizes that can be logged: the serving, then the package,
+    /// then the others in stored order. A size named only by a metric amount
+    /// ("250 ml", "100 g") is left to that unit when it's offered, unless
+    /// it's the label's serving or the package.
+    private var namedSizes: [ServingSize] {
+        let grams = gramsScale
+        let milliliters = millilitersScale
+        let offered = allServings.filter { size in
+            guard scales(.servings(1, servingName: size.name)) else { return false }
+            guard kind(of: size) == .other else { return true }
+            switch Self.metricUnit(ofName: size.name) {
+            case .grams?: return !grams
+            case .milliliters?: return !milliliters
+            default: return true
+            }
+        }
+        return [NamedUnit.Kind.serving, .package, .other].flatMap { rank in offered.filter { kind(of: $0) == rank } }
+    }
+
+    /// `.grams` for a name like "100 g", `.milliliters` for "250 ml", else `nil`.
+    private static func metricUnit(ofName name: String) -> AmountUnit? {
+        let text = name.trimmingCharacters(in: .whitespaces).lowercased()
+        let number = text.prefix { $0.isNumber || $0 == "." || $0 == "," }
+        guard !number.isEmpty else { return nil }
+        let unit = text.dropFirst(number.count).trimmingCharacters(in: .whitespaces)
+        switch unit {
+        case "g": return .grams
+        case "ml": return .milliliters
+        default: return nil
         }
     }
 
     /// The units the amount screen offers: grams and millilitres where they
-    /// scale, then every serving with no weight or volume.
+    /// scale, then the named sizes.
     public var units: [AmountUnit] {
         var units: [AmountUnit] = []
         if gramsScale { units.append(.grams) }
         if millilitersScale { units.append(.milliliters) }
-        return units + unweightedServings.map { .serving($0.name) }
+        return units + namedSizes.map { .serving($0.name) }
     }
 
-    /// A size as grams (preferred) or millilitres, or `nil` with neither.
-    private func measured(_ size: ServingSize) -> EntryAmount? {
-        if gramsScale, let grams = Self.positive(size.grams) { return .grams(grams) }
-        if millilitersScale, let ml = Self.positive(size.milliliters) { return .milliliters(ml) }
-        return nil
-    }
-
-    /// The named sizes with a weight or volume: the serving, then the
-    /// package, then the others in stored order, without repeated amounts.
-    public var presets: [AmountPreset] {
-        var base: String?
-        if case .serving(let serving) = basis { base = serving.name }
-        let found: [(rank: Int, preset: AmountPreset)] = allServings.compactMap { size in
-            guard let amount = measured(size) else { return nil }
-            let kind: AmountPreset.Kind
-            if size.name == base || size.kind == .serving {
-                kind = .serving
-            } else if size.kind == .package {
-                kind = .package
-            } else {
-                kind = .other(size.name)
-            }
-            let rank = switch kind {
-            case .serving: 0
-            case .package: 1
-            case .other: 2
-            }
-            return (rank, AmountPreset(kind: kind, amount: amount))
-        }
-        var seen: Set<EntryAmount> = []
-        var result: [AmountPreset] = []
-        for rank in 0...2 {
-            for item in found where item.rank == rank && seen.insert(item.preset.amount).inserted {
-                result.append(item.preset)
-            }
-        }
-        return result
-    }
-
-    /// `amount` in grams (preferred) or millilitres when it's servings of a
-    /// size with a weight or volume; otherwise unchanged.
-    public func converted(_ amount: EntryAmount) -> EntryAmount {
-        guard case .servings(let count, let name) = amount,
-              let size = allServings.first(where: { $0.name == name })
-        else { return amount }
-        if gramsScale, let grams = Self.positive(size.grams) { return .grams(count * grams) }
-        if millilitersScale, let ml = Self.positive(size.milliliters) { return .milliliters(count * ml) }
-        return amount
-    }
-
-    /// Whether two amounts come to the same thing once converted, such as
-    /// 2 × "1 cup (30 g)" and 60 g.
-    public func isSameAmount(_ a: EntryAmount, _ b: EntryAmount) -> Bool {
-        converted(a) == converted(b)
-    }
-
-    /// The amount to start with: the last amount (converted) while it still
-    /// scales, else the label's serving, else 100 g or 100 ml, else one of
-    /// the first serving with no weight, else `nil`.
-    public func defaultAmount(lastAmount: EntryAmount?) -> EntryAmount? {
-        if let lastAmount {
-            let last = converted(lastAmount)
-            if scales(last) { return last }
-        }
-        var labelServing: ServingSize?
-        if case .serving(let serving) = basis {
-            labelServing = serving
+    /// How the picker names a size, or `nil` for grams, millilitres or a
+    /// name the food doesn't have.
+    public func namedUnit(for unit: AmountUnit) -> NamedUnit? {
+        guard case .serving(let name) = unit, let size = allServings.first(where: { $0.name == name }) else { return nil }
+        let measure: EntryAmount? = if let grams = Self.positive(size.grams) {
+            .grams(grams)
+        } else if let ml = Self.positive(size.milliliters) {
+            .milliliters(ml)
         } else {
-            labelServing = allServings.first { $0.kind == .serving }
+            nil
         }
-        if let labelServing, let amount = measured(labelServing) { return amount }
+        return NamedUnit(kind: kind(of: size), name: size.name, measure: measure)
+    }
+
+    // MARK: Liquids
+
+    /// Words in a name that mean a drink.
+    static let drinkWords: Set<String> = [
+        "milk", "juice", "beverage", "beverages", "drink", "drinks", "water", "coffee", "tea", "soda", "cola",
+        "beer", "wine", "liqueur", "alcohol", "cocktail", "smoothie", "shake", "milkshake", "kefir", "nectar",
+        "lemonade", "broth", "soup", "kombucha", "fluid",
+    ]
+
+    /// Words that mean the food is dry, even if it makes a drink.
+    static let dryWords: Set<String> = ["powder", "powdered", "dry", "dried", "mix", "flakes"]
+
+    /// Whether the food is a drink people measure by volume: millilitres
+    /// scale, and its name has a drink word and no dry word.
+    public var isLiquid: Bool {
+        guard millilitersScale, let foodName else { return false }
+        let words = Set(foodName.lowercased().split { !$0.isLetter }.map(String.init))
+        return !words.isDisjoint(with: Self.drinkWords) && words.isDisjoint(with: Self.dryWords)
+    }
+
+    // MARK: Defaults and editing
+
+    /// The amount to start with: the last amount, in the unit it was logged
+    /// in, while it still scales; else one of the label's serving; else
+    /// 100 ml for a per-100 ml label or a drink; else 100 g; else 100 ml;
+    /// else one of the first named size; else `nil`.
+    public func defaultAmount(lastAmount: EntryAmount?) -> EntryAmount? {
+        if let lastAmount, scales(lastAmount) { return lastAmount }
+        let labelServing = baseName ?? allServings.first { $0.kind == .serving }?.name
+        if let labelServing, scales(.servings(1, servingName: labelServing)) {
+            return .servings(1, servingName: labelServing)
+        }
+        if millilitersScale, basis == .per100Milliliters || isLiquid { return .milliliters(100) }
         if gramsScale { return .grams(100) }
         if millilitersScale { return .milliliters(100) }
-        return unweightedServings.first.map { .servings(1, servingName: $0.name) }
+        return namedSizes.first.map { .servings(1, servingName: $0.name) }
+    }
+
+    /// The quantity to show after the user picks `unit`: one of a named
+    /// size; the current amount in grams or millilitres, to the nearest
+    /// whole number; or `nil` to keep the number shown, when there's nothing
+    /// to convert.
+    public func quantity(switching amount: EntryAmount?, to unit: AmountUnit) -> Double? {
+        if case .serving = unit { return 1 }
+        guard let amount,
+              let factor = try? ServingScaler.factor(for: amount, basis: basis, servings: servings),
+              let perUnit = try? ServingScaler.factor(for: unit.amount(1), basis: basis, servings: servings),
+              perUnit > 0
+        else { return nil }
+        let quantity = (factor / perUnit).rounded()
+        return quantity > 0 ? quantity : nil
+    }
+
+    /// The next multiple of ½ above (`up`) or below `quantity`, never less
+    /// than ½. With no quantity, 1 going up and ½ going down.
+    public static func halfStep(from quantity: Double?, up: Bool) -> Double {
+        guard let quantity else { return up ? 1 : 0.5 }
+        let halves = quantity * 2
+        let next = up ? (halves + 1e-9).rounded(.down) + 1 : (halves - 1e-9).rounded(.up) - 1
+        return max(next / 2, 0.5)
     }
 }

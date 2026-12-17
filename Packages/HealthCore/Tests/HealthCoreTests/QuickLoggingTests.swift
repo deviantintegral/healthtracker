@@ -67,15 +67,18 @@ struct AmountPrefillTests {
 
     @Test func lastAmountIsUsedOnlyWhileItStillScales() {
         let last = EntryAmount.servings(2, servingName: "1 cup")
-        // Remembered servings come back as the grams they weigh.
-        #expect(AmountPrefill.initialAmount(lastAmount: last, basis: cup, servingSizes: []) == .grams(80))
+        // The last amount comes back in the unit it was logged in.
+        #expect(AmountPrefill.initialAmount(lastAmount: last, basis: cup, servingSizes: []) == last)
         #expect(AmountPrefill.initialAmount(lastAmount: .grams(80), basis: cup, servingSizes: []) == .grams(80))
-        // The serving was removed, or the label lost its weight: the label's
-        // serving, else a serving with no weight.
-        #expect(AmountPrefill.initialAmount(lastAmount: .servings(1, servingName: "1 bowl"), basis: cup, servingSizes: []) == .grams(40))
+        // The serving was removed, or the label lost its weight: one of the
+        // label's serving.
+        #expect(AmountPrefill.initialAmount(lastAmount: .servings(1, servingName: "1 bowl"), basis: cup, servingSizes: []) == .servings(1, servingName: "1 cup"))
         #expect(AmountPrefill.initialAmount(lastAmount: .grams(80), basis: .serving(ServingSize(name: "1 cup")), servingSizes: []) == .servings(1, servingName: "1 cup"))
-        #expect(AmountPrefill.initialAmount(lastAmount: nil, basis: cup, servingSizes: []) == .grams(40))
+        #expect(AmountPrefill.initialAmount(lastAmount: nil, basis: cup, servingSizes: []) == .servings(1, servingName: "1 cup"))
         #expect(AmountPrefill.initialAmount(lastAmount: nil, basis: .per100Grams, servingSizes: []) == .grams(100))
+        // A drink with a measured volume starts in millilitres.
+        let measure = [ServingSize(name: "250 ml", grams: 257.819, milliliters: 250)]
+        #expect(AmountPrefill.initialAmount(lastAmount: nil, basis: .per100Grams, servingSizes: measure, foodName: "Milk, fluid, 2%") == .milliliters(100))
     }
 }
 

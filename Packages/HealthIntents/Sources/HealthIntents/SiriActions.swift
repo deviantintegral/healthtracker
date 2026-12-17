@@ -95,14 +95,14 @@ public struct SiriActions {
             lastAmount: food.lastLoggedAmount
         )
         let spoken = SpokenFoodMatcher.amountPhrase(in: item, for: candidate)
-        return SpokenFoodMatcher.amount(spoken, basis: food.labelBasis, servingSizes: food.servingSizes, lastAmount: food.lastLoggedAmount)
+        return SpokenFoodMatcher.amount(spoken, basis: food.labelBasis, servingSizes: food.servingSizes, lastAmount: food.lastLoggedAmount, foodName: food.name)
     }
 
     /// An amount the user said when Siri asked for one; `nil` if it doesn't
     /// fit the food's label.
     public func amount(answer spoken: String, for food: Food) -> EntryAmount? {
         guard !spoken.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-        return SpokenFoodMatcher.amount(spoken, basis: food.labelBasis, servingSizes: food.servingSizes, lastAmount: nil)
+        return SpokenFoodMatcher.amount(spoken, basis: food.labelBasis, servingSizes: food.servingSizes, lastAmount: nil, foodName: food.name)
     }
 
     /// The question Siri asks when an amount is missing or doesn't fit.

@@ -122,11 +122,12 @@ extension Food {
     }
 
     /// The amount to start the amount screen with (`AmountRules`): the last
-    /// amount, in grams or millilitres, if it still scales against this
-    /// food's label; otherwise the label's serving, 100 g or 100 ml, or one
-    /// of a serving with no weight. `nil` only when nothing can be logged.
+    /// amount, in the unit it was logged in, if it still scales against
+    /// this food's label; otherwise one of the label's serving, 100 ml for
+    /// a drink, 100 g or 100 ml, or one of a named size. `nil` only when
+    /// nothing can be logged.
     public var suggestedAmount: EntryAmount? {
-        AmountPrefill.initialAmount(lastAmount: lastLoggedAmount, basis: labelBasis, servingSizes: servingSizes)
+        AmountPrefill.initialAmount(lastAmount: lastLoggedAmount, basis: labelBasis, servingSizes: servingSizes, foodName: name)
     }
 }
 
