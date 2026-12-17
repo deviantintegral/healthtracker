@@ -75,10 +75,8 @@ public struct NutrientBreakdown: Equatable, Sendable {
         isListed && (!notListed.isEmpty || contributions.contains(where: \.isIncomplete))
     }
 
-    /// The breakdown of `entries`, or of only those in meals of `mealType`
-    /// when given (a Today meal-type row).
-    public static func compute(_ nutrient: Nutrient, entries allEntries: [DayEntry], mealType: MealType? = nil) -> NutrientBreakdown {
-        let entries = mealType.map { type in allEntries.filter { $0.mealType == type } } ?? allEntries
+    /// The breakdown of `entries`.
+    public static func compute(_ nutrient: Nutrient, entries: [DayEntry]) -> NutrientBreakdown {
         let total = DailyNutrition.total(logged: entries.map(\.nutrition)).totals[nutrient] ?? 0
 
         func contribution(_ entry: DayEntry) -> Contribution? {

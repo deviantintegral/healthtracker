@@ -230,13 +230,35 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 003: Goal row opens My Goals; Daily Calorie Goal first (depends on: 002)
 
-### Phase 4: Tests and docs
+### ✅ Phase 4: Tests and docs
 **Parallel Tasks:**
-- Task 004: Update Today's UI tests and the test selection map (depends on: 003)
-- Task 005: Update README, CLAUDE.md and the UI text glossary (depends on: 003)
+- ✔️ Task 004: Update Today's UI tests and the test selection map (depends on: 003)
+- ✔️ Task 005: Update README, CLAUDE.md and the UI text glossary (depends on: 003)
 
 ### Post-phase Actions
 
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-16
+
+### Results
+Today runs `LogView` in a new Today mode: calorie summary (figures and the Calories section, with "Daily Goal"), today's meals with the Log's editing, then Nutrients. Summary rows join the Log's selection (`LogSelection.summary`) and select into Today's inspector panes. `DaySummarySections` split into `DayCaloriesSection` and `DayNutrientsSection`; the Weight Goal row, the meal-type rows and panes, HealthCore's `MealTypeEnergy` and the now-unused meal-type filter on `NutrientBreakdown` were removed. The Daily Goal row opens Settings > My Goals (iPhone row button, Mac double-click/Return, inspector's Change Goal). My Goals is reordered: Daily Calorie Goal, Weight Goal, result, Profile, Goal History (own section). Today's empty meals show only their name (A10). Tests: TodayTests, TodayInspectorTests, WeightGoalTests, SettingsTests, EmptyMealsTests updated; docs updated.
+
+Verification: HealthCore `swift test` (440 tests) passed; Mac VM `packages`, `build` (no warnings), `ios --changed` (all passed) and `macos --changed` (two failures, fixed, then TodayTests, TodayInspectorTests and InspectorTests rerun and passed).
+
+### Noteworthy Events
+- Tasks were executed directly by the plan agent rather than by sub-agents: tasks 1 to 3 all edit `LogView.swift` and `TodayView.swift`, so parallel workers would have conflicted.
+- The macOS run found a latent crash shared with the Log: selecting a just-logged food and undoing its insertion read `meal` from a model with no data (`LogView.selectedEntries`). Fixed by fetching selected entries (`FoodEntry.withID`), in both places that resolve selected entries.
+- The macOS run also showed the Mac list lays out only rows near the screen, so the inspector test now goes top to bottom.
+- Adding `TodayInspectorTests` to the Log's map list was tried and reverted: it reorders the capped selection and breaks ten expectations in `test-ui-test-selection.sh`.
+- Code review gate (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. ...","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}` (detail shortened where marked; the reviewer was blocked from writing its readiness file, as the shared brief expects).
+- Independent review (fresh general-purpose agent on `git diff origin/main...HEAD`): found two My Goals hints pointing the wrong way after the reorder ("Profile above", "Daily Goal below") and a stale README sentence: fixed. Its nit (dead `mealType` parameter on `NutrientBreakdown.compute` and `DaySummary.breakdown`): fixed in cleanup. No correctness bugs found in the Log mode or `LogSelection.summary` handling.
+
+### Necessary follow-ups
+- Issue #309: show when the calorie goal came from the weight goal's Use This Goal (needs a stored source).
+- Issue #312 (plan 71): New Meal draft problems; A10 is done here.
