@@ -45,7 +45,7 @@ final class ScrollingTests: XCTestCase {
             let edit = app.buttons["Edit…"].firstMatch
             XCTAssertTrue(edit.waitForExistence(timeout: 10), "Edit… missing")
             press(edit)
-            scrollDownAndBack(title: "Edit Food", list: foodForm(in: app), in: app)
+            scrollDownAndBack(title: "Edit Food", list: foodForm(in: app), inSheet: true, in: app)
             press(app.navigationBars.buttons["Cancel"].firstMatch)
             XCTAssertTrue(foodForm(in: app).waitToDisappear(timeout: 10), "Edit Food didn't close")
         }
@@ -53,7 +53,7 @@ final class ScrollingTests: XCTestCase {
         // sheet of their own, not an inspector.
         XCTContext.runActivity(named: "testScanReviewReturnsToLargeTitle") { _ in
             element("pending-scan-Pineapple Passion Mango Cocktail", in: app).tap()
-            scrollDownAndBack(title: "New Food", list: foodForm(in: app), in: app)
+            scrollDownAndBack(title: "New Food", list: foodForm(in: app), inSheet: true, in: app)
         }
         #endif
     }
@@ -66,7 +66,7 @@ final class ScrollingTests: XCTestCase {
     }
 
     @MainActor
-    private func scrollDownAndBack(title: String, list: XCUIElement, in app: XCUIApplication) {
+    private func scrollDownAndBack(title: String, list: XCUIElement, inSheet: Bool = false, in app: XCUIApplication) {
         XCTAssertTrue(list.waitForExistence(timeout: 10), "No list")
         let bar = app.navigationBars[title].firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: 10), "No navigation bar")
@@ -79,12 +79,18 @@ final class ScrollingTests: XCTestCase {
         list.swipeUp(velocity: .fast)
         list.swipeUp(velocity: .fast)
         attachScreenshot(named: "\(title) 2 scrolled", app: app)
-        // Back up until no row is under the bar. Never a swipe more: at the
-        // top, a swipe down pulls a sheet away and dismisses it.
-        for _ in 0..<6 {
-            list.swipeDown(velocity: .fast)
-            RunLoop.current.run(until: .now.addingTimeInterval(0.5))
-            if list.cells.firstMatch.frame.minY >= bar.frame.maxY { break }
+        if inSheet {
+            // Back up until no row is under the bar. Never a swipe more: at
+            // the top, a swipe down pulls a sheet away and dismisses it.
+            for _ in 0..<6 {
+                list.swipeDown(velocity: .fast)
+                RunLoop.current.run(until: .now.addingTimeInterval(0.5))
+                if list.cells.firstMatch.frame.minY >= bar.frame.maxY { break }
+            }
+        } else {
+            // Past the top: a section's search field (Foods) comes back
+            // only on a pull down at the top, as in any iOS list.
+            for _ in 0..<4 { list.swipeDown(velocity: .fast) }
         }
 
         // The scroll and the title settle within a few seconds. Before the
