@@ -48,7 +48,7 @@ final class QuickLoggingTests: XCTestCase {
         press("keyboard-done", in: app)
         let editingEnded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == false"), object: field)
         XCTAssertEqual(XCTWaiter().wait(for: [editingEnded], timeout: 10), .completed, "Done didn't end editing the amount")
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(bread)", in: app)
     }
     #endif
@@ -68,7 +68,7 @@ final class QuickLoggingTests: XCTestCase {
         // Two slices were logged last, shown in grams (2 x 35 g).
         XCTAssertEqual(element("entry-amount", in: app).value as? String, "70")
         attachScreenshot(named: "02 Amount prefilled from last time", app: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(bread)", in: app)
 
         // 2. Log Meal Again Today on yesterday's breakfast: the Log stays on
@@ -206,7 +206,7 @@ final class QuickLoggingTests: XCTestCase {
         press("entry-recent-\(peanutButter)", in: app)
         _ = element("entry-amount", in: app)
         attachScreenshot(named: "Dark amount prefilled", app: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
 
         select(section: "foods", title: "Foods", in: app)
         _ = element("food-favorite-\(yogurt)", in: app)

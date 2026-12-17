@@ -118,7 +118,7 @@ final class DuplicateFoodTests: XCTestCase {
         press("capture-use-sample", in: app)
         press("duplicate-use-\(juice)", in: app)
         _ = element("entry-amount", in: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(juice)", in: app)
     }
 

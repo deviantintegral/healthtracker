@@ -517,6 +517,22 @@ extension XCTestCase {
         press("amount-preset-\(name)", in: app, file: file, line: line)
     }
 
+    /// Saves the amount screen in Add Food, waits for its "Logged …"
+    /// banner (Add Food stays open after a log), and closes it with Done.
+    func saveAndCloseAddFood(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        press("entry-save", in: app, file: file, line: line)
+        closeAddFood(in: app, file: file, line: line)
+    }
+
+    /// Waits for Add Food's "Logged …" banner, then closes it with Done.
+    func closeAddFood(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        _ = element("add-food-logged", in: app, file: file, line: line)
+        press("entry-done", in: app, file: file, line: line)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch.waitToDisappear(timeout: 10),
+            "Done didn't close Add Food", file: file, line: line)
+    }
+
     /// A whole-screen screenshot, so an open menu or Quick Look (drawn by a
     /// system service on iOS, a separate panel on macOS) is included.
     func attachFullScreenshot(named name: String) {

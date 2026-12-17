@@ -6,6 +6,13 @@ import XCTest
 /// stubbed scanner (`-stub-label-scanner`). On macOS, Return in the search
 /// field must not start a scan.
 ///
+/// Plan 70: Add Food stays open after a log and confirms it with Undo,
+/// Recent and Favourites rows log in one tap, the sheet says where it logs
+/// to, its search says what it covers, and New Food is offered when
+/// nothing matches. `-seed-empty-meals` logs today's breakfast (Greek
+/// Yogurt, 175 g) and lunch (Chicken Caesar Salad); tests run at about
+/// 12:30, so + adds a Lunch.
+///
 /// XCTest has no screen recording under `xcodebuild test`; the PR shows
 /// these screenshots.
 final class AddFoodTests: XCTestCase {
@@ -13,6 +20,9 @@ final class AddFoodTests: XCTestCase {
     private let scannedFood = "Pineapple Passion Mango Cocktail"
     /// Matches none of the seeded foods and no reference food.
     private let noMatch = "Qzxjv"
+    private let seededYogurt = "Greek Yogurt"
+    private let salad = "Chicken Caesar Salad"
+    private let salmon = "Salmon with Rice"
 
     override func setUp() {
         continueAfterFailure = false
@@ -81,10 +91,180 @@ final class AddFoodTests: XCTestCase {
         XCTAssertEqual(element("food-name", in: app).value as? String, scannedFood)
         press("food-save", in: app)
         _ = element("entry-amount", in: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(scannedFood)", in: app)
         attachScreenshot(named: "Add Food 5 scanned food logged, dark", app: app)
     }
+
+    /// A meal of several foods in one sheet, opened from a meal added with
+    /// +: a log from the amount screen and one-tap logs from Recent all go
+    /// into that one meal; the banner's Undo removes only the latest log;
+    /// Cancel becomes Done.
+    @MainActor
+    func testLoggingSeveralFoodsInOneSheet() {
+        let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "light"])
+        select(section: "log", title: "Log", in: app)
+        openNewMeal(app)
+        press("meal-save", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        assertDestination("Lunch · Today", in: app)
+        _ = element("entry-cancel", in: app)
+
+        // From the amount screen: back to the list, with the banner.
+        press("entry-food-\(salmon)", in: app)
+        _ = element("entry-amount", in: app)
+        press("entry-save", in: app)
+        XCTAssertTrue(element("add-food-logged", in: app).wait(for: \.[showing: "Logged \(salmon)"], toEqual: true, timeout: 10), "No banner for the logged salmon")
+        _ = element("entry-done", in: app)
+        XCTAssertFalse(exists("entry-cancel", in: app), "Cancel is still shown after a log")
+
+        // One tap on a Recent row logs the amount it shows.
+        let quickLog = element("entry-quick-log-\(seededYogurt)", in: app)
+        XCTAssertEqual(quickLog.label, "Log 175 g of \(seededYogurt)")
+        XCTAssertTrue(element("entry-recent-\(seededYogurt)", in: app)[showing: "175 g · 146 kcal"], "The Recent row doesn't show what it logs")
+        waitUntilSettled(quickLog)
+        press(quickLog)
+        XCTAssertTrue(element("add-food-logged", in: app).wait(for: \.[showing: "Logged \(seededYogurt)"], toEqual: true, timeout: 10), "No banner for the quick log")
+
+        // Undo removes only that log, and the banner goes.
+        press("add-food-undo", in: app)
+        XCTAssertTrue(waitUntilGone("add-food-logged", in: app), "The banner stayed after Undo")
+
+        // Another quick log goes into the same meal.
+        let saladLog = element("entry-quick-log-\(salad)", in: app)
+        waitUntilSettled(saladLog)
+        press(saladLog)
+        XCTAssertTrue(element("add-food-logged", in: app).wait(for: \.[showing: "Logged \(salad)"], toEqual: true, timeout: 10), "No banner for the salad")
+        #if os(iOS)
+        // Another change ends the banner, so its Undo can't undo the
+        // wrong thing. (On the Mac the star records on the sheet's own
+        // undo manager, not the window's.)
+        press(app.descendants(matching: .any).matching(identifier: "entry-star-\(salmon)").firstMatch)
+        XCTAssertTrue(waitUntilGone("add-food-logged", in: app), "The banner stayed after another change")
+        #endif
+
+        press("entry-done", in: app)
+        XCTAssertTrue(waitUntilGone("entry-done", in: app), "Done didn't close Add Food")
+        // One new Lunch holds the salmon and the salad; the yogurt is only
+        // at breakfast.
+        _ = element("entry-row-\(salmon)", in: app)
+        XCTAssertTrue(waitForCount(2, of: "entry-row-\(salad)", in: app), "The salad wasn't logged once more")
+        XCTAssertTrue(waitForCount(1, of: "entry-row-\(seededYogurt)", in: app), "Undo didn't remove the quick-logged yogurt")
+        XCTAssertTrue(waitForCount(2, of: "meal-actions-Lunch", in: app), "The sheet didn't log into one new Lunch")
+    }
+
+    /// The search says what it covers, a search shows My Foods then
+    /// Reference Foods, and New Food from no results is named from the
+    /// search and goes on to the amount.
+    @MainActor
+    func testSearchScopeAndNewFoodFromNoResults() {
+        let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "light"])
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Dinner", in: app)
+        assertDestination("Dinner · Today", in: app)
+
+        // Before typing: every row shows its amount and energy, and the
+        // last section says what a search covers, with the catalogue's
+        // size once it's loaded.
+        XCTAssertTrue(element("entry-food-\(salmon)", in: app)[showing: "400 g · 620 kcal"], "My Foods rows don't show their amount")
+        let scope = element("entry-search-scope", in: app)
+        XCTAssertTrue(scope.wait(for: \.[showing: "000+ Reference Foods from Health Canada, USDA and UK data."], toEqual: true, timeout: 20), "The scope footer is missing its count")
+
+        // A search: My Foods, then Reference Foods.
+        search("yogurt", in: app)
+        XCTAssertEqual(app.searchFields.firstMatch.placeholderValue, "Search All Foods")
+        let myFoods = header("My Foods", in: app)
+        let referenceFoods = header("Reference Foods", in: app)
+        XCTAssertTrue(myFoods.waitToExist(timeout: 10), "No My Foods header in a search")
+        XCTAssertTrue(referenceFoods.waitToExist(timeout: 20), "No Reference Foods header in a search")
+        XCTAssertLessThan(myFoods.frame.minY, referenceFoods.frame.minY, "My Foods isn't above Reference Foods")
+        _ = element("entry-food-\(seededYogurt)", in: app)
+
+        // No results: New Food, named from the search, then its amount.
+        search(noMatch, in: app)
+        let newFood = element("entry-no-results-new-food", in: app)
+        _ = element("entry-no-results-scan-food", in: app)
+        waitUntilSettled(newFood)
+        press(newFood)
+        XCTAssertEqual(element("food-name", in: app).value as? String, noMatch)
+        type("150", into: "food-energy", in: app)
+        press("food-save", in: app)
+        _ = element("entry-amount", in: app)
+        saveAndCloseAddFood(in: app)
+        _ = element("entry-row-\(noMatch)", in: app)
+    }
+
+    #if os(iOS)
+    /// Deleting a logged food in the Log shows "Deleted …" with Undo,
+    /// which brings it back.
+    @MainActor
+    func testDeletingALoggedFoodOffersUndo() {
+        let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "light"])
+        select(section: "log", title: "Log", in: app)
+        deleteRow(seededYogurt, in: app)
+        XCTAssertTrue(element("log-deleted", in: app).wait(for: \.[showing: "Deleted \(seededYogurt)"], toEqual: true, timeout: 10), "No Deleted banner")
+        XCTAssertTrue(waitForCount(0, of: "entry-row-\(seededYogurt)", in: app), "The yogurt wasn't deleted")
+        press("log-deleted-undo", in: app)
+        _ = element("entry-row-\(seededYogurt)", in: app)
+        XCTAssertTrue(waitUntilGone("log-deleted", in: app), "The banner stayed after Undo")
+    }
+    #endif
+
+    /// For the PR: Add Food with its subtitle, detail lines, quick-log
+    /// buttons and banner; the no-results view; and the Log's delete
+    /// banner (iOS), in light and dark. An evidence test: it only takes
+    /// screenshots.
+    @MainActor
+    func testEvidenceFasterAddFood() {
+        let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "light"])
+        select(section: "log", title: "Log", in: app)
+        for appearance in ["light", "dark"] {
+            // Before presenting the sheet: iOS doesn't restyle an open one.
+            setAppearance(appearance, in: app)
+            press("empty-meal-add-Dinner", in: app)
+            let quickLog = element("entry-quick-log-\(seededYogurt)", in: app)
+            attachScreenshot(named: "Add Food 6 subtitle, amounts and quick log, \(appearance)", app: app)
+            waitUntilSettled(quickLog)
+            press(quickLog)
+            let undo = element("add-food-undo", in: app)
+            attachScreenshot(named: "Add Food 7 logged with Undo, \(appearance)", app: app)
+            // Undo removes the Dinner again, for the next round.
+            press(undo)
+            search(noMatch, in: app)
+            _ = element("entry-no-results-new-food", in: app)
+            attachScreenshot(named: "Add Food 8 no results with New Food, \(appearance)", app: app)
+            press("entry-done", in: app)
+            _ = waitUntilGone("entry-done", in: app)
+            _ = element("empty-meal-add-Dinner", in: app)
+            #if os(iOS)
+            deleteRow(seededYogurt, in: app)
+            _ = element("log-deleted-undo", in: app)
+            attachScreenshot(named: "Log deleted food with Undo, \(appearance)", app: app)
+            press("log-deleted-undo", in: app)
+            _ = element("entry-row-\(seededYogurt)", in: app)
+            #endif
+        }
+    }
+
+    #if os(iOS)
+    /// For the PR: the banner and the rows at an accessibility text size.
+    @MainActor
+    func testEvidenceAddFoodAtAnAccessibilitySize() {
+        let app = launchApp(arguments: [
+            "-seed-empty-meals", "YES", "-ui-appearance", "light",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
+        ])
+        select(section: "log", title: "Log", in: app)
+        let add = app.descendants(matching: .any).matching(identifier: "empty-meal-add-Dinner").firstMatch
+        press(scroll(to: add, in: app))
+        let quickLog = element("entry-quick-log-\(seededYogurt)", in: app)
+        attachScreenshot(named: "Add Food 9 rows at an accessibility size", app: app)
+        waitUntilSettled(quickLog)
+        press(quickLog)
+        _ = element("add-food-undo", in: app)
+        attachScreenshot(named: "Add Food 10 banner at an accessibility size", app: app)
+    }
+    #endif
 
     // MARK: Helpers
 
@@ -94,5 +274,68 @@ final class AddFoodTests: XCTestCase {
         press("capture-cancel", in: app)
         let skip = app.descendants(matching: .any).matching(identifier: "scan-skip").firstMatch
         XCTAssertTrue(skip.waitToDisappear(timeout: 10), "The scan sheet didn't close")
+    }
+    /// Where Add Food logs to: its subtitle on iOS, its caption row on
+    /// macOS.
+    @MainActor
+    private func assertDestination(_ text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(macOS)
+        XCTAssertEqual(displayedText("entry-destination", in: app, file: file, line: line), text, file: file, line: line)
+        #else
+        XCTAssertTrue(app.staticTexts[text].firstMatch.waitToExist(timeout: 10), "No \(text) subtitle", file: file, line: line)
+        #endif
+    }
+
+    /// A list's section header, in any letter case.
+    @MainActor
+    private func header(_ title: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label ==[c] %@ OR value ==[c] %@", title, title)).firstMatch
+    }
+
+    @MainActor
+    private func openNewMeal(_ app: XCUIApplication) {
+        #if os(macOS)
+        app.menuBars.menuBarItems["File"].click()
+        let item = app.menuBars.menuItems["New Meal"]
+        XCTAssertTrue(item.waitToExist(timeout: 10), "File > New Meal missing")
+        item.click()
+        #else
+        press("add-meal", in: app)
+        #endif
+        _ = element("meal-save", in: app)
+    }
+
+    #if os(iOS)
+    /// Swipes a Log row and presses Delete.
+    @MainActor
+    private func deleteRow(_ food: String, in app: XCUIApplication) {
+        let row = element("entry-row-\(food)", in: app)
+        row.swipeLeft()
+        let delete = app.buttons["Delete"].firstMatch
+        if delete.waitToExist(timeout: 5) {
+            press(delete)
+        }
+    }
+    #endif
+
+    @MainActor
+    private func exists(_ identifier: String, in app: XCUIApplication) -> Bool {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch.exists
+    }
+
+    @MainActor
+    private func waitUntilGone(_ identifier: String, in app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch.waitToDisappear(timeout: timeout)
+    }
+
+    @MainActor
+    private func waitForCount(_ count: Int, of identifier: String, in app: XCUIApplication, timeout: TimeInterval = 10) -> Bool {
+        let query = app.descendants(matching: .any).matching(identifier: identifier)
+        let deadline = Date.now.addingTimeInterval(timeout)
+        while Date.now < deadline {
+            if query.count == count { return true }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        }
+        return query.count == count
     }
 }

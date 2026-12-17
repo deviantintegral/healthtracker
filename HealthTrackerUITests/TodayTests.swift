@@ -198,7 +198,7 @@ final class TodayTests: XCTestCase {
         press("entry-food-\(dinnerFood)", in: app)
         _ = element("entry-amount", in: app)
         attachScreenshot(named: "06 Dinner amount", app: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
 
         XCTAssertTrue(waitFor(mealRowContains: "620 kcal", type: "Dinner", in: app), "Today's Dinner row didn't update")
         // 1,734 − 620.
