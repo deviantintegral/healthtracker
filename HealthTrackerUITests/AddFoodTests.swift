@@ -300,21 +300,6 @@ final class AddFoodTests: XCTestCase {
         _ = element("meal-save", in: app)
     }
 
-    /// Ends the search: on iPhone an active search hides the toolbar.
-    @MainActor
-    private func endSearch(in app: XCUIApplication) {
-        #if os(iOS)
-        let close = app.buttons.matching(NSPredicate(
-            format: "(label ==[c] 'cancel' OR label ==[c] 'close') AND identifier != 'entry-cancel' AND identifier != 'entry-done'"
-        )).firstMatch
-        if close.waitToExist(timeout: 5) {
-            press(close)
-        }
-        #else
-        app.typeKey(.escape, modifierFlags: [])
-        #endif
-    }
-
     #if os(iOS)
     /// Swipes a Log row and presses Delete.
     @MainActor

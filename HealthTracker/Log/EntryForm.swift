@@ -97,12 +97,6 @@ struct EntryForm: View {
     @Query(FoodEntry.recentHistory) private var recentHistory: [FoodEntry]
 
     @State private var searchText = ""
-    /// Whether the search field is active. A log ends the search: on iPhone
-    /// an active search hides the toolbar, and with it Done.
-    @State private var searchPresented = false
-    /// The search field's focus. Picking a food leaves the field, so going
-    /// back to the list after a log doesn't hand the keyboard back to it.
-    @FocusState private var searchFocused: Bool
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
@@ -169,8 +163,7 @@ struct EntryForm: View {
                 .task {
                     catalogueSize = await FoodSearchScope.catalogueSize()
                 }
-                .searchable(text: $searchText, isPresented: $searchPresented, prompt: FoodSearchScope.prompt)
-                .searchFocused($searchFocused)
+                .searchable(text: $searchText, prompt: FoodSearchScope.prompt)
                 .navigationTitle("Add Food")
                 #if os(iOS)
                 .navigationSubtitle(destinationText)
@@ -365,7 +358,6 @@ struct EntryForm: View {
     private func row(_ food: Food, amount: EntryAmount?, quickLogs: Bool = false, identifier: String) -> some View {
         HStack {
             Button {
-                searchFocused = false
                 chosenFood = food
             } label: {
                 HStack {
@@ -413,7 +405,6 @@ struct EntryForm: View {
     private func referenceRow(_ reference: ReferenceFood) -> some View {
         HStack {
             Button {
-                searchFocused = false
                 chosenReference = reference
             } label: {
                 HStack {
@@ -484,16 +475,13 @@ struct EntryForm: View {
         let logged = AddFoodLog(name: entry.name)
         chosenFood = nil
         chosenReference = nil
+        // After a log from a search, iPhone gives the cleared search field
+        // its focus back, ready for the meal's next food.
         searchText = ""
-        searchFocused = false
-        searchPresented = false
         banner = nil
         // Back to the list first, then the banner on the next update, so
-        // the two don't animate in one transaction. The pop gives the
-        // search field its focus back on iPhone, so end the search again.
+        // the two don't animate in one transaction.
         Task { @MainActor in
-            searchFocused = false
-            searchPresented = false
             banner = logged
             AccessibilityNotification.Announcement(logged.message).post()
         }
