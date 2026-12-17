@@ -424,6 +424,24 @@ struct BackupFormatTests {
         #expect(!plain.contains("weightGoal") && !plain.contains("userProfile"))
     }
 
+    @Test func aQuickCaloriesEntryKeepsItsFlagAndOlderOrDamagedEntriesReadAsAbsent() throws {
+        let quick = HealthBackup.FoodEntry(
+            syncID: UUID(), name: "Pizza", amount: .servings(2, servingName: "slice"),
+            labelBasis: .serving(ServingSize(name: "slice")), labelNutrients: NutrientValues([.energy: 260]), isQuickCalories: true
+        )
+        let backup = HealthBackup(meals: [HealthBackup.Meal(timestamp: date("2026-12-16T18:00:00Z"), entries: [quick])])
+        let archive = try HealthBackupCodec.encode(backup)
+        #expect(try HealthBackupCodec.decode(archive).backup == backup)
+        let text = try #require(String(data: try document(archive), encoding: .utf8))
+        #expect(text.contains("\"isQuickCalories\" : true"))
+        // Absent (older files) or unreadable, it reads as nil: a food's entry.
+        let decoded = try HealthBackupCodec.decode(json("""
+        {"format": "healthtracker-backup", "formatVersion": 2, "foods": [], "weights": [], "calorieGoals": [], "dailyActivity": [],
+         "meals": [{"timestamp": "2026-12-16T18:00:00Z", "entries": [{"name": "Apple"}, {"name": "Tea", "isQuickCalories": "yes"}]}]}
+        """))
+        #expect(decoded.backup.meals.first?.entries?.map(\.isQuickCalories) == [nil, nil])
+    }
+
     @Test func aDamagedWeightGoalOrProfileReadsAsAbsentWithoutFailingTheFile() throws {
         let decoded = try HealthBackupCodec.decode(json("""
         {"format": "healthtracker-backup", "formatVersion": 2, "foods": [], "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": [],

@@ -2,7 +2,7 @@
 id: 2
 group: "persistence"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftdata
@@ -19,13 +19,13 @@ Mark quick entries durably: `FoodEntry.isQuickCalories: Bool = false` in a new `
 SwiftData versioned schemas under CloudKit rules; Swift Testing in HealthStore.
 
 ## Acceptance Criteria
-- [ ] `Packages/HealthStore/Sources/HealthStore/SchemaV14.swift` copies SchemaV13 with `FoodEntry.isQuickCalories: Bool = false` (doc comment: a calories-only entry with no Food, written only by the quick-calories helpers); version 14.0.0; the doc comment says what changed. Public typealiases and `HealthStoreContainer` move to V14 the way SchemaV13 did over V12 (follow that commit's pattern: `git log -p --follow Packages/HealthStore/Sources/HealthStore/SchemaV13.swift | head`).
-- [ ] `HealthStoreMigrationPlan` lists `SchemaV14` and a lightweight `migrateV13toV14` with a doc comment.
-- [ ] `HealthBackup.FoodEntry` (HealthCore) gains `isQuickCalories: Bool?` (written only when true). `BackupExporter` maps it; `BackupRestorer` restores it and does not link a food when it is true. `currentFormatVersion` unchanged; committed v1 and v2 fixtures still pass.
-- [ ] `BackupTests.theBackupCoversEveryStoredProperty` lists `isQuickCalories`; a round-trip test keeps the flag.
-- [ ] `UndoableModels.swift`: `FoodEntry.UndoValues` captures and applies `isQuickCalories`; `ModelUndoTests.undoCoversEveryStoredProperty` passes.
-- [ ] `docs/backup-format.md` Food entry paragraph documents `isQuickCalories` (absent means false; such an entry has no `foodID`).
-- [ ] `cd Packages/HealthCore && swift test` passes on Linux; `scripts/mac-vm/run.sh packages` passes (or exit 75: CI checks it).
+- [x] `Packages/HealthStore/Sources/HealthStore/SchemaV14.swift` copies SchemaV13 with `FoodEntry.isQuickCalories: Bool = false` (doc comment: a calories-only entry with no Food, written only by the quick-calories helpers); version 14.0.0; the doc comment says what changed. Public typealiases and `HealthStoreContainer` move to V14 the way SchemaV13 did over V12 (follow that commit's pattern: `git log -p --follow Packages/HealthStore/Sources/HealthStore/SchemaV13.swift | head`).
+- [x] `HealthStoreMigrationPlan` lists `SchemaV14` and a lightweight `migrateV13toV14` with a doc comment.
+- [x] `HealthBackup.FoodEntry` (HealthCore) gains `isQuickCalories: Bool?` (written only when true). `BackupExporter` maps it; `BackupRestorer` restores it and does not link a food when it is true. `currentFormatVersion` unchanged; committed v1 and v2 fixtures still pass.
+- [x] `BackupTests.theBackupCoversEveryStoredProperty` lists `isQuickCalories`; a round-trip test keeps the flag.
+- [x] `UndoableModels.swift`: `FoodEntry.UndoValues` captures and applies `isQuickCalories`; `ModelUndoTests.undoCoversEveryStoredProperty` passes.
+- [x] `docs/backup-format.md` Food entry paragraph documents `isQuickCalories` (absent means false; such an entry has no `foodID`).
+- [x] `cd Packages/HealthCore && swift test` passes on Linux; `scripts/mac-vm/run.sh packages` passes (or exit 75: CI checks it).
 
 ## Technical Requirements
 CLAUDE.md rules: CloudKit-safe (defaulted, additive), every schema change adds a VersionedSchema and extends the backup. No warnings.

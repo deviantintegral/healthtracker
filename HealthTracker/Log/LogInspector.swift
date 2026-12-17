@@ -32,6 +32,12 @@ struct EntryInspector: View {
     @State private var choice: AmountUnit?
     @State private var quantity: Double?
     @FocusState private var amountFocused: Bool
+    /// A quick calories entry shows these fields instead of the amount: the
+    /// draft is what they hold, `quickBaseline` what was last shown or saved
+    /// (a commit only acts on a change from it).
+    @State private var quickDraft: QuickCaloriesDraft
+    @State private var quickBaseline: QuickCaloriesDraft
+    @FocusState private var quickFocus: QuickCaloriesField?
     /// The Meal and Date fields, mirroring the entry's meal: a change the
     /// user makes moves the entry (`moveIfChanged`).
     @State private var mealType: MealType
@@ -56,6 +62,9 @@ struct EntryInspector: View {
         let (unit, shownQuantity) = AmountUnit.values(for: entry.amount)
         _choice = State(initialValue: unit)
         _quantity = State(initialValue: shownQuantity)
+        let quick = entry.quickCalories.map { QuickCaloriesDraft($0, energyUnit: .current) } ?? QuickCaloriesDraft()
+        _quickDraft = State(initialValue: quick)
+        _quickBaseline = State(initialValue: quick)
     }
 
     private static func options(for entry: FoodEntry) -> AmountOptions {
@@ -83,38 +92,52 @@ struct EntryInspector: View {
                     LabeledContent("Time", value: meal.timestamp.formatted(date: .omitted, time: .shortened))
                 }
             }
-            Section("Amount") {
-                AmountFields(
-                    options: options,
-                    choice: $choice,
-                    quantity: $quantity,
-                    amountIdentifier: "inspector-amount",
-                    showsError: true,
-                    // The Nutrients section below lists them.
-                    showsMacros: false,
-                    amountFocused: $amountFocused,
-                    // A stepper tap saves at once and ends editing the
-                    // field, so Edit > Undo (⌘Z) undoes the step rather
-                    // than the field's typing.
+            if entry.isQuickCalories {
+                // Each field commits on submit or focus loss and the
+                // stepper at once, as the amount does. The fields cover
+                // the energy and macros, so there's no Nutrients section.
+                QuickCaloriesFields(
+                    draft: $quickDraft,
                     onStep: {
-                        amountFocused = false
-                        commit()
-                    }
+                        quickFocus = nil
+                        commitQuickCalories()
+                    },
+                    focus: $quickFocus
                 )
-            }
-            Section("Nutrients") {
-                let nutrients = entry.nutrients
-                if nutrients.isEmpty {
-                    Text("No nutrients recorded.")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(nutrients.knownNutrients) { nutrient in
-                        InspectorNutrientRow(
-                            nutrient: nutrient,
-                            amount: nutrients[nutrient] ?? 0,
-                            incomplete: entry.incompleteNutrients.contains(nutrient),
-                            energyUnit: energyUnit
-                        )
+            } else {
+                Section("Amount") {
+                    AmountFields(
+                        options: options,
+                        choice: $choice,
+                        quantity: $quantity,
+                        amountIdentifier: "inspector-amount",
+                        showsError: true,
+                        // The Nutrients section below lists them.
+                        showsMacros: false,
+                        amountFocused: $amountFocused,
+                        // A stepper tap saves at once and ends editing the
+                        // field, so Edit > Undo (⌘Z) undoes the step rather
+                        // than the field's typing.
+                        onStep: {
+                            amountFocused = false
+                            commit()
+                        }
+                    )
+                }
+                Section("Nutrients") {
+                    let nutrients = entry.nutrients
+                    if nutrients.isEmpty {
+                        Text("No nutrients recorded.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(nutrients.knownNutrients) { nutrient in
+                            InspectorNutrientRow(
+                                nutrient: nutrient,
+                                amount: nutrients[nutrient] ?? 0,
+                                incomplete: entry.incompleteNutrients.contains(nutrient),
+                                energyUnit: energyUnit
+                            )
+                        }
                     }
                 }
             }
@@ -123,14 +146,29 @@ struct EntryInspector: View {
         // submit or focus loss.
         .onChange(of: choice) { commit() }
         .commitsOnSubmitOrFocusChange(amountFocused, perform: commit)
-        .reportsEditing(amountFocused || dateFocused, to: $isEditingText)
+        .commitsOnSubmitOrFocusChange(quickFocus, perform: commitQuickCalories)
+        .reportsEditing(amountFocused || quickFocus != nil || dateFocused, to: $isEditingText)
+        // Undo, or another window, changed a quick entry: show it, unless
+        // the user is typing.
+        .onChange(of: entry.quickCalories) { _, value in
+            guard quickFocus == nil, let value else { return }
+            let shown = QuickCaloriesDraft(value, energyUnit: energyUnit)
+            if quickDraft != shown { quickDraft = shown }
+            quickBaseline = shown
+        }
         // Undo, or another window, changed the amount: show it, unless the
         // user is typing a new one.
         .onChange(of: entry.amount) { _, amount in
             guard !amountFocused, !showsStoredAmount(amount) else { return }
             (choice, quantity) = AmountUnit.values(for: amount)
         }
-        .focusesOnRequest($pendingFocus, for: .amount) { amountFocused = true }
+        .focusesOnRequest($pendingFocus, for: .amount) {
+            if entry.isQuickCalories {
+                quickFocus = .energy
+            } else {
+                amountFocused = true
+            }
+        }
         // A meal pick moves the food at once. The date moves it on
         // Return or focus loss, or once it has stopped changing for a
         // second (the Mac's field changes with each digit or arrow press,
@@ -188,6 +226,22 @@ struct EntryInspector: View {
             try? entry.setAmount(amount)
         }
         undoManager?.setActionName(String(localized: "Change Amount"))
+    }
+
+    /// Saves a valid, changed quick calories draft as one undoable change
+    /// named "Change Quick Calories". Showing the entry never rewrites it:
+    /// only a change from what was last shown or saved does.
+    private func commitQuickCalories() {
+        guard entry.isQuickCalories, !entry.isDeleted, entry.modelContext != nil,
+              quickDraft != quickBaseline,
+              let value = quickDraft.quickCalories(energyUnit: energyUnit)
+        else { return }
+        let saved = modelContext.edit(undoManager: undoManager) {
+            (try? entry.setQuickCalories(value)) != nil
+        }
+        guard saved else { return }
+        undoManager?.setActionName(String(localized: "Change Quick Calories"))
+        quickBaseline = quickDraft
     }
 }
 

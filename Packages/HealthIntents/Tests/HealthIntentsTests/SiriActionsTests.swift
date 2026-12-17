@@ -238,6 +238,97 @@ struct SiriActionsTests {
         #expect(try PendingHealthDeletion.tombstones(in: ModelContext(context.container)).count == 1)
     }
 
+    // MARK: Quick calories
+
+    private func foodCount() throws -> Int {
+        try ModelContext(context.container).fetchCount(FetchDescriptor<Food>())
+    }
+
+    @Test func spokenCaloriesLogAQuickEntryWithNoFoodAlongsideFoodsInOneMeal() throws {
+        let coffee = food("Coffee", kcal: 5)
+        try CalorieGoal.set(kilocalories: 2000, from: today.adding(days: -10), timeZone: toronto, in: context)
+        try context.save()
+
+        guard case .quickCalories(let pizza) = try actions.resolve("2 slices of pizza at 260 calories each") else {
+            Issue.record("An item stating its energy should be quick calories")
+            return
+        }
+        #expect(pizza == QuickCalories(name: "Pizza", energyKilocalories: 260, servings: 2, servingName: "slice"))
+        // An item that names no energy still goes to the food matcher.
+        guard case .food(let matched, let amount) = try actions.resolve("a coffee") else {
+            Issue.record("Coffee should match its food")
+            return
+        }
+
+        var answer = ""
+        let count = try saves {
+            answer = try actions.log([SpokenLogItem(food: matched, amount: amount), SpokenLogItem(quickCalories: pizza)], meal: .lunch, day: nil).answer
+        }
+        #expect(count == 1)
+        #expect(try foodCount() == 1)
+        let logged = try entries()
+        #expect(logged.count == 2)
+        #expect(Set(logged.compactMap { $0.meal?.persistentModelID }).count == 1)
+        let quick = try #require(logged.first { $0.isQuickCalories })
+        #expect(quick.food == nil)
+        #expect(quick.name == "Pizza")
+        #expect(quick.amount == .servings(2, servingName: "slice"))
+        #expect(logged.first { !$0.isQuickCalories }?.food?.persistentModelID == coffee.persistentModelID)
+        #expect(try DaySummary.load(day: today, in: context).eatenKilocalories == 525)
+        #expect(answer == "Logged Coffee and 2 slices of pizza, 520 calories for lunch today. You have 1,475 calories left.")
+    }
+
+    @Test func anUnclearBasisAsksThenEachOrTotalSetsTheEnergy() throws {
+        guard case .quickCaloriesBasisUnclear(let parsed) = try actions.resolve("2 slices of pizza, 260 calories") else {
+            Issue.record("Two servings with no each or total should ask")
+            return
+        }
+        #expect(actions.quickCaloriesBasisQuestion(for: parsed) == "Is that 260 calories each, or in total?")
+        #expect(actions.quickCalories(parsed, basis: QuickCaloriesBasisAppEnum.each.basis)?.totalKilocalories == 520)
+        let total = try #require(actions.quickCalories(parsed, basis: QuickCaloriesBasisAppEnum.inTotal.basis))
+        #expect(total.energyKilocalories == 130)
+        #expect(total.totalKilocalories == 260)
+        #expect(try actions.log([SpokenLogItem(quickCalories: total)], meal: .dinner, day: nil).answer == "Logged 2 slices of pizza, 260 calories for dinner today.")
+    }
+
+    @Test func typedQuickCaloriesReadCaloriesAsKilocaloriesAndConvertKilojoules() throws {
+        let food = try #require(actions.quickCalories(energy: Measurement(value: 260, unit: .kilocalories), name: "Pizza", servings: 2))
+        #expect(food == QuickCalories(name: "Pizza", energyKilocalories: 260, servings: 2))
+        // Siri may hear "260 calories" as small calories: still 260 kcal.
+        #expect(actions.quickCalories(energy: Measurement(value: 260, unit: .calories), name: nil, servings: nil)?.energyKilocalories == 260)
+        let fromKilojoules = try #require(actions.quickCalories(energy: Measurement(value: 418.4, unit: .kilojoules), name: "  ", servings: nil))
+        #expect(abs(fromKilojoules.energyKilocalories - 100) < 0.000_1)
+        #expect(fromKilojoules.servings == 1)
+
+        let logged = try actions.logQuickCalories(food, meal: .lunch, day: nil)
+        #expect(logged.entry.isQuickCalories)
+        #expect(logged.entry.food == nil)
+        #expect(logged.answer == "Logged 2 servings of pizza, 520 calories for lunch today.")
+        try actions.logQuickCalories(fromKilojoules, meal: .lunch, day: nil)
+        #expect(try Meal.on(today, in: context).count == 1)
+        #expect(try entries().map(\.name).sorted() == ["Pizza", "Quick Calories"])
+    }
+
+    @Test func invalidQuickCaloriesLogNothing() throws {
+        let banana = food("Banana", kcal: 105)
+        try context.save()
+        #expect(actions.quickCalories(energy: Measurement(value: 0, unit: .kilocalories), name: nil, servings: nil) == nil)
+        #expect(actions.quickCalories(energy: Measurement(value: 200, unit: .kilocalories), name: nil, servings: 0) == nil)
+        #expect(throws: SiriActionError.invalidQuickCalories) {
+            try actions.logQuickCalories(QuickCalories(energyKilocalories: 20_000), meal: .lunch, day: nil)
+        }
+        guard case .quickCalories(let zero) = try actions.resolve("a cookie, 0 calories") else {
+            Issue.record("An item stating its energy should be quick calories")
+            return
+        }
+        // One bad item stops the whole log, foods included.
+        #expect(throws: SiriActionError.invalidQuickCalories) {
+            try actions.log([SpokenLogItem(food: banana, amount: .servings(1, servingName: "1 serving")), SpokenLogItem(quickCalories: zero)], meal: .lunch, day: nil)
+        }
+        #expect(try entries().isEmpty)
+        #expect(try ModelContext(context.container).fetch(FetchDescriptor<Meal>()).isEmpty)
+    }
+
     // MARK: Questions
 
     @Test func answersMatchTodayAndTrends() throws {
@@ -267,5 +358,6 @@ struct SiriActionsTests {
         #expect(NutrientAppEnum.allCases.map(\.nutrient) == Nutrient.allCases)
         #expect(TrendRangeAppEnum.allCases.map(\.range) == TrendRange.allCases)
         #expect(MealType.allCases.map { MealTypeAppEnum($0).mealType } == MealType.allCases)
+        #expect(QuickCaloriesBasisAppEnum.allCases.map(\.basis) == [.perServing, .total])
     }
 }

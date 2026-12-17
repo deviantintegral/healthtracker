@@ -208,6 +208,28 @@ public enum SiriAnswers {
         return "\(head) \(rest)"
     }
 
+    /// The question when a spoken quick item with several servings doesn't
+    /// say whether its energy is per serving or in total: "Is that 260
+    /// calories each, or in total?"
+    public static func quickCaloriesBasisQuestion(kilocalories: Double, units: Units) -> String {
+        "Is that \(spokenEnergy(kilocalories, units: units)) each, or in total?"
+    }
+
+    /// A logged quick item, with the total: "2 slices of pizza, 520
+    /// calories", "pizza, 300 calories" for one serving, "300 calories"
+    /// with no name. `name` is the entry's name, or `nil` for the default.
+    public static func quickItem(name: String?, servings: Double, servingName: String, totalKilocalories: Double, units: Units) -> String {
+        let energy = spokenEnergy(totalKilocalories, units: units)
+        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let food = trimmed.isEmpty || trimmed == QuickCalories.defaultName ? nil : lowercasingPlainFirstLetter(trimmed)
+        if servings == 1 {
+            return food.map { "\($0), \(energy)" } ?? energy
+        }
+        let count = number(servings, fractionLength: 0...2, units: units)
+        let unit = pluralized(servingName)
+        return "\(count) \(food.map { "\(unit) of \($0)" } ?? unit), \(energy)"
+    }
+
     /// "Logged 82.4 kg."
     public static func loggedWeight(_ kilograms: Double, units: Units) -> String {
         "Logged \(weight(kilograms, units: units))."
@@ -301,6 +323,24 @@ public enum SiriAnswers {
         case .kilograms: "kg"
         case .pounds: "lb"
         }
+    }
+
+    /// "Pizza" is spoken "pizza", but "KFC burger" and "McDonald's" keep
+    /// their capitals.
+    private static func lowercasingPlainFirstLetter(_ phrase: String) -> String {
+        let first = phrase.prefix { !$0.isWhitespace }
+        guard first.dropFirst().allSatisfy({ !$0.isUppercase }) else { return phrase }
+        return phrase.prefix(1).lowercased() + phrase.dropFirst()
+    }
+
+    /// "slice" is "slices"; only the last word changes.
+    static func pluralized(_ phrase: String) -> String {
+        guard let last = phrase.last else { return phrase }
+        if phrase.hasSuffix("s") || ["ch", "sh", "x", "z"].contains(where: phrase.hasSuffix) { return phrase + "es" }
+        if last == "y", phrase.count > 1, !"aeiou".contains(phrase[phrase.index(before: phrase.index(before: phrase.endIndex))]) {
+            return phrase.dropLast() + "ies"
+        }
+        return phrase + "s"
     }
 
     private static func roundedDisplayEnergy(_ kilocalories: Double, units: Units) -> Double {

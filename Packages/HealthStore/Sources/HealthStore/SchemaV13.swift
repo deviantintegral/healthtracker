@@ -2,7 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before quick calories.
+/// Frozen: it is kept only so `HealthStoreMigrationPlan` can migrate older
+/// stores to `SchemaV14`.
 ///
 /// SchemaV13 adds two models for the weight goal: `WeightGoal`, the user's
 /// one goal weight with an optional target day, and `UserProfile`, the
@@ -712,17 +714,3 @@ public enum SchemaV13: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV13.Food
-public typealias RecipeIngredient = SchemaV13.RecipeIngredient
-public typealias Meal = SchemaV13.Meal
-public typealias FoodEntry = SchemaV13.FoodEntry
-public typealias WeightEntry = SchemaV13.WeightEntry
-public typealias CalorieGoal = SchemaV13.CalorieGoal
-public typealias DailyActivity = SchemaV13.DailyActivity
-public typealias PendingHealthDeletion = SchemaV13.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV13.HealthSyncState
-public typealias PendingScan = SchemaV13.PendingScan
-public typealias WeightGoal = SchemaV13.WeightGoal
-public typealias UserProfile = SchemaV13.UserProfile
-
