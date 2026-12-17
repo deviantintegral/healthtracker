@@ -19,6 +19,16 @@ struct QuickCaloriesDraft: Equatable {
     /// Kept when editing an entry (Siri may have heard "slice"); the form
     /// doesn't offer it.
     var servingName = QuickCalories.defaultServingName
+    /// The edited entry's energy, as shown and as stored: while the field
+    /// still shows it, the stored kilocalories are kept, so a kJ round trip
+    /// never rewrites the entry (and its Health sample) by a rounding error.
+    private var editedEnergy: (shown: Double, kilocalories: Double)?
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.name == rhs.name && lhs.energy == rhs.energy && lhs.servings == rhs.servings
+            && lhs.protein == rhs.protein && lhs.carbohydrate == rhs.carbohydrate && lhs.fat == rhs.fat
+            && lhs.servingName == rhs.servingName
+    }
 
     init(name: String = "") {
         self.name = name
@@ -27,7 +37,9 @@ struct QuickCaloriesDraft: Equatable {
     /// The fields for editing `value`.
     init(_ value: QuickCalories, energyUnit: EnergyUnit) {
         name = value.name ?? ""
-        energy = energyUnit.value(fromKilocalories: value.energyKilocalories)
+        let shown = energyUnit.value(fromKilocalories: value.energyKilocalories)
+        energy = shown
+        editedEnergy = (shown, value.energyKilocalories)
         servings = value.servings
         protein = value.proteinGrams
         carbohydrate = value.carbohydrateGrams
@@ -38,9 +50,13 @@ struct QuickCaloriesDraft: Equatable {
     /// The value the fields describe, or `nil` until it can be logged.
     func quickCalories(energyUnit: EnergyUnit) -> QuickCalories? {
         guard let energy, let servings else { return nil }
+        let kilocalories = editedEnergy.flatMap { $0.shown == energy ? $0.kilocalories : nil }
+            ?? energyUnit.kilocalories(from: energy)
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = QuickCalories(
-            name: name,
-            energyKilocalories: energyUnit.kilocalories(from: energy),
+            // A blank name is no name, as an entry reads back.
+            name: trimmed.isEmpty ? nil : trimmed,
+            energyKilocalories: kilocalories,
             servings: servings,
             servingName: servingName,
             proteinGrams: protein,

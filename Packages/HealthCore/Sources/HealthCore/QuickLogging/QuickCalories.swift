@@ -90,6 +90,12 @@ public struct QuickCalories: Hashable, Sendable {
         .servings(servings, servingName: resolvedServingName)
     }
 
+    /// The serving's name for this many servings: "slice" for one,
+    /// "slices" otherwise. Lists show "2 slices", not "2 × slice".
+    public var servingNameForCount: String {
+        servings == 1 ? resolvedServingName : SiriAnswers.pluralized(resolvedServingName)
+    }
+
     public var totalKilocalories: Double {
         energyKilocalories * servings
     }

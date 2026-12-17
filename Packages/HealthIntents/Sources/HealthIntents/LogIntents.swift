@@ -85,7 +85,14 @@ public struct LogFoodIntent: AppIntent {
             case .quickCalories(let value):
                 resolved.append(SpokenLogItem(quickCalories: value))
             case .quickCaloriesBasisUnclear(let parsed):
-                let answer = try await $basis.requestValue(IntentDialog.spoken(actions.quickCaloriesBasisQuestion(for: parsed)))
+                // A Shortcut may have set the answer already; ask only
+                // when it hasn't.
+                let answer: QuickCaloriesBasisAppEnum
+                if let basis {
+                    answer = basis
+                } else {
+                    answer = try await $basis.requestValue(IntentDialog.spoken(actions.quickCaloriesBasisQuestion(for: parsed)))
+                }
                 guard let value = actions.quickCalories(parsed, basis: answer.basis) else {
                     throw SiriIntentError(SiriActionError.invalidQuickCalories.message)
                 }

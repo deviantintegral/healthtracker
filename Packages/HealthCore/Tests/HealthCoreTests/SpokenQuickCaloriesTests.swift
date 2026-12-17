@@ -56,6 +56,20 @@ struct SpokenQuickCaloriesTests {
         #expect(coffee.energyKilocalories == 90)
     }
 
+    @Test func aWeightOrVolumeIsTheWholeAmountNotServings() throws {
+        for (item, name, energy) in [("100 g of rice at 130 calories", "Rice", 130.0), ("250 ml of juice, 110 calories", "Juice", 110), ("8 oz steak 600 calories each", "Steak", 600)] {
+            let parsed = try #require(SpokenQuickCalories.parse(item), "\(item)")
+            #expect(parsed.name == name, "\(item)")
+            #expect(parsed.servings == 1, "\(item)")
+            #expect(parsed.servingName == "serving", "\(item)")
+            #expect(parsed.quickCalories()?.totalKilocalories == energy, "\(item)")
+        }
+        // Energy for some other amount isn't worked out.
+        #expect(SpokenQuickCalories.parse("50 g of chicken, 165 calories per 100 g") == nil)
+        // "in total" before the number leaves nothing in the name.
+        #expect(SpokenQuickCalories.parse("2 slices of pizza, in total 500 calories")?.name == "Pizza")
+    }
+
     @Test func kilojoulesAreConverted() throws {
         let parsed = try #require(SpokenQuickCalories.parse("two tacos for 418.4 kilojoules each"))
         #expect(parsed.name == "Tacos")

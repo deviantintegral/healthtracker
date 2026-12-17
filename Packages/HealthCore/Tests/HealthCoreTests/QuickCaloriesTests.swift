@@ -65,4 +65,11 @@ struct QuickCaloriesTests {
         #expect(QuickCalories(name: "x", basis: slice, amount: .servings(1, servingName: "cup"), labelNutrients: energy) == nil)
         #expect(QuickCalories(name: "x", basis: slice, amount: .servings(1, servingName: "slice"), labelNutrients: NutrientValues()) == nil)
     }
+
+    @Test func theServingNameFollowsTheCount() {
+        #expect(QuickCalories(energyKilocalories: 260, servings: 2, servingName: "slice").servingNameForCount == "slices")
+        #expect(QuickCalories(energyKilocalories: 260, servings: 1, servingName: "slice").servingNameForCount == "slice")
+        #expect(QuickCalories(energyKilocalories: 260, servings: 1.5).servingNameForCount == "servings")
+        #expect(QuickCalories(energyKilocalories: 260, servings: 2, servingName: " ").servingNameForCount == "servings")
+    }
 }

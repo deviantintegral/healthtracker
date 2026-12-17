@@ -284,9 +284,9 @@ No circular dependencies.
 - ✔️ Task 6: Edit quick entries on iPhone and in the Mac/iPad inspector (depends on: 5)
 - ✔️ Task 8: Document Quick Calories in CLAUDE.md, README and ui-text.md (depends on: 3, 4)
 
-### Phase 5: UI tests
+### ✅ Phase 5: UI tests
 **Parallel Tasks:**
-- Task 7: Add QuickCaloriesTests gate and evidence tests, and map them (depends on: 5, 6)
+- ✔️ Task 7: Add QuickCaloriesTests gate and evidence tests, and map them (depends on: 5, 6)
 
 ### Post-phase Actions
 
@@ -295,3 +295,29 @@ Follow `POST_EXECUTION.md`: PR with screenshots and video, the `ui-evidence` lab
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 8
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+Quick Calories is implemented across HealthCore (`QuickCalories`, `SpokenQuickCalories`, `SiriAnswers` phrases), HealthStore (SchemaV14 `FoodEntry.isQuickCalories`, backup field, undo coverage, `FoodEntry.logQuickCalories`, `setQuickCalories`, `quickCalories`, `relog` keeping the flag, quick items in Siri's `FoodEntry.log`, `refreshSnapshot` and Save as Recipe leaving quick entries alone), HealthIntents (quick items in `LogFoodIntent` with the each/in-total question, `LogQuickCaloriesIntent`, `SiriActions.logQuickCalories`), and the app (`QuickCaloriesForm`, Add Food toolbar and empty-state actions, meal menus, Food > Log Quick Calories… ⌥⌘E, editing in an iPhone sheet and the Mac/iPad inspector). `QuickCaloriesTests` adds three gate tests and two evidence tests. CLAUDE.md, README, `docs/ui-text.md` and `docs/backup-format.md` are updated.
+
+Verified: HealthCore `swift test` on Linux (473 + 37 tests); `scripts/mac-vm/run.sh packages` (HealthStore 191, HealthSync 39, LabelScanning 43, HealthIntents 20, all passing); `run.sh build` with no warnings on macOS and iPhone; `QuickCaloriesTests --evidence` 5/5 on macOS and iOS; `macos --changed` 20 tests, 0 failures; `ios --changed` 20 tests, 1 failure (`AddFoodTests.testSearchScopeAndNewFoodFromNoResults`, a known VM-only failure that fails identically on origin/main and is being fixed separately).
+
+### Noteworthy Events
+- Review gate result: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. [passage omitted] codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}` (the readiness file can't be written in this environment, as expected).
+- An independent review subagent read the cumulative diff instead. Acted on:
+  1. Siri read a weight or volume ("100 g of rice at 130 calories") as 100 servings. A measured amount is now the whole amount (1 serving); "per 100 g" falls through to the matcher. Tests added.
+  2. A Shortcut's preset each/in-total answer was ignored; it's now used, and Siri asks only when it's unset.
+  3. kJ users: the kJ round trip could rewrite stored energy by a rounding error, bumping the Health sync version; and a blank name read as a change. The draft now keeps the stored kilocalories while the field is unchanged and turns a blank name into no name.
+  4. "in total 500 calories" left "in" in the name. Fixed, with a test.
+- Ignored: Siri asking each/total for half a serving ("half a sandwich, 200 calories" is genuinely ambiguous: the whole item or what was eaten); the intent's separate amount being unused by the quick path (`LogFoodIntent` doesn't pass one).
+- From the macOS evidence screenshots, the Log row read "2 × serving" for a quick entry; it now reads "2 servings" / "2 slices" (`QuickCalories.servingNameForCount`).
+- The UI test task added an accessibility identifier (`meal-energy-<Type>`) to the saved meal header's energy text.
+
+### Necessary follow-ups
+- On-device Siri: how "260 calories" arrives as a `Measurement<UnitEnergy>`, and whether Siri passes the whole item text, are unverified.
+- Watch quick logging (plan 82 or a follow-up issue).
+- `ui-test-durations.txt` doesn't list `QuickCaloriesTests` yet (dealt out round-robin until the next durations refresh).

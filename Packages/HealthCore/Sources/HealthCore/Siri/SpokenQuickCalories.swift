@@ -49,6 +49,9 @@ public enum SpokenQuickCalories {
 
     private static let kilocalorieWords: Set<String> = ["calorie", "calory", "cal", "kcal", "kilocalorie", "kilocalory"]
     private static let kilojouleWords: Set<String> = ["kilojoule", "kj"]
+    /// Weights and volumes: a spoken amount in one of them is the whole
+    /// amount eaten, never a count of servings.
+    private static let measuredUnits: Set<String> = Set(SpokenText.measures.keys).union(["oz", "lb", "pound"])
     private static let joiners: Set<String> = ["at", "for", "with", "of", "and", "is", "was", "that", "it"]
 
     public static func parse(_ item: String) -> Parsed? {
@@ -62,13 +65,14 @@ public enum SpokenQuickCalories {
               let value = SpokenText.number(words[index - 1])
         else { return nil }
         var basis: Basis?
+        var saidPer = false
         var tail = Array(words[(index + 1)...])
         while let first = tail.first {
             switch first {
             case "each", "apiece": basis = .perServing
             case "total", "altogether": basis = .total
             case "in" where tail.dropFirst().first == "total": basis = .total; tail.removeFirst()
-            case "per" where tail.count > 1: basis = .perServing; tail.removeAll()
+            case "per" where tail.count > 1: basis = .perServing; saidPer = true; tail.removeAll()
             default: return nil
             }
             if !tail.isEmpty { tail.removeFirst() }
@@ -82,15 +86,25 @@ public enum SpokenQuickCalories {
         if head.last?.word == "total" {
             basis = basis ?? .total
             head.removeLast()
-            while let last = head.last?.word, joiners.contains(last) || last == "a" { head.removeLast() }
+            while let last = head.last?.word, joiners.contains(last) || last == "a" || last == "in" { head.removeLast() }
         }
 
         let (quantity, rest) = SpokenText.leadingQuantity(head.map(\.word))
-        let servings = quantity ?? 1
+        var servings = quantity ?? 1
         let restTokens = Array(head.suffix(rest.count))
         var servingName = QuickCalories.defaultServingName
         var nameTokens = restTokens
-        if quantity != nil, let of = restTokens.firstIndex(where: { $0.word == "of" }), of > 0 {
+        if quantity != nil, let unit = restTokens.first, measuredUnits.contains(SpokenText.canonicalUnit(unit.word)) {
+            // "100 g of rice at 130 calories": a weight or volume isn't a
+            // count of servings, so the energy is for the whole amount. With
+            // "per 100 g" it's for some other amount, which isn't worked
+            // out: the item goes to the matcher instead.
+            guard !saidPer else { return nil }
+            servings = 1
+            basis = .perServing
+            nameTokens = Array(restTokens.dropFirst())
+            if nameTokens.first?.word == "of" { nameTokens.removeFirst() }
+        } else if quantity != nil, let of = restTokens.firstIndex(where: { $0.word == "of" }), of > 0 {
             servingName = restTokens[..<of].map(\.word).joined(separator: " ")
             nameTokens = Array(restTokens[(of + 1)...])
         }

@@ -334,7 +334,7 @@ public enum SiriAnswers {
     }
 
     /// "slice" is "slices"; only the last word changes.
-    private static func pluralized(_ phrase: String) -> String {
+    static func pluralized(_ phrase: String) -> String {
         guard let last = phrase.last else { return phrase }
         if phrase.hasSuffix("s") || ["ch", "sh", "x", "z"].contains(where: phrase.hasSuffix) { return phrase + "es" }
         if last == "y", phrase.count > 1, !"aeiou".contains(phrase[phrase.index(before: phrase.index(before: phrase.endIndex))]) {

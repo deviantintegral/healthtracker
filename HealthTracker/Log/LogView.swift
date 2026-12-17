@@ -1302,6 +1302,7 @@ private struct MealSection: View {
                     .accessibilityIdentifier("meal-header")
             } energy: {
                 Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
+                    .accessibilityIdentifier("meal-energy-\(meal.mealType.name)")
             }
             Menu("Meal Actions", systemImage: "ellipsis.circle") {
                 Button("Edit Meal…") { actions.present(.editMeal(meal)) }
@@ -1695,12 +1696,19 @@ private struct EntryRow: View {
         return quick.servings == 1 && quick.servingName == QuickCalories.defaultServingName
     }
 
+    /// "2 slices" for a quick entry (its serving has no size to show),
+    /// else the amount as lists show it.
+    private var amountText: String {
+        guard let quick = entry.quickCalories else { return entry.amount.displayText }
+        return "\(quick.servings.formatted()) \(quick.servingNameForCount)"
+    }
+
     private var content: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)
                 if !hidesAmount {
-                    Text(entry.amount.displayText)
+                    Text(amountText)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
