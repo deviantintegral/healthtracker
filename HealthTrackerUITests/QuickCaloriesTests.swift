@@ -17,6 +17,8 @@ import UIKit
 final class QuickCaloriesTests: XCTestCase {
     /// Matches none of the seeded foods and no reference food.
     private let noMatch = "Qzxjv"
+    /// The name the evidence test gives the entry it logs from the search.
+    private let loggedName = "Food Truck Tacos"
 
     override func setUp() {
         continueAfterFailure = false
@@ -211,6 +213,8 @@ final class QuickCaloriesTests: XCTestCase {
         press(menu)
         let item = quickCaloriesMenuItem(of: menu, in: app)
         XCTAssertTrue(item.waitToExist(timeout: 10), "Log Quick Calories… missing")
+        // The menu animates open on iOS; a screenshot mid-animation is blurred.
+        waitUntilSettled(item)
         attachFullScreenshot(named: "Meal menu, \(scheme)")
         press(item)
         _ = element("quick-calories-energy", in: app)
@@ -231,15 +235,19 @@ final class QuickCaloriesTests: XCTestCase {
         _ = element("entry-no-results-quick-calories", in: app)
         attachScreenshot(named: "Add Food no results, \(scheme)", app: app)
         press("entry-no-results-quick-calories", in: app)
+        let name = element("quick-calories-name", in: app)
+        XCTAssertEqual(name.value as? String, noMatch, "The form isn't named from the search")
+        // A realistic name for the screenshots that follow.
+        replaceText(in: name, with: loggedName)
         setAmount("180", identifier: "quick-calories-energy", in: app)
-        attachScreenshot(named: "Form named from the search, \(scheme)", app: app)
+        attachScreenshot(named: "Form from no results, \(scheme)", app: app)
         press("quick-calories-log", in: app)
         closeAddFood(in: app)
-        _ = element("entry-row-\(noMatch)", in: app)
+        _ = element("entry-row-\(loggedName)", in: app)
         attachScreenshot(named: "\(emptyMeal) after the log, \(scheme)", app: app)
 
         // Edit mode.
-        press("entry-row-\(noMatch)", in: app)
+        press("entry-row-\(loggedName)", in: app)
         _ = element("quick-calories-energy", in: app)
         attachScreenshot(named: "Edit mode, \(scheme)", app: app)
         if !hasInspector {
