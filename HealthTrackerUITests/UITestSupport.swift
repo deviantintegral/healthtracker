@@ -556,23 +556,26 @@ extension XCTestCase {
     /// Waits for Add Food's "Logged …" banner, then closes it with Done.
     func closeAddFood(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         _ = element("add-food-logged", in: app, file: file, line: line)
-        // The banner comes in while the amount screen is still going back
-        // to the list, and iPad drops a tap on Done during that transition
-        // (issue #335). Wait for the amount screen to go, and for Done to
-        // stop moving, first.
-        XCTAssertTrue(
-            app.descendants(matching: .any).matching(identifier: "entry-save").firstMatch.waitToDisappear(timeout: 10),
-            "The amount screen didn't close after the log", file: file, line: line)
         #if os(iOS)
-        // After a log from a search, iPhone gives the search field its
-        // focus back, which hides the toolbar until the search ends.
-        if !app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch.waitToExist(timeout: 3) {
+        // After a log from a search, iOS keeps the cleared search presented
+        // (plan 70). iPhone hides the toolbar until the search ends.
+        let done = app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch
+        if !done.waitToExist(timeout: 3) {
             endSearch(in: app)
+        } else if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad keeps Done on screen, with no Cancel beside the search
+            // field, but hides the sheet's title while the search is
+            // presented, and a tap anywhere outside the field, Done
+            // included, only ends the search (issue #335). Tap Done once
+            // for that, as a user would, and wait for the title to return.
+            let title = app.navigationBars["Add Food"].staticTexts["Add Food"]
+            if !title.waitToExist(timeout: 3) {
+                press(done)
+                XCTAssertTrue(title.waitToExist(timeout: 10), "Add Food's search didn't end", file: file, line: line)
+            }
         }
         #endif
-        let done = element("entry-done", in: app, file: file, line: line)
-        waitUntilSettled(done)
-        press(done)
+        press("entry-done", in: app, file: file, line: line)
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch.waitToDisappear(timeout: 10),
             "Done didn't close Add Food", file: file, line: line)
