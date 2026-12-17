@@ -251,10 +251,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: Measured ratios and the new amount rules
 
-### Phase 2: Data and screen
+### ✅ Phase 2: Data and screen
 **Parallel Tasks:**
-- Task 2: Record measured volumes on reference portions (depends on: 1)
-- Task 3: Amount screen: named units, ½ stepper, details (depends on: 1)
+- ✔️ Task 2: Record measured volumes on reference portions (depends on: 1)
+- ✔️ Task 3: Amount screen: named units, ½ stepper, details (depends on: 1)
 
 ### Phase 3: Tests and documentation
 **Parallel Tasks:**

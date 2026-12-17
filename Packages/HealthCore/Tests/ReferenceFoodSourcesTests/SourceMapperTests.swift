@@ -31,7 +31,7 @@ struct SourceMapperTests {
         #expect(lentils.nutrients[.energy] == 360)
         #expect(lentils.nutrients[.vitaminC] == 4.5)
         // "100 g" adds nothing over entering grams.
-        #expect(lentils.portions == [ServingSize(name: "2 tbsp", grams: 24)])
+        #expect(lentils.portions == [ServingSize(name: "2 tbsp", grams: 24, milliliters: 29.574)])
 
         // No energy at all: left out.
         #expect(byID["fdc:2000002"] == nil)
@@ -48,7 +48,7 @@ struct SourceMapperTests {
             ServingSize(name: "1 medium (3\" dia)", grams: 182),
             ServingSize(name: "0.5 cup, quartered or chopped", grams: 62.5),
         ])
-        #expect(legacy[1].portions == [ServingSize(name: "1 cup", grams: 200)])
+        #expect(legacy[1].portions == [ServingSize(name: "1 cup", grams: 200, milliliters: 236.588)])
     }
 
     @Test("FNDDS: food codes, WWEIA categories, household portions in order")
@@ -75,7 +75,7 @@ struct SourceMapperTests {
             .polyunsaturatedFat: 6.09, .calcium: 14, .iron: 0.94, .vitaminA: 75, .vitaminC: 0.9, .vitaminD: 0.1,
         ]))
         #expect(chicken.portions == [
-            ServingSize(name: "1 cup", grams: 252),
+            ServingSize(name: "1 cup", grams: 252, milliliters: 236.588),
             ServingSize(name: "1/2 chicken breast with sauce", grams: 134),
             ServingSize(name: "1 chicken thigh with sauce", grams: 85),
             ServingSize(name: "1 chicken leg with sauce", grams: 156),
@@ -91,6 +91,7 @@ struct SourceMapperTests {
         #expect(latte.nutrients[.dietaryFiber] == 0)
         #expect(latte.portions.map(\.name) == ["1 fl oz", "1 cup (8 fl oz)", "1 small", "1 medium", "1 large"])
         #expect(latte.portions[1].grams == 240)
+        #expect(latte.portions.map(\.milliliters) == [29.574, 236.588, nil, nil, nil])
 
         // The ID takes the food code, not the release's FDC ID.
         #expect(ReferenceFood.source(ofID: "fndds:92101900") == .fdc)
@@ -160,6 +161,24 @@ struct SourceMapperTests {
         #expect(!PortionRules.isDroppedPortion(name: "100 ml chopped"))
     }
 
+    @Test("Portion rules read a volume only from a name that is only a volume")
+    func portionVolumes() {
+        #expect(PortionRules.milliliters(inName: "250 ml", usCustomary: false) == 250)
+        #expect(PortionRules.milliliters(inName: "15ml", usCustomary: false) == 15)
+        #expect(PortionRules.milliliters(inName: "1 cup", usCustomary: false) == nil)
+        #expect(PortionRules.milliliters(inName: "1 cup", usCustomary: true) == 236.588)
+        #expect(PortionRules.milliliters(inName: "0.5 cup", usCustomary: true) == 118.294)
+        #expect(PortionRules.milliliters(inName: "1 cup (8 fl oz)", usCustomary: true) == 236.588)
+        #expect(PortionRules.milliliters(inName: "1 fl oz", usCustomary: true) == 29.574)
+        #expect(PortionRules.milliliters(inName: "1 tablespoon", usCustomary: true) == 14.787)
+        #expect(PortionRules.milliliters(inName: "1 tsp", usCustomary: true) == 4.929)
+        #expect(PortionRules.milliliters(inName: "1 quart", usCustomary: true) == 946.353)
+        #expect(PortionRules.milliliters(inName: "1 pint", usCustomary: true) == 473.176)
+        for name in ["250 ml chopped", "1 cup, diced", "1 can (284 ml)", "amount to make 250ml", "Guideline amount per fl oz of beverage", "1 medium", "ml"] {
+            #expect(PortionRules.milliliters(inName: name, usCustomary: true) == nil, "\(name)")
+        }
+    }
+
     @Test("Writes deterministic JSON that decodes to the same foods")
     func writer() throws {
         let foods = [
@@ -177,5 +196,16 @@ struct SourceMapperTests {
         #expect(catalogue.food(id: "fdc:2")?.nutrients == foods[0].nutrients)
         #expect(catalogue.food(id: "fdc:2")?.name == "Apples, \"raw\"")
         #expect(catalogue.sources == PinnedSources.sources)
+    }
+
+    @Test("A portion's volume is written as a third element and read back")
+    func portionVolumeCoding() throws {
+        let milk = ReferenceFood(id: "cnf:61", dataset: .cnf, name: "Milk", group: "Dairy", nutrients: NutrientValues([.energy: 50]), portions: [
+            ServingSize(name: "250 ml", grams: 257.819, milliliters: 250),
+            ServingSize(name: "1 glass", grams: 200),
+        ])
+        let data = try CatalogueWriter.write(ReferenceCatalogueFile(sources: PinnedSources.sources, foods: [milk]))
+        #expect(String(decoding: data, as: UTF8.self).contains(#""p":[["250 ml",257.819,250],["1 glass",200]]"#))
+        #expect(try ReferenceCatalogue(data: data).food(id: "cnf:61")?.portions == milk.portions)
     }
 }

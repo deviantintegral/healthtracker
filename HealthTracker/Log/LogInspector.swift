@@ -35,24 +35,21 @@ struct EntryInspector: View {
         self.undoManager = undoManager
         _pendingFocus = pendingFocus
         _isEditingText = isEditingText
-        // Shown in grams or millilitres where the serving has a weight or
-        // volume. Showing it that way isn't a change: see `commit()`.
-        let (unit, shownQuantity) = Self.options(for: entry).values(showing: entry.amount)
+        // Shown as stored, in the unit it was logged in.
+        let (unit, shownQuantity) = AmountUnit.values(for: entry.amount)
         _choice = State(initialValue: unit)
         _quantity = State(initialValue: shownQuantity)
     }
 
     private static func options(for entry: FoodEntry) -> AmountOptions {
-        AmountOptions(basis: entry.snapshotBasis, servings: entry.snapshotServingSizes, labelNutrients: entry.labelNutrients)
+        AmountOptions(basis: entry.snapshotBasis, servings: entry.snapshotServingSizes, labelNutrients: entry.labelNutrients, foodName: entry.name)
     }
 
     private var options: AmountOptions { Self.options(for: entry) }
 
-    /// Whether the fields show the stored amount, perhaps converted to
-    /// grams or millilitres.
+    /// Whether the fields show the stored amount.
     private func showsStoredAmount(_ stored: EntryAmount) -> Bool {
-        guard let shown = options.amount(choice, quantity) else { return false }
-        return options.rules.isSameAmount(shown, stored)
+        options.amount(choice, quantity) == stored
     }
 
     var body: some View {
@@ -70,11 +67,13 @@ struct EntryInspector: View {
                     quantity: $quantity,
                     amountIdentifier: "inspector-amount",
                     showsError: true,
+                    // The Nutrients section below lists them.
+                    showsMacros: false,
                     amountFocused: $amountFocused,
-                    // A preset saves at once, even in the same unit, and
-                    // ends editing the field, so Edit > Undo (⌘Z) undoes
-                    // the preset rather than the field's typing.
-                    onPreset: {
+                    // A stepper tap saves at once and ends editing the
+                    // field, so Edit > Undo (⌘Z) undoes the step rather
+                    // than the field's typing.
+                    onStep: {
                         amountFocused = false
                         commit()
                     }
@@ -97,8 +96,8 @@ struct EntryInspector: View {
                 }
             }
         }
-        // A unit pick or a preset commits at once; the amount on submit or
-        // focus loss.
+        // A unit pick or a stepper tap commits at once; the amount on
+        // submit or focus loss.
         .onChange(of: choice) { commit() }
         .commitsOnSubmitOrFocusChange(amountFocused, perform: commit)
         .reportsEditing(amountFocused, to: $isEditingText)
@@ -106,14 +105,13 @@ struct EntryInspector: View {
         // user is typing a new one.
         .onChange(of: entry.amount) { _, amount in
             guard !amountFocused, !showsStoredAmount(amount) else { return }
-            (choice, quantity) = options.values(showing: amount)
+            (choice, quantity) = AmountUnit.values(for: amount)
         }
         .focusesOnRequest($pendingFocus, for: .amount) { amountFocused = true }
     }
 
-    /// Saves a valid, changed amount as one undoable change. The same
-    /// amount in other units (2 × "1 cup (30 g)" shown as 60 g) isn't a
-    /// change, so selecting an entry never rewrites it.
+    /// Saves a valid, changed amount as one undoable change. Selecting an
+    /// entry shows its stored amount, so it never rewrites it.
     private func commit() {
         guard !entry.isDeleted, entry.modelContext != nil,
               let amount = options.amount(choice, quantity), !showsStoredAmount(entry.amount)
