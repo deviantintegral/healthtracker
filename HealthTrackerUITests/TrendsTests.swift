@@ -85,14 +85,79 @@ final class TrendsTests: XCTestCase {
             choose(range: range, in: app)
             let name = "Trends \(range.title) (\(appearance))"
 
-            // Select a day (or week) on the weight and calorie charts.
+            // Select a day (or week) on the weight and calorie charts. The
+            // legend stays, with the day's values below it.
             select(in: "trends-weight-chart", label: "trends-weight-selection", app: app)
+            _ = element("trends-weight-legend", in: app)
             select(in: "trends-calories-chart", label: "trends-calories-selection", app: app)
+            _ = element("trends-calories-legend", in: app)
+            // The seed has a Daily Goal, so the card says what Budget is.
+            _ = element("trends-calories-budget-note", in: app)
             scrollToTop(in: app)
             attachScreenshot(named: name, app: app)
 
             select(in: "trends-macros-chart", label: "trends-macros-selection", app: app)
+            _ = element("trends-macros-legend", in: app)
             attachScreenshot(named: "\(name), macros", app: app)
+
+            #if os(iOS)
+            // Clear removes the chosen day's values and leaves the legend.
+            clearSelection(card: "macros", pressing: "trends-macros-clear-selection", in: app)
+            // So does a tap elsewhere on the card: here, its headline.
+            scrollToTop(in: app)
+            clearSelection(card: "weight", pressing: "trends-weight-headline", in: app)
+            attachScreenshot(named: "\(name), weight selection cleared", app: app)
+            #endif
+        }
+    }
+
+    #if os(iOS)
+    /// Taps `identifier` and checks the card's chosen day is gone while its
+    /// legend stays.
+    @MainActor
+    private func clearSelection(card: String, pressing identifier: String, in app: XCUIApplication) {
+        let target = element(identifier, in: app)
+        if !target.isHittable {
+            scroll(to: target, in: app, direction: .up, maxDrags: 3)
+        }
+        target.tap()
+        let readout = app.descendants(matching: .any).matching(identifier: "trends-\(card)-selection").firstMatch
+        XCTAssertTrue(readout.waitToDisappear(timeout: 10), "Pressing \(identifier) didn't clear the \(card) card's chosen day")
+        _ = element("trends-\(card)-legend", in: app)
+    }
+    #endif
+
+    /// 6 Months with a week chosen on the Macros card, and Week, which
+    /// always shows all seven days.
+    @MainActor
+    func testEvidenceTrendsWeeklySelectionAndWeek() {
+        let app = launchApp(arguments: ["-seed-trends", "YES", "-ui-appearance", "light"])
+        openTrends(in: app)
+        for appearance in ["light", "dark"] {
+            setAppearance(appearance, in: app)
+            choose(range: ranges[2], in: app)
+            select(in: "trends-macros-chart", label: "trends-macros-selection", app: app)
+            attachScreenshot(named: "Trends 6 Months, macros week chosen (\(appearance))", app: app)
+            choose(range: ranges[0], in: app)
+            _ = element("trends-calories-chart", in: app)
+            attachScreenshot(named: "Trends Week (\(appearance))", app: app)
+        }
+    }
+
+    /// A short history without a Daily Goal: the charts start at the first
+    /// day with data, and the Calories card offers Set Goal… with no Budget
+    /// footnote.
+    @MainActor
+    func testEvidenceTrendsShortHistoryWithoutADailyGoal() {
+        let app = launchApp(arguments: ["-seed-weight-goal", "sparse", "-ui-appearance", "light", "-bodyWeightUnit", "kg"])
+        openTrends(in: app)
+        for appearance in ["light", "dark"] {
+            setAppearance(appearance, in: app)
+            for range in [ranges[1], ranges[3]] {
+                choose(range: range, in: app)
+                _ = element("trends-set-goal", in: app)
+                attachScreenshot(named: "Trends \(range.title), short history without a Daily Goal (\(appearance))", app: app)
+            }
         }
     }
 

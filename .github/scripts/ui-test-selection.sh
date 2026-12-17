@@ -289,7 +289,7 @@ HealthTracker/Foods/FoodForm.swift ScrollingTests $foods
 HealthTracker/Foods/ $foods
 HealthTracker/Today/ core
 HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests WeightGoalTests TrendsTests ReminderTests
-HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests SettingsTests
+HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests SettingsTests WeightGoalTests
 HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health
 HealthTracker/Reminders/ ReminderTests
