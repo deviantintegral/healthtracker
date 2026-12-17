@@ -194,15 +194,20 @@ struct WeightGoalPlannerTests {
         #expect(old.goalKilograms == nil && old.goalReached == nil)
         // JSON from before the fields existed still decodes.
         var json = try #require(JSONSerialization.jsonObject(with: old.encoded()) as? [String: Any])
-        for key in ["goalKilograms", "weightToGoKilograms", "goalDate", "goalReached", "goalDateIsTarget", "goalUnreachableReason"] { json.removeValue(forKey: key) }
+        for key in ["goalKilograms", "weightToGoKilograms", "goalDate", "goalReached", "goalDateIsTarget", "goalUnreachableReason", "trendKilograms"] { json.removeValue(forKey: key) }
         let decodedOld = try WatchSnapshot.decode(JSONSerialization.data(withJSONObject: json))
         #expect(decodedOld.goalKilograms == nil && decodedOld.weightToGoKilograms == nil && decodedOld.goalDate == nil && decodedOld.goalReached == nil)
+        #expect(decodedOld.trendKilograms == nil)
 
         let target = today.adding(days: 40)
-        let summary = WeightGoalSummary(goalKilograms: 75, weightToGoKilograms: 5, date: .target(target), isReached: false)
+        let summary = WeightGoalSummary(
+            goalKilograms: 75, weightToGoKilograms: 5, date: .target(target), isReached: false,
+            startKilograms: 82, trendKilograms: 80
+        )
         let new = snapshot(summary)
         let decoded = try WatchSnapshot.decode(new.encoded())
         #expect(decoded == new)
+        #expect(decoded.trendKilograms == 80)
         #expect(decoded.goalKilograms == 75 && decoded.weightToGoKilograms == 5 && decoded.goalDate == target && decoded.goalReached == false)
         #expect(decoded.goalDisplayDate == .target(target) && decoded.goalUnreachable == nil)
         #expect(decodedOld.goalDisplayDate == nil && decodedOld.goalUnreachable == nil)
@@ -214,5 +219,40 @@ struct WeightGoalPlannerTests {
             let back = try WatchSnapshot.decode(none.encoded())
             #expect(back.goalUnreachable == reason && back.goalDisplayDate == nil)
         }
+    }
+
+    @Test(arguments: [
+        // (start, goal, trend, isReached, expected fraction)
+        (82.0, 75.0, 79.2, false, 0.4),   // losing, part way
+        (60.0, 65.0, 62.0, false, 0.4),   // gaining, part way
+        (82.0, 75.0, 83.0, false, 0.0),   // moving away
+        (82.0, 75.0, 74.0, true, 1.0),    // passed the goal: reached
+        (82.0, 75.0, 75.4, true, 1.0),    // within tolerance: reached
+        (75.0, 75.0, 75.2, false, 1.0),   // start equals goal
+    ])
+    func progressFraction(start: Double, goal: Double, trend: Double, isReached: Bool, expected: Double) {
+        let fraction = WeightGoalSummary.progressFraction(start: start, goal: goal, trend: trend, isReached: isReached)
+        #expect(abs(fraction - expected) < 0.0001)
+    }
+
+    @Test func summaryCarriesStartTrendFractionAndChange() throws {
+        let open = WeightGoalRecord(goalKilograms: 75, startKilograms: 82)
+        let summary = WeightGoalSummary.make(goal: open, plan: plan(goal: open, trend: 79.6), trendKilograms: 79.6)
+        #expect(summary.startKilograms == 82 && summary.trendKilograms == 79.6)
+        #expect(abs(try #require(summary.progressFraction) - 2.4 / 7) < 0.0001)
+        #expect(abs(try #require(summary.changeKilograms) + 2.4) < 0.0001)
+
+        let reached = WeightGoalSummary.make(goal: open, plan: plan(goal: open, trend: 74), trendKilograms: 74)
+        #expect(reached.isReached && reached.progressFraction == 1)
+
+        let noTrend = WeightGoalSummary.make(goal: open, plan: plan(goal: open, trend: nil))
+        #expect(noTrend.startKilograms == 82 && noTrend.trendKilograms == nil)
+        #expect(noTrend.progressFraction == nil && noTrend.changeKilograms == nil)
+    }
+
+    @Test func maintenanceRoundsToTenForDisplay() {
+        #expect(MaintenanceEstimate(kilocaloriesPerDay: 2152, source: .learned).displayKilocaloriesPerDay == 2150)
+        #expect(MaintenanceEstimate(kilocaloriesPerDay: 2155, source: .learned).displayKilocaloriesPerDay == 2160)
+        #expect(MaintenanceEstimate.roundedToTen(1815) == 1820)
     }
 }

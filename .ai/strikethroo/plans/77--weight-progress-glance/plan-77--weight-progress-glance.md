@@ -278,10 +278,10 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: HealthCore Rules
+### ✅ Phase 1: HealthCore Rules
 **Parallel Tasks:**
-- Task 001: Goal progress fields, trend wording, maintenance rounding, watch snapshot field
-- Task 002: Calorie budget share, day wording, month grouping
+- ✔️ Task 001: Goal progress fields, trend wording, maintenance rounding, watch snapshot field
+- ✔️ Task 002: Calorie budget share, day wording, month grouping
 
 ### Phase 2: Screens
 **Parallel Tasks:**

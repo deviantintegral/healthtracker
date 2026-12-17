@@ -56,7 +56,7 @@ public struct WeightGoalStatus: Equatable, Sendable {
             )
             record = goalRecord
             plan = result
-            summary = WeightGoalSummary.make(goal: goalRecord, plan: result)
+            summary = WeightGoalSummary.make(goal: goalRecord, plan: result, trendKilograms: trend)
         }
         return WeightGoalStatus(
             maintenance: maintenance, trendKilograms: trend, sex: profile.sex,
