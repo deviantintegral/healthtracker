@@ -418,8 +418,13 @@ struct AmountFields: View {
                     .accessibilityIdentifier("\(amountIdentifier)-error")
             }
         }
-        LabeledContent("Energy", value: options.value(of: .energy, for: amount, energyUnit: energyUnit) ?? "—")
+        let energy = options.value(of: .energy, for: amount, energyUnit: energyUnit) ?? "—"
+        LabeledContent("Energy", value: energy)
             .accessibilityIdentifier("amount-energy")
+            // A new row for each value: on macOS the row's accessibility
+            // value sometimes kept the old energy after the stepper changed
+            // it, though the screen showed the new one.
+            .id(energy)
         if showsMacros {
             ForEach(Self.macros) { nutrient in
                 if let value = options.value(of: nutrient, for: amount, energyUnit: energyUnit) {
