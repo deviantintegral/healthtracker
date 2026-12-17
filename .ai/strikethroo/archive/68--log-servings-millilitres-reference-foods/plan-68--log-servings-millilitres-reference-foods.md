@@ -256,10 +256,10 @@ graph TD
 - ✔️ Task 2: Record measured volumes on reference portions (depends on: 1)
 - ✔️ Task 3: Amount screen: named units, ½ stepper, details (depends on: 1)
 
-### Phase 3: Tests and documentation
+### ✅ Phase 3: Tests and documentation
 **Parallel Tasks:**
-- Task 4: HealthStore, HealthIntents and UI tests (depends on: 2, 3)
-- Task 5: Documentation (depends on: 3)
+- ✔️ Task 4: HealthStore, HealthIntents and UI tests (depends on: 2, 3)
+- ✔️ Task 5: Documentation (depends on: 3)
 
 ### Post-phase Actions
 Commit each phase with a conventional commit (POST_PHASE).
@@ -267,3 +267,23 @@ Commit each phase with a conventional commit (POST_PHASE).
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-16
+
+### Results
+The amount screen's unit picker offers grams, millilitres and every named size ("Serving (30 g)", "Package (500 g)", "1 cup (244 g)"), with a ½ stepper for named sizes; amounts are stored in the unit given. `ServingScaler` converts grams and millilitres through the first size that measures both. `AmountRules` starts at the last unit used, else one label serving, else 100 ml for drinks (first part of the name), else 100 g, and handles unit switching and half steps; presets and the g/ml conversion are gone. `PortionRules.milliliters` records the volume of portions named only by a volume (CNF ml; USDA customary units at US definitions), and the regenerated `ReferenceFoods.json` differs only by 15,276 added volumes (CNF 8,163, SR Legacy 3,139, Foundation 26, FNDDS 3,948). The amount screen also shows the full name (A11), previews protein, carbohydrate and fat (A12), confirms with Log in Add Food (A19), and one of a size reads as its name (A22). README, ui-text.md and CLAUDE.md are updated.
+
+### Noteworthy Events
+- Code review gate (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command because it writes a file in the workspace, which needs your approval first.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:b4cc2f64-5c8a-4ffd-b61d-fcb92ba859d6\\n' > strikethroo-readiness.txt\n```\n\n`printf` writes the exact bytes, with one trailing newline and nothing else. If you approve shell writes in this workspace, I'll run it again and check the bytes with `od -c`. You can also run it yourself. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command because it writes a file in the workspace, which needs your approval first. This is the command I tried: ```bash printf 'strikethroo-readiness:b4cc2f64-5c8a-4ffd-b61d-fcb92ba859d6\\n' > strikethroo-readiness.txt ``` `printf` writes the exact bytes, with one trailing newline and nothing else. If you approve shell writes in this workspace, I'll run it again and check the bytes with `od -c`. You can also run it yourself. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- Code Review: Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code stopped the shell command because it writes a file in the workspace, which needs your approval first. This is the command I tried: ```bash printf 'strikethroo-readiness:b4cc2f64-5c8a-4ffd-b61d-fcb92ba859d6\n' > strikethroo-readiness.txt ``` `printf` writes the exact bytes, with one trailing newline and nothing else. If you approve shell writes in this workspace, I'll run it again and check the bytes with `od -c`. You can also run it yourself. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.
+- Independent review (fresh subagent on `git diff origin/main...HEAD`): nothing serious. Fixed: switching rounded small amounts to whole numbers or kept a stale number (now two decimals below 10); halfStep went up when stepping down from below ½; the drink rule matched words anywhere ("Cheese, ricotta, whole milk"), now only the name's first part; a serving or package with no weight read just "Serving"/"Package", now its own name; recipe amount forms lacked the brand; a redundant catch. Ignored: the inspector's second commit after a stepper tap (a no-op, as the reviewer noted).
+- Verification: HealthCore `swift test` on Linux (453 + 34 tests); Mac VM `packages` passed; `build` passed with no warnings on macOS and iPhone; macOS UI: AmountTests, InspectorTests, QuickLoggingTests, ReferenceFoodsTests (17 tests) passed; iOS UI: AddFoodTests, AmountTests, QuickLoggingTests, RecipeTests, ReferenceFoodsTests passed after the stepper helper fix (its first run couldn't find the iOS stepper's arrows).
+- `--changed` selects every gate test (shared package paths), so the VM runs were targeted with `-only-testing`; CI runs the full selection.
+- The UX findings A11, A12, A19, A22 were folded in at the coordinator's request; A17, A23 and pluralised names went to #306, #307, #308.
+
+### Necessary follow-ups
+- #306 (odd portion names, plurals), #307 (reference row energy per portion), #308 (iPhone entry editor extras).
+- CI must confirm the full UI selection, iPad, and larger-text appearance of the amount screen.
