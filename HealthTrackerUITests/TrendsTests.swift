@@ -44,6 +44,8 @@ final class TrendsTests: XCTestCase {
         openTrends(in: app)
         _ = element("trends-no-weights", in: app)
         _ = element("trends-no-meals", in: app)
+        // By title: the empty state's identifier covers its button's.
+        XCTAssertTrue(app.buttons["Log Weight"].firstMatch.waitToExist(timeout: 10), "The weight card's Log Weight button is missing")
         if hasInspector {
             // The inspector shows today, with nothing logged.
             XCTAssertTrue(waitForText("Today", in: "inspector-summary", app: app), "The inspector doesn't default to today")

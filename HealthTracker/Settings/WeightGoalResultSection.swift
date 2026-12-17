@@ -37,7 +37,7 @@ struct WeightGoalResultSection: View {
             case .recommendation(let recommendation):
                 resultText {
                     Text("To reach \(weightUnit.format(kilograms: goal.goalKilograms)) by \(format(recommendation.targetDay)), set your daily goal to \(energyUnit.format(kilocalories: recommendation.recommendedKilocalories)).")
-                    Text("\(weightUnit.format(kilograms: recommendation.weightToGoKilograms)) to go, with ^[\(recommendation.daysLeft) day](inflect: true) left.")
+                    toGoText(recommendation.weightToGoKilograms, daysLeft: recommendation.daysLeft)
                         .foregroundStyle(.secondary)
                 }
                 // Only while today's goal differs: once it's set, the Daily Goal
@@ -59,7 +59,7 @@ struct WeightGoalResultSection: View {
                     case .moreThanTwoYears:
                         Text("At your current daily goal, it would take more than 2 years to reach \(weightUnit.format(kilograms: goal.goalKilograms)).")
                     }
-                    Text("\(weightUnit.format(kilograms: projection.weightToGoKilograms)) to go.")
+                    toGoText(projection.weightToGoKilograms, daysLeft: nil)
                         .foregroundStyle(.secondary)
                 }
             case .reached(let reached):
@@ -89,6 +89,22 @@ struct WeightGoalResultSection: View {
             resultText {
                 Text(missingText(.noTrendWeight))
             }
+        }
+    }
+
+    /// "4.6 kg to go from your trend weight of 79.6 kg, with 30 days left.":
+    /// progress is measured from the trend weight, so the line names it.
+    private func toGoText(_ kilograms: Double, daysLeft: Int?) -> Text {
+        let toGo = weightUnit.format(kilograms: kilograms)
+        switch (status?.trendKilograms.map(weightUnit.format(kilograms:)), daysLeft) {
+        case (let trend?, let days?):
+            return Text("\(toGo) to go from your trend weight of \(trend), with ^[\(days) day](inflect: true) left.")
+        case (let trend?, nil):
+            return Text("\(toGo) to go from your trend weight of \(trend).")
+        case (nil, let days?):
+            return Text("\(toGo) to go, with ^[\(days) day](inflect: true) left.")
+        case (nil, nil):
+            return Text("\(toGo) to go.")
         }
     }
 
@@ -147,15 +163,17 @@ struct WeightGoalResultSection: View {
 
     @ViewBuilder private var footnote: some View {
         if let estimate = status?.plan?.maintenance {
-            let maintenance = energyUnit.format(kilocalories: estimate.kilocaloriesPerDay)
+            // To the nearest 10 kcal: an estimate to the single calorie
+            // claims more precision than it has.
+            let maintenance = energyUnit.format(kilocalories: estimate.displayKilocaloriesPerDay)
             switch estimate.source {
             case .learned:
-                Text("Maintenance is about \(maintenance) a day, from your last 28 days. These numbers are estimates.")
+                Text("Maintenance is about \(maintenance) a day, from your last 28 days. Progress is measured from your trend weight, which smooths out day-to-day changes. These numbers are estimates.")
             case .formula:
-                Text("Maintenance is about \(maintenance) a day, estimated from your profile. These numbers are estimates.")
+                Text("Maintenance is about \(maintenance) a day, estimated from your profile. Progress is measured from your trend weight, which smooths out day-to-day changes. These numbers are estimates.")
             }
         } else {
-            Text("These numbers are estimates.")
+            Text("Progress is measured from your trend weight, which smooths out day-to-day changes. These numbers are estimates.")
         }
     }
 

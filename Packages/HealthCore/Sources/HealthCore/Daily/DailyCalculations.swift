@@ -96,6 +96,45 @@ public enum RemainingCalories: Equatable, Sendable {
     }
 }
 
+/// Today's calorie bar: food eaten as a share of the day's budget, the goal
+/// plus Active Energy, by the same rule as `RemainingCalories` (budget −
+/// eaten = remaining).
+public struct CalorieBudget: Equatable, Sendable {
+    /// The goal plus Active Energy (the goal alone without activity data);
+    /// `nil` without a goal.
+    public let budgetKilocalories: Double?
+    /// Food eaten, 0…1 of the budget: 1 when over; `nil` without a goal.
+    /// A budget of zero or less is full once anything is eaten.
+    public let eatenShare: Double?
+
+    public init(goal: Double?, eaten: Double, active: Double?) {
+        guard let goal else {
+            budgetKilocalories = nil
+            eatenShare = nil
+            return
+        }
+        let budget = goal + (active ?? 0)
+        budgetKilocalories = budget
+        if budget <= 0 {
+            eatenShare = eaten > 0 ? 1 : 0
+        } else {
+            eatenShare = min(max(eaten / budget, 0), 1)
+        }
+    }
+}
+
+extension EnergyUnit {
+    /// An energy with its sign, for a sum's rows: "−882 kcal", "+616 kcal",
+    /// in this unit. Zero has no sign. Uses the minus sign (U+2212), not a
+    /// hyphen.
+    public func signedText(kilocalories: Double, locale: Locale = .current) -> String {
+        let rounded = value(fromKilocalories: kilocalories).rounded()
+        let number = abs(rounded).formatted(.number.precision(.fractionLength(0)).locale(locale))
+        let sign = rounded < 0 ? "\u{2212}" : rounded > 0 ? "+" : ""
+        return "\(sign)\(number) \(rawValue)"
+    }
+}
+
 /// The Log's one-line calorie summary for a day: what was eaten, and how
 /// much of the goal is left or how far over it the day is. The figures
 /// match Today's (`RemainingCalories.display`); the app words each case as

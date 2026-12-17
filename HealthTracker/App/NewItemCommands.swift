@@ -95,7 +95,7 @@ struct NewItemCommands: Commands {
             Button("Import Recipe File…") { newItem?.wrappedValue = .importRecipeFile }
                 .keyboardShortcut("o", modifiers: .command)
                 .disabled(newItem == nil)
-            Button("New Weight Entry") { newItem?.wrappedValue = .weight }
+            Button("Log Weight…") { newItem?.wrappedValue = .weight }
                 .disabled(newItem == nil)
             Divider()
             Button("New Window") { openWindow(id: HealthTrackerApp.mainWindowID) }

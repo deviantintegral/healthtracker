@@ -106,7 +106,7 @@ final class RecipeTests: XCTestCase {
         _ = element("entry-row-\(pasta)", in: app)
         attachScreenshot(named: "Recipes 08 Log with a recipe portion", app: app)
         select(section: "today", title: "Today", in: app)
-        XCTAssertEqual(shownValue("today-food", app: app), "420 kcal")
+        XCTAssertEqual(shownValue("today-food", app: app), "\u{2212}420 kcal")
 
         // 5. The tomatoes turn out to be 70 kcal per ½ cup. Both recipes
         // change: the sauce to 210, the spaghetti to 430. Today doesn't.
@@ -118,7 +118,7 @@ final class RecipeTests: XCTestCase {
         XCTAssertTrue(displayedText("food-row-\(sauce)", in: app).contains("210 kcal per serving"))
         attachScreenshot(named: "Recipes 09 Recipes after an ingredient edit", app: app)
         select(section: "today", title: "Today", in: app)
-        XCTAssertEqual(shownValue("today-food", app: app), "420 kcal")
+        XCTAssertEqual(shownValue("today-food", app: app), "\u{2212}420 kcal")
 
         #if os(macOS)
         // One undo reverts the edit and its whole recalculation chain.

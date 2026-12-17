@@ -20,7 +20,8 @@ struct WeightLogView: View {
         .navigationTitle("Weight")
     }
 
-    /// "2.4 kg to go · by Mar 12" or "Goal Reached", worded on the iPhone's
+    /// "Trend 79.6 kg · 2.4 kg to go · by Mar 12" or "Goal Reached · Trend
+    /// 75.2 kg", worded on the iPhone's
     /// rules (`WeightGoalText`) from the snapshot; `nil` with no goal. The
     /// watch computes nothing else.
     private static func goalText(_ snapshot: WatchSnapshot) -> String? {
@@ -30,6 +31,7 @@ struct WeightLogView: View {
             date: snapshot.goalDisplayDate,
             isReached: snapshot.goalReached ?? false,
             unreachable: snapshot.goalUnreachable,
+            trendKilograms: snapshot.trendKilograms,
             unit: snapshot.weightUnit,
             today: snapshot.day
         )
