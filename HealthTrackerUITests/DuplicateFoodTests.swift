@@ -96,7 +96,10 @@ final class DuplicateFoodTests: XCTestCase {
         // Possible Duplicate is at the top; on iPad the lazy form drops it
         // once the barcode row is scrolled into view.
         let useExisting = app.descendants(matching: .any).matching(identifier: "duplicate-use-\(juice)").firstMatch
-        scroll(to: useExisting, in: app, direction: .up, maxDrags: 10)
+        // Drag inside the form: a drag from the sheet's navigation bar moves
+        // the sheet instead, and a sheet with unsaved changes (plan 72)
+        // resists it.
+        scroll(to: useExisting, in: app.collectionViews.matching(identifier: "food-form").firstMatch, direction: .up, maxDrags: 10)
         #endif
         press("duplicate-use-\(juice)", in: app)
         waitUntilGone("duplicate-section", in: app)
