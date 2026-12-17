@@ -28,6 +28,11 @@ private enum EntryFormSheet: Identifiable, Equatable {
     }
 }
 
+/// Quick Calories pushed in Add Food's stack, named from the search.
+private struct QuickCaloriesStart: Hashable {
+    let name: String
+}
+
 /// A food's row identity in one of Add Food's sections. A food can be in
 /// Favourites, Recent and My Foods at once; rows sharing an ID in one
 /// `List` get mixed up on macOS (a Recent row drawn as a My Foods row).
@@ -101,6 +106,8 @@ struct EntryForm: View {
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
     @State private var sheet: EntryFormSheet?
+    /// The Quick Calories form pushed over the list.
+    @State private var quickCalories: QuickCaloriesStart?
     /// Whether this sheet has logged anything: Cancel becomes Done.
     @State private var hasLogged = false
     @State private var target = MealValues(type: .snack, day: .today)
@@ -192,6 +199,16 @@ struct EntryForm: View {
                         add(reference, amount: amount)
                     }
                 }
+                .navigationDestination(item: $quickCalories) { start in
+                    QuickCaloriesForm(
+                        destination: destination,
+                        prefilledName: start.name,
+                        loggedMeal: loggedMealID,
+                        undoManager: undoManager
+                    ) { entry in
+                        didLog(entry)
+                    }
+                }
                 // The list step has no default button: picking a row is its
                 // action, and the amount's Save is the commit (issue #86). In
                 // a macOS sheet `.primaryAction` is drawn as the blue default
@@ -206,8 +223,10 @@ struct EntryForm: View {
                             .accessibilityIdentifier(hasLogged ? "entry-done" : "entry-cancel")
                     }
                     #if os(macOS)
+                    ToolbarItem(placement: .automatic) { quickCaloriesButton(identifier: "entry-quick-calories") }
                     ToolbarItem(placement: .automatic) { scanFoodButton }
                     #else
+                    ToolbarItem(placement: .primaryAction) { quickCaloriesButton(identifier: "entry-quick-calories") }
                     ToolbarItem(placement: .primaryAction) { scanFoodButton }
                     #endif
                 }
@@ -229,8 +248,10 @@ struct EntryForm: View {
                         }
                     }
                 }
-                // The Scan Food buttons set `sheet`; see `observes(_:)`.
+                // The Scan Food buttons set `sheet` and the Quick Calories
+                // buttons `quickCalories`; see `observes(_:)`.
                 .observes(sheet)
+                .observes(quickCalories)
         }
         // On the stack, so it shows over the amount screen as well as the
         // list.
@@ -319,6 +340,7 @@ struct EntryForm: View {
                 Text("Add a food from its nutrition label, or search for Reference Foods, such as apples or flour.")
             } actions: {
                 newFoodButton(identifier: "entry-empty-new-food")
+                quickCaloriesButton(identifier: "entry-empty-quick-calories")
                 scanButton(identifier: "entry-empty-scan-food")
             }
         } else if isSearching && !foods.contains(where: { $0.matches(searchText) })
@@ -330,6 +352,7 @@ struct EntryForm: View {
                 Text("Check the spelling or try a new search, or add the food yourself.")
             } actions: {
                 newFoodButton(identifier: "entry-no-results-new-food")
+                quickCaloriesButton(identifier: "entry-no-results-quick-calories")
                 scanButton(identifier: "entry-no-results-scan-food")
             }
         }
@@ -339,6 +362,13 @@ struct EntryForm: View {
     /// fills in the label and saves.
     private func newFoodButton(identifier: String) -> some View {
         Button("New Food", systemImage: "plus") { sheet = .newFood(name: searchText.trimmed) }
+            .accessibilityIdentifier(identifier)
+    }
+
+    /// Quick Calories, named from the search: pushes the form, which logs
+    /// into this dialog's meal like a food.
+    private func quickCaloriesButton(identifier: String) -> some View {
+        Button("Quick Calories", systemImage: "flame") { quickCalories = QuickCaloriesStart(name: searchText.trimmed) }
             .accessibilityIdentifier(identifier)
     }
 
@@ -470,6 +500,13 @@ struct EntryForm: View {
             return
         }
         undoManager?.setActionName(String(localized: "Log Food"))
+        didLog(entry)
+    }
+
+    /// After a log (a food, or the Quick Calories form): later logs go into
+    /// the entry's meal, Cancel becomes Done, and it's back to the list with
+    /// "Logged Oats" and Undo.
+    private func didLog(_ entry: FoodEntry) {
         loggedMealID = entry.meal?.persistentModelID
         if !hasLogged {
             hasLogged = true

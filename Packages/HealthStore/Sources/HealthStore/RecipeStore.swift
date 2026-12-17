@@ -142,9 +142,10 @@ public struct RecipeIngredientDraft: Identifiable {
     }
 
     /// One draft per entry, in logged order (`createdAt`), repeats kept
-    /// separate.
+    /// separate. Quick calories entries are left out: a stated calorie
+    /// number isn't a reusable ingredient.
     public static func drafts(from entries: [FoodEntry]) -> [RecipeIngredientDraft] {
-        entries.sorted { $0.createdAt < $1.createdAt }.map(RecipeIngredientDraft.init(entry:))
+        entries.filter { !$0.isQuickCalories }.sorted { $0.createdAt < $1.createdAt }.map(RecipeIngredientDraft.init(entry:))
     }
 
     /// The ingredient's food, unless it was deleted since, perhaps in

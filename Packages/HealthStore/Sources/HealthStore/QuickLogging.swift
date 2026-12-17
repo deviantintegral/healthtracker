@@ -36,7 +36,8 @@ extension FoodEntry {
     /// food's current label when the food still exists and the amount
     /// scales against it, and otherwise copies `source`'s snapshot (keeping
     /// the food link if the food exists). Identity and Health sync fields
-    /// are new, never copied. The caller inserts it and sets its meal.
+    /// are new, never copied; a quick calories entry stays one. The caller
+    /// inserts it and sets its meal.
     public static func relog(_ source: FoodEntry, createdAt: Date = .now) -> FoodEntry {
         let food = source.food
         let currentLabel = food.map { FoodLabelScale(basis: $0.labelBasis, servingSizes: $0.servingSizes) }
@@ -55,6 +56,9 @@ extension FoodEntry {
                 amount: source.amount
             )
             entry.food = food
+            // A quick calories entry has no food, so it always lands here,
+            // and stays editable as one.
+            entry.isQuickCalories = source.isQuickCalories
         }
         entry.createdAt = createdAt
         return entry

@@ -757,6 +757,58 @@ struct BackupTests {
     /// after a schema change, map the new field in `BackupExporter`,
     /// `BackupRestorer` and `HealthBackup` (as an optional field; see
     /// docs/backup-format.md), then add it here.
+    @Test func aQuickCaloriesEntryRoundTripsAndIsNeverLinkedToAFood() throws {
+        let original = try newContext()
+        let oats = Food(name: "Oats", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 380]))
+        original.insert(oats)
+        let dinner = Meal(timestamp: date("2026-11-02T23:00:00Z"), timeZone: toronto)
+        original.insert(dinner)
+        let quick = FoodEntry(
+            name: "Pizza", brand: nil, basis: .serving(ServingSize(name: "slice")), servingSizes: [],
+            labelNutrients: NutrientValues([.energy: 260, .protein: 11]), amount: .servings(2, servingName: "slice")
+        )
+        quick.isQuickCalories = true
+        let porridge = try FoodEntry.make(food: oats, amount: .grams(40))
+        for entry in [quick, porridge] {
+            original.insert(entry)
+            entry.meal = dinner
+        }
+        try original.save()
+
+        // Written only when true, never with a food.
+        let backup = try BackupExporter.backup(from: original, exportedAt: exportedAt)
+        let entries = try #require(backup.meals.first?.entries)
+        let quickRecord = try #require(entries.first { $0.name == "Pizza" })
+        #expect(quickRecord.isQuickCalories == true)
+        #expect(quickRecord.foodID == nil)
+        #expect(entries.first { $0.name == "Oats" }?.isQuickCalories == nil)
+
+        let restored = try newContext()
+        try BackupRestorer.replaceAll(with: try HealthBackupCodec.decode(HealthBackupCodec.encode(backup)).backup, in: restored)
+        let restoredEntries = try restored.fetch(FetchDescriptor<FoodEntry>())
+        let pizza = try #require(restoredEntries.first { $0.name == "Pizza" })
+        #expect(pizza.isQuickCalories)
+        #expect(pizza.food == nil)
+        #expect(pizza.nutrients == NutrientValues([.energy: 520, .protein: 22]))
+        let oatsEntry = try #require(restoredEntries.first { $0.name == "Oats" })
+        #expect(!oatsEntry.isQuickCalories)
+        #expect(oatsEntry.food?.name == "Oats")
+
+        // A hand-edited file that gives a quick entry a food: the flag is
+        // kept and the food isn't linked.
+        var edited = backup
+        edited.meals[0].entries = entries.map { entry in
+            var entry = entry
+            if entry.name == "Pizza" { entry.foodID = backup.foods.first?.id }
+            return entry
+        }
+        let again = try newContext()
+        try BackupRestorer.replaceAll(with: edited, in: again)
+        let editedPizza = try #require(try again.fetch(FetchDescriptor<FoodEntry>()).first { $0.name == "Pizza" })
+        #expect(editedPizza.isQuickCalories)
+        #expect(editedPizza.food == nil)
+    }
+
     @Test func theBackupCoversEveryStoredProperty() {
         let mapped: [String: Set<String>] = [
             "Food": [
@@ -773,7 +825,7 @@ struct BackupTests {
             "Meal": ["timestamp", "timeZoneIdentifier", "mealTypeRaw", "note", "entries"],
             "FoodEntry": [
                 "amountData", "name", "brand", "basisData", "servingSizesData", "labelNutrientsData", "incompleteNutrientsData", "createdAt",
-                "syncID", "healthSyncVersion", "food", "meal",
+                "syncID", "healthSyncVersion", "isQuickCalories", "food", "meal",
             ],
             "WeightEntry": ["timestamp", "kilograms", "note", "syncID", "healthSyncVersion", "originRaw", "healthSourceName", "healthSampleUUID"],
             "CalorieGoal": ["effectiveFrom", "timeZoneIdentifier", "kilocalories", "createdAt"],

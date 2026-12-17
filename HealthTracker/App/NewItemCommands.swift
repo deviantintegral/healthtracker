@@ -17,13 +17,16 @@ enum NewItem: Hashable, Identifiable {
     /// Add Food for today's meal of this type, or for a new meal of this
     /// type when there's none yet. Requested by a meal reminder.
     case addFood(MealType)
+    /// Quick Calories (Food > Log Quick Calories…) for the Log's selected
+    /// meal, else the meal for the current hour.
+    case quickCalories
 
     var id: Self { self }
 
     /// The section that shows the new item.
     var section: AppSection {
         switch self {
-        case .meal, .addFood: .log
+        case .meal, .addFood, .quickCalories: .log
         case .food, .scanFood, .recipe, .importRecipe, .importRecipeFile: .foods
         case .weight: .weight
         }
