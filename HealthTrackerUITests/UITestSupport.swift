@@ -519,9 +519,20 @@ extension XCTestCase {
         #if os(macOS)
         let arrow = up ? stepper.incrementArrows.firstMatch : stepper.decrementArrows.firstMatch
         #else
-        let arrow = stepper.buttons[up ? "Increment" : "Decrement"].firstMatch
+        // SwiftUI may put the identifier on the stepper or on each of its
+        // buttons ("Increment", "Decrement"), so look in both places.
+        let word = up ? "Increment" : "Decrement"
+        let label = NSPredicate(format: "label CONTAINS[c] %@ OR identifier CONTAINS[c] %@", word, word)
+        let nested = stepper.buttons.matching(label).firstMatch
+        let arrow = nested.waitToExist(timeout: 2)
+            ? nested
+            : app.buttons.matching(identifier: "amount-stepper").matching(label).firstMatch
         #endif
-        XCTAssertTrue(arrow.waitToExist(timeout: 10), "The stepper's \(up ? "increment" : "decrement") arrow is missing", file: file, line: line)
+        guard arrow.waitToExist(timeout: 10) else {
+            print("stepAmount: \(stepper.debugDescription)")
+            XCTFail("The stepper's \(up ? "increment" : "decrement") arrow is missing", file: file, line: line)
+            return
+        }
         press(arrow)
     }
 
