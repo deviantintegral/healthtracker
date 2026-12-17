@@ -313,28 +313,28 @@ graph TD
 
 No circular dependencies.
 
-### Phase 1: Foundations
+### ✅ Phase 1: Foundations
 **Parallel Tasks:**
-- Task 01: Add Food text rules in HealthCore (destination, catalogue count)
-- Task 02: Shared HealthStore logging helper
-- Task 03: General banner with undo guard, and Undo after deleting a logged food
+- ✔️ Task 01: Add Food text rules in HealthCore (destination, catalogue count)
+- ✔️ Task 02: Shared HealthStore logging helper
+- ✔️ Task 03: General banner with undo guard, and Undo after deleting a logged food
 
-### Phase 2: Add Food logging flow
+### ✅ Phase 2: Add Food logging flow
 **Parallel Tasks:**
-- Task 04: Add Food stays open, one-tap logging, row detail lines (depends on: 02, 03)
+- ✔️ Task 04: Add Food stays open, one-tap logging, row detail lines (depends on: 02, 03)
 
-### Phase 3: Add Food list
+### ✅ Phase 3: Add Food list
 **Parallel Tasks:**
-- Task 05: Destination subtitle, search progress, New Food and Quick Calories (depends on: 01, 04)
+- ✔️ Task 05: Destination subtitle, search progress, New Food and Quick Calories (depends on: 01, 04)
 
-### Phase 4: Search scope
+### ✅ Phase 4: Search scope
 **Parallel Tasks:**
-- Task 06: Search All Foods, My Foods and Reference Foods sections (depends on: 01, 05)
+- ✔️ Task 06: Search All Foods, My Foods and Reference Foods sections (depends on: 01, 05)
 
-### Phase 5: Tests and docs
+### ✅ Phase 5: Tests and docs
 **Parallel Tasks:**
-- Task 07: UI tests and evidence (depends on: 03, 04, 05, 06)
-- Task 08: README, CLAUDE.md and glossary (depends on: 04, 05, 06)
+- ✔️ Task 07: UI tests and evidence (depends on: 03, 04, 05, 06)
+- ✔️ Task 08: README, CLAUDE.md and glossary (depends on: 04, 05, 06)
 
 ### Post-phase Actions
 
@@ -343,3 +343,38 @@ Follow `POST_EXECUTION.md`: PR with Summary, Verification (including the **Unver
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 8
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+- HealthCore `AddFoodText` (destination text "Lunch · Today", catalogue count "22,000+"), tested on Linux.
+- HealthStore `FoodEntry.log(_:amount:into:orNewMealOf:at:timeZone:note:in:)`, the one write path for Add Food, tested in the package job.
+- `ActionBanner` in `HealthTracker/Shared/` (used by Log Again, Add Food and the Log's delete) with `expiresOnUndoChange(of:)`.
+- `EntryForm`: stays open after a log with "Logged …" and Undo, Cancel → Done, later logs into the meal the first made, failure alert, quick-log buttons on Recent and Favourites, detail lines on every own-food row, destination subtitle (caption row on macOS), "Searching Reference Foods…" row, New Food from no results and No Foods, one `.sheet(item:)`.
+- `FoodSearchScope` (prompt, footer, `MyFoodsSection`) in `HealthTracker/Foods/` for plan 75 to reuse.
+- Log: "Deleted …" banner with Undo on iOS and the "Delete Food" undo name.
+- UI tests: `saveAndCloseAddFood`/`closeAddFood`/`endSearch` helpers used by every Add Food log; new gate and evidence tests in `AddFoodTests`. README, CLAUDE.md and `docs/ui-text.md` updated.
+- Quick Calories (plan 83) is not on `main`, so its no-results button is left out; plan 83 adds it.
+
+### Noteworthy Events
+- Review gate JSON line (verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code blocked the shell command because writing a file in this workspace through redirection needs your approval, and that approval wasn't given.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:f81e365b-01f6-444f-8940-548e9824c45a\\n' > strikethroo-readiness.txt\n```\n\nIf you approve it, I'll run it again and check that the file holds exactly the expected bytes. To skip the prompt in future, you can add a permission rule allowing this kind of write. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code blocked the shell command because writing a file in this workspace through redirection needs your approval, and that approval wasn't given. This is the command I tried: ```bash printf 'strikethroo-readiness:f81e365b-01f6-444f-8940-548e9824c45a\\n' > strikethroo-readiness.txt ``` If you approve it, I'll run it again and check that the file holds exactly the expected bytes. To skip the prompt in future, you can add a permission rule allowing this kind of write. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+  The gate was first invoked with an unsupported harness name (`claude-code`), which returned a usage error; the run above is the real gate result. As the implementer brief says, the gate always skips in this environment.
+- Independent review (fresh subagent on `git diff origin/main...HEAD`), findings:
+  - Fixed: `RecipeTests` still saved Add Food without closing it.
+  - Fixed: a sheet opened on an existing meal could make a new meal on every log after that meal was deleted; logs now follow the meal the last log used (`liveModel`, which also follows a meal Undo re-created), for every destination.
+  - Fixed: `EntryForm.init(meal:)` read the meal's values on every re-render; they're now read once into `@State`, and only from a live meal.
+  - Fixed: the CLAUDE.md exception claimed ⌘Z undoes a log inside Add Food on the Mac; reworded (the banner's Undo, and Edit > Undo once Add Food is closed).
+  - Accepted: on iPhone, typing a search opens an undo group and ends the banner. That is the guard working (its Undo would otherwise undo the typing).
+  - Ignored: a failed reference-food log keeps the copied food. Pre-existing, and unreachable from the amount screen, which only saves amounts that scale.
+- Deviation: the undo guard ends the banner on `NSUndoManagerDidOpenUndoGroup` (plus undo and redo), not on "closes another group". The banner's own group may still be open when it appears, so a close notification can't tell its change from the next one.
+- Found on the Mac VM: rows of the same food in Favourites, Recent and My Foods shared IDs in one `List`, so on macOS a Recent row was drawn as a My Foods row (no quick-log button) after a log. Rows are now keyed by section.
+- Found on the iOS VM: after a log from a search, iPhone gives the cleared search field its focus back, which hides the toolbar (and Done) until the search ends. Setting `isPresented`/`searchFocused` didn't stop the restore, so this is kept as behaviour (ready to type the next food) and the tests end the search before Done.
+- The delete-Undo gate test is in `AddFoodTests` rather than `QuickLoggingTests`/`LoggingFlowTests`, beside the other plan 70 tests and its seed.
+
+### Necessary follow-ups
+- Plan 83 adds the Quick Calories button (`entry-no-results-quick-calories`) to Add Food's no-results view.
+- A screen recording of a three-food meal comes from the CI `ui-media` artifact (Xcode records each UI test); iPad evidence needs the `ui-evidence` label.
+

@@ -55,7 +55,7 @@ final class ReferenceFoodsTests: XCTestCase {
         pressPreset("0", in: app)
         XCTAssertEqual(element("entry-amount", in: app).stringValue, "125")
         attachScreenshot(named: "Reference 06 Flour by the cup", app: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(usdaFlourName)", in: app)
         attachScreenshot(named: "Reference 07 Log with reference flour", app: app)
         select(section: "today", title: "Today", in: app)

@@ -54,7 +54,7 @@ final class AmountTests: XCTestCase {
         pressPreset("package", in: app)
         XCTAssertEqual(element("entry-amount", in: app).stringValue, "500")
         attachScreenshot(named: "02 Package preset", app: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         XCTAssertTrue(waitForText("500 g", in: "entry-row-\(crackers)", app: app), "The Log didn't show the package's 500 g")
 
         // 2. It now opens at 500 g; 45 g typed in the Unit picker's grams
@@ -64,7 +64,7 @@ final class AmountTests: XCTestCase {
         XCTAssertEqual(element("entry-amount", in: app).stringValue, "500")
         setAmount("45", unit: "grams (g)", in: app)
         attachScreenshot(named: "03 45 g typed", app: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(crackers)", in: app)
 
         // 3. And then at 45 g.
@@ -144,14 +144,14 @@ final class AmountTests: XCTestCase {
             pick(crackers, in: app)
             _ = element("amount-preset-package", in: app)
             attachScreenshot(named: "\(name) amount screen with presets", app: app)
-            press("entry-save", in: app)
+            saveAndCloseAddFood(in: app)
             _ = element("entry-row-\(crackers)", in: app)
 
             press("add-entry", in: app)
             pick(sourdough, in: app)
             _ = element("entry-amount", in: app)
             attachScreenshot(named: "\(name) amount screen without a weight", app: app)
-            press("entry-save", in: app)
+            saveAndCloseAddFood(in: app)
             _ = element("entry-row-\(sourdough)", in: app)
 
             if hasInspector {
@@ -204,7 +204,7 @@ final class AmountTests: XCTestCase {
     }
 
     /// Picks a food in Add Food: under Recent once it has been logged, else
-    /// under All Foods.
+    /// under My Foods.
     @MainActor
     private func pick(_ food: String, in app: XCUIApplication) {
         let recent = app.descendants(matching: .any).matching(identifier: "entry-recent-\(food)").firstMatch

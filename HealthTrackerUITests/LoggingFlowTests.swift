@@ -61,7 +61,7 @@ final class LoggingFlowTests: XCTestCase {
         press("empty-meal-add-Lunch", in: app)
         press("entry-food-Test Oats", in: app)
         _ = element("entry-amount", in: app)
-        press("entry-save", in: app)
+        saveAndCloseAddFood(in: app)
         _ = element("entry-row-Test Oats", in: app)
         let header = displayedText("meal-header", in: app)
         XCTAssertTrue(header.hasPrefix("Lunch ·"), "The saved meal isn't lunch: \(header)")
