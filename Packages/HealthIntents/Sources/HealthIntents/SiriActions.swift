@@ -13,6 +13,9 @@ public enum SiriActionError: Error, Equatable {
     case notFound
     /// No food was named.
     case nothingToLog
+    /// Quick calories outside the form's limits (above 0 and below 10,000
+    /// per serving, at most 100 servings).
+    case invalidQuickCalories
 
     public var message: String {
         switch self {
@@ -20,6 +23,7 @@ public enum SiriActionError: Error, Equatable {
         case .amountDoesntFit(let name): SiriAnswers.amountDoesntFit(name)
         case .notFound: "I couldn't find that anymore. It may have been deleted."
         case .nothingToLog: "Tell me which foods to log, such as “two eggs and a slice of toast”."
+        case .invalidQuickCalories: "Those calories don't look right, so I didn't log them."
         }
     }
 }
@@ -59,10 +63,22 @@ public struct SiriActions {
         case needsAmount(Food)
         /// Nothing matched. Nothing is logged or estimated.
         case notFound(String)
+        /// The item stated its energy ("2 slices of pizza at 260 calories
+        /// each"): logged as given, with no food.
+        case quickCalories(QuickCalories)
+        /// The item stated its energy for several servings without saying
+        /// "each" or "in total"; Siri asks which.
+        case quickCaloriesBasisUnclear(SpokenQuickCalories.Parsed)
     }
 
-    /// Matches one spoken item against the user's foods.
+    /// Resolves one spoken item: an item that states its energy is quick
+    /// calories and is never matched against foods; any other item is
+    /// matched against the user's foods.
     public func resolve(_ phrase: String, amount: String? = nil) throws -> ItemResolution {
+        if let parsed = SpokenQuickCalories.parse(phrase) {
+            guard let value = parsed.quickCalories() else { return .quickCaloriesBasisUnclear(parsed) }
+            return .quickCalories(value)
+        }
         let candidates = try Food.spokenCandidates(in: context)
         switch SpokenFoodMatcher.match(food: phrase, amount: amount, candidates: candidates) {
         case .single(let id, let amount):
@@ -115,19 +131,61 @@ public struct SiriActions {
         )
     }
 
+    // MARK: Quick calories
+
+    /// The question Siri asks when a quick item's energy could be per
+    /// serving or in total.
+    public func quickCaloriesBasisQuestion(for parsed: SpokenQuickCalories.Parsed) -> String {
+        SiriAnswers.quickCaloriesBasisQuestion(kilocalories: parsed.energyKilocalories, units: units)
+    }
+
+    /// The quick calories for the user's answer to that question.
+    public func quickCalories(_ parsed: SpokenQuickCalories.Parsed, basis: SpokenQuickCalories.Basis) -> QuickCalories? {
+        parsed.quickCalories(resolving: basis)
+    }
+
+    /// Typed quick calories, from Shortcuts: `energy` is per serving, no
+    /// servings means one. `nil` when the result isn't valid.
+    ///
+    /// Food energy is what people mean by "calories", so small calories
+    /// (`.calories`) read as kilocalories, as `.kilocalories` do: Siri may
+    /// hear "260 calories" as either. Every other unit is converted.
+    public func quickCalories(energy: Measurement<UnitEnergy>, name: String?, servings: Double?) -> QuickCalories? {
+        let kilocalories = switch energy.unit {
+        case UnitEnergy.calories, UnitEnergy.kilocalories: energy.value
+        default: energy.converted(to: .kilocalories).value
+        }
+        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = QuickCalories(name: trimmed?.isEmpty == false ? trimmed : nil, energyKilocalories: kilocalories, servings: servings ?? 1)
+        return value.isValid ? value : nil
+    }
+
+    /// Logs quick calories into the meal Siri picks (the day's meal of
+    /// that type, or a new one), and says what was logged and what's left.
+    @discardableResult
+    public func logQuickCalories(_ value: QuickCalories, meal: MealType?, day: LoggedDay?) throws -> (entry: FoodEntry, answer: String) {
+        let logged = try log([SpokenLogItem(quickCalories: value)], meal: meal, day: day)
+        guard let entry = logged.entries.first else { throw SiriActionError.nothingToLog }
+        return (entry, logged.answer)
+    }
+
     /// Logs every item into one meal in one save, and says what was logged
-    /// and what's left of today's goal.
+    /// and what's left of today's goal. Quick calories outside the limits
+    /// log nothing, foods included.
     @discardableResult
     public func log(_ items: [SpokenLogItem], meal: MealType?, day: LoggedDay?) throws -> (entries: [FoodEntry], answer: String) {
         // Never add an empty meal.
         guard !items.isEmpty else { throw SiriActionError.nothingToLog }
+        for item in items {
+            if case .quickCalories(let value) = item.content, !value.isValid { throw SiriActionError.invalidQuickCalories }
+        }
         let target = try Meal.spokenTarget(meal: meal, day: day, now: now, timeZone: timeZone, in: context)
         let logged = try context.edit(undoManager: nil) {
             try FoodEntry.log(items, into: target, timeZone: timeZone, now: now, in: context)
         }
         let summary = try DaySummary.load(day: target.day, in: context)
         let answer = SiriAnswers.logged(
-            items.map(\.food.name),
+            items.map(spokenName),
             mealType: logged.meal.mealType,
             dayPhrase: dayPhrase(target.day),
             remaining: summary.remaining,
@@ -300,6 +358,18 @@ public struct SiriActions {
     }
 
     // MARK: Helpers
+
+    /// How the logged answer names an item: a food by its name, quick
+    /// calories with its servings and total ("2 slices of pizza, 520
+    /// calories").
+    private func spokenName(_ item: SpokenLogItem) -> String {
+        switch item.content {
+        case .food(let food, _):
+            food.name
+        case .quickCalories(let value):
+            SiriAnswers.quickItem(name: value.name, servings: value.servings, servingName: value.servingName, totalKilocalories: value.totalKilocalories, units: units)
+        }
+    }
 
     func report(_ range: TrendRange) throws -> TrendReport {
         var calendar = Calendar.current

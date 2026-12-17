@@ -291,11 +291,16 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         /// `Nutrient` raw values `labelNutrients` are incomplete for (logged
         /// from a recipe whose ingredients don't all state them).
         public var incompleteNutrients: [String]?
+        /// `true` for a quick calories entry: calories (and any macros) the
+        /// user typed, with no food, so `foodID` is absent. Absent means
+        /// false, as in files from before quick calories.
+        public var isQuickCalories: Bool?
 
         public init(
             syncID: UUID? = nil, healthSyncVersion: Int? = nil, foodID: String? = nil, name: String? = nil, brand: String? = nil,
             amount: EntryAmount? = nil, labelBasis: LabelBasis? = nil, servingSizes: [ServingSize]? = nil,
-            labelNutrients: NutrientValues? = nil, createdAt: Date? = nil, incompleteNutrients: [String]? = nil
+            labelNutrients: NutrientValues? = nil, createdAt: Date? = nil, incompleteNutrients: [String]? = nil,
+            isQuickCalories: Bool? = nil
         ) {
             self.syncID = syncID
             self.healthSyncVersion = healthSyncVersion
@@ -308,6 +313,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.labelNutrients = labelNutrients
             self.createdAt = createdAt
             self.incompleteNutrients = incompleteNutrients
+            self.isQuickCalories = isQuickCalories
         }
 
         public init(from decoder: any Decoder) throws {
@@ -323,6 +329,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             labelNutrients = c.lenient(NutrientValues.self, .labelNutrients)
             createdAt = c.lenient(Date.self, .createdAt)
             incompleteNutrients = c.lenient([String].self, .incompleteNutrients)
+            isQuickCalories = c.lenient(Bool.self, .isQuickCalories)
         }
 
         /// Nutrients for the amount eaten, or `nil` if the amount can't be

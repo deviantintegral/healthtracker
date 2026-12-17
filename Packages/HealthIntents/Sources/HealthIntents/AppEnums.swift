@@ -118,3 +118,23 @@ public enum TrendRangeAppEnum: String, AppEnum {
         TrendRange(rawValue: rawValue) ?? .week
     }
 }
+
+/// Whether spoken calories for several servings are for each one or for
+/// all of them, the answer to "Is that 260 calories each, or in total?".
+public enum QuickCaloriesBasisAppEnum: String, AppEnum {
+    case each
+    case inTotal
+
+    public static let typeDisplayRepresentation: TypeDisplayRepresentation = "Each or In Total"
+    public static let caseDisplayRepresentations: [QuickCaloriesBasisAppEnum: DisplayRepresentation] = [
+        .each: DisplayRepresentation(title: "Each", synonyms: ["Apiece", "Per serving", "Each one"]),
+        .inTotal: DisplayRepresentation(title: "In Total", synonyms: ["Total", "Altogether", "All together"]),
+    ]
+
+    public var basis: SpokenQuickCalories.Basis {
+        switch self {
+        case .each: .perServing
+        case .inTotal: .total
+        }
+    }
+}

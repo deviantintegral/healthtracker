@@ -137,13 +137,14 @@ struct LogPasteboardCommands: Commands {
     }
 }
 
-/// The Food menu: repeat logged food, save a meal as a recipe, favourite
+/// The Food menu: log quick calories, repeat logged food, save a meal as a recipe, favourite
 /// foods and review scans in the focused window. ⌘D follows the Mac's
 /// Duplicate convention. Favourites use ⌥⌘L, not Mail's Flag (⇧⌘L): that is
 /// the system's Search With Google service, which a menu item here would
 /// take over even while disabled (issue #52). Services' default shortcuts
 /// are ⌘ or ⇧⌘, so ⌥⌘L doesn't clash with one.
 struct FoodCommands: Commands {
+    @FocusedValue(\.newItem) private var newItem
     @FocusedValue(\.logSelectionActions) private var log
     @FocusedValue(\.favoriteTarget) private var favorites
     @FocusedValue(\.referenceTarget) private var reference
@@ -152,6 +153,13 @@ struct FoodCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Food") {
+            // ⌥⌘E (E for energy): ⌥⌘ keeps clear of the system Services'
+            // ⌘ and ⇧⌘ shortcuts (issue #52). It opens the form for the
+            // Log's selected meal, else the current hour's.
+            Button("Log Quick Calories…") { newItem?.wrappedValue = .quickCalories }
+                .keyboardShortcut("e", modifiers: [.command, .option])
+                .disabled(newItem == nil)
+            Divider()
             Button("Log Again Today") { log?.logAgain?() }
                 .keyboardShortcut("d", modifiers: .command)
                 .disabled(log?.logAgain == nil)

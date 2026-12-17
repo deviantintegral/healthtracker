@@ -228,9 +228,12 @@ public enum BackupRestorer {
                 entry.syncID = entryRecord.syncID ?? UUID()
                 entry.healthSyncVersion = entryRecord.healthSyncVersion ?? 1
                 entry.createdAt = entryRecord.createdAt ?? meal.timestamp
+                entry.isQuickCalories = entryRecord.isQuickCalories == true
                 context.insert(entry)
                 entry.meal = meal
-                entry.food = entryRecord.foodID.flatMap { foodsByID[$0] }
+                // A quick calories entry has no food, even if a hand-edited
+                // file names one: its edit helper relies on that.
+                entry.food = entry.isQuickCalories ? nil : entryRecord.foodID.flatMap { foodsByID[$0] }
             }
         }
 

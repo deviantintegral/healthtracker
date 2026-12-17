@@ -71,7 +71,7 @@ A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one servin
 
 **Meal**: `timestamp`, `timeZone`, `mealType` (`breakfast`, `lunch`, `dinner` or `snack`), `note`, `entries`.
 
-**Food entry** (inside a meal): `syncID` (UUID, also the Apple Health sync identifier), `healthSyncVersion`, `foodID` (the food's `id`; absent when the food was deleted after logging), `name` and `brand` as logged, `amount`, `labelBasis`, `servingSizes` and `labelNutrients` (the label snapshot taken when logged), `createdAt`, `incompleteNutrients` (as on a food, when logged from a recipe with incomplete sums). Nutrients eaten = `labelNutrients` scaled from `labelBasis` to `amount`.
+**Food entry** (inside a meal): `syncID` (UUID, also the Apple Health sync identifier), `healthSyncVersion`, `foodID` (the food's `id`; absent when the food was deleted after logging), `name` and `brand` as logged, `amount`, `labelBasis`, `servingSizes` and `labelNutrients` (the label snapshot taken when logged), `createdAt`, `incompleteNutrients` (as on a food, when logged from a recipe with incomplete sums), `isQuickCalories` (`true` for a quick calories entry: calories, and any protein, carbohydrate and fat, typed per serving with no food, so it has no `foodID` and a restore never links one; absent means false, as in files from before quick calories). Nutrients eaten = `labelNutrients` scaled from `labelBasis` to `amount`.
 
 **Weight**: `syncID`, `healthSyncVersion`, `timestamp`, `kilograms`, `note`, `origin` (`app` or `health`), and for Health-origin weights `healthSourceName` and `healthSampleUUID`. Health-origin weights are exported for people reading the file, but a restore never brings them back: they are Health's data, and Health sync keeps them current.
 

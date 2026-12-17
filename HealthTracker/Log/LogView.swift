@@ -163,8 +163,19 @@ struct LogView: View {
                 case .newMeal:
                     MealForm(day: day) { [day] draft in addedMeals.append(.added(draft, on: day)) }
                 case .addEntry(let meal): EntryForm(meal: meal, undoManager: undoManager)
+                case .quickCalories(let meal):
+                    // An empty meal, once saved with the entry, fills its
+                    // type's slot itself.
+                    QuickCaloriesSheet(destination: EntryDestination(meal), undoManager: undoManager) { _ in
+                        if case .empty(let empty) = meal { addedMeals.removeAll { $0.id == empty.id } }
+                    }
                 case .editMeal(let meal): MealForm(meal: meal, undoManager: undoManager)
-                case .editEntry(let entry): EntryAmountEditor(entry: entry, moved: followMoved)
+                case .editEntry(let entry):
+                    if entry.isQuickCalories {
+                        QuickCaloriesEditSheet(entry: entry)
+                    } else {
+                        EntryAmountEditor(entry: entry, moved: followMoved)
+                    }
                 case .addToEmptyMeal(let meal):
                     // Once saved, the meal fills its type's slot itself.
                     EntryForm(emptyMeal: meal, undoManager: undoManager) { addedMeals.removeAll { $0.id == meal.id } }
@@ -192,6 +203,12 @@ struct LogView: View {
                 Button("Delete Meal", role: .destructive) { deleteMeal(meal) }
             }
             .onNewItem(.meal, request: $newItem) { sheet = .newMeal }
+            // Food > Log Quick Calories…: for the selected meal, else the
+            // meal Add Food would use now. Like `onNewItem`, it also runs on
+            // appear and replaces any open sheet.
+            .onNewItem(.quickCalories, request: $newItem) {
+                sheet = .quickCalories(selectedPasteTarget ?? addFoodTarget)
+            }
             // A meal reminder: Add Food for today's meal of its type, or
             // for a new one. Like `onNewItem`, it also runs on appear and
             // replaces any open sheet.
@@ -894,7 +911,9 @@ private enum MealRecipeSelection {
             return
         }
         let foods = meals.isEmpty ? entries : meal.sortedEntries
-        self = foods.isEmpty ? .nothing : .foods(meal, foods)
+        // Quick calories entries aren't ingredients: with only those (or
+        // none) there is nothing to save.
+        self = foods.allSatisfy(\.isQuickCalories) ? .nothing : .foods(meal, foods)
     }
 
     var isAvailable: Bool {
@@ -934,6 +953,8 @@ private enum LogSheet: Identifiable {
     case addToEmptyMeal(EmptyMeal)
     case editEmptyMeal(EmptyMeal)
     case saveAsRecipe(RecipeStart)
+    /// Quick Calories for a meal, saved or not.
+    case quickCalories(LogMeal)
     #if os(iOS)
     /// Settings opened on My Goals, from Today's goal.
     case goals
@@ -947,6 +968,7 @@ private enum LogSheet: Identifiable {
         case addToEmptyMeal(EmptyMeal.ID)
         case editEmptyMeal(EmptyMeal.ID)
         case saveAsRecipe(UUID)
+        case quickCalories(LogMeal.ID)
         #if os(iOS)
         case goals
         #endif
@@ -961,6 +983,7 @@ private enum LogSheet: Identifiable {
         case .addToEmptyMeal(let meal): .addToEmptyMeal(meal.id)
         case .editEmptyMeal(let meal): .editEmptyMeal(meal.id)
         case .saveAsRecipe(let start): .saveAsRecipe(start.id)
+        case .quickCalories(let meal): .quickCalories(meal.id)
         #if os(iOS)
         case .goals: .goals
         #endif
@@ -973,7 +996,7 @@ private enum LogSheet: Identifiable {
         case .editEntry(let entry): .entry(entry.persistentModelID)
         case .editMeal(let meal): .meal(.saved(meal.persistentModelID))
         case .editEmptyMeal(let meal): .meal(.empty(meal.id))
-        case .newMeal, .addEntry, .addToEmptyMeal, .saveAsRecipe: nil
+        case .newMeal, .addEntry, .addToEmptyMeal, .saveAsRecipe, .quickCalories: nil
         #if os(iOS)
         case .goals: nil
         #endif
@@ -1157,7 +1180,7 @@ private struct DayMealsList: View {
         let chosen = entries(for: items)
         let recipe = MealRecipeSelection(meals: savedMeals(for: items), entries: chosen)
         if !chosen.isEmpty {
-            Button("Edit Amount…") { actions.present(.editEntry(chosen[0])) }
+            EditEntryButton(entry: chosen[0], actions: actions)
                 .disabled(items.count != 1)
             Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain(chosen) }
                 .accessibilityIdentifier("entry-log-again")
@@ -1279,9 +1302,12 @@ private struct MealSection: View {
                     .accessibilityIdentifier("meal-header")
             } energy: {
                 Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
+                    .accessibilityIdentifier("meal-energy-\(meal.mealType.name)")
             }
             Menu("Meal Actions", systemImage: "ellipsis.circle") {
                 Button("Edit Meal…") { actions.present(.editMeal(meal)) }
+                Button("Log Quick Calories…", systemImage: "flame") { actions.present(.quickCalories(.saved(meal))) }
+                    .accessibilityIdentifier("meal-quick-calories")
                 if meal.canLogAgain() {
                     Button("Log Meal Again Today", systemImage: "arrow.uturn.forward") { actions.logMealAgain(meal) }
                         .accessibilityIdentifier("meal-log-again")
@@ -1289,7 +1315,7 @@ private struct MealSection: View {
                 Button("Copy Meal", systemImage: "doc.on.doc") { actions.copyMeal(meal) }
                     .accessibilityIdentifier("meal-copy")
                 LogPasteButton(target: .saved(meal), actions: actions)
-                if !(meal.entries ?? []).isEmpty {
+                if meal.sortedEntries.contains(where: { !$0.isQuickCalories }) {
                     Button("Save as Recipe…", systemImage: "fork.knife") { actions.saveAsRecipe(meal, meal.sortedEntries) }
                         .accessibilityIdentifier("meal-save-as-recipe")
                 }
@@ -1323,7 +1349,7 @@ private struct MealSection: View {
             .accessibilityIdentifier("entry-row-\(entry.name)")
             .siriEntity(entry)
             .contextMenu {
-                Button("Edit Amount…") { actions.present(.editEntry(entry)) }
+                EditEntryButton(entry: entry, actions: actions)
                 Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }
                     .accessibilityIdentifier("entry-log-again")
                 Divider()
@@ -1489,6 +1515,8 @@ private struct EmptyMealSection: View {
             }
             Menu("Meal Actions", systemImage: "ellipsis.circle") {
                 Button("Edit Meal…") { actions.present(.editEmptyMeal(meal)) }
+                Button("Log Quick Calories…", systemImage: "flame") { actions.present(.quickCalories(.empty(meal))) }
+                    .accessibilityIdentifier("meal-quick-calories")
                 LogPasteButton(target: .empty(meal), actions: actions)
             }
             .labelStyle(.iconOnly)
@@ -1629,6 +1657,22 @@ private extension View {
     }
 }
 
+/// The context menu's edit item: "Edit Amount…", or "Edit Quick Calories…"
+/// for a quick entry (which has fields rather than an amount).
+private struct EditEntryButton: View {
+    let entry: FoodEntry
+    let actions: LogActions
+
+    var body: some View {
+        if entry.isQuickCalories {
+            Button("Edit Quick Calories…") { actions.present(.editEntry(entry)) }
+                .accessibilityIdentifier("entry-edit-quick-calories")
+        } else {
+            Button("Edit Amount…") { actions.present(.editEntry(entry)) }
+        }
+    }
+}
+
 private struct EntryRow: View {
     let entry: FoodEntry
     let energyUnit: EnergyUnit
@@ -1645,13 +1689,29 @@ private struct EntryRow: View {
         }
     }
 
+    /// A quick entry of one plain "serving" reads "Quick Calories · 300
+    /// kcal", not "1 serving".
+    private var hidesAmount: Bool {
+        guard let quick = entry.quickCalories else { return false }
+        return quick.servings == 1 && quick.servingName == QuickCalories.defaultServingName
+    }
+
+    /// "2 slices" for a quick entry (its serving has no size to show),
+    /// else the amount as lists show it.
+    private var amountText: String {
+        guard let quick = entry.quickCalories else { return entry.amount.displayText }
+        return "\(quick.servings.formatted()) \(quick.servingNameForCount)"
+    }
+
     private var content: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(entry.name)
-                Text(entry.amount.displayText)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                if !hidesAmount {
+                    Text(amountText)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer()
             Text(entry.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? "—")

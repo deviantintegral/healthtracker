@@ -742,6 +742,61 @@ struct MigrationTests {
         #expect(try UserProfile.current(in: reopened)?.heightCentimetres == 170)
     }
 
+    @Test func v13StoreMigratesToV14WithEveryEntryAFoodsEntry() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV14MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let syncID = UUID()
+
+        // A store written by the V13 app, with a logged food.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV13.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV13.mainStoreModels, version: SchemaV13.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV13.deviceLocalModels, version: SchemaV13.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            let meal = SchemaV13.Meal()
+            context.insert(meal)
+            let entry = SchemaV13.FoodEntry(
+                name: "Apple", brand: nil, basis: .per100Grams, servingSizes: [],
+                labelNutrients: NutrientValues([.energy: 52]), amount: .grams(150)
+            )
+            entry.syncID = syncID
+            context.insert(entry)
+            entry.meal = meal
+            try context.save()
+        }
+
+        // The current container migrates it: the entry is intact and isn't a
+        // quick calories entry. A quick entry can then be stored.
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            let apple = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)
+            #expect(apple.syncID == syncID)
+            #expect(apple.nutrients[.energy] == 78)
+            #expect(!apple.isQuickCalories)
+            apple.isQuickCalories = true
+            try context.save()
+        }
+
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        #expect(try reopened.fetch(FetchDescriptor<FoodEntry>()).first?.isQuickCalories == true)
+    }
+
     @Test func newRowsGetTheirOwnSyncIDs() throws {
         let context = ModelContext(try HealthStoreContainer.make(.inMemory))
         let first = WeightEntry(kilograms: 80)
