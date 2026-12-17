@@ -1,7 +1,6 @@
 import SwiftUI
 #if os(iOS)
 import UIKit
-import ObjectiveC
 #endif
 
 /// DIAGNOSTIC BRANCH ONLY (#288). Launch arguments that turn off parts of
@@ -39,8 +38,8 @@ enum Diag288 {
     private static func append(_ text: String) {
         guard let data = text.data(using: .utf8) else { return }
         if let handle = FileHandle(forWritingAtPath: dumpPath) {
-            handle.seekToEndOfFile()
-            handle.write(data)
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
             try? handle.close()
         } else {
             FileManager.default.createFile(atPath: dumpPath, contents: data)
@@ -48,27 +47,16 @@ enum Diag288 {
     }
 
     private static func animationClasses() -> [String] {
-        var count: UInt32 = 0
-        guard let list = objc_copyClassList(&count) else { return [] }
-        defer { free(UnsafeMutableRawPointer(list)) }
-        var names: [String] = []
-        for index in 0..<Int(count) {
-            let name = String(cString: class_getName(list[index]))
-            if name.contains("InProcessAnimation") || name.contains("AnimationsIdle") || name.contains("XCTAnimation") {
-                names.append(name)
-            }
-        }
-        return names.sorted()
+        [
+            "_UIInProcessAnimationManager", "UIViewInProcessAnimationManager", "UIViewInProcessAnimation",
+            "_UIViewInProcessAnimationManager", "XCTAnimationsIdleNotifier", "XCUIAnimationsIdleNotifier",
+            "XCTApplicationStateObserver", "UIViewPropertyAnimator", "_UIAnimationCoordinator",
+        ].filter { NSClassFromString($0) != nil }
     }
 
     @MainActor
     private static func windows() -> [UIWindow] {
-        var result = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-        let selector = NSSelectorFromString("allWindowsIncludingInternalWindows:onlyVisibleWindows:")
-        if UIWindow.responds(to: selector),
-           let more = (UIWindow.self as AnyObject).perform(selector, with: true, with: true)?.takeUnretainedValue() as? [UIWindow] {
-            for window in more where !result.contains(window) { result.append(window) }
-        }
+        let result = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
         return result
     }
 
@@ -77,6 +65,7 @@ enum Diag288 {
         var lines: [String] = []
         let elapsed = String(format: "%.1f", Date().timeIntervalSince(started))
         var layerCount = 0
+        var matches = 0
         func path(of layer: CALayer) -> String {
             var parts: [String] = []
             var current: CALayer? = layer
@@ -97,41 +86,22 @@ enum Diag288 {
             if let keys = layer.animationKeys(), !keys.isEmpty {
                 for key in keys {
                     guard let animation = layer.animation(forKey: key) else { continue }
-                    var detail = "\(type(of: animation)) key=\(key) dur=\(animation.duration) repeat=\(animation.repeatCount) repeatDur=\(animation.repeatDuration) begin=\(animation.beginTime) removed=\(animation.isRemovedOnCompletion) fill=\(animation.fillMode.rawValue) speed=\(animation.speed)"
+                    if animation.duration == .infinity, key.contains("match") || key.contains("Match") {
+                        matches += 1
+                        continue
+                    }
+                    var detail = "\(type(of: animation)) key=\(key) dur=\(animation.duration) repeat=\(animation.repeatCount) begin=\(animation.beginTime) removed=\(animation.isRemovedOnCompletion) speed=\(animation.speed)"
                     if let property = animation as? CAPropertyAnimation { detail += " keyPath=\(property.keyPath ?? "-")" }
-                    lines.append("  ANIM \(detail) frame=\(layer.frame) hidden=\(layer.isHidden) opacity=\(layer.opacity) :: \(path(of: layer))")
+                    lines.append("  ANIM \(detail) frame=\(layer.frame) :: \(path(of: layer).prefix(260))")
                 }
             }
             for sublayer in layer.sublayers ?? [] { walk(sublayer) }
         }
         let all = windows()
         for window in all {
-            lines.append(" WINDOW \(type(of: window)) hidden=\(window.isHidden) level=\(window.windowLevel.rawValue)")
             walk(window.layer)
         }
-        var state = "t=\(elapsed) now=\(CACurrentMediaTime()) windows=\(all.count) layers=\(layerCount)"
-        let inBlock = NSSelectorFromString("_isInAnimationBlock")
-        if UIView.responds(to: inBlock) {
-            state += " inAnimationBlock=\((UIView.self as AnyObject).perform(inBlock) != nil)"
-        }
-        for name in ["_UIInProcessAnimationManager", "UIViewInProcessAnimationManager"] {
-            guard let cls = NSClassFromString(name) as? NSObject.Type else { continue }
-            for getter in ["sharedManager", "sharedInstance"] where cls.responds(to: NSSelectorFromString(getter)) {
-                if let manager = cls.perform(NSSelectorFromString(getter))?.takeUnretainedValue() as? NSObject {
-                    state += " \(name)=\(manager.debugDescription)"
-                    var count: UInt32 = 0
-                    if let ivars = class_copyIvarList(type(of: manager), &count) {
-                        for index in 0..<Int(count) {
-                            guard let cName = ivar_getName(ivars[index]) else { continue }
-                            let ivarName = String(cString: cName)
-                            let encoding = ivar_getTypeEncoding(ivars[index]).map { String(cString: $0) } ?? "?"
-                            state += " \(ivarName):\(encoding)"
-                        }
-                        free(ivars)
-                    }
-                }
-            }
-        }
+        let state = "t=\(elapsed) now=\(CACurrentMediaTime()) windows=\(all.count) layers=\(layerCount) infiniteMatch=\(matches)"
         append("DUMP \(state)\n" + lines.joined(separator: "\n") + "\n")
     }
     #endif

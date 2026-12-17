@@ -19,13 +19,13 @@ final class AnimationStallDiagnosticTests: XCTestCase {
     }
 
     @MainActor
-    private func run(_ variant: String, arguments: [String] = [], pause: TimeInterval = 0) {
+    private func run(_ variant: String, arguments: [String] = [], pause: TimeInterval = 0, dump: Bool = true) {
         #if os(iOS)
         var stalls = 0
         var times: [String] = []
         var printedQuiet = false
         for iteration in 1...iterations {
-            let app = launchApp(arguments: ["-seed-log-day", "YES", "-ui-appearance", "light", "-diag-dump", "YES"] + arguments)
+            let app = launchApp(arguments: ["-seed-log-day", "YES", "-ui-appearance", "light", "-diag-dump", dump ? "YES" : "NO"] + arguments)
             select(section: "log", title: "Log", in: app)
             _ = element("entry-row-Oatmeal", in: app)
             let menu = app.descendants(matching: .any).matching(identifier: "log-add-menu").firstMatch
@@ -38,7 +38,7 @@ final class AnimationStallDiagnosticTests: XCTestCase {
             if stalled { stalls += 1 }
             times.append(String(format: "%.1f", seconds))
             print("DIAG288 variant=\(variant) iteration=\(iteration) tap=\(String(format: "%.1f", seconds))s")
-            let all = dumps()
+            let all = dump ? dumps() : []
             if stalled {
                 // The first dump (classes), the ones around the tap, and
                 // two from deep in the wait.
@@ -55,7 +55,8 @@ final class AnimationStallDiagnosticTests: XCTestCase {
         #endif
     }
 
-    @MainActor func testA_Baseline() { run("baseline") }
+    @MainActor func testA_Baseline() { run("baseline-no-dump", dump: false) }
+    @MainActor func testA2_BaselineDump() { run("baseline-dump") }
     @MainActor func testB_NoAnimations() { run("no-animations", arguments: ["-diag-no-animations", "YES"]) }
     @MainActor func testC_NoTip() { run("no-tip", arguments: ["-diag-no-tip", "YES"]) }
     @MainActor func testD_NoDayBar() { run("no-day-bar", arguments: ["-diag-no-day-bar", "YES"]) }
@@ -63,5 +64,5 @@ final class AnimationStallDiagnosticTests: XCTestCase {
     @MainActor func testF_NoBannerAnimation() { run("no-banner-animation", arguments: ["-diag-no-banner-animation", "YES"]) }
     @MainActor func testG_NoInspector() { run("no-inspector", arguments: ["-diag-no-inspector", "YES"]) }
     @MainActor func testH_Pause() { run("pause-10s", pause: 10) }
-    @MainActor func testI_BaselineAgain() { run("baseline-again") }
+    @MainActor func testI_BaselineAgain() { run("baseline-again-no-dump", dump: false) }
 }
