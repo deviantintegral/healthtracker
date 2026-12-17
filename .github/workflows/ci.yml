@@ -403,6 +403,11 @@ jobs:
       - name: Swift version
         run: swift --version
 
+      # SwiftUI patterns allowed in one place only (the script's header):
+      # their bug shows only on scrolling, which no unit test can see.
+      - name: Check UI patterns
+        run: bash scripts/check-ui-patterns.sh
+
       # Warnings are errors here, so CI fails on any compiler warning in
       # HealthCore and its tools. Local builds keep them as warnings.
       - name: Test HealthCore

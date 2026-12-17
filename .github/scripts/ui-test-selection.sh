@@ -240,6 +240,7 @@ gate_map() {
 .claude/ smoke
 scripts/mac-vm/ smoke
 scripts/ui-strings.py smoke
+scripts/check-ui-patterns.sh smoke
 LICENSE smoke
 renovate.json smoke
 release-please-config.json smoke
@@ -282,6 +283,7 @@ HealthTracker/Sections/ core
 HealthTracker/Inspector/ core
 HealthTracker/Settings/ core
 HealthTracker/Log/ $log
+HealthTracker/Foods/FoodForm.swift ScrollingTests $foods
 HealthTracker/Foods/ $foods
 HealthTracker/Today/ core
 HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests
