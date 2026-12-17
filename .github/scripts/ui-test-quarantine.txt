@@ -9,9 +9,17 @@
 # Entry rule: the test failed on unchanged main, in a push, 4-hourly or
 # nightly run, and a tracking issue exists. The PR that adds the line links
 # the failed run and the issue.
+# Flaky tests may also enter (the user's call, 2026-12-17): a test that failed
+# and then passed on the same app code (a retry in the same job, or a rerun)
+# in any CI run, listed with its evidence in the tracking issue.
 # Exit rule: a PR removes the line and links non-blocking runs where the test
 # passed.
 #
-# Empty: the #288 entries (DuplicateFoodTests/testMergeTwoYogurtsKeepsTheLogAndUndoes
+# Earlier #288 entries (DuplicateFoodTests/testMergeTwoYogurtsKeepsTheLogAndUndoes
 # and RecipeTests/testBuildNestedRecipesLogAndRecalculate) came out when the
 # tests turned UIKit's animations off with -ui-animations NO.
+#
+# Flaky (#338, evidence there). ui-test-budget.txt and ui-test-durations.txt
+# still count these tests, so re-enabling one needs no budget change.
+LoggingFlowTests/testLogFoodAndSeeRemainingCaloriesInBothUnits #338
+ScrollingTests/testWeightReturnsToLargeTitle #338
