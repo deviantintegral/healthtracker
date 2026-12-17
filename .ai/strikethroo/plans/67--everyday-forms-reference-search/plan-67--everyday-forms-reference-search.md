@@ -162,3 +162,31 @@ The Linux VM's Swift toolchain (`swift test` in `Packages/HealthCore`). No Mac V
 - 2026-12-16: Created (autonomous; user decisions from the coordinator).
 - 2026-12-16: Refined: recorded the lead form for cheese, chicken and bread, how the bundled "first ten" check treats curated "Group, food" rows, and deferred own-food ranking (UX finding A21) to issue #305.
 
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Everyday forms and qualifier tie-break] --> 002[Task 002: Bundled ranking pins]
+    001 --> 003[Task 003: Docs]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Ranking
+**Parallel Tasks:**
+- ✔️ Task 001: Curated everyday forms and the qualifier tie-break in ReferenceCatalogue
+
+### ✅ Phase 2: Pins and docs
+**Parallel Tasks:**
+- ✔️ Task 002: Pin the staples' ranking against the bundled catalogue (depends on: 001)
+- ✔️ Task 003: Document the everyday-form ranking (depends on: 001)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 2
+- Total Tasks: 3
