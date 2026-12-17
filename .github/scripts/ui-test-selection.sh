@@ -192,7 +192,8 @@ quarantine_lines() {
 # The iPad job takes screenshots of iPad-relevant screens: quick logging,
 # the backup flow's export, restore and result, Trends, duplicates,
 # recipes, Siri's prefilled New Food, reference foods, empty meals and
-# reminders. An entry is a class or Class/test.
+# reminders, and Quick Calories (the inspector's quick fields). An entry
+# is a class or Class/test.
 ipad_list="
 QuickLoggingTests
 BackupUITests/testExportRestoreAndRestorePreviousData
@@ -206,6 +207,7 @@ SiriTests
 ReferenceFoodsTests
 EmptyMealsTests
 InspectorTests
+QuickCaloriesTests
 FoodsWeightInspectorTests
 ReminderTests
 TodayTests/testSummaryStates
