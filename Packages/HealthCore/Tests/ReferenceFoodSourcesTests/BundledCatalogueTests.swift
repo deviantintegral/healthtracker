@@ -124,8 +124,7 @@ struct BundledCatalogueTests {
 
     struct Ranking: Sendable, CustomStringConvertible {
         var query: String
-        /// The first results, as they were with the staples-only catalogue
-        /// (rice gained CNF's Spanish rice mixes).
+        /// The first results: the staple's everyday forms (`EverydayForms`).
         var first: [String]
         /// A plain food that must stay near the top, and how near.
         var staple: String
@@ -134,23 +133,63 @@ struct BundledCatalogueTests {
     }
 
     @Test("Plain queries in Canada still lead with plain foods", arguments: [
-        Ranking(query: "apple", first: ["cnf:1487", "cnf:1699", "cnf:1489"], staple: "cnf:1696", within: 15),
-        // Fluid milk sorts after canned and dried milk by name, so only the
-        // UK's semi-skimmed milk makes the list; it must stay in it.
-        Ranking(query: "milk", first: ["cnf:68", "cnf:66", "cnf:67"], staple: "cofid:12-313", within: 50),
-        Ranking(query: "flour", first: ["fdc:2003586", "fdc:2261420", "fdc:2512371"], staple: "fdc:789890", within: 25),
-        Ranking(query: "chicken", first: ["cnf:598", "cnf:6651", "cnf:599"], staple: "cnf:832", within: 5),
-        Ranking(query: "rice", first: ["cnf:7696", "cnf:7448", "cnf:7442"], staple: "fdc:168877", within: 30),
-        Ranking(query: "sugar", first: ["fdc:170674", "fdc:168833", "fdc:169655"], staple: "fdc:169655", within: 3),
+        Ranking(query: "apple", first: ["cnf:1696", "fdc:171688", "cofid:14-319"], staple: "cnf:7218", within: 15),
+        // Fluid milk, not condensed or dried milk.
+        Ranking(query: "milk", first: ["cnf:61", "cnf:63", "cnf:113", "cnf:114", "fdc:171267"], staple: "cofid:12-313", within: 10),
+        Ranking(query: "flour", first: ["cnf:6642", "cnf:4501", "fdc:168894", "cofid:11-886"], staple: "fdc:789890", within: 30),
+        Ranking(query: "chicken", first: ["cnf:841", "cnf:842", "fdc:171077"], staple: "cnf:832", within: 10),
+        Ranking(query: "rice", first: ["cnf:4523", "cnf:4471", "fdc:168878"], staple: "fdc:168877", within: 5),
+        Ranking(query: "sugar", first: ["cnf:4318", "fdc:169655", "cofid:17-063"], staple: "fdc:168833", within: 5),
     ])
     func ranking(_ ranking: Ranking) {
         let ids = catalogue.search(ranking.query, region: "CA").map(\.id)
         #expect(Array(ids.prefix(ranking.first.count)) == ranking.first)
         #expect(ids.prefix(ranking.within).contains(ranking.staple), "\(ranking.staple) isn't in the first \(ranking.within)")
-        // Mixed dishes and branded rows don't lead: the first ten all
+        // Mixed dishes and branded rows don't lead: after the everyday
+        // forms (which may be CNF's "Grains, rice, …"), the first ten all
         // start with the food searched for ("Apple, canned", not "Pie, apple").
-        let leading = ids.prefix(10).compactMap { catalogue.food(id: $0) }
+        let everyday = Set(EverydayForms.byQuery[ranking.query] ?? [])
+        let leading = ids.prefix(10).filter { !everyday.contains($0) }.compactMap { catalogue.food(id: $0) }
         #expect(leading.allSatisfy { SearchText.words(in: $0.name).first?.hasPrefix(ranking.query) == true }, "\(leading.map(\.name))")
+    }
+
+    @Test("Every everyday form exists and leads its staple's search", arguments: EverydayForms.staples.flatMap(\.queries))
+    func everydayFormsExist(query: String) throws {
+        let ids = try #require(EverydayForms.byQuery[query])
+        for id in ids {
+            #expect(catalogue.food(id: id) != nil, "\(id) isn't in the catalogue")
+        }
+        // Each matches the query, so all of them make the first places.
+        let results = catalogue.search(query, region: "CA").map(\.id)
+        #expect(Set(results.prefix(ids.count)) == Set(ids), "\(Set(ids).subtracting(results.prefix(ids.count)))")
+    }
+
+    struct Lead: Sendable, CustomStringConvertible {
+        var query: String
+        var region: String
+        var description: String { "\(query) in \(region)" }
+    }
+
+    @Test("Each region sees its own source's everyday form first", arguments: EverydayForms.staples.flatMap { staple in
+        staple.queries.flatMap { query in ["CA", "US", "GB"].map { Lead(query: query, region: $0) } }
+    })
+    func everydayFormLeads(_ lead: Lead) throws {
+        let own = try #require(ReferenceSource.ranking(forRegion: lead.region).first)
+        let ids = try #require(EverydayForms.byQuery[lead.query])
+        let expected = try #require(ids.first { ReferenceFood.source(ofID: $0) == own }, "no \(own) form for \(lead.query)")
+        #expect(catalogue.search(lead.query, region: lead.region).first?.id == expected)
+    }
+
+    @Test("Searching milk leads with fluid milk in every region")
+    func milkSearch() {
+        let canada = catalogue.search("milk", region: "CA")
+        #expect(canada.first?.name == "Milk, fluid, partly skimmed, 2% M.F.")
+        let processed = ["condensed", "dry", "powder", "evaporated"]
+        #expect(!canada.prefix(10).contains { food in processed.contains { SearchText.words(in: food.name).contains($0) } }, "\(canada.prefix(10).map(\.name))")
+        #expect(catalogue.search("milk", region: "US").first?.id == "fdc:171267")
+        #expect(catalogue.search("milk", region: "GB").first?.id == "cofid:12-313")
+        // Asking for a processed form still finds it first.
+        #expect(catalogue.search("condensed milk", region: "CA").first?.id == "cnf:68")
     }
 
     @Test("Searching pizza finds the mixed dishes that used to be left out")
