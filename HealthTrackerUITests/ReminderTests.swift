@@ -123,7 +123,8 @@ final class ReminderTests: XCTestCase {
     func testWeightReminderOpensWeightForm() {
         let app = launchApp(arguments: ["-open-reminder", "weight"])
         _ = element("weight-value", in: app)
-        XCTAssertTrue(app.navigationBars["New Weight Entry"].firstMatch.exists, "New Weight Entry isn't shown")
+        XCTAssertTrue(app.navigationBars["Log Weight"].firstMatch.exists, "Log Weight isn't shown")
+        XCTAssertTrue(waitForKeyboardFocus("weight-value", in: app), "The weight field isn't focused")
         attachScreenshot(named: "Reminder tap weight form", app: app)
     }
 

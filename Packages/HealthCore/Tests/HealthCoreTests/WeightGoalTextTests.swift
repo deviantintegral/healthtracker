@@ -68,6 +68,61 @@ struct WeightGoalTextTests {
         #expect(WeightGoalText.progress(summary, unit: .kilograms, today: today, timeZone: toronto, locale: locale) == "2.4 kg to go · by Dec 31")
     }
 
+    private func trendText(
+        _ kilograms: Double?, _ date: WeightGoalSummary.DisplayDate? = nil, reached: Bool = false,
+        unreachable: WeightGoalSummary.Unreachable? = nil, trend: Double = 79.6,
+        unit: SiriAnswers.WeightUnit = .kilograms, style: WeightGoalText.Style = .compact
+    ) -> String? {
+        WeightGoalText.progress(
+            weightToGoKilograms: kilograms, date: date, isReached: reached, unreachable: unreachable,
+            trendKilograms: trend, unit: unit, today: today, style: style, timeZone: toronto, locale: locale
+        )
+    }
+
+    @Test func progressNamesTheTrendWeightInEveryState() {
+        let target = WeightGoalSummary.DisplayDate.target(LoggedDay(year: 2027, month: 3, day: 12))
+        let projected = WeightGoalSummary.DisplayDate.projected(LoggedDay(year: 2026, month: 12, day: 30))
+        #expect(trendText(4.6, target) == "Trend 79.6 kg · 4.6 kg to go · by Mar 12, 2027")
+        #expect(trendText(4.6, projected) == "Trend 79.6 kg · 4.6 kg to go · Projected Dec 30")
+        #expect(trendText(4.6) == "Trend 79.6 kg · 4.6 kg to go")
+        #expect(trendText(4.6, unreachable: .notMovingTowardsGoal) == "Trend 79.6 kg · 4.6 kg to go · No projected date")
+        #expect(trendText(0.2, reached: true, trend: 75.2) == "Goal Reached · Trend 75.2 kg")
+        #expect(trendText(1.0, projected, trend: 80, unit: .pounds) == "Trend 176.4 lb · 2.2 lb to go · Projected Dec 30")
+        #expect(trendText(nil) == nil)
+
+        #expect(trendText(4.6, target, style: .spoken) == "Trend weight 79.6 kilograms, 4.6 kilograms to go, by March 12, 2027")
+        #expect(trendText(0.2, reached: true, trend: 75.2, style: .spoken) == "Goal reached, trend weight 75.2 kilograms")
+    }
+
+    @Test func summaryIncludesTheTrendUnlessAskedNotTo() {
+        let summary = WeightGoalSummary(
+            goalKilograms: 75, weightToGoKilograms: 4.6,
+            date: .target(LoggedDay(year: 2026, month: 12, day: 31)), isReached: false,
+            startKilograms: 82, trendKilograms: 79.6
+        )
+        #expect(WeightGoalText.progress(summary, unit: .kilograms, today: today, timeZone: toronto, locale: locale)
+            == "Trend 79.6 kg · 4.6 kg to go · by Dec 31")
+        #expect(WeightGoalText.progress(summary, unit: .kilograms, today: today, includesTrend: false, timeZone: toronto, locale: locale)
+            == "4.6 kg to go · by Dec 31")
+    }
+
+    @Test func changeLineFromTheStartWeight() {
+        func change(_ start: Double, _ trend: Double, unit: SiriAnswers.WeightUnit = .kilograms, style: WeightGoalText.Style = .compact) -> String {
+            WeightGoalText.change(fromKilograms: start, toKilograms: trend, unit: unit, style: style, locale: locale)
+        }
+        #expect(change(82, 79.6) == "Down 2.4 kg from 82.0 kg")
+        #expect(change(82, 82.8) == "Up 0.8 kg from 82.0 kg")
+        #expect(change(82, 82.02) == "No change from 82.0 kg")
+        #expect(change(82, 79.6, style: .spoken) == "Down 2.4 kilograms from 82.0 kilograms")
+        // 82 kg = 180.8 lb, 79.6 kg = 175.5 lb: the difference of the shown values.
+        #expect(change(82, 79.6, unit: .pounds) == "Down 5.3 lb from 180.8 lb")
+
+        let summary = WeightGoalSummary(goalKilograms: 75, weightToGoKilograms: 4.6, date: nil, isReached: false, startKilograms: 82, trendKilograms: 79.6)
+        #expect(WeightGoalText.change(summary, unit: .kilograms, locale: locale) == "Down 2.4 kg from 82.0 kg")
+        let noTrend = WeightGoalSummary(goalKilograms: 75, weightToGoKilograms: nil, date: nil, isReached: false, startKilograms: 82)
+        #expect(WeightGoalText.change(noTrend, unit: .kilograms, locale: locale) == nil)
+    }
+
     @Test func goalWeightText() {
         #expect(WeightGoalText.goal(70, unit: .kilograms, locale: locale) == "70.0 kg")
     }

@@ -1,7 +1,7 @@
 import XCTest
 
 /// The core flow: set a goal, create a food, log it, check remaining
-/// calories, record a weight, then switch to kJ and lb.
+/// calories, log a weight, then switch to kJ and lb.
 final class LoggingFlowTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -76,7 +76,10 @@ final class LoggingFlowTests: XCTestCase {
         // Weight: 80 kg.
         select(section: "weight", title: "Weight", in: app)
         press("add-weight", in: app)
-        type("80", into: "weight-value", in: app)
+        // The form opens with the field focused: type without tapping it.
+        _ = element("weight-value", in: app)
+        XCTAssertTrue(waitForKeyboardFocus("weight-value", in: app), "Log Weight didn't focus the weight field")
+        app.typeText("80")
         press("weight-save", in: app)
         XCTAssertEqual(displayedText("weight-row-value", in: app), "80.0 kg")
 
@@ -100,7 +103,7 @@ final class LoggingFlowTests: XCTestCase {
     /// uses the toolbar + buttons.
     @MainActor
     private func fileMenuOpensNewItemForms(in app: XCUIApplication) {
-        for (menuItem, field) in [("New Food", "food-name"), ("New Meal", "meal-save"), ("New Weight Entry", "weight-value")] {
+        for (menuItem, field) in [("New Food", "food-name"), ("New Meal", "meal-save"), ("Log Weight…", "weight-value")] {
             app.menuBars.menuBarItems["File"].click()
             let item = app.menuBars.menuItems[menuItem]
             XCTAssertTrue(item.waitToExist(timeout: 10), "File > \(menuItem) missing")

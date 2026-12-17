@@ -51,7 +51,7 @@ struct WeightTip: Tip {
     var id: String { "weight-tip-\(generation)" }
     var title: Text { Text("Log Your Weight") }
     var message: Text? {
-        Text("Weigh in regularly. Trends smooths the ups and downs into your weight trend.")
+        Text("Weigh in regularly. Progress is measured from your trend weight, which smooths out daily ups and downs.")
     }
     var image: Image? { Image(systemName: "scalemass") }
     var actions: [Tips.Action] { [turnOffTipsAction()] }
