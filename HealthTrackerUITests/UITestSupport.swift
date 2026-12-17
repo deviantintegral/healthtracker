@@ -369,8 +369,9 @@ extension XCTestCase {
         let done = app.navigationBars.buttons["Done"].firstMatch
         for _ in 0..<4 {
             if done.waitToExist(timeout: 2) { break }
-            press(sheetBackButton(in: app))
+            goBackInSheet(in: app)
         }
+        waitUntilSettled(done)
         press(done)
         let root = app.descendants(matching: .any)["settings-root"].firstMatch
         XCTAssertTrue(root.waitToDisappear(timeout: 30), "Settings didn't close", file: file, line: line)
@@ -405,6 +406,16 @@ extension XCTestCase {
     func sheetBackButton(in app: XCUIApplication) -> XCUIElement {
         let buttons = app.navigationBars.buttons.matching(identifier: "BackButton")
         return buttons.element(boundBy: max(buttons.count - 1, 0))
+    }
+
+    /// Presses Back in the frontmost sheet and waits for the sheet to stop
+    /// moving. On iPad the sheet is centred above the keyboard, so it
+    /// slides down as Back hides the keyboard: a press computed before
+    /// then lands where its target was.
+    func goBackInSheet(in app: XCUIApplication) {
+        press(sheetBackButton(in: app))
+        let bars = app.navigationBars
+        waitUntilSettled(bars.element(boundBy: max(bars.count - 1, 0)))
     }
 
     /// A tab's button. iPhone has a tab bar; on iPad the tabs sit in the
