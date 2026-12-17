@@ -3,7 +3,9 @@ import HealthStore
 import SwiftUI
 
 /// A day's Calories (goal and food eaten) and Nutrients sections, read-only:
-/// Today's list and the Trends inspector's day details both show them.
+/// the Trends inspector's day details show them. Today shows the same two
+/// sections, with its log between them (`DayCaloriesSection`,
+/// `DayNutrientsSection`).
 struct DaySummarySections: View {
     let summary: DaySummary?
     let energyUnit: EnergyUnit
@@ -13,66 +15,110 @@ struct DaySummarySections: View {
     let incompleteFooter: LocalizedStringKey
     /// The Food value's accessibility identifier.
     let foodIdentifier: String
-    /// Starts the Goal and nutrient rows' accessibility identifiers
-    /// ("<prefix>-row-goal", "<prefix>-nutrient-protein").
+
+    var body: some View {
+        DayCaloriesSection(summary: summary, energyUnit: energyUnit, foodIdentifier: foodIdentifier, tag: { $0 })
+        DayNutrientsSection(
+            summary: summary,
+            energyUnit: energyUnit,
+            nothingLogged: nothingLogged,
+            incompleteFooter: incompleteFooter,
+            tag: { $0 }
+        )
+    }
+}
+
+/// A day's Calories section: the goal, then the food eaten. Its rows carry
+/// `tag(row)`, which a selectable list (Today's) selects; elsewhere (the
+/// Trends inspector) the tags do nothing.
+struct DayCaloriesSection<Tag: Hashable>: View {
+    let summary: DaySummary?
+    let energyUnit: EnergyUnit
+    /// The Food value's accessibility identifier.
+    let foodIdentifier: String
+    /// Starts the Goal row's accessibility identifier ("<prefix>-row-goal").
     var rowIdentifierPrefix = "day"
     /// Takes "No goal set"'s place in the Goal row when there's no goal:
     /// Today's Set a Goal. The Trends inspector has none.
     var setGoal: AnyView?
-    /// Today's Weight Goal row; `nil` (no row) with no goal and on the Trends
-    /// inspector's read-only day details.
-    var weightGoal: WeightGoalSummary?
-    var weightUnit: BodyWeightUnit = .localeDefault
+    /// With a goal, makes the whole Goal row a button that opens My Goals
+    /// (Today on iPhone, where rows aren't selectable).
+    var editGoal: (() -> Void)?
+    let tag: (TodayRow) -> Tag
 
-    // The rows carry `TodayRow` tags, which Today's selectable list uses
-    // to select them. Elsewhere (the Trends inspector) they do nothing.
     var body: some View {
         Section("Calories") {
-            if summary?.goalKilocalories == nil, let setGoal {
-                // An HStack, not LabeledContent: with a button as its value,
-                // LabeledContent made the row far too tall on iPad and moved
-                // the row separator under the button. The identifier is on
-                // the label, not the row: on macOS a row identifier would
-                // hide the button's.
-                HStack {
-                    Text("Goal")
-                        .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
-                    Spacer()
-                    setGoal
-                }
-                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-                .tag(TodayRow.goal)
-            } else {
-                LabeledContent("Goal", value: summary?.goalKilocalories.map(energyUnit.format(kilocalories:)) ?? String(localized: "No goal set"))
-                    .tag(TodayRow.goal)
-                    .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
-            }
+            goalRow
             // No identifier on the row: on macOS it would hide the value's.
             LabeledContent("Food") {
                 Text(energyUnit.format(kilocalories: summary?.eatenKilocalories ?? 0))
                     .accessibilityIdentifier(foodIdentifier)
             }
-            .tag(TodayRow.food)
+            .tag(tag(.food))
         }
+    }
 
-        if let weightGoal, let progress = weightGoal.progressText(unit: weightUnit) {
-            Section {
-                // One element with the identifier on the row: a LabeledContent
-                // value would be hidden by it on macOS.
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Weight Goal")
-                    Text(progress)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .tag(TodayRow.weightGoal)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Weight Goal")
-                .accessibilityValue(weightGoal.progressText(unit: weightUnit, style: .spoken) ?? progress)
-                .accessibilityIdentifier("today.weightGoalRow")
+    @ViewBuilder
+    private var goalRow: some View {
+        if summary?.goalKilocalories == nil, let setGoal {
+            // An HStack, not LabeledContent: with a button as its value,
+            // LabeledContent made the row far too tall on iPad and moved
+            // the row separator under the button. The identifier is on
+            // the label, not the row: on macOS a row identifier would
+            // hide the button's.
+            HStack {
+                Text("Goal")
+                    .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
+                Spacer()
+                setGoal
             }
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+            .tag(tag(.goal))
+        } else if let goal = summary?.goalKilocalories, let editGoal {
+            let value = energyUnit.format(kilocalories: goal)
+            Button(action: editGoal) {
+                HStack {
+                    Text("Goal")
+                    Spacer()
+                    Text(value)
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Goal")
+            .accessibilityValue(value)
+            .accessibilityHint("Opens My Goals in Settings.")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
+            .tag(tag(.goal))
+        } else {
+            LabeledContent("Goal", value: summary?.goalKilocalories.map(energyUnit.format(kilocalories:)) ?? String(localized: "No goal set"))
+                .tag(tag(.goal))
+                .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
         }
+    }
+}
 
+/// A day's nutrient totals, "≥" where some foods don't list a nutrient.
+struct DayNutrientsSection<Tag: Hashable>: View {
+    let summary: DaySummary?
+    let energyUnit: EnergyUnit
+    /// Shown when nothing was logged.
+    let nothingLogged: LocalizedStringKey
+    /// The footer when some totals are lower bounds ("≥").
+    let incompleteFooter: LocalizedStringKey
+    /// Starts the nutrient rows' accessibility identifiers
+    /// ("<prefix>-nutrient-protein").
+    var rowIdentifierPrefix = "day"
+    let tag: (TodayRow) -> Tag
+
+    var body: some View {
         Section {
             if let summary, !summary.nutrition.totals.isEmpty {
                 ForEach(summary.nutrition.totals.knownNutrients) { nutrient in
@@ -82,7 +128,7 @@ struct DaySummarySections: View {
                         incomplete: summary.nutrition.incomplete.contains(nutrient),
                         energyUnit: energyUnit
                     )
-                    .tag(TodayRow.nutrient(nutrient))
+                    .tag(tag(.nutrient(nutrient)))
                     .accessibilityIdentifier("\(rowIdentifierPrefix)-nutrient-\(nutrient.rawValue)")
                 }
             } else {

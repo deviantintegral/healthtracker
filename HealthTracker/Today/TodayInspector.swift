@@ -9,11 +9,8 @@ enum TodayRow: Hashable {
     /// The Active Energy figure.
     case activeEnergy
     case goal
-    /// The Weight Goal row.
-    case weightGoal
     /// The day's energy, from the Calories section's Food row.
     case food
-    case meal(MealType)
     case nutrient(Nutrient)
 }
 
@@ -23,9 +20,6 @@ struct TodayInspector: View {
     let selection: TodayRow?
     let summary: DaySummary?
     let energyUnit: EnergyUnit
-    /// The weight goal's progress; `nil` without a goal.
-    var weightGoal: WeightGoalSummary?
-    var weightUnit: BodyWeightUnit = .localeDefault
     /// Opens My Goals in Settings, where the goal is set (a sheet on iOS,
     /// the Settings window on the Mac).
     let openSettings: () -> Void
@@ -36,8 +30,6 @@ struct TodayInspector: View {
             InspectorEmptyState(hint: "Select a row to see where its number came from.")
         case .food:
             contributions(title: String(localized: "Food"), nutrient: .energy)
-        case .meal(let mealType):
-            contributions(title: mealType.name, nutrient: .energy, mealType: mealType)
         case .nutrient(let nutrient):
             // A nutrient whose row went away (its last food deleted, here
             // or by sync) explains nothing.
@@ -50,8 +42,6 @@ struct TodayInspector: View {
             activeEnergy
         case .goal:
             goal
-        case .weightGoal:
-            weightGoalPane
         case .remaining:
             remaining
         }
@@ -65,10 +55,10 @@ struct TodayInspector: View {
         nutrient == .energy ? format(amount) : nutrient.format(amount)
     }
 
-    // MARK: Nutrients, Food and meal types
+    // MARK: Nutrients and Food
 
-    private func contributions(title: String, nutrient: Nutrient, mealType: MealType? = nil) -> some View {
-        let breakdown = NutrientBreakdown.compute(nutrient, entries: summary?.entries ?? [], mealType: mealType)
+    private func contributions(title: String, nutrient: Nutrient) -> some View {
+        let breakdown = NutrientBreakdown.compute(nutrient, entries: summary?.entries ?? [])
         let hasEntries = breakdown.isListed || !breakdown.notListed.isEmpty
         return InspectorPane(
             title: title,
@@ -76,7 +66,7 @@ struct TodayInspector: View {
         ) {
             if !hasEntries {
                 Section {
-                    Text(emptyText(for: mealType))
+                    Text("Nothing logged today.")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -118,11 +108,6 @@ struct TodayInspector: View {
         guard hasEntries else { return nil }
         guard breakdown.isListed else { return String(localized: "Not listed") }
         return (breakdown.isIncomplete ? "≥ " : "") + formatted(breakdown.total, of: breakdown.nutrient)
-    }
-
-    private func emptyText(for mealType: MealType?) -> String {
-        guard let mealType else { return String(localized: "Nothing logged today.") }
-        return String(localized: "No \(mealType.name) logged today.")
     }
 
     // MARK: Active Energy
@@ -170,29 +155,6 @@ struct TodayInspector: View {
                 }
                 setGoalLink
             }
-        }
-    }
-
-    // MARK: Weight Goal
-
-    @ViewBuilder
-    private var weightGoalPane: some View {
-        if let weightGoal {
-            InspectorPane(
-                title: String(localized: "Weight Goal"),
-                summary: WeightGoalText.goal(weightGoal.goalKilograms, unit: weightUnit.goalTextUnit)
-            ) {
-                if let progress = weightGoal.progressText(unit: weightUnit) {
-                    Section {
-                        Text(progress)
-                            .accessibilityValue(weightGoal.progressText(unit: weightUnit, style: .spoken) ?? progress)
-                            .accessibilityIdentifier("todayInspector.weightGoal")
-                    }
-                }
-            }
-        } else {
-            // The goal was removed (here or by sync) while its row was selected.
-            InspectorEmptyState(hint: "Select a row to see where its number came from.")
         }
     }
 

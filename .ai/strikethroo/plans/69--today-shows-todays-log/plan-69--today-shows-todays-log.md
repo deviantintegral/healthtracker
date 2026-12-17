@@ -199,3 +199,41 @@ Mac VMs (`scripts/mac-vm/run.sh`) and GitHub Actions; no new dependencies.
 - Deferred to issue #309: recording whether the calorie goal came from the weight goal's Use This Goal, so Today could say so.
 - Not in scope (plans 70, 71): meal order by time, Log day summary, Add Food staying open, one-tap logging.
 - 2026-12-16 (refinement): folded in UX review C5 (User: My Goals reordered, Daily Goal first), which replaced the planned scroll-to-Daily-Goal mechanism; recorded C15 and D5 as covered; added the screen-tip and Trends goal-card decisions.
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Split summary sections] --> 002[Task 002: Today mode of the day log]
+    002 --> 003[Task 003: Goal opens My Goals]
+    003 --> 004[Task 004: UI tests and map]
+    003 --> 005[Task 005: Docs]
+```
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### ✅ Phase 1: Summary sections
+**Parallel Tasks:**
+- ✔️ Task 001: Split the day summary sections and trim Today's inspector
+
+### ✅ Phase 2: Today mode
+**Parallel Tasks:**
+- ✔️ Task 002: Run the Log's day view in a Today mode (depends on: 001)
+
+### ✅ Phase 3: Goal
+**Parallel Tasks:**
+- ✔️ Task 003: Goal row opens My Goals; Daily Calorie Goal first (depends on: 002)
+
+### Phase 4: Tests and docs
+**Parallel Tasks:**
+- Task 004: Update Today's UI tests and the test selection map (depends on: 003)
+- Task 005: Update README, CLAUDE.md and the UI text glossary (depends on: 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 5
