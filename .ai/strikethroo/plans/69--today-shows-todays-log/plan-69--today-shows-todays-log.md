@@ -41,6 +41,9 @@ Addition from the user, the same day:
 | **Coordinator (auto-resolved).** Which screen tip shows on Today? | **Today's tip only** ("Your Day at a Glance", on the figures). The Log's tip on New Meal stays in the Log mode, so Today never shows two tips. |
 | **Coordinator (auto-resolved).** Does the Trends goal card's Set a Goal change? | No code change: it opens My Goals, which now starts with Daily Calorie Goal. |
 | **Coordinator.** Scope boundaries with other plans. | The amount screen (`EntryForm`, `AmountForm`) is plan 68's and isn't touched. Meal order (by time instead of type), a day summary on the Log, and keeping Add Food open are plans 70 and 71: not implemented here, and the shared meal list keeps its order in one place so plan 71 can change it. |
+| **Coordinator (plan 79's terms).** What is the calorie goal called on Today? | **"Daily Goal"**, matching My Goals' field; bare "Goal" goes from Today's Calories section and its inspector (identifiers unchanged). |
+| **Coordinator (during execution).** Does the UI test map change? | **No.** `HealthTracker/Today/` already reaches the core set, which includes `TodayTests`. Adding `TodayInspectorTests` to the Log's list reorders the capped selection and churns ten expectations in `test-ui-test-selection.sh` for little gain; this PR runs it anyway because its file changed. |
+| **Coordinator.** Issue #312 (empty meals' clock time, New Meal drafts). | This plan does A10 (the clock time) only; the PR says `Refs: #312`. |
 | **Coordinator.** Backwards compatibility? | Nothing stored or exported changes: no schema, backup, or HealthCore format change. |
 
 ## Executive Summary
@@ -133,7 +136,7 @@ In the shared empty-meal header, a meal that follows the clock shows its type na
 - `TodayInspectorTests`: summary rows still explain themselves with the log in the same list; selecting a food on Today shows the Log's amount editor.
 - `WeightGoalTests`: drop the Today Weight Goal row checks (Weight and Trends still cover the progress line), and update the My Goals order assertion to the new order.
 - `EmptyMealsTests`: today's empty meals show no time.
-- `ui-test-selection.sh`: `HealthTracker/Today/` reaches the core set plus `TodayInspectorTests`, `InspectorTests` and `EmptyMealsTests`; the Log line gains `TodayInspectorTests`. Keep `--check` clean.
+- `ui-test-selection.sh`: unchanged (see Clarifications); `--check` stays clean.
 
 ## Risk Considerations and Mitigation Strategies
 
