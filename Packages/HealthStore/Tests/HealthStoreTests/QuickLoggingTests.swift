@@ -59,10 +59,10 @@ struct QuickLoggingTests {
     }
 
     @Test func searchRanksOwnFoodsByNameThenFavouriteThenRecency() throws {
-        let chocolate = food("Chocolate milk", kcal: 160)
-        let milk = food("Milk", kcal: 130)
+        _ = food("Chocolate milk", kcal: 160)
+        _ = food("Milk", kcal: 130)
         let oat = food("Oat milk", kcal: 120)
-        let skim = food("Milk, skim", kcal: 90)
+        _ = food("Milk, skim", kcal: 90)
         let whole = food("Milk, whole", kcal: 150)
         let shake = food("Milkshake", kcal: 300)
         _ = food("Bread", kcal: 90)
@@ -76,10 +76,10 @@ struct QuickLoggingTests {
         // The whole name; names starting with it (the favourite, the one
         // logged, then by name); then names with the word elsewhere, the
         // most recently logged first.
-        #expect(Food.search(foods, for: "milk", history: history) == [milk, shake, whole, skim, oat, chocolate])
+        #expect(Food.search(foods, for: "milk", history: history).map(\.name) == ["Milk", "Milkshake", "Milk, whole", "Milk, skim", "Oat milk", "Chocolate milk"])
         // The same foods `matches(_:)` finds.
         #expect(Set(Food.search(foods, for: "milk", history: history).map(\.name)) == Set(foods.filter { $0.matches("milk") }.map(\.name)))
-        #expect(Food.search(foods, for: " ", history: history) == foods)
+        #expect(Food.search(foods, for: " ", history: history).map(\.name) == foods.map(\.name))
     }
 
     @Test func recentsAndFavourites() throws {

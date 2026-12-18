@@ -20,10 +20,10 @@ public struct SearchedFood<FoodID: Hashable & Sendable>: Hashable, Sendable {
 public enum OwnFoodSearch {
     /// How well a search matches a food's name, best first.
     public enum Match: Int, Comparable, Sendable {
-        /// The search is the whole name ("milk" for "Milk"), or the start
-        /// of each of its words while typing ("ban" for "Banana").
+        /// The search is the whole name ("milk" for "Milk").
         case wholeName
-        /// The name starts with the search ("milk" for "Milk, 2%").
+        /// The name starts with the search ("milk" for "Milk, 2%" and
+        /// "Milkshake", "ban" for "Banana").
         case startOfName
         /// Every word of the search starts a word of the name, anywhere
         /// and in any order ("milk" for "Oat Milk").
@@ -43,7 +43,7 @@ public enum OwnFoodSearch {
         let nameWords = SearchText.words(in: name)
         guard !queryWords.isEmpty else { return .other }
         if queryWords.count <= nameWords.count, zip(nameWords, queryWords).allSatisfy({ $0.hasPrefix($1) }) {
-            return queryWords.count == nameWords.count ? .wholeName : .startOfName
+            return queryWords == nameWords ? .wholeName : .startOfName
         }
         if queryWords.allSatisfy({ query in nameWords.contains { $0.hasPrefix(query) } }) {
             return .wordsOfName

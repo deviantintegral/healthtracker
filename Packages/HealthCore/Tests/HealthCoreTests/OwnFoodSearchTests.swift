@@ -89,6 +89,9 @@ struct OwnFoodSearchTests {
     func matchKinds() {
         #expect(OwnFoodSearch.match("milk", name: "Milk", brand: nil) == .wholeName)
         #expect(OwnFoodSearch.match("Crème", name: "creme fraiche", brand: nil) == .startOfName)
+        #expect(OwnFoodSearch.match("milk", name: "Milkshake", brand: nil) == .startOfName)
+        #expect(OwnFoodSearch.match("ban", name: "Banana", brand: nil) == .startOfName)
+        #expect(OwnFoodSearch.match("whole milk", name: "Milk, whole", brand: nil) == .wordsOfName)
         #expect(OwnFoodSearch.match("milk", name: "Oat Milk", brand: nil) == .wordsOfName)
         #expect(OwnFoodSearch.match("oatly", name: "Oat Milk", brand: "Oatly") == .other)
         #expect(OwnFoodSearch.match("ilk", name: "Oat Milk", brand: nil) == .other)
