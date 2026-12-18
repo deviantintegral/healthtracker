@@ -31,7 +31,9 @@ extension UITestSeed {
     /// a peanut butter saved from the bundled data (the label says 250 kcal
     /// per 2 tbsp, 32 g, where the data says 600 kcal per 100 g), a new
     /// food's draft from an unknown barcode, and a scan another device
-    /// never finished.
+    /// never finished. A fourth, a correction for an almond butter whose
+    /// label agrees with it, is cleared by the runner's first pass: To
+    /// Review never lists it.
     static let pendingScansArgument = "-seed-pending-scans"
 
     @MainActor
@@ -60,6 +62,38 @@ extension UITestSeed {
                     .init(name: "Sodium", amount: "0", unit: "mg"),
                 ]
             ))))
+        }
+
+        // A check whose label agrees with the food: the food is built from
+        // the same normalised label, so nothing differs. The runner clears
+        // it when it starts, after this seed.
+        let almondLabel = LabelDraftBuilder.build(from: ScannedLabel(
+            name: "Almond Butter",
+            brand: "Nuts to You",
+            basis: "Per 2 tbsp (32 g)",
+            nutrients: [
+                .init(name: "Calories", amount: "200", unit: ""),
+                .init(name: "Fat", amount: "18", unit: "g"),
+                .init(name: "Carbohydrate", amount: "6", unit: "g"),
+                .init(name: "Protein", amount: "7", unit: "g"),
+                .init(name: "Sodium", amount: "0", unit: "mg"),
+            ]
+        ))
+        if let basis = almondLabel.label.basis {
+            let almondButter = Food(
+                name: almondLabel.label.name,
+                brand: almondLabel.label.brand,
+                labelBasis: basis,
+                servingSizes: almondLabel.label.servingSizes,
+                nutrients: almondLabel.label.nutrients
+            )
+            context.insert(almondButter)
+            let matching = PendingScan.queue(
+                deviceID: "seeded-iphone", barcode: nil, food: almondButter,
+                frontPhotoData: nil, panelPhotoData: panel, in: context
+            )
+            matching.begin()
+            matching.finish(with: .draft(almondLabel))
         }
 
         let draft = PendingScan.queue(

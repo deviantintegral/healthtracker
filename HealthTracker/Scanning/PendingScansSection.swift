@@ -46,10 +46,18 @@ struct PendingScanRow: View {
                         ProgressView()
                             .controlSize(.mini)
                     }
+                    // Orange alone is under 3:1 on white, so the text is
+                    // secondary and the triangle, which the text repeats
+                    // for VoiceOver, carries the colour.
+                    if status.isAttention {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .accessibilityHidden(true)
+                    }
                     Text(status.text)
                 }
                 .font(.subheadline)
-                .foregroundStyle(status.isAttention ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -127,10 +135,11 @@ struct PendingScanStatus {
         }
     }
 
-    /// The scan's food name, or what the scan read, or a placeholder.
+    /// "Label check: " and the food's name for a correction, so it isn't
+    /// mistaken for the food; else what the scan read, or a placeholder.
     @MainActor
     static func title(of scan: PendingScan) -> String {
-        if scan.isCorrection, let food = scan.food { return food.name }
+        if scan.isCorrection, let food = scan.food { return String(localized: "Label check: \(food.name)") }
         if let name = scan.draft?.label.name, !name.isEmpty { return name }
         if let gtin = scan.gtin { return String(localized: "Barcode \(gtin.displayCode)") }
         return String(localized: "Scanned Label")

@@ -10,11 +10,11 @@ import VisionKit
 #endif
 
 /// Scan Food: adds a packaged food, barcode first. When the user already
-/// has the food, or the bundled barcode data has the product, the food is
-/// ready at once; a photo of the Nutrition Facts panel checks a bundled
-/// product in the background. Skip, or an unknown barcode, goes on to the
-/// front and panel photos, which are read in the background or right away,
-/// as the presenter chooses (`reads`).
+/// has the food, the food is ready at once. A bundled product shows its
+/// nutrition with an editable name and brand (Product Found) before Save;
+/// a photo of the Nutrition Facts panel checks it in the background. Skip,
+/// or an unknown barcode, goes on to the front and panel photos, which are
+/// read in the background or right away, as the presenter chooses (`reads`).
 ///
 /// iOS scans the barcode with the live camera scanner and guides the user
 /// through the two photos. The Mac reads the barcode from a photo of the
@@ -76,6 +76,13 @@ struct ScanFoodSheet: View {
     @State private var pickerItem: PhotosPickerItem?
     /// The barcode file a found product came from.
     @State private var foundSource: BarcodeSourceInfo?
+    /// The found step's Name and Brand fields, pre-filled with the product's
+    /// (re-cased) and saved as typed. A blank brand saves no brand.
+    @State private var foundName = ""
+    @State private var foundBrand = ""
+    /// Counts barcode reads, which play the success haptic.
+    @State private var barcodeReads = 0
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
 
@@ -140,11 +147,16 @@ struct ScanFoodSheet: View {
                 }
             }
             .formStyle(.grouped)
+            // UI tests scroll the form by this: its rows load lazily.
+            .accessibilityIdentifier("scan-food-form")
             #if os(macOS)
             .importsImages { images in Task { await add(images) } }
             #endif
             .navigationTitle(title)
             .toolbar { toolbar }
+            // On the form, not the live scanner, which has gone by the time
+            // the found step shows.
+            .sensoryFeedback(.success, trigger: barcodeReads)
         }
         // Every way a slot changes (camera, Photos, files, drop, paste,
         // Retake, Replace, Remove, Swap) changes a photo's identity.
@@ -238,7 +250,7 @@ struct ScanFoodSheet: View {
     private var title: LocalizedStringKey {
         switch step {
         case .barcode: "Scan Food"
-        case .found: "Check the Label"
+        case .found: "Product Found"
         case .photos: "Scan Label"
         }
     }
@@ -272,14 +284,17 @@ struct ScanFoodSheet: View {
             }
         case .found(let product):
             // Saves the food, and with a panel photo also queues its check.
+            // Not while the name is blank, as the food form's Save.
             ToolbarItem(placement: .confirmationAction) {
                 if photos.panel == nil {
                     Button("Save") { save(product, checking: false) }
                         .keyboardShortcut(.defaultAction)
+                        .disabled(foundName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("barcode-save")
                 } else {
-                    Button("Check Label") { save(product, checking: true) }
+                    Button("Save and Check Label") { save(product, checking: true) }
                         .keyboardShortcut(.defaultAction)
+                        .disabled(foundName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("barcode-check-label")
                 }
             }
@@ -344,11 +359,10 @@ struct ScanFoodSheet: View {
     @ViewBuilder
     private func foundStep(_ product: BarcodeProduct) -> some View {
         Section {
-            LabeledContent("Name", value: product.name)
+            TextField("Name", text: $foundName)
                 .accessibilityIdentifier("barcode-found-name")
-            if let brand = product.brand {
-                LabeledContent("Brand", value: brand)
-            }
+            TextField("Brand", text: $foundBrand)
+                .accessibilityIdentifier("barcode-found-brand")
             LabeledContent("Barcode") {
                 Text(verbatim: product.gtin.displayCode).monospacedDigit()
             }
@@ -364,6 +378,7 @@ struct ScanFoodSheet: View {
         } footer: {
             Text("Save adds this food from a product database. Add a photo of the Nutrition Facts panel to check it: the label is read in the background, and anything that differs waits in To Review.")
         }
+        nutritionSection(product)
         // The check is always read in the background, whatever `reads` is.
         intelligenceNotice
         if LabelScanService.isStubbed {
@@ -479,15 +494,56 @@ struct ScanFoodSheet: View {
         }
     }
 
+    /// The product's energy, fat, carbohydrate and protein, read-only: the
+    /// panel photo check is how a value gets corrected.
+    private func nutritionSection(_ product: BarcodeProduct) -> some View {
+        let preview = ProductNutritionPreview(product)
+        return Section {
+            nutritionRow("Energy", preview.energy.map { energyUnit.format(kilocalories: $0) }, identifier: "barcode-found-energy")
+            nutritionRow("Fat", preview.fat.map { Nutrient.totalFat.format($0) }, identifier: "barcode-found-fat")
+            nutritionRow(
+                "Carbohydrate", preview.carbohydrate.map { Nutrient.totalCarbohydrate.format($0) },
+                identifier: "barcode-found-carbohydrate")
+            nutritionRow("Protein", preview.protein.map { Nutrient.protein.format($0) }, identifier: "barcode-found-protein")
+            if let serving = product.serving {
+                LabeledContent("Serving", value: serving.name)
+                    .accessibilityIdentifier("barcode-found-serving")
+            }
+            if let package = product.package {
+                LabeledContent("Package", value: package.name)
+                    .accessibilityIdentifier("barcode-found-package")
+            }
+        } header: {
+            Text(nutritionHeader(preview.basis))
+        }
+    }
+
+    /// A missing value shows as a dash, never zero.
+    private func nutritionRow(_ title: LocalizedStringKey, _ value: String?, identifier: String) -> some View {
+        LabeledContent(title, value: value ?? "—")
+            .accessibilityIdentifier(identifier)
+    }
+
+    private func nutritionHeader(_ basis: ProductNutritionPreview.Basis) -> String {
+        switch basis {
+        case .serving(let serving): String(localized: "Per \(serving.name)")
+        case .per100Grams: String(localized: "Per 100 g")
+        case .per100Milliliters: String(localized: "Per 100 ml")
+        }
+    }
+
     /// A barcode was read: the user's own food, a bundled product, or a
     /// miss. Nothing is saved yet.
     private func found(_ gtin: GTIN, front: CGImage?) async {
+        barcodeReads += 1
         if front != nil { photos.front = front }
         if let food = BarcodeFoodStore.existingFood(for: gtin, in: modelContext) {
             onChoose?(food)
             dismiss()
         } else if let (product, source) = BarcodeFoodStore.bundledProduct(for: gtin, region: BarcodeRegion.current) {
             foundSource = source
+            foundName = ProductNameCasing.display(product.name)
+            foundBrand = product.brand.map(ProductNameCasing.display) ?? ""
             step = .found(product)
         } else {
             showPhotos(barcode: gtin)
@@ -498,7 +554,8 @@ struct ScanFoodSheet: View {
     /// one undoable edit.
     private func save(_ product: BarcodeProduct, checking: Bool) {
         let food = modelContext.edit(undoManager: undoManager) { () -> Food? in
-            guard let match = BarcodeFoodStore.food(for: product.gtin, region: BarcodeRegion.current, in: modelContext) else { return nil }
+            guard let match = BarcodeFoodStore.food(
+                for: product.gtin, region: BarcodeRegion.current, name: foundName, brand: foundBrand, in: modelContext) else { return nil }
             let food: Food
             switch match {
             case .existing(let existing): food = existing

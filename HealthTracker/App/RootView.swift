@@ -1,3 +1,4 @@
+import HealthStore
 import SwiftData
 import SwiftUI
 
@@ -43,6 +44,9 @@ struct RootView: View {
     /// review and clears it.
     @State private var openedRecipe: URL?
     @Environment(\.modelContext) private var modelContext
+    /// Pending scans, for the Foods badge. They change only when a scan is
+    /// queued, read, dismissed or synced.
+    @Query(PendingScan.newestFirst) private var pendingScans: [PendingScan]
     /// A name Siri asked to open New Food with. Foods shows the form and
     /// clears it.
     @State private var newFoodName: String?
@@ -151,6 +155,12 @@ struct RootView: View {
         #endif
     }
 
+    /// How many scans in To Review need the user (`PendingScanStatus`),
+    /// shown as the badge on Foods. Read once per body, not per tab.
+    private var foodsBadge: Int {
+        pendingScans.count { PendingScanStatus($0).isAttention }
+    }
+
     private func claimSiriRequest() {
         guard isFrontmost, SiriRequests.shared.pendingNewFoodName != nil,
               let name = SiriRequests.shared.claimNewFood()
@@ -189,9 +199,12 @@ struct RootView: View {
 
     #if os(macOS)
     private var content: some View {
-        NavigationSplitView(columnVisibility: columnVisibility) {
+        let badge = foodsBadge
+        return NavigationSplitView(columnVisibility: columnVisibility) {
             List(AppSection.allCases, selection: sidebarSelection) { section in
                 Label(section.title, systemImage: section.systemImage)
+                    // None at zero.
+                    .badge(section == .foods ? badge : 0)
                     .tag(section)
                     .accessibilityIdentifier(section.accessibilityIdentifier)
             }
@@ -239,7 +252,8 @@ struct RootView: View {
     }
     #else
     private var content: some View {
-        TabView(selection: $selection) {
+        let badge = foodsBadge
+        return TabView(selection: $selection) {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
@@ -258,6 +272,8 @@ struct RootView: View {
                             }
                     }
                 }
+                // None at zero.
+                .badge(section == .foods ? badge : 0)
             }
         }
         .tabViewStyle(.sidebarAdaptable)

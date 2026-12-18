@@ -310,10 +310,10 @@ No cycles.
 - ✔️ Task 06: Check Label review (depends on: 01)
 - ✔️ Task 08: Scan review form values to check (depends on: 01)
 
-### Phase 3: Found step and To Review
+### ✅ Phase 3: Found step and To Review
 **Parallel Tasks:**
-- Task 03: Product Found step (depends on: 02)
-- Task 07: To Review clearing, titles, badge (depends on: 02)
+- ✔️ Task 03: Product Found step (depends on: 02)
+- ✔️ Task 07: To Review clearing, titles, badge (depends on: 02)
 
 ### Phase 4: Scan sheet follow-ons
 **Parallel Tasks:**

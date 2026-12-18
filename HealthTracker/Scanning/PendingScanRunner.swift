@@ -59,9 +59,25 @@ final class PendingScanRunner {
     }
 
     private func runAll() async {
+        clearMatchingChecks()
         while let scan = nextScan() {
             await run(scan)
         }
+    }
+
+    /// Drops every ready correction whose label matches its food, so To
+    /// Review lists only checks that need the user. It covers checks read
+    /// on another device, which sync here ready. It runs before the pass
+    /// starts a scan, so it never deletes one this pass holds (only ready
+    /// scans clear, and a scan this pass runs isn't ready until it
+    /// finishes). Not a user edit: nothing to undo.
+    private func clearMatchingChecks() {
+        let scans = (try? context.fetch(PendingScan.newestFirst)) ?? []
+        var cleared = false
+        for scan in scans where scan.clearIfLabelMatches(in: context) {
+            cleared = true
+        }
+        if cleared { save() }
     }
 
     /// The oldest scan this device should run: waiting, or left scanning by
@@ -98,6 +114,12 @@ final class PendingScanRunner {
               live.state == .scanning
         else { return }
         live.finish(with: result, photoBarcode: barcode)
+        // A check that agrees with its food has nothing to review: clear it
+        // (and don't notify).
+        if live.clearIfLabelMatches(in: context) {
+            save()
+            return
+        }
         save()
         #if os(iOS)
         if isInBackground {

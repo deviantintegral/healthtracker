@@ -630,7 +630,7 @@ final class ScanFlowTests: XCTestCase {
         press("barcode-choose", in: withBarcode)
         choose(folder.appendingPathComponent("front.png"), in: withBarcode)
         let found = element("barcode-found-name", in: withBarcode)
-        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains("PEANUT BUTTER"), "the photo's barcode didn't find the peanut butter")
+        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains("Peanut Butter"), "the photo's barcode didn't find the peanut butter")
     }
 
     /// Two readable photos and a file named like one that isn't.

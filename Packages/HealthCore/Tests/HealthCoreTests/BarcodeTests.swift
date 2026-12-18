@@ -420,3 +420,37 @@ struct BarcodeTests {
         #expect(PendingScanResult.decode(Data("{}".utf8)) == nil)
     }
 }
+
+@Suite("Product nutrition preview")
+struct ProductNutritionPreviewTests {
+    private func product(basis: LabelBasis, serving: ServingSize?, nutrients: [Nutrient: Double]) -> BarcodeProduct {
+        BarcodeProduct(gtin: GTIN("068100084665")!, name: "Peanut Butter", labelBasis: basis, nutrients: NutrientValues(nutrients), serving: serving)
+    }
+
+    @Test("Scales to the serving when it has a weight, and leaves unknown values nil")
+    func perServing() {
+        let serving = ServingSize(name: "1 tbsp (15 g)", grams: 15)
+        let preview = ProductNutritionPreview(product(basis: .per100Grams, serving: serving, nutrients: [.energy: 600, .protein: 20]))
+        #expect(preview.basis == .serving(serving))
+        #expect(preview.energy == 90)
+        #expect(preview.protein == 3)
+        #expect(preview.fat == nil)
+        #expect(preview.carbohydrate == nil)
+    }
+
+    @Test("Falls back to 100 g or 100 ml with no usable serving")
+    func per100() {
+        let none = ProductNutritionPreview(product(basis: .per100Grams, serving: nil, nutrients: [.energy: 600, .totalFat: 46]))
+        #expect(none.basis == .per100Grams)
+        #expect(none.energy == 600)
+        #expect(none.fat == 46)
+
+        // A serving with no weight can't be scaled; a weight against a
+        // per-100 ml product isn't convertible without a density.
+        let unmeasured = ProductNutritionPreview(product(basis: .per100Grams, serving: ServingSize(name: "1 cup"), nutrients: [.energy: 100]))
+        #expect(unmeasured.basis == .per100Grams)
+        let mismatched = ProductNutritionPreview(product(basis: .per100Milliliters, serving: ServingSize(name: "1 can (355 g)", grams: 355), nutrients: [.energy: 40]))
+        #expect(mismatched.basis == .per100Milliliters)
+        #expect(mismatched.energy == 40)
+    }
+}
