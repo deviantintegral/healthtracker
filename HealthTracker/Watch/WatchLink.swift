@@ -229,8 +229,8 @@ final class WatchLink {
                         failure = .undoNotFound
                         needsEdit = false
                     case .nothingToDelete:
-                        // The request logged nothing (it failed), or it was
-                        // undone already: nothing to take back.
+                        // The request logged nothing (it failed): nothing
+                        // to take back.
                         needsEdit = false
                     case .entries(let syncIDs):
                         entryIDs = syncIDs

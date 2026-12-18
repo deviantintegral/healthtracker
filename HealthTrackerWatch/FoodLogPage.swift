@@ -51,7 +51,7 @@ extension FoodLogPage {
             LogStateLabel(
                 state: state,
                 successText: undone ? "Deleted" : "Logged",
-                queuedVerb: undone ? "delete" : "log"
+                queuedText: undone ? "Sent, will delete when your iPhone is nearby" : "Sent, will log when your iPhone is nearby"
             )
             .font(.footnote)
         }

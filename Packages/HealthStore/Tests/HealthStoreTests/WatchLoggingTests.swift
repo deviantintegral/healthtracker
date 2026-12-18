@@ -315,6 +315,20 @@ struct WatchLoggingTests {
         #expect(try foodTombstones().first?.syncIdentifier != remaining.first?.healthSyncIdentifier)
     }
 
+    @Test func anUndoOfEveryEntryInAMealRecordsOneTombstoneEach() throws {
+        let ids = try logFromWatch(food("Toast")) + logFromWatch(food("Apple"))
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 1)
+        let identifiers = Set(try context.fetch(FetchDescriptor<FoodEntry>()).map(\.healthSyncIdentifier))
+
+        _ = try undo(ids)
+
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 0)
+        let tombstones = try foodTombstones().map(\.syncIdentifier)
+        #expect(tombstones.count == 2)
+        #expect(Set(tombstones) == identifiers)
+    }
+
     @Test func anUndoStillDeletesAnEntryMovedToAnotherMeal() throws {
         let ids = try logFromWatch(food("Toast"))
         let entry = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)

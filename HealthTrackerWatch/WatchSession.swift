@@ -41,6 +41,13 @@ final class WatchSession {
         let tappedAt: Date
     }
 
+    /// A request queued with `transferUserInfo`, and whether it's an undo
+    /// (its failure is worded differently).
+    private struct QueuedRequest {
+        let id: UUID
+        let isUndo: Bool
+    }
+
     private(set) var lastFoodRequest: FoodRequest?
     /// The undo request sent for `lastLoggedFood`. Non-nil means it was
     /// undone (or is being undone): `states` then holds the undo's state
@@ -51,7 +58,7 @@ final class WatchSession {
     private(set) var editedWeightID: String?
     /// The latest queued request for each `states` key, until the
     /// snapshot's outcomes say what became of it.
-    @ObservationIgnored private var queuedRequests: [String: UUID] = [:]
+    @ObservationIgnored private var queuedRequests: [String: QueuedRequest] = [:]
     /// The latest request sent for each `states` key. A log and its undo
     /// share a key, and the same food can be logged again, so a late answer
     /// for an older request mustn't overwrite the newer one's state.
@@ -225,10 +232,9 @@ final class WatchSession {
         // Application context and replies can arrive out of order.
         if let snapshot, snapshot.createdAt > received.createdAt { return }
         snapshot = received
-        for (key, id) in queuedRequests {
-            guard let outcome = received.requestOutcomes.first(where: { $0.requestID == id }) else { continue }
-            let isUndo = id == lastFoodUndoID
-            states[key] = outcome.failure.map { .failed($0.message(forUndo: isUndo)) } ?? .logged
+        for (key, queued) in queuedRequests {
+            guard let outcome = received.requestOutcomes.first(where: { $0.requestID == queued.id }) else { continue }
+            states[key] = outcome.failure.map { .failed($0.message(forUndo: queued.isUndo)) } ?? .logged
             queuedRequests[key] = nil
         }
         try? FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -266,7 +272,7 @@ final class WatchSession {
         }
         let message: [String: Any] = [WatchMessageKey.request: data]
         guard session.isReachable, !alwaysQueue else {
-            queue(message, id: request.id, key: key)
+            queue(message, request: request, key: key)
             return
         }
         states[key] = .sending
@@ -280,11 +286,7 @@ final class WatchSession {
                 self?.handleReply(replyData, snapshot: snapshotData, key: key, id: id, isUndo: isUndo)
             }
         }, errorHandler: { @Sendable [weak self] _ in
-            Task { @MainActor in
-                // Not if a newer request for this key has been sent since.
-                guard self?.latestRequests[key] == id else { return }
-                self?.queue([WatchMessageKey.request: data], id: id, key: key)
-            }
+            Task { @MainActor in self?.queue([WatchMessageKey.request: data], request: request, key: key) }
         })
     }
 
@@ -296,17 +298,28 @@ final class WatchSession {
         }
     }
 
-    private func queue(_ message: [String: Any], id: UUID, key: String) {
+    /// Queues the request. It is always sent, but it only becomes the
+    /// key's state while it's still the key's latest request.
+    private func queue(_ message: [String: Any], request: WatchLogRequest, key: String) {
         WCSession.default.transferUserInfo(message)
+        guard latestRequests[key] == request.id else { return }
         states[key] = .queued
-        queuedRequests[key] = id
+        queuedRequests[key] = QueuedRequest(id: request.id, isUndo: request.payload.isUndo)
     }
 
     /// A queued request WatchConnectivity couldn't deliver.
     private func transferFailed(_ requestData: Data) {
-        guard let request = try? WatchLogRequest.decode(requestData),
-              let key = queuedRequests.first(where: { $0.value == request.id })?.key
-        else { return }
+        guard let request = try? WatchLogRequest.decode(requestData) else { return }
+        if request.id == lastFoodRequest?.id, lastFoodUndoID != nil, let food = lastLoggedFood {
+            // The log never left the watch, so there's nothing to undo:
+            // say the log failed, whatever becomes of the queued undo.
+            lastFoodUndoID = nil
+            queuedRequests[food.id] = nil
+            latestRequests[food.id] = request.id
+            states[food.id] = .failed(WatchLogFailure.notSaved.message)
+            return
+        }
+        guard let key = queuedRequests.first(where: { $0.value.id == request.id })?.key else { return }
         queuedRequests[key] = nil
         states[key] = .failed(WatchLogFailure.notSaved.message(forUndo: request.payload.isUndo))
     }

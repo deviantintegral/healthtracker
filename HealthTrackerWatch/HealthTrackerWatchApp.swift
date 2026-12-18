@@ -86,9 +86,9 @@ struct LogStateLabel: View {
     /// What a success says: "Logged", "Saved" for an edit, or "Deleted" for
     /// an undo.
     var successText = "Logged"
-    /// What the iPhone will do with a queued request: "log", "save" for an
-    /// edit, or "delete" for an undo.
-    var queuedVerb = "log"
+    /// What a queued request says: the iPhone will log it, save it (an
+    /// edit) or delete it (an undo).
+    var queuedText = "Sent, will log when your iPhone is nearby"
 
     var body: some View {
         switch state {
@@ -99,7 +99,7 @@ struct LogStateLabel: View {
             Label(successText, systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         case .queued:
-            Text("Sent, will \(queuedVerb) when your iPhone is nearby")
+            Text(queuedText)
                 .foregroundStyle(.secondary)
         case .failed(let message):
             Text(message)
