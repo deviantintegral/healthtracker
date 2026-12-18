@@ -222,13 +222,13 @@ graph TD
 - ✔️ Task 04: Watch Undo on the Log page (depends on: 01) (completed)
 - ✔️ Task 05: Watch Today gauge and waiting states (depends on: 01) (completed)
 
-### Phase 3: iPhone wiring
+### ✅ Phase 3: iPhone wiring
 **Parallel Tasks:**
-- Task 03: WatchLink records logged entries and applies undo requests (depends on: 01, 02)
+- ✔️ Task 03: WatchLink records logged entries and applies undo requests (depends on: 01, 02) (completed)
 
-### Phase 4: Documentation
+### ✅ Phase 4: Documentation
 **Parallel Tasks:**
-- Task 06: Document the watch undo, gauge and waiting states (depends on: 03, 04, 05)
+- ✔️ Task 06: Document the watch undo, gauge and waiting states (depends on: 03, 04, 05) (completed)
 
 ### Post-phase Actions
 Simulator screenshots per Self Validation, embedded in the PR per POST_EXECUTION.
