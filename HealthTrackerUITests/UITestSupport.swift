@@ -29,6 +29,14 @@ extension XCTestCase {
         #if os(macOS)
         // Start with a fresh window rather than restoring the last run's.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+        #else
+        // iPhone runs with UIKit's animations off unless the test passes
+        // `-ui-animations` itself (#288). On CI's iPhone simulators the
+        // morph that opens a toolbar menu often never finishes, and XCTest
+        // then waits 60 s before each next step.
+        if UIDevice.current.userInterfaceIdiom == .phone, !arguments.contains("-ui-animations") {
+            app.launchArguments += ["-ui-animations", "NO"]
+        }
         #endif
         // Turn off unified logging in the app under test. XCTest logs
         // several lines for every accessibility attribute a query reads,
