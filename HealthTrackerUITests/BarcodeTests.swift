@@ -842,6 +842,9 @@ final class BarcodeTests: XCTestCase {
         field.typeKey(.delete, modifierFlags: [])
         if !text.isEmpty { field.typeText(text) }
         #else
+        // The field is trailing-aligned: tap its end, so the cursor sits
+        // after the text the deletes remove.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         let current = field.stringValue ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
         #endif
