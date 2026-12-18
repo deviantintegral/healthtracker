@@ -318,8 +318,9 @@ final class BarcodeTests: XCTestCase {
         XCTAssertFalse("\(kept.label) \(kept.value ?? "")".contains("—"), "a kept nutrient shows no value")
         attachScreenshot(named: "Barcode 14 Correction, kept values", app: app)
 
-        // Both outcomes are buttons at the bottom of the form.
-        // (Below the kept values, where a lazy form hasn't loaded them yet.)
+        // Both outcomes are buttons at the bottom of the form (pinned below
+        // it on the Mac). On iOS they're below the kept values, where a lazy
+        // form hasn't loaded them yet.
         let apply = app.descendants(matching: .any).matching(identifier: "correction-apply").firstMatch
         #if os(iOS)
         // To the last row, so both buttons are loaded.
@@ -328,6 +329,10 @@ final class BarcodeTests: XCTestCase {
         #endif
         XCTAssertTrue(apply.waitToExist(timeout: 15), "no Apply Scanned Label button")
         XCTAssertTrue(apply.isEnabled, "Apply Scanned Label is disabled for a comparable scan")
+        #if os(macOS)
+        // Pinned below the form, in sight without scrolling.
+        XCTAssertTrue(apply.isHittable, "Apply Scanned Label is out of sight on the Mac")
+        #endif
         _ = element("correction-dismiss", in: app)
         press("correction-apply", in: app)
         press(confirmation(identifier: "correction-confirm-apply", title: "Apply Scanned Label", in: app))

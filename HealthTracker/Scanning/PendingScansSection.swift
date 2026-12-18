@@ -331,10 +331,29 @@ private struct CorrectionReview: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                #if os(iOS)
                 outcomesSection
+                #endif
             }
             .formStyle(.grouped)
             .accessibilityIdentifier("correction-form")
+            #if os(macOS)
+            // Pinned below the form on the Mac, where a sheet's rows run
+            // past its height and the outcomes would sit out of sight.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    Divider()
+                    HStack {
+                        Spacer()
+                        keepButton(fullWidth: false)
+                        applyButton(fullWidth: false)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                }
+                .background(.bar)
+            }
+            #endif
             .navigationTitle("Check Label")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -373,29 +392,38 @@ private struct CorrectionReview: View {
 
     /// The two outcomes. Apply is the default action and asks first; Keep
     /// Saved Values isn't destructive (the food keeps its values) but does
-    /// drop the scan, undoably.
+    /// drop the scan, undoably. Full-width at the bottom of the form on
+    /// iPhone and iPad; pinned below it on the Mac.
     private var outcomesSection: some View {
         Section {
-            Button {
-                confirmingApply = true
-            } label: {
-                Text("Apply Scanned Label")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .keyboardShortcut(.defaultAction)
-            .disabled(!(scan.correction?.canApply ?? false))
-            .accessibilityIdentifier("correction-apply")
-            Button {
-                dismissScan()
-            } label: {
-                Text("Keep Saved Values")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier("correction-dismiss")
+            applyButton(fullWidth: true)
+            keepButton(fullWidth: true)
         }
         .listRowBackground(Color.clear)
+    }
+
+    private func applyButton(fullWidth: Bool) -> some View {
+        Button {
+            confirmingApply = true
+        } label: {
+            Text("Apply Scanned Label")
+                .frame(maxWidth: fullWidth ? .infinity : nil)
+        }
+        .buttonStyle(.borderedProminent)
+        .keyboardShortcut(.defaultAction)
+        .disabled(!(scan.correction?.canApply ?? false))
+        .accessibilityIdentifier("correction-apply")
+    }
+
+    private func keepButton(fullWidth: Bool) -> some View {
+        Button {
+            dismissScan()
+        } label: {
+            Text("Keep Saved Values")
+                .frame(maxWidth: fullWidth ? .infinity : nil)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("correction-dismiss")
     }
 
     private func comparedPer(_ correction: LabelCorrection) -> String {

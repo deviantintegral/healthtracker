@@ -416,10 +416,20 @@ struct ScanFoodSheet: View {
     @ViewBuilder
     private func foundStep(_ product: BarcodeProduct) -> some View {
         Section {
-            TextField("Name", text: $foundName)
-                .accessibilityIdentifier("barcode-found-name")
-            TextField("Brand", text: $foundBrand)
-                .accessibilityIdentifier("barcode-found-brand")
+            // Labelled like the Barcode and Source rows below them: an iOS
+            // form otherwise shows a text field's label only while it's empty.
+            LabeledContent("Name") {
+                TextField("Name", text: $foundName)
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .accessibilityIdentifier("barcode-found-name")
+            }
+            LabeledContent("Brand") {
+                TextField("Brand", text: $foundBrand)
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .accessibilityIdentifier("barcode-found-brand")
+            }
             LabeledContent("Barcode") {
                 Text(verbatim: product.gtin.displayCode).monospacedDigit()
             }
@@ -763,18 +773,19 @@ struct ScanFoodSheet: View {
 
     @ViewBuilder
     private var photosContent: some View {
+        // Step 2 keeps the front photo in sight, with a way back to retake
+        // it: above step 2's heading, as the step it came from.
+        if photoStep == .panel, let front = photos.front {
+            Section {
+                frontRow(front)
+            }
+        }
         Section {
             Text(photoStep == .front
                 ? "Take a photo of the product’s front, so the name and brand can be read. You can skip this."
                 : "Now take a photo of the Nutrition Facts panel. Fill the frame with it and avoid glare.")
         } header: {
             Text(photoStep == .front ? "Step 1 of 2: Front" : "Step 2 of 2: Nutrition Panel")
-        }
-        // Step 2 keeps the front photo in sight, with a way back to retake it.
-        if photoStep == .panel, let front = photos.front {
-            Section {
-                frontRow(front)
-            }
         }
         Section {
             photoRow(photoStep == .front ? .front : .panel, retake: "Retake", identifier: nil)
