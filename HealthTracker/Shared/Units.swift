@@ -116,11 +116,12 @@ extension EntryAmount {
 
     /// The same, with the weight or volume of the size from the label it
     /// was logged against ("2 slices · 70 g" for two of a 35 g "1 slice").
-    func displayText(basis: LabelBasis?, sizes: [ServingSize]) -> String {
+    /// VoiceOver labels pass ", " as the separator, as Siri does.
+    func displayText(basis: LabelBasis?, sizes: [ServingSize], separator: String = " · ") -> String {
         switch self {
         case .servings(let count, let name):
             let all = basis.map { ServingScaler.allServings(basis: $0, servings: sizes) } ?? sizes
-            return PortionText.servings(count, of: name, size: all.first { $0.name == name })
+            return PortionText.servings(count, of: name, size: all.first { $0.name == name }, separator: separator)
         case .grams(let grams):
             return "\(grams.formatted()) g"
         case .milliliters(let ml):

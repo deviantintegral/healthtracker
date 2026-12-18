@@ -79,20 +79,26 @@ struct PortionTextTests {
         #expect(logged(2, "¾ cup (175 g)", grams: 175) == "1½ cups · 350 g")
         #expect(logged(2, "½ cup (40 g)", grams: 40) == "1 cup · 80 g")
         #expect(logged(3, "½ cup") == "1½ cups")
-        #expect(logged(1, "1/2 cup") == "½ cup")
-        #expect(logged(1, "1 1/2 cups") == "1½ cups")
+        // One of a size reads as written.
+        #expect(logged(1, "1/2 cup") == "1/2 cup")
+        #expect(logged(1, "⅛ tsp") == "⅛ tsp")
+        #expect(logged(1, "1/16 pizza", grams: 50) == "1/16 pizza · 50 g")
+        #expect(logged(2, "1/2 cup") == "1 cup")
+        #expect(logged(3, "1/8 tsp") == "⅜ tsp")
+        #expect(logged(2, "1 1/2 cups") == "3 cups")
         #expect(logged(1.5, "⅓ cup") == "½ cup")
-        // Not a common fraction: a decimal.
-        #expect(logged(1.2, "½ cup") == "0.6 cup")
+        // Not a common fraction: the name stays whole, never a rounded decimal.
+        #expect(logged(1.2, "½ cup") == "1.2 × ½ cup")
+        #expect(logged(3, "1/16 pizza", grams: 50) == "3 × 1/16 pizza · 150 g")
         #expect(logged(2, "0.5 cup dry", grams: 28) == "1 cup dry · 56 g")
     }
 
     @Test func sourceNamesArePluralisedByTheirCountedWord() {
         // CNF.
-        #expect(logged(2, "1 medium fruit (7cm dia)", grams: 182) == "2 medium fruits (7cm dia) · 364 g")
+        #expect(logged(2, "1 medium fruit (7cm dia)", grams: 182) == "2 medium fruits · 364 g")
         #expect(logged(2, "1 large egg", grams: 52.61) == "2 large eggs · 105 g")
         #expect(logged(2, "2 large eggs", grams: 105.22) == "4 large eggs · 210 g")
-        #expect(logged(2, "1 extra large (23cm or longer)", grams: 152) == "2 extra large (23cm or longer) · 304 g")
+        #expect(logged(2, "1 extra large (23cm or longer)", grams: 152) == "2 extra large · 304 g")
         #expect(logged(2, "1 food guide serving = 75g", grams: 75) == "2 food guide servings · 150 g")
         #expect(logged(2, "1 fish (350g)", grams: 350) == "2 fish · 700 g")
         #expect(logged(2, "1 outer leaf", grams: 17) == "2 outer leaves · 34 g")
@@ -100,7 +106,7 @@ struct PortionTextTests {
         // FDC and FNDDS.
         #expect(logged(2, "1 cup, sliced", grams: 109) == "2 cups, sliced · 218 g")
         #expect(logged(2, "1 large or thick slice", grams: 40) == "2 large or thick slices · 80 g")
-        #expect(logged(2, "1 slice or ring (3\" dia) with liquid", grams: 47) == "2 slices or rings (3\" dia) with liquid · 94 g")
+        #expect(logged(2, "1 slice or ring (3\" dia) with liquid", grams: 47) == "2 slices or rings · 94 g")
         #expect(logged(2, "1 fruit without peel", grams: 42) == "2 fruits without peel · 84 g")
         #expect(logged(2, "1 wedge or slice of medium fruit", grams: 7) == "2 wedges or slices of medium fruit · 14 g")
         #expect(logged(2, "1 miniature/bite size", grams: 10) == "2 miniature/bite size · 20 g")
@@ -111,9 +117,20 @@ struct PortionTextTests {
         #expect(logged(2, "1 crayfish", grams: 15) == "2 crayfish · 30 g")
         #expect(logged(2, "1 slice, NFS", grams: 28) == "2 slices, NFS · 56 g")
         #expect(logged(2, "1 cup mini chips", grams: 173) == "2 cups mini chips · 346 g")
-        #expect(logged(2, "1 envelope Swiss Miss (.53 oz)", grams: 15) == "2 envelope Swiss Miss (.53 oz) · 30 g")
-        #expect(logged(2, "1 fl oz (no ice)", grams: 30) == "2 fl oz (no ice) · 60 g")
+        #expect(logged(2, "1 envelope Swiss Miss (.53 oz)", grams: 15) == "2 envelope Swiss Miss · 30 g")
+        #expect(logged(2, "1 fl oz (no ice)", grams: 30) == "2 fl oz · 60 g")
         #expect(logged(2, "1 oz, cooked", grams: 28.35) == "2 oz, cooked · 57 g")
+        // Detail in brackets or after "=" describes one, so it goes.
+        #expect(logged(1, "1 cup (8 fl oz)", grams: 240) == "1 cup (8 fl oz) · 240 g")
+        #expect(logged(2, "1 cup (8 fl oz)", grams: 240) == "2 cups · 480 g")
+        #expect(logged(2, "1 oz (22 whole kernels)", grams: 28.35) == "2 oz · 57 g")
+        #expect(logged(2, "1 slice = food guide portion", grams: 35) == "2 slices · 70 g")
+        #expect(logged(2, "1/2 bagel = 1 food guide serving", grams: 52.5) == "1 bagel · 105 g")
+        // A qualifier with its own number can't be multiplied.
+        #expect(logged(2, "1 sub, 6 inch (15cm)", grams: 200) == "2 × 1 sub, 6 inch (15cm) · 400 g")
+        // The plural follows the number shown.
+        #expect(logged(1.004, "1 slice") == "1 slice")
+        #expect(logged(2, "1 片") == "2 片")
     }
 
     @Test func measuresMultiplyAndDontRepeatThemselves() {
@@ -148,7 +165,7 @@ struct PortionTextTests {
         #expect(PortionText.unit("1 slice", quantity: 0.5) == "slice")
         #expect(PortionText.unit("1 slice", quantity: nil) == "slice")
         #expect(PortionText.unit("serving", quantity: 1.5) == "servings")
-        #expect(PortionText.unit("1 medium fruit (7cm dia)", quantity: 2) == "medium fruits (7cm dia)")
+        #expect(PortionText.unit("1 medium fruit (7cm dia)", quantity: 2) == "medium fruits")
         // Its own number stays: 2 of "2 cookies" isn't "2 cookies".
         #expect(PortionText.unit("2 cookies", quantity: 2) == "2 cookies")
         #expect(PortionText.unit("½ cup", quantity: 2) == "½ cup")
@@ -198,6 +215,7 @@ struct PortionTextTests {
         for name in [
             "1 oz", "1 tbsp", "1 cubic inch", "250 ml chopped", "100 g raw as purchased", "1 food guide serving = 75g", "2 large eggs",
             "1 package (10 oz)", "1 can (284 ml)", "1 jar", "1 pie (23cm dia)", "1 bird", "1 whole fish, any size", "1 large pizza (14\")",
+            "1 liter", "1 dash", "1 chicken", "1 lobster (900 g)", "1 crust",
             "1 piece, cooked, excluding refuse (yield from 1 lb raw meat with refuse)", "1 unit (yield from 1 lb ready-to-cook chicken)",
         ] {
             #expect(reference("Food", [(name, 100)]).naturalPortion == nil, "\(name)")

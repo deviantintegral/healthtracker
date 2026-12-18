@@ -421,13 +421,13 @@ struct EntryForm: View {
         Button {
             log(amount: amount) { food }
         } label: {
-            Label("Log \(amountText(amount, of: food)) of \(food.name)", systemImage: "plus.circle")
+            Label("Log \(amountText(amount, of: food, separator: ", ")) of \(food.name)", systemImage: "plus.circle")
                 .labelStyle(.iconOnly)
                 .foregroundStyle(.tint)
                 .minimumHitTarget()
         }
         .buttonStyle(.borderless)
-        .help("Log \(amountText(amount, of: food)) of \(food.name)")
+        .help("Log \(amountText(amount, of: food, separator: ", ")) of \(food.name)")
         .accessibilityIdentifier("entry-quick-log-\(food.name)")
     }
 
@@ -451,9 +451,10 @@ struct EntryForm: View {
     }
 
     /// The amount as the row and its quick-log button name it, with the
-    /// weight of the food's size: "2 slices · 70 g".
-    private func amountText(_ amount: EntryAmount, of food: Food) -> String {
-        amount.displayText(basis: food.labelBasis, sizes: food.servingSizes)
+    /// weight of the food's size: "2 slices · 70 g" in the row, and with a
+    /// comma in the button's label, which VoiceOver reads.
+    private func amountText(_ amount: EntryAmount, of food: Food, separator: String = " · ") -> String {
+        amount.displayText(basis: food.labelBasis, sizes: food.servingSizes, separator: separator)
     }
 
     /// "Brand · 2 slices · 70 g · 180 kcal" ("Recipe · …" for a recipe)

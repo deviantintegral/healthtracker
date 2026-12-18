@@ -55,12 +55,16 @@ public enum PortionText {
 
     /// `count` of a named size as lists show it: "¾ cup · 175 g" for one of
     /// "¾ cup (175 g)", "2 slices · 70 g" for two of "1 slice" weighing
-    /// 35 g, "1.5 servings · 45 g". The size's number is multiplied out and
-    /// its last word made plural. The weight (else volume) is `size`'s, else
-    /// the one the name states in brackets, for `count` of it.
+    /// 35 g, "1.5 servings · 45 g". One of a size keeps its name as written.
+    /// For any other count the size's number is multiplied out and its
+    /// counted word made plural, and detail in brackets, which describes
+    /// one of it ("1 cup (8 fl oz)", "1 medium fruit (7cm dia)"), is left
+    /// out. The weight (else volume) is `size`'s, else the one the name
+    /// states in brackets, for `count` of it.
     ///
     /// A name that can't be counted that way ("Makes 250 ml", "355 ml can",
-    /// "1 serving 1 cup") reads as its name for one and "2 × name" otherwise.
+    /// "1 serving 1 cup", "1/16 pizza" where the total isn't a common
+    /// fraction) reads as its name for one and "2 × name" otherwise.
     public static func servings(
         _ count: Double,
         of name: String,
@@ -70,11 +74,12 @@ public enum PortionText {
     ) -> String {
         let parsed = Parsed(tidied(name))
         var text: String
-        if let head = parsed.countableHead {
-            let total = count * (parsed.quantity ?? 1)
-            text = "\(quantityText(total, asFraction: parsed.quantityIsFraction, locale: locale)) \(pluralized(head, for: total))\(parsed.rest)"
-        } else if count == 1 {
-            text = parsed.name
+        if count == 1 {
+            // As written, with a number if the name has none ("1 serving").
+            text = parsed.quantity == nil && parsed.countableHead != nil ? "1 \(parsed.name)" : parsed.name
+        } else if let head = parsed.countableHead, let rest = parsed.restForSeveral,
+                  let number = quantityText(count * (parsed.quantity ?? 1), asFraction: parsed.quantityIsFraction, locale: locale) {
+            text = "\(number) \(pluralized(head, for: rounded(count * (parsed.quantity ?? 1))))\(rest)"
         } else {
             text = "\(decimal(count, locale: locale)) × \(parsed.name)"
         }
@@ -113,7 +118,9 @@ public enum PortionText {
     public static func unit(_ name: String, quantity: Double?) -> String {
         let parsed = Parsed(tidied(name))
         guard let head = parsed.countableHead, parsed.quantity == nil || parsed.quantity == 1 else { return parsed.name }
-        return pluralized(head, for: quantity ?? 1) + parsed.rest
+        let several = rounded(quantity ?? 1) != 1
+        guard let rest = several ? parsed.restForSeveral : parsed.rest else { return parsed.name }
+        return pluralized(head, for: rounded(quantity ?? 1)) + rest
     }
 
     // MARK: Natural portions
@@ -148,13 +155,14 @@ public enum PortionText {
     /// Units of weight, volume and length that start a measured portion.
     private static let measureWords: Set<String> = [
         "g", "kg", "ml", "l", "oz", "lb", "fl", "cup", "cups", "tbsp", "tablespoon", "tsp", "teaspoon",
-        "pint", "quart", "gallon", "cubic", "surface", "inch", "cm",
+        "pint", "quart", "gallon", "liter", "litre", "dash", "pinch", "cubic", "surface", "inch", "cm",
     ]
 
     /// Containers and whole dishes, which are often several portions.
     private static let sharedOrWholeWords: Set<String> = [
         "package", "pkg", "jar", "can", "container", "bottle", "box", "carton", "tub", "loaf", "pie", "cake",
-        "pizza", "bird", "roast", "whole", "recipe", "batch", "bunch", "head",
+        "pizza", "crust", "bird", "chicken", "turkey", "duck", "lobster", "roast", "whole", "recipe", "batch",
+        "bunch", "head",
     ]
 
     // MARK: Parsing
@@ -194,6 +202,19 @@ public enum PortionText {
         var leading: String {
             let end = name.firstIndex { $0 == "," || $0 == "(" || $0 == "=" } ?? name.endIndex
             return name[..<end].trimmingCharacters(in: .whitespaces)
+        }
+
+        /// What follows the counted words when there are several: the
+        /// qualifier before any bracket or equals sign (", sliced"), since
+        /// bracketed detail describes one of the size. `nil` when that
+        /// qualifier has a number of its own ("1 sub, 6 inch"), which
+        /// can't be multiplied.
+        var restForSeveral: String? {
+            let kept = rest.prefix { $0 != "(" && $0 != "=" }
+            guard !kept.contains(where: \.isNumber) else { return nil }
+            var text = String(kept)
+            while text.last == " " { text.removeLast() }
+            return text
         }
 
         var firstHeadWord: String? {
@@ -343,7 +364,9 @@ public enum PortionText {
             return word.split(separator: "/", omittingEmptySubsequences: false).map { plural(of: String($0)) }.joined(separator: "/")
         }
         let lowered = word.lowercased()
-        guard let last = lowered.last, last.isLetter, !invariantWords.contains(lowered), !lowered.hasSuffix("fish") else { return word }
+        guard let last = lowered.last, last.isASCII, last.isLetter, !invariantWords.contains(lowered), !lowered.hasSuffix("fish") else {
+            return word
+        }
         // "NFS" and other abbreviations.
         if word.count > 1, word == word.uppercased() { return word }
         if let irregular = irregularPlurals[lowered] { return word.first?.isUppercase == true ? irregular.capitalized : irregular }
@@ -358,21 +381,28 @@ public enum PortionText {
     // MARK: Numbers
 
     private static let fractionGlyphs: [(Double, String)] = [
-        (1.0 / 4, "¼"), (1.0 / 3, "⅓"), (1.0 / 2, "½"), (2.0 / 3, "⅔"), (3.0 / 4, "¾"),
+        (1.0 / 8, "⅛"), (1.0 / 4, "¼"), (1.0 / 3, "⅓"), (3.0 / 8, "⅜"), (1.0 / 2, "½"), (5.0 / 8, "⅝"), (2.0 / 3, "⅔"),
+        (3.0 / 4, "¾"), (7.0 / 8, "⅞"),
     ]
 
     /// A number of a size: "2", "1.5", or "1½" when the name wrote its own
-    /// number as a fraction and the total is a common one.
-    private static func quantityText(_ value: Double, asFraction: Bool, locale: Locale) -> String {
-        if asFraction {
-            let whole = value.rounded(.down)
-            let part = value - whole
-            if part < 1e-6 { return decimal(whole, locale: locale) }
-            if let glyph = fractionGlyphs.first(where: { abs($0.0 - part) < 1e-6 })?.1 {
-                return whole == 0 ? glyph : decimal(whole, locale: locale) + glyph
-            }
-        }
-        return decimal(value, locale: locale)
+    /// number as a fraction. `nil` when such a total isn't a whole number
+    /// or a common fraction: a rounded decimal ("0.06 pizza") would
+    /// misstate it.
+    private static func quantityText(_ value: Double, asFraction: Bool, locale: Locale) -> String? {
+        guard value > 0 else { return nil }
+        guard asFraction else { return decimal(value, locale: locale) }
+        let whole = value.rounded(.down)
+        let part = value - whole
+        if part < 0.004 { return whole > 0 ? decimal(whole, locale: locale) : nil }
+        if part > 0.996 { return decimal(whole + 1, locale: locale) }
+        guard let glyph = fractionGlyphs.first(where: { abs($0.0 - part) < 0.004 })?.1 else { return nil }
+        return whole == 0 ? glyph : decimal(whole, locale: locale) + glyph
+    }
+
+    /// To the two decimals shown, so the plural agrees with the number.
+    private static func rounded(_ value: Double) -> Double {
+        (value * 100).rounded() / 100
     }
 
     private static func decimal(_ value: Double, locale: Locale) -> String {
