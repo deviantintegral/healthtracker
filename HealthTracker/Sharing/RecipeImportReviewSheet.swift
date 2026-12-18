@@ -103,8 +103,7 @@ struct RecipeImportReviewSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .accessibilityIdentifier("import-recipe-cancel")
+                    CancelButton(identifier: "import-recipe-cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Import") { importRecipe() }
@@ -113,6 +112,8 @@ struct RecipeImportReviewSheet: View {
                 }
             }
         }
+        // The file is still there, so an untouched review closes at once.
+        .guardsUnsavedChanges(!chosen.isEmpty, title: String(localized: "Discard this import?"))
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 520)
         #endif

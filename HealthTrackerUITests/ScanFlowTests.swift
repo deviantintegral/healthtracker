@@ -390,6 +390,18 @@ final class ScanFlowTests: XCTestCase {
         press("capture-read", in: app)
         let name = element("food-name", in: app)
         XCTAssertEqual(name.value as? String, "Pineapple Passion Mango Cocktail")
+        // Closing would lose the reading and photos, so Cancel asks
+        // (plan 72). Keep Editing, or a tap outside its popover, stays.
+        press(app.navigationBars["New Food"].buttons["Cancel"].firstMatch)
+        let discard = element("discard-changes", in: app)
+        let keep = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "keep-editing", "Keep Editing")).firstMatch
+        if keep.exists && keep.isHittable {
+            press(keep)
+        } else {
+            closeDialogWithoutAnswering(in: app)
+        }
+        XCTAssertTrue(discard.waitToDisappear(timeout: 10), "The discard question didn't close")
+        XCTAssertEqual(name.value as? String, "Pineapple Passion Mango Cocktail", "Keep Editing lost the review")
         press("food-save", in: app)
         _ = element("entry-amount", in: app)
         attachScreenshot(named: "Amount after scanning with the camera", app: app)
@@ -617,4 +629,21 @@ final class ScanFlowTests: XCTestCase {
         let found = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
         XCTAssertTrue(found.waitToDisappear(timeout: 30), "\(identifier) still shown", file: file, line: line)
     }
+
+    /// Closes a confirmation dialog without answering it: Escape on macOS;
+    /// on iOS, where a dialog shows as a popover with no Cancel button, a
+    /// tap on the half of the screen the popover isn't in (clear of the
+    /// status bar, which ignores taps).
+    @MainActor
+    private func closeDialogWithoutAnswering(in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        let popover = app.popovers.firstMatch
+        XCTAssertTrue(popover.waitToExist(timeout: 5), "No popover to close")
+        let inTopHalf = popover.frame.midY < app.windows.firstMatch.frame.midY
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: inTopHalf ? 0.7 : 0.15)).tap()
+        #endif
+    }
 }
+

@@ -364,6 +364,46 @@ struct RecipeStoreTests {
         #expect(try ModelContext(container).fetch(FetchDescriptor<FoodEntry>()).first?.food?.name == "Lentil sauce")
     }
 
+    @Test func deletionImpactCountsLiveRecipesAndLogsOutsideTheDeletion() throws {
+        let recipes = try makeNestedRecipes()
+        let unused = duplicateLentils()
+        let meal = Meal(mealType: .lunch)
+        try edit {
+            context.insert(unused)
+            context.insert(meal)
+            for _ in 0..<2 {
+                let entry = try FoodEntry.make(food: recipes.lentils, amount: .grams(100))
+                context.insert(entry)
+                entry.meal = meal
+            }
+        }
+
+        // An unused food asks nothing.
+        let none = RecipeStore.deletionImpact(of: [unused], in: context)
+        #expect(!none.needsConfirmation)
+
+        // Lentils: in the sauce, and logged twice.
+        let lentils = RecipeStore.deletionImpact(of: [recipes.lentils], in: context)
+        #expect(lentils.recipeCount == 1)
+        #expect(lentils.loggedCount == 2)
+
+        // The sauce is in the pasta, but not when the pasta goes too.
+        #expect(RecipeStore.deletionImpact(of: [recipes.lentilSauce], in: context).recipeCount == 1)
+        let together = RecipeStore.deletionImpact(of: [recipes.lentilSauce, recipes.pasta], in: context)
+        #expect(!together.needsConfirmation)
+        #expect(together.foodCount == 2)
+
+        // Deleted entries, and a deleted recipe's rows, don't count.
+        edit {
+            for entry in recipes.lentils.entries ?? [] { context.delete(entry) }
+            RecipeStore.delete([recipes.lentilSauce], in: context)
+        }
+        let afterwards = RecipeStore.deletionImpact(of: [recipes.lentils], in: context)
+        #expect(afterwards.loggedCount == 0)
+        #expect(afterwards.recipeCount == 0)
+        #expect(!afterwards.needsConfirmation)
+    }
+
     @Test func aRecipeKeepsItsMethodAndLinkAndOneUndoRevertsThem() throws {
         let recipes = try makeNestedRecipes()
         try edit {
