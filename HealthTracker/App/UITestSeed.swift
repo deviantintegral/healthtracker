@@ -41,10 +41,10 @@ enum UITestSeed {
     static let earlierGoalKey = "seed-earlier-goal"
     /// `-ui-appearance dark` (or `light`) forces the colour scheme.
     static let appearanceKey = "ui-appearance"
-    /// `-ui-animations NO` turns off UIKit's animations (iOS only), for the
-    /// tests that hit #288's stall. Opt-in: with them off for every test,
-    /// some tests that rely on UIKit animating failed (LoggingFlowTests on
-    /// iPhone, five on iPad).
+    /// `-ui-animations NO` turns off UIKit's animations (iOS only), against
+    /// #288's stall. The UI tests' `launchApp` passes it for every iPhone
+    /// launch unless the test passes `-ui-animations` itself; on iPad only
+    /// the tests that ask get it (five iPad tests failed with them off).
     static let animationsKey = "ui-animations"
 
     /// Whether the test asked for UIKit's animations off.
