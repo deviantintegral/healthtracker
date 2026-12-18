@@ -320,9 +320,9 @@ No cycles.
 - ✔️ Task 04: Use Existing and existing food detail (depends on: 03)
 - ✔️ Task 05: Barcode and photo steps (depends on: 03)
 
-### Phase 5: Edit Food
+### ✅ Phase 5: Edit Food
 **Parallel Tasks:**
-- Task 09: Edit Food Add Barcode… (depends on: 05)
+- ✔️ Task 09: Edit Food Add Barcode… (depends on: 05)
 
 ### Phase 6: Documentation
 **Parallel Tasks:**

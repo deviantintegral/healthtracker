@@ -334,12 +334,17 @@ struct FoodsView: View {
                 FoodForm(
                     title: String(localized: "Edit Food"),
                     draft: FoodDraft(food: food),
-                    discardTitle: String(localized: "Discard your changes to this food?")
+                    discardTitle: String(localized: "Discard your changes to this food?"),
+                    addsBarcodeTo: food.persistentModelID
                 ) { draft in
-                    // Recipes containing the food are recalculated in the
-                    // same undoable change.
+                    // Recipes containing the food are recalculated, and a
+                    // barcode added in the form is kept, in the same undoable
+                    // change.
                     modelContext.edit(undoManager: undoManager) {
                         draft.apply(to: food)
+                        if food.barcode == nil, let gtin = draft.barcode.flatMap({ GTIN($0) }) {
+                            BarcodeFoodStore.keep(gtin, on: food, in: modelContext)
+                        }
                         RecipeStore.foodDidChange(food, in: modelContext)
                     }
                 }

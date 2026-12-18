@@ -55,6 +55,12 @@ struct ScanFoodSheet: View {
     /// Called with the queued scan's ID, in `inBackground` mode, just before
     /// the sheet closes.
     var onQueue: ((PersistentIdentifier) -> Void)?
+    /// Barcode only: for Edit Food's Add Barcode…. The sheet reads one
+    /// barcode, hands it over and closes; it never looks up, saves or queues
+    /// anything. `reads` is unused then (pass `.inBackground`). It shares the
+    /// barcode step with Scan Food, so the sheet keeps its one set of
+    /// presenters (issue #56).
+    var onBarcode: ((GTIN) -> Void)?
 
     private enum Step: Equatable {
         /// Waiting for a barcode.
@@ -266,7 +272,7 @@ struct ScanFoodSheet: View {
 
     private var title: LocalizedStringKey {
         switch step {
-        case .barcode: "Scan Food"
+        case .barcode: onBarcode == nil ? "Scan Food" : "Add Barcode"
         case .found: "Product Found"
         case .photos: "Scan Label"
         }
@@ -293,11 +299,14 @@ struct ScanFoodSheet: View {
         }
         switch step {
         case .barcode:
-            ToolbarItem(placement: .confirmationAction) {
-                // For products with no barcode, or one that won't scan. Not
-                // the default action: a scan moves on by itself.
-                Button("No Barcode") { showPhotos(barcode: nil) }
-                    .accessibilityIdentifier("scan-skip")
+            // Adding a barcode has no photos to move on to.
+            if onBarcode == nil {
+                ToolbarItem(placement: .confirmationAction) {
+                    // For products with no barcode, or one that won't scan.
+                    // Not the default action: a scan moves on by itself.
+                    Button("No Barcode") { showPhotos(barcode: nil) }
+                        .accessibilityIdentifier("scan-skip")
+                }
             }
         case .found(let product):
             // Saves the food, and with a panel photo also queues its check.
@@ -344,7 +353,18 @@ struct ScanFoodSheet: View {
             .simultaneousGesture(TapGesture().onEnded { pickerSlot = nil })
             .accessibilityIdentifier("barcode-library")
         } footer: {
-            Text("Barcode won’t scan? Choose No Barcode to take photos of the label instead.")
+            // Adding a barcode has no No Barcode to choose.
+            if onBarcode == nil {
+                Text("Barcode won’t scan? Choose No Barcode to take photos of the label instead.")
+            }
+        }
+        if noBarcodeFound {
+            // A photo with no barcode in it, in Add Barcode (Scan Food
+            // moves on to the photo step instead).
+            Section {
+                Label("No barcode was found in that photo.", systemImage: "barcode.viewfinder")
+                    .accessibilityIdentifier("barcode-not-found")
+            }
         }
         #else
         Section {
@@ -365,17 +385,36 @@ struct ScanFoodSheet: View {
                     .foregroundStyle(.red)
                     .accessibilityIdentifier("barcode-message")
             }
+            if noBarcodeFound {
+                // A photo with no barcode in it, in Add Barcode (Scan Food
+                // moves on to the photo step instead).
+                Label("No barcode was found in that photo.", systemImage: "barcode.viewfinder")
+                    .accessibilityIdentifier("barcode-not-found")
+            }
         } footer: {
-            Text(canTakePhoto
-                ? "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. No barcode? Choose No Barcode to add photos of the label."
-                : "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. To scan with a camera, connect a camera or bring your iPhone close to this Mac, then open Scan Food again. No barcode? Choose No Barcode to add photos of the label.")
+            barcodeFooter
         }
         #endif
     }
 
+    #if os(macOS)
+    /// Whole strings: Add Barcode has no No Barcode to mention.
+    @ViewBuilder
+    private var barcodeFooter: some View {
+        if onBarcode != nil {
+            Text(canTakePhoto
+                ? "You can also drop or paste a photo here, or use File > Import from iPhone or iPad."
+                : "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. To scan with a camera, connect a camera or bring your iPhone close to this Mac, then open Add Barcode again.")
+        } else {
+            Text(canTakePhoto
+                ? "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. No barcode? Choose No Barcode to add photos of the label."
+                : "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. To scan with a camera, connect a camera or bring your iPhone close to this Mac, then open Scan Food again. No barcode? Choose No Barcode to add photos of the label.")
+        }
+    }
+    #endif
+
     @ViewBuilder
     private func foundStep(_ product: BarcodeProduct) -> some View {
-        ProductMatchesSection(matches: foundMatches) { food in useExisting(food, for: product) }
         Section {
             TextField("Name", text: $foundName)
                 .accessibilityIdentifier("barcode-found-name")
@@ -396,6 +435,9 @@ struct ScanFoodSheet: View {
         } footer: {
             Text("Save adds this food from a product database. Add a photo of the Nutrition Facts panel to check it: the label is read in the background, and anything that differs waits in To Review.")
         }
+        // Below the fields that drive it: on the Mac a section that comes or
+        // goes above a text field takes the keyboard focus from it.
+        ProductMatchesSection(matches: foundMatches) { food in useExisting(food, for: product) }
         nutritionSection(product)
         // The check is always read in the background, whatever `reads` is.
         intelligenceNotice
@@ -561,6 +603,12 @@ struct ScanFoodSheet: View {
     /// miss. Nothing is saved yet.
     private func found(_ gtin: GTIN, front: CGImage?) async {
         barcodeReads += 1
+        if let onBarcode {
+            // Add Barcode: hand the code over. No lookup, and no photos kept.
+            onBarcode(gtin)
+            dismiss()
+            return
+        }
         if front != nil { photos.front = front }
         if let food = BarcodeFoodStore.existingFood(for: gtin, in: modelContext) {
             if let onFindExisting { onFindExisting(food) } else { onChoose?(food) }
@@ -679,6 +727,9 @@ struct ScanFoodSheet: View {
                 if images.count > 1, step != .barcode, photos.panel == nil {
                     photos.panel = images[other]
                 }
+            } else if onBarcode != nil {
+                // Add Barcode stays here and says so.
+                noBarcodeFound = true
             } else {
                 noBarcodeFound = true
                 showPhotos(barcode: nil, opensCamera: false)

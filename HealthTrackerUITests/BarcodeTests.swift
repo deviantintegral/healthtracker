@@ -130,6 +130,83 @@ final class BarcodeTests: XCTestCase {
         #endif
     }
 
+    /// Edit Food on a hand-entered food has Add Barcode…, which reads a
+    /// barcode into the form (removable until Save). Save keeps it, so
+    /// scanning the barcode then finds the food. On the Mac one Undo takes
+    /// it off again.
+    @MainActor
+    func testAddBarcodeToAHandEnteredFood() {
+        let app = launchApp(arguments: stub + ["-seed-own-peanut-butter", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        openForEditing(peanutButter, in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "food-barcode").firstMatch.exists, "the food already has a barcode")
+        let add = addBarcodeButton(in: app)
+        XCTAssertTrue(add.waitToExist(timeout: 15), "no Add Barcode… row")
+        attachScreenshot(named: "Barcode 16a Edit Food, Add Barcode", app: app)
+        press(add)
+        press("barcode-use-sample", in: app)
+
+        // The sheet closes, and the Barcode row replaces the Add Barcode… row.
+        waitUntilGone("barcode-use-sample", in: app)
+        waitUntilGone("food-add-barcode", in: app)
+        let row = barcodeRow(in: app)
+        XCTAssertFalse(digits(of: row).isEmpty, "the Barcode row shows no code")
+        _ = element("food-barcode-remove", in: app)
+        attachScreenshot(named: "Barcode 16 Edit Food with an added barcode", app: app)
+        press("food-save", in: app)
+        waitUntilGone("food-save", in: app)
+
+        // The food has the barcode: scanning it finds the food.
+        #if os(macOS)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        waitUntilGone("barcode-use-sample", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "barcode-found-name").firstMatch.exists, "the barcode wasn't found on the food")
+        // One undo takes the barcode off with the rest of the edit.
+        app.typeKey("z", modifierFlags: .command)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("barcode-found-name", in: app)
+        #else
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        press("entry-scan-food", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("entry-amount", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "barcode-found-name").firstMatch.exists, "the barcode wasn't found on the food")
+        saveAndCloseAddFood(in: app)
+        #endif
+    }
+
+    /// A barcode another food has is refused in Add Barcode…, with that
+    /// food's name, and nothing is added to the form.
+    @MainActor
+    func testAddBarcodeRefusesOneAnotherFoodHas() {
+        let app = launchApp(arguments: stub + ["-seed-own-peanut-butter", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        // A second food with the sample barcode, from the product database.
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        replaceFoundText("Smooth Peanut Butter", in: "barcode-found-name", app: app)
+        let save = element("barcode-save", in: app)
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: true, timeout: 10), "Save is off with a name")
+        press("barcode-save", in: app)
+        _ = element("food-row-Smooth Peanut Butter", in: app)
+
+        openForEditing(peanutButter, in: app)
+        press(addBarcodeButton(in: app))
+        press("barcode-use-sample", in: app)
+        waitUntilGone("barcode-use-sample", in: app)
+        let taken = element("food-barcode-taken", in: app)
+        XCTAssertTrue(
+            "\(taken.label) \(taken.value ?? "")".contains("Smooth Peanut Butter already has this barcode."),
+            "the refusal doesn't name the other food: \(taken.label)"
+        )
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "food-barcode").firstMatch.exists, "the refused barcode was added")
+        _ = element("food-add-barcode", in: app)
+        attachScreenshot(named: "Barcode 16b Edit Food, barcode refused", app: app)
+    }
+
     /// One launch, in stages: Skip and an unknown barcode going to the
     /// photos, an unknown barcode that waits in To Review until it's saved,
     /// scanning a food you already have, and the barcode files' credits.
@@ -788,6 +865,34 @@ final class BarcodeTests: XCTestCase {
         #else
         row.tap()
         #endif
+    }
+
+    /// Edit… from a Foods row's context menu.
+    @MainActor
+    private func openForEditing(_ name: String, in app: XCUIApplication) {
+        let row = element("food-row-\(name)", in: app)
+        #if os(macOS)
+        row.rightClick()
+        let item = app.menuItems.matching(NSPredicate(format: "title == %@", "Edit…")).firstMatch
+        #else
+        row.press(forDuration: 1)
+        let item = app.buttons["Edit…"].firstMatch
+        #endif
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "Edit… missing for \(name)")
+        press(item)
+        _ = element("food-name", in: app)
+    }
+
+    /// Edit Food's Add Barcode… row, scrolled to on iOS, where the form
+    /// loads lower rows lazily.
+    @MainActor
+    private func addBarcodeButton(in app: XCUIApplication) -> XCUIElement {
+        let row = app.descendants(matching: .any).matching(identifier: "food-add-barcode").firstMatch
+        #if os(iOS)
+        _ = row.waitToExist(timeout: 2)
+        scroll(to: row, in: app.collectionViews.matching(identifier: "food-form").firstMatch)
+        #endif
+        return row
     }
 
     /// The food form's Barcode row, scrolled to on iOS, where the form loads

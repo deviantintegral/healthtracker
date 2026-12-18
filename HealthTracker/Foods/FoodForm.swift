@@ -24,6 +24,11 @@ struct FoodForm: View {
     /// else is lost (`guardsUnsavedChanges`).
     let discardTitle: String
     let discardMessage: String?
+    /// The food being edited, in Edit Food only: the form then offers Add
+    /// Barcode… while the draft has no barcode. nil in New Food, the scan
+    /// review and recipes. The save writes the barcode
+    /// (`BarcodeFoodStore.keep`): the draft's `apply(to:)` doesn't.
+    let addsBarcodeTo: PersistentIdentifier?
 
     @State private var draft: FoodDraft
     /// What the form opened with: it has unsaved changes once `draft`
@@ -34,6 +39,10 @@ struct FoodForm: View {
     @State private var photoRequest: PhotoPreviewRequest?
     @State private var duplicates: [DuplicateFood] = []
     @State private var searchedForDuplicates = false
+    /// Add Barcode…'s sheet, presented from outside the form (issue #56).
+    @State private var barcodeSheetShown = false
+    /// The name of the other food that has the barcode just read, if any.
+    @State private var barcodeTakenBy: String?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -51,6 +60,7 @@ struct FoodForm: View {
         startsDirty: Bool = false,
         discardTitle: String = String(localized: "Discard this new food?"),
         discardMessage: String? = nil,
+        addsBarcodeTo: PersistentIdentifier? = nil,
         onSave: @escaping (FoodDraft) -> Void
     ) {
         self.title = title
@@ -61,6 +71,7 @@ struct FoodForm: View {
         self.startsDirty = startsDirty
         self.discardTitle = discardTitle
         self.discardMessage = discardMessage
+        self.addsBarcodeTo = addsBarcodeTo
         self.onSave = onSave
         _draft = State(initialValue: draft)
         _initialDraft = State(initialValue: draft)
@@ -112,8 +123,10 @@ struct FoodForm: View {
                         BarcodeSourceSection(
                             barcode: barcode,
                             name: draft.name,
-                            onRemove: duplicateActions == nil ? nil : { draft.barcode = nil }
+                            onRemove: canRemoveBarcode ? { draft.barcode = nil } : nil
                         )
+                    } else if addsBarcodeTo != nil {
+                        addBarcodeSection
                     }
 
                     Section {
@@ -201,11 +214,53 @@ struct FoodForm: View {
             }
         }
         .guardsUnsavedChanges(startsDirty || draft != initialDraft, title: discardTitle, message: discardMessage)
+        // One presenter, outside the form (issue #56). Read in the body, so
+        // the row re-renders it when it sets this (issue #34).
+        .sheet(isPresented: $barcodeSheetShown) {
+            ScanFoodSheet(reads: .inBackground, onBarcode: addBarcode)
+        }
+        .observes(barcodeSheetShown)
         #if os(macOS)
         // The sheet adds its title bar to this height. The minimum leaves
         // room for it in the default 960×640 window; the form scrolls.
         .frame(minWidth: 460, idealWidth: photos == nil ? 500 : 820, minHeight: 480, idealHeight: 680)
         #endif
+    }
+
+    /// A scan's review can drop a barcode read from the wrong thing in a
+    /// photo, and so can Edit Food for a barcode added in this edit; a saved
+    /// food's stays.
+    private var canRemoveBarcode: Bool {
+        duplicateActions != nil || (addsBarcodeTo != nil && (initialDraft.barcode ?? "").isEmpty)
+    }
+
+    /// Edit Food of a food with no barcode: the row that reads one, and why
+    /// a barcode was refused.
+    private var addBarcodeSection: some View {
+        Section {
+            Button("Add Barcode…", systemImage: "barcode.viewfinder") { barcodeSheetShown = true }
+                .accessibilityIdentifier("food-add-barcode")
+            if let barcodeTakenBy {
+                Label {
+                    Text("\(barcodeTakenBy) already has this barcode.")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                }
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("food-barcode-taken")
+            }
+        }
+    }
+
+    /// A barcode was read. One another food has is refused, with its name;
+    /// otherwise the draft takes it, and Save keeps it.
+    private func addBarcode(_ gtin: GTIN) {
+        if let other = BarcodeFoodStore.existingFood(for: gtin, in: modelContext), other.persistentModelID != addsBarcodeTo {
+            barcodeTakenBy = other.name
+        } else {
+            barcodeTakenBy = nil
+            draft.barcode = gtin.digits
+        }
     }
 
     private func findDuplicates() async {
