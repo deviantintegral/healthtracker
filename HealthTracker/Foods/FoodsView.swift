@@ -327,85 +327,89 @@ struct FoodsView: View {
         // One sheet per screen: separate sheet modifiers on one view, or on a
         // view and its ancestor, don't reliably present on macOS.
         .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .new(let draft):
-                NewFoodSheet(draft: draft)
-            case .editFood(let food):
-                FoodForm(
-                    title: String(localized: "Edit Food"),
-                    draft: FoodDraft(food: food),
-                    discardTitle: String(localized: "Discard your changes to this food?")
-                ) { draft in
-                    // Recipes containing the food are recalculated in the
-                    // same undoable change.
-                    modelContext.edit(undoManager: undoManager) {
-                        draft.apply(to: food)
-                        RecipeStore.foodDidChange(food, in: modelContext)
+            Group {
+                switch sheet {
+                case .new(let draft):
+                    NewFoodSheet(draft: draft)
+                case .editFood(let food):
+                    FoodForm(
+                        title: String(localized: "Edit Food"),
+                        draft: FoodDraft(food: food),
+                        discardTitle: String(localized: "Discard your changes to this food?")
+                    ) { draft in
+                        // Recipes containing the food are recalculated in the
+                        // same undoable change.
+                        modelContext.edit(undoManager: undoManager) {
+                            draft.apply(to: food)
+                            RecipeStore.foodDidChange(food, in: modelContext)
+                        }
                     }
-                }
-            case .newRecipe:
-                RecipeEditor(recipe: nil, undoManager: undoManager)
-            case .importRecipe:
-                RecipeImportSheet(undoManager: undoManager)
-            case .reviewSharedRecipe(let shared):
-                RecipeImportReviewSheet(shared: shared, undoManager: undoManager) { recipe in
-                    self.sheet = nil
-                    select(recipe)
-                }
-            case .editRecipe(let recipe):
-                RecipeEditor(recipe: recipe, undoManager: undoManager)
-            case .scan(let images, let choosesFiles):
-                // Scan Food. Photos are read in the background: the sheet
-                // queues a scan and closes, and the list shows it in To
-                // Review.
-                ScanFoodSheet(
-                    reads: .inBackground,
-                    initialImages: images,
-                    choosesFiles: choosesFiles,
-                    undoManager: undoManager,
-                    onChoose: { food in
+                case .newRecipe:
+                    RecipeEditor(recipe: nil, undoManager: undoManager)
+                case .importRecipe:
+                    RecipeImportSheet(undoManager: undoManager)
+                case .reviewSharedRecipe(let shared):
+                    RecipeImportReviewSheet(shared: shared, undoManager: undoManager) { recipe in
+                        self.sheet = nil
+                        select(recipe)
+                    }
+                case .editRecipe(let recipe):
+                    RecipeEditor(recipe: recipe, undoManager: undoManager)
+                case .scan(let images, let choosesFiles):
+                    // Scan Food. Photos are read in the background: the sheet
+                    // queues a scan and closes, and the list shows it in To
+                    // Review.
+                    ScanFoodSheet(
+                        reads: .inBackground,
+                        initialImages: images,
+                        choosesFiles: choosesFiles,
+                        undoManager: undoManager,
+                        onChoose: { food in
+                            self.sheet = nil
+                            select(food)
+                        },
+                        onQueue: { id in
+                            // Close the sheet here too, as the other scan
+                            // sheets do: on macOS its own dismiss can leave it
+                            // open once the list changes.
+                            self.sheet = nil
+                            reveal(id)
+                        }
+                    )
+                case .reviewScan(let scan):
+                    PendingScanReview(scan: scan, undoManager: undoManager) { food in
                         self.sheet = nil
                         select(food)
-                    },
-                    onQueue: { id in
-                        // Close the sheet here too, as the other scan
-                        // sheets do: on macOS its own dismiss can leave it
-                        // open once the list changes.
+                    } onDismissScan: { offer in
                         self.sheet = nil
-                        reveal(id)
+                        undoOffer = offer
                     }
-                )
-            case .reviewScan(let scan):
-                PendingScanReview(scan: scan, undoManager: undoManager) { food in
-                    self.sheet = nil
-                    select(food)
-                } onDismissScan: { offer in
-                    self.sheet = nil
-                    undoOffer = offer
-                }
-            case .merge(let foods):
-                MergeFoodsSheet(foods: foods) { plan in
-                    let keptName = plan.kept.name
-                    let count = plan.merged.count + 1
-                    modelContext.edit(undoManager: undoManager) {
-                        Food.merge(plan, in: modelContext)
+                case .merge(let foods):
+                    MergeFoodsSheet(foods: foods) { plan in
+                        let keptName = plan.kept.name
+                        let count = plan.merged.count + 1
+                        modelContext.edit(undoManager: undoManager) {
+                            Food.merge(plan, in: modelContext)
+                        }
+                        undoOffer = UndoOffer.after(
+                            actionName: String(localized: "Merge Foods"),
+                            message: String(localized: "Merged \(count) Foods into \(keptName)"),
+                            undoManager: undoManager,
+                            systemImage: "arrow.triangle.merge"
+                        )
+                        select(plan.kept)
                     }
-                    undoOffer = UndoOffer.after(
-                        actionName: String(localized: "Merge Foods"),
-                        message: String(localized: "Merged \(count) Foods into \(keptName)"),
-                        undoManager: undoManager,
-                        systemImage: "arrow.triangle.merge"
-                    )
-                    select(plan.kept)
-                }
-            case .reference(let reference):
-                ReferenceFoodDetail(food: reference) {
-                    // Opens the new copy in its editor.
-                    if let copy = addToMyFoods([reference]).first {
-                        self.sheet = .editFood(copy)
+                case .reference(let reference):
+                    ReferenceFoodDetail(food: reference) {
+                        // Opens the new copy in its editor.
+                        if let copy = addToMyFoods([reference]).first {
+                            self.sheet = .editFood(copy)
+                        }
                     }
                 }
             }
+            // A tapped reminder waits for this sheet to close.
+            .countsAsOpenForm()
         }
         // A selection made where the inspector was available would otherwise
         // stay behind the compact list.
