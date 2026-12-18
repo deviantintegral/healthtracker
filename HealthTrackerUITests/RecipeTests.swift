@@ -304,7 +304,7 @@ final class RecipeTests: XCTestCase {
         press("ingredient-food-Olive oil", in: app)
         press("entry-save", in: app)
         _ = element("recipe-ingredient-Olive oil", in: app)
-        cancelSheet(app)
+        cancelSheet(app, discarding: true)
 
         select(section: "log", title: "Log", in: app)
         previousDay(app)
@@ -480,14 +480,31 @@ final class RecipeTests: XCTestCase {
         return element(identifier, in: app)
     }
 
+    /// Cancel. `discarding`: the editor holds unsaved work (an import, or
+    /// an edit), so Cancel asks first and the test discards it.
     @MainActor
-    private func cancelSheet(_ app: XCUIApplication) {
+    private func cancelSheet(_ app: XCUIApplication, discarding: Bool = false) {
         #if os(macOS)
         app.typeKey(.escape, modifierFlags: [])
+        if discarding { discardChanges(app) }
         XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "the sheet didn't close")
         #else
-        press(app.navigationBars.buttons["Cancel"].firstMatch)
+        let cancel = app.navigationBars.buttons["Cancel"].firstMatch
+        press(cancel)
+        if discarding { discardChanges(app) }
+        // Wait out the sheet's dismissal: a tap while it slides away (on a
+        // tab, say) is lost.
+        XCTAssertTrue(cancel.waitToDisappear(timeout: 10), "the sheet didn't close")
         #endif
+    }
+
+    /// Answers Cancel's "Discard …?" question (plan 72) with Discard
+    /// Changes.
+    @MainActor
+    private func discardChanges(_ app: XCUIApplication) {
+        let discard = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "discard-changes", "Discard Changes")).firstMatch
+        XCTAssertTrue(discard.waitToExist(timeout: 10), "Cancel didn't ask before discarding")
+        press(discard)
     }
 
     @MainActor

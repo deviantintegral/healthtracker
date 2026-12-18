@@ -31,6 +31,8 @@ struct WeightView: View {
     @State private var pendingFocus: WeightInspectorField?
     /// The trend weight and the goal's progress (`nil` until loaded).
     @State private var goalStatus: WeightGoalStatus?
+    /// The Undo banner after a delete (iOS).
+    @State private var undoOffer: UndoOffer?
 
     var body: some View {
         List(selection: $selection) {
@@ -80,6 +82,7 @@ struct WeightView: View {
                 }
             }
         }
+        .undoBanner($undoOffer, undoManager: undoManager)
         .navigationTitle(AppSection.weight.title)
         // Before the sheet: wrapping `.sheet` in the inspector kept File >
         // Log Weight…'s form from appearing on the Mac.
@@ -220,12 +223,16 @@ struct WeightView: View {
     private func delete(_ entries: [WeightEntry]) {
         let deletable = entries.filter { !$0.isReadOnly }
         guard !deletable.isEmpty else { return }
-        modelContext.edit(undoManager: undoManager) {
-            for entry in deletable {
-                try? HealthRecords.delete(entry, in: modelContext)
-            }
+        let count = modelContext.edit(undoManager: undoManager) {
+            deletable.count { entry in (try? HealthRecords.delete(entry, in: modelContext)) != nil }
         }
         selection.removeAll()
+        guard count > 0 else { return }
+        undoOffer = UndoOffer.after(
+            actionName: count == 1 ? String(localized: "Delete Weight") : String(localized: "Delete Weights"),
+            message: count == 1 ? String(localized: "Deleted Weight") : String(localized: "Deleted \(count) Weights"),
+            undoManager: undoManager
+        )
     }
 }
 

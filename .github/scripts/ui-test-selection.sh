@@ -230,8 +230,8 @@ WelcomeTests/testEvidenceWelcomeAndTips
 # goes after them and never displaces an iPhone class.
 scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests MealRecipeTests"
 health="HealthUITests BackupUITests DeveloperSettingsUITests"
-log="LoggingFlowTests QuickLoggingTests EmptyMealsTests LogDayTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests LogDragTests QuickCaloriesTests"
-foods="FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests"
+log="LoggingFlowTests QuickLoggingTests EmptyMealsTests LogDayTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests LogDragTests QuickCaloriesTests"
+foods="FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests"
 recipes="RecipeTests MealRecipeTests RecipeImportTests FoodsWeightInspectorTests"
 
 # Changed path to gate classes (see the header). First match wins.
@@ -280,6 +280,9 @@ HealthTracker/App/UITestSeed+Barcodes.swift BarcodeTests
 HealthTracker/App/UITestSeed+WeightGoal.swift WeightGoalTests
 HealthTracker/App/SampleDishPhoto.swift $recipes
 HealthTracker/App/ core
+HealthTracker/Shared/ActionBanner.swift UndoTests AddFoodTests QuickLoggingTests WeightGoalTests
+HealthTracker/Shared/UndoBanner.swift UndoTests AddFoodTests WeightGoalTests
+HealthTracker/Shared/UnsavedChanges.swift UndoTests ScanFlowTests RecipeImportTests RecipeTests MealRecipeTests RecipeSharingTests DuplicateFoodTests ScrollingTests FoodsWeightInspectorTests ReferenceFoodsTests BarcodeTests
 HealthTracker/Shared/ core
 HealthTracker/Sections/ core
 HealthTracker/Inspector/ core
@@ -288,7 +291,7 @@ HealthTracker/Log/ $log
 HealthTracker/Foods/FoodForm.swift ScrollingTests $foods
 HealthTracker/Foods/ $foods
 HealthTracker/Today/ core
-HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests WeightGoalTests TrendsTests ReminderTests
+HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests WeightGoalTests TrendsTests ReminderTests UndoTests
 HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests SettingsTests
 HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health

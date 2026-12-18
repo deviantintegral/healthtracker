@@ -27,7 +27,6 @@ struct ScanReviewSheet: View {
     var onChoose: ((Food) -> Void)?
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.dismiss) private var dismiss
     @State private var review: ScanReview?
 
     var body: some View {
@@ -39,7 +38,11 @@ struct ScanReviewSheet: View {
                     flags: review.flags,
                     photos: review.photos,
                     notice: review.notice,
-                    duplicateActions: duplicateActions(for: review)
+                    duplicateActions: duplicateActions(for: review),
+                    // Closing throws away the label reading and photos.
+                    startsDirty: true,
+                    discardTitle: Self.discardTitle,
+                    discardMessage: Self.discardMessage
                 ) { draft in
                     let food = draft.makeFood()
                     food.thumbnailData = thumbnail(of: review)
@@ -57,10 +60,12 @@ struct ScanReviewSheet: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
-                                Button("Cancel") { dismiss() }
+                                CancelButton()
                             }
                         }
                 }
+                // Closing cancels the reading; the photos were just taken.
+                .guardsUnsavedChanges(true, title: Self.discardTitle, message: String(localized: "The photos will be lost."))
                 #if os(macOS)
                 .frame(minWidth: 460, minHeight: 300)
                 #endif
@@ -80,6 +85,9 @@ struct ScanReviewSheet: View {
             self.review = review
         }
     }
+
+    private static var discardTitle: String { String(localized: "Discard this scan?") }
+    private static var discardMessage: String { String(localized: "The label reading and photos will be lost.") }
 
     /// The draft's barcode goes on the food unless another food has it
     /// (`BarcodeFoodStore.keep`), so scanning the product finds one food.

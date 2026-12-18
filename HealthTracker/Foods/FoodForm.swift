@@ -17,8 +17,18 @@ struct FoodForm: View {
     /// pass `nil`.
     let duplicateActions: DuplicateActions?
     let onSave: (FoodDraft) -> Void
+    /// Whether the form opens with unsaved work in it (Add Food's scan
+    /// review), so Cancel asks even before an edit.
+    let startsDirty: Bool
+    /// The question Cancel asks when there are unsaved changes, and what
+    /// else is lost (`guardsUnsavedChanges`).
+    let discardTitle: String
+    let discardMessage: String?
 
     @State private var draft: FoodDraft
+    /// What the form opened with: it has unsaved changes once `draft`
+    /// differs.
+    @State private var initialDraft: FoodDraft
     @State private var photosShown = false
     @State private var duplicates: [DuplicateFood] = []
     @State private var searchedForDuplicates = false
@@ -33,6 +43,9 @@ struct FoodForm: View {
         photos: ScanPhotos? = nil,
         notice: ScanNotice? = nil,
         duplicateActions: DuplicateActions? = nil,
+        startsDirty: Bool = false,
+        discardTitle: String = String(localized: "Discard this new food?"),
+        discardMessage: String? = nil,
         onSave: @escaping (FoodDraft) -> Void
     ) {
         self.title = title
@@ -40,8 +53,12 @@ struct FoodForm: View {
         self.photos = photos
         self.notice = notice
         self.duplicateActions = duplicateActions
+        self.startsDirty = startsDirty
+        self.discardTitle = discardTitle
+        self.discardMessage = discardMessage
         self.onSave = onSave
         _draft = State(initialValue: draft)
+        _initialDraft = State(initialValue: draft)
         // Show the photos straight away when the form has to be filled in
         // from them.
         _photosShown = State(initialValue: notice != nil && photos?.isEmpty == false)
@@ -119,7 +136,7 @@ struct FoodForm: View {
             .navigationTitle(title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    CancelButton()
                 }
                 if let photos, !photos.isEmpty {
                     ToolbarItem {
@@ -147,6 +164,7 @@ struct FoodForm: View {
                 await findDuplicates()
             }
         }
+        .guardsUnsavedChanges(startsDirty || draft != initialDraft, title: discardTitle, message: discardMessage)
         #if os(macOS)
         // The sheet adds its title bar to this height. The minimum leaves
         // room for it in the default 960×640 window; the form scrolls.

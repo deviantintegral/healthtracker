@@ -45,5 +45,7 @@ SmokeTests 27 0
 TodayInspectorTests 16 0
 TodayTests 172 100
 TrendsTests 53 40
+# UndoTests: an estimate until a CI run measures it (plan 72).
+UndoTests 120 90
 WeightGoalTests 432 161
 WelcomeTests 63 25
