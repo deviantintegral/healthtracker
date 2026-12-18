@@ -324,9 +324,9 @@ No cycles.
 **Parallel Tasks:**
 - ✔️ Task 09: Edit Food Add Barcode… (depends on: 05)
 
-### Phase 6: Documentation
+### ✅ Phase 6: Documentation
 **Parallel Tasks:**
-- Task 11: Glossary, README and CLAUDE.md (depends on: 03, 04, 05, 06, 07, 08, 09)
+- ✔️ Task 11: Glossary, README and CLAUDE.md (depends on: 03, 04, 05, 06, 07, 08, 09)
 
 ### Post-phase Actions
 After the last phase, run the Self Validation steps, add the `ui-evidence` label for iPad and changed-screen evidence (then remove it), and embed the screenshots and video in the PR per POST_EXECUTION.md. Tasks 04 and 05 both edit `ScanFoodSheet.swift`, and 06 and 07 both edit `PendingScansSection.swift`: run each pair one after the other on the plan's branch if conflicts appear.
