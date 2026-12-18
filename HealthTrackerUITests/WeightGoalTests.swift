@@ -184,7 +184,7 @@ final class WeightGoalTests: XCTestCase {
     /// saves only on Done: Cancel writes nothing, and Remove clears it.
     @MainActor
     func testEnterProfile() {
-        let app = launch("sparse")
+        let app = launch("sparse", animations: true)
         openSettings("myGoals", in: app)
         reveal("weightGoal.result", in: app)
         waitForText("birth date and height", in: "weightGoal.result", app: app)
@@ -311,7 +311,7 @@ final class WeightGoalTests: XCTestCase {
     /// projection never warns beside the result.
     @MainActor
     func testWarningMovesToTheDailyGoal() {
-        var app = launch("full")
+        var app = launch("full", animations: true)
         openSettings("myGoals", in: app)
         reveal("weightGoal.goalField", in: app)
         replace("weightGoal.goalField", with: "62", in: app)
@@ -398,7 +398,7 @@ final class WeightGoalTests: XCTestCase {
     /// Weight Goal row, the Weight header and Trends' goal line.
     @MainActor
     func testEvidenceWeightGoalScreens() {
-        let app = launch("full")
+        let app = launch("full", animations: true)
         for appearance in ["light", "dark"] {
             setAppearance(appearance, in: app)
 
@@ -537,8 +537,12 @@ final class WeightGoalTests: XCTestCase {
     // MARK: Helpers
 
     @MainActor
-    private func launch(_ variant: String) -> XCUIApplication {
-        let app = launchApp(arguments: ["-seed-weight-goal", variant, "-ui-appearance", "light", "-bodyWeightUnit", "kg"])
+    private func launch(_ variant: String, animations: Bool = false) -> XCUIApplication {
+        // `animations`: keeps UIKit's animations on iPhone (`launchApp`
+        // turns them off, #288). With them off, `reveal`'s first drag, down
+        // from the top of the form, closes the Settings sheet at once.
+        let app = launchApp(arguments: ["-seed-weight-goal", variant, "-ui-appearance", "light", "-bodyWeightUnit", "kg"]
+            + (animations ? ["-ui-animations", "YES"] : []))
         select(section: "today", title: "Today", in: app)
         _ = element("today-row-goal", in: app)
         return app
