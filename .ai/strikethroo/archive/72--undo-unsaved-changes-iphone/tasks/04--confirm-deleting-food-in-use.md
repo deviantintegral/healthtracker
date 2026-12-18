@@ -2,7 +2,7 @@
 id: 4
 group: "food-delete"
 dependencies: [1, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftdata

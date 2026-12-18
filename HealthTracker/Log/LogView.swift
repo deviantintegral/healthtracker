@@ -567,28 +567,33 @@ struct LogView: View {
                 HealthRecords.delete(entry, in: modelContext)
             }
         }
-        undoManager?.setActionName(String(localized: "Delete Food"))
         selection.subtract(ids)
-        #if os(iOS)
         // Undo is otherwise shake-only on iPhone. The Mac has Edit > Undo
         // Delete Food and no swipe.
         if !names.isEmpty {
-            let deletion = LogDeletion(names: names)
-            banner = .deleted(deletion)
-            AccessibilityNotification.Announcement(deletion.message).post()
+            offerUndo(LogDeletion(names: names), actionName: String(localized: "Delete Food"))
         }
-        #endif
+    }
+
+    /// Names the undo the edit just registered and, on iOS, offers it in
+    /// the banner (replacing any other banner).
+    private func offerUndo(_ deletion: LogDeletion, actionName: String) {
+        guard let offer = UndoOffer.after(actionName: actionName, message: deletion.message, undoManager: undoManager)
+        else { return }
+        banner = .deleted(LogDeletion(id: offer.id, message: offer.message))
     }
 
     /// Deletes `meal` and its foods, in one undoable change.
     private func deleteMeal(_ meal: Meal) {
         guard !meal.isDeleted else { return }
+        // Read before deleting: a deleted model's values are gone.
+        let mealName = meal.mealType.name
         // Through HealthRecords, so each entry's Health samples are deleted
         // too.
         modelContext.edit(undoManager: undoManager) {
             HealthRecords.delete(meal, in: modelContext)
         }
-        undoManager?.setActionName(String(localized: "Delete Meal"))
+        offerUndo(LogDeletion(mealName: mealName), actionName: String(localized: "Delete Meal"))
     }
 
     // MARK: Inspector
@@ -1741,16 +1746,27 @@ enum LogBanner: Hashable {
     case deleted(LogDeletion)
 }
 
-/// Logged foods the Log just deleted, for the Undo banner.
+/// Logged foods or a meal the Log just deleted, for the Undo banner.
 struct LogDeletion: Hashable {
-    let id = UUID()
-    let names: [String]
+    var id = UUID()
+    let message: String
+
+    init(id: UUID = UUID(), message: String) {
+        self.id = id
+        self.message = message
+    }
 
     /// "Deleted Banana", or "Deleted 2 Foods".
-    var message: String {
+    init(names: [String]) {
         if names.count == 1, let name = names.first {
-            return String(localized: "Deleted \(name)")
+            self.init(message: String(localized: "Deleted \(name)"))
+        } else {
+            self.init(message: String(localized: "Deleted \(names.count) Foods"))
         }
-        return String(localized: "Deleted \(names.count) Foods")
+    }
+
+    /// "Deleted Breakfast".
+    init(mealName: String) {
+        self.init(message: String(localized: "Deleted \(mealName)"))
     }
 }

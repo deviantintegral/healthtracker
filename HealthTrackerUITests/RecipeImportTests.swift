@@ -115,10 +115,13 @@ final class RecipeImportTests: XCTestCase {
         XCTAssertTrue((scrolledTo("recipe-method", app: app).value as? String ?? "").contains("Simmer for 25 minutes"))
         let source = scrolledTo("recipe-source", app: app)
         XCTAssertTrue((source.value as? String ?? "").isEmpty || source.value as? String == "https://example.com/recipe", "a photo import has no link")
-        cancelSheet(app)
+        cancelSheet(app, discarding: true)
 
         openImport(app, viaShortcut: false)
         type("example.com/about/no-recipe", into: "recipe-import-link", in: app)
+        // A link typed in: Cancel asks before discarding it (plan 72).
+        keepEditingAfterCancel(app)
+        XCTAssertEqual(element("recipe-import-link", in: app).value as? String, "example.com/about/no-recipe", "Keep Editing lost the link")
         press("recipe-import-link-go", in: app)
         XCTAssertTrue(displayedText("recipe-import-error", in: app).contains("No recipe found"))
         attachScreenshot(named: "Recipe Import 12 No recipe found", app: app)
@@ -188,7 +191,7 @@ final class RecipeImportTests: XCTestCase {
         _ = scrolledTo("recipe-method", app: app)
         _ = scrolledTo("recipe-source", app: app)
         attachScreenshot(named: "Dark Recipe Import method and source", app: app)
-        cancelSheet(app)
+        cancelSheet(app, discarding: true)
     }
 
     // MARK: Helpers
@@ -271,13 +274,69 @@ final class RecipeImportTests: XCTestCase {
         _ = element("recipe-name", in: app)
     }
 
+    /// Cancel. `discarding`: the editor holds unsaved work (an import, or
+    /// an edit), so Cancel asks first and the test discards it.
     @MainActor
-    private func cancelSheet(_ app: XCUIApplication) {
+    private func cancelSheet(_ app: XCUIApplication, discarding: Bool = false) {
         #if os(macOS)
         app.typeKey(.escape, modifierFlags: [])
+        if discarding { discardChanges(app) }
         XCTAssertTrue(app.sheets.firstMatch.waitForNonExistence(timeout: 30), "the sheet didn't close")
+        #else
+        let cancel = app.navigationBars.buttons["Cancel"].firstMatch
+        press(cancel)
+        if discarding { discardChanges(app) }
+        // Wait out the sheet's dismissal: a tap while it slides away (on a
+        // tab, say) is lost.
+        XCTAssertTrue(cancel.waitToDisappear(timeout: 10), "the sheet didn't close")
+        #endif
+    }
+
+    /// Presses Cancel, checks it asks, and answers Keep Editing (or closes
+    /// the question where iOS shows it as a popover without that button).
+    @MainActor
+    private func keepEditingAfterCancel(_ app: XCUIApplication) {
+        #if os(macOS)
+        // The link field is focused, and its own Escape handling can take
+        // the key first, so press the sheet's Cancel.
+        press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
         #else
         press(app.navigationBars.buttons["Cancel"].firstMatch)
         #endif
+        let discard = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "discard-changes", "Discard Changes")).firstMatch
+        XCTAssertTrue(discard.waitToExist(timeout: 10), "Cancel didn't ask before discarding the link")
+        let keep = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "keep-editing", "Keep Editing")).firstMatch
+        if keep.exists && keep.isHittable {
+            press(keep)
+        } else {
+            closeDialogWithoutAnswering(in: app)
+        }
+        XCTAssertTrue(discard.waitToDisappear(timeout: 10), "The question didn't close")
+    }
+
+    /// Answers Cancel's "Discard …?" question (plan 72) with Discard
+    /// Changes.
+    @MainActor
+    private func discardChanges(_ app: XCUIApplication) {
+        let discard = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "discard-changes", "Discard Changes")).firstMatch
+        XCTAssertTrue(discard.waitToExist(timeout: 10), "Cancel didn't ask before discarding")
+        press(discard)
+    }
+
+    /// Closes a confirmation dialog without answering it: Escape on macOS;
+    /// on iOS, where a dialog shows as a popover with no Cancel button, a
+    /// tap on the half of the screen the popover isn't in (clear of the
+    /// status bar, which ignores taps).
+    @MainActor
+    private func closeDialogWithoutAnswering(in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        let popover = app.popovers.firstMatch
+        XCTAssertTrue(popover.waitToExist(timeout: 5), "No popover to close")
+        let inTopHalf = popover.frame.midY < app.windows.firstMatch.frame.midY
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: inTopHalf ? 0.7 : 0.15)).tap()
+        #endif
     }
 }
+

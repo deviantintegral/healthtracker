@@ -145,10 +145,13 @@ struct PendingScanReview: View {
     let undoManager: UndoManager?
     /// Called with the food the review ends with.
     var onChoose: ((Food) -> Void)?
+    /// Called after the review's Dismiss dismissed the scan, with the Undo
+    /// banner to offer (iOS).
+    var onDismissScan: ((UndoOffer?) -> Void)?
 
     var body: some View {
         if scan.isCorrection {
-            CorrectionReview(scan: scan, undoManager: undoManager, onChoose: onChoose)
+            CorrectionReview(scan: scan, undoManager: undoManager, onChoose: onChoose, onDismissScan: onDismissScan)
         } else {
             PendingDraftReview(scan: scan, undoManager: undoManager, onChoose: onChoose)
         }
@@ -175,7 +178,11 @@ private struct PendingDraftReview: View {
                     flags: review.flags,
                     photos: review.photos,
                     notice: review.notice,
-                    duplicateActions: duplicateActions(for: review)
+                    duplicateActions: duplicateActions(for: review),
+                    // Closing keeps the scan in To Review, so only edits
+                    // are lost.
+                    discardTitle: String(localized: "Discard your changes?"),
+                    discardMessage: String(localized: "The scan stays in To Review.")
                 ) { draft in
                     let food = draft.makeFood()
                     food.thumbnailData = thumbnail(of: review)
@@ -245,6 +252,7 @@ private struct CorrectionReview: View {
     let scan: PendingScan
     let undoManager: UndoManager?
     var onChoose: ((Food) -> Void)?
+    var onDismissScan: ((UndoOffer?) -> Void)?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -408,9 +416,8 @@ private struct CorrectionReview: View {
     }
 
     private func dismissScan() {
-        modelContext.edit(undoManager: undoManager) {
-            scan.dismiss(in: modelContext)
-        }
+        let offer = PendingScanActions.dismiss([scan], in: modelContext, undoManager: undoManager)
+        onDismissScan?(offer)
         dismiss()
     }
 }
@@ -425,10 +432,27 @@ enum PendingScanActions {
         PendingScanRunner.shared?.runWaitingScans()
     }
 
-    static func dismiss(_ scans: [PendingScan], in context: ModelContext, undoManager: UndoManager?) {
+    /// Dismisses `scans` as one undoable change, and returns the Undo
+    /// banner to offer (iOS).
+    @discardableResult
+    static func dismiss(_ scans: [PendingScan], in context: ModelContext, undoManager: UndoManager?) -> UndoOffer? {
+        let live = scans.filter { !$0.isDeleted }
+        guard !live.isEmpty else { return nil }
         context.edit(undoManager: undoManager) {
-            for scan in scans { scan.dismiss(in: context) }
+            for scan in live { scan.dismiss(in: context) }
         }
+        return offer(dismissing: live.count, undoManager: undoManager)
+    }
+
+    /// Names the dismissal just made ("Dismiss Scan") and returns its Undo
+    /// banner: "Dismissed Scan", or "Dismissed 2 Scans".
+    static func offer(dismissing count: Int, undoManager: UndoManager?) -> UndoOffer? {
+        guard count > 0 else { return nil }
+        return UndoOffer.after(
+            actionName: count == 1 ? String(localized: "Dismiss Scan") : String(localized: "Dismiss Scans"),
+            message: count == 1 ? String(localized: "Dismissed Scan") : String(localized: "Dismissed \(count) Scans"),
+            undoManager: undoManager
+        )
     }
 }
 

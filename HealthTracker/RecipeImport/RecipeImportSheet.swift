@@ -62,12 +62,13 @@ struct RecipeImportSheet: View {
                 .navigationTitle("Import Recipe")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") {
-                            task?.cancel()
-                            dismiss()
-                        }
+                        CancelButton()
                     }
                 }
+            }
+            .guardsUnsavedChanges(isDirty, title: String(localized: "Discard this import?")) {
+                task?.cancel()
+                dismiss()
             }
             #if os(iOS)
             .fullScreenCover(isPresented: $cameraShown, onDismiss: addCapturedPhoto) { camera }
@@ -123,6 +124,13 @@ struct RecipeImportSheet: View {
             .observes(fileImporterShown)
             .observes(photosPickerShown)
         }
+    }
+
+    /// Whether Cancel would lose anything: a link, text or photos entered,
+    /// or a reading under way. Once the editor takes over, its rule applies.
+    private var isDirty: Bool {
+        if case .reading = phase { return true }
+        return !link.trimmed.isEmpty || !photos.isEmpty
     }
 
     // MARK: Input

@@ -218,15 +218,28 @@ final class MealRecipeTests: XCTestCase {
         _ = element("recipe-name", in: app)
     }
 
+    /// Cancel, then Discard Changes: an editor started from a meal holds
+    /// its foods, so Cancel asks first.
     @MainActor
     private func cancelSheet(_ app: XCUIApplication) {
         #if os(macOS)
         app.typeKey(.escape, modifierFlags: [])
+        discardChanges(app)
         XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "the sheet didn't close")
         #else
         press(app.navigationBars.buttons["Cancel"].firstMatch)
+        discardChanges(app)
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "recipe-save").firstMatch.waitToDisappear(timeout: 10), "the sheet didn't close")
         #endif
+    }
+
+    /// Answers Cancel's "Discard …?" question (plan 72) with Discard
+    /// Changes.
+    @MainActor
+    private func discardChanges(_ app: XCUIApplication) {
+        let discard = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "discard-changes", "Discard Changes")).firstMatch
+        XCTAssertTrue(discard.waitToExist(timeout: 10), "Cancel didn't ask before discarding")
+        press(discard)
     }
 
     /// A Log row, scrolled to on iOS: meals are listed by time, so

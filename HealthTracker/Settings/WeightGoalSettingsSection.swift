@@ -14,6 +14,9 @@ struct WeightGoalSettingsSection: View {
     /// What the planner works out, shared with the Daily Goal warnings.
     /// Reloaded here whenever the data behind it changes.
     @Binding var status: WeightGoalStatus?
+    /// Called after Clear Weight Goal with its Undo banner (iOS), for a host
+    /// that shows one (My Goals). The welcome passes none.
+    var onClear: ((UndoOffer?) -> Void)?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
@@ -29,8 +32,9 @@ struct WeightGoalSettingsSection: View {
     @Query private var activities: [DailyActivity]
     @Query private var weights: [WeightEntry]
 
-    init(status: Binding<WeightGoalStatus?>) {
+    init(status: Binding<WeightGoalStatus?>, onClear: ((UndoOffer?) -> Void)? = nil) {
         _status = status
+        self.onClear = onClear
         let today = LoggedDay(date: .now, timeZone: .current)
         let since = today.adding(days: -GoalConstants.learningWindowDays).start(in: .current)
             .addingTimeInterval(-DayWindowSlack.seconds)
@@ -203,7 +207,17 @@ struct WeightGoalSettingsSection: View {
         modelContext.edit(undoManager: undoManager) {
             try? WeightGoal.clear(in: modelContext)
         }
-        undoManager?.setActionName(String(localized: "Clear Weight Goal"))
+        if let onClear {
+            onClear(UndoOffer.after(
+                actionName: String(localized: "Clear Weight Goal"),
+                message: String(localized: "Cleared Weight Goal"),
+                undoManager: undoManager,
+                systemImage: "xmark.circle"
+            ))
+        } else {
+            // No banner here (the welcome), so nothing to announce.
+            undoManager?.setActionName(String(localized: "Clear Weight Goal"))
+        }
         goalValue = nil
         shownValue = nil
     }

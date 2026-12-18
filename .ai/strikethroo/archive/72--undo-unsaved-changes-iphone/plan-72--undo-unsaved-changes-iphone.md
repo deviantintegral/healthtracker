@@ -275,28 +275,28 @@ graph TD
     006 --> 008
 ```
 
-### Phase 1: Rule, banner reuse and the form guard
+### ✅ Phase 1: Rule, banner reuse and the form guard
 **Parallel Tasks:**
-- Task 1: HealthCore rule: FoodDeletionImpact
-- Task 2: Reuse plan 70's banner and undo guard on any screen
-- Task 5: Unsaved-changes guard, food form and scan review
+- ✔️ Task 1: HealthCore rule: FoodDeletionImpact
+- ✔️ Task 2: Reuse plan 70's banner and undo guard on any screen
+- ✔️ Task 5: Unsaved-changes guard, food form and scan review
 
-### Phase 2: Recipe forms
+### ✅ Phase 2: Recipe forms
 **Parallel Tasks:**
-- Task 6: Unsaved-changes guard, recipe editor and recipe import (depends on: 5)
+- ✔️ Task 6: Unsaved-changes guard, recipe editor and recipe import (depends on: 5)
 
-### Phase 3: Banner call sites
+### ✅ Phase 3: Banner call sites
 **Parallel Tasks:**
-- Task 3: Offer Undo after every delete and destructive edit on iOS (depends on: 2)
+- ✔️ Task 3: Offer Undo after every delete and destructive edit on iOS (depends on: 2)
 
-### Phase 4: Food-in-use confirmation
+### ✅ Phase 4: Food-in-use confirmation
 **Parallel Tasks:**
-- Task 4: Confirm deleting a food in use (depends on: 1, 3)
+- ✔️ Task 4: Confirm deleting a food in use (depends on: 1, 3)
 
-### Phase 5: Tests and docs
+### ✅ Phase 5: Tests and docs
 **Parallel Tasks:**
-- Task 7: UndoTests, existing test fixes and the selection map (depends on: 3, 4, 6)
-- Task 8: Document Undo, the confirmation and the discard guard (depends on: 3, 4, 6)
+- ✔️ Task 7: UndoTests, existing test fixes and the selection map (depends on: 3, 4, 6)
+- ✔️ Task 8: Document Undo, the confirmation and the discard guard (depends on: 3, 4, 6)
 
 ### Post-phase Actions
 
@@ -305,3 +305,37 @@ Open the PR as a draft, run the Mac VM `packages`, `build`, `ios --changed` and 
 ### Execution Summary
 - Total Phases: 5
 - Total Tasks: 8
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+- HealthCore `FoodDeletionImpact` (with Linux tests) and HealthStore `RecipeStore.deletionImpact` count the recipes and logs that use foods being deleted. Foods deletes (swipe, context menu, Mac ⌫) ask first when a food is in use, on iOS and macOS.
+- `UndoOffer.after` and `.undoBanner` (`HealthTracker/Shared/UndoBanner.swift`) reuse plan 70's `ActionBanner` and `expiresOnUndoChange`. On iOS they offer Undo after Foods deletes, merges and scan dismisses, Weight deletes, Clear Weight Goal, and the Log's food and meal deletes.
+- `guardsUnsavedChanges` and `CancelButton` (`HealthTracker/Shared/UnsavedChanges.swift`) ask Discard Changes or Keep Editing in the food form, the scan review, the recipe editor and recipe import, and stop a dirty sheet being swiped away.
+- New `UndoTests` (gate and evidence), updated tests that cancel dirty forms, the selection map, and the README, CLAUDE.md and `docs/ui-text.md`.
+
+### Noteworthy Events
+- Review gate JSON (the first call passed the harness as `claude-code` and was rejected by its usage check; the call below used `claude`):
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. …","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. …"}`
+- An independent review subagent reviewed the diff instead.
+  - Acted on:
+    - Name the action only while the edit's undo group is open (`groupingLevel > 0`), so a failed edit can't rename or offer an older change.
+    - Count only the weights actually deleted.
+    - Capture the food-in-use title when the question opens.
+    - Widen the `UnsavedChanges.swift` map entry.
+    - Make the "These foods are…" plural wording accurate.
+    - Make no VoiceOver announcement where no banner shows (welcome screen).
+    - Correct the scan-reading discard message.
+    - Tighten the swipe-down assertion.
+  - Ignored:
+    - "Delete 3 foods?" against "Delete 3 Foods": sentence-case titles and title-case buttons follow `docs/ui-text.md`.
+    - A question vanishing when a reading finishes beneath it: the next Cancel asks again.
+    - The macOS `sheets.buttons["Cancel"]` fallback: it's only used where no form is open.
+- FoodsView hit a type-check timeout. The fix was to move its banner and dialog onto `foodList`.
+- iOS shows confirmation dialogs as popovers with no Cancel button. The tests close them by tapping clear of the popover.
+
+### Necessary follow-ups
+None.
