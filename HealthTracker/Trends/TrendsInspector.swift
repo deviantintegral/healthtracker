@@ -16,18 +16,34 @@ extension FocusedValues {
 struct TrendSteps: Equatable {
     let previous: TrendBucket?
     let next: TrendBucket?
-    /// Weekly ranges step by week.
-    let isWeekly: Bool
+    /// Weekly ranges step by week, and All over a long history by month.
+    let granularity: TrendGranularity
 
     init(report: TrendReport, inspected: TrendBucket) {
         previous = report.bucket(before: inspected)
         next = report.bucket(after: inspected)
-        isWeekly = report.range.isWeekly
+        granularity = report.granularity
+    }
+
+    var previousTitle: LocalizedStringKey {
+        switch granularity {
+        case .day: "Previous Day"
+        case .week: "Previous Week"
+        case .month: "Previous Month"
+        }
+    }
+
+    var nextTitle: LocalizedStringKey {
+        switch granularity {
+        case .day: "Next Day"
+        case .week: "Next Week"
+        case .month: "Next Month"
+        }
     }
 }
 
 /// The Trends inspector: the clicked day's calories, nutrients and weight,
-/// or the clicked week's averages, with Previous and Next to step through
+/// or the clicked week's or month's averages, with Previous and Next to step through
 /// the range. With nothing clicked it shows the latest day or week.
 struct TrendsInspector: View {
     let report: TrendReport
@@ -57,8 +73,8 @@ struct TrendsInspector: View {
         }
     }
 
-    /// "Tuesday, November 12" for a day, "Week of Nov 12" as the cards
-    /// title a week.
+    /// "Tuesday, November 12" for a day, "Week of Nov 12" or "November
+    /// 2026" as the cards title a week or month.
     private func title(_ bucket: TrendBucket) -> String {
         guard bucket.isSingleDay else { return bucket.title }
         return bucket.start.chartDate.formatted(.dateTime.weekday(.wide).day().month(.wide))
@@ -68,7 +84,7 @@ struct TrendsInspector: View {
         if bucket.isSingleDay {
             return bucket.start == report.today ? String(localized: "Today") : nil
         }
-        // A week leaves today out until it's over, as the charts do.
+        // A week or month leaves today out until it's over, as the charts do.
         return bucket.contains(report.today)
             ? String(localized: "Daily averages, not counting today")
             : String(localized: "Daily averages")
@@ -80,21 +96,21 @@ struct TrendsInspector: View {
                 Button {
                     inspected = steps.previous
                 } label: {
-                    Label(steps.isWeekly ? "Previous Week" : "Previous Day", systemImage: "chevron.backward")
+                    Label(steps.previousTitle, systemImage: "chevron.backward")
                         .minimumHitTarget()
                 }
                 .disabled(steps.previous == nil)
-                .help(steps.isWeekly ? "Previous Week" : "Previous Day")
+                .help(steps.previousTitle)
                 .accessibilityIdentifier("trends-inspector-previous")
                 Spacer()
                 Button {
                     inspected = steps.next
                 } label: {
-                    Label(steps.isWeekly ? "Next Week" : "Next Day", systemImage: "chevron.forward")
+                    Label(steps.nextTitle, systemImage: "chevron.forward")
                         .minimumHitTarget()
                 }
                 .disabled(steps.next == nil)
-                .help(steps.isWeekly ? "Next Week" : "Next Day")
+                .help(steps.nextTitle)
                 .accessibilityIdentifier("trends-inspector-next")
             }
             .labelStyle(.iconOnly)
@@ -103,7 +119,7 @@ struct TrendsInspector: View {
         }
     }
 
-    /// A week's averages, as the charts draw them.
+    /// A week's or month's averages, as the charts draw them.
     @ViewBuilder
     private func weekDetails(_ bucket: TrendBucket) -> some View {
         let calories = report.calories.point(containing: bucket.start)
@@ -130,13 +146,17 @@ struct TrendsInspector: View {
                 Text("Macros")
             } footer: {
                 if !macros.incomplete.isEmpty {
-                    Text("≥ means some of the week’s foods don’t list that macro, so the average is at least this much.")
+                    if bucket.granularity == .month {
+                        Text("≥ means some of the month’s foods don’t list that macro, so the average is at least this much.")
+                    } else {
+                        Text("≥ means some of the week’s foods don’t list that macro, so the average is at least this much.")
+                    }
                 }
             }
         }
     }
 
-    /// The day's weigh-ins or the week's average, and the trend at its end.
+    /// The day's weigh-ins or the week's or month's average, and the trend at its end.
     private func weight(_ bucket: TrendBucket) -> some View {
         let values = report.weight.selection(for: bucket)
         return Section(AppSection.weight.title) {

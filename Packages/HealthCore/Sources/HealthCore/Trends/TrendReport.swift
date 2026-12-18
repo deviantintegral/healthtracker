@@ -15,6 +15,9 @@ public struct TrendReport: Equatable, Sendable {
     public let macros: MacroSeries
     public let weight: WeightSeries
 
+    /// What each bucket is: days, weeks or (All over a long history) months.
+    public var granularity: TrendGranularity { buckets.first?.granularity ?? .day }
+
     /// Whether anything was logged in the range (today included).
     public var hasLoggedDays: Bool { macros.points.contains(where: \.isLogged) }
 
@@ -68,16 +71,10 @@ public struct TrendReport: Equatable, Sendable {
         goalKilograms: Double? = nil,
         firstLoggedDay: LoggedDay? = nil
     ) -> TrendReport {
-        let buckets = range.buckets(endingOn: today, firstWeekday: firstWeekday)
+        let firstDayWithData = firstDayWithData(weighIns: weighIns, firstLoggedDay: firstLoggedDay, today: today, timeZone: timeZone)
+        let buckets = range.buckets(endingOn: today, firstWeekday: firstWeekday, firstDayWithData: firstDayWithData)
         var weight = WeightSeries.make(buckets: buckets, weighIns: weighIns, today: today, timeZone: timeZone)
         weight.goalKilograms = goalKilograms
-        // Calorie goals and Active Energy exist before anything is logged,
-        // so they don't count as data.
-        let firstWeighInDay = weighIns
-            .map { LoggedDay(date: $0.date, timeZone: timeZone) }
-            .filter { $0 <= today }
-            .min()
-        let firstDayWithData = [firstWeighInDay, firstLoggedDay].compactMap { $0 }.min()
         return TrendReport(
             range: range,
             today: today,
@@ -87,5 +84,17 @@ public struct TrendReport: Equatable, Sendable {
             macros: MacroSeries.make(buckets: buckets, days: days, today: today),
             weight: weight
         )
+    }
+
+    /// The first weigh-in (up to `today`) or day with logged food, in all
+    /// history: where the charts start when history is shorter than the
+    /// range, and where All starts. Calorie goals and Active Energy exist
+    /// before anything is logged, so they don't count as data.
+    public static func firstDayWithData(weighIns: [WeighIn], firstLoggedDay: LoggedDay?, today: LoggedDay, timeZone: TimeZone) -> LoggedDay? {
+        let firstWeighInDay = weighIns
+            .map { LoggedDay(date: $0.date, timeZone: timeZone) }
+            .filter { $0 <= today }
+            .min()
+        return [firstWeighInDay, firstLoggedDay].compactMap { $0 }.min()
     }
 }

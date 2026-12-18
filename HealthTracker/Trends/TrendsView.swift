@@ -138,8 +138,9 @@ private struct TrendsContent: View {
         _published = published
         self.inspecting = inspecting
         self.today = today
-        let first = range.wrappedValue.days(endingOn: today, firstWeekday: Calendar.current.firstWeekday).first ?? today
-        let since = first.start(in: .current).addingTimeInterval(-DayWindowSlack.seconds)
+        // All has no fixed start: it observes everything.
+        let first = range.wrappedValue.fixedFirstDay(endingOn: today, firstWeekday: Calendar.current.firstWeekday)
+        let since = first.map { $0.start(in: .current).addingTimeInterval(-DayWindowSlack.seconds) } ?? .distantPast
         _meals = Query(filter: #Predicate<Meal> { $0.timestamp >= since })
         _entries = Query(filter: #Predicate<FoodEntry> { $0.createdAt >= since })
         _activities = Query(filter: #Predicate<DailyActivity> { $0.day >= since })
@@ -276,6 +277,7 @@ extension TrendRange {
         case .month: String(localized: "Month")
         case .sixMonths: String(localized: "6 Months")
         case .year: String(localized: "Year")
+        case .all: String(localized: "All")
         }
     }
 
@@ -286,9 +288,18 @@ extension TrendRange {
         case .month: String(localized: "in the past 30 days")
         case .sixMonths: String(localized: "in the past 6 months")
         case .year: String(localized: "in the past year")
+        case .all: String(localized: "since you started")
         }
     }
+}
 
+extension TrendGranularity {
     /// The calendar unit one bucket spans, for chart x-values.
-    var bucketUnit: Calendar.Component { isWeekly ? .weekOfYear : .day }
+    var bucketUnit: Calendar.Component {
+        switch self {
+        case .day: .day
+        case .week: .weekOfYear
+        case .month: .month
+        }
+    }
 }

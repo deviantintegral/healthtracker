@@ -84,6 +84,38 @@ struct TrendLoaderTests {
         #expect(full.calories == clamped.calories)
     }
 
+    @Test func allIsYearUntilHistoryIsLongerThenLoadsEveryMonth() throws {
+        try logMeal(at: date("2026-11-04T17:00:00Z"), in: toronto)
+        try logMeal(at: date("2026-12-02T17:00:00Z"), in: toronto, servings: 2)
+        try context.save()
+
+        // A history inside Year: All is Year.
+        let short = try report(.all)
+        let year = try report(.year)
+        #expect(short.buckets == year.buckets)
+        #expect(short.visibleBuckets == year.visibleBuckets)
+        #expect(short.calories == year.calories)
+
+        // A weigh-in in March 2024 (07:00 Toronto): months from then on,
+        // with meals from before Year's start loaded too.
+        context.insert(WeightEntry(timestamp: date("2024-03-10T12:00:00Z"), kilograms: 90))
+        try logMeal(at: date("2025-06-10T17:00:00Z"), in: toronto, servings: 3)
+        try context.save()
+
+        let long = try report(.all)
+        #expect(long.granularity == .month)
+        #expect(long.chartStart == LoggedDay(year: 2024, month: 3, day: 1))
+        // March 2024 to December 2026.
+        #expect(long.buckets.count == 34)
+        #expect(long.visibleBuckets == long.buckets)
+        #expect(long.calories.point(containing: LoggedDay(year: 2025, month: 6, day: 10))?.eatenKilocalories == 600)
+        #expect(long.calories.point(containing: LoggedDay(year: 2026, month: 11, day: 4))?.eatenKilocalories == 200)
+        #expect(long.calories.summary.averageEatenKilocalories == 400)
+        #expect(long.weight.readings.map(\.bucket.start) == [LoggedDay(year: 2024, month: 3, day: 1)])
+        // Year is unchanged by the longer history, apart from its start.
+        #expect(try report(.year).calories == year.calories)
+    }
+
     @Test func duplicateActivityAndGoalChangesMidRange() throws {
         let dec1 = LoggedDay(year: 2026, month: 12, day: 1)
         try CalorieGoal.set(kilocalories: 2000, from: LoggedDay(year: 2026, month: 1, day: 1), timeZone: toronto, in: context)

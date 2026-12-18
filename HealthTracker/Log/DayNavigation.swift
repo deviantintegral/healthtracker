@@ -128,8 +128,9 @@ struct DayNavigationBar: View {
 }
 
 /// View menu commands to move the focused window's Log by a day, or its
-/// Trends inspector by a day or week (Previous Week and Next Week on the
-/// weekly ranges; Go to Today shows the latest).
+/// Trends inspector by a day, week or month (Previous Week and Next Week on
+/// the weekly ranges, Previous Month and Next Month when All is drawn by
+/// month; Go to Today shows the latest).
 struct DayCommands: Commands {
     @FocusedValue(\.logDay) private var day
     @FocusedValue(\.trendInspected) private var inspected
@@ -144,7 +145,7 @@ struct DayCommands: Commands {
                     inspected?.wrappedValue = previous
                 }
             } label: {
-                Text(byWeek ? "Previous Week" : "Previous Day")
+                Text(trendSteps?.previousTitle ?? "Previous Day")
             }
             .keyboardShortcut("[", modifiers: .command)
             .disabled(day == nil && (inspected == nil || steps?.previous == nil))
@@ -155,7 +156,7 @@ struct DayCommands: Commands {
                     inspected?.wrappedValue = next
                 }
             } label: {
-                Text(byWeek ? "Next Week" : "Next Day")
+                Text(trendSteps?.nextTitle ?? "Next Day")
             }
             .keyboardShortcut("]", modifiers: .command)
             .disabled(day == nil && (inspected == nil || steps?.next == nil))
@@ -172,8 +173,9 @@ struct DayCommands: Commands {
         }
     }
 
-    /// Trends' weekly ranges step by week.
-    private var byWeek: Bool {
-        day == nil && steps?.isWeekly == true
+    /// Trends' steps, which name the commands by week or month; `nil` in
+    /// the Log, which steps by day.
+    private var trendSteps: TrendSteps? {
+        day == nil ? steps : nil
     }
 }
