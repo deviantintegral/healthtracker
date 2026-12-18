@@ -8,7 +8,9 @@ import SwiftUI
 ///
 /// A saved meal is edited in the store. A new meal, or an empty one in the
 /// Log, isn't stored: Save hands the values back (`onSave`), and the meal
-/// is saved with its first food.
+/// is saved with its first food. A new meal's Save goes straight on to Add
+/// Food for it (the Log replaces this sheet), so its time and note aren't
+/// left on an unsaved meal that a change of day drops.
 struct MealForm: View {
     private enum Mode {
         case saved(Meal)
@@ -119,10 +121,13 @@ struct MealForm: View {
                 meal.mealType = mealType
                 meal.note = note
             }
-        case .unsaved(_, _, let onSave):
+        case .unsaved(let isNew, _, let onSave):
             // Nothing is stored until the meal's first food is added, so
             // there is nothing to undo.
             onSave(MealDraft(timestamp: timestamp, mealType: mealType, note: note))
+            // A new meal's `onSave` replaces this sheet with Add Food;
+            // dismissing here would close that one.
+            if isNew { return }
         }
         dismiss()
     }
@@ -141,7 +146,7 @@ struct MealFields: View {
     @Binding var mealType: MealType
     @Binding var note: String
     /// Keeps the time on this day, for a meal that isn't stored yet: the
-    /// Log keeps it only on its day.
+    /// Log keeps it only on its day, so the field shows only the time.
     var day: LoggedDay?
     var focus: FocusState<MealField?>.Binding
     /// Prefixes the fields' identifiers: "meal" gives "meal-time",
@@ -163,7 +168,7 @@ struct MealFields: View {
         if let day {
             let start = day.start(in: .current)
             let end = day.adding(days: 1).start(in: .current).addingTimeInterval(-60)
-            DatePicker("Time", selection: $timestamp, in: start...end)
+            DatePicker("Time", selection: $timestamp, in: start...end, displayedComponents: .hourAndMinute)
         } else {
             DatePicker("Time", selection: $timestamp)
         }

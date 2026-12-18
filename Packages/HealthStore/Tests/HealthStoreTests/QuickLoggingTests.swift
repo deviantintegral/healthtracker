@@ -556,6 +556,44 @@ struct QuickLoggingTests {
         #expect(try stored(PendingHealthDeletion.self) == 0)
     }
 
+    /// The editor's move from a window showing an unsaved meal of the type
+    /// (issue #354): with no saved meal of that type on the day, the new
+    /// meal is the unsaved one, with its time and note; a saved meal still
+    /// comes first; one undo puts the food back and removes the meal.
+    @Test func movingFillsTheWindowsUnsavedMeal() throws {
+        let oats = food("Rolled oats", kcal: 150)
+        let banana = food("Banana", kcal: 105)
+        let one = EntryAmount.servings(1, servingName: "1 serving")
+        let breakfast = try meal(.breakfast, on: today, hour: 8, [(oats, one), (banana, one)])
+        let lunch = try meal(.lunch, on: today, hour: 12, [(oats, one)])
+        try context.save()
+        let moved = try #require(breakfast.sortedEntries.last)
+        let unsaved = UnsavedMealValues(time: today.start(in: toronto).addingTimeInterval(19.5 * 3600), note: "Restaurant")
+
+        var result: EntryMove?
+        let undoManager = try undoably {
+            result = try FoodEntry.move(moved, toDay: today, mealType: .dinner, filling: unsaved, now: now, timeZone: toronto, in: context)
+        }
+        let dinner = try #require(result?.meal)
+        #expect(result?.filledUnsavedMeal == true)
+        #expect(dinner.mealType == .dinner && dinner.timestamp == unsaved.time && dinner.note == "Restaurant")
+        #expect(dinner.sortedEntries.map(\.persistentModelID) == [moved.persistentModelID])
+        #expect(try meals(on: today).map(\.mealType) == [.breakfast, .lunch, .dinner])
+        undoManager.undo()
+        #expect(moved.meal === breakfast)
+        #expect(try meals(on: today).map(\.mealType) == [.breakfast, .lunch])
+
+        // A saved meal of the type: the food joins it, and the unsaved
+        // meal stays unsaved.
+        let joined = try FoodEntry.move(moved, toDay: today, mealType: .lunch, filling: unsaved, now: now, timeZone: toronto, in: context)
+        #expect(joined.meal === lunch && !joined.filledUnsavedMeal)
+        #expect(lunch.note == nil)
+
+        // No change of type or day: nothing moves or fills.
+        let stayed = try FoodEntry.move(moved, toDay: today, mealType: .lunch, filling: unsaved, now: now, timeZone: toronto, in: context)
+        #expect(stayed.meal === lunch && !stayed.filledUnsavedMeal)
+    }
+
     @Test func addFoodLogsIntoTheMealItMadeUntilItIsDeleted() throws {
         let oats = food("Rolled oats", serving: "½ cup (40 g)", grams: 40, kcal: 150)
         let banana = food("Banana", kcal: 105)

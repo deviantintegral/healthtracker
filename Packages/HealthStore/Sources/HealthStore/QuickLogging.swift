@@ -329,6 +329,28 @@ extension Meal {
     }
 }
 
+/// An unsaved meal in the Log's window (added with + or changed with Edit
+/// Meal…), as the logged-food editor hands it to `FoodEntry.move`: the
+/// time and note the stored meal gets when a moved food fills it.
+public struct UnsavedMealValues: Equatable, Sendable {
+    public let time: Date
+    public let note: String?
+
+    public init(time: Date, note: String? = nil) {
+        self.time = time
+        self.note = note
+    }
+}
+
+/// What `FoodEntry.move(_:toDay:mealType:filling:…)` did.
+public struct EntryMove {
+    /// The entry's meal afterwards.
+    public let meal: Meal?
+    /// Whether the unsaved meal was stored with the entry, so the Log
+    /// stops showing it as unsaved.
+    public let filledUnsavedMeal: Bool
+}
+
 extension FoodEntry {
     /// Moves `entry` to the meal of `type` on `day`, for the logged-food
     /// editor's Meal and Date fields. HealthCore's `MealDestinationRule`
@@ -348,7 +370,25 @@ extension FoodEntry {
         timeZone: TimeZone = .current,
         in context: ModelContext
     ) throws -> Meal? {
-        guard let source = entry.meal else { return nil }
+        try move(entry, toDay: day, mealType: type, filling: nil, now: now, timeZone: timeZone, in: context).meal
+    }
+
+    /// The same move from a Log window that shows `unsaved`, an unsaved
+    /// meal of `type` on `day` (the first, `EmptyMeals.unsavedMeal`): when
+    /// the day has no saved meal of that type, the new meal is that one,
+    /// with its time and note, as Move To fills it (issue #354). The
+    /// caller then drops it from the window's unsaved meals.
+    @discardableResult
+    public static func move(
+        _ entry: FoodEntry,
+        toDay day: LoggedDay,
+        mealType type: MealType,
+        filling unsaved: UnsavedMealValues?,
+        now: Date = .now,
+        timeZone: TimeZone = .current,
+        in context: ModelContext
+    ) throws -> EntryMove {
+        guard let source = entry.meal else { return EntryMove(meal: nil, filledUnsavedMeal: false) }
         let dayMeals = try Meal.on(day, in: context)
         let destination = MealDestinationRule.destination(
             type: type,
@@ -358,18 +398,25 @@ extension FoodEntry {
             sourceTime: source.timestamp,
             sourceTimeZone: source.timeZone,
             sourceDay: source.loggedDay,
+            unsavedMealTime: unsaved?.time,
             now: now,
             timeZone: timeZone
         )
         switch destination {
         case .unchanged:
-            return source
+            return EntryMove(meal: source, filledUnsavedMeal: false)
         case .existing(let id):
-            guard let meal = dayMeals.first(where: { $0.persistentModelID == id }) else { return source }
+            guard let meal = dayMeals.first(where: { $0.persistentModelID == id }) else {
+                return EntryMove(meal: source, filledUnsavedMeal: false)
+            }
             meal.moveIn([entry], in: context)
-            return meal
+            return EntryMove(meal: meal, filledUnsavedMeal: false)
         case .newMeal(let timestamp):
-            return Meal.paste([entry], moving: true, intoNewMealAt: timestamp, timeZone: timeZone, mealType: type, now: now, in: context)
+            let meal = Meal.paste(
+                [entry], moving: true, intoNewMealAt: timestamp, timeZone: timeZone,
+                mealType: type, note: unsaved?.note, now: now, in: context
+            )
+            return EntryMove(meal: meal, filledUnsavedMeal: unsaved != nil && meal != nil)
         }
     }
 }

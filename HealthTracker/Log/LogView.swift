@@ -162,7 +162,9 @@ struct LogView: View {
                 Group {
                     switch sheet {
                     case .newMeal:
-                        MealForm(day: day) { [day] draft in addedMeals.append(.added(draft, on: day)) }
+                        // Save goes on to Add Food for the meal, so it's
+                        // stored with its first food.
+                        MealForm(day: day) { [day] draft in addFood(toNewMeal: draft, on: day) }
                     case .addEntry(let meal): EntryForm(meal: meal, undoManager: undoManager)
                     case .quickCalories(let meal):
                         // An empty meal, once saved with the entry, fills its
@@ -175,7 +177,7 @@ struct LogView: View {
                         if entry.isQuickCalories {
                             QuickCaloriesEditSheet(entry: entry)
                         } else {
-                            EntryAmountEditor(entry: entry, moved: followMoved)
+                            EntryAmountEditor(entry: entry, unsavedMeals: unsavedMeals, moved: followMoved)
                         }
                     case .addToEmptyMeal(let meal):
                         // Once saved, the meal fills its type's slot itself.
@@ -552,6 +554,35 @@ struct LogView: View {
         sheet = .saveAsRecipe(RecipeStart(meal: meal, entries: entries))
     }
 
+    /// New Meal's Save: the unsaved meal is listed, and Add Food opens for
+    /// it in place of the Meal form, so the meal is stored with its first
+    /// food. Cancelling Add Food leaves it unsaved, as Edit Meal… does.
+    private func addFood(toNewMeal draft: MealDraft, on day: LoggedDay) {
+        let meal = EmptyMeal.added(draft, on: day)
+        addedMeals.append(meal)
+        sheet = .addToEmptyMeal(meal)
+    }
+
+    /// The window's unsaved meals for the logged-food editor's Meal and
+    /// Date fields: the first unsaved meal of a type on a day, and its
+    /// removal once a moved food stored it (it then fills its type's slot
+    /// itself, as after Move To).
+    private var unsavedMeals: UnsavedMeals {
+        UnsavedMeals(
+            meal: { day, type in
+                let added = addedMeals.filter { $0.day == day }
+                let id = EmptyMeals.unsavedMeal(
+                    for: type,
+                    among: added.map { EmptyMeals.UnsavedMeal(id: $0.id, type: $0.mealType, fixedTime: $0.fixedTime) },
+                    on: day,
+                    timeZone: .current
+                )
+                return added.first { $0.id == id }
+            },
+            filled: { meal in addedMeals.removeAll { $0.id == meal.id } }
+        )
+    }
+
     /// Edit Meal… on an empty meal. The day's empty meal for a type becomes
     /// an added one with the form's time, which then stays fixed. Returns
     /// the updated meal, whose ID may differ.
@@ -624,6 +655,7 @@ struct LogView: View {
                     undoManager: undoManager,
                     pendingFocus: $pendingFocus,
                     isEditingText: $isEditingInInspector,
+                    unsavedMeals: unsavedMeals,
                     moved: followMoved
                 )
                 .id(LogSelection.entry(entry.persistentModelID))
@@ -1510,10 +1542,11 @@ private struct EmptyMealSection: View {
 
     private var header: some View {
         HStack {
-            if meal.followsClock {
-                // Today's empty meals have no time of their own yet (the
-                // saved meal gets the minute its first food is added), so
-                // they show only their name, and no energy.
+            if meal.fixedTime == nil {
+                // An empty meal has no time of its own until the user sets
+                // one (today the saved meal gets the minute its first food
+                // is added, on other days its type's typical time), so it
+                // shows only its name, and no energy.
                 Text(meal.mealType.name)
                     .accessibilityLabel("\(meal.mealType.name), nothing logged")
                     .accessibilityIdentifier("empty-meal-\(meal.mealType.name)")

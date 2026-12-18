@@ -823,11 +823,14 @@ struct AmountForm: View {
 }
 
 /// Edits an existing entry's amount against its logged snapshot, and its
-/// meal and date: a change there moves it to that day's meal of that type,
-/// or a new one (`FoodEntry.move(_:toDay:…)`). The time is the meal's, so
-/// there's no time field: Edit Meal… changes it.
+/// meal and date: a change there moves it to that day's meal of that type
+/// (a saved one, else the window's unsaved one), or a new one
+/// (`FoodEntry.move(_:toDay:…)`). The time is the meal's, so there's no
+/// time field: Edit Meal… changes it.
 struct EntryAmountEditor: View {
     let entry: FoodEntry
+    /// The Log window's unsaved meals, which a move can fill.
+    var unsavedMeals = UnsavedMeals()
     /// Called after Save moved the entry, with the day it's on now, so the
     /// Log can show that day.
     var moved: (FoodEntry, LoggedDay) -> Void = { _, _ in }
@@ -838,8 +841,9 @@ struct EntryAmountEditor: View {
     @State private var mealType: MealType
     @State private var date: Date
 
-    init(entry: FoodEntry, moved: @escaping (FoodEntry, LoggedDay) -> Void = { _, _ in }) {
+    init(entry: FoodEntry, unsavedMeals: UnsavedMeals = UnsavedMeals(), moved: @escaping (FoodEntry, LoggedDay) -> Void = { _, _ in }) {
         self.entry = entry
+        self.unsavedMeals = unsavedMeals
         self.moved = moved
         _mealType = State(initialValue: entry.meal?.mealType ?? .snack)
         _date = State(initialValue: (entry.meal?.loggedDay ?? .today).start(in: .current))
@@ -895,16 +899,17 @@ struct EntryAmountEditor: View {
             dismiss()
             return
         }
-        let destination = modelContext.edit(undoManager: undoManager) { () -> Meal? in
+        let move = modelContext.edit(undoManager: undoManager) { () -> (meal: Meal?, filled: EmptyMeal?) in
             if amountChanged { try? entry.setAmount(amount) }
-            guard moving else { return nil }
-            return try? FoodEntry.move(entry, toDay: day, mealType: mealType, in: modelContext)
+            guard moving else { return (nil, nil) }
+            return unsavedMeals.move(entry, toDay: day, mealType: mealType, in: modelContext)
         }
         if moving {
             undoManager?.setActionName(String(localized: "Move"))
         }
         dismiss()
-        if let destination { moved(entry, destination.loggedDay) }
+        if let filled = move.filled { unsavedMeals.filled(filled) }
+        if let destination = move.meal { moved(entry, destination.loggedDay) }
     }
 }
 

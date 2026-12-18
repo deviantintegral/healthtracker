@@ -122,11 +122,16 @@ struct LogDayViewTests {
         let wednesday = LoggedDay(year: 2026, month: 12, day: 16)
         let now = date("2026-12-16T17:41:37Z") // 12:41 on Wednesday
         let lunchTime = date("2026-12-15T17:30:00Z") // 12:30 on Tuesday
-        func destination(_ type: MealType, _ day: LoggedDay, meals: [(id: String, type: MealType, time: Date)] = []) -> MealDestination<String> {
+        func destination(
+            _ type: MealType,
+            _ day: LoggedDay,
+            meals: [(id: String, type: MealType, time: Date)] = [],
+            unsaved: Date? = nil
+        ) -> MealDestination<String> {
             MealDestinationRule.destination(
                 type: type, day: day, dayMeals: meals,
                 sourceType: .lunch, sourceTime: lunchTime, sourceTimeZone: toronto, sourceDay: tuesday,
-                now: now, timeZone: toronto
+                unsavedMealTime: unsaved, now: now, timeZone: toronto
             )
         }
         // Same type and day: no move, even with a later Lunch that day.
@@ -144,5 +149,29 @@ struct LogDayViewTests {
         #expect(destination(.snack, wednesday) == .newMeal(date("2026-12-16T17:41:00Z")))
         // Another type on another day: its typical time.
         #expect(destination(.dinner, tuesday) == .newMeal(date("2026-12-15T23:00:00Z")))
+
+        // An unsaved meal of the type on the day (issue #354): the new
+        // meal is that one, at its time, on either day.
+        let unsavedTime = date("2026-12-16T00:30:00Z") // 19:30 on Tuesday
+        #expect(destination(.dinner, tuesday, unsaved: unsavedTime) == .newMeal(unsavedTime))
+        #expect(destination(.lunch, wednesday, unsaved: date("2026-12-16T18:15:00Z")) == .newMeal(date("2026-12-16T18:15:00Z")))
+        // A saved meal of the type still comes first, and an unchanged
+        // type and day is still no move.
+        #expect(destination(.dinner, tuesday, meals: dinners, unsaved: unsavedTime) == .existing("late"))
+        #expect(destination(.lunch, tuesday, unsaved: unsavedTime) == .unchanged)
+    }
+
+    /// The unsaved meal a moved food fills: the first of its type in the
+    /// Log's order.
+    @Test func unsavedMealForAMovedFood() {
+        let tuesday = LoggedDay(year: 2026, month: 12, day: 15)
+        let unsaved = [
+            EmptyMeals.UnsavedMeal(id: "late dinner", type: .dinner, fixedTime: date("2026-12-16T01:00:00Z")),
+            EmptyMeals.UnsavedMeal(id: "snack", type: .snack, fixedTime: date("2026-12-15T20:00:00Z")),
+            EmptyMeals.UnsavedMeal(id: "early dinner", type: .dinner, fixedTime: date("2026-12-15T22:00:00Z")),
+        ]
+        #expect(EmptyMeals.unsavedMeal(for: .dinner, among: unsaved, on: tuesday, timeZone: toronto) == "early dinner")
+        #expect(EmptyMeals.unsavedMeal(for: .snack, among: unsaved, on: tuesday, timeZone: toronto) == "snack")
+        #expect(EmptyMeals.unsavedMeal(for: .lunch, among: unsaved, on: tuesday, timeZone: toronto) == nil)
     }
 }
