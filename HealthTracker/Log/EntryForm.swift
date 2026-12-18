@@ -102,6 +102,14 @@ struct EntryForm: View {
     @Query(FoodEntry.recentHistory) private var recentHistory: [FoodEntry]
 
     @State private var searchText = ""
+    #if os(iOS)
+    /// Whether the search field is active. After a log from a search iOS
+    /// keeps the cleared search active, ready for the next food.
+    @State private var searchPresented = false
+    /// Set by Done or Cancel while the search is active: the sheet closes
+    /// as soon as the search has ended.
+    @State private var closesAfterSearch = false
+    #endif
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
@@ -170,7 +178,14 @@ struct EntryForm: View {
                 .task {
                     catalogueSize = await FoodSearchScope.catalogueSize()
                 }
+                #if os(iOS)
+                .searchable(text: $searchText, isPresented: $searchPresented, prompt: FoodSearchScope.prompt)
+                .onChange(of: searchPresented) {
+                    if closesAfterSearch, !searchPresented { dismiss() }
+                }
+                #else
                 .searchable(text: $searchText, prompt: FoodSearchScope.prompt)
+                #endif
                 .navigationTitle("Add Food")
                 #if os(iOS)
                 .navigationSubtitle(destinationText)
@@ -219,7 +234,7 @@ struct EntryForm: View {
                     // Cancel until something is logged: then the logs stay,
                     // and Done says so. Both close with Escape on the Mac.
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(hasLogged ? "Done" : "Cancel") { dismiss() }
+                        Button(hasLogged ? "Done" : "Cancel", action: close)
                             .accessibilityIdentifier(hasLogged ? "entry-done" : "entry-cancel")
                     }
                     #if os(macOS)
@@ -263,6 +278,21 @@ struct EntryForm: View {
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif
+    }
+
+    /// Done and Cancel: closes Add Food in one tap. On iPad they stay on
+    /// screen while the search is active, and dismissing then only ends
+    /// the search (issue #344), so the search is ended first and the sheet
+    /// closes when it has. iPhone hides both until the search ends.
+    private func close() {
+        #if os(iOS)
+        if searchPresented {
+            closesAfterSearch = true
+            searchPresented = false
+            return
+        }
+        #endif
+        dismiss()
     }
 
     private var list: some View {

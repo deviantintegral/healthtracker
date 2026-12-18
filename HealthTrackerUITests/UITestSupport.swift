@@ -626,21 +626,12 @@ extension XCTestCase {
         _ = element("add-food-logged", in: app, file: file, line: line)
         #if os(iOS)
         // After a log from a search, iOS keeps the cleared search presented
-        // (plan 70). iPhone hides the toolbar until the search ends.
+        // (plan 70). iPhone hides the toolbar until the search ends. iPad
+        // keeps Done on screen, and one tap on it closes Add Food (issue
+        // #344), so there the helper presses Done once, as on the Mac.
         let done = app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch
         if !done.waitToExist(timeout: 3) {
             endSearch(in: app)
-        } else if UIDevice.current.userInterfaceIdiom == .pad {
-            // iPad keeps Done on screen, with no Cancel beside the search
-            // field, but hides the sheet's title while the search is
-            // presented, and a tap anywhere outside the field, Done
-            // included, only ends the search (issue #335). Tap Done once
-            // for that, as a user would, and wait for the title to return.
-            let title = app.navigationBars["Add Food"].staticTexts["Add Food"]
-            if !title.waitToExist(timeout: 3) {
-                press(done)
-                XCTAssertTrue(title.waitToExist(timeout: 10), "Add Food's search didn't end", file: file, line: line)
-            }
         }
         #endif
         press("entry-done", in: app, file: file, line: line)

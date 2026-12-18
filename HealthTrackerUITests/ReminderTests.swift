@@ -9,7 +9,8 @@ import XCTest
 /// answers from a stub (`-reminder-permission granted|denied|revoked`).
 /// `-seed-reminders YES` starts with Breakfast on at 8:30 and Weight on at
 /// 7:15, and `-open-reminder <kind>` delivers a tap at launch through the
-/// same routing as a real one.
+/// same routing as a real one (`-open-reminder-in-background <kind>`, the
+/// first time the app goes to the background).
 ///
 /// XCTest has no screen recording under `xcodebuild test`; the PR's flow
 /// video is made from the "Reminder tap" screenshots in order.
@@ -124,6 +125,35 @@ final class ReminderTests: XCTestCase {
             app.descendants(matching: .any).matching(identifier: "meal-actions-Dinner").firstMatch.waitForExistence(timeout: 2),
             "Cancel left an empty Dinner"
         )
+    }
+
+    /// A Lunch reminder tapped while New Meal is open doesn't replace it:
+    /// the form and what was typed stay, and Add Food for Lunch opens once
+    /// the form is closed (issue #310). The tap arrives while the app is
+    /// in the background, as a real one does.
+    @MainActor
+    func testReminderTapWaitsForAnOpenSheet() {
+        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-open-reminder-in-background", "lunch"])
+        select(section: "log", title: "Log", in: app)
+        chooseFromLogAddMenu("add-meal", in: app)
+        type("Leftovers", into: "meal-note", in: app)
+
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "The app didn’t go to the background")
+        app.activate()
+
+        XCTAssertFalse(
+            app.navigationBars["Add Food"].firstMatch.waitForExistence(timeout: 3),
+            "The reminder tap replaced New Meal"
+        )
+        XCTAssertTrue(app.navigationBars["New Meal"].firstMatch.exists, "New Meal isn’t shown")
+        XCTAssertEqual(element("meal-note", in: app).value as? String, "Leftovers")
+        attachScreenshot(named: "Reminder tap 04 New Meal kept", app: app)
+
+        press(app.navigationBars["New Meal"].buttons["Cancel"].firstMatch)
+        _ = element("entry-recent-\(bread)", in: app)
+        XCTAssertTrue(app.navigationBars["Add Food"].firstMatch.exists, "Add Food didn’t open after New Meal closed")
+        attachScreenshot(named: "Reminder tap 05 Add Food after New Meal", app: app)
     }
 
     @MainActor

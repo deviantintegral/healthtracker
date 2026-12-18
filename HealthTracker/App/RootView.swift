@@ -86,7 +86,10 @@ struct RootView: View {
             // brings that window forward for the tap. `take()` clears the
             // request, so other windows don't open it too.
             .onAppear(perform: openTappedReminder)
-            .onChange(of: scenePhase) { openTappedReminder() }
+            .onChange(of: scenePhase) {
+                if scenePhase == .background { reminderRouter.didEnterBackground() }
+                openTappedReminder()
+            }
             .onChange(of: reminderRouter.pending) { openTappedReminder() }
             .onChange(of: reminderRouter.openSettingsSheets) { openTappedReminder() }
             #endif

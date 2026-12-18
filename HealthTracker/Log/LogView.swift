@@ -158,7 +158,7 @@ struct LogView: View {
             // The only sheet on this screen: meal sections ask for theirs
             // through `present`, because nested sheet modifiers don't
             // reliably present on macOS.
-            .sheet(item: $sheet) { sheet in
+            .sheet(item: $sheet, onDismiss: openReminderAddFood) { sheet in
                 switch sheet {
                 case .newMeal:
                     MealForm(day: day) { [day] draft in addedMeals.append(.added(draft, on: day)) }
@@ -210,20 +210,9 @@ struct LogView: View {
                 sheet = .quickCalories(selectedPasteTarget ?? addFoodTarget)
             }
             // A meal reminder: Add Food for today's meal of its type, or
-            // for a new one. Like `onNewItem`, it also runs on appear and
-            // replaces any open sheet.
-            .task(id: newItem) {
-                guard case .addFood(let type) = newItem else { return }
-                newItem = nil
-                day = .today
-                if let meal = try? Meal.todaysMeal(ofType: type, in: modelContext) {
-                    sheet = .addEntry(meal)
-                } else {
-                    // The day's empty meal for that type: saved with its
-                    // first food, so cancelling leaves no empty meal.
-                    sheet = .addToEmptyMeal(.slot(type, on: .today))
-                }
-            }
+            // for a new one. Like `onNewItem`, it also runs on appear, but
+            // it waits for an open sheet to close (the sheet's `onDismiss`).
+            .task(id: newItem) { openReminderAddFood() }
             // The toolbar button sets `sheet`; see `observes(_:)`.
             .observes(sheet == nil)
             // Follow the date past midnight if the Log was showing today;
@@ -315,6 +304,29 @@ struct LogView: View {
         settingsSelection?.pane = .myGoals
         openSettingsWindow()
         #endif
+    }
+
+    /// Opens Add Food for a tapped meal reminder: today's meal of its type,
+    /// or a new one. A tap that arrives while a sheet is open is held (the
+    /// request stays in `newItem`) until that sheet closes, so the tap
+    /// never replaces a form in progress (issue #310). It's dropped when
+    /// the open sheet is already Add Food for that meal.
+    private func openReminderAddFood() {
+        guard case .addFood(let type) = newItem else { return }
+        let meal = try? Meal.todaysMeal(ofType: type, in: modelContext)
+        if let sheet {
+            if sheet.addsFood(toTodays: type, stored: meal) { newItem = nil }
+            return
+        }
+        newItem = nil
+        day = .today
+        if let meal {
+            sheet = .addEntry(meal)
+        } else {
+            // The day's empty meal for that type: saved with its first
+            // food, so cancelling leaves no empty meal.
+            sheet = .addToEmptyMeal(.slot(type, on: .today))
+        }
     }
 
     // MARK: Actions
@@ -977,6 +989,16 @@ private enum LogSheet: Identifiable {
         #if os(iOS)
         case goals
         #endif
+    }
+
+    /// Whether this is Add Food for today's meal of `type`: `stored`, or
+    /// its empty meal when there's none yet.
+    func addsFood(toTodays type: MealType, stored: Meal?) -> Bool {
+        switch self {
+        case .addEntry(let meal): meal.persistentModelID == stored?.persistentModelID
+        case .addToEmptyMeal(let empty): empty.mealType == type && empty.day == .today
+        default: false
+        }
     }
 
     var id: ID {
