@@ -317,4 +317,41 @@ struct BundledCatalogueTests {
         #expect(usMilk.portions.first { $0.name == "1 cup" }?.milliliters == 236.588)
         #expect(AmountRules(basis: usMilk.labelBasis, servings: usMilk.portions, foodName: usMilk.name).units.contains(.milliliters))
     }
+
+    @Test("Rows show energy for one item where the source has one, and odd portion names are tidied")
+    func naturalPortionsAndTidiedNames() throws {
+        let canada = Locale(identifier: "en_CA")
+        // CNF's apple: 52 kcal per 100 g, re-expressed for its 182 g medium fruit.
+        let apple = try #require(catalogue.food(id: "cnf:1696"))
+        let medium = try #require(apple.naturalPortion)
+        #expect(medium.name == "1 medium fruit (7cm dia)")
+        #expect(PortionText.natural(medium, locale: canada) == "1 medium fruit (182 g)")
+        #expect(apple.nutrients[.energy] == 52)
+        #expect(abs(try #require(apple.kilocalories(in: medium)) - 94.64) < 1e-9)
+        // CoFID has no portions, and USDA's flour only a cup: per 100 g.
+        #expect(try #require(catalogue.food(id: "cofid:14-319")).naturalPortion == nil)
+        #expect(try #require(catalogue.food(id: "fdc:168894")).naturalPortion == nil)
+
+        // FNDDS's whole milk: its add-in amounts ship as published but
+        // aren't offered as units.
+        let milk = try #require(catalogue.food(id: "fndds:11111000"))
+        #expect(milk.portions.contains { $0.name == "Guideline amount per fl oz of beverage" })
+        #expect(milk.naturalPortion == nil)
+        let units = AmountRules(basis: milk.labelBasis, servings: milk.portions, foodName: milk.name).units
+        #expect(units == [.grams, .milliliters, .serving("1 cup"), .serving("1 fl oz"), .serving("1 individual school container")])
+
+        // CNF's dehydrated gravy keeps its source name and reads tidied.
+        let gravy = try #require(catalogue.food(id: "cnf:1000"))
+        let makes = try #require(gravy.portions.first { $0.name == "amount to make 100ml" })
+        #expect(PortionText.tidied(makes.name) == "Makes 100 ml")
+        #expect(PortionText.servings(2, of: makes.name, size: makes, locale: canada) == "2 × Makes 100 ml · 8 g")
+        #expect(gravy.naturalPortion == nil)
+
+        // Every natural portion is one counted item with a weight.
+        for food in catalogue.foods {
+            guard let portion = food.naturalPortion else { continue }
+            #expect(portion.name.hasPrefix("1 "), "\(food.id): \(portion.name)")
+            #expect((portion.grams ?? 0) > 0, "\(food.id): \(portion.name)")
+        }
+    }
 }

@@ -95,13 +95,16 @@ public struct AmountRules: Hashable, Sendable {
     /// The named sizes that can be logged: the serving, then the package,
     /// then the others in stored order. A size named only by a metric amount
     /// ("250 ml", "100 g") is left to that unit when it's offered, unless
-    /// it's the label's serving or the package.
+    /// it's the label's serving or the package. FNDDS's add-in amounts
+    /// ("Guideline amount per fl oz of beverage") aren't portions of the
+    /// food, so they aren't offered; an amount logged in one still scales.
     private var namedSizes: [ServingSize] {
         let grams = gramsScale
         let milliliters = millilitersScale
         let offered = allServings.filter { size in
             guard scales(.servings(1, servingName: size.name)) else { return false }
             guard kind(of: size) == .other else { return true }
+            guard !PortionText.isGuidelineAmount(size.name) else { return false }
             switch Self.metricUnit(ofName: size.name) {
             case .grams?: return !grams
             case .milliliters?: return !milliliters

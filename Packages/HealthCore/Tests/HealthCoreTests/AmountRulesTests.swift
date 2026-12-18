@@ -168,4 +168,19 @@ struct MeasuredRatioTests {
         let line = ParsedIngredientLine(text: "250 ml milk", quantity: 250, unit: "ml", food: "milk")
         #expect(IngredientMatcher.amount(for: line, basis: .per100Grams, servingSizes: [measure]) == .milliliters(250))
     }
+
+    @Test func addInAmountsArentOfferedButStillScale() throws {
+        // FNDDS's whole milk.
+        let guideline = ServingSize(name: "Guideline amount per fl oz of beverage", grams: 2.5)
+        let cup = ServingSize(name: "1 cup", grams: 244, milliliters: 236.588)
+        let rules = AmountRules(basis: .per100Grams, servings: [cup, ServingSize(name: "1 individual school container", grams: 244), guideline])
+        #expect(rules.units == [.grams, .milliliters, .serving("1 cup"), .serving("1 individual school container")])
+        // An amount logged in one before still scales, and comes back.
+        let logged = EntryAmount.servings(2, servingName: guideline.name)
+        #expect(try ServingScaler.factor(for: logged, basis: .per100Grams, servings: [cup, guideline]) == 0.05)
+        #expect(rules.defaultAmount(lastAmount: logged) == logged)
+        // As the label's own serving it's offered: someone chose it.
+        let own = AmountRules(basis: .serving(guideline), servings: [])
+        #expect(own.units == [.grams, .serving(guideline.name)])
+    }
 }

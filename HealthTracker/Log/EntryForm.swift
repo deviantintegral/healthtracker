@@ -429,13 +429,13 @@ struct EntryForm: View {
         Button {
             log(amount: amount) { food }
         } label: {
-            Label("Log \(amount.displayText) of \(food.name)", systemImage: "plus.circle")
+            Label("Log \(amountText(amount, of: food, separator: ", ")) of \(food.name)", systemImage: "plus.circle")
                 .labelStyle(.iconOnly)
                 .foregroundStyle(.tint)
                 .minimumHitTarget()
         }
         .buttonStyle(.borderless)
-        .help("Log \(amount.displayText) of \(food.name)")
+        .help("Log \(amountText(amount, of: food, separator: ", ")) of \(food.name)")
         .accessibilityIdentifier("entry-quick-log-\(food.name)")
     }
 
@@ -458,14 +458,21 @@ struct EntryForm: View {
         }
     }
 
-    /// "Brand · 2 × 1 slice · 180 kcal" ("Recipe · …" for a recipe) for
-    /// the amount the row would log, leaving out what's unknown.
+    /// The amount as the row and its quick-log button name it, with the
+    /// weight of the food's size: "2 slices · 70 g" in the row, and with a
+    /// comma in the button's label, which VoiceOver reads.
+    private func amountText(_ amount: EntryAmount, of food: Food, separator: String = " · ") -> String {
+        amount.displayText(basis: food.labelBasis, sizes: food.servingSizes, separator: separator)
+    }
+
+    /// "Brand · 2 slices · 70 g · 180 kcal" ("Recipe · …" for a recipe)
+    /// for the amount the row would log, leaving out what's unknown.
     private func detail(_ food: Food, amount: EntryAmount?) -> String? {
         var parts: [String] = []
         if food.isRecipe { parts.append(String(localized: "Recipe")) }
         if let brand = food.brand { parts.append(brand) }
         if let amount {
-            parts.append(amount.displayText)
+            parts.append(amountText(amount, of: food))
             if let factor = try? ServingScaler.factor(for: amount, basis: food.labelBasis, servings: food.servingSizes),
                let energy = food.nutrients[.energy] {
                 parts.append(energyUnit.format(kilocalories: energy * factor))
@@ -567,24 +574,26 @@ struct EntryForm: View {
 extension AmountOptions {
     /// The unit picker's title: "grams (g)", "Serving (30 g)",
     /// "Package (500 g)", "1 cup (244 g)", or a name that already gives its
-    /// amount ("250 ml chopped") or has none ("1 slice") as it is.
-    func label(for unit: AmountUnit) -> String {
+    /// amount ("250 ml chopped") as it is. A size with no weight or volume
+    /// is named for `quantity`: "slice" for one of "1 slice", "slices" for
+    /// two. Source names are tidied (HealthCore's `PortionText`).
+    func label(for unit: AmountUnit, quantity: Double?) -> String {
         switch unit {
         case .grams: return String(localized: "grams (g)")
         case .milliliters: return String(localized: "millilitres (ml)")
         case .serving(let name):
             guard let named = rules.namedUnit(for: unit) else { return name }
-            let measure = named.measure?.displayText
-            switch named.kind {
             // A size with no weight or volume ("1 slice") keeps its own
             // name, which says what it is.
+            guard let measure = named.measure?.displayText else { return PortionText.unit(name, quantity: quantity) }
+            switch named.kind {
             case .serving:
-                return measure.map { String(localized: "Serving (\($0))") } ?? name
+                return String(localized: "Serving (\(measure))")
             case .package:
-                return measure.map { String(localized: "Package (\($0))") } ?? name
+                return String(localized: "Package (\(measure))")
             case .other:
-                guard let measure, !name.contains(measure) else { return name }
-                return "\(name) (\(measure))"
+                let tidied = PortionText.tidied(name)
+                return tidied.contains(measure) ? tidied : "\(tidied) (\(measure))"
             }
         }
     }
@@ -667,7 +676,7 @@ struct AmountFields: View {
             }
         )) {
             ForEach(pickerChoices, id: \.self) { choice in
-                Text(options.label(for: choice)).tag(Optional(choice))
+                Text(options.label(for: choice, quantity: quantity)).tag(Optional(choice))
             }
         }
         .accessibilityIdentifier("amount-unit")

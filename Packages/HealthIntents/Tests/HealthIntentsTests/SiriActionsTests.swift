@@ -168,7 +168,7 @@ struct SiriActionsTests {
         let entry = try #require(try actions.log([SpokenLogItem(food: banana, amount: .servings(1, servingName: "1 medium (118 g)"))], meal: .breakfast, day: nil).entries.first)
         let version = entry.healthSyncVersion
 
-        #expect(try actions.change(entry, amount: "two", meal: nil, time: nil) == "Changed Banana to 2 × 1 medium (118 g).")
+        #expect(try actions.change(entry, amount: "two", meal: nil, time: nil) == "Changed Banana to 2 medium, 236 g.")
         #expect(entry.amount == .servings(2, servingName: "1 medium (118 g)"))
         #expect(entry.healthSyncVersion == version + 1)
 
@@ -195,7 +195,7 @@ struct SiriActionsTests {
         #expect(entry.meal?.loggedDay == yesterday)
         #expect(entry.meal?.timestamp == (try Date("2026-03-09T12:00:00Z", strategy: .iso8601)))
 
-        #expect(try actions.change(entry, amount: "two", meal: .lunch, time: nil) == "Changed Banana to 2 × 1 medium (118 g) and moved it to lunch.")
+        #expect(try actions.change(entry, amount: "two", meal: .lunch, time: nil) == "Changed Banana to 2 medium, 236 g and moved it to lunch.")
         #expect(entry.meal?.mealType == .lunch)
         #expect(entry.meal?.loggedDay == yesterday)
     }

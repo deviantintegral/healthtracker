@@ -57,7 +57,7 @@ final class AmountTests: XCTestCase {
         XCTAssertTrue(waitForText("195 kcal", in: "amount-energy", app: app), "Energy didn't follow the stepper")
         attachScreenshot(named: "02 Stepped to 1.5 servings", app: app)
         saveAndCloseAddFood(in: app)
-        XCTAssertTrue(waitForText("1.5 × 1 serving (30 g)", in: "entry-row-\(crackers)", app: app), "The Log didn't show 1.5 servings")
+        XCTAssertTrue(waitForText("1.5 servings · 45 g", in: "entry-row-\(crackers)", app: app), "The Log didn't show 1.5 servings")
 
         // 2. It opens at 1.5 servings again; grams show the same 45 g.
         press("add-entry", in: app)
@@ -91,6 +91,26 @@ final class AmountTests: XCTestCase {
         setAmount("250", in: app)
         saveAndCloseAddFood(in: app)
         XCTAssertTrue(waitForText("250 ml", in: "entry-row-\(milkName)", app: app), "The Log didn't show 250 ml of milk")
+    }
+
+    /// A size with no weight is named for the amount: "slice" for one of
+    /// the toast's "1 slice", "slices" for 1.5, which the Log shows as
+    /// "1.5 slices" (issue #306).
+    @MainActor
+    func testSizeWithoutWeightIsNamedForTheAmount() {
+        let app = launch(appearance: "light")
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Dinner", in: app)
+        pick(sourdough, in: app)
+        XCTAssertEqual(element("entry-amount", in: app).stringValue, "1")
+        XCTAssertTrue(waitForText("slice", in: "amount-unit", app: app), "The unit isn't the slice")
+        let unit = element("amount-unit", in: app)
+        XCTAssertFalse(unit.label.contains("slices") || unit.stringValue?.contains("slices") == true, "One slice reads as slices")
+        stepAmount(up: true, in: app)
+        XCTAssertEqual(element("entry-amount", in: app).stringValue, "1.5")
+        XCTAssertTrue(waitForText("slices", in: "amount-unit", app: app), "The unit didn't become slices")
+        saveAndCloseAddFood(in: app)
+        XCTAssertTrue(waitForText("1.5 slices", in: "entry-row-\(sourdough)", app: app), "The Log didn't show 1.5 slices")
     }
 
     /// The inspector (Mac and iPad) shows an entry as stored, in servings.

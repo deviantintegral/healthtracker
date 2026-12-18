@@ -108,14 +108,24 @@ enum PreferenceKey {
 }
 
 extension EntryAmount {
-    /// How an amount reads in lists: "1 slice (35 g)" for one of a size,
-    /// "1.5 × 1 slice (35 g)", "60 g" or "250 ml". One of a size reads as
-    /// its name, as Siri says it (`SiriAnswers.amount`).
-    var displayText: String {
+    /// How an amount reads in lists: "1 slice · 35 g" for one of "1 slice
+    /// (35 g)", "2 slices · 70 g" for two, "60 g" or "250 ml"
+    /// (HealthCore's `PortionText.servings`, as Siri says it). Without the
+    /// food's sizes, the weight is only the one the size's name states.
+    var displayText: String { displayText(basis: nil, sizes: []) }
+
+    /// The same, with the weight or volume of the size from the label it
+    /// was logged against ("2 slices · 70 g" for two of a 35 g "1 slice").
+    /// VoiceOver labels pass ", " as the separator, as Siri does.
+    func displayText(basis: LabelBasis?, sizes: [ServingSize], separator: String = " · ") -> String {
         switch self {
-        case .servings(let count, let name): count == 1 ? name : "\(count.formatted()) × \(name)"
-        case .grams(let grams): "\(grams.formatted()) g"
-        case .milliliters(let ml): "\(ml.formatted()) ml"
+        case .servings(let count, let name):
+            let all = basis.map { ServingScaler.allServings(basis: $0, servings: sizes) } ?? sizes
+            return PortionText.servings(count, of: name, size: all.first { $0.name == name }, separator: separator)
+        case .grams(let grams):
+            return "\(grams.formatted()) g"
+        case .milliliters(let ml):
+            return "\(ml.formatted()) ml"
         }
     }
 }

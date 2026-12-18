@@ -145,7 +145,8 @@ struct ReferenceSourceTag: View {
 }
 
 /// A reference food in a list: its name (wrapping, never truncated), its
-/// source tag and energy per 100 g.
+/// source tag and its energy, for one item of the food when the source
+/// has one ("95 kcal per 1 medium fruit (182 g)") and per 100 g otherwise.
 struct ReferenceFoodRow: View {
     let food: ReferenceFood
     let energyUnit: EnergyUnit
@@ -165,6 +166,9 @@ struct ReferenceFoodRow: View {
     }
 
     private var energyText: String {
+        if let portion = food.naturalPortion, let kilocalories = food.kilocalories(in: portion) {
+            return String(localized: "\(energyUnit.format(kilocalories: kilocalories)) per \(PortionText.natural(portion))")
+        }
         let energy = food.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? String(localized: "Energy unknown")
         return String(localized: "\(energy) per 100 g")
     }
@@ -300,7 +304,7 @@ struct ReferenceFoodSections: View {
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(food.portions, id: \.name) { portion in
-                    LabeledContent(portion.name, value: "\((portion.grams ?? 0).formatted()) g")
+                    LabeledContent(PortionText.tidied(portion.name), value: "\((portion.grams ?? 0).formatted()) g")
                 }
             }
         } header: {
