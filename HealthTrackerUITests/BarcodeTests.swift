@@ -112,8 +112,8 @@ final class BarcodeTests: XCTestCase {
         #if os(macOS)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
         press("barcode-use-sample", in: app)
-        waitUntilGone("barcode-use-sample", in: app)
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "barcode-found-name").firstMatch.exists, "the barcode wasn't found on the food")
+        // The whole sheet closes (Product Found would keep its Cancel).
+        waitUntilGone("capture-cancel", in: app)
         // One undo takes the barcode off again, and the match is back.
         app.typeKey("z", modifierFlags: .command)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
@@ -160,8 +160,8 @@ final class BarcodeTests: XCTestCase {
         #if os(macOS)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
         press("barcode-use-sample", in: app)
-        waitUntilGone("barcode-use-sample", in: app)
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "barcode-found-name").firstMatch.exists, "the barcode wasn't found on the food")
+        // The whole sheet closes (Product Found would keep its Cancel).
+        waitUntilGone("capture-cancel", in: app)
         // One undo takes the barcode off with the rest of the edit.
         app.typeKey("z", modifierFlags: .command)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)

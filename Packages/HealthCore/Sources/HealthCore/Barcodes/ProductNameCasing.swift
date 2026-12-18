@@ -8,7 +8,7 @@ public enum ProductNameCasing {
     /// else `text` unchanged.
     ///
     /// Mixed-case text ("ONLY PEANUTS Kraft") is left alone because it
-    /// already carries someone's casing. Words containing a digit are
+    /// already carries someone's casing. Words that start with a digit are
     /// lowered whole ("1.5KG" becomes "1.5kg", "2%" stays), since units
     /// shouldn't be capitalised. Acronyms lose their capitals ("BBQ"
     /// becomes "Bbq"); that's accepted because the name stays editable.
@@ -29,11 +29,12 @@ public enum ProductNameCasing {
         return result + recased(word)
     }
 
-    /// One whitespace-free word: lowered whole when it has a digit, else
+    /// One whitespace-free word: lowered whole when it starts with a digit
+    /// (an amount and its unit; "OMEGA-3" is a name and isn't), else
     /// each run of letters is capitalised, so "WHOLE-WHEAT" keeps both
     /// capitals but "DON'T" doesn't become "Don'T".
     private static func recased(_ word: String) -> String {
-        if word.contains(where: \.isNumber) { return word.lowercased() }
+        if word.first?.isNumber == true { return word.lowercased() }
         var result = ""
         var previousIsWordPart = false
         for character in word {

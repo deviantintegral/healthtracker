@@ -334,3 +334,40 @@ After the last phase, run the Self Validation steps, add the `ui-evidence` label
 ### Execution Summary
 - Total Phases: 6
 - Total Tasks: 11
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-18
+
+### Results
+
+All 11 tasks in 6 phases are done, in PR #361.
+
+- HealthCore: `ProductNameCasing`, case-insensitive `BarcodeCatalogue.origin`, `LabelCorrection.isLargeChange` (20 %) and `clearsByItself`, `flaggedFields`, `ProductNutritionPreview`.
+- HealthStore: `BarcodeFoodStore.food(… name:brand:)` with default re-casing, `PendingScan.clearIfLabelMatches`.
+- App: Product Found (nutrition, editable Name and Brand, Use Existing, haptic), "No Barcode" and the honest notice, the iOS photo step's auto-advance and camera, Check Label's bottom buttons and large-change flag, auto-cleared matching checks, "Label check: …" rows, the Foods badge, "N values to check" and the iPhone photo row, Add Barcode… in Edit Food, the readable warning row and star.
+- Docs: glossary, README, CLAUDE.md.
+
+Verified on the Mac VMs at the final code: package tests, `build` (no warnings, macOS and iPhone), `ios --changed` (37 tests, 3 quarantined skips) and `macos --changed` (47 tests). HealthCore `swift test` passes on Linux (518 tests).
+
+### Noteworthy Events
+
+- **Review gate** (JSON line, verbatim): `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code needs your approval before a shell command writes a file in this workspace, and that approval wasn't given. I haven't tried any other way to write it.\n\nThis is the command I ran:\n\n```bash\nprintf 'strikethroo-readiness:1187f64b-bb39-4ca2-ab70-e7bcf6ba4c8e\\n' > strikethroo-readiness.txt\n```\n\nTo go ahead, approve it when the prompt appears and I'll run it again, or allow shell writes in this workspace in your permission settings. Once it runs, I'll check the bytes to confirm it contains exactly that line, with one newline at the end. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code needs your approval before a shell command writes a file in this workspace, and that approval wasn't given. I haven't tried any other way to write it. This is the command I ran: ```bash printf 'strikethroo-readiness:1187f64b-bb39-4ca2-ab70-e7bcf6ba4c8e\\n' > strikethroo-readiness.txt ``` To go ahead, approve it when the prompt appears and I'll run it again, or allow shell writes in this workspace in your permission settings. Once it runs, I'll check the bytes to confirm it contains exactly that line, with one newline at the end. (cached readiness result) codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- **Independent review** (fresh general-purpose subagent, on `git diff origin/main...HEAD`), nine findings:
+  - Fixed: (1) a check whose scan read nothing counted as matching and was cleared: `clearsByItself` now also needs the energy read and agreeing (`LabelCorrection.agreed`). (2) Use Existing listed foods that already have another barcode, which can't take this one: they're filtered out. (4) The camera reopened for the panel after retaking the front when a panel photo existed. (5) Casing lowered names like "OMEGA-3" and "A1": only words that start with a digit are lowered whole. (6) A Serving Weight row in "values to check" could scroll nowhere on a per-100 g label. (8) Two Mac assertions could pass vacuously: they now wait for the sheet to close.
+  - Deferred: (3) hand-entered foods given a barcode are credited to the product data in Edit Food: issue #364 (needs a stored marker or new wording; a product decision).
+  - Ignored: (7) `LocalizedStringKey(nutrient.name)` is how the form already localises nutrient names. (9) No test for Use Existing with a panel photo: the queue call is shared with Save, which is tested, and the stubbed read of that scan could match the seeded food and clear itself, so a UI assertion would race.
+- Task 9 shares the barcode step through a barcode-only mode of `ScanFoodSheet` (`onBarcode`) instead of an extracted view, so the sheet keeps its one set of presenters (issue #56).
+- On the Mac, a section that came or went above the focused Name field took the keyboard focus. Product Found's matches section therefore sits below Name and Brand. The food form may have the same problem with Possible Duplicate: issue #365.
+- Plan 75 hadn't merged: a barcode that finds the user's own food from Foods still selects it. `ScanFoodSheet.onFindExisting` is the hook for 75's detail.
+- Each task ran on the routed model (sonnet) as a subagent; the coordinator agent built and tested each phase on the Mac VMs and fixed what failed (lazy-row lookups on iPhone, the focus loss above).
+
+### Necessary follow-ups
+
+- #364: credit for bundled data on foods that were given a barcode later.
+- #365: confirm and fix the Mac focus loss in the food form.
+- Plan 75: open the food detail from `onFindExisting` on compact width.
+- Plan 73: keep the "values to check" section, and open "More Nutrients" when a flagged nutrient is inside it.
+- On a device: the success haptic, the camera opening by itself, the live scanner, and VoiceOver on Check Label.
+

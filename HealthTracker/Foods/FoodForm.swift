@@ -276,7 +276,10 @@ struct FoodForm: View {
     }
 
     /// The distinct fields the scan flagged, in form order.
-    private var flaggedFields: [LabelField] { flags.flaggedFields }
+    private var flaggedFields: [LabelField] {
+        // Serving Weight is only in the form for a label per serving.
+        flags.flaggedFields.filter { $0 != .servingWeight || draft.basisKind == .serving }
+    }
 
     private func flags(for field: LabelField) -> [LabelFlag] {
         flags.filter { $0.field == field }

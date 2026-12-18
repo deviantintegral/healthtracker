@@ -684,7 +684,11 @@ struct ScanFoodSheet: View {
         let description = FoodMatchDescription(
             name: name, brand: brand.isEmpty ? nil : brand,
             labelBasis: product.labelBasis, servingSizes: product.servingSizes, nutrients: product.nutrients)
-        foundMatches = (try? Food.duplicateCandidates(for: description, in: modelContext)) ?? []
+        // Only foods that can take the barcode: one that has another
+        // product's barcode keeps it (`BarcodeFoodStore.keep`), so Use
+        // Existing couldn't do what it says.
+        foundMatches = ((try? Food.duplicateCandidates(for: description, in: modelContext)) ?? [])
+            .filter { $0.food.barcode == nil }
     }
 
     /// Use Existing: the food takes the barcode, and the panel photo's check
@@ -885,7 +889,7 @@ struct ScanFoodSheet: View {
         photos[slot] = capturedPhoto
         // The panel next, once this camera has closed (not before: the form
         // must not change under a presentation, issue #56).
-        if slot == .front, Self.opensCameraByItself { cameraSlot = .panel }
+        if slot == .front, photos.panel == nil, Self.opensCameraByItself { cameraSlot = .panel }
     }
     #else
     // MARK: Mac photos

@@ -11,6 +11,8 @@ struct ScanTrustRulesTests {
             ("WHOLE-WHEAT", "Whole-Wheat"),
             ("1.5KG", "1.5kg"),
             ("2%", "2%"),
+            ("OMEGA-3 EGGS", "Omega-3 Eggs"),
+            ("A1 SAUCE", "A1 Sauce"),
             ("MILK 2% PARTLY SKIMMED", "Milk 2% Partly Skimmed"),
             ("PEANUT BUTTER 1.5KG", "Peanut Butter 1.5kg"),
             ("BBQ SAUCE", "Bbq Sauce"),
@@ -42,8 +44,20 @@ struct ScanTrustRulesTests {
     }
 
     @Test func aCorrectionClearsByItselfOnlyWhenNothingWouldChange() {
-        let empty = LabelCorrection(comparedPer: nil, nutrients: [], newServings: [])
-        #expect(empty.clearsByItself)
+        let matching = LabelCorrection(comparedPer: nil, nutrients: [], agreed: [.energy, .protein], newServings: [])
+        #expect(matching.clearsByItself)
+        // A scan that read nothing, or not the energy, differs in nothing
+        // either, but it hasn't checked the label.
+        #expect(!LabelCorrection(comparedPer: nil, nutrients: [], newServings: []).clearsByItself)
+        #expect(!LabelCorrection(comparedPer: nil, nutrients: [], agreed: [.protein], newServings: []).clearsByItself)
+        let food = FoodMatchDescription(
+            name: "Oats", brand: nil, labelBasis: .per100Grams, servingSizes: [],
+            nutrients: NutrientValues([.energy: 380, .protein: 13]))
+        var blurred = food
+        blurred.nutrients = NutrientValues([:])
+        #expect(LabelCorrection.compare(food: food, scanned: blurred).isEmpty)
+        #expect(!LabelCorrection.compare(food: food, scanned: blurred).clearsByItself)
+        #expect(LabelCorrection.compare(food: food, scanned: food).clearsByItself)
         let differing = LabelCorrection(
             comparedPer: nil, nutrients: [.init(nutrient: .energy, current: 1, scanned: 2)], newServings: []
         )
