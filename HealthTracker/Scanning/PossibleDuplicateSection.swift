@@ -88,13 +88,17 @@ struct PossibleDuplicateSection: View {
     }
 }
 
-/// One likely duplicate: what it is, why it matched, and what to do.
-private struct DuplicateRow: View {
+/// One likely duplicate: what it is, why it matched, and what to do. Also
+/// the scan's Product Found step, which offers Use Existing only (no
+/// `update`) under its own identifier.
+struct DuplicateRow: View {
     let duplicate: DuplicateFood
     let energyUnit: EnergyUnit
-    let canUpdate: Bool
+    var canUpdate = true
+    /// Replaces the Use Existing button's identifier.
+    var useIdentifier: String?
     let use: () -> Void
-    let update: () -> Void
+    var update: (() -> Void)?
 
     private var food: Food { duplicate.food }
 
@@ -125,11 +129,13 @@ private struct DuplicateRow: View {
             HStack(spacing: 16) {
                 Button("Use Existing", systemImage: "checkmark.circle", action: use)
                     .accessibilityLabel(Text("Use Existing: \(food.name)"))
-                    .accessibilityIdentifier("duplicate-use-\(food.name)")
-                Button("Update Existing", systemImage: "arrow.triangle.2.circlepath", action: update)
-                    .accessibilityLabel(Text("Update Existing: \(food.name)"))
-                    .accessibilityIdentifier("duplicate-update-\(food.name)")
-                    .disabled(!canUpdate)
+                    .accessibilityIdentifier(useIdentifier ?? "duplicate-use-\(food.name)")
+                if let update {
+                    Button("Update Existing", systemImage: "arrow.triangle.2.circlepath", action: update)
+                        .accessibilityLabel(Text("Update Existing: \(food.name)"))
+                        .accessibilityIdentifier("duplicate-update-\(food.name)")
+                        .disabled(!canUpdate)
+                }
             }
             // Separate tap targets: a form row otherwise runs every button.
             .buttonStyle(.borderless)

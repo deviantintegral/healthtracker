@@ -367,6 +367,13 @@ struct FoodsView: View {
                         self.sheet = nil
                         select(food)
                     },
+                    // The user's own food a barcode found. Plan 75's
+                    // read-only detail will open here on compact width;
+                    // until then it is selected, as `onChoose` does.
+                    onFindExisting: { food in
+                        self.sheet = nil
+                        select(food)
+                    },
                     onQueue: { id in
                         // Close the sheet here too, as the other scan
                         // sheets do: on macOS its own dismiss can leave it

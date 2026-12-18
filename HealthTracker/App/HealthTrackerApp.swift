@@ -94,6 +94,7 @@ struct HealthTrackerApp: App {
         UITestSeed.seedTrendsIfRequested(container)
         UITestSeed.seedWeightGoalIfRequested(container)
         UITestSeed.seedPendingScansIfRequested(container)
+        UITestSeed.seedOwnPeanutButterIfRequested(container)
         self.container = container
         AppStore.prepareForUITesting(container)
         // Runs label scans queued on this device in the background.

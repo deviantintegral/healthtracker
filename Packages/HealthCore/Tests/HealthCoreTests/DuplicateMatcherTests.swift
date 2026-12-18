@@ -278,4 +278,32 @@ struct DuplicateMatcherTests {
         #expect(candidates(cheerios, foods.map { ($0.0, withBarcode($0.1, "00036000291452")) }) == plain)
         #expect(plain.allSatisfy { $0.reasons.barcode == false })
     }
+
+    /// Product Found: a bundled product (brand in the database's words,
+    /// per 100 g, with its serving) matches a hand-entered food of the same
+    /// name and brand, whatever the barcode, and a different brand doesn't.
+    @Test func aBundledProductMatchesTheHandEnteredFood() {
+        let product = FoodMatchDescription(
+            name: "Peanut Butter",
+            brand: "ONLY PEANUTS Kraft",
+            labelBasis: .per100Grams,
+            servingSizes: [ServingSize(name: "1 tbsp", grams: 15)],
+            nutrients: NutrientValues([.energy: 600, .totalFat: 46.7, .totalCarbohydrate: 20, .protein: 26.7])
+        )
+        let own = FoodMatchDescription(
+            name: "Peanut Butter",
+            brand: "Kraft",
+            labelBasis: .per100Grams,
+            nutrients: NutrientValues([.energy: 600, .totalFat: 47, .totalCarbohydrate: 20, .protein: 27])
+        )
+        let other = FoodMatchDescription(
+            name: "Peanut Butter",
+            brand: "Skippy",
+            labelBasis: .per100Grams,
+            nutrients: NutrientValues([.energy: 600, .totalFat: 47, .totalCarbohydrate: 20, .protein: 27])
+        )
+        let found = candidates(product, [("own", own), ("other", other)])
+        #expect(found.map(\.id) == ["own"])
+        #expect(found.first?.reasons.barcode == false)
+    }
 }

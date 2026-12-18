@@ -87,6 +87,49 @@ final class BarcodeTests: XCTestCase {
         _ = element("food-row-Smooth Peanut Butter", in: app)
     }
 
+    /// Product Found lists the user's own food that probably is the product,
+    /// with Use Existing. It gives that food the barcode, and makes no new
+    /// food, so the next scan of the barcode finds it. On the Mac one Undo
+    /// takes the barcode off again.
+    @MainActor
+    func testUseExistingGivesTheFoodTheBarcode() {
+        let app = launchApp(arguments: stub + ["-seed-own-peanut-butter", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("barcode-found-name", in: app)
+        _ = element("barcode-matches-section", in: app)
+        let use = "barcode-use-existing-\(peanutButter)"
+        _ = element(use, in: app)
+        attachScreenshot(named: "Barcode 15 Product Found with a match", app: app)
+        press(use, in: app)
+
+        // The sheet closes with no second peanut butter.
+        waitUntilGone("barcode-found-name", in: app)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "food-row-\(peanutButter)").count, 1, "Use Existing added a food")
+
+        // The food has the barcode: scanning it again finds the food at once.
+        #if os(macOS)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        waitUntilGone("barcode-use-sample", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "barcode-found-name").firstMatch.exists, "the barcode wasn't found on the food")
+        // One undo takes the barcode off again, and the match is back.
+        app.typeKey("z", modifierFlags: .command)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("barcode-found-name", in: app)
+        _ = element(use, in: app)
+        #else
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        press("entry-scan-food", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("entry-amount", in: app)
+        saveAndCloseAddFood(in: app)
+        #endif
+    }
+
     /// One launch, in stages: Skip and an unknown barcode going to the
     /// photos, an unknown barcode that waits in To Review until it's saved,
     /// scanning a food you already have, and the barcode files' credits.

@@ -47,6 +47,10 @@ struct ScanFoodSheet: View {
     /// barcode found, a saved bundled product, or (reading now) the review's
     /// new or existing food.
     var onChoose: ((Food) -> Void)?
+    /// Called instead of `onChoose` with the user's own food a barcode
+    /// found, which has nothing more to scan. The presenter may open the
+    /// food's detail rather than choose it; nil falls back to `onChoose`.
+    var onFindExisting: ((Food) -> Void)?
     /// Called with the queued scan's ID, in `inBackground` mode, just before
     /// the sheet closes.
     var onQueue: ((PersistentIdentifier) -> Void)?
@@ -80,6 +84,10 @@ struct ScanFoodSheet: View {
     /// (re-cased) and saved as typed. A blank brand saves no brand.
     @State private var foundName = ""
     @State private var foundBrand = ""
+    /// The user's foods that probably are the found product (Use Existing),
+    /// for the edited name and brand.
+    @State private var foundMatches: [DuplicateFood] = []
+    @State private var searchedForMatches = false
     /// Counts barcode reads, which play the success haptic.
     @State private var barcodeReads = 0
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
@@ -149,6 +157,9 @@ struct ScanFoodSheet: View {
             .formStyle(.grouped)
             // UI tests scroll the form by this: its rows load lazily.
             .accessibilityIdentifier("scan-food-form")
+            // Correcting the name or brand can surface or hide a match, so
+            // search again as they change.
+            .task(id: foundSearch) { await findMatches() }
             #if os(macOS)
             .importsImages { images in Task { await add(images) } }
             #endif
@@ -358,6 +369,7 @@ struct ScanFoodSheet: View {
 
     @ViewBuilder
     private func foundStep(_ product: BarcodeProduct) -> some View {
+        ProductMatchesSection(matches: foundMatches) { food in useExisting(food, for: product) }
         Section {
             TextField("Name", text: $foundName)
                 .accessibilityIdentifier("barcode-found-name")
@@ -538,12 +550,14 @@ struct ScanFoodSheet: View {
         barcodeReads += 1
         if front != nil { photos.front = front }
         if let food = BarcodeFoodStore.existingFood(for: gtin, in: modelContext) {
-            onChoose?(food)
+            if let onFindExisting { onFindExisting(food) } else { onChoose?(food) }
             dismiss()
         } else if let (product, source) = BarcodeFoodStore.bundledProduct(for: gtin, region: BarcodeRegion.current) {
             foundSource = source
             foundName = ProductNameCasing.display(product.name)
             foundBrand = product.brand.map(ProductNameCasing.display) ?? ""
+            foundMatches = []
+            searchedForMatches = false
             step = .found(product)
         } else {
             showPhotos(barcode: gtin)
@@ -561,20 +575,68 @@ struct ScanFoodSheet: View {
             case .existing(let existing): food = existing
             case .created(let created, _, _): food = created
             }
-            if checking {
-                PendingScan.queue(
-                    deviceID: ScanDevice.id,
-                    barcode: product.gtin,
-                    food: food,
-                    frontPhotoData: ScanPhotoData.jpeg(photos.front),
-                    panelPhotoData: ScanPhotoData.jpeg(photos.panel),
-                    in: modelContext
-                )
-            }
+            if checking { queueCheck(of: product, on: food) }
             return food
         }
         PendingScanRunner.shared?.runWaitingScans()
         if let food { onChoose?(food) }
+        dismiss()
+    }
+
+    /// Queues the label check of a found product's food. Call it inside an
+    /// edit.
+    private func queueCheck(of product: BarcodeProduct, on food: Food) {
+        PendingScan.queue(
+            deviceID: ScanDevice.id,
+            barcode: product.gtin,
+            food: food,
+            frontPhotoData: ScanPhotoData.jpeg(photos.front),
+            panelPhotoData: ScanPhotoData.jpeg(photos.panel),
+            in: modelContext
+        )
+    }
+
+    /// What the found step searches the user's foods for: nil elsewhere.
+    private struct FoundSearch: Hashable {
+        var name: String
+        var brand: String
+    }
+
+    private var foundSearch: FoundSearch? {
+        guard case .found = step else { return nil }
+        return FoundSearch(name: foundName, brand: foundBrand)
+    }
+
+    private func findMatches() async {
+        guard case .found(let product) = step else { return }
+        // Search straight away for the product's own name, then wait for
+        // typing to pause. A newer name cancels this task.
+        if searchedForMatches {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+        }
+        searchedForMatches = true
+        let name = foundName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let brand = foundBrand.trimmingCharacters(in: .whitespacesAndNewlines)
+        // No barcode: the user's food with it was handled before this step,
+        // and a barcode match would outrank the name and values.
+        let description = FoodMatchDescription(
+            name: name, brand: brand.isEmpty ? nil : brand,
+            labelBasis: product.labelBasis, servingSizes: product.servingSizes, nutrients: product.nutrients)
+        foundMatches = (try? Food.duplicateCandidates(for: description, in: modelContext)) ?? []
+    }
+
+    /// Use Existing: the food takes the barcode, and the panel photo's check
+    /// (if any) is queued on it, in one undoable edit. The food's name and
+    /// values never change, and no food is created. A food that another
+    /// device gave the barcode meanwhile keeps it: this one is used anyway.
+    private func useExisting(_ food: Food, for product: BarcodeProduct) {
+        modelContext.edit(undoManager: undoManager) {
+            BarcodeFoodStore.keep(product.gtin, on: food, in: modelContext)
+            if photos.panel != nil { queueCheck(of: product, on: food) }
+        }
+        PendingScanRunner.shared?.runWaitingScans()
+        onChoose?(food)
         dismiss()
     }
 
@@ -1006,3 +1068,39 @@ private struct LiveBarcodeScanner: UIViewControllerRepresentable {
     }
 }
 #endif
+
+/// The user's foods that probably are the found product, above it, each
+/// with Use Existing. Nothing changes unless the user picks one.
+private struct ProductMatchesSection: View {
+    let matches: [DuplicateFood]
+    let use: (Food) -> Void
+
+    @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+    /// Every food in the store. Another window may merge or delete a match
+    /// while the step is open: this query re-renders the section then, and
+    /// `live` drops the match before its deleted model is read.
+    @Query private var foods: [Food]
+
+    private var live: [DuplicateFood] {
+        let ids = Set(foods.map(\.persistentModelID))
+        return matches.filter { !$0.food.isDeleted && ids.contains($0.food.persistentModelID) }
+    }
+
+    var body: some View {
+        let live = live
+        if !live.isEmpty {
+            Section {
+                ForEach(live, id: \.food.persistentModelID) { match in
+                    DuplicateRow(duplicate: match, energyUnit: energyUnit, useIdentifier: "barcode-use-existing-\(match.food.name)") {
+                        use(match.food)
+                    }
+                }
+            } header: {
+                Text("Already in Your Foods?")
+                    .accessibilityIdentifier("barcode-matches-section")
+            } footer: {
+                Text("Use Existing adds this barcode to your food instead of making a new one.")
+            }
+        }
+    }
+}
