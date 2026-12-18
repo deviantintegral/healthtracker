@@ -146,10 +146,6 @@ struct DayCaloriesSection<Tag: Hashable>: View {
             } label: {
                 goalLabel
             }
-            // One element with the source in its value, as on iPhone.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Daily Goal")
-            .accessibilityValue(goalAccessibilityValue(value))
             .tag(tag(.goal))
             .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
         }
@@ -171,7 +167,8 @@ struct DayCaloriesSection<Tag: Hashable>: View {
         }
     }
 
-    /// The row's VoiceOver value: the goal, then where it came from.
+    /// The iPhone button's VoiceOver value: the goal, then where it came
+    /// from. (Elsewhere the row's own texts are read.)
     private func goalAccessibilityValue(_ value: String) -> String {
         summary?.goalSource == .weightGoal
             ? String(localized: "\(value), from your weight goal")

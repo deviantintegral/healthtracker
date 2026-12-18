@@ -77,8 +77,9 @@ final class WeightGoalTests: XCTestCase {
         expectField("goal-value", recommended, in: app)
         #endif
 
-        // Goal History says where today's goal came from.
-        reveal("goal-history-row", in: app)
+        // Goal History says where today's goal came from. Downwards only:
+        // on iPhone a drag down at the top of the form closes Settings.
+        revealBelow("goal-history-row", in: app)
         attachSettingsScreenshot(named: "Goal History with a goal from the weight goal", app: app)
 
         // Today's Goal row shows the recommendation, and that it came from
@@ -90,10 +91,12 @@ final class WeightGoalTests: XCTestCase {
             goalRow.wait(for: \.[showing: shown], toEqual: true, timeout: 30),
             "Today's Goal row doesn't show \(shown): \(goalRow.label)"
         )
-        XCTAssertTrue(
-            goalRow.wait(for: \.[showing: "from your weight goal"], toEqual: true, timeout: 30),
-            "Today's Goal row doesn't say the goal came from the weight goal: \(goalRow.label) \(goalRow.value as? String ?? "")"
-        )
+        // On iPhone the row is one button with the source in its value;
+        // on the Mac and iPad it is the caption's own text.
+        let source = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", "from your weight goal", "from your weight goal"
+        )).firstMatch
+        XCTAssertTrue(source.waitToExist(timeout: 30), "Today doesn't say the goal came from the weight goal")
         attachScreenshot(named: "Today with a goal from the weight goal", app: app)
     }
 
