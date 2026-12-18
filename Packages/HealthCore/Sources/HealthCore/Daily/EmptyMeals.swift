@@ -105,6 +105,21 @@ public enum EmptyMeals {
         return keyed.sorted { $0.key < $1.key }.map(\.id)
     }
 
+    /// The unsaved meal a food moved to `type` fills (the logged-food
+    /// editor's Meal and Date fields): the first of `unsaved` (the target
+    /// day's meals added with + or changed with Edit Meal…) of that type
+    /// in the Log's order, so the day doesn't get a second meal beside it.
+    /// `nil` with none. A saved meal of the type comes first
+    /// (`MealDestinationRule`).
+    public static func unsavedMeal<ID: Hashable>(
+        for type: MealType,
+        among unsaved: [UnsavedMeal<ID>],
+        on day: LoggedDay,
+        timeZone: TimeZone
+    ) -> ID? {
+        displayOrder(saved: [], empty: unsaved.filter { $0.type == type }, on: day, timeZone: timeZone).first
+    }
+
     /// An empty meal's time: `fixed` if the user set one; otherwise the
     /// current minute when `day` is today in `timeZone`; otherwise the
     /// type's typical time on `day`.

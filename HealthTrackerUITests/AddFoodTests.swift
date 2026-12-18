@@ -105,8 +105,8 @@ final class AddFoodTests: XCTestCase {
         let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "light"])
         select(section: "log", title: "Log", in: app)
         openNewMeal(app)
+        // New Meal's Save goes straight on to Add Food for the meal.
         press("meal-save", in: app)
-        press("empty-meal-add-Lunch", in: app)
         assertDestination("Lunch · Today", in: app)
         _ = element("entry-cancel", in: app)
 

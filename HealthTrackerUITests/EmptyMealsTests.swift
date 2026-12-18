@@ -20,8 +20,8 @@ final class EmptyMealsTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// A day with nothing logged shows the four empty meals at their
-    /// typical times: Breakfast 8:00, Lunch 12:00, Snack 15:00, Dinner 18:00.
+    /// A day with nothing logged shows the four empty meals in the order
+    /// of their typical times: Breakfast, Lunch, Snack, Dinner.
     @MainActor
     func testEmptyDayShowsAnEmptyMealPerType() {
         let app = launchApp()
@@ -49,14 +49,16 @@ final class EmptyMealsTests: XCTestCase {
         XCTAssertFalse(displayedText("empty-meal-Dinner", in: app).contains(":"), "Today's empty Dinner shows a time")
         attachScreenshot(named: "02 Today with saved and empty meals", app: app)
 
-        // Another day: every empty meal at its type's typical time.
+        // Another day: no time there either (issue #312), in the order of
+        // the types' typical times.
         previousDay(app)
-        // The 12- or 24-hour clock, whichever the system uses.
-        for (type, times) in [("Breakfast", ["8:00"]), ("Lunch", ["12:00"]), ("Dinner", ["6:00", "18:00"]), ("Snack", ["3:00", "15:00"])] {
+        for type in types {
             let header = displayedText("empty-meal-\(type)", in: app)
-            XCTAssertTrue(times.contains { header.contains($0) }, "\(type) isn't at \(times[0]): \(header)")
+            XCTAssertFalse(header.contains(":") || header.contains("kcal"), "Yesterday's empty \(type) shows a time or energy: \(header)")
         }
-        attachScreenshot(named: "03 Yesterday with typical times", app: app)
+        let tops = ["Breakfast", "Lunch", "Snack", "Dinner"].map { element("empty-meal-\($0)", in: app).frame.minY }
+        XCTAssertEqual(tops, tops.sorted(), "Yesterday's empty meals aren't in Breakfast, Lunch, Snack, Dinner order")
+        attachScreenshot(named: "03 Yesterday with names only", app: app)
 
         // Edit Meal… is the empty meal's only action. (Moved here from the
         // dark-mode evidence test, which only takes screenshots.)
@@ -72,8 +74,15 @@ final class EmptyMealsTests: XCTestCase {
             // The inspector edits it in place (InspectorTests covers it).
             _ = element("inspector-meal-time", in: app)
         } else {
+            // The day is fixed, so the form asks only for a time: Save
+            // keeps the 8:00 it showed, and the header now shows it.
             _ = element("meal-save", in: app)
+            attachScreenshot(named: "03a Edit Meal with a time only", app: app)
             press("meal-save", in: app)
+            XCTAssertTrue(
+                element("empty-meal-Breakfast", in: app).wait(for: \.[showing: "8:00"], toEqual: true, timeout: 10),
+                "An empty meal with a time the user set doesn't show it")
+            attachScreenshot(named: "03b Empty meal with a set time", app: app)
         }
         _ = element("empty-meal-Breakfast", in: app)
 
@@ -100,12 +109,18 @@ final class EmptyMealsTests: XCTestCase {
         XCTAssertFalse(exists("meal-actions-Dinner", in: app), "Undo left the Dinner meal behind")
         #endif
 
-        // + adds an unsaved meal: a second Lunch, shown empty next to the
-        // logged one, and gone after a change of day.
+        // + adds an unsaved meal, a second Lunch, and its Save goes
+        // straight on to Add Food for it (issue #312). Cancelled there, it
+        // is shown empty next to the logged one, and gone after a change
+        // of day.
         openNewMeal(app)
         type("Leftovers", into: "meal-note", in: app)
         attachScreenshot(named: "08 New Meal form", app: app)
         press("meal-save", in: app)
+        _ = element("entry-food-\(dinnerFood)", in: app)
+        XCTAssertFalse(exists("meal-save", in: app), "New Meal is still open")
+        attachScreenshot(named: "08a Add Food after New Meal", app: app)
+        press("entry-cancel", in: app)
         _ = element("empty-meal-Lunch", in: app)
         _ = element("entry-row-Chicken Caesar Salad", in: app)
         attachScreenshot(named: "09 Unsaved extra Lunch", app: app)
@@ -130,7 +145,7 @@ final class EmptyMealsTests: XCTestCase {
 
         previousDay(app)
         _ = element("empty-meal-Breakfast", in: app)
-        attachScreenshot(named: "Dark yesterday with typical times", app: app)
+        attachScreenshot(named: "Dark yesterday with names only", app: app)
 
         // Edit Meal… is the empty meal's only action.
         press("empty-meal-actions-Breakfast", in: app)

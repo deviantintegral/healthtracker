@@ -129,7 +129,8 @@ final class ReminderTests: XCTestCase {
 
     /// A Lunch reminder tapped while New Meal is open doesn't replace it:
     /// the form and what was typed stay, and Add Food for Lunch opens once
-    /// the form is closed (issue #310). The tap arrives while the app is
+    /// the form, and the Add Food its Save goes on to, are closed (issue
+    /// #310). The tap arrives while the app is
     /// in the background, as a real one does.
     @MainActor
     func testReminderTapWaitsForAnOpenSheet() {
@@ -152,7 +153,17 @@ final class ReminderTests: XCTestCase {
         XCTAssertEqual(element("meal-note", in: app).value as? String, "Leftovers")
         attachScreenshot(named: "Reminder tap 04 New Meal kept", app: app)
 
-        press(app.navigationBars["New Meal"].buttons["Cancel"].firstMatch)
+        // New Meal's Save goes straight on to Add Food for the new Snack
+        // (issue #312): the tap waits through that hand-over too, though
+        // neither sheet is on screen for a moment.
+        press("meal-type", in: app)
+        press(app.buttons["Snack"].firstMatch)
+        press("meal-save", in: app)
+        XCTAssertTrue(app.staticTexts["Snack · Today"].firstMatch.waitToExist(timeout: 10), "Add Food isn’t for the new Snack")
+        XCTAssertFalse(app.staticTexts["Lunch · Today"].firstMatch.exists, "The reminder tap replaced the new meal’s Add Food")
+        press("entry-cancel", in: app)
+
+        XCTAssertTrue(app.staticTexts["Lunch · Today"].firstMatch.waitToExist(timeout: 10), "Add Food for Lunch didn’t open after the forms closed")
         _ = element("entry-recent-\(bread)", in: app)
         XCTAssertTrue(app.navigationBars["Add Food"].firstMatch.exists, "Add Food didn’t open after New Meal closed")
         attachScreenshot(named: "Reminder tap 05 Add Food after New Meal", app: app)

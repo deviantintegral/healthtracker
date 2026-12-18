@@ -79,8 +79,8 @@ final class LogDayTests: XCTestCase {
         XCTAssertTrue(waitForText("1,496 kcal eaten · 504 kcal left", in: "log-calorie-summary", app: app), "The summary didn't follow the new food")
     }
 
-    /// Move To in a food's context menu moves it to another meal; on the
-    /// Mac, one undo puts it back.
+    /// Move To in a food's context menu moves it to another meal; one undo
+    /// (⌘Z, on iPhone and iPad from a hardware keyboard) puts it back.
     @MainActor
     func testMoveToMovesAFood() {
         let app = launch()
@@ -100,11 +100,147 @@ final class LogDayTests: XCTestCase {
         // Snack was emptied, so it's deleted and its empty meal shows.
         _ = element("empty-meal-Snack", in: app)
         attachScreenshot(named: "Log Day 05 After Move To", app: app)
-        #if os(macOS)
-        app.typeKey("z", modifierFlags: .command)
+        undo(in: app) { waitForMeal("Snack", of: "Apple", in: app, timeout: $0) }
         XCTAssertTrue(waitForMeal("Snack", of: "Apple", in: app), "Undo didn't put Apple back in Snack")
-        #endif
     }
+
+    /// The logged-food editor's Meal field fills the day's unsaved meal of
+    /// that type, as Move To does, rather than storing a second meal
+    /// beside it (issue #354). With `-seed-empty-meals`: today's Breakfast
+    /// (Greek Yogurt) and Lunch are logged, Dinner and Snack aren't.
+    @MainActor
+    func testEditorMoveFillsAnUnsavedMeal() {
+        let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "light"])
+        select(section: "log", title: "Log", in: app)
+        _ = element("entry-row-Greek Yogurt", in: app)
+
+        // New Meal: an unsaved Dinner with a time of its own. Its Save
+        // goes on to Add Food, cancelled here.
+        #if os(macOS)
+        app.menuBars.menuBarItems["File"].click()
+        let newMeal = app.menuBars.menuItems["New Meal"]
+        XCTAssertTrue(newMeal.waitToExist(timeout: 10), "File > New Meal missing")
+        newMeal.click()
+        #else
+        chooseFromLogAddMenu("add-meal", in: app)
+        #endif
+        _ = element("meal-save", in: app)
+        choose("Dinner", in: "meal-type", app: app)
+        press("meal-save", in: app)
+        press("entry-cancel", in: app)
+        XCTAssertTrue(
+            element("empty-meal-Dinner", in: app).wait(for: \.[showing: ":"], toEqual: true, timeout: 10),
+            "The unsaved Dinner doesn't show the time it was given")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "empty-meal-Dinner").count, 1, "The unsaved Dinner didn't replace the day's empty Dinner")
+        attachScreenshot(named: "Log Day 08 Unsaved Dinner", app: app)
+
+        press("entry-row-Greek Yogurt", in: app)
+        if hasInspector {
+            XCTAssertTrue(waitForText("Greek Yogurt", in: "inspector-title", app: app))
+            choose("Dinner", in: "inspector-entry-meal", app: app)
+        } else {
+            _ = element("entry-date", in: app)
+            choose("Dinner", in: "entry-meal", app: app)
+            press("entry-save", in: app)
+        }
+        XCTAssertTrue(waitForMeal("Dinner", of: "Greek Yogurt", in: app), "The Meal field didn't move Greek Yogurt to Dinner")
+        // One Dinner, now saved: the unsaved one was filled, not left
+        // empty beside a new meal.
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "empty-meal-Dinner").firstMatch.waitToDisappear(timeout: 10),
+            "The unsaved Dinner is still shown beside the stored one")
+        _ = element("meal-actions-Dinner", in: app)
+        _ = element("empty-meal-Breakfast", in: app)
+        attachScreenshot(named: "Log Day 09 Unsaved Dinner filled", app: app)
+
+        // One undo puts the food back and removes the Dinner.
+        undo(in: app) { waitForMeal("Breakfast", of: "Greek Yogurt", in: app, timeout: $0) }
+        XCTAssertTrue(waitForMeal("Breakfast", of: "Greek Yogurt", in: app), "Undo didn't put Greek Yogurt back in Breakfast")
+    }
+
+    #if os(iOS)
+    /// A horizontal swipe on the day bar changes the day, wherever it
+    /// starts, and taps on its buttons still work (issue #332).
+    @MainActor
+    func testDayBarSwipeChangesTheDay() {
+        let app = launch()
+        XCTAssertTrue(waitForLabel("Today,", app: app))
+
+        // To the right, starting on the day's name: the previous day.
+        swipeDayBar(by: 160, in: app)
+        XCTAssertTrue(waitForLabel("Yesterday,", app: app), "A swipe to the right didn't show yesterday")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "log-day-picker").firstMatch.exists, "The swipe opened the calendar")
+        attachScreenshot(named: "Log Day 10 After a swipe to the right", app: app)
+        // To the left: the next day, twice.
+        swipeDayBar(by: -160, in: app)
+        XCTAssertTrue(waitForLabel("Today,", app: app), "A swipe to the left didn't show today")
+        swipeDayBar(by: -160, in: app)
+        XCTAssertTrue(waitForLabel("Tomorrow,", app: app), "A second swipe to the left didn't show tomorrow")
+        // A mostly vertical drag isn't a swipe.
+        swipeDayBar(by: 30, down: 120, in: app)
+        XCTAssertFalse(waitForLabelNot("Tomorrow,", app: app, timeout: 2), "A vertical drag changed the day")
+
+        // Taps still reach the buttons.
+        previousDay(app)
+        XCTAssertTrue(waitForLabel("Today,", app: app), "Previous Day stopped working")
+        press(app.buttons["Next Day"].firstMatch)
+        XCTAssertTrue(waitForLabel("Tomorrow,", app: app), "Next Day stopped working")
+        press(app.buttons.matching(identifier: "log-day-today").firstMatch)
+        XCTAssertTrue(waitForLabel("Today,", app: app), "Today stopped working")
+        press("log-day-label", in: app)
+        _ = element("log-day-picker", in: app)
+        dismissPopover(in: app)
+    }
+
+    /// Drags across the day bar from the day's name.
+    @MainActor
+    private func swipeDayBar(by width: CGFloat, down height: CGFloat = 0, in app: XCUIApplication) {
+        let start = element("log-day-label", in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: width, dy: height)))
+    }
+
+    /// iPhone's Edit Amount sheet changes the food's day: a day chosen in
+    /// the Date field's calendar moves it there on Save, and the Log
+    /// follows it (issue #332).
+    ///
+    /// The calendar's day cells are found by their day number, which
+    /// reads the same in every locale with Western digits; their labels
+    /// ("Thursday, December 17") and the month buttons don't. So the test
+    /// picks a day in the month shown: yesterday, or tomorrow on the 1st.
+    @MainActor
+    func testEditorSheetChangesTheDate() throws {
+        try XCTSkipIf(hasInspector, "iPad uses the inspector")
+        let app = launch()
+        // The app's days are in the launch's time zone.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: Self.middayTimeZone)!
+        let today = calendar.component(.day, from: .now)
+        let (target, name) = today == 1 ? (2, "Tomorrow,") : (today - 1, "Yesterday,")
+
+        press("entry-row-Apple", in: app)
+        let field = element("entry-date", in: app)
+        // The compact picker's button, which opens the calendar.
+        let button = field.buttons.firstMatch
+        press(button.exists ? button : field)
+        let cell = app.datePickers.collectionViews.staticTexts["\(target)"].firstMatch
+        XCTAssertTrue(cell.waitToExist(timeout: 10), "The calendar has no day \(target): \(app.debugDescription)")
+        attachFullScreenshot(named: "Log Day 11 Sheet Date calendar")
+        waitUntilSettled(cell)
+        cell.tap()
+        // A tap outside the calendar, at the bottom of the sheet, closes it.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        XCTAssertTrue(cell.waitToDisappear(timeout: 10), "The calendar didn't close")
+        press("entry-save", in: app)
+
+        XCTAssertTrue(waitForLabel(name, app: app), "The Log didn't follow Apple to its new day")
+        _ = element("entry-row-Apple", in: app)
+        attachScreenshot(named: "Log Day 12 Sheet moved the food to another day", app: app)
+        press(app.buttons.matching(identifier: "log-day-today").firstMatch)
+        XCTAssertTrue(waitForText("1,306 kcal eaten · 694 kcal left", in: "log-calorie-summary", app: app), "Today still counts the moved food")
+        _ = element("empty-meal-Snack", in: app)
+    }
+
+    #endif
 
     #if os(iOS)
     /// iPhone's Edit Amount sheet changes the food's meal; Save moves it.
@@ -239,6 +375,8 @@ final class LogDayTests: XCTestCase {
             openContextMenu(of: row)
             press(menuItem("Log Again Today", in: app))
             _ = element("log-again-confirmation", in: app)
+            // The banner slides in: a press before it settles misses.
+            waitUntilSettled(element("log-again-show-today", in: app))
             attachScreenshot(named: "Log Day large text \(appearance) 01 Log Again banner", app: app)
             press("log-again-show-today", in: app)
             XCTAssertTrue(waitForLabel("Today,", app: app))
@@ -265,6 +403,22 @@ final class LogDayTests: XCTestCase {
         app.typeKey("[", modifierFlags: .command)
         #else
         press(app.buttons["Previous Day"].firstMatch)
+        #endif
+    }
+
+    /// Presses ⌘Z, for a change that is the only one the test can undo.
+    ///
+    /// In the iOS simulator, the first key press after a context menu
+    /// closes doesn't reach the app, and the next one does (seen on the
+    /// Mac VMs: after two Move To's, four presses undid the first move on
+    /// the third). So when `undone` doesn't come true within 4 seconds of
+    /// the first press, ⌘Z is pressed once more. A press that did arrive
+    /// has emptied the undo stack, so the second can't undo anything else.
+    @MainActor
+    private func undo(in app: XCUIApplication, undone: (TimeInterval) -> Bool) {
+        app.typeKey("z", modifierFlags: .command)
+        #if os(iOS)
+        if !undone(4) { app.typeKey("z", modifierFlags: .command) }
         #endif
     }
 

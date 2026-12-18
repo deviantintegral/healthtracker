@@ -274,11 +274,14 @@ public enum MealDestinationRule {
     /// (logged in `sourceTimeZone`, on `sourceDay`) moved to `type` on
     /// `day`. With the type and day unchanged it stays put, even if its
     /// meal isn't the latest of its type. Otherwise it joins the latest of
-    /// `dayMeals` (the target day's saved meals) of `type`; with none, a
-    /// new meal is made at the source meal's time of day when the type is
-    /// unchanged (`PasteRule.timestamp`), else where the Log's empty meal
-    /// of that type would be (`EmptyMeals.time`: the current minute on
-    /// today, the type's typical time on other days).
+    /// `dayMeals` (the target day's saved meals) of `type`. With none, a
+    /// new meal is made: at `unsavedMealTime` when the Log's window shows
+    /// an unsaved meal of that type on that day (`EmptyMeals.unsavedMeal`,
+    /// which the food fills, as Move To does); else at the source meal's
+    /// time of day when the type is unchanged (`PasteRule.timestamp`);
+    /// else where the Log's empty meal of that type would be
+    /// (`EmptyMeals.time`: the current minute on today, the type's typical
+    /// time on other days).
     ///
     /// The Log's rule, not Siri's (`SpokenLogTarget`), whose new meals are
     /// timed differently.
@@ -290,11 +293,13 @@ public enum MealDestinationRule {
         sourceTime: Date,
         sourceTimeZone: TimeZone,
         sourceDay: LoggedDay,
+        unsavedMealTime: Date? = nil,
         now: Date,
         timeZone: TimeZone
     ) -> MealDestination<ID> {
         if type == sourceType, day == sourceDay { return .unchanged }
         if let id = EmptyMeals.savedMeal(for: type, among: dayMeals) { return .existing(id) }
+        if let unsavedMealTime { return .newMeal(unsavedMealTime) }
         if type == sourceType {
             return .newMeal(PasteRule.timestamp(of: sourceTime, sourceTimeZone: sourceTimeZone, onto: day, timeZone: timeZone))
         }
