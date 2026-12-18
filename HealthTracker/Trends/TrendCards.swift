@@ -108,6 +108,9 @@ private struct LegendAndSelection<Legend: View>: View {
                     } label: {
                         Label("Clear Selection", systemImage: "xmark.circle.fill")
                             .labelStyle(.iconOnly)
+                            // A wider target than the icon.
+                            .frame(minWidth: 44, alignment: .trailing)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
@@ -144,6 +147,7 @@ private struct LegendItem: View {
             Image(systemName: systemImage)
                 .foregroundStyle(color)
                 .imageScale(.small)
+                .accessibilityHidden(true)
             Text(title)
         }
     }
@@ -395,7 +399,9 @@ struct WeightCard: View {
                         let plot = geometry[plotFrame]
                         GoalEdgeLabel(edge: edge, weight: unit.format(kilograms: goal), color: goalColor)
                             .padding(4)
-                            .frame(width: plot.width, height: plot.height, alignment: edge == .below ? .bottomTrailing : .topTrailing)
+                            // Leading: a weight moving towards the goal ends
+                            // in the trailing corner on that side.
+                            .frame(width: plot.width, height: plot.height, alignment: edge == .below ? .bottomLeading : .topLeading)
                             .offset(x: plot.minX, y: plot.minY)
                     }
                 }

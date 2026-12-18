@@ -120,6 +120,8 @@ private struct TrendsContent: View {
     @Query private var profiles: [UserProfile]
     /// The first meal ever logged. The queries above start at the range, so
     /// they miss a meal logged before it, which moves the charts' start.
+    /// (The loader skips empty meals, which sync can leave; this doesn't,
+    /// so behind one of those a new first meal waits for the next reload.)
     @Query private var earliestMeals: [Meal]
 
     init(
