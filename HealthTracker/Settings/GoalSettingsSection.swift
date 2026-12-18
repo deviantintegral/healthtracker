@@ -131,6 +131,7 @@ struct GoalSettingsSection: View {
 
 /// Every daily calorie goal and the day it applied from, newest first: the
 /// last section of My Goals, so a long history never pushes the goals down.
+/// A goal set with Use This Goal says "From your weight goal" under its date.
 struct GoalHistorySection: View {
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query(CalorieGoal.history) private var goals: [CalorieGoal]
@@ -139,17 +140,36 @@ struct GoalHistorySection: View {
         if !goals.isEmpty {
             Section("Goal History") {
                 ForEach(goals) { goal in
-                    LabeledContent(
-                        goal.effectiveFrom.formatted(Date.FormatStyle(
+                    LabeledContent {
+                        Text(energyUnit.format(kilocalories: goal.kilocalories))
+                    } label: {
+                        Text(goal.effectiveFrom.formatted(Date.FormatStyle(
                             date: .abbreviated,
                             time: .omitted,
                             timeZone: TimeZone(identifier: goal.timeZoneIdentifier) ?? .current
-                        )),
-                        value: energyUnit.format(kilocalories: goal.kilocalories)
-                    )
+                        )))
+                        if let caption = goal.source.caption {
+                            Text(caption)
+                        }
+                    }
+                    // One element, so the caption is read with its row and
+                    // each goal stays one `goal-history-row`.
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("goal-history-row")
                 }
             }
+        }
+    }
+}
+
+extension CalorieGoalSource {
+    /// The line under a daily goal that says where it came from: "From your
+    /// weight goal" for a goal set with Use This Goal, nothing for one
+    /// entered by hand. Today's Daily Goal row and Goal History both use it.
+    var caption: String? {
+        switch self {
+        case .entered: nil
+        case .weightGoal: String(localized: "From your weight goal")
         }
     }
 }

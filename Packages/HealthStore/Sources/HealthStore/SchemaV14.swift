@@ -2,7 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before calorie goals recorded their source.
+/// Frozen: it is kept only so `HealthStoreMigrationPlan` can migrate older
+/// stores to `SchemaV15`.
 ///
 /// SchemaV14 adds `FoodEntry.isQuickCalories`, which marks a calories-only
 /// entry the user typed with no Food behind it. It defaults to false and is
@@ -716,17 +718,3 @@ public enum SchemaV14: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV14.Food
-public typealias RecipeIngredient = SchemaV14.RecipeIngredient
-public typealias Meal = SchemaV14.Meal
-public typealias FoodEntry = SchemaV14.FoodEntry
-public typealias WeightEntry = SchemaV14.WeightEntry
-public typealias CalorieGoal = SchemaV14.CalorieGoal
-public typealias DailyActivity = SchemaV14.DailyActivity
-public typealias PendingHealthDeletion = SchemaV14.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV14.HealthSyncState
-public typealias PendingScan = SchemaV14.PendingScan
-public typealias WeightGoal = SchemaV14.WeightGoal
-public typealias UserProfile = SchemaV14.UserProfile
-

@@ -2,7 +2,7 @@
 id: 5
 group: "trends-views"
 dependencies: [1, 2, 3, 4]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui
@@ -19,10 +19,10 @@ Draw what HealthCore decided: the x-axis starts at the report's chart start with
 SwiftUI and Swift Charts.
 
 ## Acceptance Criteria
-- [ ] `TrendReport.chartDomain` (view extension) starts at the report's chart start; each of the three charts draws only points whose bucket is in `visibleBuckets`.
-- [ ] `WeightYScale` uses the new axis range. When the goal is left out, no goal `RuleMark` is drawn; a label "Goal Weight \(formatted weight)" with an `arrow.down` / `arrow.up` SF Symbol is pinned to that edge of the plot, in the goal colour, identifier `trends.weightGoalEdge`, VoiceOver "Goal Weight 75.0 kg, below the chart" (or "above the chart"), arrow hidden from VoiceOver.
-- [ ] `TrendsContent` observes the earliest meal (a `@Query` sorted by `timestamp`, `fetchLimit` 1) and folds its timestamp into `reloadKey`.
-- [ ] No build warnings: `scripts/mac-vm/run.sh build` passes (exit 75: leave to CI and say so).
+- [x] `TrendReport.chartDomain` (view extension) starts at the report's chart start; each of the three charts draws only points whose bucket is in `visibleBuckets`.
+- [x] `WeightYScale` uses the new axis range. When the goal is left out, no goal `RuleMark` is drawn; a label "Goal Weight \(formatted weight)" with an `arrow.down` / `arrow.up` SF Symbol is pinned to that edge of the plot, in the goal colour, identifier `trends.weightGoalEdge`, VoiceOver "Goal Weight 75.0 kg, below the chart" (or "above the chart"), arrow hidden from VoiceOver.
+- [x] `TrendsContent` observes the earliest meal (a `@Query` sorted by `timestamp`, `fetchLimit` 1) and folds its timestamp into `reloadKey`.
+- [x] No build warnings: `scripts/mac-vm/run.sh build` passes (exit 75: leave to CI and say so).
 
 ## Technical Requirements
 `HealthTracker/Trends/TrendCards.swift`, `HealthTracker/Trends/TrendsView.swift`.

@@ -9,8 +9,9 @@ import XCTest
 /// Energy and a profile, relative to today. Variants: `full` (a 75 kg goal
 /// with a target date, a 2,000 kcal Daily Goal), `noGoal`, `noDate` (a
 /// projection), `lowGoal` (a Daily Goal below the floor), `reached`,
-/// `sparse` (no profile, almost no data) and `steep` (a recommendation
-/// under the floor that a later target date clears).
+/// `sparse` (no profile, almost no data), `steep` (a recommendation
+/// under the floor that a later target date clears) and `outOfReach` (a
+/// target date no daily goal above zero reaches).
 ///
 /// The gate tests cover the flows. The `testEvidence…` tests only take
 /// screenshots (light, then dark, in place) for the PR.
@@ -77,7 +78,13 @@ final class WeightGoalTests: XCTestCase {
         expectField("goal-value", recommended, in: app)
         #endif
 
-        // Today's Goal row shows the recommendation.
+        // Goal History says where today's goal came from. Downwards only:
+        // on iPhone a drag down at the top of the form closes Settings.
+        revealBelow("goal-history-row", in: app)
+        attachSettingsScreenshot(named: "Goal History with a goal from the weight goal", app: app)
+
+        // Today's Goal row shows the recommendation, and that it came from
+        // the weight goal (#309).
         closeSettings(in: app)
         let goalRow = app.descendants(matching: .any).matching(identifier: "today-row-goal").firstMatch
         let shown = Self.grouped(recommended)
@@ -85,6 +92,13 @@ final class WeightGoalTests: XCTestCase {
             goalRow.wait(for: \.[showing: shown], toEqual: true, timeout: 30),
             "Today's Goal row doesn't show \(shown): \(goalRow.label)"
         )
+        // On iPhone the row is one button with the source in its value;
+        // on the Mac and iPad it is the caption's own text.
+        let source = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", "from your weight goal", "from your weight goal"
+        )).firstMatch
+        XCTAssertTrue(source.waitToExist(timeout: 30), "Today doesn't say the goal came from the weight goal")
+        attachScreenshot(named: "Today with a goal from the weight goal", app: app)
     }
 
     /// Clear Weight Goal removes the goal, its result and Weight's goal
@@ -157,6 +171,14 @@ final class WeightGoalTests: XCTestCase {
         closeSettings(in: app)
 
         select(section: "trends", title: "Trends", in: app)
+        // Month fits the weigh-ins (about 79 to 81 kg), so the 75 kg Goal
+        // Weight is named at the chart's bottom edge instead of drawn.
+        let edge = element("trends.weightGoalEdge", in: app)
+        XCTAssertTrue(
+            edge.wait(for: \.[showing: "below the chart"], toEqual: true, timeout: 30),
+            "The edge label doesn't say where the Goal Weight is: \(edge.label) \(edge.value as? String ?? "")"
+        )
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "trends.weightGoalLine").firstMatch.exists, "Month draws the goal line and the edge label")
         let goalLine = element("trends.weightGoalSummary", in: app)
         XCTAssertTrue(
             goalLine.wait(for: \.[showing: "Trend weight"], toEqual: true, timeout: 30),
@@ -264,6 +286,35 @@ final class WeightGoalTests: XCTestCase {
         app.typeKey("z", modifierFlags: .command)
         _ = element("weightGoal.warning", in: app)
         #endif
+    }
+
+    /// A target date that would need a daily goal of zero or less gets no
+    /// recommendation, warning or Use This Goal (issue #351): the result says
+    /// the date can't be reached and offers a later one, which recommends
+    /// a goal again.
+    @MainActor
+    func testDateOutOfReachOffersALaterDate() {
+        let app = launch("outOfReach")
+        openSettings("myGoals", in: app)
+        reveal("weightGoal.result", in: app)
+        waitForText("You can’t reach 70.0 kg by", in: "weightGoal.result", app: app)
+        let result = element("weightGoal.result", in: app)
+        XCTAssertFalse(result.label.contains("-"), "The result shows a negative number: \(result.label)")
+        reveal("weightGoal.gentlerDate", in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.useThisGoal").firstMatch.exists,
+            "Use This Goal is offered with no goal to use")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.exists,
+            "A warning shows with no goal to warn about")
+        attachSettingsScreenshot(named: "Weight Goal with a target date out of reach", app: app)
+        press("weightGoal.gentlerDate", in: app)
+        waitForText("To reach 70.0 kg by", in: "weightGoal.result", app: app)
+        reveal("weightGoal.useThisGoal", in: app)
+        waitForUseThisGoal(enabled: true, in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.exists,
+            "The later date still warns")
     }
 
     /// A Daily Goal below the floor warns as it is typed, and still saves.
@@ -430,11 +481,42 @@ final class WeightGoalTests: XCTestCase {
             press(app.buttons["Cancel"].firstMatch)
             XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "weight-value").firstMatch.waitToDisappear(timeout: 30), "Log Weight didn't close")
 
+            // Month shows detail, with the Goal Weight named at the edge;
+            // 6 Months shows the whole gap to the goal line.
             select(section: "trends", title: "Trends", in: app)
+            chooseTrendRange("Month", key: "2", in: app)
+            _ = element("trends.weightGoalEdge", in: app)
+            showTrendsGoalRow(in: app)
+            attachScreenshot(named: "Trends Month with the Goal Weight at the edge, \(appearance)", app: app)
+            chooseTrendRange("6 Months", key: "3", in: app)
             _ = element("trends.weightGoalLine", in: app)
-            _ = element("trends.weightGoalSummary", in: app)
-            attachScreenshot(named: "Trends weight chart with the goal line, \(appearance)", app: app)
+            showTrendsGoalRow(in: app)
+            attachScreenshot(named: "Trends 6 Months with the goal line, \(appearance)", app: app)
         }
+    }
+
+    /// Chooses a Trends range: View > Month (⌥⌘2) on the Mac, the picker's
+    /// segment on iOS.
+    @MainActor
+    private func chooseTrendRange(_ title: String, key: String, in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(key, modifierFlags: [.command, .option])
+        #else
+        let picker = app.descendants(matching: .any).matching(identifier: "trends-range").firstMatch
+        scroll(to: picker, in: app, direction: .up, maxDrags: 4)
+        press(app.buttons[title].firstMatch)
+        #endif
+        _ = element("trends-weight-chart", in: app)
+    }
+
+    /// The Goal Weight row is below the weight chart: on iOS, scroll to it.
+    @MainActor
+    private func showTrendsGoalRow(in app: XCUIApplication) {
+        let row = element("trends.weightGoalSummary", in: app)
+        #if os(iOS)
+        scroll(to: row, in: app, maxDrags: 3)
+        #endif
+        XCTAssertTrue(row.exists, "The Goal Weight row is missing from Trends")
     }
 
     /// The Weight header once the goal is reached, and without a goal.

@@ -2,7 +2,7 @@
 id: 6
 group: "ui-tests"
 dependencies: [4, 5]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - xcuitest
@@ -18,11 +18,11 @@ Keep the Trends and Weight Goal gate tests passing with the new layout, assert t
 XCUITest with the project's gate and evidence test rules.
 
 ## Acceptance Criteria
-- [ ] `TrendsTests.checkSampleData`: after choosing a day, asserts the card's legend is still present and (iOS) that the Clear button removes the readout. Screenshots of Month and Year (the seed's Year view shows the clamp) stay.
-- [ ] `WeightGoalTests.testEvidenceWeightGoalScreens`: on Month expects `trends.weightGoalEdge` (not the line); chooses 6 Months and expects `trends.weightGoalLine`; scrolls to `trends.weightGoalSummary` below the chart; screenshots of both.
-- [ ] New screenshot-only states (e.g. no calorie goal without the footnote, Macros with a week chosen) go in a `testEvidence…` test that launches once per seed and uses `setAppearance(_:in:)`.
-- [ ] `.github/scripts/ui-test-selection.sh --check` reports no unmapped path.
-- [ ] `scripts/mac-vm/run.sh ios --changed` and `macos --changed` pass (exit 75: mark the PR ready and let CI run them).
+- [x] `TrendsTests.checkSampleData`: after choosing a day, asserts the card's legend is still present and (iOS) that the Clear button removes the readout. Screenshots of Month and Year (the seed's Year view shows the clamp) stay.
+- [x] `WeightGoalTests.testEvidenceWeightGoalScreens`: on Month expects `trends.weightGoalEdge` (not the line); chooses 6 Months and expects `trends.weightGoalLine`; scrolls to `trends.weightGoalSummary` below the chart; screenshots of both.
+- [x] New screenshot-only states (e.g. no calorie goal without the footnote, Macros with a week chosen) go in a `testEvidence…` test that launches once per seed and uses `setAppearance(_:in:)`.
+- [x] `.github/scripts/ui-test-selection.sh --check` reports no unmapped path.
+- [x] `scripts/mac-vm/run.sh ios --changed` and `macos --changed` pass (exit 75: mark the PR ready and let CI run them).
 
 ## Technical Requirements
 `HealthTrackerUITests/TrendsTests.swift`, `HealthTrackerUITests/WeightGoalTests.swift`, helpers in `HealthTrackerUITests/UITestSupport.swift`. No new seed.

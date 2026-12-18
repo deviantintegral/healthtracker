@@ -302,7 +302,9 @@ public enum BackupRestorer {
             guard let effectiveFrom = record.effectiveFrom, let kilocalories = record.kilocalories else { continue }
             let timeZone = zone(record.timeZone)
             let day = LoggedDay(date: effectiveFrom, timeZone: timeZone)
-            let goal = try CalorieGoal.set(kilocalories: kilocalories, from: day, timeZone: timeZone, in: context)
+            let goal = try CalorieGoal.set(
+                kilocalories: kilocalories, from: day, source: CalorieGoalSource(storedValue: record.source),
+                timeZone: timeZone, in: context)
             if let createdAt = record.createdAt { goal.createdAt = createdAt }
             kept.insert(ObjectIdentifier(goal))
         }
