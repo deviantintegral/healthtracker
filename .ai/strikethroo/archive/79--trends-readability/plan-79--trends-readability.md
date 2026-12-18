@@ -282,7 +282,7 @@ After Phase 4: run the Self Validation steps, then open the PR with the UI evide
 - HealthCore: `TrendReport.visibleBuckets`, `chartStart` and `isVisible`; `TrendRange.visibleBuckets(of:firstDayWithData:)` and `minimumVisibleBuckets` (7 days on Month, 4 weeks on 6 Months and Year, Week never clamped); the inspector helpers and `bucket(containing:)` use the drawn buckets. `WeightSeries.chartRangeKilograms` is range-aware and `goalEdge` (`WeightGoalEdge`) says where a left-out goal lies. New `TrendClampTests` and rewritten `WeightChartRangeTests`; 498 tests pass on Linux, including "clamping changes no number".
 - HealthStore: `TrendLoader.firstLoggedDay` (earliest meal with entries) feeds `TrendReport.make`; one new `TrendLoaderTests` case.
 - App: `LegendAndSelection` (legend always shown, readout line below, Clear on iOS, card-wide tap clears on iOS), Calories caption and Budget footnote, "Daily Goal" and "Goal Weight" wording, the Goal Weight row below the chart, the clamped x-domain, the edge label (`trends.weightGoalEdge`), and the earliest-meal query in `reloadKey`.
-- Tests: `TrendsTests` (legend stays, Clear and card tap on iOS, footnote; two new evidence tests), `WeightGoalTests` (edge label on Month, line on 6 Months). `HealthTracker/Trends/` now also maps to `WeightGoalTests`.
+- Tests: `TrendsTests` (legend stays, Clear and card tap on iOS, footnote; two new evidence tests), `WeightGoalTests` (edge label on Month, line on 6 Months). The UI test map is unchanged (adding `WeightGoalTests` to `HealthTracker/Trends/` broke the map's own tests, so it was reverted; the class runs here because its file changed).
 - Docs: `docs/ui-text.md` (Budget row, Daily Goal and Goal Weight notes).
 
 ### Noteworthy Events
