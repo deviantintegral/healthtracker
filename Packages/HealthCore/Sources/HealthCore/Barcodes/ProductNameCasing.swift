@@ -42,7 +42,7 @@ public enum ProductNameCasing {
             } else {
                 result += character.uppercased()
             }
-            previousIsWordPart = character.isLetter || character == "'" || character == "\u{2019}"
+            previousIsWordPart = character.isLetter || character == "\u{27}" || character == "\u{2019}"
         }
         return result
     }

@@ -75,6 +75,48 @@ struct BarcodeFoodStoreTests {
         #expect(try stored(Food.self).count == 1)
     }
 
+    @Test func aNewFoodIsRecasedByDefaultAndTakesAnEditedNameAndBrand() throws {
+        let shouting = BarcodeProduct(
+            gtin: GTIN("4006381333931")!, name: "PEANUT BUTTER 1.5KG", brand: "KRAFT FOODS",
+            labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 590]), serving: nil, package: nil
+        )
+        let source = catalogue.source
+        let loud = try BarcodeCatalogue(data: BarcodeFileWriter.write(region: "CA", source: source, products: [shouting, cheerios]))
+        func make(_ gtin: GTIN, name: String? = nil, brand: String? = nil) throws -> Food {
+            guard case .created(let food, _, _) = BarcodeFoodStore.food(for: gtin, region: "CA", name: name, brand: brand, in: context, catalogues: [loud]) else {
+                throw CancellationError()
+            }
+            return food
+        }
+        let recased = try make(shouting.gtin)
+        #expect(recased.name == "Peanut Butter 1.5kg")
+        #expect(recased.brand == "Kraft Foods")
+        #expect(recased.nutrients == shouting.nutrients)
+        context.delete(recased)
+
+        let named = try make(shouting.gtin, name: "  Smooth PB  ", brand: " Kraft ")
+        #expect(named.name == "Smooth PB")
+        #expect(named.brand == "Kraft")
+        context.delete(named)
+
+        let blank = try make(shouting.gtin, name: "   ", brand: "  ")
+        #expect(blank.name == "Peanut Butter 1.5kg")
+        #expect(blank.brand == nil)
+        context.delete(blank)
+
+        // The user's own food is returned untouched, whatever name is given.
+        let mine = Food(name: "MY OWN")
+        mine.barcode = cheerios.gtin.digits
+        context.insert(mine)
+        guard case .existing(let found) = BarcodeFoodStore.food(for: cheerios.gtin, region: "CA", name: "Other", brand: "Other", in: context, catalogues: [loud]) else {
+            Issue.record("Expected the existing food")
+            return
+        }
+        #expect(found === mine)
+        #expect(found.name == "MY OWN")
+        #expect(found.brand == nil)
+    }
+
     @Test func theUsersOwnFoodWinsAndTheOldestOfDuplicatesIsUsed() throws {
         let edited = Food(name: "My Cheerios", nutrients: NutrientValues([.energy: 100]))
         edited.barcode = cheerios.gtin.digits
@@ -141,6 +183,39 @@ struct BarcodeFoodStoreTests {
         let correction = try #require(scan.correction)
         #expect(correction.nutrients.map(\.nutrient) == [.totalSugars])
         #expect(correction.newServings.isEmpty)
+    }
+
+    @Test func onlyAReadyCorrectionThatMatchesItsFoodClearsItself() throws {
+        // Differs: kept.
+        let (food, differing) = try correctionScan()
+        #expect(!differing.clearIfLabelMatches(in: context))
+        #expect(try stored(PendingScan.self).count == 1)
+
+        // Agrees with the food: cleared, and not saved by the helper.
+        let matching = PendingScan.queue(deviceID: "phone", barcode: cheerios.gtin, food: food, frontPhotoData: nil, panelPhotoData: Data([9]), in: context)
+        matching.finish(with: .draft(LabelDraft(
+            label: NormalizedLabel(name: "Cheerios", brand: "General Mills", basis: .per100Grams, nutrients: cheerios.nutrients),
+            flags: []
+        )))
+        #expect(matching.correction?.clearsByItself == true)
+        #expect(matching.clearIfLabelMatches(in: context))
+        try context.save()
+        #expect(try stored(PendingScan.self).count == 1)
+
+        // Not ready, unreadable, or a new food's draft: kept.
+        let waiting = PendingScan.queue(deviceID: "phone", barcode: cheerios.gtin, food: food, frontPhotoData: nil, panelPhotoData: Data([9]), in: context)
+        #expect(!waiting.clearIfLabelMatches(in: context))
+        let failed = PendingScan.queue(deviceID: "phone", barcode: cheerios.gtin, food: food, frontPhotoData: nil, panelPhotoData: Data([9]), in: context)
+        failed.finish(with: .failed(message: "No model"))
+        #expect(!failed.clearIfLabelMatches(in: context))
+        let unreadable = PendingScan.queue(deviceID: "phone", barcode: cheerios.gtin, food: food, frontPhotoData: nil, panelPhotoData: Data([9]), in: context)
+        unreadable.finish(with: .draft(LabelDraft(label: NormalizedLabel(name: "Cheerios", brand: nil, basis: nil, nutrients: NutrientValues([:])), flags: [])))
+        #expect(!unreadable.clearIfLabelMatches(in: context))
+        let newFood = PendingScan.queue(deviceID: "phone", barcode: nil, frontPhotoData: Data([1]), panelPhotoData: nil, in: context)
+        newFood.finish(with: .draft(scannedLabel))
+        #expect(!newFood.clearIfLabelMatches(in: context))
+        try context.save()
+        #expect(try stored(PendingScan.self).count == 5)
     }
 
     @Test func applyingACorrectionReplacesTheLabelAndUndoBringsTheScanBack() throws {

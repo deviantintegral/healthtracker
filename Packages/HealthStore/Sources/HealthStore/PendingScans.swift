@@ -140,6 +140,20 @@ extension PendingScan {
         context.delete(self)
     }
 
+    /// Drops a ready correction whose scan agrees with its food
+    /// (`LabelCorrection.clearsByItself`), as there is nothing to review.
+    /// A correction that differs, can't be compared, isn't ready, has lost
+    /// its food or label, or a new food's draft is left alone. It doesn't
+    /// save.
+    ///
+    /// - Returns: whether the scan was deleted.
+    @discardableResult
+    public func clearIfLabelMatches(in context: ModelContext) -> Bool {
+        guard isCorrection, state == .ready, correction?.clearsByItself == true else { return false }
+        context.delete(self)
+        return true
+    }
+
     /// Drops the scan and its photos without changing any food.
     public func dismiss(in context: ModelContext) {
         context.delete(self)

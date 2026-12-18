@@ -75,6 +75,31 @@ final class ScanFlowTests: XCTestCase {
         #endif
         attachScreenshot(named: "Scanned food with a flagged field", app: app)
 
+        // The review opens on a count of the fields to check, one row each
+        // (the brand and the energy the stub's fat misread contradicts),
+        // and choosing a row brings its field on screen.
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "values-to-check-"))
+        _ = element("values-to-check-brand", in: app)
+        _ = element("values-to-check-energy", in: app)
+        let count = rows.count
+        XCTAssertGreaterThanOrEqual(count, 2)
+        XCTAssertEqual(
+            displayedText("values-to-check", in: app),
+            count == 1 ? "1 value to check" : "\(count) values to check"
+        )
+        press("values-to-check-energy", in: app)
+        XCTAssertTrue(
+            element("flag-energy", in: app).wait(for: \.isHittable, toEqual: true, timeout: 10),
+            "Energy's flag isn't on screen after choosing its row"
+        )
+        #if os(iOS)
+        // On iPhone the photos are a row in the form, not only a sheet.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            _ = element("scan-photos-row", in: app)
+        }
+        #endif
+        attachScreenshot(named: "Scanned food after choosing a value to check", app: app)
+
         press("food-save", in: app)
         _ = element("food-row-Pineapple Passion Mango Cocktail", in: app)
         // Saving keeps a thumbnail of the front photo.
@@ -325,6 +350,8 @@ final class ScanFlowTests: XCTestCase {
         #endif
         _ = element("food-name", in: app)
         attachScreenshot(named: "Background 06 Review Scan, light", app: app)
+        setAppearance("dark", in: app)
+        attachScreenshot(named: "Background 06 Review Scan, dark", app: app)
         press("food-save", in: app)
         _ = element("food-row-\(Self.juice)", in: app)
         waitUntilGone("pending-scans-header", in: app)

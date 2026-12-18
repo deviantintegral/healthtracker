@@ -144,7 +144,12 @@ final class BarcodeTests: XCTestCase {
         #else
         open(element("pending-scan-\(peanutButter)", in: app))
         #endif
-        _ = element("correction-energy", in: app)
+        // The seeded energy row (600 → 781 kcal) is a large change: flagged,
+        // and read to VoiceOver as one sentence with the flag.
+        let energy = element("correction-energy", in: app)
+        XCTAssertTrue(energy.label.contains("Check the photo"), "the large energy change isn't flagged: \(energy.label)")
+        XCTAssertTrue(energy.label.contains("saved 600") && energy.label.contains("scanned 781"), "the energy row doesn’t read as a sentence: \(energy.label)")
+        _ = element("correction-close", in: app)
         attachScreenshot(named: "Barcode 08 Correction", app: app)
 
         // The label didn't read saturated fat (among others): it's listed as
@@ -157,6 +162,13 @@ final class BarcodeTests: XCTestCase {
         XCTAssertFalse("\(kept.label) \(kept.value ?? "")".contains("—"), "a kept nutrient shows no value")
         attachScreenshot(named: "Barcode 14 Correction, kept values", app: app)
 
+        // Both outcomes are buttons at the bottom of the form.
+        let apply = element("correction-apply", in: app)
+        #if os(iOS)
+        scroll(to: apply, in: element("correction-form", in: app), maxDrags: 8)
+        #endif
+        XCTAssertTrue(apply.isEnabled, "Apply Scanned Label is disabled for a comparable scan")
+        _ = element("correction-dismiss", in: app)
         press("correction-apply", in: app)
         press(confirmation(identifier: "correction-confirm-apply", title: "Apply Scanned Label", in: app))
         waitUntilGone("pending-scan-\(peanutButter)", in: app)
@@ -221,7 +233,7 @@ final class BarcodeTests: XCTestCase {
         _ = element("pending-scan-\(peanutButter)", in: app)
         attachScreenshot(named: "Barcode 12 To Review, dark", app: app)
         open(element("pending-scan-\(peanutButter)", in: app))
-        _ = element("correction-apply", in: app)
+        _ = element("correction-energy", in: app)
         attachScreenshot(named: "Barcode 13 Correction, dark", app: app)
         // The photo preview in dark mode, last, so it needn't be closed.
         press("correction-close", in: app)

@@ -246,7 +246,8 @@ private struct PendingDraftReview: View {
 }
 
 /// A correction for a food saved from a product database: the food's
-/// values beside the scanned label's, with Apply and Dismiss. Nothing
+/// values beside the scanned label's, with two outcomes at the bottom:
+/// Apply Scanned Label (all or nothing) and Keep Saved Values. Nothing
 /// changes until the user applies it.
 private struct CorrectionReview: View {
     let scan: PendingScan
@@ -282,6 +283,10 @@ private struct CorrectionReview: View {
                             }
                         } header: {
                             Text(comparedPer(correction))
+                        } footer: {
+                            if correction.nutrients.contains(where: \.isLargeChange) {
+                                Text("A large change is more often a misread than a wrong entry. Check the photos before applying.")
+                            }
                         }
                     }
                     if !correction.unread.isEmpty, !correction.isEmpty {
@@ -317,6 +322,7 @@ private struct CorrectionReview: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                outcomesSection
             }
             .formStyle(.grouped)
             .accessibilityIdentifier("correction-form")
@@ -334,15 +340,6 @@ private struct CorrectionReview: View {
                         .accessibilityIdentifier("correction-photos")
                     }
                 }
-                ToolbarItem(placement: .destructiveAction) {
-                    Button("Dismiss") { dismissScan() }
-                        .accessibilityIdentifier("correction-dismiss")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Apply") { confirmingApply = true }
-                        .disabled(!(scan.correction?.canApply ?? false))
-                        .accessibilityIdentifier("correction-apply")
-                }
             }
             .confirmationDialog("Update \(scan.food?.name ?? "")?", isPresented: $confirmingApply) {
                 Button("Apply Scanned Label") { apply() }
@@ -351,7 +348,8 @@ private struct CorrectionReview: View {
                 Text("The food takes the scanned values and serving, and keeps the values the scan didn’t read. Recipes using it are recalculated; logged foods don’t change.")
             }
             .scanPhotos(photos, isPresented: $photosShown)
-            // The toolbar buttons set `confirmingApply` and `photosShown`;
+            // The Apply button and the toolbar's photos button set
+            // `confirmingApply` and `photosShown`;
             // see `observes(_:)`.
             .observes(confirmingApply)
             .observes(photosShown)
@@ -362,6 +360,33 @@ private struct CorrectionReview: View {
         #if os(macOS)
         .frame(minWidth: 440, idealWidth: 500, minHeight: 420, idealHeight: 560)
         #endif
+    }
+
+    /// The two outcomes. Apply is the default action and asks first; Keep
+    /// Saved Values isn't destructive (the food keeps its values) but does
+    /// drop the scan, undoably.
+    private var outcomesSection: some View {
+        Section {
+            Button {
+                confirmingApply = true
+            } label: {
+                Text("Apply Scanned Label")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut(.defaultAction)
+            .disabled(!(scan.correction?.canApply ?? false))
+            .accessibilityIdentifier("correction-apply")
+            Button {
+                dismissScan()
+            } label: {
+                Text("Keep Saved Values")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("correction-dismiss")
+        }
+        .listRowBackground(Color.clear)
     }
 
     private func comparedPer(_ correction: LabelCorrection) -> String {
@@ -391,13 +416,45 @@ private struct CorrectionReview: View {
     }
 
     private func differenceRow(_ difference: LabelCorrection.NutrientDifference) -> some View {
-        LabeledContent {
-            Text(verbatim: "\(value(difference.current, difference.nutrient)) → \(value(difference.scanned, difference.nutrient))")
-                .monospacedDigit()
-        } label: {
-            Text(difference.nutrient.name)
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent {
+                Text(verbatim: "\(value(difference.current, difference.nutrient)) → \(value(difference.scanned, difference.nutrient))")
+                    .monospacedDigit()
+            } label: {
+                Text(difference.nutrient.name)
+            }
+            if difference.isLargeChange {
+                // An icon and words, never colour alone.
+                Label {
+                    Text("Check the photo")
+                        .foregroundStyle(.secondary)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                .font(.footnote)
+            }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(differenceDescription(difference))
         .accessibilityIdentifier("correction-\(difference.nutrient.rawValue)")
+    }
+
+    /// The row as one sentence for VoiceOver, such as "Energy: saved 600
+    /// kcal, scanned 781 kcal. Check the photo."
+    private func differenceDescription(_ difference: LabelCorrection.NutrientDifference) -> String {
+        let name = difference.nutrient.name
+        let scanned = value(difference.scanned, difference.nutrient)
+        let sentence: String
+        if difference.current == nil {
+            sentence = String(localized: "\(name): not stated, scanned \(scanned)")
+        } else {
+            let saved = value(difference.current, difference.nutrient)
+            sentence = String(localized: "\(name): saved \(saved), scanned \(scanned)")
+        }
+        return difference.isLargeChange
+            ? String(localized: "\(sentence). Check the photo.")
+            : sentence
     }
 
     private func value(_ amount: Double?, _ nutrient: Nutrient) -> String {

@@ -30,8 +30,13 @@ struct FoodForm: View {
     /// differs.
     @State private var initialDraft: FoodDraft
     @State private var photosShown = false
+    /// What the compact photo row asks Quick Look to show.
+    @State private var photoRequest: PhotoPreviewRequest?
     @State private var duplicates: [DuplicateFood] = []
     @State private var searchedForDuplicates = false
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
@@ -66,73 +71,97 @@ struct FoodForm: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                // Absent, not empty, when nothing matches.
-                if let duplicateActions, !duplicates.isEmpty {
-                    PossibleDuplicateSection(duplicates: duplicates, draft: draft, actions: duplicateActions) { dismiss() }
-                }
-
-                if let notice {
-                    ScanNoticeSection(notice: notice)
-                }
-
-                Section {
-                    TextField("Name", text: $draft.name)
-                        .accessibilityIdentifier("food-name")
-                    FlagNotes(flags: flags(for: .name), field: .name)
-                    TextField("Brand", text: $draft.brand)
-                    FlagNotes(flags: flags(for: .brand), field: .brand)
-                    TextField("Notes", text: $draft.notes, axis: .vertical)
-                    Toggle("Favourite", isOn: $draft.isFavorite)
-                        .accessibilityIdentifier("food-form-favorite")
-                }
-
-                if let referenceID = draft.referenceID {
-                    ReferenceSourceSection(referenceID: referenceID)
-                }
-
-                if let barcode = draft.barcode.flatMap({ GTIN($0) }) {
-                    // A scan's review can drop a barcode read from the
-                    // wrong thing in a photo; a saved food's stays.
-                    BarcodeSourceSection(
-                        barcode: barcode,
-                        name: draft.name,
-                        onRemove: duplicateActions == nil ? nil : { draft.barcode = nil }
-                    )
-                }
-
-                Section {
-                    Picker("Values Are", selection: $draft.basisKind) {
-                        ForEach(FoodDraft.BasisKind.allCases) { Text($0.title).tag($0) }
+            ScrollViewReader { proxy in
+                Form {
+                    // Absent unless a scan's checks flagged something.
+                    if !flaggedFields.isEmpty {
+                        ValuesToCheckSection(fields: flaggedFields) { field in
+                            withAnimation { proxy.scrollTo(field, anchor: .center) }
+                        }
                     }
-                    FlagNotes(flags: flags(for: .basis), field: .basis)
-                    if draft.basisKind == .serving {
-                        TextField("Serving Name", text: $draft.servingName)
-                        amountField("Serving Weight", value: $draft.servingGrams, unit: "g", identifier: "food-serving-grams")
-                        amountField("Serving Volume", value: $draft.servingMilliliters, unit: "ml")
-                        FlagNotes(flags: flags(for: .servingWeight), field: .servingWeight)
-                    }
-                } header: {
-                    Text("Label")
-                } footer: {
-                    Text("Enter values exactly as the label states them. Add the serving weight to log this food in grams.")
-                }
 
-                servingSizesSection
+                    // Absent, not empty, when nothing matches.
+                    if let duplicateActions, !duplicates.isEmpty {
+                        PossibleDuplicateSection(duplicates: duplicates, draft: draft, actions: duplicateActions) { dismiss() }
+                    }
 
-                Section("Nutrition \(basisDescription)") {
-                    FlagNotes(flags: flags(for: .nutrients), field: .nutrients)
-                    ForEach(Nutrient.allCases) { nutrient in
-                        nutrientField(nutrient)
-                        FlagNotes(flags: flags(for: .nutrient(nutrient)), field: .nutrient(nutrient))
+                    if let notice {
+                        ScanNoticeSection(notice: notice)
+                    }
+
+                    Section {
+                        TextField("Name", text: $draft.name)
+                            .accessibilityIdentifier("food-name")
+                            .id(LabelField.name)
+                        FlagNotes(flags: flags(for: .name), field: .name)
+                        TextField("Brand", text: $draft.brand)
+                            .id(LabelField.brand)
+                        FlagNotes(flags: flags(for: .brand), field: .brand)
+                        TextField("Notes", text: $draft.notes, axis: .vertical)
+                        Toggle("Favourite", isOn: $draft.isFavorite)
+                            .accessibilityIdentifier("food-form-favorite")
+                    }
+
+                    if let referenceID = draft.referenceID {
+                        ReferenceSourceSection(referenceID: referenceID)
+                    }
+
+                    if let barcode = draft.barcode.flatMap({ GTIN($0) }) {
+                        // A scan's review can drop a barcode read from the
+                        // wrong thing in a photo; a saved food's stays.
+                        BarcodeSourceSection(
+                            barcode: barcode,
+                            name: draft.name,
+                            onRemove: duplicateActions == nil ? nil : { draft.barcode = nil }
+                        )
+                    }
+
+                    Section {
+                        Picker("Values Are", selection: $draft.basisKind) {
+                            ForEach(FoodDraft.BasisKind.allCases) { Text($0.title).tag($0) }
+                        }
+                        .id(LabelField.basis)
+                        FlagNotes(flags: flags(for: .basis), field: .basis)
+                        if draft.basisKind == .serving {
+                            TextField("Serving Name", text: $draft.servingName)
+                            amountField("Serving Weight", value: $draft.servingGrams, unit: "g", identifier: "food-serving-grams")
+                                .id(LabelField.servingWeight)
+                            amountField("Serving Volume", value: $draft.servingMilliliters, unit: "ml")
+                            FlagNotes(flags: flags(for: .servingWeight), field: .servingWeight)
+                        }
+                    } header: {
+                        Text("Label")
+                    } footer: {
+                        Text("Enter values exactly as the label states them. Add the serving weight to log this food in grams.")
+                    }
+
+                    servingSizesSection
+
+                    Section("Nutrition \(basisDescription)") {
+                        #if os(iOS)
+                        // Beside the form on iPad and Mac the photos stay in
+                        // their column; here they'd cover it.
+                        if horizontalSizeClass == .compact, !photosShown, let photos, !photos.isEmpty {
+                            ScanPhotosRow(photos: photos) {
+                                photoRequest = .scan(front: photos.front, panel: photos.panel, initial: photos.panel == nil ? .front : .panel)
+                            }
+                        }
+                        #endif
+                        FlagNotes(flags: flags(for: .nutrients), field: .nutrients)
+                            .id(LabelField.nutrients)
+                        ForEach(Nutrient.allCases) { nutrient in
+                            nutrientField(nutrient)
+                                .id(LabelField.nutrient(nutrient))
+                            FlagNotes(flags: flags(for: .nutrient(nutrient)), field: .nutrient(nutrient))
+                        }
                     }
                 }
+                .formStyle(.grouped)
+                .numberFieldForm()
+                // ScrollingTests finds the form's list by this, under the sheet's
+                // bar: its rows load lazily, so no row identifies it once scrolled.
+                .accessibilityIdentifier("food-form")
             }
-            .formStyle(.grouped)
-            .numberFieldForm()
-            // ScrollingTests finds the form's list by this, under the sheet's
-            // bar: its rows load lazily, so no row identifies it once scrolled.
-            .accessibilityIdentifier("food-form")
             .navigationTitle(title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -143,6 +172,10 @@ struct FoodForm: View {
                         Button(photosShown ? "Hide Photos" : "Show Photos", systemImage: "photo.on.rectangle") {
                             photosShown.toggle()
                         }
+                        #if os(iOS)
+                        // A title on iPhone too, not an unlabelled icon.
+                        .labelStyle(.titleAndIcon)
+                        #endif
                         .accessibilityIdentifier("scan-photos")
                     }
                 }
@@ -156,6 +189,9 @@ struct FoodForm: View {
                 }
             }
             .scanPhotos(photos, isPresented: $photosShown)
+            // The compact photo row's Quick Look. The sheet and the inspector
+            // present their own, from inside themselves.
+            .photoPreview($photoRequest)
             // The Photos toolbar button sets `photosShown`; see `observes(_:)`.
             .observes(photosShown)
             // Correcting a misread name, brand or value can surface or hide
@@ -183,6 +219,9 @@ struct FoodForm: View {
         searchedForDuplicates = true
         duplicates = (try? Food.duplicateCandidates(for: draft.matchDescription, in: modelContext)) ?? []
     }
+
+    /// The distinct fields the scan flagged, in form order.
+    private var flaggedFields: [LabelField] { flags.flaggedFields }
 
     private func flags(for field: LabelField) -> [LabelFlag] {
         flags.filter { $0.field == field }
@@ -345,6 +384,79 @@ private struct ScanPhotosModifier: ViewModifier {
     private func show(_ photo: PhotoPreviewRequest.ScanPhoto) {
         guard let photos else { return }
         preview = .scan(front: photos.front, panel: photos.panel, initial: photo)
+    }
+}
+
+/// "N values to check", first in a scanned food's review: a row for each
+/// flagged field that scrolls the form to it (`select`).
+private struct ValuesToCheckSection: View {
+    let fields: [LabelField]
+    let select: (LabelField) -> Void
+
+    var body: some View {
+        Section {
+            ForEach(fields, id: \.key) { field in
+                Button {
+                    select(field)
+                } label: {
+                    Label {
+                        Text(field.title)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                }
+                .accessibilityIdentifier("values-to-check-\(field.key)")
+                .accessibilityHint(Text("Scrolls to this value"))
+            }
+        } header: {
+            Text("^[\(fields.count) value](inflect: true) to check")
+                .accessibilityIdentifier("values-to-check")
+        }
+    }
+}
+
+private extension LabelField {
+    /// The name the form shows for this field.
+    var title: LocalizedStringKey {
+        switch self {
+        case .name: "Name"
+        case .brand: "Brand"
+        case .basis: "Values Are"
+        case .servingWeight: "Serving Weight"
+        case .nutrients: "Nutrition"
+        case .nutrient(let nutrient): LocalizedStringKey(nutrient.name)
+        }
+    }
+}
+
+/// The scan's photos as one row, on iPhone: opens them in Quick Look.
+private struct ScanPhotosRow: View {
+    let photos: ScanPhotos
+    let show: () -> Void
+
+    private var images: [CGImage] { [photos.panel, photos.front].compactMap { $0 } }
+
+    var body: some View {
+        Button(action: show) {
+            HStack {
+                ForEach(images.indices, id: \.self) { index in
+                    Image(decorative: images[index], scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 56, height: 56)
+                        .clipShape(.rect(cornerRadius: 6))
+                }
+                Text("Compare with Photos")
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Show the scan photos"))
+        .accessibilityIdentifier("scan-photos-row")
     }
 }
 

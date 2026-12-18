@@ -304,11 +304,11 @@ No cycles.
 - ✔️ Task 01: HealthCore rules (casing, origin, large change, clearing, flagged fields)
 - ✔️ Task 10: Readable calorie goal warning and favourite star
 
-### Phase 2: Store and review screens
+### ✅ Phase 2: Store and review screens
 **Parallel Tasks:**
-- Task 02: HealthStore barcode food and clearing (depends on: 01)
-- Task 06: Check Label review (depends on: 01)
-- Task 08: Scan review form values to check (depends on: 01)
+- ✔️ Task 02: HealthStore barcode food and clearing (depends on: 01)
+- ✔️ Task 06: Check Label review (depends on: 01)
+- ✔️ Task 08: Scan review form values to check (depends on: 01)
 
 ### Phase 3: Found step and To Review
 **Parallel Tasks:**
