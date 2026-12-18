@@ -723,10 +723,10 @@ private struct IngredientRow: View {
         draft.isDeleted ? String(localized: "\(draft.label.name) (deleted)") : draft.label.name
     }
 
-    /// "2 × 1 cup · 460 kcal".
+    /// "2 cups · 400 g · 460 kcal".
     private var detail: String {
         let label = draft.label
-        var parts = [draft.amount.displayText]
+        var parts = [draft.amount.displayText(basis: label.basis, sizes: label.servingSizes)]
         if let factor = try? ServingScaler.factor(for: draft.amount, basis: label.basis, servings: label.servingSizes),
            let energy = label.nutrients[.energy] {
             parts.append(energyUnit.format(kilocalories: energy * factor))

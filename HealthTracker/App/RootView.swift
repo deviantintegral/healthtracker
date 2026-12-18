@@ -26,6 +26,9 @@ struct RootView: View {
     @State private var settingsShown = false
     /// Tapped reminders, shared by every window.
     @Environment(ReminderRouter.self) private var reminderRouter
+    /// The forms open as sheets in this window. A tapped reminder waits
+    /// for them to close.
+    @State private var openForms = OpenForms()
     /// The window's size classes, which decide whether sections have room
     /// for the inspector (`inspectorAvailable`).
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -90,9 +93,14 @@ struct RootView: View {
             // brings that window forward for the tap. `take()` clears the
             // request, so other windows don't open it too.
             .onAppear(perform: openTappedReminder)
-            .onChange(of: scenePhase) { openTappedReminder() }
+            .onChange(of: scenePhase) {
+                if scenePhase == .background { reminderRouter.didEnterBackground() }
+                openTappedReminder()
+            }
             .onChange(of: reminderRouter.pending) { openTappedReminder() }
             .onChange(of: reminderRouter.openSettingsSheets) { openTappedReminder() }
+            .onChange(of: openForms.count) { openTappedReminder() }
+            .environment(openForms)
             #endif
             // Siri's "add it" after a food wasn't found: the frontmost
             // window shows New Food with the name filled in.
@@ -189,9 +197,11 @@ struct RootView: View {
     #if os(iOS)
     private func openTappedReminder() {
         // An open Settings sheet closes itself for the tap first: the
-        // section can't present its form over it.
+        // section can't present its form over it. Any other form open in
+        // this window stays, and the tap waits until the user closes it
+        // (issue #310).
         guard scenePhase == .active, reminderRouter.pending != nil, reminderRouter.openSettingsSheets == 0,
-              let reminder = reminderRouter.take()
+              openForms.count == 0, let reminder = reminderRouter.take()
         else { return }
         newItem = reminder.newItem
     }

@@ -152,6 +152,20 @@ extension Food {
         }
     }
 
+    /// The foods of `foods` (in `Food.byName`'s order) matching a search,
+    /// best first (`OwnFoodSearch.rank`): the closest names, then
+    /// favourites, then the most recently logged in `history` (fetched
+    /// with `FoodEntry.recentHistory`).
+    public static func search(_ foods: [Food], for text: String, history: [FoodEntry]) -> [Food] {
+        let byID = Dictionary(foods.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+        let ranked = OwnFoodSearch.rank(
+            foods.map { SearchedFood(id: $0.persistentModelID, name: $0.name, brand: $0.brand, isFavorite: $0.isFavorite) },
+            matching: text,
+            recents: RecentFoods.rank(history.map(\.loggedFoodUse), limit: .max).map(\.foodID)
+        )
+        return ranked.compactMap { byID[$0] }
+    }
+
     /// Recent foods, read from the latest entries.
     public static func recents(in context: ModelContext, limit: Int = RecentFoods.defaultLimit) throws -> [RecentFoodRecord] {
         recents(from: try context.fetch(FoodEntry.recentHistory), limit: limit)

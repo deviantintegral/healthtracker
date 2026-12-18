@@ -78,8 +78,55 @@ struct ReferenceCatalogueTests {
             Self.food("cnf:2", .cnf, "Grains, wheat flour, white, all purpose"),
             Self.food("fdc:3", .fdcSRLegacy, "Wheat flour, white, all-purpose"),
             Self.food("fdc:4", .fdcFoundation, "Flour, wheat, all-purpose"),
-        ]))
+        ]), groupPrefixes: [:])
         #expect(catalogue.search("flour", region: "CA").map(\.id) == ["fdc:4", "fdc:3", "cnf:2", "cnf:1"])
+    }
+
+    @Test("Ranks a name after its source's group like the name alone")
+    func groupPrefixes() {
+        let catalogue = ReferenceCatalogue(file: ReferenceCatalogueFile(sources: [], foods: [
+            Self.food("cnf:1", .cnf, "Rice, Spanish rice"),
+            Self.food("cnf:2", .cnf, "Rice, cheese flavour, dry mix"),
+            Self.food("cnf:3", .cnf, "Grains, rice, white, long-grain, regular, cooked"),
+            Self.food("cnf:4", .cnf, "Grains, rice flour, white"),
+            Self.food("cnf:5", .cnf, "Grains, barley, pearled, cooked"),
+            Self.food("cnf:6", .cnf, "Soup, beef barley, ready-to-serve"),
+            Self.food("cnf:7", .cnf, "Alcohol, rice (sake)"),
+            Self.food("cnf:8", .cnf, "Babyfood, rice, dry"),
+            Self.food("fdc:9", .fdcSRLegacy, "Barley, hulled"),
+            // Not one of USDA's groups, and a group with nothing after it.
+            Self.food("fdc:10", .fdcSRLegacy, "Grains, barley"),
+            Self.food("cnf:11", .cnf, "Grains"),
+        ]), everydayForms: [:], groupPrefixes: [.cnf: ["grains", "alcohol"]])
+        #expect(catalogue.search("rice", region: "CA").map(\.id) == [
+            // "Grains, rice, …" sorts as "rice, white, …": among the names
+            // that start with rice, plain before the dry mix.
+            "cnf:1", "cnf:3", "cnf:2",
+            // Some word of the food's own first segment: "rice flour" and
+            // "rice (sake)", in name order.
+            "cnf:7", "cnf:4",
+            // Babyfood isn't a listed group: a second-segment match.
+            "cnf:8",
+        ])
+        // CNF's barley now ties USDA's "Barley, hulled" and leads in
+        // Canada; elsewhere a group is only a second-segment match.
+        #expect(catalogue.search("barley", region: "CA").map(\.id) == ["cnf:5", "fdc:9", "cnf:6", "fdc:10"])
+        #expect(catalogue.search("barley", region: "US").map(\.id) == ["fdc:9", "cnf:5", "fdc:10", "cnf:6"])
+        // Searching for the group still finds its foods first, by their
+        // own names ("barley", "Grains" itself, "rice flour", "rice").
+        #expect(catalogue.search("grains", region: "CA").map(\.id) == ["cnf:5", "cnf:11", "cnf:4", "cnf:3", "fdc:10"])
+        #expect(catalogue.search("grains rice", region: "CA").map(\.id) == ["cnf:4", "cnf:3"])
+    }
+
+    @Test("Lists the shipped groups by normalised name")
+    func shippedGroupPrefixes() {
+        #expect(GroupPrefixes.key(for: " Deli-meat") == "deli meat")
+        #expect(GroupPrefixes.bySource[.cnf]?.contains("grains") == true)
+        // CoFID's "Sweets" are confectionery, not a group.
+        #expect(GroupPrefixes.bySource[.cofid] == nil)
+        for names in GroupPrefixes.bySource.values {
+            #expect(names.allSatisfy { $0 == GroupPrefixes.key(for: $0) })
+        }
     }
 
     @Test("Ranks USDA's survey foods after its other datasets' foods of the same quality")

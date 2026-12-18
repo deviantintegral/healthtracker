@@ -183,12 +183,13 @@ public enum SiriAnswers {
 
     // MARK: Changes made by voice
 
-    /// An amount as Siri reads it: "1 medium (118 g)", "2 × 1 slice (35 g)",
-    /// "150 g" or "250 ml".
+    /// An amount as Siri reads it: "1 medium, 118 g", "2 slices, 70 g",
+    /// "150 g" or "250 ml" (`PortionText.servings`, with a comma where
+    /// lists show a dot).
     public static func amount(_ amount: EntryAmount, units: Units) -> String {
         switch amount {
         case .servings(let count, let name):
-            count == 1 ? name : "\(number(count, fractionLength: 0...2, units: units)) × \(name)"
+            PortionText.servings(count, of: name, separator: ", ", locale: units.locale)
         case .grams(let grams):
             "\(number(grams, fractionLength: 0...1, units: units)) g"
         case .milliliters(let ml):
@@ -236,12 +237,12 @@ public enum SiriAnswers {
         "Logged \(weight(kilograms, units: units))."
     }
 
-    /// "Changed Banana to 2 × 1 medium (118 g)."
+    /// "Changed Banana to 2 medium, 236 g."
     public static func changedEntry(_ name: String, amount: EntryAmount, units: Units) -> String {
         "Changed \(name) to \(self.amount(amount, units: units))."
     }
 
-    /// "Changed Banana to 2 × 1 medium (118 g) and moved it to lunch." for
+    /// "Changed Banana to 2 medium, 236 g and moved it to lunch." for
     /// a change of amount and meal together.
     public static func changedAndMovedEntry(_ name: String, amount: EntryAmount, mealType: MealType, units: Units) -> String {
         "Changed \(name) to \(self.amount(amount, units: units)) and moved it to \(mealPhrase(mealType))."
@@ -334,14 +335,10 @@ public enum SiriAnswers {
         return phrase.prefix(1).lowercased() + phrase.dropFirst()
     }
 
-    /// "slice" is "slices"; only the last word changes.
+    /// "slice" is "slices"; only the last word changes (`PortionText`'s
+    /// rule, so a name reads the same in lists and aloud).
     static func pluralized(_ phrase: String) -> String {
-        guard let last = phrase.last else { return phrase }
-        if phrase.hasSuffix("s") || ["ch", "sh", "x", "z"].contains(where: phrase.hasSuffix) { return phrase + "es" }
-        if last == "y", phrase.count > 1, !"aeiou".contains(phrase[phrase.index(before: phrase.index(before: phrase.endIndex))]) {
-            return phrase.dropLast() + "ies"
-        }
-        return phrase + "s"
+        PortionText.pluralized(phrase, for: 2)
     }
 
     private static func roundedDisplayEnergy(_ kilocalories: Double, units: Units) -> Double {

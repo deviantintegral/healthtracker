@@ -625,21 +625,15 @@ extension XCTestCase {
     func closeAddFood(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         _ = element("add-food-logged", in: app, file: file, line: line)
         #if os(iOS)
-        // After a log from a search, iOS keeps the cleared search presented
-        // (plan 70). iPhone hides the toolbar until the search ends.
-        let done = app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch
-        if !done.waitToExist(timeout: 3) {
-            endSearch(in: app)
-        } else if UIDevice.current.userInterfaceIdiom == .pad {
-            // iPad keeps Done on screen, with no Cancel beside the search
-            // field, but hides the sheet's title while the search is
-            // presented, and a tap anywhere outside the field, Done
-            // included, only ends the search (issue #335). Tap Done once
-            // for that, as a user would, and wait for the title to return.
-            let title = app.navigationBars["Add Food"].staticTexts["Add Food"]
-            if !title.waitToExist(timeout: 3) {
-                press(done)
-                XCTAssertTrue(title.waitToExist(timeout: 10), "Add Food's search didn't end", file: file, line: line)
+        // After a log from a search, iPhone gives the cleared search field
+        // its focus back (plan 70) and hides the toolbar until the search
+        // ends. With UIKit's animations off, as these tests run on iPhone,
+        // it may not. On iPad the search has ended (issue #344), so Done
+        // is there and one press closes Add Food, as on the Mac.
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            let done = app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch
+            if !done.waitToExist(timeout: 3) {
+                endSearch(in: app)
             }
         }
         #endif

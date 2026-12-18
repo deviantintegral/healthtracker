@@ -168,7 +168,7 @@ final class AddFoodTests: XCTestCase {
         // Before typing: every row shows its amount and energy, and the
         // last section says what a search covers, with the catalogue's
         // size once it's loaded.
-        XCTAssertTrue(element("entry-food-\(salmon)", in: app)[showing: "1 plate (400 g) · 620 kcal"], "My Foods rows don't show their amount")
+        XCTAssertTrue(element("entry-food-\(salmon)", in: app)[showing: "1 plate · 400 g · 620 kcal"], "My Foods rows don't show their amount")
         let scope = element("entry-search-scope", in: app)
         XCTAssertTrue(scope.wait(for: \.[showing: "000+ Reference Foods from Health Canada, USDA and UK data."], toEqual: true, timeout: 20), "The scope footer is missing its count")
 
@@ -219,6 +219,41 @@ final class AddFoodTests: XCTestCase {
         XCTAssertTrue(waitUntilGone("log-deleted", in: app), "The banner stayed after Undo")
     }
     #endif
+
+    /// Issue #305: a search lists my foods best match first, then
+    /// favourites, then the most recently logged, not by name. The seed
+    /// logged peanut butter at yesterday's lunch and the banana at
+    /// breakfast, so "an" (inside both names) lists the peanut butter
+    /// first. Issue #304's order of Reference Foods is tested in
+    /// HealthCore; its screenshot is for the PR.
+    @MainActor
+    func testSearchListsMyFoodsBestMatchFirst() {
+        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-ui-appearance", "light"])
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        _ = element("entry-favorite-\(yogurt)", in: app)
+
+        search("an", in: app)
+        let peanutButter = element("entry-food-Natural peanut butter", in: app)
+        let banana = element("entry-food-Banana", in: app)
+        XCTAssertLessThan(peanutButter.frame.minY, banana.frame.minY, "The food logged last isn't listed first")
+
+        // "Rolled oats" has a word starting with it. The others have it
+        // inside a word: the favourite first, though the coffee was logged
+        // later and sorts first by name.
+        search("o", in: app)
+        let oats = element("entry-food-Rolled oats", in: app)
+        let favorite = element("entry-food-\(yogurt)", in: app)
+        let coffee = element("entry-food-Coffee with 2% milk", in: app)
+        XCTAssertLessThan(oats.frame.minY, favorite.frame.minY, "The closest name isn't listed first")
+        XCTAssertLessThan(favorite.frame.minY, coffee.frame.minY, "The favourite isn't listed before other foods of the same match")
+        attachScreenshot(named: "Add Food 11 my foods best match first", app: app)
+
+        search("salmon", in: app)
+        let reference = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "entry-reference-")).firstMatch
+        XCTAssertTrue(reference.waitToExist(timeout: 20), "No Reference Foods for salmon")
+        attachScreenshot(named: "Add Food 12 reference salmon", app: app)
+    }
 
     /// For the PR: Add Food with its subtitle, detail lines, quick-log
     /// buttons and banner; the no-results view; and the Log's delete

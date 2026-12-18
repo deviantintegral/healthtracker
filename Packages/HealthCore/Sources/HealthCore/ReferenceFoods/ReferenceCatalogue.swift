@@ -21,6 +21,13 @@ public final class ReferenceCatalogue: Sendable {
         /// How many leading words make up its first two segments, such as
         /// 2 for "Apples, raw, with skin".
         var twoSegmentCount: Int
+        /// How many leading words are a group's name (`GroupPrefixes`),
+        /// such as 1 for "Grains, rice, white"; 0 without one.
+        var groupPrefixCount: Int
+        /// The word counts of the first and the first two segments after
+        /// the group's name: 1 and 2 for "Grains, rice, white".
+        var foodFirstCount: Int
+        var foodTwoCount: Int
         /// The group's words, when its dataset's groups are searched
         /// (`ReferenceDataset.searchesGroup`); otherwise empty.
         var groupWords: [String]
@@ -29,6 +36,7 @@ public final class ReferenceCatalogue: Sendable {
         var datasetOrder: Int
         /// The name's words in `EverydayForms.processedWords`.
         var processedWords: [String]
+        /// The normalised name, without a group's name before it.
         var sortName: String
     }
 
@@ -38,21 +46,34 @@ public final class ReferenceCatalogue: Sendable {
 
     /// - Parameter everydayForms: reference IDs to show first for a whole
     ///   query, keyed by `EverydayForms.key(for:)`.
-    public init(file: ReferenceCatalogueFile, everydayForms: [String: [String]] = EverydayForms.byQuery) {
+    /// - Parameter groupPrefixes: each source's group names that come
+    ///   before a food's own name, as `GroupPrefixes.key(for:)` writes them.
+    public init(
+        file: ReferenceCatalogueFile,
+        everydayForms: [String: [String]] = EverydayForms.byQuery,
+        groupPrefixes: [ReferenceSource: Set<String>] = GroupPrefixes.bySource
+    ) {
         sources = file.sources
         foods = file.foods
         self.everydayForms = everydayForms
         entries = file.foods.map { food in
-            let segments = food.name.split(separator: ",", omittingEmptySubsequences: false).map { SearchText.words(in: String($0)).count }
+            let parts = food.name.split(separator: ",", omittingEmptySubsequences: false)
+            let segments = parts.map { SearchText.words(in: String($0)).count }
             let words = SearchText.words(in: food.name)
+            // A group's name counts only when a food's name follows it.
+            let hasGroupPrefix = parts.count > 1 && segments[1] > 0
+                && groupPrefixes[food.source]?.contains(GroupPrefixes.key(for: String(parts[0]))) == true
             return Entry(
                 words: words,
                 firstSegmentCount: segments.first ?? 0,
                 twoSegmentCount: segments.prefix(2).reduce(0, +),
+                groupPrefixCount: hasGroupPrefix ? segments[0] : 0,
+                foodFirstCount: hasGroupPrefix ? segments[1] : 0,
+                foodTwoCount: hasGroupPrefix ? segments[1...].prefix(2).reduce(0, +) : 0,
                 groupWords: food.dataset.searchesGroup ? SearchText.words(in: food.group) : [],
                 datasetOrder: food.dataset.searchesAfterItsSource ? 1 : 0,
                 processedWords: words.filter { EverydayForms.processedWords.contains($0) },
-                sortName: SearchText.normalize(food.name)
+                sortName: SearchText.normalize(hasGroupPrefix ? parts.dropFirst().joined(separator: ",").trimmingCharacters(in: .whitespaces) : food.name)
             )
         }
         byID = Dictionary(file.foods.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -73,6 +94,10 @@ public final class ReferenceCatalogue: Sendable {
     /// names with a processed form's word ("Milk, condensed", "Egg, dried";
     /// `EverydayForms.processedWords`) come after plain names, unless the
     /// query has that word.
+    ///
+    /// A name that starts with its source's group ("Grains, rice, white";
+    /// `GroupPrefixes`) is also matched and sorted as the name after the
+    /// group ("rice, white"), and takes the better of the two qualities.
     ///
     /// When the whole query is a staple's ("milk"), its everyday forms
     /// (`EverydayForms`) that match come before everything else: the
@@ -155,6 +180,10 @@ public final class ReferenceCatalogue: Sendable {
     /// further on ("flour" for "Chicken, back, flour coated"), and 4 when
     /// some query word matches only the group ("stir" for "Orange chicken"
     /// in "Stir-fry and soy-based sauce mixtures").
+    ///
+    /// After a group's name (`GroupPrefixes`), the segments are also
+    /// counted from the food's own name, and the better result is used:
+    /// "rice" is 0 for "Grains, rice, white", and so is "grains".
     private static func quality(of entry: Entry, for queryWords: [String]) -> Int? {
         var matched = Array(repeating: false, count: entry.words.count)
         var groupOnly = false
@@ -170,10 +199,18 @@ public final class ReferenceCatalogue: Sendable {
             }
         }
         if groupOnly { return 4 }
-        let first = matched.prefix(entry.firstSegmentCount)
+        let whole = quality(of: matched[...], firstCount: entry.firstSegmentCount, twoCount: entry.twoSegmentCount)
+        guard entry.groupPrefixCount > 0 else { return whole }
+        return min(whole, quality(of: matched.dropFirst(entry.groupPrefixCount), firstCount: entry.foodFirstCount, twoCount: entry.foodTwoCount))
+    }
+
+    /// The quality of a name's matched words, given how many of them make
+    /// up its first segment and its first two.
+    private static func quality(of matched: ArraySlice<Bool>, firstCount: Int, twoCount: Int) -> Int {
+        let first = matched.prefix(firstCount)
         if !first.isEmpty, first.allSatisfy({ $0 }) { return 0 }
         if first.contains(true) { return 1 }
-        if matched.prefix(entry.twoSegmentCount).contains(true) { return 2 }
+        if matched.prefix(twoCount).contains(true) { return 2 }
         return 3
     }
 }

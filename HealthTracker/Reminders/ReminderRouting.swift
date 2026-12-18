@@ -14,6 +14,10 @@ final class ReminderRouter {
     /// tap on a reminder (`breakfast`, `lunch`, `dinner` or `weight`) at
     /// launch, through the same path as a real tap.
     nonisolated static let openArgument = "-open-reminder"
+    /// Launch argument that, with `AppStore.uiTestingArgument`, delivers a
+    /// tap on a reminder the first time the app goes to the background, so
+    /// it is waiting when the app comes back, as a real tap is.
+    nonisolated static let openInBackgroundArgument = "-open-reminder-in-background"
 
     /// The tapped reminder no window has handled yet.
     private(set) var pending: Reminder?
@@ -21,17 +25,29 @@ final class ReminderRouter {
     /// have closed (each closes itself when a tap arrives), because a
     /// section can't present its form over one.
     var openSettingsSheets = 0
+    /// A UI test's reminder to deliver when the app goes to the background.
+    @ObservationIgnored private var inBackground: Reminder?
 
-    init(pending: Reminder? = nil) {
+    init(pending: Reminder? = nil, inBackground: Reminder? = nil) {
         self.pending = pending
+        self.inBackground = inBackground
     }
 
     /// A router holding the reminder a UI-test launch asks to open, if any.
     static func make(arguments: [String] = ProcessInfo.processInfo.arguments) -> ReminderRouter {
-        guard arguments.contains(AppStore.uiTestingArgument),
-              let value = ReminderScheduler.argumentValue(openArgument, in: arguments)
-        else { return ReminderRouter() }
-        return ReminderRouter(pending: Reminder(rawValue: value))
+        guard arguments.contains(AppStore.uiTestingArgument) else { return ReminderRouter() }
+        let reminder = { (argument: String) in
+            ReminderScheduler.argumentValue(argument, in: arguments).flatMap(Reminder.init(rawValue:))
+        }
+        return ReminderRouter(pending: reminder(openArgument), inBackground: reminder(openInBackgroundArgument))
+    }
+
+    /// Delivers the UI test's background tap, once. Called by every window
+    /// when it goes to the background.
+    func didEnterBackground() {
+        guard let reminder = inBackground else { return }
+        inBackground = nil
+        open(reminder)
     }
 
     /// Records a tap on `reminder`, replacing any request not yet handled.
