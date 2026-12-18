@@ -139,18 +139,71 @@ struct BundledCatalogueTests {
         Ranking(query: "flour", first: ["cnf:6642", "cnf:4501", "fdc:168894", "cofid:11-886"], staple: "fdc:789890", within: 30),
         Ranking(query: "chicken", first: ["cnf:841", "cnf:842", "fdc:171077"], staple: "cnf:832", within: 10),
         Ranking(query: "rice", first: ["cnf:4523", "cnf:4471", "fdc:168878"], staple: "fdc:168877", within: 5),
-        Ranking(query: "sugar", first: ["cnf:4318", "fdc:169655", "cofid:17-063"], staple: "fdc:168833", within: 5),
+        // CNF's "Sweets, sugars, brown" follows the everyday forms.
+        Ranking(query: "sugar", first: ["cnf:4318", "fdc:169655", "cofid:17-063"], staple: "cnf:4317", within: 5),
+        // Queries with no everyday forms, which CNF names group first.
+        Ranking(query: "barley", first: ["cnf:4873", "cnf:4486"], staple: "fdc:170283", within: 10),
+        Ranking(query: "quinoa", first: ["cnf:5917"], staple: "fdc:168917", within: 5),
+        Ranking(query: "salmon", first: ["cnf:3183", "cnf:3182"], staple: "cnf:3049", within: 5),
     ])
     func ranking(_ ranking: Ranking) {
         let ids = catalogue.search(ranking.query, region: "CA").map(\.id)
         #expect(Array(ids.prefix(ranking.first.count)) == ranking.first)
         #expect(ids.prefix(ranking.within).contains(ranking.staple), "\(ranking.staple) isn't in the first \(ranking.within)")
         // Mixed dishes and branded rows don't lead: after the everyday
-        // forms (which may be CNF's "Grains, rice, …"), the first ten all
-        // start with the food searched for ("Apple, canned", not "Pie, apple").
+        // forms, the first ten all start with the food searched for, after
+        // their source's group if they have one ("Apple, canned" and
+        // "Grains, rice, brown", not "Pie, apple").
         let everyday = Set(EverydayForms.byQuery[ranking.query] ?? [])
         let leading = ids.prefix(10).filter { !everyday.contains($0) }.compactMap { catalogue.food(id: $0) }
-        #expect(leading.allSatisfy { SearchText.words(in: $0.name).first?.hasPrefix(ranking.query) == true }, "\(leading.map(\.name))")
+        #expect(leading.allSatisfy { Self.ownName(of: $0).first?.hasPrefix(ranking.query) == true }, "\(leading.map(\.name))")
+    }
+
+    /// The words of a food's name, without its source's group before it.
+    static func ownName(of food: ReferenceFood) -> [String] {
+        let parts = food.name.split(separator: ",", maxSplits: 1).map(String.init)
+        guard parts.count == 2, GroupPrefixes.bySource[food.source]?.contains(GroupPrefixes.key(for: parts[0])) == true else {
+            return SearchText.words(in: food.name)
+        }
+        return SearchText.words(in: parts[1])
+    }
+
+    @Test("Every listed group is in use, before a food's own name", arguments: GroupPrefixes.bySource.flatMap { source, names in
+        names.sorted().map { GroupUse(source: source, name: $0) }
+    })
+    func groupPrefixesInUse(_ use: GroupUse) {
+        let rows = catalogue.foods.filter { food in
+            food.source == use.source && food.name.contains(",") && GroupPrefixes.key(for: String(food.name.prefix { $0 != "," })) == use.name
+        }
+        #expect(!rows.isEmpty, "No \(use.source) name starts with \(use.name)")
+    }
+
+    struct GroupUse: Sendable, CustomStringConvertible {
+        var source: ReferenceSource
+        var name: String
+        var description: String { "\(source.rawValue): \(name)" }
+    }
+
+    @Test("A group before the name doesn't promote unrelated foods")
+    func groupPrefixNoise() {
+        // "Alcohol, rice (sake)" and "Snacks, rice cakes" match only part
+        // of their own first segment, so they stay out of the first ten.
+        let rice = catalogue.search("rice", region: "CA").prefix(10).map(\.name)
+        #expect(!rice.contains { $0.hasPrefix("Alcohol") || $0.hasPrefix("Snacks") }, "\(rice)")
+        // Beer, not Beerwurst; tuna, not tuna salad.
+        #expect(catalogue.search("beer", region: "CA").first?.name.hasPrefix("Alcohol, beer") == true)
+        #expect(catalogue.search("tuna", region: "CA").first?.name.hasPrefix("Fish, tuna") == true)
+        // USDA names tuna both ways ("Tuna, ahi", "Fish, tuna, light"): no
+        // tuna salad or casserole among the first ten.
+        let tuna = catalogue.search("tuna", region: "US").prefix(10)
+        #expect(tuna.allSatisfy { Self.ownName(of: $0).first == "tuna" }, "\(tuna.map(\.name))")
+        #expect(tuna.contains { $0.name.hasPrefix("Fish, tuna") })
+        // CNF's honey, then the other sources' "Honey".
+        #expect(catalogue.search("honey", region: "CA").prefix(2).map(\.id) == ["cnf:4294", "fdc:169640"])
+        // Fresh before dried: the processed-form rule still applies.
+        #expect(catalogue.search("parsley", region: "CA").prefix(2).map(\.id) == ["cnf:2405", "cnf:197"])
+        // CNF's cornmeal is "Grains, cornmeal (yellow), …": an everyday form.
+        #expect(catalogue.search("cornmeal", region: "CA").first?.id == "cnf:4470")
     }
 
     @Test("Every everyday form exists and leads its staple's search", arguments: EverydayForms.staples.flatMap(\.queries))

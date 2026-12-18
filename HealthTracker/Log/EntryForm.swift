@@ -275,7 +275,8 @@ struct EntryForm: View {
                 .accessibilityIdentifier("entry-destination")
             #endif
             if isSearching {
-                let matches = foods.filter { $0.matches(searchText) }
+                // Best match first, then favourites and the latest logged.
+                let matches = Food.search(foods, for: searchText, history: recentHistory)
                 if !matches.isEmpty {
                     MyFoodsSection {
                         ForEach(matches) { food in
