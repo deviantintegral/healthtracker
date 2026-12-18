@@ -380,11 +380,18 @@ struct WeightGoalPlannerTests {
         #expect(never.laterTarget == nil)
     }
 
-    @Test func gainingIsNeverOutOfReach() {
+    @Test func gainingIsOutOfReachOnlyWithMaintenanceBelowZero() {
         guard case .recommendation(let rec) = steep(maintenance: 2200, goal: 90, days: 7) else {
             Issue.record("not a recommendation"); return
         }
         #expect(rec.recommendedKilocalories == 13_200)
+
+        // A learned maintenance can be below zero from odd data. A later
+        // date only lowers a gaining goal, so there is no date to offer.
+        // 2 kg in 100 days is +154: -500 + 154 = -346.
+        let odd = steep(maintenance: -500, goal: 82, days: 100)
+        guard case .dateOutOfReach(let out) = odd else { Issue.record("\(odd)"); return }
+        #expect(out.laterTarget == nil)
     }
 
     @Test func noProjectionFromAGoalAtOrBelowZero() {

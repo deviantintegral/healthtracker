@@ -58,7 +58,14 @@ struct WeightGoalResultSection: View {
                 useThisGoal(recommendation.recommendedKilocalories)
             case .dateOutOfReach(let outOfReach):
                 resultText {
-                    Text("You can’t reach \(weightUnit.format(kilograms: goal.goalKilograms)) by \(format(outOfReach.targetDay)) by eating less. Choose a later target date.")
+                    // "Choose a later target date" only with a date to offer.
+                    // Without one (no date within 2 years gives a goal
+                    // above zero), the sentence only says why.
+                    if outOfReach.laterTarget != nil {
+                        Text("You can’t reach \(weightUnit.format(kilograms: goal.goalKilograms)) by \(format(outOfReach.targetDay)) by eating less. Choose a later target date.")
+                    } else {
+                        Text("You can’t reach \(weightUnit.format(kilograms: goal.goalKilograms)) by \(format(outOfReach.targetDay)) with a daily goal above zero.")
+                    }
                     toGoText(outOfReach.weightToGoKilograms, daysLeft: outOfReach.daysLeft)
                         .foregroundStyle(.secondary)
                 }
