@@ -58,6 +58,30 @@ struct QuickLoggingTests {
         try ModelContext(context.container).fetchCount(FetchDescriptor<M>())
     }
 
+    @Test func searchRanksOwnFoodsByNameThenFavouriteThenRecency() throws {
+        let chocolate = food("Chocolate milk", kcal: 160)
+        let milk = food("Milk", kcal: 130)
+        let oat = food("Oat milk", kcal: 120)
+        let skim = food("Milk, skim", kcal: 90)
+        let whole = food("Milk, whole", kcal: 150)
+        let shake = food("Milkshake", kcal: 300)
+        _ = food("Bread", kcal: 90)
+        try meal(.breakfast, on: yesterday, hour: 8, [(oat, .servings(1, servingName: "1 serving")), (whole, .servings(1, servingName: "1 serving"))])
+        try meal(.lunch, on: yesterday, hour: 12, [(oat, .servings(1, servingName: "1 serving"))])
+        shake.isFavorite = true
+        try context.save()
+
+        let foods = try context.fetch(Food.byName)
+        let history = try context.fetch(FoodEntry.recentHistory)
+        // The whole name; names starting with it (the favourite, the one
+        // logged, then by name); then names with the word elsewhere, the
+        // most recently logged first.
+        #expect(Food.search(foods, for: "milk", history: history) == [milk, shake, whole, skim, oat, chocolate])
+        // The same foods `matches(_:)` finds.
+        #expect(Set(Food.search(foods, for: "milk", history: history).map(\.name)) == Set(foods.filter { $0.matches("milk") }.map(\.name)))
+        #expect(Food.search(foods, for: " ", history: history) == foods)
+    }
+
     @Test func recentsAndFavourites() throws {
         let oats = food("Rolled oats", serving: "½ cup (40 g)", grams: 40, kcal: 150)
         let yogurt = food("Greek yogurt", kcal: 146)

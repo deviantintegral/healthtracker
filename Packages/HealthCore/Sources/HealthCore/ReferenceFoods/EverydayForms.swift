@@ -126,6 +126,13 @@ public enum EverydayForms {
             "fdc:168894",
             "cofid:11-886",
         ]),
+        // Yellow cornmeal, degermed, then whole grain. CNF's name is
+        // "Grains, cornmeal (yellow), …", which no ranking rule puts first.
+        Staple(queries: ["cornmeal"], ids: [
+            "cnf:4470", "cnf:4418",
+            "fdc:168867", "fdc:169697",
+            "cofid:11-011",
+        ]),
     ]
 
     /// Each staple's IDs keyed by its queries, normalised as search

@@ -220,6 +220,37 @@ final class AddFoodTests: XCTestCase {
     }
     #endif
 
+    /// Issue #305: a search lists my foods best match first, then
+    /// favourites, then the most recently logged, not by name. The seed
+    /// logged peanut butter at yesterday's lunch and the banana at
+    /// breakfast, so "an" (inside both names) lists the peanut butter
+    /// first. Issue #304's order of Reference Foods is tested in
+    /// HealthCore; its screenshot is for the PR.
+    @MainActor
+    func testSearchListsMyFoodsBestMatchFirst() {
+        let app = launchApp(arguments: ["-seed-quick-logging", "YES", "-ui-appearance", "light"])
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        _ = element("entry-favorite-\(yogurt)", in: app)
+
+        search("an", in: app)
+        let peanutButter = element("entry-food-Natural peanut butter", in: app)
+        let banana = element("entry-food-Banana", in: app)
+        XCTAssertLessThan(peanutButter.frame.minY, banana.frame.minY, "The food logged last isn't listed first")
+
+        // "Apple" starts with it; then the favourite, then the latest logged.
+        search("a", in: app)
+        let apple = element("entry-food-Apple", in: app)
+        let favorite = element("entry-food-\(yogurt)", in: app)
+        XCTAssertLessThan(apple.frame.minY, favorite.frame.minY, "The name that starts with the search isn't listed first")
+        attachScreenshot(named: "Add Food 11 my foods best match first", app: app)
+
+        search("salmon", in: app)
+        let reference = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "entry-reference-")).firstMatch
+        XCTAssertTrue(reference.waitToExist(timeout: 20), "No Reference Foods for salmon")
+        attachScreenshot(named: "Add Food 12 reference salmon", app: app)
+    }
+
     /// For the PR: Add Food with its subtitle, detail lines, quick-log
     /// buttons and banner; the no-results view; and the Log's delete
     /// banner (iOS), in light and dark. An evidence test: it only takes
