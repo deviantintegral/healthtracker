@@ -2,7 +2,7 @@
 id: 2
 group: "healthcore-rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swift
@@ -19,11 +19,11 @@ Make `WeightSeries`' y-axis rule show detail on Week and Month and the full gap 
 Swift (HealthCore) and Swift Testing on Linux.
 
 ## Acceptance Criteria
-- [ ] Weekly ranges: the range spans readings, trend and goal with the existing margin (today's behaviour).
-- [ ] Daily ranges: the range fits readings and trend (same margin) and includes the goal only when the span with it is at most twice the data's span, the data's span counted as at least 1 kg. Otherwise the goal is left out and the series reports the edge (above or below).
-- [ ] Without a goal, the result is as today (the view fits the data).
-- [ ] `WeightGoalTextTests`' axis cases are updated, and new cases cover: near goal on Month (included), far goal below and above on Month (left out, correct edge), any goal on Year (included), a single weigh-in, no goal.
-- [ ] `cd Packages/HealthCore && swift test` passes.
+- [x] Weekly ranges: the range spans readings, trend and goal with the existing margin (today's behaviour).
+- [x] Daily ranges: the range fits readings and trend (same margin) and includes the goal only when the span with it is at most twice the data's span, the data's span counted as at least 1 kg. Otherwise the goal is left out and the series reports the edge (above or below).
+- [x] Without a goal, the result is as today (the view fits the data).
+- [x] `WeightGoalTextTests`' axis cases are updated, and new cases cover: near goal on Month (included), far goal below and above on Month (left out, correct edge), any goal on Year (included), a single weigh-in, no goal.
+- [x] `cd Packages/HealthCore && swift test` passes.
 
 ## Technical Requirements
 `Packages/HealthCore/Sources/HealthCore/Trends/WeightTrend.swift` (`chartRangeKilograms` and a new edge value, e.g. an enum `WeightGoalEdge { case above, below }`); tests in `WeightGoalTextTests.swift` or `WeightTrendTests.swift`.

@@ -128,32 +128,93 @@ struct WeightGoalTextTests {
     }
 }
 
+/// The weight chart's y-axis: detail on Week and Month, the full gap to the
+/// Goal Weight on 6 Months and Year.
 struct WeightChartRangeTests {
     private let today = LoggedDay(year: 2026, month: 12, day: 3)
     private let toronto = TimeZone(identifier: "America/Toronto")!
 
-    private func series(goal: Double?) -> WeightSeries {
-        let date = today.adding(days: -1).start(in: toronto).addingTimeInterval(7 * 3600)
+    /// Weigh-ins `daysAgo` days back, oldest first.
+    private func series(_ range: TrendRange = .month, weighIns: [(daysAgo: Int, kilograms: Double)] = [(1, 80)], goal: Double?) -> WeightSeries {
         var result = WeightSeries.make(
-            buckets: TrendRange.week.buckets(endingOn: today, firstWeekday: 1),
-            weighIns: [WeighIn(date: date, kilograms: 80)], today: today, timeZone: toronto
+            buckets: range.buckets(endingOn: today, firstWeekday: 1),
+            weighIns: weighIns.map {
+                WeighIn(date: today.adding(days: -$0.daysAgo).start(in: toronto).addingTimeInterval(7 * 3600), kilograms: $0.kilograms)
+            },
+            today: today, timeZone: toronto
         )
         result.goalKilograms = goal
         return result
     }
 
-    @Test func noRangeWithoutAGoal() {
-        #expect(series(goal: nil).chartRangeKilograms == nil)
+    /// 82 kg down to 79 kg over three weeks, as the Weight Goal UI seed.
+    private let losing: [(daysAgo: Int, kilograms: Double)] = [(21, 82), (14, 81), (7, 80), (0, 79)]
+
+    @Test func noRangeOrEdgeWithoutAGoal() {
+        for range in TrendRange.allCases {
+            #expect(series(range, weighIns: losing, goal: nil).chartRangeKilograms == nil)
+            #expect(series(range, weighIns: losing, goal: nil).goalEdge == nil)
+        }
+        // Nor without data to draw.
+        #expect(series(weighIns: [], goal: 75).chartRangeKilograms == nil)
+        #expect(series(weighIns: [], goal: 75).goalEdge == nil)
     }
 
-    @Test func rangeSpansDataAndGoalWithMargin() throws {
-        let range = try #require(series(goal: 70).chartRangeKilograms)
-        #expect(range.lowerBound < 70)
-        #expect(range.upperBound > 80)
+    @Test func aNearGoalOnADailyRangeIsOnTheChart() throws {
+        // Data spans 3 kg (79 to 82); a 77 kg goal makes it 5, under twice.
+        let inAWeek: [(daysAgo: Int, kilograms: Double)] = [(6, 82), (3, 80.5), (0, 79)]
+        for (range, weighIns) in [(TrendRange.week, inAWeek), (.month, losing)] {
+            let near = series(range, weighIns: weighIns, goal: 77)
+            let axis = try #require(near.chartRangeKilograms)
+            #expect(axis.contains(77) && axis.contains(82))
+            #expect(axis.lowerBound < 77 && axis.upperBound > 82)
+            #expect(near.goalEdge == nil)
+        }
+        // Exactly twice the span is still on the chart.
+        #expect(series(weighIns: [(7, 82), (0, 79)], goal: 76).goalEdge == nil)
     }
 
-    @Test func aGoalInsideTheDataStillGetsARange() throws {
-        let range = try #require(series(goal: 80.2).chartRangeKilograms)
-        #expect(range.contains(80) && range.contains(80.2))
+    @Test func aFarGoalOnADailyRangeIsLeftOutAndNamedAtItsEdge() throws {
+        // 75 kg makes the span 7, more than twice 3.
+        let below = series(weighIns: losing, goal: 75)
+        let axis = try #require(below.chartRangeKilograms)
+        #expect(below.goalEdge == .below)
+        #expect(!axis.contains(75))
+        // The data fits with a margin: 79 to 82, plus at least 0.5 kg.
+        #expect(axis.lowerBound <= 78.5 && axis.lowerBound > 77.5)
+        #expect(axis.upperBound >= 82.5 && axis.upperBound < 83.5)
+
+        let above = series(weighIns: [(21, 60), (14, 60.5), (0, 61)], goal: 68)
+        #expect(above.goalEdge == .above)
+        #expect(try #require(above.chartRangeKilograms).upperBound < 68)
+    }
+
+    @Test func weeklyRangesAlwaysSpanDataAndGoal() throws {
+        for range in [TrendRange.sixMonths, .year] {
+            let far = series(range, weighIns: losing, goal: 60)
+            let axis = try #require(far.chartRangeKilograms)
+            #expect(axis.lowerBound < 60 && axis.upperBound > 82)
+            #expect(far.goalEdge == nil)
+        }
+    }
+
+    @Test func oneWeighInCountsAsAOneKilogramSpan() throws {
+        // Within 2 kg of the only weigh-in: shown.
+        let near = series(goal: 78.5)
+        #expect(near.goalEdge == nil)
+        #expect(try #require(near.chartRangeKilograms).contains(78.5))
+
+        let far = series(goal: 70)
+        #expect(far.goalEdge == .below)
+        let axis = try #require(far.chartRangeKilograms)
+        #expect(axis.contains(80) && !axis.contains(70))
+        #expect(axis.lowerBound < axis.upperBound)
+    }
+
+    @Test func aGoalInsideTheDataIsOnTheChart() throws {
+        let inside = series(weighIns: losing, goal: 80.2)
+        #expect(inside.goalEdge == nil)
+        let axis = try #require(inside.chartRangeKilograms)
+        #expect(axis.contains(79) && axis.contains(82))
     }
 }

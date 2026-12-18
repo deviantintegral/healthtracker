@@ -47,6 +47,36 @@ public enum TrendRange: String, CaseIterable, Codable, Sendable, Identifiable {
         }
     }
 
+    /// The fewest buckets the charts draw when the user's history starts
+    /// inside the range: 7 days on Month, 4 weeks on 6 Months and Year, so a
+    /// new history isn't two bars stretched across the width. `nil` for
+    /// Week, which always draws all 7 days.
+    public var minimumVisibleBuckets: Int? {
+        switch self {
+        case .week: nil
+        case .month: 7
+        case .sixMonths, .year: 4
+        }
+    }
+
+    /// The buckets the charts draw: all of `buckets`, unless the user's
+    /// history starts inside the range. Then they start at the bucket
+    /// holding `firstDayWithData` (the first weigh-in or day with logged
+    /// food, in all history), or earlier to keep `minimumVisibleBuckets`.
+    /// No data at all, or data on or before the range's first day, draws
+    /// every bucket.
+    public func visibleBuckets(of buckets: [TrendBucket], firstDayWithData: LoggedDay?) -> [TrendBucket] {
+        guard let minimum = minimumVisibleBuckets,
+              let firstDayWithData,
+              let first = buckets.first, firstDayWithData > first.end
+        else { return buckets }
+        // A first day after the last bucket (food logged ahead for a later
+        // day) leaves the minimum.
+        let holding = buckets.firstIndex { $0.contains(firstDayWithData) } ?? buckets.endIndex - 1
+        let start = max(0, min(holding, buckets.count - minimum))
+        return Array(buckets[start...])
+    }
+
     /// Every day the range covers, oldest first.
     public func days(endingOn today: LoggedDay, firstWeekday: Int) -> [LoggedDay] {
         guard let first = buckets(endingOn: today, firstWeekday: firstWeekday).first else { return [] }

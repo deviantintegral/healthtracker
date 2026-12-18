@@ -3,8 +3,9 @@ import HealthCore
 import SwiftData
 
 /// Loads the Trends charts' data for a range. Read-only: it fetches the
-/// range's meals, every goal, the range's Active Energy and every weight,
-/// and leaves all the maths to HealthCore's `TrendReport`.
+/// range's meals, every goal, the range's Active Energy, every weight and
+/// the first meal ever logged, and leaves all the maths to HealthCore's
+/// `TrendReport`.
 public enum TrendLoader {
     /// - Parameters:
     ///   - today: the last day of the range.
@@ -18,9 +19,10 @@ public enum TrendLoader {
         in context: ModelContext
     ) throws -> TrendReport {
         let goalKilograms = try WeightGoal.current(in: context)?.goalKilograms
+        let firstLoggedDay = try firstLoggedDay(in: context)
         let days = range.days(endingOn: today, firstWeekday: firstWeekday)
         guard let first = days.first, let last = days.last else {
-            return TrendReport.make(range: range, today: today, firstWeekday: firstWeekday, days: [], weighIns: [], timeZone: timeZone, goalKilograms: goalKilograms)
+            return TrendReport.make(range: range, today: today, firstWeekday: firstWeekday, days: [], weighIns: [], timeZone: timeZone, goalKilograms: goalKilograms, firstLoggedDay: firstLoggedDay)
         }
 
         let (start, end) = DayWindow.bounds(from: first, through: last)
@@ -45,9 +47,29 @@ public enum TrendLoader {
         }
         return TrendReport.make(
             range: range, today: today, firstWeekday: firstWeekday, days: inputs, weighIns: weighIns, timeZone: timeZone,
-            goalKilograms: goalKilograms
+            goalKilograms: goalKilograms, firstLoggedDay: firstLoggedDay
         )
     }
+
+    /// The day of the earliest meal that has entries, in all history: with
+    /// the first weigh-in, where the charts start when history is shorter
+    /// than the range. `nil` when nothing was ever logged.
+    ///
+    /// Normally that is the earliest meal, so only a few are fetched. An
+    /// empty meal is never stored on purpose, but sync can leave one; when
+    /// every one of the first few is empty, all meals are read instead.
+    static func firstLoggedDay(in context: ModelContext) throws -> LoggedDay? {
+        var earliest = FetchDescriptor<Meal>(sortBy: [SortDescriptor(\.timestamp)])
+        earliest.fetchLimit = firstMealFetchLimit
+        let first = try context.fetch(earliest)
+        if let meal = first.first(where: { $0.entries?.isEmpty == false }) { return meal.loggedDay }
+        guard first.count == firstMealFetchLimit else { return nil }
+        return try context.fetch(FetchDescriptor<Meal>(sortBy: [SortDescriptor(\.timestamp)]))
+            .first { $0.entries?.isEmpty == false }?
+            .loggedDay
+    }
+
+    private static let firstMealFetchLimit = 8
 
     /// Health weights that two devices imported at once share a sample UUID
     /// until `WeightEntry.upsertFromHealth` merges them. Count each sample

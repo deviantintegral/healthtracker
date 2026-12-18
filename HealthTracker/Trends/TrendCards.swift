@@ -8,6 +8,9 @@ import SwiftUI
 struct TrendCard<Content: View>: View {
     let title: String
     let systemImage: String
+    /// iPhone and iPad: a tap on the card outside its chart and buttons,
+    /// which clears the chosen day. The Mac chooses by hovering instead.
+    var onBackgroundTap: (() -> Void)?
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -20,9 +23,31 @@ struct TrendCard<Content: View>: View {
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        #if os(iOS)
+        .modifier(BackgroundTap(action: onBackgroundTap))
+        #endif
         .accessibilityElement(children: .contain)
     }
 }
+
+#if os(iOS)
+/// Runs `action` on a tap anywhere on the view that no button or chart
+/// inside it takes (theirs come first).
+private struct BackgroundTap: ViewModifier {
+    let action: (() -> Void)?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let action {
+            content
+                .contentShape(Rectangle())
+                .onTapGesture(perform: action)
+        } else {
+            content
+        }
+    }
+}
+#endif
 
 /// A card's headline figure and the caption explaining it.
 private struct Headline: View {
@@ -44,27 +69,69 @@ private struct Headline: View {
     }
 }
 
-/// The legend, or the selected day's values in its place.
-private struct LegendOrSelection<Legend: View>: View {
-    let selection: String?
-    let identifier: String
+/// A chart's legend, always shown, and the chosen day's or week's values on
+/// their own line below it.
+private struct LegendAndSelection<Legend: View>: View {
+    /// "weight", "calories" or "macros", for the identifiers.
+    let card: String
+    /// The chosen bucket's values; `nil` when none is chosen.
+    let text: String?
+    @Binding var selection: TrendBucket?
     @ViewBuilder let legend: Legend
 
     var body: some View {
-        Group {
-            if let selection {
-                Text(selection)
-                    .font(.footnote.weight(.semibold))
-                    .monospacedDigit()
-                    .accessibilityIdentifier(identifier)
+        VStack(alignment: .leading, spacing: 4) {
+            legend
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("trends-\(card)-legend")
+            #if os(macOS)
+            // Hovering chooses, so the line's space is always kept: a chart
+            // that moved as the pointer entered it would move out from
+            // under the pointer.
+            if let text {
+                readout(text)
             } else {
-                legend
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Text(verbatim: " ")
+                    .font(.footnote.weight(.semibold))
+                    .lineLimit(2, reservesSpace: true)
+                    .accessibilityHidden(true)
             }
+            #else
+            if let text {
+                HStack(alignment: .top, spacing: 8) {
+                    readout(text)
+                    Spacer(minLength: 0)
+                    Button {
+                        selection = nil
+                    } label: {
+                        Label("Clear Selection", systemImage: "xmark.circle.fill")
+                            .labelStyle(.iconOnly)
+                            // A wider target than the icon.
+                            .frame(minWidth: 44, alignment: .trailing)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("trends-\(card)-clear-selection")
+                }
+            }
+            #endif
         }
-        .lineLimit(2)
-        .frame(maxWidth: .infinity, minHeight: 34, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func readout(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote.weight(.semibold))
+            .monospacedDigit()
+            #if os(macOS)
+            .lineLimit(2, reservesSpace: true)
+            #else
+            .lineLimit(2)
+            #endif
+            .accessibilityIdentifier("trends-\(card)-selection")
     }
 }
 
@@ -80,6 +147,7 @@ private struct LegendItem: View {
             Image(systemName: systemImage)
                 .foregroundStyle(color)
                 .imageScale(.small)
+                .accessibilityHidden(true)
             Text(title)
         }
     }
@@ -103,10 +171,11 @@ extension TrendBucket {
 }
 
 extension TrendReport {
-    /// The x-axis domain: every bucket, so the three charts line up.
+    /// The x-axis domain: every drawn bucket (`visibleBuckets`), so the
+    /// three charts line up.
     var chartDomain: ClosedRange<Date> {
-        let first = buckets.first?.start ?? today
-        let last = buckets.last?.start ?? today
+        let first = chartStart
+        let last = visibleBuckets.last?.start ?? today
         let end = range.isWeekly ? last.adding(days: 7) : today.adding(days: 1)
         return first.chartDate...end.chartDate
     }
@@ -218,7 +287,7 @@ struct WeightCard: View {
 
     var body: some View {
         let weight = report.weight
-        TrendCard(title: AppSection.weight.title, systemImage: AppSection.weight.systemImage) {
+        TrendCard(title: AppSection.weight.title, systemImage: AppSection.weight.systemImage, onBackgroundTap: { selection = nil }) {
             if !weight.hasAnyWeighIns {
                 ContentUnavailableView {
                     Label("No Weights", systemImage: AppSection.weight.systemImage)
@@ -243,7 +312,7 @@ struct WeightCard: View {
                     caption: String(localized: "Trend \(report.range.periodPhrase)"),
                     identifier: "trends-weight-headline"
                 )
-                LegendOrSelection(selection: selectionText, identifier: "trends-weight-selection") {
+                LegendAndSelection(card: "weight", text: selectionText, selection: $selection) {
                     HStack(spacing: 12) {
                         LegendItem(
                             title: report.range.isWeekly ? String(localized: "Weekly average") : String(localized: "Weigh-ins"),
@@ -253,10 +322,10 @@ struct WeightCard: View {
                         LegendItem(title: String(localized: "Trend"), systemImage: "line.diagonal", color: trendColor)
                     }
                 }
+                chart
                 if let goalSummary {
                     WeightGoalHeader(summary: goalSummary, unit: unit, identifier: "trends.weightGoalSummary")
                 }
-                chart
             }
         }
     }
@@ -270,7 +339,7 @@ struct WeightCard: View {
         let weight = report.weight
         let xUnit = report.range.bucketUnit
         return Chart {
-            ForEach(weight.readings) { reading in
+            ForEach(weight.readings.filter { report.isVisible($0.bucket) }) { reading in
                 PointMark(
                     x: .value("Date", reading.bucket.start.chartDate, unit: xUnit),
                     y: .value("Weight", unit.value(fromKilograms: reading.kilograms))
@@ -281,7 +350,7 @@ struct WeightCard: View {
                 .accessibilityLabel(reading.bucket.title)
                 .accessibilityValue(unit.format(kilograms: reading.kilograms))
             }
-            ForEach(weight.trend) { point in
+            ForEach(weight.trend.filter { report.isVisible($0.bucket) }) { point in
                 LineMark(
                     x: .value("Date", point.bucket.start.chartDate, unit: xUnit),
                     y: .value("Weight", unit.value(fromKilograms: point.kilograms)),
@@ -293,16 +362,17 @@ struct WeightCard: View {
                 .accessibilityLabel(String(localized: "Trend, \(point.bucket.title)"))
                 .accessibilityValue(unit.format(kilograms: point.kilograms))
             }
-            if let goal = weight.goalKilograms {
-                RuleMark(y: .value("Goal", unit.value(fromKilograms: goal)))
+            // Left off the axis (`goalEdge`), the goal is named at that edge instead.
+            if let goal = weight.goalKilograms, weight.goalEdge == nil {
+                RuleMark(y: .value("Goal Weight", unit.value(fromKilograms: goal)))
                     .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                     .foregroundStyle(goalColor)
                     .annotation(position: .top, alignment: .trailing, spacing: 2) {
-                        Text("Goal")
+                        Text("Goal Weight")
                             .font(.caption2)
                             .foregroundStyle(goalColor)
                     }
-                    .accessibilityLabel(String(localized: "Goal"))
+                    .accessibilityLabel(String(localized: "Goal Weight"))
                     .accessibilityValue(unit.format(kilograms: goal))
                     .accessibilityIdentifier("trends.weightGoalLine")
             }
@@ -315,17 +385,41 @@ struct WeightCard: View {
             }
         }
         .chartXScale(domain: report.chartDomain)
-        // With a goal the axis spans the data and the goal, so the line is
-        // always in view; without one it fits the data.
+        // HealthCore decides the axis with a goal (the data, and the goal
+        // when it's near or the range is long); without one it fits the data.
         .modifier(WeightYScale(range: weight.chartRangeKilograms.map {
             unit.value(fromKilograms: $0.lowerBound)...unit.value(fromKilograms: $0.upperBound)
         }))
         .chartYAxisLabel(unit.rawValue)
         .bucketSelection($selection, in: report, inspection: inspection)
+        // Where the plot is, for the edge label drawn over it below.
+        .chartOverlay { proxy in
+            Color.clear
+                .preference(key: PlotFrameKey.self, value: proxy.plotFrame)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .frame(height: chartHeight)
         .accessibilityLabel(String(localized: "Weight trend"))
         .accessibilityValue(accessibilitySummary)
         .accessibilityIdentifier("trends-weight-chart")
+        // Outside the chart's own accessibility element, whose label and
+        // identifier would replace the edge label's.
+        .overlayPreferenceValue(PlotFrameKey.self) { plotFrame in
+            if let plotFrame, let goal = weight.goalKilograms, let edge = weight.goalEdge {
+                GeometryReader { geometry in
+                    let plot = geometry[plotFrame]
+                    GoalEdgeLabel(edge: edge, weight: unit.format(kilograms: goal), color: goalColor)
+                        .padding(4)
+                        // Leading: a weight moving towards the goal ends
+                        // in the trailing corner on that side.
+                        .frame(width: plot.width, height: plot.height, alignment: edge == .below ? .bottomLeading : .topLeading)
+                        .offset(x: plot.minX, y: plot.minY)
+                }
+                // Taps and the pointer go to the chart beneath.
+                .allowsHitTesting(false)
+            }
+        }
     }
 
     private var selectionText: String? {
@@ -351,6 +445,43 @@ struct WeightCard: View {
             return String(localized: "Trend up \(amount) \(report.range.periodPhrase)")
         }
         return String(localized: "Trend unchanged \(report.range.periodPhrase)")
+    }
+}
+
+/// The weight chart's plot area, passed up from the chart's overlay.
+private struct PlotFrameKey: SwiftUI.PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
+/// Names a Goal Weight that is off the weight chart's y-axis, at the edge it
+/// lies beyond. The arrow is decoration: VoiceOver gets the direction in words.
+private struct GoalEdgeLabel: View {
+    let edge: WeightGoalEdge
+    /// The formatted Goal Weight, as "75.0 kg".
+    let weight: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: edge == .below ? "arrow.down" : "arrow.up")
+            Text("Goal Weight \(weight)")
+        }
+        .font(.caption2)
+        .foregroundStyle(color)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 2)
+        .background(.background.secondary, in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            edge == .below
+                ? String(localized: "Goal Weight \(weight), below the chart")
+                : String(localized: "Goal Weight \(weight), above the chart")
+        )
+        .accessibilityIdentifier("trends.weightGoalEdge")
     }
 }
 
@@ -389,19 +520,24 @@ struct CaloriesCard: View {
 
     var body: some View {
         let calories = report.calories
-        TrendCard(title: String(localized: "Calories"), systemImage: "flame") {
+        TrendCard(title: String(localized: "Calories"), systemImage: "flame", onBackgroundTap: { selection = nil }) {
             Headline(value: headlineValue, caption: headlineCaption, identifier: "trends-calories-headline")
-            LegendOrSelection(selection: selectionText, identifier: "trends-calories-selection") {
+            LegendAndSelection(card: "calories", text: selectionText, selection: $selection) {
                 HStack(spacing: 12) {
                     LegendItem(title: String(localized: "Eaten"), systemImage: "square.fill", color: eatenColor)
                     if calories.hasGoal {
                         LegendItem(title: String(localized: "Budget"), systemImage: "circle.fill", color: budgetColor)
-                        LegendItem(title: String(localized: "Goal"), systemImage: "line.horizontal.3", color: goalColor)
+                        LegendItem(title: String(localized: "Daily Goal"), systemImage: "line.horizontal.3", color: goalColor)
                     }
                 }
             }
             chart
-            if !calories.hasGoal {
+            if calories.hasGoal {
+                Text("Budget is your Daily Goal plus Active Energy.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("trends-calories-budget-note")
+            } else {
                 HStack {
                     Text("Set a calorie goal to compare.")
                         .font(.footnote)
@@ -429,7 +565,7 @@ struct CaloriesCard: View {
     }
 
     private var chart: some View {
-        let points = report.calories.points
+        let points = report.calories.points.filter { report.isVisible($0.bucket) }
         let xUnit = report.range.bucketUnit
         return Chart {
             ForEach(points.filter { $0.eatenKilocalories != nil }) { point in
@@ -458,12 +594,12 @@ struct CaloriesCard: View {
                 LineMark(
                     x: .value("Date", point.bucket.start.chartDate, unit: xUnit),
                     y: .value("Calories", unit.value(fromKilocalories: point.goalKilocalories!)),
-                    series: .value("Series", "Goal")
+                    series: .value("Series", "Daily Goal")
                 )
                 .interpolationMethod(.stepCenter)
                 .foregroundStyle(goalColor)
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                .accessibilityLabel(String(localized: "Goal, \(point.bucket.title)"))
+                .accessibilityLabel(String(localized: "Daily Goal, \(point.bucket.title)"))
                 .accessibilityValue(unit.format(kilocalories: point.goalKilocalories!))
             }
             if let inspected = inspection?.bucket {
@@ -498,7 +634,7 @@ struct CaloriesCard: View {
         guard summary.averageBudgetKilocalories != nil else {
             return String(localized: "Average eaten per logged day")
         }
-        return String(localized: "Average per day · On budget \(summary.daysOnBudget) of \(summary.daysWithBudget) days")
+        return String(localized: "Daily average eaten of budget · On budget \(summary.daysOnBudget) of \(summary.daysWithBudget) days")
     }
 
     private var selectionText: String? {
@@ -509,7 +645,7 @@ struct CaloriesCard: View {
             parts.append(String(localized: "Budget \(unit.format(kilocalories: budget))"))
         }
         if let goal = point.goalKilocalories {
-            parts.append(String(localized: "Goal \(unit.format(kilocalories: goal))"))
+            parts.append(String(localized: "Daily Goal \(unit.format(kilocalories: goal))"))
         }
         return parts.joined(separator: " · ")
     }
@@ -566,8 +702,8 @@ struct MacrosCard: View {
     @State private var selection: TrendBucket?
 
     var body: some View {
-        TrendCard(title: String(localized: "Macros"), systemImage: "chart.pie") {
-            LegendOrSelection(selection: selectionText, identifier: "trends-macros-selection") {
+        TrendCard(title: String(localized: "Macros"), systemImage: "chart.pie", onBackgroundTap: { selection = nil }) {
+            LegendAndSelection(card: "macros", text: selectionText, selection: $selection) {
                 HStack(spacing: 12) {
                     ForEach(Macro.allCases) { macro in
                         LegendItem(title: macro.title, systemImage: macro.legendImage, color: macro.color)
@@ -589,7 +725,7 @@ struct MacrosCard: View {
     }
 
     private var chart: some View {
-        let logged = report.macros.points.filter(\.isLogged)
+        let logged = report.macros.points.filter { $0.isLogged && report.isVisible($0.bucket) }
         let xUnit = report.range.bucketUnit
         return Chart {
             ForEach(Macro.allCases) { macro in

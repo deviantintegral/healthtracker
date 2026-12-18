@@ -171,6 +171,14 @@ final class WeightGoalTests: XCTestCase {
         closeSettings(in: app)
 
         select(section: "trends", title: "Trends", in: app)
+        // Month fits the weigh-ins (about 79 to 81 kg), so the 75 kg Goal
+        // Weight is named at the chart's bottom edge instead of drawn.
+        let edge = element("trends.weightGoalEdge", in: app)
+        XCTAssertTrue(
+            edge.wait(for: \.[showing: "below the chart"], toEqual: true, timeout: 30),
+            "The edge label doesn't say where the Goal Weight is: \(edge.label) \(edge.value as? String ?? "")"
+        )
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "trends.weightGoalLine").firstMatch.exists, "Month draws the goal line and the edge label")
         let goalLine = element("trends.weightGoalSummary", in: app)
         XCTAssertTrue(
             goalLine.wait(for: \.[showing: "Trend weight"], toEqual: true, timeout: 30),
@@ -473,11 +481,42 @@ final class WeightGoalTests: XCTestCase {
             press(app.buttons["Cancel"].firstMatch)
             XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "weight-value").firstMatch.waitToDisappear(timeout: 30), "Log Weight didn't close")
 
+            // Month shows detail, with the Goal Weight named at the edge;
+            // 6 Months shows the whole gap to the goal line.
             select(section: "trends", title: "Trends", in: app)
+            chooseTrendRange("Month", key: "2", in: app)
+            _ = element("trends.weightGoalEdge", in: app)
+            showTrendsGoalRow(in: app)
+            attachScreenshot(named: "Trends Month with the Goal Weight at the edge, \(appearance)", app: app)
+            chooseTrendRange("6 Months", key: "3", in: app)
             _ = element("trends.weightGoalLine", in: app)
-            _ = element("trends.weightGoalSummary", in: app)
-            attachScreenshot(named: "Trends weight chart with the goal line, \(appearance)", app: app)
+            showTrendsGoalRow(in: app)
+            attachScreenshot(named: "Trends 6 Months with the goal line, \(appearance)", app: app)
         }
+    }
+
+    /// Chooses a Trends range: View > Month (⌥⌘2) on the Mac, the picker's
+    /// segment on iOS.
+    @MainActor
+    private func chooseTrendRange(_ title: String, key: String, in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(key, modifierFlags: [.command, .option])
+        #else
+        let picker = app.descendants(matching: .any).matching(identifier: "trends-range").firstMatch
+        scroll(to: picker, in: app, direction: .up, maxDrags: 4)
+        press(app.buttons[title].firstMatch)
+        #endif
+        _ = element("trends-weight-chart", in: app)
+    }
+
+    /// The Goal Weight row is below the weight chart: on iOS, scroll to it.
+    @MainActor
+    private func showTrendsGoalRow(in app: XCUIApplication) {
+        let row = element("trends.weightGoalSummary", in: app)
+        #if os(iOS)
+        scroll(to: row, in: app, maxDrags: 3)
+        #endif
+        XCTAssertTrue(row.exists, "The Goal Weight row is missing from Trends")
     }
 
     /// The Weight header once the goal is reached, and without a goal.

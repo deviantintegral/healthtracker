@@ -35,6 +35,12 @@ public struct WeightSelection: Equatable, Sendable {
     public let trendKilograms: Double?
 }
 
+/// The edge of the weight chart a Goal Weight left off the y-axis lies beyond.
+public enum WeightGoalEdge: Equatable, Sendable {
+    case above
+    case below
+}
+
 /// Weigh-ins and their smoothed trend over a range.
 ///
 /// Weigh-ins are averaged per day, then smoothed with a time-weighted
@@ -52,10 +58,21 @@ public struct WeightSeries: Equatable, Sendable {
     /// range when history is shorter) to today, in kg.
     public let change: Double?
     public let hasAnyWeighIns: Bool
-    /// The weight goal in kg, drawn as a flat line; nil when there's no goal.
-    /// The chart's y-axis always includes it.
+    /// The weight goal in kg; nil when there's no goal. Drawn as a flat line
+    /// when the y-axis includes it (`chartRangeKilograms`), else named at
+    /// the edge it lies beyond (`goalEdge`).
     public var goalKilograms: Double?
 
+    /// The least span, in kg, the data counts as when deciding whether a
+    /// daily range's y-axis includes the goal, so one weigh-in near the goal
+    /// still shows it.
+    public static let minimumDataSpanKilograms = 1.0
+    /// A daily range's y-axis includes the goal only when the span with it
+    /// is at most this many times the data's span.
+    public static let goalSpanLimit = 2.0
+
+    /// Whether the series was built from weekly buckets (6 Months, Year).
+    private let isWeekly: Bool
     private let today: LoggedDay
     /// The smoothed trend after each day with weigh-ins, oldest first.
     private let smoothed: [DayValue]
@@ -67,15 +84,44 @@ public struct WeightSeries: Equatable, Sendable {
 
     public var hasWeighInsInRange: Bool { !readings.isEmpty }
 
-    /// The y-axis range in kg when there's a goal: every reading, trend point
-    /// and the goal, with a margin so the line isn't on the edge. `nil` without
-    /// a goal (the chart then fits the data) or without data.
+    /// The y-axis range in kg when there's a goal, with a margin so nothing
+    /// sits on the edge. `nil` without a goal (the chart then fits the data)
+    /// or without data.
+    ///
+    /// Weekly ranges (6 Months, Year) span every reading, trend point and
+    /// the goal, to show the full gap. Daily ranges (Week, Month) show
+    /// detail: they span the data, and the goal only when that at most
+    /// doubles the data's span (`goalSpanLimit`, `minimumDataSpanKilograms`).
+    /// Otherwise the goal is left out and `goalEdge` says where it lies.
     public var chartRangeKilograms: ClosedRange<Double>? {
-        guard let goalKilograms else { return nil }
-        let values = readings.map(\.kilograms) + trend.map(\.kilograms) + [goalKilograms]
-        guard let low = values.min(), let high = values.max() else { return nil }
+        guard let goalKilograms, let data = dataRangeKilograms else { return nil }
+        let low = includesGoal ? min(data.lowerBound, goalKilograms) : data.lowerBound
+        let high = includesGoal ? max(data.upperBound, goalKilograms) : data.upperBound
         let margin = max((high - low) * 0.08, 0.5)
         return (low - margin)...(high + margin)
+    }
+
+    /// The edge the goal lies beyond when `chartRangeKilograms` leaves it
+    /// out; `nil` when the goal is on the chart, or without a goal or data.
+    public var goalEdge: WeightGoalEdge? {
+        guard let goalKilograms, let data = dataRangeKilograms, !includesGoal else { return nil }
+        return goalKilograms < data.lowerBound ? .below : .above
+    }
+
+    /// The lowest and highest reading or trend point; `nil` without data.
+    private var dataRangeKilograms: ClosedRange<Double>? {
+        let values = readings.map(\.kilograms) + trend.map(\.kilograms)
+        guard let low = values.min(), let high = values.max() else { return nil }
+        return low...high
+    }
+
+    /// Whether the y-axis includes the goal. True without a goal or data,
+    /// when there is nothing to leave out.
+    private var includesGoal: Bool {
+        guard !isWeekly, let goalKilograms, let data = dataRangeKilograms else { return true }
+        let dataSpan = max(data.upperBound - data.lowerBound, Self.minimumDataSpanKilograms)
+        let spanWithGoal = max(data.upperBound, goalKilograms) - min(data.lowerBound, goalKilograms)
+        return spanWithGoal <= Self.goalSpanLimit * dataSpan
     }
 
     public func selection(for bucket: TrendBucket) -> WeightSelection {
@@ -120,7 +166,7 @@ public struct WeightSeries: Equatable, Sendable {
             }
         }
 
-        var series = WeightSeries(readings: [], trend: [], change: nil, hasAnyWeighIns: !dated.isEmpty, today: today, smoothed: smoothed)
+        var series = WeightSeries(readings: [], trend: [], change: nil, hasAnyWeighIns: !dated.isEmpty, isWeekly: buckets.first?.isWeek ?? false, today: today, smoothed: smoothed)
         guard let first = buckets.first else { return series }
 
         var readings: [WeightReading] = []
@@ -149,7 +195,7 @@ public struct WeightSeries: Equatable, Sendable {
         let start = series.trend(on: first.start) ?? trend.first?.kilograms
         let end = series.trend(on: today)
         let change = readings.isEmpty ? nil : start.flatMap { start in end.map { $0 - start } }
-        series = WeightSeries(readings: readings, trend: trend, change: change, hasAnyWeighIns: series.hasAnyWeighIns, today: today, smoothed: smoothed)
+        series = WeightSeries(readings: readings, trend: trend, change: change, hasAnyWeighIns: series.hasAnyWeighIns, isWeekly: series.isWeekly, today: today, smoothed: smoothed)
         return series
     }
 }

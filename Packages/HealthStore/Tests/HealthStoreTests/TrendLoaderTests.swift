@@ -59,6 +59,31 @@ struct TrendLoaderTests {
         #expect(calories.summary.averageEatenKilocalories == 200)
     }
 
+    @Test func chartsStartAtTheFirstLoggedMealUnlessHistoryIsLonger() throws {
+        // First meal on Wednesday 4 November: 6 Months starts at its week
+        // (Sunday 1 November), with no number changed.
+        try logMeal(at: date("2026-11-04T17:00:00Z"), in: toronto)
+        try logMeal(at: date("2026-12-02T17:00:00Z"), in: toronto)
+        // Empty meals before it (sync leftovers) aren't logged food.
+        for day in 1...9 {
+            context.insert(Meal(timestamp: date("2026-10-0\(day)T17:00:00Z"), timeZone: toronto))
+        }
+        try context.save()
+
+        let clamped = try report(.sixMonths)
+        #expect(clamped.buckets.count == 26)
+        #expect(clamped.chartStart == LoggedDay(year: 2026, month: 11, day: 1))
+        #expect(clamped.visibleBuckets.count == 5)
+        #expect(try report(.week).visibleBuckets.count == 7)
+
+        // A meal before the range: the whole range again.
+        try logMeal(at: date("2026-01-15T17:00:00Z"), in: toronto)
+        try context.save()
+        let full = try report(.sixMonths)
+        #expect(full.visibleBuckets == full.buckets)
+        #expect(full.calories == clamped.calories)
+    }
+
     @Test func duplicateActivityAndGoalChangesMidRange() throws {
         let dec1 = LoggedDay(year: 2026, month: 12, day: 1)
         try CalorieGoal.set(kilocalories: 2000, from: LoggedDay(year: 2026, month: 1, day: 1), timeZone: toronto, in: context)

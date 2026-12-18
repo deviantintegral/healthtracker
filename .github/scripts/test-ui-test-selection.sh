@@ -254,7 +254,8 @@ narrow "SmokeTests" .github/workflows/pr-title.yml .github/workflows/release-ple
 # --- A changed test file: its gate class and its evidence --------------
 narrow "SmokeTests SiriTests" HealthTrackerUITests/SiriTests.swift
 check "SiriTests evidence runs" "0" "$("$script" macos HealthTrackerUITests/SiriTests.swift 2>/dev/null | grep -c 'SiriTests/')"
-check "unselected evidence of a mapped class is skipped" "1" "$("$script" macos HealthTracker/Trends/TrendsView.swift 2>/dev/null | grep -c 'skip-testing:HealthTrackerUITests/TrendsTests/testEvidence')"
+# TrendsTests has three evidence tests.
+check "unselected evidence of a mapped class is skipped" "3" "$("$script" macos HealthTracker/Trends/TrendsView.swift 2>/dev/null | grep -c 'skip-testing:HealthTrackerUITests/TrendsTests/testEvidence')"
 check "no skip names a class that isn't run" "0" "$("$script" macos HealthTracker/Trends/TrendsView.swift 2>/dev/null | grep '^-skip-testing:' | grep -vcE 'HealthTrackerUITests/(SmokeTests|TrendsTests|DeveloperSettingsUITests|SettingsTests)/')"
 check "a test file with the evidence of an app change" "SmokeTests DeveloperSettingsUITests SettingsTests SiriTests TrendsTests" "$(only macos HealthTrackerUITests/SiriTests.swift HealthTracker/Trends/TrendsView.swift | sed 's/^HealthTrackerTests //')"
 
