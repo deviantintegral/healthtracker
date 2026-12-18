@@ -22,7 +22,7 @@ public enum WatchGlanceState: Hashable, Sendable {
     public var title: String? {
         switch self {
         case .noSnapshot: "Waiting for Your iPhone"
-        case .waitingForToday: "Waiting for Today's Calories"
+        case .waitingForToday: "Waiting for Today’s Calories"
         case .current: nil
         }
     }

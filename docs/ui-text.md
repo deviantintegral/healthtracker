@@ -32,6 +32,9 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
     Good: "You have 450 calories left." Bad: "450 kcal remaining · 3 meals".
 14. **Localisable.** Whole sentences through `String(localized:)` or `LocalizedStringKey`, with interpolation. Never fragments joined together.
     Good: `String(localized: "HealthTracker now holds \(foods) foods, \(meals) meals and \(weights) weights from the backup.")`. Bad: `String(localized: "All foods…") + " " + wayBack`.
+15. **Curly apostrophes and quotation marks.** Shown and spoken text uses ’ and “ ”, never ' or ".
+    Good: "Can’t Import Recipe". Bad: "Can't Import Recipe".
+    `.github/scripts/check-ui-apostrophes.sh` (CI's Linux job) fails on a straight apostrophe in the apps' and packages' sources. Text that isn't shown to people and must match other text exactly (model prompts, spoken-name data, patterns) stays straight and is listed, with its reason, in `.github/scripts/ui-apostrophe-allowlist.txt`. The check covers apostrophes only: a straight double quote is also Swift's string syntax, so quotation marks are checked in review.
 
 ## Glossary
 
@@ -71,7 +74,7 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Goal warnings | Never blocking. One row per goal, with an information symbol, each warning a sentence that says why. Floor: "Below 1,200 kcal a day is lower than usually advised without medical support." (1,500 for male). Pace: "This would lose about 1.1 kg a week, more than 1% of your weight." (or "gain"). Then what helps, on the recommendation only and only when a later Target Date clears it: "A later target date raises it.", "A later target date slows it." or "A later target date raises it and slows the pace." | "Unsafe", "Dangerous", "You must", a warning triangle. |
 | Backup & Restore | The Settings pane (a tab on the Mac) for exporting, restoring and Fresh Start. | "Data", "Data Management". |
 | Apple Health | The service, in labels and footers. "Health app" only where it names the iOS app to open. | A bare "Health" for the service. |
-| Tips | The screen tips and their switch: "Tips", "Turn Off Tips" (on a tip), "Show Tips" (the toggle on the welcome's last page), "Show Welcome and Tips Again" (Settings > About and Help). | "Tour", "intro", "onboarding", "hints" in the UI. |
+| Tips | The screen tips and their switch: "Tips", "Show Tips" (the toggle on the welcome's last page and Settings > About's switch), "Show Welcome and Tips Again" (Settings > About and Help). | "Tour", "intro", "onboarding", "hints" in the UI. |
 | Welcome | The sheet shown the first time the app opens, and its optional steps: Apple Health, Units, Profile, Weight Goal. Each step shows "Step 2 of 3"; "Skip Setup" leaves at any point. The last page's note reads "Optional. You can change these later in Settings > My Goals.", and its button reads "Skip" until something is entered, then "Done". | "Tour", "intro", "onboarding", "setup wizard". |
 
 ## What never changes

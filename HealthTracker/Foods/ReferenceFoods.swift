@@ -185,6 +185,7 @@ struct ReferenceFavoriteButton: View {
             Label("Add to Favourites", systemImage: "star")
                 .labelStyle(.iconOnly)
                 .foregroundStyle(.secondary)
+                .minimumHitTarget()
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(String(localized: "Add \(food.name) to Favourites"))

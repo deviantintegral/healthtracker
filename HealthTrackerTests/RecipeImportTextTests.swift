@@ -34,7 +34,7 @@ struct RecipeImportTextTests {
     /// step, never the system's own text (rules 6 and 8).
     @Test func unexpectedPageErrorsArePlain() {
         let error = RecipeImportError.page(.other)
-        #expect(error.message == "The page couldn't be downloaded. Check the link and try again, or add photos of the recipe instead.")
+        #expect(error.message == "The page couldn’t be downloaded. Check the link and try again, or add photos of the recipe instead.")
         #expect(error.localizedDescription == error.message)
     }
 }

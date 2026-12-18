@@ -87,9 +87,15 @@ final class Onboarding {
         update(OnboardingRules.finished(settings, showTips: showTips))
     }
 
-    /// Turn Off Tips, on any tip.
+    /// Settings > About's Show Tips, switched off: no screen shows a tip.
     func turnOffTips() {
         update(OnboardingRules.tipsTurnedOff(settings))
+    }
+
+    /// Show Tips switched on. Tips already closed stay closed; Show Welcome
+    /// and Tips Again is what shows them again.
+    func turnOnTips() {
+        update(OnboardingRules.tipsTurnedOn(settings))
     }
 
     /// Show Welcome and Tips Again: tips on and new, and the welcome requested.

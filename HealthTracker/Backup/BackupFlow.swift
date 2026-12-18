@@ -58,6 +58,10 @@ struct BackupMessage: Identifiable {
     let id = UUID()
     let title: String
     let message: String
+    /// Whether another file could work, so the alert offers Choose Another
+    /// File… instead of OK: a file that couldn’t be read, is damaged, or
+    /// isn’t a backup.
+    var offersAnotherFile = false
 }
 
 private struct BackupFlow: ViewModifier {
@@ -78,6 +82,9 @@ private struct BackupFlow: ViewModifier {
     @State private var pendingRestore: PendingRestore?
     @State private var freshStartShown = false
     @State private var message: BackupMessage?
+    /// Choose Another File… was pressed in a message: the file panel opens
+    /// once the message has closed.
+    @State private var choosingAnotherFile = false
     /// An opened file waiting for this flow's other presentations, or a
     /// sheet it can't see, to close.
     @State private var waitingFile: URL?
@@ -110,8 +117,11 @@ private struct BackupFlow: ViewModifier {
             .onChange(of: isPresenting) { _, presenting in
                 guard !presenting else { return }
                 releaseShownFile()
+                chooseAnotherFileIfAsked()
                 presentWaitingFile()
             }
+            // The alert's button and its closing can arrive in either order.
+            .onChange(of: choosingAnotherFile) { chooseAnotherFileIfAsked() }
             .onChange(of: canPresentOpenedFile) { presentWaitingFile() }
             // Read the presentation state in the body: on macOS, state that
             // is only passed on as a binding may not re-render the view, so
@@ -167,9 +177,16 @@ private struct BackupFlow: ViewModifier {
                 message?.title ?? "",
                 isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } }),
                 presenting: message
-            ) { _ in
-                Button("OK") {}
-                    .accessibilityIdentifier("backup-message-ok")
+            ) { message in
+                if message.offersAnotherFile {
+                    Button("Choose Another File…") { choosingAnotherFile = true }
+                        .accessibilityIdentifier("backup-message-choose-file")
+                    Button("Cancel", role: .cancel) {}
+                        .accessibilityIdentifier("backup-message-cancel")
+                } else {
+                    Button("OK") {}
+                        .accessibilityIdentifier("backup-message-ok")
+                }
             } message: { message in
                 Text(message.message)
             }
@@ -218,6 +235,9 @@ private struct BackupFlow: ViewModifier {
 
     private func presentWaitingFile() {
         guard canPresentOpenedFile, !isPresenting, let url = waitingFile else { return }
+        // The opened file comes instead of Choose Another File…'s panel,
+        // whichever of the button and the message closing arrived first.
+        choosingAnotherFile = false
         waitingFile = nil
         shownFile = url
         openBackup(at: url)
@@ -242,11 +262,7 @@ private struct BackupFlow: ViewModifier {
                 importKind = .csvFolder
             }
         case .restoreBackup:
-            if let folder = BackupFiles.uiTestFolder {
-                if let url = BackupFiles.newestBackup(in: folder) { openBackup(at: url) }
-            } else {
-                importKind = .backup
-            }
+            chooseBackupFile()
         case .restorePrevious:
             let copies = BackupFiles.safetyBackups.copies()
             guard !copies.isEmpty else {
@@ -259,6 +275,27 @@ private struct BackupFlow: ViewModifier {
             pendingRestore = PendingRestore(safetyCopies: copies.map(\.backup))
         case .freshStart:
             freshStartShown = true
+        }
+    }
+
+    /// After Choose Another File…, opens the file panel once the message
+    /// has closed. A file opened from outside meanwhile comes first
+    /// (`presentWaitingFile`).
+    private func chooseAnotherFileIfAsked() {
+        guard choosingAnotherFile, !isPresenting else { return }
+        choosingAnotherFile = false
+        if waitingFile == nil { chooseBackupFile() }
+    }
+
+    /// Opens the file panel for a backup: Restore from Backup…, and Choose
+    /// Another File… after a file that couldn’t be used. Under UI testing,
+    /// takes the newest backup from the test folder instead (the panel
+    /// can’t be driven).
+    private func chooseBackupFile() {
+        if let folder = BackupFiles.uiTestFolder {
+            if let url = BackupFiles.newestBackup(in: folder) { openBackup(at: url) }
+        } else {
+            importKind = .backup
         }
     }
 
@@ -352,7 +389,8 @@ private struct BackupFlow: ViewModifier {
         } catch {
             return .message(BackupMessage(
                 title: String(localized: "Couldn’t Open the File"),
-                message: String(localized: "HealthTracker couldn’t read “\(name)”. If it’s in iCloud Drive, make sure it has downloaded, then try again.")
+                message: String(localized: "HealthTracker couldn’t read “\(name)”. If it’s in iCloud Drive, make sure it has downloaded, then try again."),
+                offersAnotherFile: true
             ))
         }
         do {
@@ -366,7 +404,8 @@ private struct BackupFlow: ViewModifier {
         } catch HealthBackupError.damaged {
             return .message(BackupMessage(
                 title: String(localized: "Backup Is Damaged"),
-                message: String(localized: "“\(name)” is a HealthTracker backup, but parts of it are missing or damaged, so it can’t be restored. Try another backup.")
+                message: String(localized: "“\(name)” is a HealthTracker backup, but parts of it are missing or damaged, so it can’t be restored. Try another backup."),
+                offersAnotherFile: true
             ))
         } catch HealthBackupError.isSharedRecipe {
             return .message(BackupMessage(
@@ -376,7 +415,8 @@ private struct BackupFlow: ViewModifier {
         } catch {
             return .message(BackupMessage(
                 title: String(localized: "Not a HealthTracker Backup"),
-                message: String(localized: "“\(name)” isn’t a HealthTracker backup. Choose a backup saved with Export Backup (a .htbackup file, or .json from an earlier version).")
+                message: String(localized: "“\(name)” isn’t a HealthTracker backup. Choose a backup saved with Export Backup (a .htbackup file, or .json from an earlier version)."),
+                offersAnotherFile: true
             ))
         }
     }

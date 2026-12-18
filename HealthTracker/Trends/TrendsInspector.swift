@@ -81,6 +81,7 @@ struct TrendsInspector: View {
                     inspected = steps.previous
                 } label: {
                     Label(steps.isWeekly ? "Previous Week" : "Previous Day", systemImage: "chevron.backward")
+                        .minimumHitTarget()
                 }
                 .disabled(steps.previous == nil)
                 .help(steps.isWeekly ? "Previous Week" : "Previous Day")
@@ -90,6 +91,7 @@ struct TrendsInspector: View {
                     inspected = steps.next
                 } label: {
                     Label(steps.isWeekly ? "Next Week" : "Next Day", systemImage: "chevron.forward")
+                        .minimumHitTarget()
                 }
                 .disabled(steps.next == nil)
                 .help(steps.isWeekly ? "Next Week" : "Next Day")
@@ -128,7 +130,7 @@ struct TrendsInspector: View {
                 Text("Macros")
             } footer: {
                 if !macros.incomplete.isEmpty {
-                    Text("≥ means some of the week's foods don't list that macro, so the average is at least this much.")
+                    Text("≥ means some of the week’s foods don’t list that macro, so the average is at least this much.")
                 }
             }
         }
@@ -185,7 +187,7 @@ private struct TrendDayDetails: View {
             summary: summary,
             energyUnit: energyUnit,
             nothingLogged: "Nothing logged on this day.",
-            incompleteFooter: "≥ means some of this day's foods don't list that nutrient, so the total is at least this much.",
+            incompleteFooter: "≥ means some of this day’s foods don’t list that nutrient, so the total is at least this much.",
             foodIdentifier: "trends-inspector-food"
         )
     }

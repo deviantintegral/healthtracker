@@ -48,7 +48,7 @@ public enum ReferenceFoodStore {
         do {
             return try context.fetch(descriptor).first { !$0.isDeleted }
         } catch {
-            logger.error("Couldn't look up a reference food's copy: \(error, privacy: .public)")
+            logger.error("Couldn’t look up a reference food’s copy: \(error, privacy: .public)")
             return nil
         }
     }

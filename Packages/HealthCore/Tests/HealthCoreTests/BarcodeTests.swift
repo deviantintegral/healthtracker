@@ -409,7 +409,7 @@ struct BarcodeTests {
         for result in [
             PendingScanResult.draft(LabelDraft(label: label, flags: flags)),
             .unavailable(message: "Apple Intelligence is off.", canOpenSettings: true),
-            .failed(message: "The label couldn't be read."),
+            .failed(message: "The label couldn’t be read."),
         ] {
             #expect(PendingScanResult.decode(result.encoded()) == result)
         }

@@ -408,6 +408,11 @@ jobs:
       - name: Check UI patterns
         run: bash scripts/check-ui-patterns.sh
 
+      # Shown and spoken text uses curly apostrophes (docs/ui-text.md rule
+      # 15); exceptions are listed in ui-apostrophe-allowlist.txt.
+      - name: Check UI apostrophes
+        run: bash .github/scripts/check-ui-apostrophes.sh
+
       # Warnings are errors here, so CI fails on any compiler warning in
       # HealthCore and its tools. Local builds keep them as warnings.
       - name: Test HealthCore

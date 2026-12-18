@@ -75,22 +75,22 @@ public enum SiriAnswers {
     /// logged" wordings.
     public static func caloriesLeft(dayPhrase: String, eatenKilocalories: Double, hasEntries: Bool, remaining: RemainingCalories, units: Units) -> String {
         let today = isToday(dayPhrase)
-        let setGoal = "Set a calorie goal in Settings to see what's left."
+        let setGoal = "Set a calorie goal in Settings to see what’s left."
         switch remaining {
         case .noGoal:
             guard hasEntries else { return "\(nothingLogged(dayPhrase)) \(setGoal)" }
-            return "\(today ? "You've eaten" : "You ate") \(spokenEnergy(eatenKilocalories, units: units)) \(dayPhrase). \(setGoal)"
+            return "\(today ? "You’ve eaten" : "You ate") \(spokenEnergy(eatenKilocalories, units: units)) \(dayPhrase). \(setGoal)"
         case .kilocalories(let left):
             let isOver = roundedDisplayEnergy(left, units: units) < 0
             let amount = spokenEnergy(abs(left), units: units)
             if !hasEntries {
                 let rest = isOver
-                    ? "\(today ? "You're" : "You were") \(amount) over your goal."
+                    ? "\(today ? "You’re" : "You were") \(amount) over your goal."
                     : "\(today ? "You have" : "You had") \(amount) left."
                 return "\(nothingLogged(dayPhrase)) \(rest)"
             }
             return isOver
-                ? "\(today ? "You're" : "You were") \(amount) over your goal \(dayPhrase)."
+                ? "\(today ? "You’re" : "You were") \(amount) over your goal \(dayPhrase)."
                 : "\(today ? "You have" : "You had") \(amount) left \(dayPhrase)."
         }
     }
@@ -102,15 +102,15 @@ public enum SiriAnswers {
         guard hasEntries else { return nothingLogged(dayPhrase) }
         let name = spokenName(nutrient)
         guard let amount else {
-            let foods = dayPhrase.hasPrefix("on ") ? "the foods \(dayPhrase)" : "\(dayPhrase)'s foods"
+            let foods = dayPhrase.hasPrefix("on ") ? "the foods \(dayPhrase)" : "\(dayPhrase)’s foods"
             return "None of \(foods) list \(name)."
         }
         let value = nutrient == .energy
             ? spokenEnergy(amount, units: units)
             : "\(number(amount, fractionLength: 0...1, units: units)) \(nutrient.unit.rawValue)"
-        let had = isToday(dayPhrase) ? "You've had" : "You had"
+        let had = isToday(dayPhrase) ? "You’ve had" : "You had"
         guard incomplete else { return "\(had) \(value) of \(name) \(dayPhrase)." }
-        return "\(had) at least \(value) of \(name) \(dayPhrase). Some foods don't list it."
+        return "\(had) at least \(value) of \(name) \(dayPhrase). Some foods don’t list it."
     }
 
     /// One meal's entries, by name.
@@ -139,7 +139,7 @@ public enum SiriAnswers {
             case .snack: "a snack"
             case let meal?: meal.name.lowercased()
             }
-            return "You didn't log \(what) \(dayPhrase)."
+            return "You didn’t log \(what) \(dayPhrase)."
         }
         let joined = clauses.count == 1
             ? clauses[0]
@@ -151,7 +151,7 @@ public enum SiriAnswers {
 
     /// The latest weight, for example "Your latest weight is 82.4 kg, from today."
     public static func latestWeight(kilograms: Double?, datePhrase: String, units: Units) -> String {
-        guard let kilograms else { return "You haven't logged a weight yet." }
+        guard let kilograms else { return "You haven’t logged a weight yet." }
         return "Your latest weight is \(weight(kilograms, units: units)), from \(datePhrase)."
     }
 
@@ -159,7 +159,7 @@ public enum SiriAnswers {
     /// zero in the user's unit.
     public static func weightChange(_ kilograms: Double?, range: TrendRange, units: Units) -> String {
         let over = rangePhrase(range)
-        guard let kilograms else { return "There aren't enough weigh-ins in \(over) to show a trend." }
+        guard let kilograms else { return "There aren’t enough weigh-ins in \(over) to show a trend." }
         let rounded = (weightValue(kilograms, units: units) * 10).rounded() / 10
         guard rounded != 0 else { return "Your weight trend is steady over \(over)." }
         return "Your weight trend is \(rounded < 0 ? "down" : "up") \(weight(abs(kilograms), units: units)) over \(over)."
@@ -172,7 +172,7 @@ public enum SiriAnswers {
     public static func averageCalories(_ summary: CalorieSummary, range: TrendRange, units: Units) -> String {
         let over = rangePhrase(range)
         guard let average = summary.averageEatenKilocalories else {
-            return "You haven't logged enough over \(over) to show an average."
+            return "You haven’t logged enough over \(over) to show an average."
         }
         let head = "Over \(over) you averaged \(spokenEnergy(average, units: units)) a day"
         guard summary.daysWithBudget > 0 else { return head + "." }
@@ -203,7 +203,7 @@ public enum SiriAnswers {
         let head = "Logged \(list(items)) \(meal) \(dayPhrase)."
         guard isToday(dayPhrase), case .kilocalories(let left) = remaining else { return head }
         let rest = roundedDisplayEnergy(left, units: units) < 0
-            ? "You're \(spokenEnergy(abs(left), units: units)) over your goal."
+            ? "You’re \(spokenEnergy(abs(left), units: units)) over your goal."
             : "You have \(spokenEnergy(left, units: units)) left."
         return "\(head) \(rest)"
     }
@@ -284,7 +284,7 @@ public enum SiriAnswers {
     /// A spoken food that matched none of the user's foods. Nothing is
     /// estimated: Siri offers to open New Food with the name filled in.
     public static func foodNotFound(_ name: String) -> String {
-        "I couldn't find \(name) in your foods, so I didn't log anything. Do you want to add it?"
+        "I couldn’t find \(name) in your foods, so I didn’t log anything. Do you want to add it?"
     }
 
     /// The question when the food is known but the amount isn't: "How much
@@ -299,7 +299,7 @@ public enum SiriAnswers {
 
     /// A spoken amount the food's label can't take.
     public static func amountDoesntFit(_ name: String) -> String {
-        "That amount doesn't fit \(name)'s label, so I didn't change anything."
+        "That amount doesn’t fit \(name)’s label, so I didn’t change anything."
     }
 
     /// Weights imported from Apple Health are read-only in the app.
@@ -358,7 +358,7 @@ public enum SiriAnswers {
     }
 
     private static func nothingLogged(_ dayPhrase: String) -> String {
-        isToday(dayPhrase) ? "You haven't logged anything today." : "You didn't log anything \(dayPhrase)."
+        isToday(dayPhrase) ? "You haven’t logged anything today." : "You didn’t log anything \(dayPhrase)."
     }
 
     /// Lower-cased, except names that keep their capitals ("Vitamin C").

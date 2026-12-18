@@ -29,6 +29,12 @@ final class HealthUITests: XCTestCase {
         wait(for: lastSync, showing: "Never", false)
         // "Connected", not "Not connected" or "Syncing…".
         wait(for: element("health-status", in: app), showing: "Connected")
+        // The fake has no Active Energy: the row says so, and the note
+        // under it gives both causes.
+        wait(for: scrollTo("health-status-activeEnergy", in: app), showing: "No data from Apple Health")
+        let help = scrollTo("health-no-data-help", in: app)
+        XCTAssertTrue(help[showing: "reading Active Energy is turned off"], "The note doesn't explain No data: \(help.label)")
+        attachScreenshot(named: "Apple Health, no Active Energy", app: app)
         _ = scrollTo("health-sync-now", in: app)
         attachScreenshot(named: "Apple Health", app: app)
         closeSettings(in: app)

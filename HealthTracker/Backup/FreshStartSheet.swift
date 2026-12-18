@@ -4,7 +4,8 @@ import SwiftUI
 /// Confirms Fresh Start, then shows its progress and result.
 ///
 /// It lists what is erased, says a safety copy is saved first and how to
-/// get it back, and offers a destructive Erase All Data button. Cancelling
+/// get it back, and offers a destructive Erase All Data button (at the end
+/// of the form on iPhone and iPad, in the bottom bar on the Mac). Cancelling
 /// changes nothing. With `showsHealthOption` (iPhone and iPad with Apple
 /// Health connected) it adds "Also remove from Apple Health", off each time
 /// the sheet opens; everywhere else Fresh Start leaves Health alone.
@@ -108,6 +109,15 @@ struct FreshStartSheet: View {
             } footer: {
                 Text("A safety copy of your current data is saved first. Restore Previous Data brings it all back.")
             }
+
+            #if os(iOS)
+            // At the end of the form, not in the bar's trailing spot, where
+            // Save usually is. The Mac's button is in the sheet's bottom
+            // bar, apart from Cancel.
+            Section {
+                eraseButton
+            }
+            #endif
         }
         .formStyle(.grouped)
         .accessibilityIdentifier("fresh-start-summary")
@@ -146,12 +156,11 @@ struct FreshStartSheet: View {
                 Button("Cancel") { dismiss() }
                     .accessibilityIdentifier("fresh-start-cancel")
             }
+            #if os(macOS)
             ToolbarItem(placement: .destructiveAction) {
-                Button("Erase All Data", role: .destructive) {
-                    Task { await runFreshStart() }
-                }
-                .accessibilityIdentifier("fresh-start-confirm")
+                eraseButton
             }
+            #endif
         case .erasing:
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {}
@@ -163,6 +172,19 @@ struct FreshStartSheet: View {
                     .accessibilityIdentifier("fresh-start-done")
             }
         }
+    }
+
+    private var eraseButton: some View {
+        Button(role: .destructive) {
+            Task { await runFreshStart() }
+        } label: {
+            Text("Erase All Data")
+                #if os(iOS)
+                // Centred across the form's row.
+                .frame(maxWidth: .infinity)
+                #endif
+        }
+        .accessibilityIdentifier("fresh-start-confirm")
     }
 
     private func runFreshStart() async {

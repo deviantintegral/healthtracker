@@ -140,7 +140,7 @@ final class WatchLink {
             // unit change.
             sentUnits = units
         } catch {
-            logger.error("Couldn't send the watch snapshot: \(error.localizedDescription, privacy: .public)")
+            logger.error("Couldn’t send the watch snapshot: \(error.localizedDescription, privacy: .public)")
         }
         pushComplication(snapshot, data: data)
     }
@@ -176,7 +176,7 @@ final class WatchLink {
             )
             return (snapshot, try snapshot.encoded())
         } catch {
-            logger.error("Couldn't build the watch snapshot: \(error.localizedDescription, privacy: .public)")
+            logger.error("Couldn’t build the watch snapshot: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }
@@ -196,7 +196,7 @@ final class WatchLink {
             )
             return try WatchSearchReply(requestID: request.id, foods: foods).encoded()
         } catch {
-            logger.error("Couldn't answer a watch search: \(error.localizedDescription, privacy: .public)")
+            logger.error("Couldn’t answer a watch search: \(error.localizedDescription, privacy: .public)")
             return nil
         }
     }
@@ -253,7 +253,7 @@ final class WatchLink {
                     do {
                         try context.save()
                     } catch {
-                        logger.error("Couldn't save a watch request: \(error.localizedDescription, privacy: .public)")
+                        logger.error("Couldn’t save a watch request: \(error.localizedDescription, privacy: .public)")
                         context.rollback()
                         failure = .notSaved
                     }

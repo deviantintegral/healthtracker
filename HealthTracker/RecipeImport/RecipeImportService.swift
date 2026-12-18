@@ -57,7 +57,7 @@ enum RecipeImportError: LocalizedError, Equatable {
     var message: String {
         switch self {
         case .page(let error): error.message
-        case .noRecipeOnPage: String(localized: "No recipe found on this page. Some sites build their pages in ways HealthTracker can't read. Try another link, add photos of the recipe, or start an empty recipe.")
+        case .noRecipeOnPage: String(localized: "No recipe found on this page. Some sites build their pages in ways HealthTracker can’t read. Try another link, add photos of the recipe, or start an empty recipe.")
         case .noRecipeInPhotos: String(localized: "No ingredients were found in these photos. Try clearer photos of the ingredient list, or start an empty recipe.")
         }
     }
@@ -221,16 +221,16 @@ enum RecipeImportService {
         case .notNeeded, .read:
             break
         case .unavailable(.deviceNotEligible):
-            messages.append(String(localized: "This device doesn't support Apple Intelligence, so only lines that start with an amount were read. Add any ingredients that are missing."))
+            messages.append(String(localized: "This device doesn’t support Apple Intelligence, so only lines that start with an amount were read. Add any ingredients that are missing."))
         case .unavailable(.appleIntelligenceNotEnabled):
             messages.append(String(localized: "Apple Intelligence is turned off, so only lines that start with an amount were read. Add any ingredients that are missing. To read whole recipes, turn it on in Settings."))
             canOpenSettings = true
         case .unavailable(.modelNotReady):
             messages.append(String(localized: "Apple Intelligence is still getting ready, so only lines that start with an amount were read. Add any ingredients that are missing."))
         case .unavailable(.other):
-            messages.append(String(localized: "Apple Intelligence isn't available right now, so only lines that start with an amount were read. Add any ingredients that are missing."))
+            messages.append(String(localized: "Apple Intelligence isn’t available right now, so only lines that start with an amount were read. Add any ingredients that are missing."))
         case .failed:
-            messages.append(String(localized: "Apple Intelligence couldn't read the recipe, so only lines that start with an amount were read. Add any ingredients that are missing."))
+            messages.append(String(localized: "Apple Intelligence couldn’t read the recipe, so only lines that start with an amount were read. Add any ingredients that are missing."))
         }
         let unmatched = rows.filter { if case .unmatched = $0 { true } else { false } }.count
         if unmatched == 1 {
@@ -241,7 +241,7 @@ enum RecipeImportService {
         if recipe.yieldIsRange, let servings = recipe.servings {
             messages.append(String(localized: "The recipe says “\(recipe.yield)”, so servings is set to \(servings.formatted()). Change it if you make more."))
         } else if recipe.servings == nil {
-            messages.append(String(localized: "The recipe doesn't say how many servings it makes. Enter them below."))
+            messages.append(String(localized: "The recipe doesn’t say how many servings it makes. Enter them below."))
         }
         if recipe.method == nil {
             messages.append(String(localized: "No method was found. Paste it into Method to keep it with the recipe."))

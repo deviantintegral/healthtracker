@@ -67,7 +67,7 @@ struct TodayGlance: View {
                 } else {
                     figure("Eaten", WatchGlanceText.energy(snapshot.eatenKilocalories, unit: snapshot.energyUnit), prominent: true)
                         .accessibilityIdentifier("watch-eaten")
-                    Text("Set a calorie goal on your iPhone to see what's left.")
+                    Text("Set a calorie goal on your iPhone to see what’s left.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

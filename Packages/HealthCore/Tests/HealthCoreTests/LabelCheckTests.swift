@@ -36,10 +36,10 @@ struct LabelCheckTests {
         let flag = draft.flags(for: .nutrient(.energy)).first!
         let canada = Locale(identifier: "en_CA")
         #expect(flag.message(energyUnit: .kilocalories, locale: canada)
-            == "120 kcal doesn't match the 250 kcal its carbohydrate, protein and fat suggest.")
+            == "120 kcal doesn’t match the 250 kcal its carbohydrate, protein and fat suggest.")
         // In kJ, as the review form shows it when the energy unit is kJ.
         #expect(flag.message(energyUnit: .kilojoules, locale: canada)
-            == "502 kJ doesn't match the 1,046 kJ its carbohydrate, protein and fat suggest.")
+            == "502 kJ doesn’t match the 1,046 kJ its carbohydrate, protein and fat suggest.")
     }
 
     @Test func energyWithinToleranceOrWithMissingMacronutrientsIsNotFlagged() {

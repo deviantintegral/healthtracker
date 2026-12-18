@@ -128,7 +128,7 @@ struct WatchLogRequestTests {
 
     @Test func aWeightEditsFailuresSayWhy() throws {
         #expect(WatchLogFailure.weightNotFound.message == "This weight was deleted on your iPhone.")
-        #expect(WatchLogFailure.weightNotEditable.message == "Weights from Apple Health can't be changed here.")
+        #expect(WatchLogFailure.weightNotEditable.message == "Weights from Apple Health can’t be changed here.")
         let reply = WatchLogReply(requestID: UUID(), failure: .weightNotEditable)
         #expect(try WatchLogReply.decode(reply.encoded()) == reply)
     }
@@ -154,7 +154,7 @@ struct WatchLogRequestTests {
         #expect(undo.payload.isUndo)
         #expect(!WatchLogRequest.Payload.weight(kilograms: 80).isUndo)
 
-        let undoMessage = "Couldn't undo this. Delete it on your iPhone."
+        let undoMessage = "Couldn’t undo this. Delete it on your iPhone."
         #expect(WatchLogFailure.undoNotFound.message == undoMessage)
         for failure in [WatchLogFailure.notSaved, .unsupportedVersion, .undoNotFound] {
             #expect(failure.message(forUndo: true) == undoMessage)
@@ -412,7 +412,7 @@ struct WatchGlanceStateTests {
         #expect(WatchGlanceState.current.message == nil)
         #expect(WatchGlanceState.noSnapshot.title == "Waiting for Your iPhone")
         #expect(WatchGlanceState.noSnapshot.message == "Open HealthTracker on your iPhone to send your calories and foods to your watch.")
-        #expect(WatchGlanceState.waitingForToday.title == "Waiting for Today's Calories")
+        #expect(WatchGlanceState.waitingForToday.title == "Waiting for Today’s Calories")
         #expect(WatchGlanceState.waitingForToday.message == "Open HealthTracker on your iPhone to update them. You can still log food and weight.")
     }
 }

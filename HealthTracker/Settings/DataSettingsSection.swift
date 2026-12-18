@@ -68,7 +68,7 @@ struct DataSettingsSection: View {
                 action: .restoreBackup
             )
             row(
-                title: "Previous Data",
+                title: "Undo Last Restore",
                 detail: previousDataDetail,
                 button: "Restore",
                 accessibilityLabel: "Restore Previous Data",
@@ -88,8 +88,6 @@ struct DataSettingsSection: View {
                 action: .freshStart
             )
             .disabled(hasNothingToErase)
-        } header: {
-            Text("Backup & Restore")
         } footer: {
             #if os(macOS)
             Text("Backups are files you keep, in a folder on your Mac or in iCloud Drive. Display units aren’t included.")

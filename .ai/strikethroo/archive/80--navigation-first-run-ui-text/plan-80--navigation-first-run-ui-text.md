@@ -319,22 +319,22 @@ graph TD
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: Screen, Settings and Check Changes
+### ✅ Phase 1: Screen, Settings and Check Changes
 **Parallel Tasks:**
-- Task 1: Settings gear on every iPhone and iPad tab
-- Task 2: Tips without Turn Off Tips, and a Show Tips switch in Settings
-- Task 3: 44-point hit targets for icon-only controls on iOS
-- Task 4: Apostrophe check script, CI step and ui-text rule 15
-- Task 6: Choose Another File… in the file alerts, and Fresh Start's button in the form
-- Task 7: Settings panes: Health No data, denied reminders, headers and row label
+- ✔️ Task 1: Settings gear on every iPhone and iPad tab
+- ✔️ Task 2: Tips without Turn Off Tips, and a Show Tips switch in Settings
+- ✔️ Task 3: 44-point hit targets for icon-only controls on iOS
+- ✔️ Task 4: Apostrophe check script, CI step and ui-text rule 15
+- ✔️ Task 6: Choose Another File… in the file alerts, and Fresh Start's button in the form
+- ✔️ Task 7: Settings panes: Health No data, denied reminders, headers and row label
 
-### Phase 2: Apostrophe Pass
+### ✅ Phase 2: Apostrophe Pass
 **Parallel Tasks:**
-- Task 5: Convert straight apostrophes to curly across shown text (depends on: 1, 2, 3, 4, 6, 7)
+- ✔️ Task 5: Convert straight apostrophes to curly across shown text (depends on: 1, 2, 3, 4, 6, 7)
 
-### Phase 3: Docs
+### ✅ Phase 3: Docs
 **Parallel Tasks:**
-- Task 8: README, CLAUDE.md and UI text glossary (depends on: 1, 2, 3, 4, 5, 6, 7)
+- ✔️ Task 8: README, CLAUDE.md and UI text glossary (depends on: 1, 2, 3, 4, 5, 6, 7)
 
 ### Post-phase Actions
 
@@ -343,3 +343,33 @@ Run the CODE_REVIEW hook on the cumulative diff, then POST_EXECUTION (Mac VM run
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 8
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+All eight tasks landed in PR #348. The Settings gear is the first leading toolbar item on every iOS tab with one Settings sheet per window; tips lost Turn Off Tips and Settings > About gained Show Tips (`OnboardingRules.tipsTurnedOn`); `minimumHitTarget()` gives icon-only row and banner buttons 44 points on iOS; `.github/scripts/check-ui-apostrophes.sh` (Linux job) with its allowlist, and the curly-apostrophe pass; Choose Another File… in the backup and recipe file alerts; Fresh Start's Erase All Data in the form on iOS; the Apple Health no-data note and stop-syncing footer; reminders disabled while notifications are off, with the pause reason; pane-title section headers removed; the Undo Last Restore row; Today's Connect Apple Health in its own row (C18). README, CLAUDE.md and `docs/ui-text.md` updated.
+
+### Noteworthy Events
+- Task routing returned `native-override` (sonnet) for every task. The coordinator's brief has implementers on the session's own model and the tasks share files in one worktree that can't build on Linux, so all eight tasks were implemented in this session rather than by sub-agents.
+- Code review gate (`code-review.cjs 80 claude`). It was run a second time by mistake, inside another command, with its output discarded; no fix followed either run. The first run's JSON line, verbatim:
+
+  ```json
+  {"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code stopped the command because it writes a file in the workspace, and that needs your approval first. Nothing was written.\n\nThis is the command I tried:\n\n```bash\nprintf 'strikethroo-readiness:276132eb-c8b9-45c8-99da-05cbaf3ff3de\\n' > strikethroo-readiness.txt\n```\n\nIt writes exactly `strikethroo-readiness:276132eb-c8b9-45c8-99da-05cbaf3ff3de` plus one trailing newline, in UTF-8. If you approve it, I'll run it again and check the file's bytes with `od -c`. You could also allow shell writes in this workspace through your permission settings. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. Claude Code stopped the command because it writes a file in the workspace, and that needs your approval first. Nothing was written. This is the command I tried: ```bash printf 'strikethroo-readiness:276132eb-c8b9-45c8-99da-05cbaf3ff3de\\n' > strikethroo-readiness.txt ``` It writes exactly `strikethroo-readiness:276132eb-c8b9-45c8-99da-05cbaf3ff3de` plus one trailing newline, in UTF-8. If you approve it, I'll run it again and check the file's bytes with `od -c`. You could also allow shell writes in this workspace through your permission settings. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+  ```
+
+  As the shared brief records, the reviewer can't write its readiness file here. An independent general-purpose subagent reviewed `git diff origin/main...HEAD` instead.
+  - Fixed: `RecipeTests` still compared a converted string with a straight apostrophe; a Choose Another File… request could stay set when a file opened from outside took the turn, opening the file panel later unasked (cleared when a waiting file is taken, backups and recipes); the every-tab gear check became a stage of `testPanesAboutAndBackup` instead of a new launch; `for … where` in new test code; budget lines for `SettingsTests` and `RecipeSharingTests` raised on purpose; `minimumHitTarget()` keeps the glyph's rectangle as the Mac click area, as the quick-log button had.
+  - Ignored with reason: `dismissMessage` pressing the first OK or Cancel (no other such button is on screen in those flows); the apostrophe script's blind spots (an odd number of escaped quotes before ` //` inside a string, multi-line string literals): they miss in the safe direction for comments and no such line exists today.
+- iPad: with the gear first in the tab's bar, `closeSettings` pressed it instead of the sheet's Back (the tab's bar stays in the hierarchy behind a sheet). It now presses the sheet's `BackButton` and waits for the sheet to settle: the centred sheet slides as Back hides the keyboard, and the next press missed.
+- Tips in UI tests: `Tips.showAllTipsForTesting()` showed a closed tip again over Settings and swallowed the press on Show Tips. Tip tests now get a new empty TipKit datastore per launch. On the Mac a static-text query doesn't find a tip's title, so the tests find it by label among all elements.
+- Apostrophe pass also converted log messages, so the check needs no rule to tell them from shown text. Allowlist beyond the plan's list: recipe-page patterns, the HTML entity table and three places that match both apostrophes.
+- Alert buttons lose their accessibility identifiers on iOS, so tests find Choose Another File… by title there.
+
+### Necessary follow-ups
+- #349: a recipe page's "You’ll need" heading with a curly apostrophe isn't matched.
+- #350: the Log's Meal Actions menus keep a glyph-sized hit area on iPhone.
+- `SettingsTests` and `RecipeSharingTests` budget seconds are estimates: replace them with measured numbers from the first full run on `main`.
+

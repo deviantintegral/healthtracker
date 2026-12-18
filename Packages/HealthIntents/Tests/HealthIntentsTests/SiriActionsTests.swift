@@ -341,14 +341,14 @@ struct SiriActionsTests {
         let summary = try DaySummary.load(day: today, in: context)
         #expect(summary.remaining == .kilocalories(1700))
         #expect(try actions.caloriesLeft(on: nil) == "You have 1,700 calories left today.")
-        #expect(try actions.nutrientTotal(.protein, on: nil) == "You've had 15 g of protein today.")
+        #expect(try actions.nutrientTotal(.protein, on: nil) == "You’ve had 15 g of protein today.")
         #expect(try actions.dayLog(on: today.adding(days: -1), meal: .breakfast) == "Yesterday you had Rolled oats for breakfast.")
 
         let report = try actions.report(.week)
         #expect(try actions.averageCalories(over: .week) == SiriAnswers.averageCalories(report.calories.summary, range: .week, units: units))
         #expect(report.calories.summary.averageEatenKilocalories == 150)
 
-        #expect(try actions.latestWeight() == "You haven't logged a weight yet.")
+        #expect(try actions.latestWeight() == "You haven’t logged a weight yet.")
         actions.logWeight(kilograms: 82.4, at: now)
         #expect(try actions.latestWeight() == "Your latest weight is 82.4 kg, from today.")
         #expect(try actions.weightTrend(over: .week) == SiriAnswers.weightChange(try actions.report(.week).weight.change, range: .week, units: units))
