@@ -247,23 +247,23 @@ graph TD
 
 No circular dependencies.
 
-### Phase 1: HealthCore rules and card text
+### ✅ Phase 1: HealthCore rules and card text
 **Parallel Tasks:**
-- Task 01: HealthCore: clamp the charts' start to the first day with data
-- Task 02: HealthCore: weight chart y-axis rule by range
-- Task 04: Trends cards: one term per figure, legend always shown, goal row below the chart
+- ✔️ Task 01: HealthCore: clamp the charts' start to the first day with data
+- ✔️ Task 02: HealthCore: weight chart y-axis rule by range
+- ✔️ Task 04: Trends cards: one term per figure, legend always shown, goal row below the chart
 
-### Phase 2: Loader
+### ✅ Phase 2: Loader
 **Parallel Tasks:**
-- Task 03: HealthStore: pass the first logged day to the report (depends on: 01)
+- ✔️ Task 03: HealthStore: pass the first logged day to the report (depends on: 01)
 
-### Phase 3: Drawing
+### ✅ Phase 3: Drawing
 **Parallel Tasks:**
-- Task 05: Trends charts: draw the clamped start, the new weight axis and the goal edge label (depends on: 01, 02, 03, 04)
+- ✔️ Task 05: Trends charts: draw the clamped start, the new weight axis and the goal edge label (depends on: 01, 02, 03, 04)
 
-### Phase 4: Tests and evidence
+### ✅ Phase 4: Tests and evidence
 **Parallel Tasks:**
-- Task 06: UI tests and evidence for the Trends changes (depends on: 04, 05)
+- ✔️ Task 06: UI tests and evidence for the Trends changes (depends on: 04, 05)
 
 ### Post-phase Actions
 
@@ -272,3 +272,30 @@ After Phase 4: run the Self Validation steps, then open the PR with the UI evide
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+- HealthCore: `TrendReport.visibleBuckets`, `chartStart` and `isVisible`; `TrendRange.visibleBuckets(of:firstDayWithData:)` and `minimumVisibleBuckets` (7 days on Month, 4 weeks on 6 Months and Year, Week never clamped); the inspector helpers and `bucket(containing:)` use the drawn buckets. `WeightSeries.chartRangeKilograms` is range-aware and `goalEdge` (`WeightGoalEdge`) says where a left-out goal lies. New `TrendClampTests` and rewritten `WeightChartRangeTests`; 498 tests pass on Linux, including "clamping changes no number".
+- HealthStore: `TrendLoader.firstLoggedDay` (earliest meal with entries) feeds `TrendReport.make`; one new `TrendLoaderTests` case.
+- App: `LegendAndSelection` (legend always shown, readout line below, Clear on iOS, card-wide tap clears on iOS), Calories caption and Budget footnote, "Daily Goal" and "Goal Weight" wording, the Goal Weight row below the chart, the clamped x-domain, the edge label (`trends.weightGoalEdge`), and the earliest-meal query in `reloadKey`.
+- Tests: `TrendsTests` (legend stays, Clear and card tap on iOS, footnote; two new evidence tests), `WeightGoalTests` (edge label on Month, line on 6 Months). `HealthTracker/Trends/` now also maps to `WeightGoalTests`.
+- Docs: `docs/ui-text.md` (Budget row, Daily Goal and Goal Weight notes).
+
+### Noteworthy Events
+- Tasks were executed directly by the plan agent, not by per-task sub-agents (the router returned `native-override`, model sonnet). The six tasks share one view file and one coordinator-assigned agent per plan is the standing rule.
+- Code review gate result (verbatim): {"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."} (stderr/stdout detail about the blocked readiness-file write and the missing codex/cursor/gemini/copilot/opencode executables trimmed from the detail field.)
+- Independent review (fresh general-purpose agent), no certain bugs:
+  - Fixed: the edge label inside `.chartOverlay` took the chart's accessibility identifier and label, so UI tests (and VoiceOver) couldn't find it. Both VM runs confirmed it; the label now draws from an `overlayPreferenceValue` outside the chart's accessibility element. The label moved to the leading corner, clear of the newest data. Legend symbols are hidden from VoiceOver. Clear has a wider tap target.
+  - Accepted and noted in a comment: the view's reload key watches the earliest meal, while the loader skips empty meals (sync leftovers).
+- The app has its own `PreferenceKey` type, so the new key conforms to `SwiftUI.PreferenceKey`.
+- On the Mac the readout line's space (two lines) is always kept. Hovering chooses a day, so a chart that moved as the pointer entered would move out from under it.
+- Merged `origin/main` once (#347, animations off in iPhone UI tests); no test here relies on an animation.
+
+### Necessary follow-ups
+- #353: an "All" range.
+- D20 (dark tab bar over the calorie bars) is unchanged, as decided.
+- Today still says bare "Goal" in its sum (out of scope; see Notes).

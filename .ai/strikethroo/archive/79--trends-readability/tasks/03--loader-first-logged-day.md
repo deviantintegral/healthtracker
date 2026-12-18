@@ -2,7 +2,7 @@
 id: 3
 group: "loader"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftdata
@@ -18,9 +18,9 @@ Give `TrendReport.make` the first day any food was logged, so the clamp knows wh
 SwiftData fetches in HealthStore.
 
 ## Acceptance Criteria
-- [ ] `TrendLoader.report` fetches the earliest meal that has entries (sorted by `timestamp` ascending; normally the first result) and passes its `loggedDay` as the first logged day; `nil` when there are none.
-- [ ] `TrendLoaderTests` gains one test: a meal before the range gives an unclamped report; a first meal inside a 6 Months range gives `visibleBuckets` starting at its week.
-- [ ] `scripts/mac-vm/run.sh packages` passes (exit 75 means no VM: leave to CI).
+- [x] `TrendLoader.report` fetches the earliest meal that has entries (sorted by `timestamp` ascending; normally the first result) and passes its `loggedDay` as the first logged day; `nil` when there are none.
+- [x] `TrendLoaderTests` gains one test: a meal before the range gives an unclamped report; a first meal inside a 6 Months range gives `visibleBuckets` starting at its week.
+- [x] `scripts/mac-vm/run.sh packages` passes (exit 75 means no VM: leave to CI).
 
 ## Technical Requirements
 `Packages/HealthStore/Sources/HealthStore/TrendLoader.swift`, `Packages/HealthStore/Tests/HealthStoreTests/TrendLoaderTests.swift`. Read-only; no `edit(undoManager:)` needed.

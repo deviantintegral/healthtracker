@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore-rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swift
@@ -19,12 +19,12 @@ Decide in HealthCore's `TrendReport` which buckets the Trends charts draw, so a 
 Swift (HealthCore, Foundation only) and Swift Testing on Linux.
 
 ## Acceptance Criteria
-- [ ] `TrendReport.make` accepts an optional first logged day (default `nil`, so existing callers compile) and exposes `visibleBuckets` (a suffix of `buckets`) and the chart start day.
-- [ ] No clamp when the first day with data (earliest weigh-in or the first logged day, whichever is earlier) is on or before the range's first day, or when there is no data. Calorie goals and Active Energy alone never clamp.
-- [ ] Clamped start = the bucket holding the first day with data, moved earlier to keep at least 7 days on Month and 4 weeks on 6 Months and Year. Week is never clamped. The minimums are named constants beside `TrendRange`.
-- [ ] `inspectedBucket`, `bucket(before:)` and `bucket(after:)` use `visibleBuckets`.
-- [ ] `buckets`, every series and every summary (`calories.summary`, `macros.shares`, `weight.change`) are identical with and without the clamp.
-- [ ] `cd Packages/HealthCore && swift test` passes, including the new tests.
+- [x] `TrendReport.make` accepts an optional first logged day (default `nil`, so existing callers compile) and exposes `visibleBuckets` (a suffix of `buckets`) and the chart start day.
+- [x] No clamp when the first day with data (earliest weigh-in or the first logged day, whichever is earlier) is on or before the range's first day, or when there is no data. Calorie goals and Active Energy alone never clamp.
+- [x] Clamped start = the bucket holding the first day with data, moved earlier to keep at least 7 days on Month and 4 weeks on 6 Months and Year. Week is never clamped. The minimums are named constants beside `TrendRange`.
+- [x] `inspectedBucket`, `bucket(before:)` and `bucket(after:)` use `visibleBuckets`.
+- [x] `buckets`, every series and every summary (`calories.summary`, `macros.shares`, `weight.change`) are identical with and without the clamp.
+- [x] `cd Packages/HealthCore && swift test` passes, including the new tests.
 
 ## Technical Requirements
 `Packages/HealthCore/Sources/HealthCore/Trends/TrendReport.swift`, `TrendRange.swift`; tests in `Packages/HealthCore/Tests/HealthCoreTests/` (a new `TrendClampTests.swift` or the existing `TrendInspectionTests.swift`).

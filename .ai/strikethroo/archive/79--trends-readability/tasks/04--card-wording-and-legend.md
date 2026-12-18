@@ -2,7 +2,7 @@
 id: 4
 group: "trends-views"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui
@@ -18,13 +18,13 @@ Name every Calories figure with the glossary's words and label the headline (C7)
 SwiftUI (Trends views) and the project's UI text rules.
 
 ## Acceptance Criteria
-- [ ] Calories caption with a budget: "Daily average eaten of budget · On budget \(n) of \(m) days"; the other two captions unchanged.
-- [ ] Footnote below the Calories chart when `hasGoal`: "Budget is your Daily Goal plus Active Energy."
-- [ ] "Daily Goal" replaces "Goal" for the calorie goal in the legend, readout, mark accessibility labels and the inspector's week details; the weight chart's goal annotation and VoiceOver label say "Goal Weight". `grep -n '"Goal"' HealthTracker/Trends/*.swift` prints nothing.
-- [ ] `LegendOrSelection` always shows the legend; the readout (same identifiers) is a line below it, shown only while a bucket is chosen. On iOS it has an icon-only Clear button (`xmark.circle.fill`, VoiceOver "Clear Selection", identifier like `trends-<card>-clear-selection`). On iOS a tap elsewhere on the card clears the card's selection without blocking its buttons. Applies to Weight, Calories and Macros. Each legend gets an identifier (`trends-weight-legend`, `trends-calories-legend`, `trends-macros-legend`) for the UI tests.
-- [ ] `WeightGoalHeader` (`trends.weightGoalSummary`) is below the weight chart.
-- [ ] `docs/ui-text.md`: Budget row added; Daily Calorie Goal and Goal Weight rows note the Trends labels (plan 79 "Documentation").
-- [ ] All strings are whole sentences via `String(localized:)` or `LocalizedStringKey`; no new build warnings (`scripts/mac-vm/run.sh build`, or CI).
+- [x] Calories caption with a budget: "Daily average eaten of budget · On budget \(n) of \(m) days"; the other two captions unchanged.
+- [x] Footnote below the Calories chart when `hasGoal`: "Budget is your Daily Goal plus Active Energy."
+- [x] "Daily Goal" replaces "Goal" for the calorie goal in the legend, readout, mark accessibility labels and the inspector's week details; the weight chart's goal annotation and VoiceOver label say "Goal Weight". `grep -n '"Goal"' HealthTracker/Trends/*.swift` prints nothing.
+- [x] `LegendOrSelection` always shows the legend; the readout (same identifiers) is a line below it, shown only while a bucket is chosen. On iOS it has an icon-only Clear button (`xmark.circle.fill`, VoiceOver "Clear Selection", identifier like `trends-<card>-clear-selection`). On iOS a tap elsewhere on the card clears the card's selection without blocking its buttons. Applies to Weight, Calories and Macros. Each legend gets an identifier (`trends-weight-legend`, `trends-calories-legend`, `trends-macros-legend`) for the UI tests.
+- [x] `WeightGoalHeader` (`trends.weightGoalSummary`) is below the weight chart.
+- [x] `docs/ui-text.md`: Budget row added; Daily Calorie Goal and Goal Weight rows note the Trends labels (plan 79 "Documentation").
+- [x] All strings are whole sentences via `String(localized:)` or `LocalizedStringKey`; no new build warnings (`scripts/mac-vm/run.sh build`, or CI).
 
 ## Technical Requirements
 `HealthTracker/Trends/TrendCards.swift`, `HealthTracker/Trends/TrendsInspector.swift`, `docs/ui-text.md`. App code can't be built on Linux: verify on a Mac VM or CI and say so.

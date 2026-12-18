@@ -392,27 +392,34 @@ struct WeightCard: View {
         }))
         .chartYAxisLabel(unit.rawValue)
         .bucketSelection($selection, in: report, inspection: inspection)
+        // Where the plot is, for the edge label drawn over it below.
         .chartOverlay { proxy in
-            if let goal = weight.goalKilograms, let edge = weight.goalEdge {
-                GeometryReader { geometry in
-                    if let plotFrame = proxy.plotFrame {
-                        let plot = geometry[plotFrame]
-                        GoalEdgeLabel(edge: edge, weight: unit.format(kilograms: goal), color: goalColor)
-                            .padding(4)
-                            // Leading: a weight moving towards the goal ends
-                            // in the trailing corner on that side.
-                            .frame(width: plot.width, height: plot.height, alignment: edge == .below ? .bottomLeading : .topLeading)
-                            .offset(x: plot.minX, y: plot.minY)
-                    }
-                }
-                // Taps and the pointer go to the chart beneath.
+            Color.clear
+                .preference(key: PlotFrameKey.self, value: proxy.plotFrame)
                 .allowsHitTesting(false)
-            }
+                .accessibilityHidden(true)
         }
         .frame(height: chartHeight)
         .accessibilityLabel(String(localized: "Weight trend"))
         .accessibilityValue(accessibilitySummary)
         .accessibilityIdentifier("trends-weight-chart")
+        // Outside the chart's own accessibility element, whose label and
+        // identifier would replace the edge label's.
+        .overlayPreferenceValue(PlotFrameKey.self) { plotFrame in
+            if let plotFrame, let goal = weight.goalKilograms, let edge = weight.goalEdge {
+                GeometryReader { geometry in
+                    let plot = geometry[plotFrame]
+                    GoalEdgeLabel(edge: edge, weight: unit.format(kilograms: goal), color: goalColor)
+                        .padding(4)
+                        // Leading: a weight moving towards the goal ends
+                        // in the trailing corner on that side.
+                        .frame(width: plot.width, height: plot.height, alignment: edge == .below ? .bottomLeading : .topLeading)
+                        .offset(x: plot.minX, y: plot.minY)
+                }
+                // Taps and the pointer go to the chart beneath.
+                .allowsHitTesting(false)
+            }
+        }
     }
 
     private var selectionText: String? {
@@ -438,6 +445,15 @@ struct WeightCard: View {
             return String(localized: "Trend up \(amount) \(report.range.periodPhrase)")
         }
         return String(localized: "Trend unchanged \(report.range.periodPhrase)")
+    }
+}
+
+/// The weight chart's plot area, passed up from the chart's overlay.
+private struct PlotFrameKey: SwiftUI.PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
     }
 }
 
