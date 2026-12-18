@@ -75,6 +75,31 @@ final class ScanFlowTests: XCTestCase {
         #endif
         attachScreenshot(named: "Scanned food with a flagged field", app: app)
 
+        // The review opens on a count of the fields to check, one row each
+        // (the brand and the energy the stub's fat misread contradicts),
+        // and choosing a row brings its field on screen.
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "values-to-check-"))
+        _ = element("values-to-check-brand", in: app)
+        _ = element("values-to-check-energy", in: app)
+        let count = rows.count
+        XCTAssertGreaterThanOrEqual(count, 2)
+        XCTAssertEqual(
+            displayedText("values-to-check", in: app),
+            count == 1 ? "1 value to check" : "\(count) values to check"
+        )
+        press("values-to-check-energy", in: app)
+        XCTAssertTrue(
+            element("flag-energy", in: app).wait(for: \.isHittable, toEqual: true, timeout: 10),
+            "Energy's flag isn't on screen after choosing its row"
+        )
+        #if os(iOS)
+        // On iPhone the photos are a row in the form, not only a sheet.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            _ = element("scan-photos-row", in: app)
+        }
+        #endif
+        attachScreenshot(named: "Scanned food after choosing a value to check", app: app)
+
         press("food-save", in: app)
         _ = element("food-row-Pineapple Passion Mango Cocktail", in: app)
         // Saving keeps a thumbnail of the front photo.
@@ -91,7 +116,8 @@ final class ScanFlowTests: XCTestCase {
 
         openScanFoodPhotos(in: app)
         #if os(iOS)
-        let takePhoto = "capture-camera", photo = "capture-retake"
+        // The front photo moves the sheet on to step 2, where it shows as a row.
+        let takePhoto = "capture-camera", photo = "capture-front-row"
         #else
         let takePhoto = "capture-front-take-photo", photo = "capture-front-photo"
         #endif
@@ -256,7 +282,8 @@ final class ScanFlowTests: XCTestCase {
     }
 
     /// Takes the front photo with the stub camera and presses Read Label
-    /// (on iOS, past the panel step, which Skip leaves empty).
+    /// (on iOS, from the panel step the front photo moves on to, which is
+    /// left empty).
     @MainActor
     private func queueFromACameraPhoto(in app: XCUIApplication) {
         #if os(iOS)
@@ -266,9 +293,6 @@ final class ScanFlowTests: XCTestCase {
         #endif
         press("camera-use-photo", in: app)
         waitUntilGone("camera-use-photo", in: app)
-        #if os(iOS)
-        press("capture-next", in: app)
-        #endif
         press("capture-read", in: app)
         waitUntilGone("capture-read", in: app)
     }
@@ -325,6 +349,8 @@ final class ScanFlowTests: XCTestCase {
         #endif
         _ = element("food-name", in: app)
         attachScreenshot(named: "Background 06 Review Scan, light", app: app)
+        setAppearance("dark", in: app)
+        attachScreenshot(named: "Background 06 Review Scan, dark", app: app)
         press("food-save", in: app)
         _ = element("food-row-\(Self.juice)", in: app)
         waitUntilGone("pending-scans-header", in: app)
@@ -372,9 +398,19 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "Stub camera", app: app)
         press("camera-use-photo", in: app)
         waitUntilGone("camera-use-photo", in: app)
-        _ = element("capture-retake", in: app)
-        attachScreenshot(named: "Front photo taken", app: app)
-        press("capture-next", in: app)
+        // The front photo moves the sheet on to step 2 by itself, with the
+        // photo as a row above the panel's buttons.
+        _ = element("capture-front-row", in: app)
+        _ = element("capture-front-retake", in: app)
+        attachScreenshot(named: "Front photo taken, step 2", app: app)
+
+        // Retake clears the front photo and goes back to step 1.
+        press("capture-front-retake", in: app)
+        waitUntilGone("capture-front-row", in: app)
+        press("capture-camera", in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("capture-front-row", in: app)
 
         // Step 2: the nutrition panel. Its camera must open and close
         // without taking the scan sheet or Add Food with it.
@@ -603,7 +639,7 @@ final class ScanFlowTests: XCTestCase {
         press("barcode-choose", in: withBarcode)
         choose(folder.appendingPathComponent("front.png"), in: withBarcode)
         let found = element("barcode-found-name", in: withBarcode)
-        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains("PEANUT BUTTER"), "the photo's barcode didn't find the peanut butter")
+        XCTAssertTrue("\(found.label) \(found.value ?? "")".contains("Peanut Butter"), "the photo's barcode didn't find the peanut butter")
     }
 
     /// Two readable photos and a file named like one that isn't.

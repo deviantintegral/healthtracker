@@ -17,7 +17,7 @@ import XCTest
 ///
 /// No video: XCTest has no screen recording API for `xcodebuild test`.
 final class BarcodeTests: XCTestCase {
-    private let peanutButter = "PEANUT BUTTER"
+    private let peanutButter = "Peanut Butter"
     private let juice = "Pineapple Passion Mango Cocktail"
 
     override func setUp() {
@@ -38,6 +38,13 @@ final class BarcodeTests: XCTestCase {
         press("barcode-use-sample", in: app)
         let found = element("barcode-found-name", in: app)
         XCTAssertTrue("\(found.label) \(found.value ?? "")".contains(peanutButter), "the sheet didn't find the peanut butter")
+        // Nutrition per serving (600 kcal per 100 g, 1 tbsp is 15 g), read-only.
+        assertProductFoundNutrition(in: app)
+        #if os(iOS)
+        // Below the nutrition, and the form's rows load lazily.
+        let samplePhotos = app.descendants(matching: .any).matching(identifier: "barcode-use-sample-photos").firstMatch
+        scroll(to: samplePhotos, in: element("scan-food-form", in: app))
+        #endif
         press("barcode-use-sample-photos", in: app)
         attachScreenshot(named: "Barcode 02 Product found", app: app)
         press("barcode-check-label", in: app)
@@ -45,7 +52,7 @@ final class BarcodeTests: XCTestCase {
         // Saved straight away; the check runs in the background.
         _ = element("food-row-\(peanutButter)", in: app)
         _ = element("pending-scans-header", in: app)
-        _ = element("pending-scan-\(peanutButter)", in: app)
+        _ = element("pending-scan-Label check: \(peanutButter)", in: app)
         attachScreenshot(named: "Barcode 03 Foods with To Review", app: app)
 
         // The second scan finds the user's food.
@@ -56,6 +63,148 @@ final class BarcodeTests: XCTestCase {
         _ = element("entry-amount", in: app)
         saveAndCloseAddFood(in: app)
         _ = element("entry-row-\(peanutButter)", in: app)
+    }
+
+    /// The found step's Name and Brand are fields pre-filled with the
+    /// re-cased database text: Save is off while Name is blank, and the
+    /// food is saved with the edited name.
+    @MainActor
+    func testProductFoundSavesTheEditedName() {
+        let app = launchApp(arguments: stub)
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        let name = element("barcode-found-name", in: app)
+        XCTAssertEqual(name.stringValue, peanutButter, "the name isn't pre-filled with the re-cased name")
+        XCTAssertEqual(element("barcode-found-brand", in: app).stringValue, "ONLY PEANUTS Kraft", "mixed-case brands keep their casing")
+
+        replaceFoundText("", in: "barcode-found-name", app: app)
+        let save = element("barcode-save", in: app)
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: false, timeout: 10), "Save is on with a blank name")
+        replaceFoundText("Smooth Peanut Butter", in: "barcode-found-name", app: app)
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: true, timeout: 10), "Save is off with a name")
+        press("barcode-save", in: app)
+        _ = element("food-row-Smooth Peanut Butter", in: app)
+    }
+
+    /// Product Found lists the user's own food that probably is the product,
+    /// with Use Existing. It gives that food the barcode, and makes no new
+    /// food, so the next scan of the barcode finds it. On the Mac one Undo
+    /// takes the barcode off again.
+    @MainActor
+    func testUseExistingGivesTheFoodTheBarcode() {
+        let app = launchApp(arguments: stub + ["-seed-own-peanut-butter", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("barcode-found-name", in: app)
+        _ = element("barcode-matches-section", in: app)
+        let use = "barcode-use-existing-\(peanutButter)"
+        _ = element(use, in: app)
+        attachScreenshot(named: "Barcode 15 Product Found with a match", app: app)
+        press(use, in: app)
+
+        // The sheet closes with no second peanut butter.
+        waitUntilGone("barcode-found-name", in: app)
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "food-row-\(peanutButter)").count, 1, "Use Existing added a food")
+
+        // The food has the barcode: scanning it again finds the food at once.
+        #if os(macOS)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        // The whole sheet closes (Product Found would keep its Cancel).
+        waitUntilGone("capture-cancel", in: app)
+        // One undo takes the barcode off again, and the match is back.
+        app.typeKey("z", modifierFlags: .command)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("barcode-found-name", in: app)
+        _ = element(use, in: app)
+        #else
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        press("entry-scan-food", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("entry-amount", in: app)
+        saveAndCloseAddFood(in: app)
+        #endif
+    }
+
+    /// Edit Food on a hand-entered food has Add Barcode…, which reads a
+    /// barcode into the form (removable until Save). Save keeps it, so
+    /// scanning the barcode then finds the food. On the Mac one Undo takes
+    /// it off again.
+    @MainActor
+    func testAddBarcodeToAHandEnteredFood() {
+        let app = launchApp(arguments: stub + ["-seed-own-peanut-butter", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        openForEditing(peanutButter, in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "food-barcode").firstMatch.exists, "the food already has a barcode")
+        let add = addBarcodeButton(in: app)
+        XCTAssertTrue(add.waitToExist(timeout: 15), "no Add Barcode… row")
+        attachScreenshot(named: "Barcode 16a Edit Food, Add Barcode", app: app)
+        press(add)
+        press("barcode-use-sample", in: app)
+
+        // The sheet closes, and the Barcode row replaces the Add Barcode… row.
+        waitUntilGone("barcode-use-sample", in: app)
+        waitUntilGone("food-add-barcode", in: app)
+        let row = barcodeRow(in: app)
+        XCTAssertFalse(digits(of: row).isEmpty, "the Barcode row shows no code")
+        _ = element("food-barcode-remove", in: app)
+        attachScreenshot(named: "Barcode 16 Edit Food with an added barcode", app: app)
+        press("food-save", in: app)
+        waitUntilGone("food-save", in: app)
+
+        // The food has the barcode: scanning it finds the food.
+        #if os(macOS)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        // The whole sheet closes (Product Found would keep its Cancel).
+        waitUntilGone("capture-cancel", in: app)
+        // One undo takes the barcode off with the rest of the edit.
+        app.typeKey("z", modifierFlags: .command)
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("barcode-found-name", in: app)
+        #else
+        select(section: "log", title: "Log", in: app)
+        press("empty-meal-add-Lunch", in: app)
+        press("entry-scan-food", in: app)
+        press("barcode-use-sample", in: app)
+        _ = element("entry-amount", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "barcode-found-name").firstMatch.exists, "the barcode wasn't found on the food")
+        saveAndCloseAddFood(in: app)
+        #endif
+    }
+
+    /// A barcode another food has is refused in Add Barcode…, with that
+    /// food's name, and nothing is added to the form.
+    @MainActor
+    func testAddBarcodeRefusesOneAnotherFoodHas() {
+        let app = launchApp(arguments: stub + ["-seed-own-peanut-butter", "YES"])
+        select(section: "foods", title: "Foods", in: app)
+        // A second food with the sample barcode, from the product database.
+        pressToolbarButton("scan-food", label: "Scan Food", in: app)
+        press("barcode-use-sample", in: app)
+        replaceFoundText("Smooth Peanut Butter", in: "barcode-found-name", app: app)
+        let save = element("barcode-save", in: app)
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: true, timeout: 10), "Save is off with a name")
+        press("barcode-save", in: app)
+        _ = element("food-row-Smooth Peanut Butter", in: app)
+
+        openForEditing(peanutButter, in: app)
+        press(addBarcodeButton(in: app))
+        press("barcode-use-sample", in: app)
+        waitUntilGone("barcode-use-sample", in: app)
+        let taken = element("food-barcode-taken", in: app)
+        XCTAssertTrue(
+            "\(taken.label) \(taken.value ?? "")".contains("Smooth Peanut Butter already has this barcode."),
+            "the refusal doesn't name the other food: \(taken.label)"
+        )
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "food-barcode").firstMatch.exists, "the refused barcode was added")
+        _ = element("food-add-barcode", in: app)
+        attachScreenshot(named: "Barcode 16b Edit Food, barcode refused", app: app)
     }
 
     /// One launch, in stages: Skip and an unknown barcode going to the
@@ -129,8 +278,15 @@ final class BarcodeTests: XCTestCase {
     @MainActor
     private func correctionAppliesAndUndoes(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
-        _ = element("pending-scans-header", in: app)
+        let header = element("pending-scans-header", in: app)
         _ = element("pending-scan-Scanned Label", in: app)
+        // The seeded almond butter check agrees with its food, so the
+        // runner cleared it at launch: only the peanut butter check and
+        // the new food need the user (the scan another device is still
+        // reading doesn't), and the Foods tab or sidebar row says so.
+        waitUntilGone("pending-scan-Label check: Almond Butter", in: app)
+        XCTAssertTrue(header.wait(for: \.[showing: "(3)"], toEqual: true, timeout: 10), "To Review lists \(header.label), not the three scans left after clearing")
+        assertFoodsBadge(2, in: app)
         attachScreenshot(named: "Barcode 07 To Review states", app: app)
 
         #if os(macOS)
@@ -142,9 +298,14 @@ final class BarcodeTests: XCTestCase {
         XCTAssertTrue(item.isEnabled, "Food > Review Scan… is disabled with scans waiting")
         item.click()
         #else
-        open(element("pending-scan-\(peanutButter)", in: app))
+        open(element("pending-scan-Label check: \(peanutButter)", in: app))
         #endif
-        _ = element("correction-energy", in: app)
+        // The seeded energy row (600 → 781 kcal) is a large change: flagged,
+        // and read to VoiceOver as one sentence with the flag.
+        let energy = element("correction-energy", in: app)
+        XCTAssertTrue(energy.label.contains("Check the photo"), "the large energy change isn't flagged: \(energy.label)")
+        XCTAssertTrue(energy.label.contains("saved 600") && energy.label.contains("scanned 781"), "the energy row doesn’t read as a sentence: \(energy.label)")
+        _ = element("correction-close", in: app)
         attachScreenshot(named: "Barcode 08 Correction", app: app)
 
         // The label didn't read saturated fat (among others): it's listed as
@@ -157,15 +318,31 @@ final class BarcodeTests: XCTestCase {
         XCTAssertFalse("\(kept.label) \(kept.value ?? "")".contains("—"), "a kept nutrient shows no value")
         attachScreenshot(named: "Barcode 14 Correction, kept values", app: app)
 
+        // Both outcomes are buttons at the bottom of the form (pinned below
+        // it on the Mac). On iOS they're below the kept values, where a lazy
+        // form hasn't loaded them yet.
+        let apply = app.descendants(matching: .any).matching(identifier: "correction-apply").firstMatch
+        #if os(iOS)
+        // To the last row, so both buttons are loaded.
+        let keep = app.descendants(matching: .any).matching(identifier: "correction-dismiss").firstMatch
+        scroll(to: keep, in: element("correction-form", in: app), maxDrags: 8)
+        #endif
+        XCTAssertTrue(apply.waitToExist(timeout: 15), "no Apply Scanned Label button")
+        XCTAssertTrue(apply.isEnabled, "Apply Scanned Label is disabled for a comparable scan")
+        #if os(macOS)
+        // Pinned below the form, in sight without scrolling.
+        XCTAssertTrue(apply.isHittable, "Apply Scanned Label is out of sight on the Mac")
+        #endif
+        _ = element("correction-dismiss", in: app)
         press("correction-apply", in: app)
         press(confirmation(identifier: "correction-confirm-apply", title: "Apply Scanned Label", in: app))
-        waitUntilGone("pending-scan-\(peanutButter)", in: app)
+        waitUntilGone("pending-scan-Label check: \(peanutButter)", in: app)
         _ = element("food-row-\(peanutButter)", in: app)
 
         #if os(macOS)
         // One undo brings the correction back, and the old values with it.
         app.typeKey("z", modifierFlags: .command)
-        _ = element("pending-scan-\(peanutButter)", in: app)
+        _ = element("pending-scan-Label check: \(peanutButter)", in: app)
         #endif
     }
 
@@ -218,13 +395,13 @@ final class BarcodeTests: XCTestCase {
         #endif
         let app = launchApp(arguments: stub + ["-seed-pending-scans", "YES"] + dark)
         select(section: "foods", title: "Foods", in: app)
-        _ = element("pending-scan-\(peanutButter)", in: app)
+        _ = element("pending-scan-Label check: \(peanutButter)", in: app)
         attachScreenshot(named: "Barcode 12 To Review, dark", app: app)
-        open(element("pending-scan-\(peanutButter)", in: app))
-        _ = element("correction-apply", in: app)
+        open(element("pending-scan-Label check: \(peanutButter)", in: app))
+        _ = element("correction-energy", in: app)
         attachScreenshot(named: "Barcode 13 Correction, dark", app: app)
-        // The photo preview in dark mode, last, so it needn't be closed.
         press("correction-close", in: app)
+        // The photo preview in dark mode, last, so it needn't be closed.
         openContextMenu(of: element("pending-scan-\(juice)", in: app))
         press(showPhotosItem(in: app))
         expectQuickLook(quickLook(titleContaining: "Front", in: app), "Quick Look didn't open")
@@ -342,7 +519,10 @@ final class BarcodeTests: XCTestCase {
         select(section: "foods", title: "Foods", in: app)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
         press("barcode-use-unknown", in: app)
-        _ = element("capture-intelligence-notice", in: app)
+        let notice = element("capture-intelligence-notice", in: app)
+        let text = "\(notice.label) \(notice.value ?? "")"
+        XCTAssertTrue(text.contains("can’t be read now. The photos will wait in To Review."), "unexpected notice: \(text)")
+        XCTAssertFalse(text.contains("wasn’t read"), "the notice speaks as if a label was read: \(text)")
         attachScreenshot(named: "Barcode 11 Apple Intelligence off", app: app)
         press("capture-use-sample", in: app)
 
@@ -385,7 +565,7 @@ final class BarcodeTests: XCTestCase {
 
         press("barcode-check-label", in: app)
         _ = element("food-row-\(peanutButter)", in: app)
-        _ = element("pending-scan-\(peanutButter)", in: app)
+        _ = element("pending-scan-Label check: \(peanutButter)", in: app)
     }
 
     /// An unknown barcode keeps the scanned still as the front photo.
@@ -583,7 +763,7 @@ final class BarcodeTests: XCTestCase {
         #endif
     }
 
-    /// The barcode step, the found product, the photo step after Skip, the
+    /// The barcode step, the found product, the photo step after No Barcode, the
     /// queued scan and Add Food's review, in light (a gate) and dark.
     @MainActor
     func testScanFoodStepsLight() { scanFoodSteps(appearance: "light") }
@@ -597,16 +777,24 @@ final class BarcodeTests: XCTestCase {
         select(section: "foods", title: "Foods", in: app)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
         _ = element("scan-skip", in: app)
-        attachScreenshot(named: "Scan Food 1 Barcode step with Skip, \(appearance)", app: app)
+        attachScreenshot(named: "Scan Food 1 Barcode step with No Barcode, \(appearance)", app: app)
         press("barcode-use-sample", in: app)
         _ = element("barcode-found-name", in: app)
-        attachScreenshot(named: "Scan Food 2 Bundled product found, \(appearance)", app: app)
+        attachScreenshot(named: "Scan Food 2 Product Found, \(appearance)", app: app)
         press("capture-cancel", in: app)
         waitUntilGone("capture-cancel", in: app)
 
         openScanFoodPhotos(in: app)
         _ = element("capture-use-sample", in: app)
-        attachScreenshot(named: "Scan Food 3 Photo step after Skip, \(appearance)", app: app)
+        attachScreenshot(named: "Scan Food 3 Photo step after No Barcode, \(appearance)", app: app)
+        #if os(iOS)
+        // The front photo moves on to step 2, where it shows as a row.
+        press("capture-camera", in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("capture-front-row", in: app)
+        attachScreenshot(named: "Scan Food 3b Photo step 2 with the front photo, \(appearance)", app: app)
+        #endif
         press("capture-use-sample", in: app)
         let row = element("pending-scan-\(juice)", in: app)
         _ = element("pending-scans-header", in: app)
@@ -625,6 +813,46 @@ final class BarcodeTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// The found step's nutrition rows for the sample peanut butter: 600
+    /// kcal, 46.7 g fat, 20 g carbohydrate and 26.7 g protein per 100 g, so
+    /// 90 kcal, 7 g, 3 g and 4 g for its 1 tbsp (15 g) serving.
+    @MainActor
+    private func assertProductFoundNutrition(in app: XCUIApplication) {
+        for (identifier, expected) in [
+            ("barcode-found-energy", "90"), ("barcode-found-fat", "7"),
+            ("barcode-found-carbohydrate", "3"), ("barcode-found-protein", "4"),
+        ] {
+            let row = element(identifier, in: app)
+            let text = "\(row.label) \(row.value ?? "")"
+            XCTAssertTrue(text.contains(expected), "\(identifier) reads \(text), not \(expected)")
+            XCTAssertFalse(text.contains("—"), "\(identifier) shows no value")
+        }
+        let serving = element("barcode-found-serving", in: app)
+        XCTAssertTrue("\(serving.label) \(serving.value ?? "")".contains("1 tbsp"), "no Serving row for the label serving")
+    }
+
+    /// Replaces a text field's contents on the found step.
+    @MainActor
+    private func replaceFoundText(_ text: String, in identifier: String, app: XCUIApplication) {
+        let field = element(identifier, in: app)
+        press(field)
+        #if os(macOS)
+        app.typeKey("a", modifierFlags: .command)
+        field.typeKey(.delete, modifierFlags: [])
+        if !text.isEmpty { field.typeText(text) }
+        #else
+        // The field is trailing-aligned: tap its end, so the cursor sits
+        // after the text the deletes remove.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let current = field.stringValue ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
+        #endif
+        // An empty field reports its placeholder as its value.
+        if !text.isEmpty {
+            XCTAssertTrue(field.wait(for: \.stringValue, toEqual: text, timeout: 10), "couldn’t replace \(identifier)")
+        }
+    }
 
     /// The stubbed scanner, in Canada unless `region` says otherwise (a
     /// simulator's region follows the host's).
@@ -645,6 +873,34 @@ final class BarcodeTests: XCTestCase {
         #else
         row.tap()
         #endif
+    }
+
+    /// Edit… from a Foods row's context menu.
+    @MainActor
+    private func openForEditing(_ name: String, in app: XCUIApplication) {
+        let row = element("food-row-\(name)", in: app)
+        #if os(macOS)
+        row.rightClick()
+        let item = app.menuItems.matching(NSPredicate(format: "title == %@", "Edit…")).firstMatch
+        #else
+        row.press(forDuration: 1)
+        let item = app.buttons["Edit…"].firstMatch
+        #endif
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "Edit… missing for \(name)")
+        press(item)
+        _ = element("food-name", in: app)
+    }
+
+    /// Edit Food's Add Barcode… row, scrolled to on iOS, where the form
+    /// loads lower rows lazily.
+    @MainActor
+    private func addBarcodeButton(in app: XCUIApplication) -> XCUIElement {
+        let row = app.descendants(matching: .any).matching(identifier: "food-add-barcode").firstMatch
+        #if os(iOS)
+        _ = row.waitToExist(timeout: 2)
+        scroll(to: row, in: app.collectionViews.matching(identifier: "food-form").firstMatch)
+        #endif
+        return row
     }
 
     /// The food form's Barcode row, scrolled to on iOS, where the form loads
@@ -674,6 +930,21 @@ final class BarcodeTests: XCTestCase {
         let byTitle = app.buttons[title].firstMatch
         XCTAssertTrue(byTitle.waitToExist(timeout: 15), "\(title) confirmation missing")
         return byTitle
+    }
+
+    @MainActor
+    private func assertFoodsBadge(_ count: Int, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(macOS)
+        // The badge is static text in the sidebar row. Its row's identifier
+        // is unchanged, so look for the text inside it.
+        let row = element("section-foods", in: app, file: file, line: line)
+        let text = row.descendants(matching: .staticText).matching(NSPredicate(format: "label == %@ OR value == %@", "\(count)", "\(count)")).firstMatch
+        XCTAssertTrue(row.wait(for: \.[showing: "\(count)"], toEqual: true, timeout: 10) || text.waitToExist(timeout: 5), "the Foods row has no badge of \(count)", file: file, line: line)
+        #else
+        // The tab bar button's value carries the badge, for example "2 items".
+        let tab = tabButton("Foods", in: app)
+        XCTAssertTrue(tab.wait(for: \.[showing: "\(count)"], toEqual: true, timeout: 10), "the Foods tab has no badge of \(count): \(tab.label) \(String(describing: tab.value))", file: file, line: line)
+        #endif
     }
 
     @MainActor

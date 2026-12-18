@@ -24,9 +24,12 @@ public enum BarcodeFoodStore {
     ///
     /// The user's own food wins over bundled data, so their edits stick. If
     /// sync has made several foods with the barcode, the oldest is returned,
-    /// so every device picks the same one. A new food has the product's
-    /// name, brand, values per 100 g or 100 ml, its serving and package as
-    /// serving sizes, and the barcode. After that it is an ordinary food.
+    /// so every device picks the same one, untouched. A new food has the
+    /// given `name` and `brand` (trimmed), or the product's re-cased by
+    /// `ProductNameCasing` when `name` is `nil` or blank and `brand` is
+    /// `nil`; a blank `brand` means none. It has the product's values per
+    /// 100 g or 100 ml, its serving and package as serving sizes, and the
+    /// barcode. After that it is an ordinary food.
     ///
     /// It doesn't save. Wrap it and what follows (logging an entry, queueing
     /// the label scan) in one `ModelContext.edit(undoManager:_:)`, so one
@@ -34,6 +37,8 @@ public enum BarcodeFoodStore {
     public static func food(
         for gtin: GTIN,
         region: String?,
+        name: String? = nil,
+        brand: String? = nil,
         in context: ModelContext,
         catalogues: [BarcodeCatalogue] = BarcodeCatalogue.bundled
     ) -> Match? {
@@ -41,7 +46,7 @@ public enum BarcodeFoodStore {
             return .existing(existing)
         }
         guard let (product, catalogue) = BarcodeCatalogue.product(for: gtin, region: region, in: catalogues) else { return nil }
-        let food = makeFood(from: product)
+        let food = makeFood(from: product, name: name, brand: brand)
         context.insert(food)
         return .created(food, product, source: catalogue.source)
     }
@@ -94,10 +99,12 @@ public enum BarcodeFoodStore {
         return match.map { ($0.product, $0.catalogue.source) }
     }
 
-    static func makeFood(from product: BarcodeProduct) -> Food {
+    static func makeFood(from product: BarcodeProduct, name: String? = nil, brand: String? = nil) -> Food {
+        let givenName = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let givenBrand = brand?.trimmingCharacters(in: .whitespacesAndNewlines)
         let food = Food(
-            name: product.name,
-            brand: product.brand,
+            name: givenName.isEmpty ? ProductNameCasing.display(product.name) : givenName,
+            brand: brand == nil ? product.brand.map(ProductNameCasing.display) : (givenBrand?.isEmpty == true ? nil : givenBrand),
             labelBasis: product.labelBasis,
             servingSizes: product.servingSizes,
             nutrients: product.nutrients

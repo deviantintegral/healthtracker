@@ -23,6 +23,17 @@ public struct LabelCorrection: Equatable, Sendable {
             self.current = current
             self.scanned = scanned
         }
+
+        /// Whether the scan differs from the food by more than
+        /// `LabelCorrection.largeChangeThreshold` of the larger value. Only
+        /// when both values are known: a value the food doesn't state, or
+        /// the scan didn't read, isn't a likely misread. A change this big
+        /// is more often a misread than a mislabelled database entry, so
+        /// the review warns about it.
+        public var isLargeChange: Bool {
+            guard let current, let scanned else { return false }
+            return abs(scanned - current) > LabelCorrection.largeChangeThreshold * max(abs(current), abs(scanned))
+        }
     }
 
     /// A food's label once a scan is applied.
@@ -38,6 +49,11 @@ public struct LabelCorrection: Equatable, Sendable {
         }
     }
 
+    /// How far a scanned value may differ from the saved one, as a fraction
+    /// of the larger of the two, before the review flags it as a likely
+    /// misread (see `NutrientDifference.isLargeChange`).
+    public static let largeChangeThreshold = 0.2
+
     /// The amount both labels' values were converted to: 100 g or 100 ml.
     /// `nil` when they couldn't be related and were compared as stated,
     /// because both use the same basis.
@@ -49,6 +65,10 @@ public struct LabelCorrection: Equatable, Sendable {
     /// order, with the food's value per `comparedPer` and no scanned value.
     /// Applying keeps them. Empty when the labels are incomparable.
     public var unread: [NutrientDifference]
+    /// Nutrients both labels state whose values agree, in `Nutrient` order.
+    /// The evidence that the scan read the label: a scan that read nothing
+    /// differs in nothing either.
+    public var agreed: [Nutrient]
     /// Serving sizes on the scanned label (its own serving first) with a
     /// weight or volume the food has none of.
     public var newServings: [ServingSize]
@@ -65,6 +85,7 @@ public struct LabelCorrection: Equatable, Sendable {
         comparedPer: EntryAmount?,
         nutrients: [NutrientDifference],
         unread: [NutrientDifference] = [],
+        agreed: [Nutrient] = [],
         newServings: [ServingSize],
         isIncomparable: Bool = false,
         applied: AppliedLabel? = nil
@@ -72,6 +93,7 @@ public struct LabelCorrection: Equatable, Sendable {
         self.comparedPer = comparedPer
         self.nutrients = nutrients
         self.unread = unread
+        self.agreed = agreed
         self.newServings = newServings
         self.isIncomparable = isIncomparable
         self.applied = applied
@@ -80,6 +102,14 @@ public struct LabelCorrection: Equatable, Sendable {
     /// Whether the scan agrees with the food: nothing to offer. Nutrients
     /// the scan didn't read don't count, because applying keeps them.
     public var isEmpty: Bool { nutrients.isEmpty && newServings.isEmpty && !isIncomparable }
+
+    /// Whether To Review drops this check without asking: applying the scan
+    /// would change nothing, and the scan read the label's energy and it
+    /// agrees with the food's. Without that, a scan that read little or
+    /// nothing (a blurred photo) would also "match", and clearing it would
+    /// tell the user a label was checked when it wasn't. The one definition
+    /// of that rule, shared by every caller that clears checks.
+    public var clearsByItself: Bool { isEmpty && agreed.contains(.energy) }
 
     /// Whether Apply has something to change and can change it.
     public var canApply: Bool { !isEmpty && applied != nil }
@@ -110,12 +140,15 @@ public struct LabelCorrection: Equatable, Sendable {
 
         var differences: [NutrientDifference] = []
         var unread: [NutrientDifference] = []
+        var agreed: [Nutrient] = []
         for nutrient in Nutrient.allCases {
             switch (current[nutrient], scan[nutrient]) {
             case (nil, nil):
                 continue
             case (let a?, let b?):
-                if !DuplicateMatcher.isClose(a, b, nutrient: nutrient) {
+                if DuplicateMatcher.isClose(a, b, nutrient: nutrient) {
+                    agreed.append(nutrient)
+                } else {
                     differences.append(NutrientDifference(nutrient: nutrient, current: a, scanned: b))
                 }
             case (let a?, nil):
@@ -125,7 +158,7 @@ public struct LabelCorrection: Equatable, Sendable {
             }
         }
         return LabelCorrection(
-            comparedPer: comparedPer, nutrients: differences, unread: unread,
+            comparedPer: comparedPer, nutrients: differences, unread: unread, agreed: agreed,
             newServings: newServings, applied: applied
         )
     }

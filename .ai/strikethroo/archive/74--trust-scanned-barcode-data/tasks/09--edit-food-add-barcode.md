@@ -2,7 +2,7 @@
 id: 9
 group: "edit-food"
 dependencies: [5]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui

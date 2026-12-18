@@ -67,7 +67,7 @@ enum BarcodeReader {
     }
 
     /// The barcode a scan's front and panel photos show, for a scan with
-    /// none (Skip): each photo is read, and HealthCore's
+    /// none (No Barcode): each photo is read, and HealthCore's
     /// `ScanBarcodes.choose` picks (the front's wins). On-device only; the
     /// barcode is never looked up over the network.
     @MainActor

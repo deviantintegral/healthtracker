@@ -188,7 +188,8 @@ struct ReferenceFavoriteButton: View {
         } label: {
             Label("Add to Favourites", systemImage: "star")
                 .labelStyle(.iconOnly)
-                .foregroundStyle(.secondary)
+                // `Color.secondary`: see `FavoriteButton`.
+                .foregroundStyle(Color.secondary)
                 .minimumHitTarget()
         }
         .buttonStyle(.borderless)

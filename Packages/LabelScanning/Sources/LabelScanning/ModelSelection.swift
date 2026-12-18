@@ -26,6 +26,18 @@ public enum ScanUnavailableReason: Error, Equatable, Sendable {
         }
     }
 
+    /// The same cause, said before anything is read (the photo step's
+    /// notice): the photos wait in To Review. `message` says it after a
+    /// read that couldn’t happen.
+    public var messageBeforeReading: String {
+        switch self {
+        case .deviceNotEligible: String(localized: "This device doesn’t support Apple Intelligence, so labels can’t be read here. The photos will wait in To Review.")
+        case .appleIntelligenceNotEnabled: String(localized: "Apple Intelligence is turned off, so labels can’t be read now. The photos will wait in To Review.")
+        case .modelNotReady: String(localized: "Apple Intelligence is still getting ready, so labels can’t be read yet. The photos will wait in To Review.")
+        case .other: String(localized: "Apple Intelligence isn’t available right now, so labels can’t be read. The photos will wait in To Review.")
+        }
+    }
+
     /// Whether the system settings can fix it.
     public var canOpenSettings: Bool { self == .appleIntelligenceNotEnabled }
 }

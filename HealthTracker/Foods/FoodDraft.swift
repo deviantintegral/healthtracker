@@ -41,8 +41,9 @@ struct FoodDraft: Equatable {
     /// shows it as the Source row, and `apply(to:)` never changes it.
     private(set) var referenceID: String?
     /// The product barcode (GTIN-14), for a food saved from a barcode scan
-    /// or a scan's draft. Read-only: the form shows it as the Barcode row,
-    /// and `apply(to:)` never changes it (pending scans set it).
+    /// or a scan's draft, or one added in Edit Food. The form shows it as the
+    /// Barcode row, and `apply(to:)` never changes it (pending scans set it,
+    /// and Edit Food's save calls `BarcodeFoodStore.keep`).
     var barcode: String?
 
     init() {}

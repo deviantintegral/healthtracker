@@ -46,10 +46,18 @@ struct PendingScanRow: View {
                         ProgressView()
                             .controlSize(.mini)
                     }
+                    // Orange alone is under 3:1 on white, so the text is
+                    // secondary and the triangle, which the text repeats
+                    // for VoiceOver, carries the colour.
+                    if status.isAttention {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                            .accessibilityHidden(true)
+                    }
                     Text(status.text)
                 }
                 .font(.subheadline)
-                .foregroundStyle(status.isAttention ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                .foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -127,10 +135,11 @@ struct PendingScanStatus {
         }
     }
 
-    /// The scan's food name, or what the scan read, or a placeholder.
+    /// "Label check: " and the food's name for a correction, so it isn't
+    /// mistaken for the food; else what the scan read, or a placeholder.
     @MainActor
     static func title(of scan: PendingScan) -> String {
-        if scan.isCorrection, let food = scan.food { return food.name }
+        if scan.isCorrection, let food = scan.food { return String(localized: "Label check: \(food.name)") }
         if let name = scan.draft?.label.name, !name.isEmpty { return name }
         if let gtin = scan.gtin { return String(localized: "Barcode \(gtin.displayCode)") }
         return String(localized: "Scanned Label")
@@ -246,7 +255,8 @@ private struct PendingDraftReview: View {
 }
 
 /// A correction for a food saved from a product database: the food's
-/// values beside the scanned label's, with Apply and Dismiss. Nothing
+/// values beside the scanned label's, with two outcomes at the bottom:
+/// Apply Scanned Label (all or nothing) and Keep Saved Values. Nothing
 /// changes until the user applies it.
 private struct CorrectionReview: View {
     let scan: PendingScan
@@ -282,6 +292,10 @@ private struct CorrectionReview: View {
                             }
                         } header: {
                             Text(comparedPer(correction))
+                        } footer: {
+                            if correction.nutrients.contains(where: \.isLargeChange) {
+                                Text("A large change is more often a misread than a wrong entry. Check the photos before applying.")
+                            }
                         }
                     }
                     if !correction.unread.isEmpty, !correction.isEmpty {
@@ -317,9 +331,29 @@ private struct CorrectionReview: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                #if os(iOS)
+                outcomesSection
+                #endif
             }
             .formStyle(.grouped)
             .accessibilityIdentifier("correction-form")
+            #if os(macOS)
+            // Pinned below the form on the Mac, where a sheet's rows run
+            // past its height and the outcomes would sit out of sight.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    Divider()
+                    HStack {
+                        Spacer()
+                        keepButton(fullWidth: false)
+                        applyButton(fullWidth: false)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                }
+                .background(.bar)
+            }
+            #endif
             .navigationTitle("Check Label")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -334,15 +368,6 @@ private struct CorrectionReview: View {
                         .accessibilityIdentifier("correction-photos")
                     }
                 }
-                ToolbarItem(placement: .destructiveAction) {
-                    Button("Dismiss") { dismissScan() }
-                        .accessibilityIdentifier("correction-dismiss")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Apply") { confirmingApply = true }
-                        .disabled(!(scan.correction?.canApply ?? false))
-                        .accessibilityIdentifier("correction-apply")
-                }
             }
             .confirmationDialog("Update \(scan.food?.name ?? "")?", isPresented: $confirmingApply) {
                 Button("Apply Scanned Label") { apply() }
@@ -351,7 +376,8 @@ private struct CorrectionReview: View {
                 Text("The food takes the scanned values and serving, and keeps the values the scan didn’t read. Recipes using it are recalculated; logged foods don’t change.")
             }
             .scanPhotos(photos, isPresented: $photosShown)
-            // The toolbar buttons set `confirmingApply` and `photosShown`;
+            // The Apply button and the toolbar's photos button set
+            // `confirmingApply` and `photosShown`;
             // see `observes(_:)`.
             .observes(confirmingApply)
             .observes(photosShown)
@@ -362,6 +388,42 @@ private struct CorrectionReview: View {
         #if os(macOS)
         .frame(minWidth: 440, idealWidth: 500, minHeight: 420, idealHeight: 560)
         #endif
+    }
+
+    /// The two outcomes. Apply is the default action and asks first; Keep
+    /// Saved Values isn't destructive (the food keeps its values) but does
+    /// drop the scan, undoably. Full-width at the bottom of the form on
+    /// iPhone and iPad; pinned below it on the Mac.
+    private var outcomesSection: some View {
+        Section {
+            applyButton(fullWidth: true)
+            keepButton(fullWidth: true)
+        }
+        .listRowBackground(Color.clear)
+    }
+
+    private func applyButton(fullWidth: Bool) -> some View {
+        Button {
+            confirmingApply = true
+        } label: {
+            Text("Apply Scanned Label")
+                .frame(maxWidth: fullWidth ? .infinity : nil)
+        }
+        .buttonStyle(.borderedProminent)
+        .keyboardShortcut(.defaultAction)
+        .disabled(!(scan.correction?.canApply ?? false))
+        .accessibilityIdentifier("correction-apply")
+    }
+
+    private func keepButton(fullWidth: Bool) -> some View {
+        Button {
+            dismissScan()
+        } label: {
+            Text("Keep Saved Values")
+                .frame(maxWidth: fullWidth ? .infinity : nil)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityIdentifier("correction-dismiss")
     }
 
     private func comparedPer(_ correction: LabelCorrection) -> String {
@@ -391,13 +453,45 @@ private struct CorrectionReview: View {
     }
 
     private func differenceRow(_ difference: LabelCorrection.NutrientDifference) -> some View {
-        LabeledContent {
-            Text(verbatim: "\(value(difference.current, difference.nutrient)) → \(value(difference.scanned, difference.nutrient))")
-                .monospacedDigit()
-        } label: {
-            Text(difference.nutrient.name)
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent {
+                Text(verbatim: "\(value(difference.current, difference.nutrient)) → \(value(difference.scanned, difference.nutrient))")
+                    .monospacedDigit()
+            } label: {
+                Text(difference.nutrient.name)
+            }
+            if difference.isLargeChange {
+                // An icon and words, never colour alone.
+                Label {
+                    Text("Check the photo")
+                        .foregroundStyle(.secondary)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                .font(.footnote)
+            }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(differenceDescription(difference))
         .accessibilityIdentifier("correction-\(difference.nutrient.rawValue)")
+    }
+
+    /// The row as one sentence for VoiceOver, such as "Energy: saved 600
+    /// kcal, scanned 781 kcal. Check the photo."
+    private func differenceDescription(_ difference: LabelCorrection.NutrientDifference) -> String {
+        let name = difference.nutrient.name
+        let scanned = value(difference.scanned, difference.nutrient)
+        let sentence: String
+        if difference.current == nil {
+            sentence = String(localized: "\(name): not stated, scanned \(scanned)")
+        } else {
+            let saved = value(difference.current, difference.nutrient)
+            sentence = String(localized: "\(name): saved \(saved), scanned \(scanned)")
+        }
+        return difference.isLargeChange
+            ? String(localized: "\(sentence). Check the photo.")
+            : sentence
     }
 
     private func value(_ amount: Double?, _ nutrient: Nutrient) -> String {

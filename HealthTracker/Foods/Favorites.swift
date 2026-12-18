@@ -47,7 +47,10 @@ struct FavoriteButton: View {
         } label: {
             Label(Favorites.title(for: [food]), systemImage: food.isFavorite ? "star.fill" : "star")
                 .labelStyle(.iconOnly)
-                .foregroundStyle(food.isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
+                // `Color.secondary`, not the `.secondary` shape style: inside a
+                // borderless button the style is a lighter level of the
+                // button's blue tint, which drew the unselected star pale blue.
+                .foregroundStyle(food.isFavorite ? Color.yellow : Color.secondary)
                 .minimumHitTarget()
         }
         .buttonStyle(.borderless)

@@ -253,7 +253,8 @@ struct WeightGoalSettingsSection: View {
 
 /// The warnings about one daily goal, as one calm row: each says why the
 /// number is a concern, then what helps when a later target date would clear
-/// them. An information symbol in the secondary style, never colour alone.
+/// them. An orange warning triangle with the text in the primary colour
+/// (orange text is too faint on white), never colour alone.
 /// Warnings inform; they never block saving or Use This Goal.
 struct CalorieGoalWarningRow: View {
     let warnings: [CalorieGoalWarning]
@@ -273,10 +274,10 @@ struct CalorieGoalWarningRow: View {
                 }
             }
         } icon: {
-            Image(systemName: "info.circle")
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
         }
         .font(.callout)
-        .foregroundStyle(.secondary)
         .accessibilityElement(children: .combine)
     }
 
