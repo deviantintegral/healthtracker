@@ -111,8 +111,8 @@ struct SiriAnswersTests {
     }
 
     @Test func changesMadeByVoice() {
-        #expect(SiriAnswers.amount(.servings(1, servingName: "1 medium (118 g)"), units: metric) == "1 medium (118 g)")
-        #expect(SiriAnswers.amount(.servings(2.5, servingName: "1 slice"), units: metric) == "2.5 × 1 slice")
+        #expect(SiriAnswers.amount(.servings(1, servingName: "1 medium (118 g)"), units: metric) == "1 medium, 118 g")
+        #expect(SiriAnswers.amount(.servings(2.5, servingName: "1 slice"), units: metric) == "2.5 slices")
         #expect(SiriAnswers.amount(.grams(150), units: metric) == "150 g")
         #expect(SiriAnswers.logged(["Banana", "Toast"], mealType: .breakfast, dayPhrase: "today", remaining: .kilocalories(1250), units: metric)
             == "Logged Banana and Toast for breakfast today. You have 1,250 calories left.")

@@ -70,7 +70,7 @@ struct FoodInspector: View {
         } else {
             LabeledContent("Label", value: basisDescription)
             ForEach(food.servingSizes, id: \.name) { serving in
-                LabeledContent(serving.name, value: amountText(for: serving))
+                LabeledContent(PortionText.tidied(serving.name), value: amountText(for: serving))
             }
         }
     }

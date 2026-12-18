@@ -123,7 +123,7 @@ public enum SpokenFoodMatcher {
     }
 
     /// A spoken change to a logged amount ("make it two", "150 grams").
-    /// A bare number keeps the current unit: "two" after "1 × 1 slice" is
+    /// A bare number keeps the current unit: "two" after one "1 slice" is
     /// two slices, and "200" after "150 g" is 200 g. Anything else is
     /// resolved like a new amount. `nil` when it fits nothing.
     public static func changedAmount(_ spoken: String, current: EntryAmount, basis: LabelBasis, servingSizes: [ServingSize]) -> EntryAmount? {

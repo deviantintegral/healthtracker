@@ -93,6 +93,11 @@ final class ReferenceFoodsTests: XCTestCase {
 
         // 4. A CoFID apple's detail notes that UK carbohydrate excludes fibre.
         search("apples eating raw", in: app)
+        // CoFID has no portions, so its row stays per 100 g.
+        XCTAssertTrue(
+            element("reference-row-\(cofidApple)", in: app).wait(for: \.[showing: "51 kcal per 100 g"], toEqual: true, timeout: 10),
+            "the UK apple's row doesn't show its energy per 100 g"
+        )
         open(element("reference-row-\(cofidApple)", in: app))
         _ = element(detailName, in: app)
         _ = scrolledTo("reference-excludes-fibre", in: app, x: detailX)
@@ -106,6 +111,12 @@ final class ReferenceFoodsTests: XCTestCase {
         // 5. The CNF apple's detail; Add to My Foods opens the new food with
         // its Source row.
         search("apple raw with skin", in: app)
+        // Its row shows the energy of one apple: 52 kcal per 100 g, for
+        // the source's 182 g medium fruit (issue #307).
+        XCTAssertTrue(
+            element("reference-row-\(cnfApple)", in: app).wait(for: \.[showing: "95 kcal per 1 medium fruit (182 g)"], toEqual: true, timeout: 10),
+            "the Canadian apple's row doesn't show the energy of one apple"
+        )
         open(element("reference-row-\(cnfApple)", in: app))
         XCTAssertTrue(waitForDetail(cnfAppleName, app: app), "the detail doesn't show \(cnfAppleName)")
         attachScreenshot(named: "Reference 03 Canadian apple detail", app: app)

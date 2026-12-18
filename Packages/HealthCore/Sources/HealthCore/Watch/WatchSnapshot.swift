@@ -22,7 +22,7 @@ public struct WatchSnapshot: Codable, Hashable, Sendable {
         public var brand: String?
         /// What a tap logs.
         public var amount: EntryAmount
-        /// How the amount reads, for example "1 × 1 slice" or "60 g".
+        /// How the amount reads, for example "2 slices" or "60 g".
         public var amountText: String
         public var isFavorite: Bool
 

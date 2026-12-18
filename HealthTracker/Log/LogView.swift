@@ -1704,7 +1704,9 @@ private struct EntryRow: View {
     /// "2 slices" for a quick entry (its serving has no size to show),
     /// else the amount as lists show it.
     private var amountText: String {
-        guard let quick = entry.quickCalories else { return entry.amount.displayText }
+        guard let quick = entry.quickCalories else {
+            return entry.amount.displayText(basis: entry.snapshotBasis, sizes: entry.snapshotServingSizes)
+        }
         return "\(quick.servings.formatted()) \(quick.servingNameForCount)"
     }
 
