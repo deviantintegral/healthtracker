@@ -1,8 +1,11 @@
 import HealthCore
 import SwiftUI
 
-/// Today's calories (eaten, the goal, and what's left or over), then each
-/// of today's meals with its foods. Read-only: meals are edited on the
+/// Today's calories, then each of today's meals with its foods. With a
+/// goal the calories are a ring gauge of what's left or over, with the
+/// eaten and goal figures on one line below; without one, Eaten is the
+/// figure. With no snapshot, or one from an earlier day, the page says it
+/// is waiting for the iPhone instead. Read-only: meals are edited on the
 /// iPhone.
 struct TodayGlance: View {
     @Environment(WatchSession.self) private var session
@@ -11,10 +14,11 @@ struct TodayGlance: View {
         // Redrawn each minute, so yesterday's totals don't stay up past
         // midnight.
         TimelineView(.everyMinute) { context in
-            if let snapshot = session.snapshot, !snapshot.isStale(now: context.date, timeZone: .current) {
+            let state = WatchGlanceState(snapshot: session.snapshot, now: context.date, timeZone: .current)
+            if state == .current, let snapshot = session.snapshot {
                 content(snapshot)
             } else {
-                OpenOnIPhoneView()
+                OpenOnIPhoneView(state: state)
             }
         }
         .navigationTitle("Today")
@@ -23,15 +27,46 @@ struct TodayGlance: View {
     private func content(_ snapshot: WatchSnapshot) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                if let remaining = WatchGlanceText.remaining(snapshot.remaining, unit: snapshot.energyUnit) {
-                    figure(remaining.label, remaining.value, prominent: true)
-                        .accessibilityIdentifier("watch-remaining")
-                }
-                figure("Eaten", WatchGlanceText.energy(snapshot.eatenKilocalories, unit: snapshot.energyUnit), prominent: snapshot.goalKilocalories == nil)
-                    .accessibilityIdentifier("watch-eaten")
-                if let goal = snapshot.goalKilocalories {
-                    figure("Goal", WatchGlanceText.energy(goal, unit: snapshot.energyUnit), prominent: false)
+                let complication = WatchComplication(snapshot: snapshot)
+                if let fraction = complication.gaugeFraction {
+                    Gauge(value: fraction) {
+                        Text(complication.label)
+                    } currentValueLabel: {
+                        VStack(spacing: 0) {
+                            Text(complication.shortValue)
+                                .font(.system(.title2, design: .rounded).bold())
+                                .monospacedDigit()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                            Text(complication.caption)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .gaugeStyle(TodayRingGaugeStyle())
+                    .tint(complication.isOver ? .orange : .green)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(complication.accessibilityLabel)
+                    .accessibilityIdentifier("watch-remaining")
+                    if let detail = complication.detail {
+                        Text(detail)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity)
+                            // The gauge's label already reads both figures.
+                            .accessibilityHidden(true)
+                            .accessibilityIdentifier("watch-eaten")
+                    }
                 } else {
+                    figure("Eaten", WatchGlanceText.energy(snapshot.eatenKilocalories, unit: snapshot.energyUnit), prominent: true)
+                        .accessibilityIdentifier("watch-eaten")
                     Text("Set a calorie goal on your iPhone to see what's left.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -96,5 +131,29 @@ struct TodayGlance: View {
                 .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A ring sized for the page (the system accessory styles are
+/// complication-sized): a faint track, the tint filled clockwise from the
+/// top, and the current value label in the middle.
+private struct TodayRingGaugeStyle: GaugeStyle {
+    private let diameter: CGFloat = 96
+    private let lineWidth: CGFloat = 10
+
+    func makeBody(configuration: Configuration) -> some View {
+        ZStack {
+            Circle()
+                .stroke(.tint.opacity(0.25), lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: configuration.value)
+                .stroke(.tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            if let valueLabel = configuration.currentValueLabel {
+                valueLabel
+            }
+        }
+        .frame(width: diameter, height: diameter)
+        .padding(lineWidth / 2)
     }
 }

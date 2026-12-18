@@ -34,15 +34,16 @@ struct WatchLoggingTests {
         context.insert(lunch)
         let tap = now.addingTimeInterval(-60)
 
-        let failure = request(.food(id: "toast", amount: .servings(2, servingName: serving)), at: tap)
+        let result = request(.food(id: "toast", amount: .servings(2, servingName: serving)), at: tap)
             .apply(food: toast.persistentModelID, timeZone: toronto, in: context)
 
-        #expect(failure == nil)
+        #expect(result.failure == nil)
         let entries = try context.fetch(FetchDescriptor<FoodEntry>())
         #expect(entries.count == 1)
         #expect(entries.first?.meal === lunch)
         #expect(entries.first?.amount == .servings(2, servingName: serving))
         #expect(entries.first?.createdAt == tap)
+        #expect(result.loggedEntryIDs == entries.map(\.syncID))
     }
 
     @Test func aQueuedFoodRequestLandsOnTheDayItWasTapped() throws {
@@ -50,7 +51,7 @@ struct WatchLoggingTests {
         // Tapped at 08:00 yesterday, delivered now.
         let yesterdayBreakfast = try! Date("2026-03-09T12:00:00Z", strategy: .iso8601)
         #expect(request(.food(id: "toast", amount: .servings(1, servingName: serving)), at: yesterdayBreakfast)
-            .apply(food: toast.persistentModelID, timeZone: toronto, in: context) == nil)
+            .apply(food: toast.persistentModelID, timeZone: toronto, in: context).failure == nil)
         let meal = try #require(try context.fetch(FetchDescriptor<Meal>()).first)
         #expect(meal.mealType == .breakfast)
         #expect(meal.loggedDay == today.adding(days: -1))
@@ -60,20 +61,20 @@ struct WatchLoggingTests {
         let toast = food("Toast")
         let id = toast.persistentModelID
         // Grams against a serving with no weight.
-        #expect(request(.food(id: "toast", amount: .grams(60))).apply(food: id, timeZone: toronto, in: context) == .amountDoesNotFit)
-        #expect(request(.food(id: "toast", amount: .servings(1, servingName: "1 loaf"))).apply(food: id, timeZone: toronto, in: context) == .amountDoesNotFit)
+        #expect(request(.food(id: "toast", amount: .grams(60))).apply(food: id, timeZone: toronto, in: context).failure == .amountDoesNotFit)
+        #expect(request(.food(id: "toast", amount: .servings(1, servingName: "1 loaf"))).apply(food: id, timeZone: toronto, in: context).failure == .amountDoesNotFit)
 
         context.delete(toast)
         try context.save()
-        #expect(request(.food(id: "toast", amount: .servings(1, servingName: serving))).apply(food: id, timeZone: toronto, in: context) == .foodNotFound)
-        #expect(request(.food(id: "garbage", amount: .servings(1, servingName: serving))).apply(food: nil, timeZone: toronto, in: context) == .foodNotFound)
+        #expect(request(.food(id: "toast", amount: .servings(1, servingName: serving))).apply(food: id, timeZone: toronto, in: context).failure == .foodNotFound)
+        #expect(request(.food(id: "garbage", amount: .servings(1, servingName: serving))).apply(food: nil, timeZone: toronto, in: context).failure == .foodNotFound)
         #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
         #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 0)
     }
 
     @Test func aWeightRequestSavesAnAppWeightAtTheTapTime() throws {
         let tap = now.addingTimeInterval(-30)
-        #expect(request(.weight(kilograms: 82.4), at: tap).apply(food: nil, in: context) == nil)
+        #expect(request(.weight(kilograms: 82.4), at: tap).apply(food: nil, in: context).failure == nil)
         let weight = try #require(try context.fetch(FetchDescriptor<WeightEntry>()).first)
         #expect(weight.kilograms == 82.4)
         #expect(weight.timestamp == tap)
@@ -81,8 +82,8 @@ struct WatchLoggingTests {
     }
 
     @Test func anOutOfRangeWeightIsRejected() throws {
-        #expect(request(.weight(kilograms: 500)).apply(food: nil, in: context) == .weightOutOfRange)
-        #expect(request(.weight(kilograms: 0)).apply(food: nil, in: context) == .weightOutOfRange)
+        #expect(request(.weight(kilograms: 500)).apply(food: nil, in: context).failure == .weightOutOfRange)
+        #expect(request(.weight(kilograms: 0)).apply(food: nil, in: context).failure == .weightOutOfRange)
         #expect(try context.fetchCount(FetchDescriptor<WeightEntry>()) == 0)
     }
 
@@ -159,7 +160,7 @@ struct WatchLoggingTests {
         let version = weight.healthSyncVersion
         let update = request(.updateWeight(id: "w", kilograms: 81.9))
 
-        #expect(update.apply(food: nil, weight: weight.persistentModelID, in: context) == nil)
+        #expect(update.apply(food: nil, weight: weight.persistentModelID, in: context).failure == nil)
         #expect(weight.kilograms == 81.9)
         #expect(weight.timestamp == logged)
         #expect(weight.note == "After a run")
@@ -168,12 +169,12 @@ struct WatchLoggingTests {
 
         // The same request again changes nothing more (the iPhone's ledger
         // also skips a request it already applied).
-        #expect(update.apply(food: nil, weight: weight.persistentModelID, in: context) == nil)
+        #expect(update.apply(food: nil, weight: weight.persistentModelID, in: context).failure == nil)
         #expect(weight.healthSyncVersion == version + 1)
 
         // The watch's edit wins over a change made on the iPhone meanwhile.
         try weight.update(kilograms: 83)
-        #expect(request(.updateWeight(id: "w", kilograms: 81.5)).apply(food: nil, weight: weight.persistentModelID, in: context) == nil)
+        #expect(request(.updateWeight(id: "w", kilograms: 81.5)).apply(food: nil, weight: weight.persistentModelID, in: context).failure == nil)
         #expect(weight.kilograms == 81.5)
     }
 
@@ -183,13 +184,13 @@ struct WatchLoggingTests {
         let deletedID = deleted.persistentModelID
         try HealthRecords.delete(deleted, in: context)
         try context.save()
-        #expect(request(.updateWeight(id: "w", kilograms: 81)).apply(food: nil, weight: deletedID, in: context) == .weightNotFound)
+        #expect(request(.updateWeight(id: "w", kilograms: 81)).apply(food: nil, weight: deletedID, in: context).failure == .weightNotFound)
         // An identifier the iPhone couldn't decode.
-        #expect(request(.updateWeight(id: "garbage", kilograms: 81)).apply(food: nil, weight: nil, in: context) == .weightNotFound)
+        #expect(request(.updateWeight(id: "garbage", kilograms: 81)).apply(food: nil, weight: nil, in: context).failure == .weightNotFound)
 
         let fromHealth = try WeightEntry.upsertFromHealth(sampleUUID: UUID(), date: now, kilograms: 79.6, sourceName: "Scale", in: context)
         try context.save()
-        #expect(request(.updateWeight(id: "w", kilograms: 81)).apply(food: nil, weight: fromHealth.persistentModelID, in: context) == .weightNotEditable)
+        #expect(request(.updateWeight(id: "w", kilograms: 81)).apply(food: nil, weight: fromHealth.persistentModelID, in: context).failure == .weightNotEditable)
         #expect(fromHealth.kilograms == 79.6)
 
         // A weight the watch saw as the app's that is now Health's (a
@@ -199,12 +200,12 @@ struct WatchLoggingTests {
         became.origin = .health
         became.healthSampleUUID = UUID()
         let version = became.healthSyncVersion
-        #expect(request(.updateWeight(id: "w", kilograms: 81)).apply(food: nil, weight: became.persistentModelID, in: context) == .weightNotEditable)
+        #expect(request(.updateWeight(id: "w", kilograms: 81)).apply(food: nil, weight: became.persistentModelID, in: context).failure == .weightNotEditable)
         #expect(became.kilograms == 82)
         #expect(became.healthSyncVersion == version)
 
         // Out of range is refused before the weight is looked up.
-        #expect(request(.updateWeight(id: "w", kilograms: 500)).apply(food: nil, weight: nil, in: context) == .weightOutOfRange)
+        #expect(request(.updateWeight(id: "w", kilograms: 500)).apply(food: nil, weight: nil, in: context).failure == .weightOutOfRange)
     }
 
     @Test func theSnapshotListsTodaysMealsApartInTimeOrder() throws {
@@ -261,5 +262,82 @@ struct WatchLoggingTests {
         #expect(results.map(\.isFavorite) == [false, false, true])
         #expect(results.first?.amount == .servings(2, servingName: serving))
         #expect(!results.contains { $0.name == unlogged.name })
+    }
+
+    // MARK: Undo
+
+    /// Logs `food` from the watch (as the iPhone does: apply, then save) and
+    /// returns the entries' sync IDs.
+    private func logFromWatch(_ food: Food) throws -> [UUID] {
+        let result = request(.food(id: "f", amount: .servings(1, servingName: serving)))
+            .apply(food: food.persistentModelID, timeZone: toronto, in: context)
+        try context.save()
+        return result.loggedEntryIDs
+    }
+
+    private func undo(_ ids: [UUID]) throws -> WatchApplyResult {
+        let result = request(.undoFood(requestID: UUID())).apply(food: nil, entries: ids, timeZone: toronto, in: context)
+        try context.save()
+        return result
+    }
+
+    private func foodTombstones() throws -> [PendingHealthDeletion] {
+        try context.fetch(FetchDescriptor<PendingHealthDeletion>()).filter { $0.kind == .food }
+    }
+
+    @Test func anUndoDeletesTheEntryItsTombstoneAndTheMealItEmptied() throws {
+        let ids = try logFromWatch(food("Toast"))
+        let entry = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)
+        let identifier = entry.healthSyncIdentifier
+        #expect(ids == [entry.syncID])
+
+        let result = try undo(ids)
+
+        #expect(result == WatchApplyResult())
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 0)
+        #expect(try foodTombstones().map(\.syncIdentifier) == [identifier])
+    }
+
+    @Test func anUndoKeepsAMealThatHasOtherFoods() throws {
+        let toast = food("Toast")
+        let apple = food("Apple")
+        let appleIDs = try logFromWatch(apple)
+        let toastIDs = try logFromWatch(toast)
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 1)
+
+        _ = try undo(toastIDs)
+
+        let remaining = try context.fetch(FetchDescriptor<FoodEntry>())
+        #expect(remaining.map(\.syncID) == appleIDs)
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 1)
+        #expect(try foodTombstones().count == 1)
+        #expect(try foodTombstones().first?.syncIdentifier != remaining.first?.healthSyncIdentifier)
+    }
+
+    @Test func anUndoStillDeletesAnEntryMovedToAnotherMeal() throws {
+        let ids = try logFromWatch(food("Toast"))
+        let entry = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)
+        let dinner = Meal(timestamp: now.addingTimeInterval(6 * 3600), timeZone: toronto, mealType: .dinner)
+        context.insert(dinner)
+        dinner.moveIn([entry], in: context)
+        try context.save()
+
+        _ = try undo(ids)
+
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 0)
+        #expect(try foodTombstones().count == 1)
+    }
+
+    @Test func anUndoOfEntriesAlreadyDeletedChangesNothing() throws {
+        let ids = try logFromWatch(food("Toast"))
+        _ = try undo(ids)
+        let tombstones = try foodTombstones().count
+
+        let again = try undo(ids)
+
+        #expect(again.failure == nil)
+        #expect(try foodTombstones().count == tombstones)
     }
 }

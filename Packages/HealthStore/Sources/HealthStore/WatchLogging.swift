@@ -113,48 +113,104 @@ public enum WatchSnapshotStore {
     }
 }
 
+/// What applying a watch request did.
+public struct WatchApplyResult: Equatable, Sendable {
+    /// Why nothing was logged, or `nil`.
+    public var failure: WatchLogFailure?
+    /// The `syncID`s of the entries a food request created, which its undo
+    /// deletes. Empty for other requests and failures.
+    public var loggedEntryIDs: [UUID]
+
+    public init(failure: WatchLogFailure? = nil, loggedEntryIDs: [UUID] = []) {
+        self.failure = failure
+        self.loggedEntryIDs = loggedEntryIDs
+    }
+}
+
 extension WatchLogRequest {
-    /// Logs the request at its tap time: a food into the meal Siri would
-    /// pick for that time (`SpokenLogTarget`), or an app-origin weight,
+    /// Applies the request at its tap time: a food is logged into the meal
+    /// Siri would pick for that time (`SpokenLogTarget`) and the result
+    /// carries the new entries' `syncID`s; an app-origin weight is saved,
     /// which the next Health sync writes to Apple Health. An `updateWeight`
     /// changes only that weight's value, through `WeightEntry.update`, so
     /// its Health sync version goes up; whatever value it has now is
-    /// overwritten. `food` and `weight` are the payload's identifiers,
-    /// already decoded by the caller (`nil` if they couldn't be, or the
-    /// payload has none). Returns why nothing was logged, or `nil`.
+    /// overwritten. An `undoFood` deletes the entries with the `syncIDs`
+    /// (those the undone request created, from the iPhone's ledger) through
+    /// `HealthRecords.delete`, which records their Health tombstones, and
+    /// any meal that leaves empty; entries already gone are skipped.
+    /// `food`, `weight` and `entries` are the payload's identifiers,
+    /// already decoded by the caller (`nil` or empty if they couldn't be,
+    /// or the payload has none). Nothing is saved.
     @discardableResult
     public func apply(
         food foodID: PersistentIdentifier?,
         weight weightID: PersistentIdentifier? = nil,
+        entries syncIDs: [UUID] = [],
         timeZone: TimeZone = .current,
         in context: ModelContext
-    ) -> WatchLogFailure? {
-        if let failure = validationFailure { return failure }
+    ) -> WatchApplyResult {
+        if let failure = validationFailure { return WatchApplyResult(failure: failure) }
+        var logged: [UUID] = []
         switch payload {
         case .food(_, let amount):
-            guard let foodID, let food = Food.withID(foodID, in: context) else { return .foodNotFound }
+            guard let foodID, let food = Food.withID(foodID, in: context) else { return WatchApplyResult(failure: .foodNotFound) }
             do {
                 let target = try Meal.spokenTarget(meal: nil, day: nil, now: tappedAt, timeZone: timeZone, in: context)
                 do {
-                    try FoodEntry.log([SpokenLogItem(food: food, amount: amount)], into: target, timeZone: timeZone, now: tappedAt, in: context)
+                    let result = try FoodEntry.log([SpokenLogItem(food: food, amount: amount)], into: target, timeZone: timeZone, now: tappedAt, in: context)
+                    logged = result.entries.map(\.syncID)
                 } catch {
-                    return .amountDoesNotFit
+                    return WatchApplyResult(failure: .amountDoesNotFit)
                 }
             } catch {
-                return .notSaved
+                return WatchApplyResult(failure: .notSaved)
+            }
+        case .undoFood:
+            do {
+                try Self.deleteEntries(withSyncIDs: syncIDs, in: context)
+            } catch {
+                return WatchApplyResult(failure: .notSaved)
             }
         case .weight(let kilograms):
             WeightEntry.log(kilograms: kilograms, at: tappedAt, in: context)
         case .updateWeight(_, let kilograms):
-            guard let weightID, let weight = WeightEntry.withID(weightID, in: context) else { return .weightNotFound }
+            guard let weightID, let weight = WeightEntry.withID(weightID, in: context) else { return WatchApplyResult(failure: .weightNotFound) }
             do {
                 try weight.update(kilograms: kilograms)
             } catch HealthRecordError.readOnly {
-                return .weightNotEditable
+                return WatchApplyResult(failure: .weightNotEditable)
             } catch {
-                return .notSaved
+                return WatchApplyResult(failure: .notSaved)
             }
         }
-        return nil
+        return WatchApplyResult(loggedEntryIDs: logged)
+    }
+
+    /// Deletes every entry with one of `syncIDs` (sync may have duplicated
+    /// one) and each meal that leaves empty, with exactly one Health
+    /// tombstone per entry. Which meals empty is worked out before
+    /// deleting, as in `FoodEntry.move`.
+    private static func deleteEntries(withSyncIDs syncIDs: [UUID], in context: ModelContext) throws {
+        var doomed: [FoodEntry] = []
+        var doomedIDs = Set<PersistentIdentifier>()
+        for syncID in syncIDs {
+            let target = syncID
+            let descriptor = FetchDescriptor<FoodEntry>(predicate: #Predicate { $0.syncID == target })
+            for entry in try context.fetch(descriptor) where doomedIDs.insert(entry.persistentModelID).inserted {
+                doomed.append(entry)
+            }
+        }
+        var emptied: [Meal] = []
+        for meal in doomed.compactMap(\.meal) where !emptied.contains(where: { $0 === meal }) {
+            if (meal.entries ?? []).allSatisfy({ doomedIDs.contains($0.persistentModelID) }) {
+                emptied.append(meal)
+            }
+        }
+        for entry in doomed where !emptied.contains(where: { $0 === entry.meal }) {
+            HealthRecords.delete(entry, in: context)
+        }
+        for meal in emptied {
+            HealthRecords.delete(meal, in: context)
+        }
     }
 }

@@ -216,11 +216,11 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 01: HealthCore undo request, ledger entry map and glance state (completed)
 
-### Phase 2: iPhone and watch sides
+### ✅ Phase 2: iPhone and watch sides
 **Parallel Tasks:**
-- Task 02: HealthStore report logged entries and apply an undo (depends on: 01)
-- Task 04: Watch Undo on the Log page (depends on: 01)
-- Task 05: Watch Today gauge and waiting states (depends on: 01)
+- ✔️ Task 02: HealthStore report logged entries and apply an undo (depends on: 01) (completed)
+- ✔️ Task 04: Watch Undo on the Log page (depends on: 01) (completed)
+- ✔️ Task 05: Watch Today gauge and waiting states (depends on: 01) (completed)
 
 ### Phase 3: iPhone wiring
 **Parallel Tasks:**

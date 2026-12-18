@@ -8,7 +8,7 @@ import WidgetKit
 /// The watch's end of the link to the iPhone. It keeps the last snapshot
 /// (also in the App Group file, so the app opens with it and the
 /// complications can read it) and sends log requests. The watch has no
-/// store: every log is written by the iPhone.
+/// store: every log, and every undo of one, is a request the iPhone applies.
 @Observable
 @MainActor
 final class WatchSession {
@@ -31,14 +31,31 @@ final class WatchSession {
 
     private(set) var snapshot: WatchSnapshot?
     private(set) var states: [String: LogState] = [:]
-    /// The food logged last, whose state the Log page shows.
+    /// The food logged last, whose state the Log page shows (the undo's
+    /// state once `lastFoodUndoID` is set).
     private(set) var lastLoggedFood: WatchSnapshot.Food?
+
+    /// The request that logged `lastLoggedFood`, which an undo names.
+    struct FoodRequest: Equatable {
+        let id: UUID
+        let tappedAt: Date
+    }
+
+    private(set) var lastFoodRequest: FoodRequest?
+    /// The undo request sent for `lastLoggedFood`. Non-nil means it was
+    /// undone (or is being undone): `states` then holds the undo's state
+    /// under the food's key.
+    private(set) var lastFoodUndoID: UUID?
     /// The weight edited last, whose state (`weightEditKey`) the Weight
     /// page shows while it's still the latest weight.
     private(set) var editedWeightID: String?
     /// The latest queued request for each `states` key, until the
     /// snapshot's outcomes say what became of it.
     @ObservationIgnored private var queuedRequests: [String: UUID] = [:]
+    /// The latest request sent for each `states` key. A log and its undo
+    /// share a key, and the same food can be logged again, so a late answer
+    /// for an older request mustn't overwrite the newer one's state.
+    @ObservationIgnored private var latestRequests: [String: UUID] = [:]
     /// Requests made before the session finished activating, sent once it
     /// has.
     @ObservationIgnored private var unsentRequests: [(request: WatchLogRequest, key: String)] = []
@@ -139,8 +156,25 @@ final class WatchSession {
     }
 
     func log(_ food: WatchSnapshot.Food) {
+        let request = WatchLogRequest(tappedAt: .now, payload: .food(id: food.id, amount: food.amount))
         lastLoggedFood = food
-        send(WatchLogRequest(tappedAt: .now, payload: .food(id: food.id, amount: food.amount)), key: food.id)
+        lastFoodRequest = FoodRequest(id: request.id, tappedAt: request.tappedAt)
+        lastFoodUndoID = nil
+        send(request, key: food.id)
+    }
+
+    /// Asks the iPhone to delete the entries the last food's log made. Only
+    /// a request: the watch deletes nothing itself.
+    func undoLastFood() {
+        guard let food = lastLoggedFood, let logged = lastFoodRequest, lastFoodUndoID == nil,
+              let state = states[food.id], state == .logged || state == .queued
+        else { return }
+        let request = WatchLogRequest(tappedAt: .now, payload: .undoFood(requestID: logged.id))
+        lastFoodUndoID = request.id
+        // A log still queued reaches the iPhone later, and an undo sent by
+        // message would arrive first and find nothing to undo. `transferUserInfo`
+        // delivers in order, so queue the undo behind it.
+        send(request, key: food.id, alwaysQueue: state == .queued)
     }
 
     func logWeight(kilograms: Double) {
@@ -193,7 +227,8 @@ final class WatchSession {
         snapshot = received
         for (key, id) in queuedRequests {
             guard let outcome = received.requestOutcomes.first(where: { $0.requestID == id }) else { continue }
-            states[key] = outcome.failure.map { .failed($0.message) } ?? .logged
+            let isUndo = id == lastFoodUndoID
+            states[key] = outcome.failure.map { .failed($0.message(forUndo: isUndo)) } ?? .logged
             queuedRequests[key] = nil
         }
         try? FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -212,9 +247,13 @@ final class WatchSession {
     /// iPhone app and replies), and otherwise queues with
     /// `transferUserInfo`. A failed message is queued too; the iPhone
     /// ignores a request ID it already applied, so it can't log twice.
-    private func send(_ request: WatchLogRequest, key: String) {
+    /// `alwaysQueue` skips `sendMessage`, for an undo of a log that is itself
+    /// still queued.
+    private func send(_ request: WatchLogRequest, key: String, alwaysQueue: Bool = false) {
+        let isUndo = request.payload.isUndo
+        latestRequests[key] = request.id
         guard let data = try? request.encoded() else {
-            states[key] = .failed(WatchLogFailure.notSaved.message)
+            states[key] = .failed(WatchLogFailure.notSaved.message(forUndo: isUndo))
             return
         }
         let session = WCSession.default
@@ -226,7 +265,7 @@ final class WatchSession {
             return
         }
         let message: [String: Any] = [WatchMessageKey.request: data]
-        guard session.isReachable else {
+        guard session.isReachable, !alwaysQueue else {
             queue(message, id: request.id, key: key)
             return
         }
@@ -237,9 +276,15 @@ final class WatchSession {
         session.sendMessage(message, replyHandler: { @Sendable [weak self] reply in
             let replyData = reply[WatchMessageKey.reply] as? Data
             let snapshotData = reply[WatchMessageKey.snapshot] as? Data
-            Task { @MainActor in self?.handleReply(replyData, snapshot: snapshotData, key: key) }
+            Task { @MainActor in
+                self?.handleReply(replyData, snapshot: snapshotData, key: key, id: id, isUndo: isUndo)
+            }
         }, errorHandler: { @Sendable [weak self] _ in
-            Task { @MainActor in self?.queue([WatchMessageKey.request: data], id: id, key: key) }
+            Task { @MainActor in
+                // Not if a newer request for this key has been sent since.
+                guard self?.latestRequests[key] == id else { return }
+                self?.queue([WatchMessageKey.request: data], id: id, key: key)
+            }
         })
     }
 
@@ -263,16 +308,17 @@ final class WatchSession {
               let key = queuedRequests.first(where: { $0.value == request.id })?.key
         else { return }
         queuedRequests[key] = nil
-        states[key] = .failed(WatchLogFailure.notSaved.message)
+        states[key] = .failed(WatchLogFailure.notSaved.message(forUndo: request.payload.isUndo))
     }
 
-    private func handleReply(_ data: Data?, snapshot: Data?, key: String) {
+    private func handleReply(_ data: Data?, snapshot: Data?, key: String, id: UUID, isUndo: Bool) {
         if let snapshot { receive(snapshotData: snapshot) }
+        guard latestRequests[key] == id else { return }
         guard let data, let reply = try? WatchLogReply.decode(data) else {
-            states[key] = .failed(WatchLogFailure.notSaved.message)
+            states[key] = .failed(WatchLogFailure.notSaved.message(forUndo: isUndo))
             return
         }
-        states[key] = reply.failure.map { .failed($0.message) } ?? .logged
+        states[key] = reply.failure.map { .failed($0.message(forUndo: isUndo)) } ?? .logged
     }
 
     /// Resumes a search once: with the reply, or `nil` on an error or the

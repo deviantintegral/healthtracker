@@ -14,7 +14,7 @@ struct WeightLogView: View {
                 WeightPicker(unit: snapshot.weightUnit, latest: snapshot.latestWeight, goalText: Self.goalText(snapshot))
             } else {
                 // The unit isn't known until the iPhone sends it.
-                OpenOnIPhoneView()
+                OpenOnIPhoneView(state: .noSnapshot)
             }
         }
         .navigationTitle("Weight")
