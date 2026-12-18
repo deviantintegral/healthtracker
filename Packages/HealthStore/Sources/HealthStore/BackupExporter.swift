@@ -92,7 +92,8 @@ public enum BackupExporter {
                     effectiveFrom: goal.effectiveFrom,
                     timeZone: goal.timeZoneIdentifier,
                     kilocalories: goal.kilocalories,
-                    createdAt: goal.createdAt
+                    createdAt: goal.createdAt,
+                    source: goal.sourceRaw
                 )
             },
             dailyActivity: activity.map { record in

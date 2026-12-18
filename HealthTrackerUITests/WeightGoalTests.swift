@@ -78,7 +78,13 @@ final class WeightGoalTests: XCTestCase {
         expectField("goal-value", recommended, in: app)
         #endif
 
-        // Today's Goal row shows the recommendation.
+        // Goal History says where today's goal came from. Downwards only:
+        // on iPhone a drag down at the top of the form closes Settings.
+        revealBelow("goal-history-row", in: app)
+        attachSettingsScreenshot(named: "Goal History with a goal from the weight goal", app: app)
+
+        // Today's Goal row shows the recommendation, and that it came from
+        // the weight goal (#309).
         closeSettings(in: app)
         let goalRow = app.descendants(matching: .any).matching(identifier: "today-row-goal").firstMatch
         let shown = Self.grouped(recommended)
@@ -86,6 +92,13 @@ final class WeightGoalTests: XCTestCase {
             goalRow.wait(for: \.[showing: shown], toEqual: true, timeout: 30),
             "Today's Goal row doesn't show \(shown): \(goalRow.label)"
         )
+        // On iPhone the row is one button with the source in its value;
+        // on the Mac and iPad it is the caption's own text.
+        let source = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", "from your weight goal", "from your weight goal"
+        )).firstMatch
+        XCTAssertTrue(source.waitToExist(timeout: 30), "Today doesn't say the goal came from the weight goal")
+        attachScreenshot(named: "Today with a goal from the weight goal", app: app)
     }
 
     /// Clear Weight Goal removes the goal, its result and Weight's goal

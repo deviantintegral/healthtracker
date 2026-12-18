@@ -173,12 +173,14 @@ struct WeightGoalResultSection: View {
     }
 
     /// Disabled when today's goal already is `kilocalories`, so it can't
-    /// record the same goal again.
+    /// record the same goal again. (A goal typed to the same number stays
+    /// "entered": the button is disabled then.)
     private func useThisGoal(_ kilocalories: Double) -> some View {
         Button("Use This Goal") {
             let today = LoggedDay.today
             modelContext.edit(undoManager: undoManager) {
-                _ = try? CalorieGoal.set(kilocalories: kilocalories, from: today, in: modelContext)
+                // Recorded as from the weight goal, so Today and Goal History say so (#309).
+                _ = try? CalorieGoal.set(kilocalories: kilocalories, from: today, source: .weightGoal, in: modelContext)
             }
             undoManager?.setActionName(String(localized: "Set Goal"))
         }

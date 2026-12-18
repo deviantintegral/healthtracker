@@ -311,10 +311,13 @@ extension CalorieGoal: UndoableModel {
         var timeZoneIdentifier: String
         var kilocalories: Double
         var createdAt: Date
+        var sourceRaw: String?
     }
 
     public var undoValues: UndoValues {
-        UndoValues(effectiveFrom: effectiveFrom, timeZoneIdentifier: timeZoneIdentifier, kilocalories: kilocalories, createdAt: createdAt)
+        UndoValues(
+            effectiveFrom: effectiveFrom, timeZoneIdentifier: timeZoneIdentifier, kilocalories: kilocalories,
+            createdAt: createdAt, sourceRaw: sourceRaw)
     }
 
     public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
@@ -322,6 +325,7 @@ extension CalorieGoal: UndoableModel {
         timeZoneIdentifier = values.timeZoneIdentifier
         kilocalories = values.kilocalories
         createdAt = values.createdAt
+        sourceRaw = values.sourceRaw
     }
 
     public static func makeForUndo() -> CalorieGoal {
@@ -329,7 +333,7 @@ extension CalorieGoal: UndoableModel {
     }
 
     public static var undoPropertyNames: Set<String> {
-        ["effectiveFrom", "timeZoneIdentifier", "kilocalories", "createdAt"]
+        ["effectiveFrom", "timeZoneIdentifier", "kilocalories", "createdAt", "sourceRaw"]
     }
 }
 
