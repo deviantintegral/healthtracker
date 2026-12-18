@@ -2,7 +2,7 @@
 id: 1
 group: "core-rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swift
@@ -19,12 +19,12 @@ Add the Linux-tested rules plan 74 needs ("HealthCore rules"): re-casing all-cap
 Swift (Foundation only) and Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `ProductNameCasing.display(_:)` in `Sources/HealthCore/Barcodes/`: text with letters and no lower-case letter is title-cased word by word ("PEANUT BUTTER" → "Peanut Butter", "CAFÉ" → "Café", "WHOLE-WHEAT" → "Whole-Wheat"); words containing a digit are lowered whole ("1.5KG" → "1.5kg"); mixed-case text ("ONLY PEANUTS Kraft") and empty or whitespace text are returned unchanged.
-- [ ] `BarcodeCatalogue.origin(of:named:region:in:)` matches names case-insensitively, so "Peanut Butter" finds the product published as "PEANUT BUTTER"; the fallback to the first product is unchanged.
-- [ ] `LabelCorrection.largeChangeThreshold = 0.2` and `NutrientDifference.isLargeChange`: true only when both values are known and `abs(scanned - current) > 0.2 × max(abs(current), abs(scanned))`. 600 → 781 kcal is large; 600 → 640 is not; nil on either side is not.
-- [ ] `LabelCorrection.clearsByItself` (documented as To Review's rule) is true exactly when `isEmpty`.
-- [ ] A helper beside `LabelFlag` returns the distinct flagged `LabelField`s in form order (name, brand, basis, serving weight, nutrients table, then nutrients in `Nutrient` order); repeated flags on one field give one entry.
-- [ ] `cd Packages/HealthCore && swift test` passes with no new warnings.
+- [x] `ProductNameCasing.display(_:)` in `Sources/HealthCore/Barcodes/`: text with letters and no lower-case letter is title-cased word by word ("PEANUT BUTTER" → "Peanut Butter", "CAFÉ" → "Café", "WHOLE-WHEAT" → "Whole-Wheat"); words containing a digit are lowered whole ("1.5KG" → "1.5kg"); mixed-case text ("ONLY PEANUTS Kraft") and empty or whitespace text are returned unchanged.
+- [x] `BarcodeCatalogue.origin(of:named:region:in:)` matches names case-insensitively, so "Peanut Butter" finds the product published as "PEANUT BUTTER"; the fallback to the first product is unchanged.
+- [x] `LabelCorrection.largeChangeThreshold = 0.2` and `NutrientDifference.isLargeChange`: true only when both values are known and `abs(scanned - current) > 0.2 × max(abs(current), abs(scanned))`. 600 → 781 kcal is large; 600 → 640 is not; nil on either side is not.
+- [x] `LabelCorrection.clearsByItself` (documented as To Review's rule) is true exactly when `isEmpty`.
+- [x] A helper beside `LabelFlag` returns the distinct flagged `LabelField`s in form order (name, brand, basis, serving weight, nutrients table, then nutrients in `Nutrient` order); repeated flags on one field give one entry.
+- [x] `cd Packages/HealthCore && swift test` passes with no new warnings.
 
 Use your internal Todo tool to track these and keep on track.
 

@@ -23,6 +23,17 @@ public struct LabelCorrection: Equatable, Sendable {
             self.current = current
             self.scanned = scanned
         }
+
+        /// Whether the scan differs from the food by more than
+        /// `LabelCorrection.largeChangeThreshold` of the larger value. Only
+        /// when both values are known: a value the food doesn't state, or
+        /// the scan didn't read, isn't a likely misread. A change this big
+        /// is more often a misread than a mislabelled database entry, so
+        /// the review warns about it.
+        public var isLargeChange: Bool {
+            guard let current, let scanned else { return false }
+            return abs(scanned - current) > LabelCorrection.largeChangeThreshold * max(abs(current), abs(scanned))
+        }
     }
 
     /// A food's label once a scan is applied.
@@ -37,6 +48,11 @@ public struct LabelCorrection: Equatable, Sendable {
             self.nutrients = nutrients
         }
     }
+
+    /// How far a scanned value may differ from the saved one, as a fraction
+    /// of the larger of the two, before the review flags it as a likely
+    /// misread (see `NutrientDifference.isLargeChange`).
+    public static let largeChangeThreshold = 0.2
 
     /// The amount both labels' values were converted to: 100 g or 100 ml.
     /// `nil` when they couldn't be related and were compared as stated,
@@ -80,6 +96,11 @@ public struct LabelCorrection: Equatable, Sendable {
     /// Whether the scan agrees with the food: nothing to offer. Nutrients
     /// the scan didn't read don't count, because applying keeps them.
     public var isEmpty: Bool { nutrients.isEmpty && newServings.isEmpty && !isIncomparable }
+
+    /// Whether To Review drops this check without asking: the scan agrees
+    /// with the food, so applying it would change nothing. The one
+    /// definition of that rule, shared by every caller that clears checks.
+    public var clearsByItself: Bool { isEmpty }
 
     /// Whether Apply has something to change and can change it.
     public var canApply: Bool { !isEmpty && applied != nil }

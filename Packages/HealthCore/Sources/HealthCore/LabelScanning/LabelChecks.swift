@@ -88,6 +88,37 @@ public struct LabelFlag: Hashable, Sendable {
     }
 }
 
+extension LabelField {
+    /// Position in the review form: name, brand, basis, serving weight, the
+    /// nutrition table, then nutrients in `Nutrient` order.
+    fileprivate var formOrder: Int {
+        switch self {
+        case .name: -5
+        case .brand: -4
+        case .basis: -3
+        case .servingWeight: -2
+        case .nutrients: -1
+        case .nutrient(let nutrient): Nutrient.allCases.firstIndex(of: nutrient) ?? Nutrient.allCases.count
+        }
+    }
+}
+
+extension Sequence where Element == LabelFlag {
+    /// The distinct fields these flags point at, in the review form's
+    /// order. Two flags on Energy are one entry, so the "values to check"
+    /// summary counts fields rather than messages. The table-wide
+    /// `.nutrients` flag is its own entry.
+    public var flaggedFields: [LabelField] {
+        Set(map(\.field)).sorted { $0.formOrder < $1.formOrder }
+    }
+}
+
+extension LabelDraft {
+    /// The distinct flagged fields in form order (see `LabelFlag`'s
+    /// `flaggedFields`).
+    public var flaggedFields: [LabelField] { flags.flaggedFields }
+}
+
 /// A scanned food ready for review: its values and the fields to check.
 public struct LabelDraft: Equatable, Codable, Sendable {
     public var label: NormalizedLabel

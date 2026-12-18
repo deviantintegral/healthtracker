@@ -299,10 +299,10 @@ No cycles.
 **Validation Gates:**
 - Reference: `.ai/strikethroo/config/hooks/POST_PHASE.md`
 
-### Phase 1: Rules and independent fixes
+### ✅ Phase 1: Rules and independent fixes
 **Parallel Tasks:**
-- Task 01: HealthCore rules (casing, origin, large change, clearing, flagged fields)
-- Task 10: Readable calorie goal warning and favourite star
+- ✔️ Task 01: HealthCore rules (casing, origin, large change, clearing, flagged fields)
+- ✔️ Task 10: Readable calorie goal warning and favourite star
 
 ### Phase 2: Store and review screens
 **Parallel Tasks:**

@@ -458,7 +458,9 @@ public final class BarcodeCatalogue: Sendable {
     /// product's name), else the first in `searchOrder`. When both files
     /// have the barcode, a food saved on a device in another region came
     /// from the other file, and this device's order alone would credit the
-    /// wrong one.
+    /// wrong one. Names compare without regard to case, so a food saved
+    /// with the re-cased name (`ProductNameCasing`) or the database's
+    /// all-caps one finds its product either way.
     public static func origin(
         of gtin: GTIN,
         named name: String,
@@ -466,6 +468,6 @@ public final class BarcodeCatalogue: Sendable {
         in catalogues: [BarcodeCatalogue]
     ) -> (product: BarcodeProduct, catalogue: BarcodeCatalogue)? {
         let matches = products(for: gtin, region: region, in: catalogues)
-        return matches.first { $0.product.name == name } ?? matches.first
+        return matches.first { $0.product.name.caseInsensitiveCompare(name) == .orderedSame } ?? matches.first
     }
 }

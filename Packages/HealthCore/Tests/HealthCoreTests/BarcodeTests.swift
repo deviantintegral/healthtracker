@@ -147,6 +147,10 @@ struct BarcodeTests {
             #expect(BarcodeCatalogue.origin(of: gtin, named: "American", region: "CA", in: catalogues)?.catalogue.region == "US")
             #expect(BarcodeCatalogue.origin(of: gtin, named: "Canadian", region: "US", in: catalogues)?.catalogue.region == "CA")
             #expect(BarcodeCatalogue.origin(of: gtin, named: "My cereal", region: "CA", in: catalogues)?.catalogue.region == "CA")
+            // Names compare without regard to case, so a food saved with the
+            // re-cased name (or the old all-caps one) finds its product.
+            #expect(BarcodeCatalogue.origin(of: gtin, named: "AMERICAN", region: "CA", in: catalogues)?.catalogue.region == "US")
+            #expect(BarcodeCatalogue.origin(of: gtin, named: "canadian", region: "US", in: catalogues)?.catalogue.region == "CA")
             for region in ["US", "CA", "FR"] {
                 #expect(BarcodeCatalogue.product(for: GTIN("4006381333931")!, region: region, in: catalogues)?.catalogue.region == "US")
                 #expect(BarcodeCatalogue.product(for: GTIN("068100084665")!, region: region, in: catalogues)?.catalogue.region == "CA")
