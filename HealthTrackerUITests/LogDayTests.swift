@@ -100,7 +100,7 @@ final class LogDayTests: XCTestCase {
         // Snack was emptied, so it's deleted and its empty meal shows.
         _ = element("empty-meal-Snack", in: app)
         attachScreenshot(named: "Log Day 05 After Move To", app: app)
-        app.typeKey("z", modifierFlags: .command)
+        undo(in: app) { waitForMeal("Snack", of: "Apple", in: app, timeout: $0) }
         XCTAssertTrue(waitForMeal("Snack", of: "Apple", in: app), "Undo didn't put Apple back in Snack")
     }
 
@@ -154,7 +154,7 @@ final class LogDayTests: XCTestCase {
         attachScreenshot(named: "Log Day 09 Unsaved Dinner filled", app: app)
 
         // One undo puts the food back and removes the Dinner.
-        app.typeKey("z", modifierFlags: .command)
+        undo(in: app) { waitForMeal("Breakfast", of: "Greek Yogurt", in: app, timeout: $0) }
         XCTAssertTrue(waitForMeal("Breakfast", of: "Greek Yogurt", in: app), "Undo didn't put Greek Yogurt back in Breakfast")
     }
 
@@ -375,6 +375,8 @@ final class LogDayTests: XCTestCase {
             openContextMenu(of: row)
             press(menuItem("Log Again Today", in: app))
             _ = element("log-again-confirmation", in: app)
+            // The banner slides in: a press before it settles misses.
+            waitUntilSettled(element("log-again-show-today", in: app))
             attachScreenshot(named: "Log Day large text \(appearance) 01 Log Again banner", app: app)
             press("log-again-show-today", in: app)
             XCTAssertTrue(waitForLabel("Today,", app: app))
@@ -401,6 +403,22 @@ final class LogDayTests: XCTestCase {
         app.typeKey("[", modifierFlags: .command)
         #else
         press(app.buttons["Previous Day"].firstMatch)
+        #endif
+    }
+
+    /// Presses ⌘Z, for a change that is the only one the test can undo.
+    ///
+    /// In the iOS simulator, the first key press after a context menu
+    /// closes doesn't reach the app, and the next one does (seen on the
+    /// Mac VMs: after two Move To's, four presses undid the first move on
+    /// the third). So when `undone` doesn't come true within 4 seconds of
+    /// the first press, ⌘Z is pressed once more. A press that did arrive
+    /// has emptied the undo stack, so the second can't undo anything else.
+    @MainActor
+    private func undo(in app: XCUIApplication, undone: (TimeInterval) -> Bool) {
+        app.typeKey("z", modifierFlags: .command)
+        #if os(iOS)
+        if !undone(4) { app.typeKey("z", modifierFlags: .command) }
         #endif
     }
 
