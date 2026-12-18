@@ -198,6 +198,9 @@ struct LogView: View {
                 // A tapped reminder waits for this sheet to close.
                 .countsAsOpenForm()
             }
+            // And while one sheet hands over to the next (New Meal's Save
+            // to Add Food), when neither's content is on screen.
+            .countsAsOpenForm(while: sheet != nil)
             // Here, not on the meal's section: presented from a List row,
             // the dialog's delete on macOS left the window's Undo disabled
             // (issue #256).

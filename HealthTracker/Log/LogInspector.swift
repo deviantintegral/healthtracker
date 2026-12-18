@@ -358,8 +358,11 @@ struct MealInspector: View {
         if case .empty(let meal) = subject { meal.day } else { nil }
     }
 
+    /// The meal's type and time; only its type for an empty meal with no
+    /// time the user set, as its header in the list (issue #312).
     private var title: String {
-        "\(baseline.mealType.name) · \(baseline.timestamp.formatted(date: .omitted, time: .shortened))"
+        if case .empty(let meal) = subject, meal.fixedTime == nil { return baseline.mealType.name }
+        return "\(baseline.mealType.name) · \(baseline.timestamp.formatted(date: .omitted, time: .shortened))"
     }
 
     /// "3 foods · 450 kcal", or that nothing is logged yet.

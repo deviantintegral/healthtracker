@@ -145,7 +145,7 @@ final class EmptyMealsTests: XCTestCase {
 
         previousDay(app)
         _ = element("empty-meal-Breakfast", in: app)
-        attachScreenshot(named: "Dark yesterday with typical times", app: app)
+        attachScreenshot(named: "Dark yesterday with names only", app: app)
 
         // Edit Meal… is the empty meal's only action.
         press("empty-meal-actions-Breakfast", in: app)

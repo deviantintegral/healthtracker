@@ -178,7 +178,7 @@ final class LogDayTests: XCTestCase {
         XCTAssertTrue(waitForLabel("Tomorrow,", app: app), "A second swipe to the left didn't show tomorrow")
         // A mostly vertical drag isn't a swipe.
         swipeDayBar(by: 30, down: 120, in: app)
-        XCTAssertTrue(waitForLabel("Tomorrow,", app: app), "A vertical drag changed the day")
+        XCTAssertFalse(waitForLabelNot("Tomorrow,", app: app, timeout: 2), "A vertical drag changed the day")
 
         // Taps still reach the buttons.
         previousDay(app)
