@@ -389,12 +389,16 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var timeZone: String?
         public var kilocalories: Double?
         public var createdAt: Date?
+        /// `CalorieGoalSource`'s stored value: `"weightGoal"` for a goal set
+        /// with Use This Goal; absent for one entered by hand.
+        public var source: String?
 
-        public init(effectiveFrom: Date? = nil, timeZone: String? = nil, kilocalories: Double? = nil, createdAt: Date? = nil) {
+        public init(effectiveFrom: Date? = nil, timeZone: String? = nil, kilocalories: Double? = nil, createdAt: Date? = nil, source: String? = nil) {
             self.effectiveFrom = effectiveFrom
             self.timeZone = timeZone
             self.kilocalories = kilocalories
             self.createdAt = createdAt
+            self.source = source
         }
 
         public init(from decoder: any Decoder) throws {
@@ -403,6 +407,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             timeZone = c.lenient(String.self, .timeZone)
             kilocalories = c.lenient(Double.self, .kilocalories)
             createdAt = c.lenient(Date.self, .createdAt)
+            source = c.lenient(String.self, .source)
         }
     }
 

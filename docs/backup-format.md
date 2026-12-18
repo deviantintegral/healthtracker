@@ -75,7 +75,7 @@ A **recipe** is a food with `recipeServings` set. Its `labelBasis` is one servin
 
 **Weight**: `syncID`, `healthSyncVersion`, `timestamp`, `kilograms`, `note`, `origin` (`app` or `health`), and for Health-origin weights `healthSourceName` and `healthSampleUUID`. Health-origin weights are exported for people reading the file, but a restore never brings them back: they are Health's data, and Health sync keeps them current.
 
-**Calorie goal**: `effectiveFrom` (start of the first day, in `timeZone`), `timeZone`, `kilocalories`, `createdAt`. The goal for a day is the latest one starting on or before it.
+**Calorie goal**: `effectiveFrom` (start of the first day, in `timeZone`), `timeZone`, `kilocalories`, `createdAt`, `source` (`"weightGoal"` when the goal was set with Use This Goal from the weight goal; absent when it was entered by hand, as in files from before sources were recorded; an unknown value reads as entered). The goal for a day is the latest one starting on or before it.
 
 **Daily activity**: `day` (start of the day, in `timeZone`), `timeZone`, `activeKilocalories`, `updatedAt`.
 

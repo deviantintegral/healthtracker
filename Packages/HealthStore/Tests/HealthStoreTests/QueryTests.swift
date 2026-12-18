@@ -57,6 +57,35 @@ struct QueryTests {
         #expect(try CalorieGoal.inEffect(on: march1.adding(days: 30), in: context)?.kilocalories == 1900)
     }
 
+    @Test func aGoalRecordsItsSourceAndTheLatestSetForADayWins() throws {
+        // Entered by default, stored as nil.
+        let typed = try CalorieGoal.set(kilocalories: 2200, from: march1, timeZone: toronto, in: context)
+        #expect(typed.source == .entered)
+        #expect(typed.sourceRaw == nil)
+
+        // Use This Goal on the same day updates the record and its source.
+        let used = try CalorieGoal.set(kilocalories: 1820, from: march1, source: .weightGoal, timeZone: toronto, in: context)
+        #expect(used === typed)
+        #expect(used.source == .weightGoal)
+        try context.save()
+        #expect(try DaySummary.load(day: march1.adding(days: 3), in: context).goalSource == .weightGoal)
+
+        // Typing a goal afterwards makes it entered again.
+        try CalorieGoal.set(kilocalories: 1900, from: march1, timeZone: toronto, in: context)
+        #expect(try CalorieGoal.inEffect(on: march1, in: context)?.source == .entered)
+
+        // A later day's goal has its own source; earlier days keep theirs.
+        try CalorieGoal.set(kilocalories: 1700, from: march1.adding(days: 10), source: .weightGoal, timeZone: toronto, in: context)
+        try context.save()
+        #expect(try DaySummary.load(day: march1.adding(days: 5), in: context).goalSource == .entered)
+        #expect(try DaySummary.load(day: march1.adding(days: 12), in: context).goalSource == .weightGoal)
+        #expect(try DaySummary.load(day: march1.adding(days: -1), in: context).goalSource == nil)
+
+        // A value this version doesn't know reads as entered.
+        used.sourceRaw = "somethingNewer"
+        #expect(used.source == .entered)
+    }
+
     @Test func activityUpsertUpdatesAndMergesDuplicates() throws {
         try DailyActivityStore.upsert(day: march1, timeZone: toronto, activeKilocalories: 100, in: context)
         try DailyActivityStore.upsert(day: march1, timeZone: toronto, activeKilocalories: 250, in: context)

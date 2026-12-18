@@ -17,6 +17,28 @@ public struct WeightGoalRecord: Equatable, Sendable {
     }
 }
 
+/// How a daily calorie goal was set, so screens can say when it came from
+/// the weight goal (issue #309). Stored on the goal, never guessed from its
+/// value: the recommendation changes from day to day.
+public enum CalorieGoalSource: String, Equatable, Sendable, CaseIterable {
+    /// Typed into the Daily Goal field. Also every goal from before sources
+    /// were recorded, and any value this version doesn't know.
+    case entered
+    /// Set with Use This Goal from the weight goal's recommendation (or its
+    /// maintenance suggestion once the goal is reached).
+    case weightGoal
+
+    /// Reads the stored value: nil or unknown is `.entered`.
+    public init(storedValue: String?) {
+        self = storedValue.flatMap(Self.init(rawValue:)) ?? .entered
+    }
+
+    /// What to store: nil for `.entered`, so old and new records agree.
+    public var storedValue: String? {
+        self == .entered ? nil : rawValue
+    }
+}
+
 /// Biological sex as Mifflin-St Jeor and the calorie floor use it.
 public enum BodySex: String, Equatable, Sendable, CaseIterable {
     case female

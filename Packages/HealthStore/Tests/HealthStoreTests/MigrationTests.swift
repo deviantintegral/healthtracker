@@ -797,6 +797,54 @@ struct MigrationTests {
         #expect(try reopened.fetch(FetchDescriptor<FoodEntry>()).first?.isQuickCalories == true)
     }
 
+    @Test func v14StoreMigratesToV15WithEveryGoalEntered() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV15MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let day = LoggedDay(year: 2026, month: 12, day: 1)
+
+        // A store written by the V14 app, with a daily goal.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV14.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV14.mainStoreModels, version: SchemaV14.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV14.deviceLocalModels, version: SchemaV14.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            context.insert(SchemaV14.CalorieGoal(effectiveFrom: day, kilocalories: 2000))
+            try context.save()
+        }
+
+        // The current container migrates it: the goal is intact and reads as
+        // entered by hand. A source can then be stored.
+        do {
+            let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+            let goal = try #require(try context.fetch(FetchDescriptor<CalorieGoal>()).first)
+            #expect(goal.kilocalories == 2000)
+            #expect(goal.effectiveDay == day)
+            #expect(goal.sourceRaw == nil)
+            #expect(goal.source == .entered)
+            try CalorieGoal.set(kilocalories: 1820, from: day, source: .weightGoal, in: context)
+            try context.save()
+        }
+
+        let reopened = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        #expect(try reopened.fetch(FetchDescriptor<CalorieGoal>()).map(\.source) == [.weightGoal])
+    }
+
     @Test func newRowsGetTheirOwnSyncIDs() throws {
         let context = ModelContext(try HealthStoreContainer.make(.inMemory))
         let first = WeightEntry(kilograms: 80)

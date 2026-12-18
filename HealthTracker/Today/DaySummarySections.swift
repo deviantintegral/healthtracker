@@ -120,7 +120,7 @@ struct DayCaloriesSection<Tag: Hashable>: View {
             let value = energyUnit.format(kilocalories: goal)
             Button(action: editGoal) {
                 HStack {
-                    Text("Daily Goal")
+                    goalLabel
                     Spacer()
                     Text(value)
                         .foregroundStyle(.secondary)
@@ -134,16 +134,48 @@ struct DayCaloriesSection<Tag: Hashable>: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Daily Goal")
-            .accessibilityValue(value)
+            .accessibilityValue(goalAccessibilityValue(value))
             .accessibilityHint("Opens My Goals in Settings.")
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
             .tag(tag(.goal))
         } else {
-            LabeledContent("Daily Goal", value: summary?.goalKilocalories.map(energyUnit.format(kilocalories:)) ?? String(localized: "No goal set"))
-                .tag(tag(.goal))
-                .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
+            let value = summary?.goalKilocalories.map(energyUnit.format(kilocalories:)) ?? String(localized: "No goal set")
+            LabeledContent {
+                Text(value)
+            } label: {
+                goalLabel
+            }
+            // One element with the source in its value, as on iPhone.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Daily Goal")
+            .accessibilityValue(goalAccessibilityValue(value))
+            .tag(tag(.goal))
+            .accessibilityIdentifier("\(rowIdentifierPrefix)-row-goal")
         }
+    }
+
+    /// "Daily Goal", with "From your weight goal" under it when the goal in
+    /// effect was set with Use This Goal (issue #309).
+    @ViewBuilder
+    private var goalLabel: some View {
+        if let caption = summary?.goalSource?.caption {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Daily Goal")
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            Text("Daily Goal")
+        }
+    }
+
+    /// The row's VoiceOver value: the goal, then where it came from.
+    private func goalAccessibilityValue(_ value: String) -> String {
+        summary?.goalSource == .weightGoal
+            ? String(localized: "\(value), from your weight goal")
+            : value
     }
 }
 

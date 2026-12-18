@@ -13,6 +13,8 @@ public struct DaySummary: Equatable, Sendable {
     public let entries: [DayEntry]
     /// The day the goal in effect started on; `nil` when there's no goal.
     public let goalEffectiveFrom: LoggedDay?
+    /// How the goal in effect was set; `nil` when there's no goal.
+    public let goalSource: CalorieGoalSource?
     /// When the day's Active Energy was last updated; `nil` when there's none.
     public let activityUpdatedAt: Date?
 
@@ -45,6 +47,7 @@ public struct DaySummary: Equatable, Sendable {
             activeKilocalories: activity?.activeKilocalories,
             entries: entries,
             goalEffectiveFrom: goal?.effectiveDay,
+            goalSource: goal?.source,
             activityUpdatedAt: activity?.updatedAt
         )
     }

@@ -170,6 +170,20 @@ struct ModelUndoTests {
         #expect(try stored(CalorieGoal.self).isEmpty)
     }
 
+    @Test func undoingUseThisGoalRestoresTheGoalsSource() throws {
+        let day = LoggedDay(year: 2026, month: 6, day: 1)
+        try edit { _ = try CalorieGoal.set(kilocalories: 2000, from: day, in: context) }
+        try edit { _ = try CalorieGoal.set(kilocalories: 1820, from: day, source: .weightGoal, in: context) }
+        #expect(try stored(CalorieGoal.self).map(\.source) == [.weightGoal])
+
+        undoManager.undo()
+        #expect(try stored(CalorieGoal.self).map(\.source) == [.entered])
+        #expect(try stored(CalorieGoal.self).map(\.kilocalories) == [2000])
+        undoManager.redo()
+        #expect(try stored(CalorieGoal.self).map(\.source) == [.weightGoal])
+        #expect(try stored(CalorieGoal.self).map(\.kilocalories) == [1820])
+    }
+
     @Test func undoingWeightGoalAndProfileEditsRestoresThem() throws {
         let day = LoggedDay(year: 2027, month: 3, day: 1)
         try edit { _ = try WeightGoal.set(goalKilograms: 75, trendKilograms: 82, targetDay: day, in: context) }

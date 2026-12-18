@@ -809,6 +809,28 @@ struct BackupTests {
         #expect(editedPizza.food == nil)
     }
 
+    @Test func aGoalsSourceSurvivesExportAndRestore() throws {
+        let context = try newContext()
+        try CalorieGoal.set(kilocalories: 2100, from: nov2.adding(days: -30), timeZone: toronto, in: context)
+        try CalorieGoal.set(kilocalories: 1820, from: nov2.adding(days: -1), source: .weightGoal, timeZone: toronto, in: context)
+        try context.save()
+
+        let backup = try BackupExporter.backup(from: context, exportedAt: exportedAt)
+        #expect(backup.calorieGoals.map(\.source) == [nil, "weightGoal"])
+        let decoded = try HealthBackupCodec.decode(HealthBackupCodec.encode(backup)).backup
+
+        let restored = try newContext()
+        try BackupRestorer.replaceAll(with: decoded, in: restored)
+        #expect(try CalorieGoal.inEffect(on: nov2, in: restored)?.source == .weightGoal)
+        #expect(try CalorieGoal.inEffect(on: nov2.adding(days: -10), in: restored)?.source == .entered)
+
+        // Restoring over a goal on the same day replaces its source too.
+        try CalorieGoal.set(kilocalories: 1900, from: nov2.adding(days: -30), source: .weightGoal, timeZone: toronto, in: restored)
+        try restored.save()
+        try BackupRestorer.replaceAll(with: decoded, in: restored)
+        #expect(try CalorieGoal.inEffect(on: nov2.adding(days: -10), in: restored)?.source == .entered)
+    }
+
     @Test func theBackupCoversEveryStoredProperty() {
         let mapped: [String: Set<String>] = [
             "Food": [
@@ -828,7 +850,7 @@ struct BackupTests {
                 "syncID", "healthSyncVersion", "isQuickCalories", "food", "meal",
             ],
             "WeightEntry": ["timestamp", "kilograms", "note", "syncID", "healthSyncVersion", "originRaw", "healthSourceName", "healthSampleUUID"],
-            "CalorieGoal": ["effectiveFrom", "timeZoneIdentifier", "kilocalories", "createdAt"],
+            "CalorieGoal": ["effectiveFrom", "timeZoneIdentifier", "kilocalories", "createdAt", "sourceRaw"],
             "DailyActivity": ["day", "timeZoneIdentifier", "activeKilocalories", "updatedAt"],
             "PendingScan": [
                 "createdAt", "modifiedAt", "deviceID", "barcode", "isCorrection", "food", "frontPhotoData", "panelPhotoData", "stateRaw", "resultData",
