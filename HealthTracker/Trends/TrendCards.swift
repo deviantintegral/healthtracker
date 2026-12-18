@@ -160,23 +160,37 @@ extension LoggedDay {
 }
 
 extension TrendBucket {
-    /// "Tue, Nov 12" for a day, "Week of Nov 12" for a week.
+    /// "Tue, Nov 12" for a day, "Week of Nov 12" for a week, "November
+    /// 2026" for a month.
     var title: String {
         let date = start.chartDate
-        if isSingleDay {
+        switch granularity {
+        case .day:
             return date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        case .week:
+            return String(localized: "Week of \(date.formatted(.dateTime.day().month(.abbreviated)))")
+        case .month:
+            return date.formatted(.dateTime.month(.wide).year())
         }
-        return String(localized: "Week of \(date.formatted(.dateTime.day().month(.abbreviated)))")
     }
 }
 
 extension TrendReport {
+    /// Whether the range has so many buckets that point marks are drawn
+    /// small: Month, Year and All.
+    var hasManyBuckets: Bool { range == .month || range == .year || range == .all }
+
     /// The x-axis domain: every drawn bucket (`visibleBuckets`), so the
     /// three charts line up.
     var chartDomain: ClosedRange<Date> {
         let first = chartStart
         let last = visibleBuckets.last?.start ?? today
-        let end = range.isWeekly ? last.adding(days: 7) : today.adding(days: 1)
+        let end: LoggedDay
+        switch granularity {
+        case .day: end = today.adding(days: 1)
+        case .week: end = last.adding(days: 7)
+        case .month: end = last.startOfNextMonth
+        }
         return first.chartDate...end.chartDate
     }
 }
@@ -315,7 +329,7 @@ struct WeightCard: View {
                 LegendAndSelection(card: "weight", text: selectionText, selection: $selection) {
                     HStack(spacing: 12) {
                         LegendItem(
-                            title: report.range.isWeekly ? String(localized: "Weekly average") : String(localized: "Weigh-ins"),
+                            title: readingsTitle,
                             systemImage: "circle.fill",
                             color: readingColor
                         )
@@ -337,7 +351,7 @@ struct WeightCard: View {
 
     private var chart: some View {
         let weight = report.weight
-        let xUnit = report.range.bucketUnit
+        let xUnit = report.granularity.bucketUnit
         return Chart {
             ForEach(weight.readings.filter { report.isVisible($0.bucket) }) { reading in
                 PointMark(
@@ -422,13 +436,22 @@ struct WeightCard: View {
         }
     }
 
+    /// What a point on the chart is.
+    private var readingsTitle: String {
+        switch report.granularity {
+        case .day: String(localized: "Weigh-ins")
+        case .week: String(localized: "Weekly average")
+        case .month: String(localized: "Monthly average")
+        }
+    }
+
     private var selectionText: String? {
         guard let selection else { return nil }
         let values = report.weight.selection(for: selection)
         var parts = [selection.title]
         if !values.weighIns.isEmpty {
             let readings = values.weighIns.map(unit.format(kilograms:)).formatted(.list(type: .and, width: .narrow))
-            parts.append(report.range.isWeekly ? String(localized: "Average \(readings)") : readings)
+            parts.append(report.granularity == .day ? readings : String(localized: "Average \(readings)"))
         }
         if let trend = values.trendKilograms {
             parts.append(String(localized: "Trend \(unit.format(kilograms: trend))"))
@@ -566,7 +589,7 @@ struct CaloriesCard: View {
 
     private var chart: some View {
         let points = report.calories.points.filter { report.isVisible($0.bucket) }
-        let xUnit = report.range.bucketUnit
+        let xUnit = report.granularity.bucketUnit
         return Chart {
             ForEach(points.filter { $0.eatenKilocalories != nil }) { point in
                 BarMark(
@@ -586,7 +609,7 @@ struct CaloriesCard: View {
                 .foregroundStyle(budgetColor)
                 .lineStyle(StrokeStyle(lineWidth: 2))
                 .symbol(.circle)
-                .symbolSize(report.range == .month || report.range == .year ? 14 : 30)
+                .symbolSize(report.hasManyBuckets ? 14 : 30)
                 .accessibilityLabel(String(localized: "Budget, \(point.bucket.title)"))
                 .accessibilityValue(unit.format(kilocalories: point.budgetKilocalories!))
             }
@@ -726,7 +749,7 @@ struct MacrosCard: View {
 
     private var chart: some View {
         let logged = report.macros.points.filter { $0.isLogged && report.isVisible($0.bucket) }
-        let xUnit = report.range.bucketUnit
+        let xUnit = report.granularity.bucketUnit
         return Chart {
             ForEach(Macro.allCases) { macro in
                 ForEach(logged) { point in
@@ -738,7 +761,7 @@ struct MacrosCard: View {
                     .foregroundStyle(macro.color)
                     .lineStyle(macro.strokeStyle)
                     .symbol(macro.symbol)
-                    .symbolSize(report.range == .month || report.range == .year ? 16 : 30)
+                    .symbolSize(report.hasManyBuckets ? 16 : 30)
                     .accessibilityLabel(String(localized: "\(macro.title), \(point.bucket.title)"))
                     .accessibilityValue(gramsText(point, macro))
                 }

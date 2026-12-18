@@ -5,7 +5,8 @@ import SwiftData
 /// Loads the Trends charts' data for a range. Read-only: it fetches the
 /// range's meals, every goal, the range's Active Energy, every weight and
 /// the first meal ever logged, and leaves all the maths to HealthCore's
-/// `TrendReport`.
+/// `TrendReport`. All's range is the whole history, from the first weigh-in
+/// or logged day.
 public enum TrendLoader {
     /// - Parameters:
     ///   - today: the last day of the range.
@@ -20,9 +21,16 @@ public enum TrendLoader {
     ) throws -> TrendReport {
         let goalKilograms = try WeightGoal.current(in: context)?.goalKilograms
         let firstLoggedDay = try firstLoggedDay(in: context)
-        let days = range.days(endingOn: today, firstWeekday: firstWeekday)
+        // All weights, not just the range's: the trend is seeded from
+        // earlier history. A weight history is small.
+        let weighIns = deduplicated(try context.fetch(FetchDescriptor<WeightEntry>())).map {
+            WeighIn(date: $0.timestamp, kilograms: $0.kilograms)
+        }
+        // Where All starts; `TrendReport.make` works out the same day.
+        let firstDayWithData = TrendReport.firstDayWithData(weighIns: weighIns, firstLoggedDay: firstLoggedDay, today: today, timeZone: timeZone)
+        let days = range.days(endingOn: today, firstWeekday: firstWeekday, firstDayWithData: firstDayWithData)
         guard let first = days.first, let last = days.last else {
-            return TrendReport.make(range: range, today: today, firstWeekday: firstWeekday, days: [], weighIns: [], timeZone: timeZone, goalKilograms: goalKilograms, firstLoggedDay: firstLoggedDay)
+            return TrendReport.make(range: range, today: today, firstWeekday: firstWeekday, days: [], weighIns: weighIns, timeZone: timeZone, goalKilograms: goalKilograms, firstLoggedDay: firstLoggedDay)
         }
 
         let (start, end) = DayWindow.bounds(from: first, through: last)
@@ -40,11 +48,6 @@ public enum TrendLoader {
             goals: try context.fetch(FetchDescriptor<CalorieGoal>()).map(\.record),
             activity: try DailyActivityStore.activity(from: first, through: last, in: context)
         )
-        // All weights, not just the range's: the trend is seeded from
-        // earlier history. A weight history is small.
-        let weighIns = deduplicated(try context.fetch(FetchDescriptor<WeightEntry>())).map {
-            WeighIn(date: $0.timestamp, kilograms: $0.kilograms)
-        }
         return TrendReport.make(
             range: range, today: today, firstWeekday: firstWeekday, days: inputs, weighIns: weighIns, timeZone: timeZone,
             goalKilograms: goalKilograms, firstLoggedDay: firstLoggedDay

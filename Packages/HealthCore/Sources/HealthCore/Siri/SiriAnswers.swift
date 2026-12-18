@@ -66,6 +66,7 @@ public enum SiriAnswers {
         case .month: "the past 30 days"
         case .sixMonths: "the past 6 months"
         case .year: "the past year"
+        case .all: "your whole history"
         }
     }
 

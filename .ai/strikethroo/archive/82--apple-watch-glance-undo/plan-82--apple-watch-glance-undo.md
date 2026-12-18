@@ -212,23 +212,23 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Shared format
+### ✅ Phase 1: Shared format
 **Parallel Tasks:**
-- Task 01: HealthCore undo request, ledger entry map and glance state
+- ✔️ Task 01: HealthCore undo request, ledger entry map and glance state (completed)
 
-### Phase 2: iPhone and watch sides
+### ✅ Phase 2: iPhone and watch sides
 **Parallel Tasks:**
-- Task 02: HealthStore report logged entries and apply an undo (depends on: 01)
-- Task 04: Watch Undo on the Log page (depends on: 01)
-- Task 05: Watch Today gauge and waiting states (depends on: 01)
+- ✔️ Task 02: HealthStore report logged entries and apply an undo (depends on: 01) (completed)
+- ✔️ Task 04: Watch Undo on the Log page (depends on: 01) (completed)
+- ✔️ Task 05: Watch Today gauge and waiting states (depends on: 01) (completed)
 
-### Phase 3: iPhone wiring
+### ✅ Phase 3: iPhone wiring
 **Parallel Tasks:**
-- Task 03: WatchLink records logged entries and applies undo requests (depends on: 01, 02)
+- ✔️ Task 03: WatchLink records logged entries and applies undo requests (depends on: 01, 02) (completed)
 
-### Phase 4: Documentation
+### ✅ Phase 4: Documentation
 **Parallel Tasks:**
-- Task 06: Document the watch undo, gauge and waiting states (depends on: 03, 04, 05)
+- ✔️ Task 06: Document the watch undo, gauge and waiting states (depends on: 03, 04, 05) (completed)
 
 ### Post-phase Actions
 Simulator screenshots per Self Validation, embedded in the PR per POST_EXECUTION.
@@ -236,3 +236,39 @@ Simulator screenshots per Self Validation, embedded in the PR per POST_EXECUTION
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-17
+
+### Results
+
+- **HealthCore** (`Watch/`): `WatchLogRequest.Payload.undoFood(requestID:)`, `WatchLogFailure.undoNotFound` and `message(forUndo:)`, `WatchRequestLedger`'s entry map (`record(_:failure:entries:)`, `undoLookup(for:)`), and `WatchGlanceState` with the two waiting states' text. Tested on Linux (495 tests pass).
+- **HealthStore**: `WatchLogRequest.apply` returns `WatchApplyResult` (failure and the new entries' `syncID`s) and applies an undo through `HealthRecords.delete`, deleting a meal it empties. `WatchLoggingTests` cover it (197 HealthStore tests pass on a Mac VM).
+- **iPhone app**: `WatchLink` records a saved food request's entries in the ledger and answers undo requests from it, inside `edit(undoManager: nil)`.
+- **Watch app**: Undo under the last food on the Log page; a ring gauge on Today drawn from `WatchComplication`'s figures with "eaten · goal" below; "Waiting for Your iPhone" and "Waiting for Today's Calories".
+- **Docs**: README "Apple Watch" and CLAUDE.md's watch rules.
+- Verified on a Mac VM: package tests, the warnings build (macOS, iPhone with the watch app: no warnings), `ios --changed` and `macos --changed`. Watch screenshots were taken on a watchOS 26.4 simulator (Apple Watch Series 11, 42mm) with a temporary, uncommitted patch that loads sample states, at the default and the largest accessibility text size, and are in the PR.
+
+### Noteworthy Events
+
+- **Code review gate** (JSON line, verbatim):
+
+  ```json
+  {"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code requires approval before a shell command writes files in this workspace, and the command wasn't approved, so nothing was written.\n\nThis is the command I tried:\n\n```\nprintf 'strikethroo-readiness:c8d46f89-f8d2-41e8-a953-a54cbb8ade7d\\n' > strikethroo-readiness.txt\n```\n\nIt writes exactly that string plus one trailing newline, as UTF-8. If you approve it, or add a permission rule that allows it, I'll run it again and check the file's bytes. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I didn't create `strikethroo-readiness.txt`. Claude Code requires approval before a shell command writes files in this workspace, and the command wasn't approved, so nothing was written. This is the command I tried: ``` printf 'strikethroo-readiness:c8d46f89-f8d2-41e8-a953-a54cbb8ade7d\\n' > strikethroo-readiness.txt ``` It writes exactly that string plus one trailing newline, as UTF-8. If you approve it, or add a permission rule that allows it, I'll run it again and check the file's bytes. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}
+  ```
+
+  **Code Review**: Failed; no reviewer performed a certified review (the gate skipped, as the implementer brief expects).
+- **Independent review instead** (a fresh general-purpose agent on `git diff origin/main...HEAD`). Fixed: a message that failed after a newer request took its key was dropped instead of queued (a quick second log could lose the first); a queued request now remembers whether it is an undo; a queued log that can't be delivered while its undo waits now says the log failed; the queued label takes whole sentences (ui-text rule 14); a stale comment in `WatchLink`; a test for undoing every entry of a meal. Ignored, with reasons: the iPhone handing a queued log and its undo to the main actor in two tasks (in order in practice; a swap fails safe with "Delete it on your iPhone"); an undo of a log that failed on the iPhone says "Deleted" (the plan's decision); no unit on the gauge's figures (the complication's figures, as the plan asks; issue opened); the fixed 96 pt ring (checked at the largest text size: nothing clips); `WatchLink.apply(requestData:)` has no test (issue opened).
+- **Undo is offered by the tap's day, not the snapshot's.** The task said "the snapshot's day is today"; with that, a food logged in the morning before the iPhone sent today's snapshot couldn't be undone. The plan's row says "until the day changes", which the tap's day matches.
+- **Stale replies.** A log and its undo share a `states` key, so `WatchSession` now ignores an answer for a request that is no longer the key's latest.
+- **Simulator text size.** `simctl ui content_size` isn't supported by the watchOS runtime ("Runtime does not support dynamic text"); the larger-text screenshots used the `-UIPreferredContentSizeCategoryName` launch argument. The VM had no watch simulator device, so a temporary Series 11 (42mm) was created and deleted (Series 12 isn't compatible with the 26.4 runtime).
+- Task routing sent every task to `sonnet` sub-agents; none failed.
+
+### Necessary follow-ups
+
+- Try the round trip on a real Apple Watch and iPhone (paired simulators don't deliver WatchConnectivity messages): issue opened.
+- Show the energy unit on the Today gauge for kJ users, with the complication: issue opened.
+- Move `WatchLink`'s request handling where a test can drive it: issue opened.
+- Quick calories from the watch (#342) should report its entries from `apply`, so Undo covers it.

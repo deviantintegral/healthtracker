@@ -14,7 +14,7 @@ struct WeightLogView: View {
                 WeightPicker(unit: snapshot.weightUnit, latest: snapshot.latestWeight, goalText: Self.goalText(snapshot))
             } else {
                 // The unit isn't known until the iPhone sends it.
-                OpenOnIPhoneView()
+                OpenOnIPhoneView(state: .noSnapshot)
             }
         }
         .navigationTitle("Weight")
@@ -130,7 +130,7 @@ private struct LatestWeightLine: View {
                     .disabled(editState == .sending || editState == .queued)
                     .accessibilityLabel("Edit Last Weight")
                     .accessibilityIdentifier("watch-edit-weight")
-                LogStateLabel(state: editState, successText: "Saved", queuedVerb: "save")
+                LogStateLabel(state: editState, successText: "Saved", queuedText: "Sent, will save when your iPhone is nearby")
                     .font(.footnote)
                     .multilineTextAlignment(.center)
             } else {
