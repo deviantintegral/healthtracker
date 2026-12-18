@@ -12,12 +12,13 @@ import VisionKit
 /// Scan Food: adds a packaged food, barcode first. When the user already
 /// has the food, the food is ready at once. A bundled product shows its
 /// nutrition with an editable name and brand (Product Found) before Save;
-/// a photo of the Nutrition Facts panel checks it in the background. Skip,
-/// or an unknown barcode, goes on to the front and panel photos, which are
+/// a photo of the Nutrition Facts panel checks it in the background. No
+/// Barcode, or an unknown barcode, goes on to the front and panel photos, which are
 /// read in the background or right away, as the presenter chooses (`reads`).
 ///
 /// iOS scans the barcode with the live camera scanner and guides the user
-/// through the two photos. The Mac reads the barcode from a photo of the
+/// through the two photos: the sheet moves to the panel by itself once the
+/// front photo is set, and the camera opens by itself when it's allowed. The Mac reads the barcode from a photo of the
 /// product (opened, dropped, pasted or taken with a camera or an iPhone),
 /// which is also the scan's front photo, and shows both photo slots at once.
 /// Dropped, pasted or initial photos are checked for a barcode first.
@@ -61,7 +62,7 @@ struct ScanFoodSheet: View {
         /// A bundled product: its panel photo checks it.
         case found(BarcodeProduct)
         /// The front and panel photos, with the scanned barcode if any (nil
-        /// after Skip).
+        /// after No Barcode).
         case photos(GTIN?)
     }
 
@@ -177,6 +178,11 @@ struct ScanFoodSheet: View {
             }
         }
         #if os(iOS)
+        // Once the front photo is set, by the camera, Photos or a file, the
+        // sheet moves on to the panel. Retake brings it back.
+        .onChange(of: photos.front.map { ObjectIdentifier($0) }) { _, front in
+            if front != nil { photoStep = .panel }
+        }
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
             pickerItem = nil
@@ -266,7 +272,7 @@ struct ScanFoodSheet: View {
         }
     }
 
-    /// The barcode the photos go with: the scanned one, or nil after Skip.
+    /// The barcode the photos go with: the scanned one, or nil after No Barcode.
     private var photosBarcode: GTIN? {
         if case .photos(let gtin) = step { gtin } else { nil }
     }
@@ -290,7 +296,7 @@ struct ScanFoodSheet: View {
             ToolbarItem(placement: .confirmationAction) {
                 // For products with no barcode, or one that won't scan. Not
                 // the default action: a scan moves on by itself.
-                Button("Skip") { showPhotos(barcode: nil) }
+                Button("No Barcode") { showPhotos(barcode: nil) }
                     .accessibilityIdentifier("scan-skip")
             }
         case .found(let product):
@@ -338,7 +344,7 @@ struct ScanFoodSheet: View {
             .simultaneousGesture(TapGesture().onEnded { pickerSlot = nil })
             .accessibilityIdentifier("barcode-library")
         } footer: {
-            Text("No barcode, or it won’t scan? Tap Skip to take photos of the label instead.")
+            Text("Barcode won’t scan? Choose No Barcode to take photos of the label instead.")
         }
         #else
         Section {
@@ -361,8 +367,8 @@ struct ScanFoodSheet: View {
             }
         } footer: {
             Text(canTakePhoto
-                ? "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. No barcode? Click Skip to add photos of the label."
-                : "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. To scan with a camera, connect a camera or bring your iPhone close to this Mac, then open Scan Food again. No barcode? Click Skip to add photos of the label.")
+                ? "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. No barcode? Choose No Barcode to add photos of the label."
+                : "You can also drop or paste a photo here, or use File > Import from iPhone or iPad. To scan with a camera, connect a camera or bring your iPhone close to this Mac, then open Scan Food again. No barcode? Choose No Barcode to add photos of the label.")
         }
         #endif
     }
@@ -418,7 +424,7 @@ struct ScanFoodSheet: View {
         if let reason = LabelScanService.unavailableReason {
             Section {
                 Label {
-                    Text("\(reason.message) The photos will wait in To Review.")
+                    Text(reason.messageBeforeReading)
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.yellow)
@@ -496,9 +502,16 @@ struct ScanFoodSheet: View {
     // MARK: Actions
 
     /// Moves on to the front and panel photos. Reading now, the scan starts
-    /// here, so the model is warm by Read Label.
-    private func showPhotos(barcode: GTIN?) {
+    /// here, so the model is warm by Read Label. On iOS the camera opens for
+    /// the front photo when it may (`opensCamera` false when photos were just
+    /// added at the barcode step).
+    private func showPhotos(barcode: GTIN?, opensCamera: Bool = true) {
         step = .photos(barcode)
+        #if os(iOS)
+        // The first shot straight away, unless the photos are already here
+        // (a barcode photo is the front) or came from the barcode step.
+        if opensCamera, photos.front == nil, Self.opensCameraByItself { cameraSlot = .front }
+        #endif
         if reads == .now, preparedScan == nil {
             let scan = LabelScanService.prepareScan()
             LabelScanService.update(scan, with: photos)
@@ -668,7 +681,7 @@ struct ScanFoodSheet: View {
                 }
             } else {
                 noBarcodeFound = true
-                showPhotos(barcode: nil)
+                showPhotos(barcode: nil, opensCamera: false)
                 await addPhotos(images)
             }
         case .found:
@@ -685,6 +698,14 @@ struct ScanFoodSheet: View {
     #if os(iOS)
     // MARK: iOS photos
 
+    /// Whether the camera may open without being asked: access already
+    /// granted, a camera present, and not in UI tests, which tap Take Photo.
+    private static var opensCameraByItself: Bool {
+        AVCaptureDevice.authorizationStatus(for: .video) == .authorized
+            && UIImagePickerController.isSourceTypeAvailable(.camera)
+            && !LabelScanService.isStubbed
+    }
+
     @ViewBuilder
     private var photosContent: some View {
         Section {
@@ -694,9 +715,37 @@ struct ScanFoodSheet: View {
         } header: {
             Text(photoStep == .front ? "Step 1 of 2: Front" : "Step 2 of 2: Nutrition Panel")
         }
+        // Step 2 keeps the front photo in sight, with a way back to retake it.
+        if photoStep == .panel, let front = photos.front {
+            Section {
+                frontRow(front)
+            }
+        }
         Section {
             photoRow(photoStep == .front ? .front : .panel, retake: "Retake", identifier: nil)
         }
+    }
+
+    /// The front photo on step 2: a small thumbnail, its name and Retake,
+    /// which clears it and goes back to step 1.
+    private func frontRow(_ image: CGImage) -> some View {
+        HStack {
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 44, height: 44)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+            Text("Front")
+            Spacer()
+            Button("Retake") {
+                photos.front = nil
+                photoStep = .front
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("capture-front-retake")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("capture-front-row")
     }
 
     /// One slot's photo with a way to take it again, or its camera and
@@ -733,7 +782,8 @@ struct ScanFoodSheet: View {
     private var readLabelButton: some View {
         switch photoStep {
         case .front:
-            Button(photos.front == nil ? "Skip" : "Next") { photoStep = .panel }
+            // With a front photo the sheet is already on the panel step.
+            Button("Skip") { photoStep = .panel }
                 .accessibilityIdentifier("capture-next")
         case .panel:
             Button(photos.panel == nil ? "Skip" : "Read Label") { readLabel() }
@@ -743,13 +793,12 @@ struct ScanFoodSheet: View {
     }
 
     /// Photos that come without a slot: the first fills the current shot; a
-    /// second, the panel.
+    /// second, the panel. A front photo moves the sheet to the panel step.
     private func addPhotos(_ images: [CGImage]) async {
         guard let first = images.first else { return }
         photos[photoStep == .front ? .front : .panel] = first
         if photoStep == .front, images.count > 1 {
             photos.panel = images[1]
-            photoStep = .panel
         }
     }
 
@@ -783,6 +832,9 @@ struct ScanFoodSheet: View {
         self.capturedPhoto = nil
         capturedSlot = nil
         photos[slot] = capturedPhoto
+        // The panel next, once this camera has closed (not before: the form
+        // must not change under a presentation, issue #56).
+        if slot == .front, Self.opensCameraByItself { cameraSlot = .panel }
     }
     #else
     // MARK: Mac photos

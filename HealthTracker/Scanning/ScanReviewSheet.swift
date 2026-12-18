@@ -15,7 +15,7 @@ struct ScanReviewSheet: View {
     /// these photos. Closing the sheet cancels it.
     let preparedScan: PreparedLabelScan
     /// The barcode Scan Food scanned before the photos, if any. Without one
-    /// (Skip), the photos are checked for one while the label is read. It
+    /// (No Barcode), the photos are checked for one while the label is read. It
     /// goes on the draft, so the new food keeps it, unless another food has
     /// it: Possible Duplicate offers that food first, and a new food is
     /// saved without the barcode.

@@ -2,7 +2,7 @@
 id: 4
 group: "scan-sheet"
 dependencies: [3]
-status: "in-progress"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui

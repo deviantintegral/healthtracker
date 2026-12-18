@@ -81,6 +81,17 @@ struct LabelScannerTests {
         #expect(reason.canOpenSettings)
     }
 
+    /// Before anything is read, the notice says the photos wait; after a read
+    /// that couldn’t happen, `message` says the label wasn’t read.
+    @Test func everyReasonSaysWhatHappensBeforeAndAfterReading() {
+        let reasons: [ScanUnavailableReason] = [.deviceNotEligible, .appleIntelligenceNotEnabled, .modelNotReady, .other]
+        for reason in reasons {
+            #expect(reason.messageBeforeReading.hasSuffix("The photos will wait in To Review."))
+            #expect(!reason.messageBeforeReading.contains("wasn’t read"))
+            #expect(reason.message.contains("wasn’t read"))
+        }
+    }
+
     @Test func privateCloudComputeFailureFallsBackToOnDevice() async {
         let scanner = LabelScanner(
             models: [

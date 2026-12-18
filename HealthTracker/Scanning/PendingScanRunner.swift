@@ -101,7 +101,7 @@ final class PendingScanRunner {
         scan.begin()
         save()
         let photos = ScanPhotoData.photos(of: scan)
-        // A scan with no barcode (Skip) and no food may show one in its
+        // A scan with no barcode (No Barcode) and no food may show one in its
         // photos: look for it while the label is read, so the new food
         // keeps it and the next scan finds it.
         let photoBarcode = scan.barcode == nil && !scan.isCorrection

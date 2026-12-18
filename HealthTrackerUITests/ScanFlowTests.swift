@@ -116,7 +116,8 @@ final class ScanFlowTests: XCTestCase {
 
         openScanFoodPhotos(in: app)
         #if os(iOS)
-        let takePhoto = "capture-camera", photo = "capture-retake"
+        // The front photo moves the sheet on to step 2, where it shows as a row.
+        let takePhoto = "capture-camera", photo = "capture-front-row"
         #else
         let takePhoto = "capture-front-take-photo", photo = "capture-front-photo"
         #endif
@@ -281,7 +282,8 @@ final class ScanFlowTests: XCTestCase {
     }
 
     /// Takes the front photo with the stub camera and presses Read Label
-    /// (on iOS, past the panel step, which Skip leaves empty).
+    /// (on iOS, from the panel step the front photo moves on to, which is
+    /// left empty).
     @MainActor
     private func queueFromACameraPhoto(in app: XCUIApplication) {
         #if os(iOS)
@@ -291,9 +293,6 @@ final class ScanFlowTests: XCTestCase {
         #endif
         press("camera-use-photo", in: app)
         waitUntilGone("camera-use-photo", in: app)
-        #if os(iOS)
-        press("capture-next", in: app)
-        #endif
         press("capture-read", in: app)
         waitUntilGone("capture-read", in: app)
     }
@@ -399,9 +398,19 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "Stub camera", app: app)
         press("camera-use-photo", in: app)
         waitUntilGone("camera-use-photo", in: app)
-        _ = element("capture-retake", in: app)
-        attachScreenshot(named: "Front photo taken", app: app)
-        press("capture-next", in: app)
+        // The front photo moves the sheet on to step 2 by itself, with the
+        // photo as a row above the panel's buttons.
+        _ = element("capture-front-row", in: app)
+        _ = element("capture-front-retake", in: app)
+        attachScreenshot(named: "Front photo taken, step 2", app: app)
+
+        // Retake clears the front photo and goes back to step 1.
+        press("capture-front-retake", in: app)
+        waitUntilGone("capture-front-row", in: app)
+        press("capture-camera", in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("capture-front-row", in: app)
 
         // Step 2: the nutrition panel. Its camera must open and close
         // without taking the scan sheet or Add Food with it.

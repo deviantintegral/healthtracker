@@ -315,10 +315,10 @@ No cycles.
 - ✔️ Task 03: Product Found step (depends on: 02)
 - ✔️ Task 07: To Review clearing, titles, badge (depends on: 02)
 
-### Phase 4: Scan sheet follow-ons
+### ✅ Phase 4: Scan sheet follow-ons
 **Parallel Tasks:**
-- Task 04: Use Existing and existing food detail (depends on: 03)
-- Task 05: Barcode and photo steps (depends on: 03)
+- ✔️ Task 04: Use Existing and existing food detail (depends on: 03)
+- ✔️ Task 05: Barcode and photo steps (depends on: 03)
 
 ### Phase 5: Edit Food
 **Parallel Tasks:**

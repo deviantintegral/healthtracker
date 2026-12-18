@@ -437,7 +437,10 @@ final class BarcodeTests: XCTestCase {
         select(section: "foods", title: "Foods", in: app)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
         press("barcode-use-unknown", in: app)
-        _ = element("capture-intelligence-notice", in: app)
+        let notice = element("capture-intelligence-notice", in: app)
+        let text = "\(notice.label) \(notice.value ?? "")"
+        XCTAssertTrue(text.contains("can’t be read now. The photos will wait in To Review."), "unexpected notice: \(text)")
+        XCTAssertFalse(text.contains("wasn’t read"), "the notice speaks as if a label was read: \(text)")
         attachScreenshot(named: "Barcode 11 Apple Intelligence off", app: app)
         press("capture-use-sample", in: app)
 
@@ -678,7 +681,7 @@ final class BarcodeTests: XCTestCase {
         #endif
     }
 
-    /// The barcode step, the found product, the photo step after Skip, the
+    /// The barcode step, the found product, the photo step after No Barcode, the
     /// queued scan and Add Food's review, in light (a gate) and dark.
     @MainActor
     func testScanFoodStepsLight() { scanFoodSteps(appearance: "light") }
@@ -692,7 +695,7 @@ final class BarcodeTests: XCTestCase {
         select(section: "foods", title: "Foods", in: app)
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
         _ = element("scan-skip", in: app)
-        attachScreenshot(named: "Scan Food 1 Barcode step with Skip, \(appearance)", app: app)
+        attachScreenshot(named: "Scan Food 1 Barcode step with No Barcode, \(appearance)", app: app)
         press("barcode-use-sample", in: app)
         _ = element("barcode-found-name", in: app)
         attachScreenshot(named: "Scan Food 2 Product Found, \(appearance)", app: app)
@@ -701,7 +704,15 @@ final class BarcodeTests: XCTestCase {
 
         openScanFoodPhotos(in: app)
         _ = element("capture-use-sample", in: app)
-        attachScreenshot(named: "Scan Food 3 Photo step after Skip, \(appearance)", app: app)
+        attachScreenshot(named: "Scan Food 3 Photo step after No Barcode, \(appearance)", app: app)
+        #if os(iOS)
+        // The front photo moves on to step 2, where it shows as a row.
+        press("capture-camera", in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("capture-front-row", in: app)
+        attachScreenshot(named: "Scan Food 3b Photo step 2 with the front photo, \(appearance)", app: app)
+        #endif
         press("capture-use-sample", in: app)
         let row = element("pending-scan-\(juice)", in: app)
         _ = element("pending-scans-header", in: app)
