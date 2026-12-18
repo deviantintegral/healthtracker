@@ -15,6 +15,13 @@ public struct WatchLogRequest: Codable, Hashable, Sendable {
         /// snapshot's identifier (`WatchSnapshot.LatestWeight.id`), always
         /// in kilograms. Only the value changes; its time and note stay.
         case updateWeight(id: String, kilograms: Double)
+        /// Takes back a food log, by the ID of the request that made it.
+        case undoFood(requestID: UUID)
+
+        /// Whether this takes back an earlier log.
+        public var isUndo: Bool {
+            if case .undoFood = self { true } else { false }
+        }
     }
 
     public var formatVersion: Int
@@ -46,7 +53,7 @@ public struct WatchLogRequest: Codable, Hashable, Sendable {
     /// (whether the food still exists is the store's call).
     public var validationFailure: WatchLogFailure? {
         switch payload {
-        case .food: nil
+        case .food, .undoFood: nil
         case .weight(let kilograms), .updateWeight(_, let kilograms): WatchWeightPicker.acceptsKilograms(kilograms) ? nil : .weightOutOfRange
         }
     }
@@ -67,6 +74,8 @@ public enum WatchLogFailure: String, Codable, Hashable, Sendable {
     case unsupportedVersion
     /// The iPhone couldn't read or save the request.
     case notSaved
+    /// The log to undo is older than the iPhone remembers.
+    case undoNotFound
 
     /// What the watch shows.
     public var message: String {
@@ -78,7 +87,15 @@ public enum WatchLogFailure: String, Codable, Hashable, Sendable {
         case .weightNotEditable: "Weights from Apple Health can’t be changed here."
         case .unsupportedVersion: "Update HealthTracker on your iPhone and watch."
         case .notSaved: "Couldn’t log this. Try again on your iPhone."
+        case .undoNotFound: "Couldn’t undo this. Delete it on your iPhone."
         }
+    }
+
+    /// What the watch shows for a failure of a request that was (or wasn't)
+    /// an undo. An undo never says "Couldn't log this": any failure of one
+    /// gives the undo message.
+    public func message(forUndo isUndo: Bool) -> String {
+        isUndo ? Self.undoNotFound.message : message
     }
 }
 
@@ -111,12 +128,52 @@ public struct WatchRequestLedger: Codable, Hashable, Sendable {
     /// How many outcomes the snapshot carries.
     public static let outcomeCapacity = 20
 
+    /// The entries a logged food request created, by their `syncID`, so the
+    /// request's undo can find them.
+    public struct LoggedEntries: Codable, Hashable, Sendable {
+        public var requestID: UUID
+        public var syncIDs: [UUID]
+
+        public init(requestID: UUID, syncIDs: [UUID]) {
+            self.requestID = requestID
+            self.syncIDs = syncIDs
+        }
+    }
+
+    /// What an undo of a request finds.
+    public enum UndoLookup: Hashable, Sendable {
+        /// The request logged these entries (some may be gone since).
+        case entries([UUID])
+        /// There's nothing to delete: the request failed, or it logged and
+        /// no entries were recorded for it. The undo still succeeds.
+        case nothingToDelete
+        /// The iPhone has no record of the request (older than its ledger).
+        case unknown
+    }
+
     public private(set) var ids: [UUID]
     public private(set) var outcomes: [WatchLogOutcome]
+    /// Oldest first, capped at `capacity`.
+    public private(set) var loggedEntries: [LoggedEntries]
 
-    public init(ids: [UUID] = [], outcomes: [WatchLogOutcome] = []) {
+    private enum CodingKeys: String, CodingKey {
+        case ids, outcomes, loggedEntries
+    }
+
+    public init(ids: [UUID] = [], outcomes: [WatchLogOutcome] = [], loggedEntries: [LoggedEntries] = []) {
         self.ids = Array(ids.suffix(Self.capacity))
         self.outcomes = Array(outcomes.suffix(Self.outcomeCapacity))
+        self.loggedEntries = Array(loggedEntries.suffix(Self.capacity))
+    }
+
+    /// Reads a ledger saved before `loggedEntries` existed too.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            ids: try container.decode([UUID].self, forKey: .ids),
+            outcomes: try container.decode([WatchLogOutcome].self, forKey: .outcomes),
+            loggedEntries: try container.decodeIfPresent([LoggedEntries].self, forKey: .loggedEntries) ?? []
+        )
     }
 
     public func contains(_ id: UUID) -> Bool {
@@ -124,19 +181,43 @@ public struct WatchRequestLedger: Codable, Hashable, Sendable {
     }
 
     /// Records a request's outcome. Only a logged request's ID is kept as
-    /// applied, so a failed one can be sent again. The oldest beyond each
-    /// capacity are forgotten.
-    public mutating func record(_ id: UUID, failure: WatchLogFailure? = nil) {
+    /// applied, so a failed one can be sent again. A logged food request
+    /// also keeps the `syncID`s of the entries it created (replacing any
+    /// kept before), for its undo. The oldest beyond each capacity are
+    /// forgotten.
+    public mutating func record(_ id: UUID, failure: WatchLogFailure? = nil, entries syncIDs: [UUID] = []) {
         outcomes.removeAll { $0.requestID == id }
         outcomes.append(WatchLogOutcome(requestID: id, failure: failure))
         if outcomes.count > Self.outcomeCapacity {
             outcomes.removeFirst(outcomes.count - Self.outcomeCapacity)
+        }
+        if failure == nil, !syncIDs.isEmpty {
+            loggedEntries.removeAll { $0.requestID == id }
+            loggedEntries.append(LoggedEntries(requestID: id, syncIDs: syncIDs))
+            if loggedEntries.count > Self.capacity {
+                loggedEntries.removeFirst(loggedEntries.count - Self.capacity)
+            }
         }
         guard failure == nil, !contains(id) else { return }
         ids.append(id)
         if ids.count > Self.capacity {
             ids.removeFirst(ids.count - Self.capacity)
         }
+    }
+
+    /// What undoing a request has to delete. Recorded entries are returned
+    /// as they are; the caller decides what is already gone. A request that
+    /// was logged with no entries recorded (a weight, or one from before
+    /// entries were kept), or that failed, has nothing to delete. A request
+    /// the ledger never saw (or forgot) is unknown.
+    public func undoLookup(for requestID: UUID) -> UndoLookup {
+        if let found = loggedEntries.first(where: { $0.requestID == requestID }), !found.syncIDs.isEmpty {
+            return .entries(found.syncIDs)
+        }
+        if contains(requestID) || outcomes.contains(where: { $0.requestID == requestID && $0.failure != nil }) {
+            return .nothingToDelete
+        }
+        return .unknown
     }
 }
 

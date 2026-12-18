@@ -10,8 +10,8 @@ import WatchConnectivity
 private let logger = Logger(subsystem: "ca.furrypaws.healthtracker", category: "Watch")
 
 /// The iPhone's end of the link to the Apple Watch app. The watch has no
-/// store, so this keeps its snapshot current, logs what it asks for and
-/// answers its food picker's searches.
+/// store, so this keeps its snapshot current, logs what it asks for (and
+/// takes back a log it asks to undo) and answers its food picker's searches.
 ///
 /// A snapshot goes out (as the application context, which keeps only the
 /// latest) at launch, when the app becomes active, shortly after any save
@@ -22,7 +22,8 @@ private let logger = Logger(subsystem: "ca.furrypaws.healthtracker", category: "
 /// WatchConnectivity.
 @MainActor
 final class WatchLink {
-    /// The IDs of requests already applied and the latest outcomes
+    /// The IDs of requests already applied, the latest outcomes and the
+    /// entries each food request logged, for an undo
     /// (`WatchRequestLedger`, as JSON).
     /// Device state, not data: never synced or backed up.
     static let ledgerKey = "watchAppliedRequests"
@@ -215,29 +216,50 @@ final class WatchLink {
                 let context = container.mainContext
                 var foodID: PersistentIdentifier?
                 var weightID: PersistentIdentifier?
+                var entryIDs: [UUID] = []
+                var failure: WatchLogFailure?
+                var needsEdit = true
                 switch request.payload {
                 case .food(let id, _): foodID = EntityID.identifier(from: id)
                 case .updateWeight(let id, _): weightID = EntityID.identifier(from: id)
                 case .weight: break
+                case .undoFood(let requestID):
+                    switch ledger.undoLookup(for: requestID) {
+                    case .unknown:
+                        failure = .undoNotFound
+                        needsEdit = false
+                    case .nothingToDelete:
+                        // The request logged nothing (it failed): nothing
+                        // to take back.
+                        needsEdit = false
+                    case .entries(let syncIDs):
+                        entryIDs = syncIDs
+                    }
                 }
-                // No undo manager: like Siri, the watch isn't one of the
-                // windows whose Edit > Undo would reach it.
-                var failure = context.edit(undoManager: nil) {
-                    request.apply(food: foodID, weight: weightID, in: context)
+                var loggedEntryIDs: [UUID] = []
+                if needsEdit {
+                    // No undo manager: like Siri, the watch isn't one of the
+                    // windows whose Edit > Undo would reach it.
+                    let result = context.edit(undoManager: nil) {
+                        request.apply(food: foodID, weight: weightID, entries: entryIDs, in: context)
+                    }
+                    failure = result.failure
+                    loggedEntryIDs = result.loggedEntryIDs
                 }
                 // `edit` saves without reporting an error. Save again to
-                // see one, so a log that didn't reach the store is neither
-                // reported as logged nor recorded as applied.
+                // see one, so a request that didn't reach the store is
+                // neither reported as done nor recorded as applied.
                 if context.hasChanges {
                     do {
                         try context.save()
                     } catch {
-                        logger.error("Couldn’t save a watch log: \(error.localizedDescription, privacy: .public)")
+                        logger.error("Couldn’t save a watch request: \(error.localizedDescription, privacy: .public)")
                         context.rollback()
                         failure = .notSaved
                     }
                 }
-                ledger.record(request.id, failure: failure)
+                // Entries are kept for an undo only if the log was saved.
+                ledger.record(request.id, failure: failure, entries: failure == nil ? loggedEntryIDs : [])
                 Self.saveLedger(ledger)
                 reply = WatchLogReply(requestID: request.id, failure: failure)
             }
