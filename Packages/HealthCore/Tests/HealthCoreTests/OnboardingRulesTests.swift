@@ -94,6 +94,10 @@ struct OnboardingRulesTests {
         #expect(OnboardingRules.tipsTurnedOff(OnboardingSettings(welcomeSeen: true))
             == OnboardingSettings(welcomeSeen: true, tipsOff: true))
 
+        // Turning tips back on keeps the generation, so closed tips stay closed.
+        #expect(OnboardingRules.tipsTurnedOn(OnboardingSettings(welcomeSeen: true, tipsOff: true, tipGeneration: 2))
+            == OnboardingSettings(welcomeSeen: true, tipsOff: false, tipGeneration: 2))
+
         let again = OnboardingRules.shownAgain(
             OnboardingSettings(welcomeSeen: true, tipsOff: true, tipGeneration: 2))
         #expect(again == OnboardingSettings(welcomeSeen: false, tipsOff: false, tipGeneration: 3))

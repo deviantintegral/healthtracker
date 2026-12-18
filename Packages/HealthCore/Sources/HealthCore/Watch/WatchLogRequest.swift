@@ -75,9 +75,9 @@ public enum WatchLogFailure: String, Codable, Hashable, Sendable {
         case .amountDoesNotFit: "This amount no longer fits the food. Log it on your iPhone."
         case .weightOutOfRange: "That weight is out of range."
         case .weightNotFound: "This weight was deleted on your iPhone."
-        case .weightNotEditable: "Weights from Apple Health can't be changed here."
+        case .weightNotEditable: "Weights from Apple Health can’t be changed here."
         case .unsupportedVersion: "Update HealthTracker on your iPhone and watch."
-        case .notSaved: "Couldn't log this. Try again on your iPhone."
+        case .notSaved: "Couldn’t log this. Try again on your iPhone."
         }
     }
 }

@@ -317,6 +317,13 @@ final class ReferenceFoodsTests: XCTestCase {
     @MainActor
     private func addShownReference(_ app: XCUIApplication) {
         if hasInspector {
+            #if !os(macOS)
+            // Add to My Foods is the inspector's first row. On a short iPad
+            // (iPad mini) the scroll down to a note takes it off the lazy
+            // list: scroll back up to it.
+            let add = app.descendants(matching: .any).matching(identifier: "inspector-reference-add").firstMatch
+            scroll(to: add, in: app, direction: .up, maxDrags: 8, x: detailX)
+            #endif
             press("inspector-reference-add", in: app)
             press("inspector-food-edit", in: app)
         } else {

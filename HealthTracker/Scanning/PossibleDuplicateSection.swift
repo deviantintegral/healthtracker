@@ -83,8 +83,8 @@ struct PossibleDuplicateSection: View {
 
     private func updateSummary(for food: Food) -> String {
         actions.replacesPhoto
-            ? String(localized: "Replaces the nutrition and photo of \(food.name). Its name stays the same, and past logged foods don't change.")
-            : String(localized: "Replaces the nutrition of \(food.name). Its name and photo stay the same, and past logged foods don't change.")
+            ? String(localized: "Replaces the nutrition and photo of \(food.name). Its name stays the same, and past logged foods don’t change.")
+            : String(localized: "Replaces the nutrition of \(food.name). Its name and photo stay the same, and past logged foods don’t change.")
     }
 }
 
@@ -160,7 +160,7 @@ extension DuplicateReasons {
         case .different:
             String(localized: "different nutrition")
         case .unknown:
-            String(localized: "nutrition can't be compared")
+            String(localized: "nutrition can’t be compared")
         }
         return "\(identity); \(nutrition)"
     }

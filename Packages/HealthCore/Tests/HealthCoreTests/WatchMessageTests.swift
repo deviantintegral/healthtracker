@@ -128,7 +128,7 @@ struct WatchLogRequestTests {
 
     @Test func aWeightEditsFailuresSayWhy() throws {
         #expect(WatchLogFailure.weightNotFound.message == "This weight was deleted on your iPhone.")
-        #expect(WatchLogFailure.weightNotEditable.message == "Weights from Apple Health can't be changed here.")
+        #expect(WatchLogFailure.weightNotEditable.message == "Weights from Apple Health can’t be changed here.")
         let reply = WatchLogReply(requestID: UUID(), failure: .weightNotEditable)
         #expect(try WatchLogReply.decode(reply.encoded()) == reply)
     }

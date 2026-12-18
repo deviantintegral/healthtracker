@@ -102,7 +102,7 @@ public final class SpotlightIndexer {
             foods = try context.fetch(FetchDescriptor<Food>()).map(FoodEntity.init)
             entries = try context.fetch(FetchDescriptor<FoodEntry>()).filter { $0.meal != nil }.map { FoodEntryEntity($0, units: units) }
         } catch {
-            logger.error("Couldn't read the store to reindex: \(error, privacy: .public)")
+            logger.error("Couldn’t read the store to reindex: \(error, privacy: .public)")
             return
         }
         let index = index
@@ -115,7 +115,7 @@ public final class SpotlightIndexer {
                 try await index.index(foods: foods, entries: entries)
                 defaults.set(Self.indexVersion, forKey: Self.versionKey)
             } catch {
-                logger.error("Couldn't reindex: \(error, privacy: .public)")
+                logger.error("Couldn’t reindex: \(error, privacy: .public)")
             }
         }
     }
@@ -151,7 +151,7 @@ public final class SpotlightIndexer {
                 try await index.remove(foodIDs: removedFoods, entryIDs: removedEntries)
                 try await index.index(foods: foods, entries: entries)
             } catch {
-                logger.error("Couldn't update the index: \(error, privacy: .public)")
+                logger.error("Couldn’t update the index: \(error, privacy: .public)")
             }
         }
     }

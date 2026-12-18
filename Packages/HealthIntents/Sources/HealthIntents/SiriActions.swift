@@ -21,9 +21,9 @@ public enum SiriActionError: Error, Equatable {
         switch self {
         case .healthWeightIsReadOnly(let sourceName): SiriAnswers.healthWeightIsReadOnly(sourceName: sourceName)
         case .amountDoesntFit(let name): SiriAnswers.amountDoesntFit(name)
-        case .notFound: "I couldn't find that anymore. It may have been deleted."
+        case .notFound: "I couldn’t find that anymore. It may have been deleted."
         case .nothingToLog: "Tell me which foods to log, such as “two eggs and a slice of toast”."
-        case .invalidQuickCalories: "Those calories don't look right, so I didn't log them."
+        case .invalidQuickCalories: "Those calories don’t look right, so I didn’t log them."
         }
     }
 }

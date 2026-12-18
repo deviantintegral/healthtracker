@@ -127,7 +127,7 @@ enum LabelScanService {
         case nil:
             return ScanReview(
                 draft: FoodDraft(), flags: [], photos: photos,
-                notice: ScanNotice(message: String(localized: "The label hasn't been read yet. Fill in the form from the photos."), canOpenSettings: false)
+                notice: ScanNotice(message: String(localized: "The label hasn’t been read yet. Fill in the form from the photos."), canOpenSettings: false)
             )
         }
     }

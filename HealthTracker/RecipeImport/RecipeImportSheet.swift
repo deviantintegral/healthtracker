@@ -217,7 +217,7 @@ struct RecipeImportSheet: View {
                 }
             }
             if unreadablePhotos {
-                Label("Some files aren't photos HealthTracker can read.", systemImage: "exclamationmark.triangle")
+                Label("Some files aren’t photos HealthTracker can read.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.red)
             }
             if LabelScanService.isStubbed {
@@ -239,9 +239,9 @@ struct RecipeImportSheet: View {
             Text("From Photos")
         } footer: {
             #if os(macOS)
-            Text("Add the pages with the ingredients and the method, in order. You can also drop or paste photos or a link here, or use File > Import from iPhone or iPad. Photos are read on this Mac and aren't kept.")
+            Text("Add the pages with the ingredients and the method, in order. You can also drop or paste photos or a link here, or use File > Import from iPhone or iPad. Photos are read on this Mac and aren’t kept.")
             #else
-            Text("Add the pages with the ingredients and the method, in order. Photos are read on this device and aren't kept.")
+            Text("Add the pages with the ingredients and the method, in order. Photos are read on this device and aren’t kept.")
             #endif
         }
     }

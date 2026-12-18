@@ -1,0 +1,29 @@
+# Lines check-ui-apostrophes.sh lets keep a straight apostrophe.
+#
+# Only text that is not shown or spoken to people and must match other text
+# exactly belongs here: model prompts, spoken-name data, patterns matched
+# against outside text. Everything else uses a curly apostrophe
+# (docs/ui-text.md rule 15).
+#
+# One entry a line, three fields separated by tabs:
+#
+#   path<TAB>fixed text the line contains<TAB># reason
+#
+# The path is relative to the repository root. Blank lines and lines
+# starting with # are ignored.
+
+Packages/LabelScanning/Sources/LabelScanning/FoundationModelLabelReader.swift	@Guide(description: "Keys of fields you couldn't read clearly	# Foundation Models prompt: changing it can change what a scan reads
+Packages/LabelScanning/Sources/LabelScanning/FoundationModelLabelReader.swift	@Guide(description: "The row's name as printed	# Foundation Models prompt: changing it can change what a scan reads
+Packages/LabelScanning/Sources/LabelScanning/FoundationModelLabelReader.swift	@Guide(description: "The amount's unit as printed	# Foundation Models prompt: changing it can change what a scan reads
+Packages/LabelScanning/Sources/LabelScanning/FoundationModelRecipeReader.swift	@Generable(description: "A recipe's title, yield and ingredient list	# Foundation Models prompt: changing it can change what a scan reads
+Packages/LabelScanning/Sources/LabelScanning/FoundationModelRecipeReader.swift	@Guide(description: "The recipe's title as written	# Foundation Models prompt: changing it can change what a scan reads
+Packages/LabelScanning/Sources/LabelScanning/FoundationModelRecipeReader.swift	@Guide(description: "Ingredient lines from the list above that you couldn't read clearly	# Foundation Models prompt: changing it can change what a scan reads
+Packages/LabelScanning/Sources/LabelScanning/FoundationModelRecipeReader.swift	"Transcribe the recipe's title, yield and whole ingredient list	# Foundation Models prompt: changing it can change what a scan reads
+Packages/HealthCore/Sources/HealthCore/RecipeImport/RecipeBlockReader.swift	<script\b[^>]*type\s*=\s*["']?application/ld\+json	# Pattern matched against a web page's HTML, where attributes use either quote
+Packages/HealthCore/Sources/HealthCore/RecipeImport/RecipePageText.swift	og:title	# Patterns matched against a web page's HTML, where attributes use either quote
+Packages/HealthCore/Sources/HealthCore/RecipeImport/RecipePageText.swift	"you'll need"	# A heading as recipe pages type it, compared with the page's own text
+Packages/HealthCore/Sources/HealthCore/RecipeImport/RecipePageText.swift	"apos": "'"	# The character the HTML entity &apos; stands for
+Packages/HealthCore/Sources/HealthCore/Recipes/MealRecipeName.swift	CharacterSet(charactersIn: "\"'\u{201C}\u{201D}\u{2018}\u{2019}")	# The quotation marks trimmed from a model's suggested name, straight and curly
+Packages/HealthCore/Sources/HealthCore/Siri/SpokenFoodMatcher.swift	if character == "'" || character == "’"	# Spoken-name matching drops both apostrophes
+Packages/HealthCore/Sources/HealthCore/Siri/SpokenQuickCalories.swift	CharacterSet(charactersIn: "'’")	# Spoken-phrase parsing keeps both apostrophes inside words
+HealthTracker/RecipeImport/RecipePageLoader.swift	charset\s*=\s*["']?	# Pattern matched against a web page's HTML, where attributes use either quote

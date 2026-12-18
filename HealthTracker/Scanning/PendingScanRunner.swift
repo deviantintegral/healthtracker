@@ -110,7 +110,7 @@ final class PendingScanRunner {
         do {
             try context.save()
         } catch {
-            logger.error("Couldn't save a pending scan: \(error, privacy: .public)")
+            logger.error("Couldn’t save a pending scan: \(error, privacy: .public)")
         }
     }
 

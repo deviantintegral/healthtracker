@@ -48,6 +48,7 @@ struct FavoriteButton: View {
             Label(Favorites.title(for: [food]), systemImage: food.isFavorite ? "star.fill" : "star")
                 .labelStyle(.iconOnly)
                 .foregroundStyle(food.isFavorite ? AnyShapeStyle(.yellow) : AnyShapeStyle(.secondary))
+                .minimumHitTarget()
         }
         .buttonStyle(.borderless)
         // Names the food, so VoiceOver doesn't read a list of identical

@@ -32,7 +32,7 @@ struct TodayGlance: View {
                 if let goal = snapshot.goalKilocalories {
                     figure("Goal", WatchGlanceText.energy(goal, unit: snapshot.energyUnit), prominent: false)
                 } else {
-                    Text("Set a calorie goal on your iPhone to see what's left.")
+                    Text("Set a calorie goal on your iPhone to see what’s left.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

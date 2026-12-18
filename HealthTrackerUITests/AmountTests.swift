@@ -267,22 +267,6 @@ final class AmountTests: XCTestCase {
         #endif
     }
 
-    /// Flips a switch. On iOS the middle of the row is its label, which
-    /// doesn't flip it, so tap the switch at the trailing edge.
-    @MainActor
-    private func flip(_ toggle: XCUIElement) {
-        #if os(iOS)
-        let control = toggle.switches.firstMatch
-        if control.exists {
-            control.tap()
-        } else {
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        }
-        #else
-        press(toggle)
-        #endif
-    }
-
     /// A switch's state: "1" on iOS, a number on macOS.
     @MainActor
     private func isOn(_ toggle: XCUIElement) -> Bool {

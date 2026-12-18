@@ -78,21 +78,16 @@ struct TodaySummarySections: View {
             // side, or stacked when that doesn't fit (large text, narrow
             // windows).
             Section {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 24) {
-                        selectable(remainingFigure(summary), as: .remaining, identifier: "today-remaining-figure")
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        selectable(activeEnergyFigure(summary), as: .activeEnergy, identifier: "today-active-energy-figure")
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 12) {
+                    figures(summary)
+                    #if os(iOS)
+                    // A row of its own under the figures: in Active
+                    // Energy's half-width column its title wrapped.
+                    if summary?.activeKilocalories == nil {
+                        ConnectHealthPrompt()
                     }
-                    VStack(alignment: .leading, spacing: 16) {
-                        selectable(remainingFigure(summary), as: .remaining, identifier: "today-remaining-figure")
-                        selectable(activeEnergyFigure(summary), as: .activeEnergy, identifier: "today-active-energy-figure")
-                    }
+                    #endif
                 }
-                // On the figures as a whole: `ViewThatFits` builds both layouts,
-                // and a tip on each copy of a figure could show twice.
-                .screenTip(TodayTip.init)
                 .padding(.vertical, 4)
             }
 
@@ -108,6 +103,26 @@ struct TodaySummarySections: View {
                 tag: LogSelection.summary
             )
         }
+    }
+
+    /// Calories Remaining and Active Energy: side by side, or stacked when
+    /// that doesn't fit (large text, narrow windows).
+    private func figures(_ summary: DaySummary?) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 24) {
+                selectable(remainingFigure(summary), as: .remaining, identifier: "today-remaining-figure")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                selectable(activeEnergyFigure(summary), as: .activeEnergy, identifier: "today-active-energy-figure")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            VStack(alignment: .leading, spacing: 16) {
+                selectable(remainingFigure(summary), as: .remaining, identifier: "today-remaining-figure")
+                selectable(activeEnergyFigure(summary), as: .activeEnergy, identifier: "today-active-energy-figure")
+            }
+        }
+        // On the figures as a whole: `ViewThatFits` builds both layouts,
+        // and a tip on each copy of a figure could show twice.
+        .screenTip(TodayTip.init)
     }
 
     private func format(_ kilocalories: Double) -> String {
@@ -187,8 +202,8 @@ struct TodaySummarySections: View {
         }
     }
 
-    /// Active Energy, or a note that there's none (with Connect Apple
-    /// Health on iOS, when Health is available but not connected).
+    /// Active Energy, or a note that there's none (Connect Apple Health is
+    /// in its own row under the figures).
     private func activeEnergyFigure(_ summary: DaySummary?) -> some View {
         SummaryFigure(
             title: String(localized: "Active Energy"),
@@ -196,13 +211,8 @@ struct TodaySummarySections: View {
             identifier: "today-active-energy",
             prominence: .secondary
         ) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("No activity data")
-                    .foregroundStyle(.secondary)
-                #if os(iOS)
-                ConnectHealthPrompt()
-                #endif
-            }
+            Text("No activity data")
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -235,7 +245,7 @@ struct TodayNutrientsSection: View {
                 summary: summary,
                 energyUnit: energyUnit,
                 nothingLogged: "Nothing logged today.",
-                incompleteFooter: "≥ means some of today's foods don't list that nutrient, so the total is at least this much.",
+                incompleteFooter: "≥ means some of today’s foods don’t list that nutrient, so the total is at least this much.",
                 rowIdentifierPrefix: "today",
                 tag: LogSelection.summary
             )

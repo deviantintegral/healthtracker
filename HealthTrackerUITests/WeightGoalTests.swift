@@ -391,7 +391,7 @@ final class WeightGoalTests: XCTestCase {
     @MainActor
     private func leaveAndReturnToMyGoals(_ app: XCUIApplication) {
         #if os(iOS)
-        press(app.navigationBars.buttons.firstMatch)
+        goBackInSheet(in: app)
         press("settings-pane-myGoals", in: app)
         #else
         openSettings("units", in: app)

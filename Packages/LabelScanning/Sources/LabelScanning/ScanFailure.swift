@@ -40,11 +40,11 @@ public enum ScanFailureReason: Equatable, Sendable {
     public var labelMessage: String {
         switch self {
         case .tooMuchText: String(localized: "The photos have too much text to read at once. Try a closer photo of the nutrition table, or fill in the form from the photos.")
-        case .declined: String(localized: "Apple Intelligence couldn't read these photos. Try other photos, or fill in the form from the photos.")
-        case .busy: String(localized: "Apple Intelligence is busy, so the label wasn't read. Try again in a moment, or fill in the form from the photos.")
-        case .unsupportedLanguage: String(localized: "Apple Intelligence can't read this label's language. Fill in the form from the photos.")
-        case .offline: String(localized: "You're offline, so the label wasn't read. Connect to the internet and try again, or fill in the form from the photos.")
-        case .other: String(localized: "The label couldn't be read. Try clearer photos, or fill in the form from the photos.")
+        case .declined: String(localized: "Apple Intelligence couldn’t read these photos. Try other photos, or fill in the form from the photos.")
+        case .busy: String(localized: "Apple Intelligence is busy, so the label wasn’t read. Try again in a moment, or fill in the form from the photos.")
+        case .unsupportedLanguage: String(localized: "Apple Intelligence can’t read this label’s language. Fill in the form from the photos.")
+        case .offline: String(localized: "You’re offline, so the label wasn’t read. Connect to the internet and try again, or fill in the form from the photos.")
+        case .other: String(localized: "The label couldn’t be read. Try clearer photos, or fill in the form from the photos.")
         }
     }
 
@@ -52,11 +52,11 @@ public enum ScanFailureReason: Equatable, Sendable {
     public var recipeMessage: String {
         switch self {
         case .tooMuchText: String(localized: "The recipe has too much text to read at once. Try fewer photos at a time, or add the ingredients yourself.")
-        case .declined: String(localized: "Apple Intelligence couldn't read this recipe. Try other photos, or add the ingredients yourself.")
-        case .busy: String(localized: "Apple Intelligence is busy, so the recipe wasn't read. Try again in a moment, or add the ingredients yourself.")
-        case .unsupportedLanguage: String(localized: "Apple Intelligence can't read this recipe's language. Add the ingredients yourself.")
-        case .offline: String(localized: "You're offline, so the recipe wasn't read. Connect to the internet and try again, or add the ingredients yourself.")
-        case .other: String(localized: "The recipe couldn't be read. Try clearer photos, or add the ingredients yourself.")
+        case .declined: String(localized: "Apple Intelligence couldn’t read this recipe. Try other photos, or add the ingredients yourself.")
+        case .busy: String(localized: "Apple Intelligence is busy, so the recipe wasn’t read. Try again in a moment, or add the ingredients yourself.")
+        case .unsupportedLanguage: String(localized: "Apple Intelligence can’t read this recipe’s language. Add the ingredients yourself.")
+        case .offline: String(localized: "You’re offline, so the recipe wasn’t read. Connect to the internet and try again, or add the ingredients yourself.")
+        case .other: String(localized: "The recipe couldn’t be read. Try clearer photos, or add the ingredients yourself.")
         }
     }
 }

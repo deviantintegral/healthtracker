@@ -33,7 +33,7 @@ public struct AskCaloriesLeftIntent: AppIntent {
 /// "How much protein have I had today?"
 public struct AskNutrientTotalIntent: AppIntent {
     public static let title: LocalizedStringResource = "Nutrient Total"
-    public static let description = IntentDescription("Tells you a day's total of a nutrient.")
+    public static let description = IntentDescription("Tells you a day’s total of a nutrient.")
     public static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
     public static let supportedModes: IntentModes = .background
 

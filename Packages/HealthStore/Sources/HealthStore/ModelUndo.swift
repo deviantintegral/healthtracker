@@ -168,7 +168,7 @@ public final class ModelUndoRecorder {
             try context.save()
             return true
         } catch {
-            logger.error("Couldn't save an edit: \(error, privacy: .public)")
+            logger.error("Couldn’t save an edit: \(error, privacy: .public)")
             return false
         }
     }

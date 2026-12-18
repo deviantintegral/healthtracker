@@ -139,7 +139,9 @@ final class AddFoodTests: XCTestCase {
         // Another change ends the banner, so its Undo can't undo the
         // wrong thing. (On the Mac the star records on the sheet's own
         // undo manager, not the window's.)
-        press(app.descendants(matching: .any).matching(identifier: "entry-star-\(salmon)").firstMatch)
+        let star = app.descendants(matching: .any).matching(identifier: "entry-star-\(salmon)").firstMatch
+        assertMinimumHitTarget(star)
+        press(star)
         XCTAssertTrue(waitUntilGone("add-food-logged", in: app), "The banner stayed after another change")
         #endif
 

@@ -17,6 +17,11 @@ struct RecipeImportFailure: Identifiable, Error {
     let id = UUID()
     let url: URL
     let message: String
+    /// Whether another file could work, so the alert offers Choose Another
+    /// File…: the file couldn’t be read, isn’t a recipe, or is damaged or
+    /// too large. Not for a backup or a newer version's recipe, whose
+    /// message already names the next step.
+    var offersAnotherFile = false
 }
 
 enum RecipeImportFile {
@@ -24,25 +29,33 @@ enum RecipeImportFile {
     /// the message saying why it can't be imported. Nothing is written.
     @MainActor
     static func load(_ url: URL, in context: ModelContext) -> Result<SharedRecipeImport, RecipeImportFailure> {
-        func failure(_ message: String) -> Result<SharedRecipeImport, RecipeImportFailure> {
-            .failure(RecipeImportFailure(url: url, message: message))
+        func failure(_ message: String, offersAnotherFile: Bool) -> Result<SharedRecipeImport, RecipeImportFailure> {
+            .failure(RecipeImportFailure(url: url, message: message, offersAnotherFile: offersAnotherFile))
         }
         let data: Data
         do {
             data = try BackupFiles.read(url)
         } catch {
-            return failure(String(localized: "HealthTracker couldn’t read “\(url.lastPathComponent)”. If it’s in iCloud Drive, make sure it has downloaded, then try again."))
+            return failure(String(localized: "HealthTracker couldn’t read “\(url.lastPathComponent)”. If it’s in iCloud Drive, make sure it has downloaded, then try again."), offersAnotherFile: true)
         }
         do {
             let recipe = try SharedRecipeCodec.decode(data)
             return .success(SharedRecipeImport(url: url, plan: RecipeShareImporter.plan(for: recipe, in: context)))
         } catch {
-            return failure(error.message)
+            return failure(error.message, offersAnotherFile: error.offersAnotherFile)
         }
     }
 }
 
 extension SharedRecipeError {
+    /// Whether choosing another recipe file could help.
+    var offersAnotherFile: Bool {
+        switch self {
+        case .notARecipe, .damaged, .tooLarge: true
+        case .isBackup, .newerVersion: false
+        }
+    }
+
     /// What to tell the user, and what to do next.
     var message: String {
         switch self {

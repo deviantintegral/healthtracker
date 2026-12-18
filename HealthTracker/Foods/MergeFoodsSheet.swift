@@ -111,9 +111,9 @@ struct MergeFoodsSheet: View {
         case 0:
             sentences.append(String(localized: "No logged foods need to move."))
         case 1:
-            sentences.append(String(localized: "1 logged food will point to \(name). Its logged nutrition doesn't change."))
+            sentences.append(String(localized: "1 logged food will point to \(name). Its logged nutrition doesn’t change."))
         case let count:
-            sentences.append(String(localized: "\(count) logged foods will point to \(name). Their logged nutrition doesn't change."))
+            sentences.append(String(localized: "\(count) logged foods will point to \(name). Their logged nutrition doesn’t change."))
         }
         switch merge.repointedIngredientCount {
         case 0:

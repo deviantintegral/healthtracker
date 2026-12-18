@@ -27,14 +27,14 @@ enum RecipePageError: LocalizedError, Equatable {
     /// The sentence the import sheet shows, with a next step.
     var message: String {
         switch self {
-        case .invalidLink: String(localized: "That isn't a web link. Enter a link that starts with https://, such as https://example.com/recipe.")
-        case .offline: String(localized: "You're offline. Connect to the internet and try again.")
+        case .invalidLink: String(localized: "That isn’t a web link. Enter a link that starts with https://, such as https://example.com/recipe.")
+        case .offline: String(localized: "You’re offline. Connect to the internet and try again.")
         case .timedOut: String(localized: "The page took too long to load. Try again, or try another link.")
-        case .notFound: String(localized: "The page wasn't found. Check the link and try again.")
-        case .refused(let status): String(localized: "The website didn't send the page (error \(status)). Try again later, or add photos of the recipe instead.")
-        case .notAWebPage: String(localized: "That link isn't a web page. Try the link to the recipe's page.")
+        case .notFound: String(localized: "The page wasn’t found. Check the link and try again.")
+        case .refused(let status): String(localized: "The website didn’t send the page (error \(status)). Try again later, or add photos of the recipe instead.")
+        case .notAWebPage: String(localized: "That link isn’t a web page. Try the link to the recipe’s page.")
         case .tooLarge: String(localized: "The page is too large to read. Try another link, or add photos of the recipe instead.")
-        case .other: String(localized: "The page couldn't be downloaded. Check the link and try again, or add photos of the recipe instead.")
+        case .other: String(localized: "The page couldn’t be downloaded. Check the link and try again, or add photos of the recipe instead.")
         }
     }
 }

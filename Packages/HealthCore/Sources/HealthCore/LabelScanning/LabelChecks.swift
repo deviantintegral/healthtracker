@@ -71,7 +71,7 @@ public struct LabelFlag: Hashable, Sendable {
         }
         return switch reason {
         case .energyMismatch(let stated, let computed):
-            "\(energy(stated)) doesn't match the \(energy(computed)) its carbohydrate, protein and fat suggest."
+            "\(energy(stated)) doesn’t match the \(energy(computed)) its carbohydrate, protein and fat suggest."
         case .exceedsParent(let parent):
             "More than \(parent.name), which includes it."
         case .implausible:
@@ -81,9 +81,9 @@ public struct LabelFlag: Hashable, Sendable {
         case .missing:
             "Not found on the label."
         case .unmappedRow(let name):
-            "\"\(name)\" wasn't recognised as a nutrient and was left out."
+            "\"\(name)\" wasn’t recognised as a nutrient and was left out."
         case .modelUncertain:
-            "The scan wasn't sure about this value."
+            "The scan wasn’t sure about this value."
         }
     }
 }

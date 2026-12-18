@@ -4,8 +4,8 @@ import SwiftUI
 
 /// Settings > Reminders on iPhone and iPad: a switch per reminder and, when
 /// it's on, its time. When notifications are off for the app, it says so
-/// and links to the app's page in iOS Settings; the switches keep their
-/// values. The Mac has no reminders.
+/// and links to the app's page in iOS Settings; the switches and times are
+/// disabled and keep their values. The Mac has no reminders.
 struct RemindersSettingsSection: View {
     /// Optional, so previews and tests without a scheduler don't crash.
     @Environment(ReminderScheduler.self) private var reminders: ReminderScheduler?
@@ -28,25 +28,32 @@ private struct ReminderRows: View {
 
     var body: some View {
         Section {
-            if reminders.authorization == .denied {
+            if isDenied {
                 deniedNotice
             }
             ForEach(Reminder.allCases) { reminder in
+                // While notifications are off the switches can't do
+                // anything, so they don't look as if they could. Their
+                // values stay, for when notifications are back on.
                 Toggle(reminder.name, isOn: isOn(reminder))
+                    .disabled(isDenied)
                     .accessibilityIdentifier("reminder-toggle-\(reminder.rawValue)")
                 if reminders.showsOn(reminder) {
                     DatePicker("Time", selection: time(reminder), displayedComponents: .hourAndMinute)
+                        .disabled(isDenied)
                         .accessibilityLabel(Text("\(reminder.name) time"))
                         .accessibilityIdentifier("reminder-time-\(reminder.rawValue)")
                 }
             }
-        } header: {
-            Text("Reminders")
         } footer: {
-            Text("A reminder is skipped when that meal or the day's weight is already logged. Reminders are kept on this device only, and stop if HealthTracker isn't opened for 7 days.")
+            // Reminders are planned a few days ahead each time the app
+            // opens, which is why they pause without it.
+            Text("A reminder is skipped when that meal or the day’s weight is already logged. Reminders are kept on this device only. They pause after \(ReminderPlanner.windowDays) days without opening HealthTracker, and start again when you open it.")
                 .accessibilityIdentifier("reminders-footer")
         }
     }
+
+    private var isDenied: Bool { reminders.authorization == .denied }
 
     @ViewBuilder
     private var deniedNotice: some View {

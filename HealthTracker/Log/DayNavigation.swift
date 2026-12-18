@@ -47,8 +47,13 @@ struct DayNavigationBar: View {
 
     var body: some View {
         HStack {
-            Button("Previous Day", systemImage: "chevron.backward") { day = day.adding(days: -1) }
-                .labelStyle(.iconOnly)
+            Button {
+                day = day.adding(days: -1)
+            } label: {
+                Label("Previous Day", systemImage: "chevron.backward")
+                    .labelStyle(.iconOnly)
+                    .minimumHitTarget()
+            }
             Spacer()
             Button {
                 choosingDate = true
@@ -76,12 +81,20 @@ struct DayNavigationBar: View {
                     .accessibilityIdentifier("log-day-today")
             }
             Spacer()
-            Button("Next Day", systemImage: "chevron.forward") { day = day.adding(days: 1) }
-                .labelStyle(.iconOnly)
+            Button {
+                day = day.adding(days: 1)
+            } label: {
+                Label("Next Day", systemImage: "chevron.forward")
+                    .labelStyle(.iconOnly)
+                    .minimumHitTarget()
+            }
         }
         .padding(.horizontal)
+        #if os(macOS)
         .padding(.vertical, 8)
-        #if os(iOS)
+        #else
+        // No vertical padding: the chevrons' 44-point hit areas already
+        // make the bar as tall as a row.
         .contentShape(.rect)
         // Simultaneous, so a swipe that starts on the day's name or a
         // button still changes day; a tap still presses the button.

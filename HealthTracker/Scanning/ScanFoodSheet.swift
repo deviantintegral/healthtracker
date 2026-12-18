@@ -312,7 +312,7 @@ struct ScanFoodSheet: View {
             .simultaneousGesture(TapGesture().onEnded { pickerSlot = nil })
             .accessibilityIdentifier("barcode-library")
         } footer: {
-            Text("No barcode, or it won't scan? Tap Skip to take photos of the label instead.")
+            Text("No barcode, or it won’t scan? Tap Skip to take photos of the label instead.")
         }
         #else
         Section {
@@ -329,7 +329,7 @@ struct ScanFoodSheet: View {
                 VStack(alignment: .leading) { barcodeSourceButtons }
             }
             if barcodeUnreadable {
-                Label("This file isn't a photo HealthTracker can read.", systemImage: "exclamationmark.triangle")
+                Label("This file isn’t a photo HealthTracker can read.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.red)
                     .accessibilityIdentifier("barcode-message")
             }
@@ -420,7 +420,7 @@ struct ScanFoodSheet: View {
                 }
                 .accessibilityIdentifier("barcode-unknown-code")
             } footer: {
-                Text("This barcode isn't in your foods or the product data. Add photos of the label to make a new food.")
+                Text("This barcode isn’t in your foods or the product data. Add photos of the label to make a new food.")
             }
         } else if noBarcodeFound {
             Section {
@@ -570,7 +570,7 @@ struct ScanFoodSheet: View {
     private var photosContent: some View {
         Section {
             Text(photoStep == .front
-                ? "Take a photo of the product's front, so the name and brand can be read. You can skip this."
+                ? "Take a photo of the product’s front, so the name and brand can be read. You can skip this."
                 : "Now take a photo of the Nutrition Facts panel. Fill the frame with it and avoid glare.")
         } header: {
             Text(photoStep == .front ? "Step 1 of 2: Front" : "Step 2 of 2: Nutrition Panel")
@@ -673,7 +673,7 @@ struct ScanFoodSheet: View {
         // One sentence on what to do; the other ways to add photos go in
         // the footer (issue #210, rule 7 in docs/ui-text.md).
         Section {
-            Text("Add a photo of the product's front and one of its Nutrition Facts panel.")
+            Text("Add a photo of the product’s front and one of its Nutrition Facts panel.")
                 .foregroundStyle(.secondary)
         } footer: {
             Text(canTakePhoto
@@ -700,7 +700,7 @@ struct ScanFoodSheet: View {
             accessibilityName: slot == .front ? String(localized: "front photo") : String(localized: "nutrition panel photo"),
             identifier: identifier,
             image: photos[slot],
-            message: unreadable.contains(slot) ? String(localized: "This file isn't a photo HealthTracker can read.") : nil,
+            message: unreadable.contains(slot) ? String(localized: "This file isn’t a photo HealthTracker can read.") : nil,
             canTakePhoto: canTakePhoto,
             choose: { source in choose(source, for: slot) },
             remove: {
@@ -854,7 +854,7 @@ private struct BarcodeScannerSection: View {
                     }
                 }
             case .unavailable:
-                Text("This device can't scan barcodes with the camera. Choose a photo of the barcode instead.")
+                Text("This device can’t scan barcodes with the camera. Choose a photo of the barcode instead.")
                     .foregroundStyle(.secondary)
             case .notDetermined, .available:
                 LiveBarcodeScanner(onFound: onFound)

@@ -19,10 +19,10 @@ public enum ScanUnavailableReason: Error, Equatable, Sendable {
 
     public var message: String {
         switch self {
-        case .deviceNotEligible: String(localized: "This device doesn't support Apple Intelligence, so the label wasn't read. Fill in the form from the photos.")
-        case .appleIntelligenceNotEnabled: String(localized: "Apple Intelligence is turned off, so the label wasn't read. Turn it on in Settings, or fill in the form from the photos.")
-        case .modelNotReady: String(localized: "Apple Intelligence is still getting ready, so the label wasn't read. Try again later, or fill in the form from the photos.")
-        case .other: String(localized: "Apple Intelligence isn't available right now, so the label wasn't read. Fill in the form from the photos.")
+        case .deviceNotEligible: String(localized: "This device doesn’t support Apple Intelligence, so the label wasn’t read. Fill in the form from the photos.")
+        case .appleIntelligenceNotEnabled: String(localized: "Apple Intelligence is turned off, so the label wasn’t read. Turn it on in Settings, or fill in the form from the photos.")
+        case .modelNotReady: String(localized: "Apple Intelligence is still getting ready, so the label wasn’t read. Try again later, or fill in the form from the photos.")
+        case .other: String(localized: "Apple Intelligence isn’t available right now, so the label wasn’t read. Fill in the form from the photos.")
         }
     }
 

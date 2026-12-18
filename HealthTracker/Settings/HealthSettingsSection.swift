@@ -16,8 +16,6 @@ struct HealthSettingsSection: View {
         Section {
             LabeledContent("Apple Health", value: String(localized: "Syncs on iPhone and iPad"))
                 .accessibilityIdentifier("health-status")
-        } header: {
-            Text("Apple Health")
         } footer: {
             #if HEALTHTRACKER_CLOUDKIT
             Text("Apple Health isn’t available on the Mac. Connect it in HealthTracker on your iPhone or iPad: the weights and Active Energy it reads arrive here through iCloud, and what you log here is written to Apple Health from there.")
@@ -52,10 +50,8 @@ private struct HealthConnectionSection: View {
                 LabeledContent("Apple Health", value: String(localized: "Not available on this device"))
                     .accessibilityIdentifier("health-status")
             }
-        } header: {
-            Text("Apple Health")
         } footer: {
-            Text("HealthTracker reads weight and Active Energy from Apple Health, and writes the weights and food you log. If a type shows “No data from Apple Health”, check its access in the Health app: tap your profile, then Apps > HealthTracker.")
+            Text("HealthTracker reads weight and Active Energy from Apple Health, and writes the weights and food you log. To stop syncing, turn off HealthTracker’s access in the Health app.")
         }
     }
 
@@ -68,6 +64,12 @@ private struct HealthConnectionSection: View {
             ForEach(HealthSyncCoordinator.Category.allCases) { category in
                 LabeledContent(category.title, value: statusText(category, in: healthSync))
                     .accessibilityIdentifier("health-status-\(category.rawValue)")
+                if category == .activeEnergy, hasNoActiveEnergy(in: healthSync) {
+                    Text("Either nothing is recorded yet, or reading Active Energy is turned off. To check, open the Health app, tap your profile, then Apps > HealthTracker.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("health-no-data-help")
+                }
             }
             LabeledContent("Last Sync", value: healthSync.lastSyncDate?.formatted(date: .abbreviated, time: .shortened) ?? String(localized: "Never"))
                 .accessibilityIdentifier("health-last-sync")
@@ -109,11 +111,18 @@ private struct HealthConnectionSection: View {
         case .notAllowed:
             return String(localized: "Writing turned off in Apple Health")
         case .connected:
-            if category == .activeEnergy, healthSync.lastSyncDate != nil, activity.isEmpty {
+            if category == .activeEnergy, hasNoActiveEnergy(in: healthSync) {
                 return String(localized: "No data from Apple Health")
             }
             return String(localized: "Connected")
         }
+    }
+
+    /// Whether Active Energy is connected and synced, yet none has arrived:
+    /// either nothing is recorded, or reading it is turned off, which
+    /// HealthKit doesn't reveal.
+    private func hasNoActiveEnergy(in healthSync: HealthSyncCoordinator) -> Bool {
+        healthSync.statuses[.activeEnergy] == .connected && healthSync.lastSyncDate != nil && activity.isEmpty
     }
 }
 

@@ -429,7 +429,17 @@ final class TodayTests: XCTestCase {
         _ = element("goal-history-row", in: app)
         let count = app.descendants(matching: .any).matching(identifier: "goal-history-row").count
         #if os(iOS)
-        scroll(to: app.descendants(matching: .any).matching(identifier: "goal-value").firstMatch, in: form, direction: .up, maxDrags: 8)
+        let field = app.descendants(matching: .any).matching(identifier: "goal-value").firstMatch
+        scroll(to: field, in: form, direction: .up, maxDrags: 8)
+        // In iPad's short sheet the field can stop behind the sheet's bar,
+        // where it counts as hittable but a tap at its end reaches the bar:
+        // bring it clear.
+        let bar = app.navigationBars["My Goals"].firstMatch
+        if bar.exists, field.exists, field.frame.minY < bar.frame.maxY {
+            form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+                .press(forDuration: 0.05, thenDragTo: form.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            waitUntilSettled(field)
+        }
         #endif
         return count
     }
