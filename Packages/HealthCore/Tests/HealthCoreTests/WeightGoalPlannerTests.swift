@@ -294,4 +294,126 @@ struct WeightGoalPlannerTests {
         #expect(low?.warnings == [.belowMinimum(kilocalories: 1200)])
         #expect(low?.gentlerTarget == nil)
     }
+
+    // MARK: - No daily goal at or below zero (issue #351)
+
+    private func steep(maintenance kcal: Double, trend: Double = 80, goal: Double, days: Int, sex: BodySex = .notSet) -> WeightGoalPlan {
+        plan(
+            goal: WeightGoalRecord(goalKilograms: goal, startKilograms: trend, targetDay: today.adding(days: days)),
+            trend: trend, maintenance: MaintenanceResult(estimate: MaintenanceEstimate(kilocaloriesPerDay: kcal, source: .formula)),
+            sex: sex)
+    }
+
+    @Test func aDateThatNeedsLessThanZeroIsOutOfReach() {
+        // The issue's case: 9.6 kg in 30 days is 2,464 kcal a day, more than
+        // the 2,150 maintenance (it used to recommend -310).
+        let result = steep(maintenance: 2150, trend: 79.6, goal: 70, days: 30)
+        guard case .dateOutOfReach(let out) = result else { Issue.record("\(result)"); return }
+        #expect(out.daysLeft == 30)
+        #expect(out.targetDay == today.adding(days: 30))
+        #expect(abs(out.weightToGoKilograms - 9.6) < 0.0001)
+        #expect(out.maintenance.kilocaloriesPerDay == 2150)
+        // The offered day carries no warning, and the day before it still does.
+        guard let later = out.laterTarget else { Issue.record("no later target"); return }
+        #expect(CalorieGoalWarning.warnings(
+            forGoal: later.recommendedKilocalories, maintenance: out.maintenance, trendKilograms: 79.6, sex: .notSet).isEmpty)
+        let dayBefore = steep(maintenance: 2150, trend: 79.6, goal: 70, days: today.days(to: later.day) - 1)
+        #expect(!dayBefore.warnings.isEmpty)
+        // Nothing to warn about, and the summary still shows the user's date.
+        #expect(result.warnings.isEmpty)
+        #expect(result.maintenance?.kilocaloriesPerDay == 2150)
+        #expect(!result.targetDatePassed)
+        let summary = WeightGoalSummary.make(
+            goal: WeightGoalRecord(goalKilograms: 70, startKilograms: 79.6, targetDay: today.adding(days: 30)),
+            plan: result, trendKilograms: 79.6)
+        #expect(summary.date == .target(today.adding(days: 30)))
+        #expect(!summary.isReached)
+    }
+
+    @Test func zeroAndRoundingToZeroAreOutOfReachButTenIsRecommended() {
+        // 2 kg in 7 days is exactly 2,200 kcal a day.
+        func result(_ maintenance: Double) -> WeightGoalPlan { steep(maintenance: maintenance, goal: 78, days: 7) }
+        // Exactly zero.
+        if case .dateOutOfReach = result(2200) {} else { Issue.record("\(result(2200))") }
+        // 4 kcal rounds down to 0; -4 rounds to -0.
+        if case .dateOutOfReach = result(2204) {} else { Issue.record("\(result(2204))") }
+        if case .dateOutOfReach = result(2196) {} else { Issue.record("\(result(2196))") }
+        // 5 kcal rounds up to 10: possible, so recommended with its warnings
+        // (no new minimum: only the existing floor and pace warnings).
+        guard case .recommendation(let rec) = result(2205) else { Issue.record("\(result(2205))"); return }
+        #expect(rec.recommendedKilocalories == 10)
+        #expect(rec.warnings.contains(.belowMinimum(kilocalories: 1200)))
+        #expect(rec.warnings.count == 2)
+        #expect(rec.gentlerTarget != nil)
+    }
+
+    /// The decision is made in kcal on the rounded value, so it's the same for
+    /// a kJ user, and the smallest goal that can be recommended (10 kcal)
+    /// never shows as 0 kJ.
+    @Test func theSmallestRecommendationIsAboveZeroInKilojoules() {
+        guard case .recommendation(let rec) = steep(maintenance: 2205, goal: 78, days: 7) else {
+            Issue.record("not a recommendation"); return
+        }
+        for unit in EnergyUnit.allCases {
+            #expect(unit.value(fromKilocalories: rec.recommendedKilocalories).rounded() > 0)
+        }
+        #expect(EnergyUnit.kilojoules.value(fromKilocalories: rec.recommendedKilocalories).rounded() == 42)
+    }
+
+    @Test func laterTargetFallsBackToTheFirstDayAboveZero() {
+        // Maintenance under the floor never clears the floor warning, so the
+        // offer is the first day with a goal above zero: 15,400 / 14 = 1,100,
+        // 1,150 - 1,100 = 50 (day 13 is -35, which rounds to -30).
+        let low = steep(maintenance: 1150, trend: 60, goal: 58, days: 5)
+        guard case .dateOutOfReach(let out) = low else { Issue.record("\(low)"); return }
+        #expect(out.laterTarget == .init(day: today.adding(days: 14), recommendedKilocalories: 50))
+
+        // A recommendation's gentler date keeps its rule: only a day with no warnings.
+        guard case .recommendation(let rec) = steep(maintenance: 1150, trend: 60, goal: 58, days: 30) else {
+            Issue.record("not a recommendation"); return
+        }
+        #expect(rec.gentlerTarget == nil)
+
+        // No day within two years gives a goal above zero: nothing offered.
+        let none = steep(maintenance: 100, trend: 80, goal: 60, days: 30)
+        guard case .dateOutOfReach(let never) = none else { Issue.record("\(none)"); return }
+        #expect(never.laterTarget == nil)
+    }
+
+    @Test func gainingIsOutOfReachOnlyWithMaintenanceBelowZero() {
+        guard case .recommendation(let rec) = steep(maintenance: 2200, goal: 90, days: 7) else {
+            Issue.record("not a recommendation"); return
+        }
+        #expect(rec.recommendedKilocalories == 13_200)
+
+        // A learned maintenance can be below zero from odd data. A later
+        // date only lowers a gaining goal, so there is no date to offer.
+        // 2 kg in 100 days is +154: -500 + 154 = -346.
+        let odd = steep(maintenance: -500, goal: 82, days: 100)
+        guard case .dateOutOfReach(let out) = odd else { Issue.record("\(odd)"); return }
+        #expect(out.laterTarget == nil)
+    }
+
+    @Test func noProjectionFromAGoalAtOrBelowZero() {
+        let goal = WeightGoalRecord(goalKilograms: 75, startKilograms: 80)
+        for calorieGoal in [0.0, -320, -0.0] {
+            let result = plan(goal: goal, maintenance: formula, calorieGoal: calorieGoal)
+            #expect(result == .unavailable(.init(reason: .noCalorieGoal, weightToGoKilograms: 5, targetDatePassed: false)))
+        }
+        // Low but possible still projects, with its warnings.
+        guard case .projection(let low) = plan(goal: goal, maintenance: formula, calorieGoal: 1) else {
+            Issue.record("not a projection"); return
+        }
+        #expect(low.calorieGoal == 1)
+        #expect(low.warnings.contains(.belowMinimum(kilocalories: 1200)))
+    }
+
+    @Test func reachedSuggestsNoGoalAtOrBelowZero() {
+        let goal = WeightGoalRecord(goalKilograms: 80, startKilograms: 82)
+        for kcal in [0.0, 4, -500] {
+            let result = plan(goal: goal, maintenance: MaintenanceResult(estimate: MaintenanceEstimate(kilocaloriesPerDay: kcal, source: .learned)))
+            guard case .reached(let reached) = result else { Issue.record("\(result)"); return }
+            #expect(reached.suggestedKilocalories == nil)
+        }
+    }
 }

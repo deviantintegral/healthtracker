@@ -37,6 +37,9 @@ extension UITestSeed {
         /// As `full`, with a 74 kg goal 45 days out: the recommendation is
         /// under the floor and too fast, and a later target date clears it.
         case steep
+        /// As `full`, with a 70 kg goal 30 days out: no daily goal above
+        /// zero reaches it, so there is no recommendation, only a later date.
+        case outOfReach
         /// For the welcome: only an Apple Health weigh-in yesterday morning
         /// (84.2 kg), as if Health had just been connected. No goals, no
         /// profile.
@@ -153,7 +156,7 @@ extension UITestSeed {
 
         let dailyGoal: Double
         switch variant {
-        case .full, .noGoal, .reached, .steep: dailyGoal = 2000
+        case .full, .noGoal, .reached, .steep, .outOfReach: dailyGoal = 2000
         case .noDate: dailyGoal = 1800
         case .lowGoal: dailyGoal = 1100
         case .sparse, .healthWeighIn, .healthWeighInWithProfile: return
@@ -165,6 +168,7 @@ extension UITestSeed {
         case .noDate, .lowGoal: try WeightGoal.set(goalKilograms: 75, trendKilograms: 82, targetDay: nil, in: context)
         case .reached: try WeightGoal.set(goalKilograms: 80, trendKilograms: 82, targetDay: nil, in: context)
         case .steep: try WeightGoal.set(goalKilograms: 74, trendKilograms: 82, targetDay: today.adding(days: 45), in: context)
+        case .outOfReach: try WeightGoal.set(goalKilograms: 70, trendKilograms: 82, targetDay: today.adding(days: 30), in: context)
         case .noGoal, .sparse, .healthWeighIn, .healthWeighInWithProfile: break
         }
     }

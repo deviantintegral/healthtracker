@@ -9,8 +9,9 @@ import XCTest
 /// Energy and a profile, relative to today. Variants: `full` (a 75 kg goal
 /// with a target date, a 2,000 kcal Daily Goal), `noGoal`, `noDate` (a
 /// projection), `lowGoal` (a Daily Goal below the floor), `reached`,
-/// `sparse` (no profile, almost no data) and `steep` (a recommendation
-/// under the floor that a later target date clears).
+/// `sparse` (no profile, almost no data), `steep` (a recommendation
+/// under the floor that a later target date clears) and `outOfReach` (a
+/// target date no daily goal above zero reaches).
 ///
 /// The gate tests cover the flows. The `testEvidence…` tests only take
 /// screenshots (light, then dark, in place) for the PR.
@@ -264,6 +265,35 @@ final class WeightGoalTests: XCTestCase {
         app.typeKey("z", modifierFlags: .command)
         _ = element("weightGoal.warning", in: app)
         #endif
+    }
+
+    /// A target date that would need a daily goal of zero or less gets no
+    /// recommendation, warning or Use This Goal (issue #351): the result says
+    /// the date can't be reached and offers a later one, which recommends
+    /// a goal again.
+    @MainActor
+    func testDateOutOfReachOffersALaterDate() {
+        let app = launch("outOfReach")
+        openSettings("myGoals", in: app)
+        reveal("weightGoal.result", in: app)
+        waitForText("You can’t reach 70.0 kg by", in: "weightGoal.result", app: app)
+        let result = element("weightGoal.result", in: app)
+        XCTAssertFalse(result.label.contains("-"), "The result shows a negative number: \(result.label)")
+        reveal("weightGoal.gentlerDate", in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.useThisGoal").firstMatch.exists,
+            "Use This Goal is offered with no goal to use")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.exists,
+            "A warning shows with no goal to warn about")
+        attachSettingsScreenshot(named: "Weight Goal with a target date out of reach", app: app)
+        press("weightGoal.gentlerDate", in: app)
+        waitForText("To reach 70.0 kg by", in: "weightGoal.result", app: app)
+        reveal("weightGoal.useThisGoal", in: app)
+        waitForUseThisGoal(enabled: true, in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.exists,
+            "The later date still warns")
     }
 
     /// A Daily Goal below the floor warns as it is typed, and still saves.
