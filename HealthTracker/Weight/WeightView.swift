@@ -95,15 +95,19 @@ struct WeightView: View {
             }
         }
         .sheet(item: $sheet) { sheet in
-            switch sheet {
-            case .new: WeightForm()
-            case .edit(let weight): WeightForm(weight: weight)
-            #if os(iOS)
-            case .goals:
-                SettingsView(initialPane: .myGoals)
-                    .uiTestColorScheme()
-            #endif
+            Group {
+                switch sheet {
+                case .new: WeightForm()
+                case .edit(let weight): WeightForm(weight: weight)
+                #if os(iOS)
+                case .goals:
+                    SettingsView(initialPane: .myGoals)
+                        .uiTestColorScheme()
+                #endif
+                }
             }
+            // A tapped reminder waits for this sheet to close.
+            .countsAsOpenForm()
         }
         .onNewItem(.weight, request: $newItem) { sheet = .new }
         // The toolbar button sets `sheet`; see `observes(_:)`.

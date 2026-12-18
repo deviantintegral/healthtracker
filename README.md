@@ -98,7 +98,7 @@ The maths (maintenance, recommendation, projection, warnings, progress text) liv
 On iPhone and iPad, Settings > Reminders turns on a daily notification for Breakfast (9:00), Lunch (13:00), Dinner (19:00) and Weight (8:00). All are off until you turn them on, and each time can be changed. The app asks for notification permission when you turn on the first one.
 
 - **Skipped when already logged.** A meal reminder is skipped if that meal is already logged today, and the Weight reminder if a weight is logged, including weights from Apple Health and meals synced from your other devices once they arrive.
-- **Tapping one** opens Add Food for today's meal of that type (a cancelled Add Food leaves no empty meal), or Log Weight with the weight field ready to type in. If a form is open in the Log (New Meal, say), a meal reminder doesn’t replace it: Add Food opens when that form closes.
+- **Tapping one** opens Add Food for today's meal of that type (a cancelled Add Food leaves no empty meal), or Log Weight with the weight field ready to type in. If a form is already open (New Meal or Edit Food, say), the reminder doesn’t replace it: its own form opens when that one closes.
 - **iPhone and iPad only.** The Mac has no reminders, so you aren't notified twice.
 - **Kept on the device.** The settings aren't synced or in HealthTracker's own backups, so restoring one of those doesn't bring them back. A device backup can bring the settings back but not the notification permission, so they show as off until you turn them on again.
 - **Planned 7 days ahead.** Notifications are scheduled for the next 7 days each time the app opens, so they pause after 7 days without opening HealthTracker and start again when you open it. Settings > Reminders says so.

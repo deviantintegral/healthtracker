@@ -139,7 +139,9 @@ final class ReminderTests: XCTestCase {
         type("Leftovers", into: "meal-note", in: app)
 
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "The app didn’t go to the background")
+        // Suspended counts too: the tap was delivered on the way there.
+        _ = app.wait(for: .runningBackground, timeout: 10)
+        XCTAssertNotEqual(app.state, .runningForeground, "The app didn’t go to the background")
         app.activate()
 
         XCTAssertFalse(

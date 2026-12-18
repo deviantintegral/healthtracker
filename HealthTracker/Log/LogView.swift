@@ -158,39 +158,43 @@ struct LogView: View {
             // The only sheet on this screen: meal sections ask for theirs
             // through `present`, because nested sheet modifiers don't
             // reliably present on macOS.
-            .sheet(item: $sheet, onDismiss: openReminderAddFood) { sheet in
-                switch sheet {
-                case .newMeal:
-                    MealForm(day: day) { [day] draft in addedMeals.append(.added(draft, on: day)) }
-                case .addEntry(let meal): EntryForm(meal: meal, undoManager: undoManager)
-                case .quickCalories(let meal):
-                    // An empty meal, once saved with the entry, fills its
-                    // type's slot itself.
-                    QuickCaloriesSheet(destination: EntryDestination(meal), undoManager: undoManager) { _ in
-                        if case .empty(let empty) = meal { addedMeals.removeAll { $0.id == empty.id } }
+            .sheet(item: $sheet) { sheet in
+                Group {
+                    switch sheet {
+                    case .newMeal:
+                        MealForm(day: day) { [day] draft in addedMeals.append(.added(draft, on: day)) }
+                    case .addEntry(let meal): EntryForm(meal: meal, undoManager: undoManager)
+                    case .quickCalories(let meal):
+                        // An empty meal, once saved with the entry, fills its
+                        // type's slot itself.
+                        QuickCaloriesSheet(destination: EntryDestination(meal), undoManager: undoManager) { _ in
+                            if case .empty(let empty) = meal { addedMeals.removeAll { $0.id == empty.id } }
+                        }
+                    case .editMeal(let meal): MealForm(meal: meal, undoManager: undoManager)
+                    case .editEntry(let entry):
+                        if entry.isQuickCalories {
+                            QuickCaloriesEditSheet(entry: entry)
+                        } else {
+                            EntryAmountEditor(entry: entry, moved: followMoved)
+                        }
+                    case .addToEmptyMeal(let meal):
+                        // Once saved, the meal fills its type's slot itself.
+                        EntryForm(emptyMeal: meal, undoManager: undoManager) { addedMeals.removeAll { $0.id == meal.id } }
+                    case .editEmptyMeal(let meal):
+                        MealForm(emptyMeal: meal) { draft in _ = update(meal, with: draft) }
+                    case .saveAsRecipe(let start):
+                        // Saves through RecipeStore in the window's undo; the
+                        // meal is unchanged.
+                        RecipeEditor(recipe: nil, start: start, undoManager: undoManager)
+                    #if os(iOS)
+                    case .goals:
+                        SettingsView(initialPane: .myGoals)
+                            .uiTestColorScheme()
+                    #endif
                     }
-                case .editMeal(let meal): MealForm(meal: meal, undoManager: undoManager)
-                case .editEntry(let entry):
-                    if entry.isQuickCalories {
-                        QuickCaloriesEditSheet(entry: entry)
-                    } else {
-                        EntryAmountEditor(entry: entry, moved: followMoved)
-                    }
-                case .addToEmptyMeal(let meal):
-                    // Once saved, the meal fills its type's slot itself.
-                    EntryForm(emptyMeal: meal, undoManager: undoManager) { addedMeals.removeAll { $0.id == meal.id } }
-                case .editEmptyMeal(let meal):
-                    MealForm(emptyMeal: meal) { draft in _ = update(meal, with: draft) }
-                case .saveAsRecipe(let start):
-                    // Saves through RecipeStore in the window's undo; the
-                    // meal is unchanged.
-                    RecipeEditor(recipe: nil, start: start, undoManager: undoManager)
-                #if os(iOS)
-                case .goals:
-                    SettingsView(initialPane: .myGoals)
-                        .uiTestColorScheme()
-                #endif
                 }
+                // A tapped reminder waits for this sheet to close.
+                .countsAsOpenForm()
             }
             // Here, not on the meal's section: presented from a List row,
             // the dialog's delete on macOS left the window's Undo disabled
@@ -210,9 +214,15 @@ struct LogView: View {
                 sheet = .quickCalories(selectedPasteTarget ?? addFoodTarget)
             }
             // A meal reminder: Add Food for today's meal of its type, or
-            // for a new one. Like `onNewItem`, it also runs on appear, but
-            // it waits for an open sheet to close (the sheet's `onDismiss`).
-            .task(id: newItem) { openReminderAddFood() }
+            // for a new one. Like `onNewItem`, it also runs on appear.
+            // `RootView` hands the tap over only once no form is open in
+            // the window (`OpenForms`), so it replaces none.
+            .task(id: newItem) {
+                guard case .addFood(let type) = newItem else { return }
+                newItem = nil
+                day = .today
+                show(addFoodTarget(for: type, on: .today))
+            }
             // The toolbar button sets `sheet`; see `observes(_:)`.
             .observes(sheet == nil)
             // Follow the date past midnight if the Log was showing today;
@@ -244,11 +254,16 @@ struct LogView: View {
     }
 
     /// The meal Add Food goes to, on the day shown: the type for the
-    /// current hour (`MealType.default(forHour:)`), then the day's latest
-    /// saved meal of that type, else that type's empty meal, as a meal
-    /// reminder picks it (`EmptyMeals.savedMeal`).
+    /// current hour (`MealType.default(forHour:)`).
     private var addFoodTarget: LogMeal {
-        let type = MealType.default(forHour: Calendar.current.component(.hour, from: .now))
+        addFoodTarget(for: MealType.default(forHour: Calendar.current.component(.hour, from: .now)), on: day)
+    }
+
+    /// The meal Add Food for `type` goes to on `day`: the day's latest
+    /// saved meal of that type (`EmptyMeals.savedMeal`), else a meal of
+    /// that type added with +, else that type's empty meal. A meal
+    /// reminder picks today's the same way.
+    private func addFoodTarget(for type: MealType, on day: LoggedDay) -> LogMeal {
         let saved = (try? Meal.on(day, in: modelContext)) ?? []
         let id = EmptyMeals.savedMeal(for: type, among: saved.map { (id: $0.persistentModelID, type: $0.mealType, time: $0.timestamp) })
         if let meal = saved.first(where: { $0.persistentModelID == id }) {
@@ -268,7 +283,12 @@ struct LogView: View {
     /// the hour having moved on) isn't used. An empty meal is saved with
     /// its first food, so cancelling leaves no empty meal.
     private func addFoodNow() {
-        switch addFoodTarget {
+        show(addFoodTarget)
+    }
+
+    /// Opens Add Food for `meal`.
+    private func show(_ meal: LogMeal) {
+        switch meal {
         case .saved(let saved): sheet = .addEntry(saved)
         case .empty(let empty): sheet = .addToEmptyMeal(empty)
         }
@@ -304,29 +324,6 @@ struct LogView: View {
         settingsSelection?.pane = .myGoals
         openSettingsWindow()
         #endif
-    }
-
-    /// Opens Add Food for a tapped meal reminder: today's meal of its type,
-    /// or a new one. A tap that arrives while a sheet is open is held (the
-    /// request stays in `newItem`) until that sheet closes, so the tap
-    /// never replaces a form in progress (issue #310). It's dropped when
-    /// the open sheet is already Add Food for that meal.
-    private func openReminderAddFood() {
-        guard case .addFood(let type) = newItem else { return }
-        let meal = try? Meal.todaysMeal(ofType: type, in: modelContext)
-        if let sheet {
-            if sheet.addsFood(toTodays: type, stored: meal) { newItem = nil }
-            return
-        }
-        newItem = nil
-        day = .today
-        if let meal {
-            sheet = .addEntry(meal)
-        } else {
-            // The day's empty meal for that type: saved with its first
-            // food, so cancelling leaves no empty meal.
-            sheet = .addToEmptyMeal(.slot(type, on: .today))
-        }
     }
 
     // MARK: Actions
@@ -989,16 +986,6 @@ private enum LogSheet: Identifiable {
         #if os(iOS)
         case goals
         #endif
-    }
-
-    /// Whether this is Add Food for today's meal of `type`: `stored`, or
-    /// its empty meal when there's none yet.
-    func addsFood(toTodays type: MealType, stored: Meal?) -> Bool {
-        switch self {
-        case .addEntry(let meal): meal.persistentModelID == stored?.persistentModelID
-        case .addToEmptyMeal(let empty): empty.mealType == type && empty.day == .today
-        default: false
-        }
     }
 
     var id: ID {
