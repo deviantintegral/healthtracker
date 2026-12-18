@@ -1,3 +1,4 @@
+import HealthCore
 import SwiftUI
 
 /// The Apple Watch companion: today's calories and meals, logging a
@@ -55,23 +56,39 @@ struct HealthTrackerWatchApp: App {
     }
 }
 
-/// Shown until the iPhone has sent anything.
+/// A waiting state: what the page is waiting for and how to fix it. Log and
+/// Weight show it until the iPhone has sent anything; Today also shows it
+/// when the snapshot is an earlier day's. The title and message come from
+/// the state; a current state has none, so it draws nothing.
 struct OpenOnIPhoneView: View {
+    let state: WatchGlanceState
+
     var body: some View {
-        ContentUnavailableView {
-            Label("Open HealthTracker on your iPhone", systemImage: "iphone")
+        if let title = state.title, let message = state.message {
+            ScrollView {
+                ContentUnavailableView {
+                    Label(title, systemImage: "iphone")
+                } description: {
+                    Text(message)
+                }
+            }
+            .accessibilityIdentifier("watch-waiting")
+        } else {
+            EmptyView()
         }
     }
 }
 
-/// The outcome of a logged food, the weight's Log button or a weight edit.
+/// The outcome of a logged food (or its undo), the weight's Log button or a
+/// weight edit.
 struct LogStateLabel: View {
     let state: WatchSession.LogState?
-    /// What a success says: "Logged", or "Saved" for an edit.
+    /// What a success says: "Logged", "Saved" for an edit, or "Deleted" for
+    /// an undo.
     var successText = "Logged"
-    /// What the iPhone will do with a queued request: "log", or "save"
-    /// for an edit.
-    var queuedVerb = "log"
+    /// What a queued request says: the iPhone will log it, save it (an
+    /// edit) or delete it (an undo).
+    var queuedText = "Sent, will log when your iPhone is nearby"
 
     var body: some View {
         switch state {
@@ -82,7 +99,7 @@ struct LogStateLabel: View {
             Label(successText, systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         case .queued:
-            Text("Sent, will \(queuedVerb) when your iPhone is nearby")
+            Text(queuedText)
                 .foregroundStyle(.secondary)
         case .failed(let message):
             Text(message)

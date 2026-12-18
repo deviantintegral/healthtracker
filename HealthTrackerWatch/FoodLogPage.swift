@@ -8,7 +8,7 @@ struct FoodLogPage: View {
     @State private var isPicking = false
 
     var body: some View {
-        Group {
+        TimelineView(.everyMinute) { context in
             if session.snapshot != nil {
                 ScrollView {
                     VStack(spacing: 8) {
@@ -20,24 +20,51 @@ struct FoodLogPage: View {
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("watch-log-food")
                         if let food = session.lastLoggedFood {
-                            VStack(spacing: 2) {
-                                Text(food.name)
-                                    .font(.headline)
-                                LogStateLabel(state: session.states[food.id])
-                                    .font(.footnote)
-                            }
-                            .multilineTextAlignment(.center)
-                            .accessibilityElement(children: .combine)
+                            lastFood(food, now: context.date)
                         }
                     }
                 }
             } else {
-                OpenOnIPhoneView()
+                OpenOnIPhoneView(state: .noSnapshot)
             }
         }
         .navigationTitle("Log")
         .sheet(isPresented: $isPicking) {
             FoodPicker()
+        }
+    }
+}
+
+extension FoodLogPage {
+    /// The last food logged, what became of it, and an Undo while that's
+    /// still possible. The Undo is offered until another food is logged, the
+    /// app is relaunched or the day changes. It goes by the day of the tap,
+    /// not the snapshot's, so a log made in the morning, before the iPhone
+    /// has sent today's snapshot, can still be undone.
+    @ViewBuilder
+    private func lastFood(_ food: WatchSnapshot.Food, now: Date) -> some View {
+        let state = session.states[food.id]
+        let undone = session.lastFoodUndoID != nil
+        VStack(spacing: 2) {
+            Text(food.name)
+                .font(.headline)
+            LogStateLabel(
+                state: state,
+                successText: undone ? "Deleted" : "Logged",
+                queuedText: undone ? "Sent, will delete when your iPhone is nearby" : "Sent, will log when your iPhone is nearby"
+            )
+            .font(.footnote)
+        }
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .combine)
+        if !undone, state == .logged || state == .queued, let request = session.lastFoodRequest,
+           LoggedDay(date: request.tappedAt, timeZone: .current) == LoggedDay(date: now, timeZone: .current) {
+            Button("Undo") {
+                session.undoLastFood()
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel("Undo Logging \(food.name)")
+            .accessibilityIdentifier("watch-undo-food")
         }
     }
 }

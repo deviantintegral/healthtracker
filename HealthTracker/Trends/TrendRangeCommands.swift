@@ -8,7 +8,7 @@ extension FocusedValues {
 }
 
 /// View menu items that switch the focused window's Trends range
-/// (⌥⌘1–⌥⌘4). The current range is checked.
+/// (⌥⌘1–⌥⌘5). The current range is checked.
 struct TrendRangeCommands: Commands {
     @FocusedValue(\.trendRange) private var range
 
