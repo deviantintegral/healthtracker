@@ -104,6 +104,7 @@ public enum TrendRangeAppEnum: String, AppEnum {
     case month
     case sixMonths
     case year
+    case all
 
     public static let typeDisplayRepresentation: TypeDisplayRepresentation = "Range"
     public static let caseDisplayRepresentations: [TrendRangeAppEnum: DisplayRepresentation] = [
@@ -111,6 +112,7 @@ public enum TrendRangeAppEnum: String, AppEnum {
         .month: DisplayRepresentation(title: "Month", synonyms: ["Past month", "30 days"]),
         .sixMonths: DisplayRepresentation(title: "6 Months", synonyms: ["Six months", "Half a year"]),
         .year: DisplayRepresentation(title: "Year", synonyms: ["Past year", "12 months"]),
+        .all: DisplayRepresentation(title: "All", synonyms: ["All time", "Whole history"]),
     ]
 
     /// Raw values match `TrendRange`'s, which a test checks.

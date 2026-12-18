@@ -27,7 +27,7 @@ struct SiriAnswersTests {
         #expect(SiriAnswers.dayPhrase(today, today: today, formattedDate: "Mar 10") == "today")
         #expect(SiriAnswers.dayPhrase(today.adding(days: -1), today: today, formattedDate: "Mar 9") == "yesterday")
         #expect(SiriAnswers.dayPhrase(today.adding(days: -2), today: today, formattedDate: "Mar 8") == "on Mar 8")
-        #expect(TrendRange.allCases.map(SiriAnswers.rangePhrase) == ["the past week", "the past 30 days", "the past 6 months", "the past year"])
+        #expect(TrendRange.allCases.map(SiriAnswers.rangePhrase) == ["the past week", "the past 30 days", "the past 6 months", "the past year", "your whole history"])
     }
 
     @Test func caloriesLeftOverNoGoalAndNothingLogged() {

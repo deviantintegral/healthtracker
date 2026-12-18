@@ -12,7 +12,7 @@ public struct WeighIn: Equatable, Sendable {
 }
 
 /// A raw weight drawn as a point: one weigh-in (daily ranges) or the mean
-/// of a week's weigh-ins (weekly ranges).
+/// of a week's or month's weigh-ins (weekly and monthly ranges).
 public struct WeightReading: Equatable, Sendable, Identifiable {
     public let id: Int
     public let bucket: TrendBucket
@@ -71,7 +71,8 @@ public struct WeightSeries: Equatable, Sendable {
     /// is at most this many times the data's span.
     public static let goalSpanLimit = 2.0
 
-    /// Whether the series was built from weekly buckets (6 Months, Year).
+    /// Whether the series was built from weekly or monthly buckets
+    /// (6 Months, Year, All).
     private let isWeekly: Bool
     private let today: LoggedDay
     /// The smoothed trend after each day with weigh-ins, oldest first.
@@ -88,7 +89,7 @@ public struct WeightSeries: Equatable, Sendable {
     /// sits on the edge. `nil` without a goal (the chart then fits the data)
     /// or without data.
     ///
-    /// Weekly ranges (6 Months, Year) span every reading, trend point and
+    /// Weekly and monthly ranges (6 Months, Year, All) span every reading, trend point and
     /// the goal, to show the full gap. Daily ranges (Week, Month) show
     /// detail: they span the data, and the goal only when that at most
     /// doubles the data's span (`goalSpanLimit`, `minimumDataSpanKilograms`).
@@ -166,7 +167,7 @@ public struct WeightSeries: Equatable, Sendable {
             }
         }
 
-        var series = WeightSeries(readings: [], trend: [], change: nil, hasAnyWeighIns: !dated.isEmpty, isWeekly: buckets.first?.isWeek ?? false, today: today, smoothed: smoothed)
+        var series = WeightSeries(readings: [], trend: [], change: nil, hasAnyWeighIns: !dated.isEmpty, isWeekly: !(buckets.first?.isSingleDay ?? true), today: today, smoothed: smoothed)
         guard let first = buckets.first else { return series }
 
         var readings: [WeightReading] = []

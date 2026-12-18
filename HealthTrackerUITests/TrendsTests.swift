@@ -22,6 +22,7 @@ final class TrendsTests: XCTestCase {
         ("Month", "2", "30 days"),
         ("6 Months", "3", "6 months"),
         ("Year", "4", "past year"),
+        ("All", "5", "since you started"),
     ]
 
     override func setUp() {
@@ -144,6 +145,39 @@ final class TrendsTests: XCTestCase {
         }
     }
 
+    /// All over a history longer than a year (weekly weigh-ins from two
+    /// years before the sample data): the charts draw calendar months, and
+    /// the inspector steps by month.
+    @MainActor
+    func testAllDrawsMonthsForAHistoryOverAYear() throws {
+        let app = launchApp(arguments: ["-seed-trends", "YES", "-seed-long-history", "YES", "-ui-appearance", "light"])
+        openTrends(in: app)
+        choose(range: ranges[4], in: app)
+        for chart in ["trends-weight-chart", "trends-calories-chart", "trends-macros-chart"] {
+            _ = element(chart, in: app)
+        }
+        // The legend names the points as monthly averages.
+        let legend = app.descendants(matching: .any).matching(NSPredicate(
+            format: "identifier == 'trends-weight-legend' AND (label CONTAINS %@ OR value CONTAINS %@)",
+            "Monthly average", "Monthly average"
+        )).firstMatch
+        XCTAssertTrue(legend.waitToExist(timeout: 10), "All over a long history isn't drawn by month")
+        if hasInspector {
+            // The latest month, with Previous Month and Next Month.
+            XCTAssertNotNil(waitForTitle(in: app) { !$0.isEmpty && !$0.hasPrefix("Week of") && !$0.contains(",") }, "All doesn't inspect a month")
+            _ = element("trends-inspector-eaten", in: app)
+            XCTAssertEqual(element("trends-inspector-previous", in: app).label, "Previous Month")
+            XCTAssertEqual(element("trends-inspector-next", in: app).label, "Next Month")
+        }
+        for appearance in ["light", "dark"] {
+            setAppearance(appearance, in: app)
+            scrollToTop(in: app)
+            attachScreenshot(named: "Trends All, history over a year (\(appearance))", app: app)
+        }
+        select(in: "trends-weight-chart", label: "trends-weight-selection", app: app)
+        attachScreenshot(named: "Trends All, month chosen", app: app)
+    }
+
     /// A short history without a Daily Goal: the charts start at the first
     /// day with data, and the Calories card offers Set Goal… with no Budget
     /// footnote.
@@ -153,7 +187,7 @@ final class TrendsTests: XCTestCase {
         openTrends(in: app)
         for appearance in ["light", "dark"] {
             setAppearance(appearance, in: app)
-            for range in [ranges[1], ranges[3]] {
+            for range in [ranges[1], ranges[3], ranges[4]] {
                 choose(range: range, in: app)
                 _ = element("trends-set-goal", in: app)
                 attachScreenshot(named: "Trends \(range.title), short history without a Daily Goal (\(appearance))", app: app)
@@ -282,7 +316,7 @@ final class TrendsTests: XCTestCase {
     @MainActor
     private func choose(range: (title: String, key: String, caption: String), in app: XCUIApplication) {
         #if os(macOS)
-        // View > Week … Year.
+        // View > Week … All.
         app.typeKey(range.key, modifierFlags: [.command, .option])
         #else
         scrollToTop(in: app)
