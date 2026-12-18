@@ -9,7 +9,9 @@ import SwiftUI
 /// `WeightGoalSettingsSection` loads; there's nothing to show until a goal
 /// weight is saved. A recommendation's warnings show only while today's
 /// calorie goal differs from it, since the Daily Goal field warns about the
-/// goal once it's set.
+/// goal once it's set. A target date that would need a daily goal of zero or
+/// less (`dateOutOfReach`) shows no number, warning or Use This Goal: only
+/// that the date can't be reached, and the later date that can.
 struct WeightGoalResultSection: View {
     let status: WeightGoalStatus?
 
@@ -54,6 +56,15 @@ struct WeightGoalResultSection: View {
                 }
                 // Never disabled by a warning: warnings inform, the user decides.
                 useThisGoal(recommendation.recommendedKilocalories)
+            case .dateOutOfReach(let outOfReach):
+                resultText {
+                    Text("You can’t reach \(weightUnit.format(kilograms: goal.goalKilograms)) by \(format(outOfReach.targetDay)) by eating less. Choose a later target date.")
+                    toGoText(outOfReach.weightToGoKilograms, daysLeft: outOfReach.daysLeft)
+                        .foregroundStyle(.secondary)
+                }
+                if let later = outOfReach.laterTarget {
+                    gentlerDate(later)
+                }
             case .projection(let projection):
                 resultText {
                     if projection.targetDatePassed {
@@ -126,7 +137,8 @@ struct WeightGoalResultSection: View {
         .accessibilityIdentifier("weightGoal.result")
     }
 
-    /// The earliest later target date that clears the warnings, as one tap.
+    /// The earliest later target date that clears the warnings (or, for a
+    /// date out of reach, that can be reached), as one tap.
     /// It changes only the target date; the user still chooses Use This Goal.
     @ViewBuilder private func gentlerDate(_ gentler: WeightGoalPlan.GentlerTarget) -> some View {
         let day = shortFormat(gentler.day)
