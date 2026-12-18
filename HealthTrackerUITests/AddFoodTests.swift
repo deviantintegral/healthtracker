@@ -238,11 +238,15 @@ final class AddFoodTests: XCTestCase {
         let banana = element("entry-food-Banana", in: app)
         XCTAssertLessThan(peanutButter.frame.minY, banana.frame.minY, "The food logged last isn't listed first")
 
-        // "Apple" starts with it; then the favourite, then the latest logged.
-        search("a", in: app)
-        let apple = element("entry-food-Apple", in: app)
+        // "Rolled oats" has a word starting with it. The others have it
+        // inside a word: the favourite first, though the coffee was logged
+        // later and sorts first by name.
+        search("o", in: app)
+        let oats = element("entry-food-Rolled oats", in: app)
         let favorite = element("entry-food-\(yogurt)", in: app)
-        XCTAssertLessThan(apple.frame.minY, favorite.frame.minY, "The name that starts with the search isn't listed first")
+        let coffee = element("entry-food-Coffee with 2% milk", in: app)
+        XCTAssertLessThan(oats.frame.minY, favorite.frame.minY, "The closest name isn't listed first")
+        XCTAssertLessThan(favorite.frame.minY, coffee.frame.minY, "The favourite isn't listed before other foods of the same match")
         attachScreenshot(named: "Add Food 11 my foods best match first", app: app)
 
         search("salmon", in: app)
