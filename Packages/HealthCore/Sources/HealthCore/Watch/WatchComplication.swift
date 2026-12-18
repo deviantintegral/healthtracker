@@ -46,7 +46,7 @@ public struct WatchComplication: Equatable, Sendable {
             caption = ""
             inline = dash
             title = "Calories"
-            // As the watch app's Today page says.
+            // The short form of the Today page's "Waiting for Your iPhone" state.
             detail = "Open HealthTracker on your iPhone"
             gaugeFraction = nil
             isOver = false

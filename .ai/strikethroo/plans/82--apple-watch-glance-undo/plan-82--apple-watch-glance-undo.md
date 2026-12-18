@@ -212,9 +212,9 @@ graph TD
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Shared format
+### ✅ Phase 1: Shared format
 **Parallel Tasks:**
-- Task 01: HealthCore undo request, ledger entry map and glance state
+- ✔️ Task 01: HealthCore undo request, ledger entry map and glance state (completed)
 
 ### Phase 2: iPhone and watch sides
 **Parallel Tasks:**

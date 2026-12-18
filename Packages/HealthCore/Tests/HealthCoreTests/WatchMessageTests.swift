@@ -146,6 +146,66 @@ struct WatchLogRequestTests {
         #expect(ledger.outcomes.last == WatchLogOutcome(requestID: ids[100], failure: nil))
     }
 
+    @Test func anUndoRoundTripsAndAnyFailureOfOneSaysSo() throws {
+        let undo = WatchLogRequest(tappedAt: noon, payload: .undoFood(requestID: UUID()))
+        #expect(try WatchLogRequest.decode(undo.encoded()) == undo)
+        #expect(undo.formatVersion == 1)
+        #expect(undo.validationFailure == nil)
+        #expect(undo.payload.isUndo)
+        #expect(!WatchLogRequest.Payload.weight(kilograms: 80).isUndo)
+
+        let undoMessage = "Couldn't undo this. Delete it on your iPhone."
+        #expect(WatchLogFailure.undoNotFound.message == undoMessage)
+        for failure in [WatchLogFailure.notSaved, .unsupportedVersion, .undoNotFound] {
+            #expect(failure.message(forUndo: true) == undoMessage)
+        }
+        #expect(WatchLogFailure.notSaved.message(forUndo: false) == WatchLogFailure.notSaved.message)
+        #expect(WatchLogFailure.unsupportedVersion.message(forUndo: false) == WatchLogFailure.unsupportedVersion.message)
+    }
+
+    @Test func theLedgerKeepsWhichEntriesARequestMadeForUndo() throws {
+        // A ledger saved before the entry map existed still decodes.
+        let old = UUID()
+        let json = "{\"ids\":[\"\(old.uuidString)\"],\"outcomes\":[{\"requestID\":\"\(old.uuidString)\"}]}"
+        var ledger = try JSONDecoder().decode(WatchRequestLedger.self, from: Data(json.utf8))
+        #expect(ledger.ids == [old])
+        #expect(ledger.outcomes == [WatchLogOutcome(requestID: old, failure: nil)])
+        #expect(ledger.loggedEntries.isEmpty)
+        #expect(ledger.undoLookup(for: old) == .nothingToDelete)
+
+        let withEntries = UUID()
+        let syncIDs = [UUID(), UUID()]
+        ledger.record(withEntries, entries: syncIDs)
+        #expect(ledger.undoLookup(for: withEntries) == .entries(syncIDs))
+        #expect(try JSONDecoder().decode(WatchRequestLedger.self, from: JSONEncoder().encode(ledger)) == ledger)
+
+        // Recorded again: the entries are replaced, not duplicated.
+        let replaced = [UUID()]
+        ledger.record(withEntries, entries: replaced)
+        #expect(ledger.loggedEntries.filter { $0.requestID == withEntries }.count == 1)
+        #expect(ledger.undoLookup(for: withEntries) == .entries(replaced))
+
+        // Failed, or never heard of.
+        let failed = UUID()
+        ledger.record(failed, failure: .foodNotFound, entries: [UUID()])
+        #expect(ledger.undoLookup(for: failed) == .nothingToDelete)
+        #expect(ledger.loggedEntries.allSatisfy { $0.requestID != failed })
+        #expect(ledger.undoLookup(for: UUID()) == .unknown)
+        // Failed first, then sent again and logged.
+        ledger.record(failed, entries: syncIDs)
+        #expect(ledger.undoLookup(for: failed) == .entries(syncIDs))
+    }
+
+    @Test func theEntryMapIsCappedLikeTheIDs() {
+        var ledger = WatchRequestLedger()
+        let ids = (0..<(WatchRequestLedger.capacity + 1)).map { _ in UUID() }
+        for id in ids { ledger.record(id, entries: [UUID()]) }
+        #expect(ledger.loggedEntries.count == WatchRequestLedger.capacity)
+        #expect(ledger.undoLookup(for: ids[0]) == .unknown)
+        #expect(!ledger.loggedEntries.contains { $0.requestID == ids[0] })
+        #expect(ledger.loggedEntries.last?.requestID == ids[100])
+    }
+
     @Test func aFailedRequestIsReportedButCanBeSentAgain() throws {
         var ledger = WatchRequestLedger()
         let id = UUID()
@@ -337,5 +397,22 @@ struct WatchFoodSearchTests {
         }, favoriteIDs: []) { _ in "" }
         #expect(capped.count == WatchSnapshot.maximumFoods)
         #expect(read <= WatchSnapshot.maximumFoods + 1)
+    }
+}
+
+struct WatchGlanceStateTests {
+    @Test func todaysPageIsWaitingUntilTheSnapshotIsFromToday() {
+        #expect(WatchGlanceState(snapshot: nil, now: noon, timeZone: toronto) == .noSnapshot)
+        let made = snapshot()
+        #expect(WatchGlanceState(snapshot: made, now: noon, timeZone: toronto) == .current)
+        let justAfterMidnight = try! Date("2026-03-11T04:01:00Z", strategy: .iso8601)
+        #expect(WatchGlanceState(snapshot: made, now: justAfterMidnight, timeZone: toronto) == .waitingForToday)
+
+        #expect(WatchGlanceState.current.title == nil)
+        #expect(WatchGlanceState.current.message == nil)
+        #expect(WatchGlanceState.noSnapshot.title == "Waiting for Your iPhone")
+        #expect(WatchGlanceState.noSnapshot.message == "Open HealthTracker on your iPhone to send your calories and foods to your watch.")
+        #expect(WatchGlanceState.waitingForToday.title == "Waiting for Today's Calories")
+        #expect(WatchGlanceState.waitingForToday.message == "Open HealthTracker on your iPhone to update them. You can still log food and weight.")
     }
 }
