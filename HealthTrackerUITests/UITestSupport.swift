@@ -625,13 +625,16 @@ extension XCTestCase {
     func closeAddFood(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         _ = element("add-food-logged", in: app, file: file, line: line)
         #if os(iOS)
-        // After a log from a search, iOS keeps the cleared search presented
-        // (plan 70). iPhone hides the toolbar until the search ends. iPad
-        // keeps Done on screen, and one tap on it closes Add Food (issue
-        // #344), so there the helper presses Done once, as on the Mac.
-        let done = app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch
-        if !done.waitToExist(timeout: 3) {
-            endSearch(in: app)
+        // After a log from a search, iPhone gives the cleared search field
+        // its focus back (plan 70) and hides the toolbar until the search
+        // ends. With UIKit's animations off, as these tests run on iPhone,
+        // it may not. On iPad the search has ended (issue #344), so Done
+        // is there and one press closes Add Food, as on the Mac.
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            let done = app.descendants(matching: .any).matching(identifier: "entry-done").firstMatch
+            if !done.waitToExist(timeout: 3) {
+                endSearch(in: app)
+            }
         }
         #endif
         press("entry-done", in: app, file: file, line: line)

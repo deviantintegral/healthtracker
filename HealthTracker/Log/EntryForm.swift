@@ -103,12 +103,8 @@ struct EntryForm: View {
 
     @State private var searchText = ""
     #if os(iOS)
-    /// Whether the search field is active. After a log from a search iOS
-    /// keeps the cleared search active, ready for the next food.
+    /// Whether the search is active. A log ends it (`didLog`).
     @State private var searchPresented = false
-    /// Set by Done or Cancel while the search is active: the sheet closes
-    /// as soon as the search has ended.
-    @State private var closesAfterSearch = false
     #endif
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
@@ -180,9 +176,6 @@ struct EntryForm: View {
                 }
                 #if os(iOS)
                 .searchable(text: $searchText, isPresented: $searchPresented, prompt: FoodSearchScope.prompt)
-                .onChange(of: searchPresented) {
-                    if closesAfterSearch, !searchPresented { dismiss() }
-                }
                 #else
                 .searchable(text: $searchText, prompt: FoodSearchScope.prompt)
                 #endif
@@ -234,7 +227,7 @@ struct EntryForm: View {
                     // Cancel until something is logged: then the logs stay,
                     // and Done says so. Both close with Escape on the Mac.
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(hasLogged ? "Done" : "Cancel", action: close)
+                        Button(hasLogged ? "Done" : "Cancel") { dismiss() }
                             .accessibilityIdentifier(hasLogged ? "entry-done" : "entry-cancel")
                     }
                     #if os(macOS)
@@ -278,21 +271,6 @@ struct EntryForm: View {
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif
-    }
-
-    /// Done and Cancel: closes Add Food in one tap. On iPad they stay on
-    /// screen while the search is active, and dismissing then only ends
-    /// the search (issue #344), so the search is ended first and the sheet
-    /// closes when it has. iPhone hides both until the search ends.
-    private func close() {
-        #if os(iOS)
-        if searchPresented {
-            closesAfterSearch = true
-            searchPresented = false
-            return
-        }
-        #endif
-        dismiss()
     }
 
     private var list: some View {
@@ -542,9 +520,15 @@ struct EntryForm: View {
         let logged = AddFoodLog(name: entry.name)
         chosenFood = nil
         chosenReference = nil
-        // After a log from a search, iPhone gives the cleared search field
-        // its focus back, ready for the meal's next food.
         searchText = ""
+        #if os(iOS)
+        // End the search too. On iPad an active search, even a cleared
+        // one, takes the next tap anywhere outside its field just to end
+        // itself, so Done needed two taps (issue #344). iPhone gives the
+        // cleared field its focus back anyway, ready for the meal's next
+        // food, and hides the toolbar until that search ends.
+        searchPresented = false
+        #endif
         banner = nil
         // Back to the list first, then the banner on the next update, so
         // the two don't animate in one transaction.
