@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import HealthCore
 import LabelScanning
 import Testing
 

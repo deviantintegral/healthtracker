@@ -291,10 +291,10 @@ graph TD
     011 --> 012[Task 12: Final run and results, needs the user's run]
 ```
 
-### Phase 1: Evaluation Support and Expected Values
+### ✅ Phase 1: Evaluation Support and Expected Values
 **Parallel Tasks:**
-- Task 1: Evaluation support target in HealthCore
-- Task 3: Check the fixtures' expected values against the photos
+- ✔️ Task 1: Evaluation support target in HealthCore
+- ✔️ Task 3: Check the fixtures' expected values against the photos (no corrections)
 
 ### Phase 2: Recordings in the Evaluation
 **Parallel Tasks:**
