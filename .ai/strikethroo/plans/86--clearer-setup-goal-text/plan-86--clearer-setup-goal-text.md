@@ -127,7 +127,7 @@ The Reminders footer becomes: "Reminders are sent when you haven’t logged that
 ## Self Validation
 
 1. `swift test` in `Packages/HealthCore` passes, including the new cases for the sentence form and `BuildVersion`.
-2. `grep -rn "These numbers are estimates\|Progress is measured" HealthTracker` finds nothing.
+2. `grep -rn "These numbers are estimates\|Progress is measured" HealthTracker/Settings` finds nothing. (Narrowed from `HealthTracker` during execution: the Weight screen’s tip, which this plan doesn’t change, explains trend weight in the same words.)
 3. `scripts/mac-vm/run.sh build` passes without warnings; `ios --changed` and `macos --changed` pass.
 4. Look at screenshots, on iPhone and Mac where the screen exists on both, light and dark: Apple Health while connecting, Profile, Weight Goal with a recommendation, My Goals, Reminders, About. States: connecting, recommendation, projection, and a warning. Sample data: the existing weight goal seeds.
 5. Add the `ui-evidence` label once the code is final for iPad screenshots, re-run CI, and remove it after.
