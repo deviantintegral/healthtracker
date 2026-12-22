@@ -1,10 +1,11 @@
 import Foundation
 
 /// The watch's Quick Calories screen: the energy of one serving, typed on a
-/// number pad in the iPhone's energy unit, and how many servings. It makes
-/// the `QuickCalories` the log request carries, within `QuickCalories`' own
-/// limits. The watch enters no name or macros: the entry is named "Quick
-/// Calories", and the iPhone can edit it afterwards.
+/// number pad in the iPhone's energy unit, and how many servings, set with
+/// its − and + buttons. It makes the `QuickCalories` the log request
+/// carries, within `QuickCalories`' own limits. The watch enters no name or
+/// macros: the entry is named "Quick Calories", and the iPhone can edit it
+/// afterwards.
 public struct WatchQuickCaloriesEntry: Hashable, Sendable {
     /// Whole servings only. For part of a serving, type its energy.
     public static let servingsRange = 1...Int(QuickCalories.maximumServings)
@@ -39,6 +40,26 @@ public struct WatchQuickCaloriesEntry: Hashable, Sendable {
     public mutating func deleteLastDigit() {
         guard !digits.isEmpty else { return }
         digits.removeLast()
+    }
+
+    /// Whether − has a serving to take away.
+    public var canRemoveServing: Bool {
+        servings > Self.servingsRange.lowerBound
+    }
+
+    /// Whether + has room for another serving.
+    public var canAddServing: Bool {
+        servings < Self.servingsRange.upperBound
+    }
+
+    public mutating func removeServing() {
+        guard canRemoveServing else { return }
+        servings -= 1
+    }
+
+    public mutating func addServing() {
+        guard canAddServing else { return }
+        servings += 1
     }
 
     /// What Log sends, or `nil` until there's an energy to log.

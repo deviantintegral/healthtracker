@@ -371,6 +371,25 @@ struct WatchQuickCaloriesEntryTests {
         #expect(entry([], servings: 3).totalLine(locale: locale) == nil)
     }
 
+    @Test func servingsStepByOneWithinTheRange() {
+        var typed = entry([2, 5, 0])
+        #expect(!typed.canRemoveServing)
+        typed.removeServing()
+        #expect(typed.servings == 1)
+        typed.addServing()
+        typed.addServing()
+        #expect(typed.servings == 3)
+        #expect(typed.canRemoveServing)
+        typed.removeServing()
+        #expect(typed.servings == 2)
+
+        typed.servings = 100
+        #expect(!typed.canAddServing)
+        typed.addServing()
+        #expect(typed.servings == 100)
+        #expect(typed.quickCalories?.servings == 100)
+    }
+
     @Test func servingsOutsideTheRangeLogNothing() {
         #expect(WatchQuickCaloriesEntry.servingsRange == 1...100)
         #expect(entry([2, 5, 0], servings: 100).quickCalories != nil)
