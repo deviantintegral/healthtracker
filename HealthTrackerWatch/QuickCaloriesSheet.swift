@@ -165,7 +165,8 @@ private struct ServingsRow: View {
 }
 
 /// A pad key: a rounded rectangle as wide as its column, shorter than the
-/// system's bordered button so the pad fits. Log is the prominent one.
+/// system's bordered button so the pad fits. Log is the prominent one, in
+/// the green of the Log page's "Logged".
 private struct PadKeyStyle: ButtonStyle {
     var isProminent = false
 
@@ -178,8 +179,9 @@ private struct PadKeyStyle: ButtonStyle {
             .monospacedDigit()
             .lineLimit(1)
             .minimumScaleFactor(0.7)
+            .foregroundStyle(isProminent ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
             .frame(maxWidth: .infinity, minHeight: 34)
-            .background(isProminent ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.quaternary), in: shape)
+            .background(isProminent ? AnyShapeStyle(Color.green.opacity(0.3)) : AnyShapeStyle(.quaternary), in: shape)
             .contentShape(shape)
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
     }
