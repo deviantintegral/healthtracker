@@ -610,14 +610,16 @@ final class ScanFlowTests: XCTestCase {
 
         // The shortcut opens the sheet on its barcode step.
         app.typeKey("o", modifierFlags: [.command, .shift])
+        // No file panel opens over it.
         _ = element("scan-skip", in: app)
+        XCTAssertTrue(element("barcode-choose", in: app).isHittable, "something covers the barcode step's buttons")
         attachScreenshot(named: "Scan Food opened with the shortcut, \(appearance)", app: app)
     }
 
-    /// A photo chosen at the barcode step (the path a drop, a paste and
-    /// Import from iPhone share): with no barcode in it, the sheet says so
-    /// and goes on to the photo step with the photo in the front slot; with
-    /// one (`-stub-photo-barcode`), it finds the product.
+    /// A photo chosen at the barcode step is used only for its barcode, so
+    /// it never fills a slot: with no barcode in it, the sheet says so, goes
+    /// on to the photo step and offers Enter Barcode…; with one
+    /// (`-stub-photo-barcode`), it finds the product.
     @MainActor
     func testAPhotoAtTheBarcodeStepWithAndWithoutABarcode() throws {
         let folder = try writeFixtures()
@@ -627,7 +629,9 @@ final class ScanFlowTests: XCTestCase {
         press("barcode-choose", in: app)
         choose(folder.appendingPathComponent("front.png"), in: app)
         _ = element("barcode-not-found", in: app)
-        _ = element("capture-front-photo", in: app)
+        _ = element("barcode-enter", in: app)
+        _ = element("capture-front-choose-file", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "capture-front-photo").firstMatch.exists, "the barcode's photo became the front photo")
         attachScreenshot(named: "Photo without a barcode goes to the photo step", app: app)
         press("capture-cancel", in: app)
         waitUntilGone("capture-cancel", in: app)
@@ -640,6 +644,8 @@ final class ScanFlowTests: XCTestCase {
         choose(folder.appendingPathComponent("front.png"), in: withBarcode)
         let found = element("barcode-found-name", in: withBarcode)
         XCTAssertTrue("\(found.label) \(found.value ?? "")".contains("Peanut Butter"), "the photo's barcode didn't find the peanut butter")
+        _ = element("barcode-front-choose-file", in: withBarcode)
+        XCTAssertFalse(withBarcode.descendants(matching: .any).matching(identifier: "barcode-front-photo").firstMatch.exists, "the barcode's photo became the front photo")
     }
 
     /// Two readable photos and a file named like one that isn't.

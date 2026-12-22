@@ -198,7 +198,7 @@ private struct PendingDraftReview: View {
                     food.panelPhotoData = panelPhoto(of: review)
                     modelContext.edit(undoManager: undoManager) {
                         modelContext.insert(food)
-                        scan.resolve(with: food, keepsBarcode: draft.barcode != nil, in: modelContext)
+                        scan.resolve(with: food, barcode: draft.barcode.flatMap { GTIN($0) }, in: modelContext)
                     }
                     onChoose?(food)
                 }
@@ -228,7 +228,7 @@ private struct PendingDraftReview: View {
             replacesPhoto: review.photos.front != nil || review.photos.panel != nil,
             useExisting: { food, draft in
                 modelContext.edit(undoManager: undoManager) {
-                    scan.resolve(with: food, keepsBarcode: draft.barcode != nil, in: modelContext)
+                    scan.resolve(with: food, barcode: draft.barcode.flatMap { GTIN($0) }, in: modelContext)
                 }
                 onChoose?(food)
             },
@@ -246,7 +246,7 @@ private struct PendingDraftReview: View {
                     if draft.isFavorite {
                         food.isFavorite = true
                     }
-                    scan.resolve(with: food, keepsBarcode: draft.barcode != nil, in: modelContext)
+                    scan.resolve(with: food, barcode: draft.barcode.flatMap { GTIN($0) }, in: modelContext)
                 }
                 onChoose?(food)
             }
@@ -386,7 +386,10 @@ private struct CorrectionReview: View {
             photos = ScanPhotoData.photos(of: scan)
         }
         #if os(macOS)
-        .frame(minWidth: 440, idealWidth: 500, minHeight: 420, idealHeight: 560)
+        .frame(
+            minWidth: ScanPhotosView.sheetWidth(form: 440, showsPhotos: photosShown),
+            idealWidth: ScanPhotosView.sheetWidth(form: 500, showsPhotos: photosShown),
+            minHeight: 420, idealHeight: 560)
         #endif
     }
 

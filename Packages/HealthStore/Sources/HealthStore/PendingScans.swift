@@ -128,14 +128,15 @@ extension PendingScan {
 
     /// Finishes a draft with the food the user ended with: the new food
     /// they saved, or an existing one they used or updated instead. The
-    /// food takes the scan's barcode as `BarcodeFoodStore.keep` allows (it
-    /// has none, and no other food has this one), so scanning the product
-    /// again finds one food. `keepsBarcode` is false when the user removed
-    /// the barcode in the review. The scan and its photos are deleted.
+    /// food takes `barcode` as `BarcodeFoodStore.keep` allows (it has none,
+    /// and no other food has this one), so scanning the product again finds
+    /// one food. `barcode` is the review's, which the user may have
+    /// corrected or removed, so not always the scan's own. The scan and its
+    /// photos are deleted.
     @MainActor
-    public func resolve(with food: Food, keepsBarcode: Bool = true, in context: ModelContext) {
-        if keepsBarcode, let gtin {
-            BarcodeFoodStore.keep(gtin, on: food, in: context)
+    public func resolve(with food: Food, barcode: GTIN?, in context: ModelContext) {
+        if let barcode {
+            BarcodeFoodStore.keep(barcode, on: food, in: context)
         }
         context.delete(self)
     }

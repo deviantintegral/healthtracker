@@ -35,13 +35,6 @@ enum BarcodeRegion {
     }
 }
 
-/// A barcode the camera read live, with the photo taken when it was found
-/// (the product's front photo).
-struct ScannedBarcode {
-    let gtin: GTIN
-    let photo: CGImage
-}
-
 /// Reads product barcodes with Vision: from still photos (on the Mac an
 /// opened, dropped, pasted or Continuity Camera photo, on iOS a photo
 /// chosen from the library) and from the Mac camera's live frames. Both
@@ -138,6 +131,14 @@ struct BarcodeSourceSection: View {
     /// The food's name when the form opened: when both bundled files have
     /// the barcode, the source is the one whose product has this name.
     let name: String
+    /// The form's values come from a label scan, not from the bundled
+    /// product, even when the bundled data has this barcode.
+    var valuesAreFromLabel = false
+    /// The name of the other food that has the barcode just entered, which
+    /// was refused.
+    var takenBy: String?
+    /// Edits the barcode of a scan's draft, when given.
+    var onEdit: (() -> Void)?
     /// Removes the barcode from a scan's draft, when given.
     var onRemove: (() -> Void)?
 
@@ -151,19 +152,28 @@ struct BarcodeSourceSection: View {
                     .textSelection(.enabled)
             }
             .accessibilityIdentifier("food-barcode")
-            if let source {
+            if let source, !valuesAreFromLabel {
                 LabeledContent("Source") {
                     Text(verbatim: "\(source.name) (\(source.licenceName))")
                         .multilineTextAlignment(.trailing)
                 }
                 .accessibilityIdentifier("food-barcode-source")
             }
+            if let takenBy {
+                BarcodeTakenLabel(name: takenBy)
+            }
+            if let onEdit {
+                Button("Edit Barcode…", systemImage: "pencil", action: onEdit)
+                    .accessibilityIdentifier("food-barcode-edit")
+            }
             if let onRemove {
                 Button("Remove Barcode", systemImage: "minus.circle", role: .destructive, action: onRemove)
                     .accessibilityIdentifier("food-barcode-remove")
             }
         } footer: {
-            if source != nil {
+            if source != nil, valuesAreFromLabel {
+                Text("Scanning this barcode finds this food. The product data has this barcode too. To use its values instead of the label’s, cancel, then scan or enter the barcode in Scan Food.")
+            } else if source != nil {
                 Text("Scanning this barcode finds this food. Its values came from a product database and may be checked against the label.")
             } else {
                 Text("Scanning this barcode finds this food.")
@@ -172,5 +182,20 @@ struct BarcodeSourceSection: View {
         .task(id: barcode) {
             source = BarcodeFoodStore.bundledProduct(for: barcode, named: name, region: BarcodeRegion.current)?.source
         }
+    }
+}
+
+/// Why a barcode was refused: another food has it.
+struct BarcodeTakenLabel: View {
+    let name: String
+
+    var body: some View {
+        Label {
+            Text("\(name) already has this barcode.")
+        } icon: {
+            Image(systemName: "exclamationmark.triangle")
+        }
+        .foregroundStyle(.secondary)
+        .accessibilityIdentifier("food-barcode-taken")
     }
 }

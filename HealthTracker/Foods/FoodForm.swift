@@ -41,6 +41,8 @@ struct FoodForm: View {
     @State private var searchedForDuplicates = false
     /// Add Barcode…'s sheet, presented from outside the form (issue #56).
     @State private var barcodeSheetShown = false
+    /// Enter Barcode or Edit Barcode is open.
+    @State private var barcodeEntryShown = false
     /// The name of the other food that has the barcode just read, if any.
     @State private var barcodeTakenBy: String?
     #if os(iOS)
@@ -118,15 +120,28 @@ struct FoodForm: View {
                     }
 
                     if let barcode = draft.barcode.flatMap({ GTIN($0) }) {
-                        // A scan's review can drop a barcode read from the
-                        // wrong thing in a photo; a saved food's stays.
+                        // A scan's review can correct a misread barcode, or
+                        // drop one read from the wrong thing in a photo; a
+                        // saved food's stays.
                         BarcodeSourceSection(
                             barcode: barcode,
                             name: draft.name,
-                            onRemove: canRemoveBarcode ? { draft.barcode = nil } : nil
+                            valuesAreFromLabel: duplicateActions != nil,
+                            takenBy: barcodeTakenBy,
+                            onEdit: canChangeBarcode ? { barcodeEntryShown = true } : nil,
+                            onRemove: canChangeBarcode ? {
+                                draft.barcode = nil
+                                barcodeTakenBy = nil
+                            } : nil
                         )
                     } else if addsBarcodeTo != nil {
                         addBarcodeSection
+                    } else if duplicateActions != nil {
+                        // A scan whose photos showed no barcode.
+                        Section {
+                            Button("Enter Barcode…", systemImage: "barcode") { barcodeEntryShown = true }
+                                .accessibilityIdentifier("food-enter-barcode")
+                        }
                     }
 
                     Section {
@@ -217,20 +232,30 @@ struct FoodForm: View {
         // One presenter, outside the form (issue #56). Read in the body, so
         // the row re-renders it when it sets this (issue #34).
         .sheet(isPresented: $barcodeSheetShown) {
-            ScanFoodSheet(reads: .inBackground, onBarcode: addBarcode)
+            ScanFoodSheet(reads: .inBackground, onBarcode: useBarcode)
         }
         .observes(barcodeSheetShown)
+        .barcodeEntry(isPresented: $barcodeEntryShown, editing: draft.barcode.flatMap { GTIN($0) }, onUse: useBarcode)
+        .observes(barcodeEntryShown)
         #if os(macOS)
         // The sheet adds its title bar to this height. The minimum leaves
         // room for it in the default 960×640 window; the form scrolls.
-        .frame(minWidth: 460, idealWidth: photos == nil ? 500 : 820, minHeight: 480, idealHeight: 680)
+        // The photos' column is added to the form's width, never taken from
+        // it.
+        .frame(
+            minWidth: ScanPhotosView.sheetWidth(form: 460, showsPhotos: showsPhotos),
+            idealWidth: ScanPhotosView.sheetWidth(form: 500, showsPhotos: showsPhotos),
+            minHeight: 480, idealHeight: 680)
         #endif
     }
 
-    /// A scan's review can drop a barcode read from the wrong thing in a
-    /// photo, and so can Edit Food for a barcode added in this edit; a saved
-    /// food's stays.
-    private var canRemoveBarcode: Bool {
+    #if os(macOS)
+    private var showsPhotos: Bool { photosShown && photos?.isEmpty == false }
+    #endif
+
+    /// A scan's review can correct or drop a barcode, and so can Edit Food
+    /// for a barcode added in this edit; a saved food's stays.
+    private var canChangeBarcode: Bool {
         duplicateActions != nil || (addsBarcodeTo != nil && (initialDraft.barcode ?? "").isEmpty)
     }
 
@@ -241,21 +266,18 @@ struct FoodForm: View {
             Button("Add Barcode…", systemImage: "barcode.viewfinder") { barcodeSheetShown = true }
                 .accessibilityIdentifier("food-add-barcode")
             if let barcodeTakenBy {
-                Label {
-                    Text("\(barcodeTakenBy) already has this barcode.")
-                } icon: {
-                    Image(systemName: "exclamationmark.triangle")
-                }
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("food-barcode-taken")
+                BarcodeTakenLabel(name: barcodeTakenBy)
             }
         }
     }
 
-    /// A barcode was read. One another food has is refused, with its name;
-    /// otherwise the draft takes it, and Save keeps it.
-    private func addBarcode(_ gtin: GTIN) {
-        if let other = BarcodeFoodStore.existingFood(for: gtin, in: modelContext), other.persistentModelID != addsBarcodeTo {
+    /// A barcode was read, typed or corrected. In Edit Food, one another food
+    /// has is refused, with its name; otherwise the draft takes it, and Save
+    /// keeps it. A scan's review takes it either way, and searches the
+    /// user's foods again: Possible Duplicate then lists the food that has
+    /// it, and saving a new food leaves it there.
+    private func useBarcode(_ gtin: GTIN) {
+        if duplicateActions == nil, let other = BarcodeFoodStore.existingFood(for: gtin, in: modelContext), other.persistentModelID != addsBarcodeTo {
             barcodeTakenBy = other.name
         } else {
             barcodeTakenBy = nil
@@ -407,7 +429,7 @@ private struct ScanPhotosModifier: ViewModifier {
             if let photos, isPresented {
                 Divider()
                 ScanPhotosView(photos: photos, show: show)
-                    .frame(width: 320)
+                    .frame(width: ScanPhotosView.columnWidth)
             }
         }
         .photoPreview($preview)
@@ -574,6 +596,17 @@ private struct ScanNoticeSection: View {
 struct ScanPhotosView: View {
     let photos: ScanPhotos
     let show: (PhotoPreviewRequest.ScanPhoto) -> Void
+
+    #if os(macOS)
+    /// The column beside a form.
+    static let columnWidth: CGFloat = 320
+
+    /// A sheet's width for a form this wide, with the photos beside it (and
+    /// the divider between them) while they show.
+    static func sheetWidth(form: CGFloat, showsPhotos: Bool) -> CGFloat {
+        showsPhotos ? form + 1 + columnWidth : form
+    }
+    #endif
 
     var body: some View {
         ScrollView {

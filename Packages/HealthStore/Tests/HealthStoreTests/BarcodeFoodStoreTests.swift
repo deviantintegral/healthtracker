@@ -310,7 +310,7 @@ struct BarcodeFoodStoreTests {
         let saved = Food(name: "Cheerios")
         _ = try undoably {
             context.insert(saved)
-            scan.resolve(with: saved, in: context)
+            scan.resolve(with: saved, barcode: scan.gtin, in: context)
         }
         #expect(try stored(Food.self).first?.barcode == gtin.digits)
         #expect(try stored(PendingScan.self).isEmpty)
@@ -327,10 +327,58 @@ struct BarcodeFoodStoreTests {
         let saved = Food(name: "Pencils")
         _ = try undoably {
             context.insert(saved)
-            scan.resolve(with: saved, keepsBarcode: false, in: context)
+            scan.resolve(with: saved, barcode: nil, in: context)
         }
         #expect(saved.barcode == nil)
         #expect(BarcodeFoodStore.existingFood(for: photoCode, in: context) == nil)
+    }
+
+    /// A misread barcode corrected in the review is the one the food keeps.
+    @Test func aBarcodeCorrectedInTheReviewIsTheOneKept() throws {
+        let misread = try #require(GTIN("4006381333931"))
+        let scan = PendingScan.queue(deviceID: "phone", barcode: misread, frontPhotoData: nil, panelPhotoData: Data([2]), in: context)
+        scan.finish(with: .draft(scannedLabel))
+        try context.save()
+
+        let saved = Food(name: "Cheerios")
+        let undoManager = try undoably {
+            context.insert(saved)
+            scan.resolve(with: saved, barcode: cheerios.gtin, in: context)
+        }
+        #expect(BarcodeFoodStore.existingFood(for: cheerios.gtin, in: context)?.name == "Cheerios")
+        #expect(BarcodeFoodStore.existingFood(for: misread, in: context) == nil)
+
+        // One undo takes the food away and brings the scan back as it was.
+        undoManager.undo()
+        #expect(try stored(Food.self).isEmpty)
+        #expect(try stored(PendingScan.self).first?.gtin == misread)
+    }
+
+    /// Product Found's optional front photo goes on the new food, and on a
+    /// food the user picks instead only when it has none.
+    @Test func aFrontPhotoGoesOnTheFoodWithoutReplacingOne() throws {
+        let photo = Data([1, 2, 3])
+        guard case .created(let created, _, _) = BarcodeFoodStore.food(
+            for: cheerios.gtin, region: "CA", thumbnailData: photo, in: context, catalogues: [catalogue]) else {
+            Issue.record("Expected a new food")
+            return
+        }
+        #expect(created.thumbnailData == photo)
+        // Finding it again never touches its photo.
+        _ = BarcodeFoodStore.food(for: cheerios.gtin, region: "CA", thumbnailData: Data([9]), in: context, catalogues: [catalogue])
+        #expect(created.thumbnailData == photo)
+
+        let gtin = try #require(GTIN("4006381333931"))
+        let plain = Food(name: "Pencils", nutrients: NutrientValues([.energy: 10]))
+        context.insert(plain)
+        BarcodeFoodStore.useExisting(plain, for: gtin, thumbnailData: photo, in: context)
+        #expect(plain.barcode == gtin.digits)
+        #expect(plain.thumbnailData == photo)
+        #expect(plain.nutrients == NutrientValues([.energy: 10]))
+        BarcodeFoodStore.useExisting(plain, for: gtin, thumbnailData: Data([9]), in: context)
+        #expect(plain.thumbnailData == photo)
+        BarcodeFoodStore.useExisting(plain, for: gtin, thumbnailData: nil, in: context)
+        #expect(plain.thumbnailData == photo)
     }
 
     /// A barcode found in a skipped scan's photos is kept on the scan, but
@@ -365,9 +413,9 @@ struct BarcodeFoodStoreTests {
         let saved = Food(name: "Cheerios (scanned)")
         _ = try undoably {
             context.insert(saved)
-            first.resolve(with: saved, in: context)
+            first.resolve(with: saved, barcode: first.gtin, in: context)
         }
-        _ = try undoably { second.resolve(with: existing, in: context) }
+        _ = try undoably { second.resolve(with: existing, barcode: second.gtin, in: context) }
         let foods = try stored(Food.self)
         #expect(foods.first { $0.name == "Cheerios (scanned)" }?.barcode == nil)
         #expect(foods.first { $0.name == "Cheerios" }?.barcode == cheerios.gtin.digits)
