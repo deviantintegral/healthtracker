@@ -282,7 +282,8 @@ final class BarcodeTests: XCTestCase {
         XCTAssertTrue(edit.waitToExist(timeout: 15), "no Edit Barcode… in the review")
         press(edit)
         enterBarcode("4006381333931", in: app)
-        XCTAssertTrue(digits(of: barcodeRow(in: app)).contains("4006381333931"), "the review kept the misread barcode")
+        // The form takes it once the sheet has finished closing.
+        XCTAssertTrue(barcodeRow(in: app).wait(for: \.[showing: "4006381333931"], toEqual: true, timeout: 10), "the review kept the misread barcode")
         press("food-save", in: app)
 
         _ = element("food-row-\(juice)", in: app)
