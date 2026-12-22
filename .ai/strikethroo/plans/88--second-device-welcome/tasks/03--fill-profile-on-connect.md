@@ -2,7 +2,7 @@
 id: 3
 group: "app"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - swiftui
@@ -18,9 +18,9 @@ Connecting Apple Health in the welcome fills the profile's empty fields.
 SwiftUI, and the app's undoable edits.
 
 ## Acceptance Criteria
-- [ ] After Connect Apple Health in the welcome, empty birth date, sex and height come from Health; saved values stay.
-- [ ] Nothing is written when Health has no values or access was refused.
-- [ ] It's one undoable edit named Update Profile, and `scripts/mac-vm/run.sh build` has no warnings.
+- [x] After Connect Apple Health in the welcome, empty birth date, sex and height come from Health; saved values stay.
+- [x] Nothing is written when Health has no values or access was refused.
+- [x] It's one undoable edit named Update Profile, and `scripts/mac-vm/run.sh build` has no warnings.
 
 ## Technical Requirements
 `HealthSyncCoordinator.readProfile()`, `BodyProfile.filling(from:)`, `UserProfile.update` inside `ModelContext.edit(undoManager:_:)`.

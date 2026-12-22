@@ -199,10 +199,7 @@ struct ProfileSettingsSection: View {
     }
 
     private func update(_ change: (inout BodyProfile) -> Void) {
-        modelContext.edit(undoManager: undoManager) {
-            try? UserProfile.update(in: modelContext, change)
-        }
-        undoManager?.setActionName(String(localized: "Update Profile"))
+        modelContext.updateProfile(undoManager: undoManager, change)
     }
 
     // MARK: - Fill from Health
@@ -225,10 +222,30 @@ struct ProfileSettingsSection: View {
             let fromHealth = await healthSync.readProfile()
             isFilling = false
             guard let fromHealth else { return }
-            update { $0 = $0.filling(from: fromHealth) }
+            modelContext.fillProfile(from: fromHealth, undoManager: undoManager)
         }
     }
     #endif
+}
+
+extension ModelContext {
+    /// Changes the profile in one undoable edit named "Update Profile".
+    @MainActor
+    func updateProfile(undoManager: UndoManager?, _ change: (inout BodyProfile) -> Void) {
+        edit(undoManager: undoManager) {
+            try? UserProfile.update(in: self, change)
+        }
+        undoManager?.setActionName(String(localized: "Update Profile"))
+    }
+
+    /// Fills the profile's empty fields from Apple Health's `health`, for
+    /// Fill from Apple Health and the welcome's Connect. Saved values stay.
+    /// With nothing to fill, nothing is written or added to Undo.
+    @MainActor
+    func fillProfile(from health: BodyProfile, undoManager: UndoManager?) {
+        guard let saved = try? UserProfile.bodyProfile(in: self), saved.filling(from: health) != saved else { return }
+        updateProfile(undoManager: undoManager) { $0 = $0.filling(from: health) }
+    }
 }
 
 #Preview("Profile") {

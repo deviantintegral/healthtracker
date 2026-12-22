@@ -32,6 +32,8 @@ struct WelcomeView: View {
     #if os(iOS)
     /// Optional, so previews without a coordinator don't crash.
     @Environment(HealthSyncCoordinator.self) private var healthSync: HealthSyncCoordinator?
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.undoManager) private var undoManager
     @State private var isConnecting = false
     #endif
 
@@ -232,12 +234,16 @@ struct WelcomeView: View {
         .accessibilityIdentifier("welcome-connecting")
     }
 
-    /// Asks for access, then moves on whether or not it was granted.
+    /// Asks for access, fills the profile's empty fields from Health, then
+    /// moves on whether or not access was granted.
     private func connectHealth() {
         isConnecting = true
         AccessibilityNotification.Announcement(String(localized: "Connecting to Apple Health…")).post()
         Task {
             await healthSync?.connect()
+            if let fromHealth = await healthSync?.readProfile() {
+                modelContext.fillProfile(from: fromHealth, undoManager: undoManager)
+            }
             isConnecting = false
             // Show Welcome and Tips Again meanwhile put the intro here.
             guard onlyAppleHealth || path.last == .appleHealth else { return }
