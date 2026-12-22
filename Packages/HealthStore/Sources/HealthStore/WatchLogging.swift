@@ -117,8 +117,9 @@ public enum WatchSnapshotStore {
 public struct WatchApplyResult: Equatable, Sendable {
     /// Why nothing was logged, or `nil`.
     public var failure: WatchLogFailure?
-    /// The `syncID`s of the entries a food request created, which its undo
-    /// deletes. Empty for other requests and failures.
+    /// The `syncID`s of the entries a food or quick calories request
+    /// created, which its undo deletes. Empty for other requests and
+    /// failures.
     public var loggedEntryIDs: [UUID]
 
     public init(failure: WatchLogFailure? = nil, loggedEntryIDs: [UUID] = []) {
@@ -130,7 +131,10 @@ public struct WatchApplyResult: Equatable, Sendable {
 extension WatchLogRequest {
     /// Applies the request at its tap time: a food is logged into the meal
     /// Siri would pick for that time (`SpokenLogTarget`) and the result
-    /// carries the new entries' `syncID`s; an app-origin weight is saved,
+    /// carries the new entries' `syncID`s; quick calories go into the same
+    /// meal as a quick calories entry (through `FoodEntry.log`, as Siri's
+    /// do), named "Quick Calories", and the result carries its `syncID` too,
+    /// so the same undo takes it back; an app-origin weight is saved,
     /// which the next Health sync writes to Apple Health. An `updateWeight`
     /// changes only that weight's value, through `WeightEntry.update`, so
     /// its Health sync version goes up; whatever value it has now is
@@ -162,6 +166,15 @@ extension WatchLogRequest {
                 } catch {
                     return WatchApplyResult(failure: .amountDoesNotFit)
                 }
+            } catch {
+                return WatchApplyResult(failure: .notSaved)
+            }
+        case .quickCalories(let value):
+            // `validationFailure` has already turned away an invalid value.
+            do {
+                let target = try Meal.spokenTarget(meal: nil, day: nil, now: tappedAt, timeZone: timeZone, in: context)
+                let result = try FoodEntry.log([SpokenLogItem(quickCalories: value)], into: target, timeZone: timeZone, now: tappedAt, in: context)
+                logged = result.entries.map(\.syncID)
             } catch {
                 return WatchApplyResult(failure: .notSaved)
             }

@@ -7,7 +7,10 @@ import Foundation
 /// totals scale it like any label) and an amount in servings of it.
 ///
 /// Energy is always kilocalories; the app converts kJ before building one.
-public struct QuickCalories: Hashable, Sendable {
+///
+/// `Codable` for the Apple Watch's log request (`WatchLogRequest`), which
+/// carries one to the iPhone. It isn't stored anywhere as JSON.
+public struct QuickCalories: Codable, Hashable, Sendable {
     /// The name an entry gets when none was given.
     public static let defaultName = "Quick Calories"
     /// The serving's name when none was given.

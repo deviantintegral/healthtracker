@@ -2,7 +2,8 @@ import HealthCore
 import SwiftUI
 
 /// The Apple Watch companion: today's calories and meals, logging a
-/// favourite, recent or searched food, and logging a weight. Everything
+/// favourite, recent or searched food or quick calories, and logging a
+/// weight. Everything
 /// comes from and goes to the iPhone app over WatchConnectivity.
 @main
 struct HealthTrackerWatchApp: App {
@@ -79,8 +80,8 @@ struct OpenOnIPhoneView: View {
     }
 }
 
-/// The outcome of a logged food (or its undo), the weight's Log button or a
-/// weight edit.
+/// The outcome of a logged food or quick calories (or its undo), the
+/// weight's Log button or a weight edit.
 struct LogStateLabel: View {
     let state: WatchSession.LogState?
     /// What a success says: "Logged", "Saved" for an edit, or "Deleted" for

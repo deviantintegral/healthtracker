@@ -303,8 +303,13 @@ enum WatchCoding {
     }
 
     static func checkVersion(of data: Data, current: Int) throws {
+        try checkVersion(of: data, supported: current...current)
+    }
+
+    /// For a message whose earlier versions are still read.
+    static func checkVersion(of data: Data, supported: ClosedRange<Int>) throws {
         let header = try decoder.decode(Header.self, from: data)
-        guard header.formatVersion == current else {
+        guard supported.contains(header.formatVersion) else {
             throw WatchMessageError.unsupportedVersion(header.formatVersion)
         }
     }

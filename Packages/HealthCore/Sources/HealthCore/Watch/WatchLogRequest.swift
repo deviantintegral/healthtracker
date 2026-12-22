@@ -1,10 +1,17 @@
 import Foundation
 
 /// A log the watch asks the iPhone to make: a food from the snapshot's
-/// list, a weight, or a new value for the snapshot's latest weight. The iPhone writes it to its own store, so Health
-/// sync, undo history and backups see it like any other entry.
+/// list, quick calories, a weight, or a new value for the snapshot's latest
+/// weight. The iPhone writes it to its own store, so Health sync, undo
+/// history and backups see it like any other entry.
 public struct WatchLogRequest: Codable, Hashable, Sendable {
-    public static let currentFormatVersion = 1
+    /// Version 2 added the `quickCalories` payload. Nothing else changed,
+    /// so a version 1 request reads as it is.
+    public static let currentFormatVersion = 2
+    /// The versions `decode` reads. The watch app updates after the iPhone
+    /// app, and a request can wait in WatchConnectivity's queue across an
+    /// update, so the iPhone still applies the versions before its own.
+    public static let supportedFormatVersions = 1...currentFormatVersion
 
     public enum Payload: Codable, Hashable, Sendable {
         /// A food by the snapshot's identifier, and the amount to log.
@@ -15,8 +22,12 @@ public struct WatchLogRequest: Codable, Hashable, Sendable {
         /// snapshot's identifier (`WatchSnapshot.LatestWeight.id`), always
         /// in kilograms. Only the value changes; its time and note stay.
         case updateWeight(id: String, kilograms: Double)
-        /// Takes back a food log, by the ID of the request that made it.
+        /// Takes back a food or quick calories log, by the ID of the
+        /// request that made it.
         case undoFood(requestID: UUID)
+        /// Quick calories: energy with no food, as the iPhone's Quick
+        /// Calories form logs it. Since format version 2.
+        case quickCalories(QuickCalories)
 
         /// Whether this takes back an earlier log.
         public var isUndo: Bool {
@@ -43,9 +54,10 @@ public struct WatchLogRequest: Codable, Hashable, Sendable {
         try WatchCoding.encoder.encode(self)
     }
 
-    /// Decodes a request, rejecting other format versions.
+    /// Decodes a request of any supported format version, rejecting
+    /// others (a newer one comes from a newer watch app).
     public static func decode(_ data: Data) throws -> WatchLogRequest {
-        try WatchCoding.checkVersion(of: data, current: currentFormatVersion)
+        try WatchCoding.checkVersion(of: data, supported: supportedFormatVersions)
         return try WatchCoding.decoder.decode(WatchLogRequest.self, from: data)
     }
 
@@ -55,6 +67,7 @@ public struct WatchLogRequest: Codable, Hashable, Sendable {
         switch payload {
         case .food, .undoFood: nil
         case .weight(let kilograms), .updateWeight(_, let kilograms): WatchWeightPicker.acceptsKilograms(kilograms) ? nil : .weightOutOfRange
+        case .quickCalories(let value): value.isValid ? nil : .quickCaloriesOutOfRange
         }
     }
 }
@@ -76,6 +89,8 @@ public enum WatchLogFailure: String, Codable, Hashable, Sendable {
     case notSaved
     /// The log to undo is older than the iPhone remembers.
     case undoNotFound
+    /// The quick calories fail `QuickCalories.isValid`.
+    case quickCaloriesOutOfRange
 
     /// What the watch shows.
     public var message: String {
@@ -88,6 +103,7 @@ public enum WatchLogFailure: String, Codable, Hashable, Sendable {
         case .unsupportedVersion: "Update HealthTracker on your iPhone and watch."
         case .notSaved: "Couldn’t log this. Try again on your iPhone."
         case .undoNotFound: "Couldn’t undo this. Delete it on your iPhone."
+        case .quickCaloriesOutOfRange: "That energy is out of range."
         }
     }
 
@@ -128,8 +144,8 @@ public struct WatchRequestLedger: Codable, Hashable, Sendable {
     /// How many outcomes the snapshot carries.
     public static let outcomeCapacity = 20
 
-    /// The entries a logged food request created, by their `syncID`, so the
-    /// request's undo can find them.
+    /// The entries a logged food or quick calories request created, by
+    /// their `syncID`, so the request's undo can find them.
     public struct LoggedEntries: Codable, Hashable, Sendable {
         public var requestID: UUID
         public var syncIDs: [UUID]
@@ -181,9 +197,9 @@ public struct WatchRequestLedger: Codable, Hashable, Sendable {
     }
 
     /// Records a request's outcome. Only a logged request's ID is kept as
-    /// applied, so a failed one can be sent again. A logged food request
-    /// also keeps the `syncID`s of the entries it created (replacing any
-    /// kept before), for its undo. The oldest beyond each capacity are
+    /// applied, so a failed one can be sent again. A logged food or quick
+    /// calories request also keeps the `syncID`s of the entries it created
+    /// (replacing any kept before), for its undo. The oldest beyond each capacity are
     /// forgotten.
     public mutating func record(_ id: UUID, failure: WatchLogFailure? = nil, entries syncIDs: [UUID] = []) {
         outcomes.removeAll { $0.requestID == id }
