@@ -14,7 +14,7 @@ Issue #175 is "Improve label scan accuracy (brand, Calories, missing nutrients)"
 
 ## Plan Clarifications
 
-The user answered these on 2026-12-22, one at a time, and then approved the scope.
+The user answered these on 2026-12-22, one at a time, and then approved the scope. Rows marked "refinement" come from the refinement on the same day: the user answered two more questions and approved the auto-resolved fixes.
 
 | Question | Answer |
 | --- | --- |
@@ -26,7 +26,15 @@ The user answered these on 2026-12-22, one at a time, and then approved the scop
 | What is out of scope? | User (with the scope): scan speed (#118), checks against the % Daily Value column (offered and declined), using bundled barcode data for names, new fixtures, and recipe import. |
 | What is the target? | User (with the scope): no field that is right in #175's report goes wrong, and the 6 wrong nutrient values come out right or flagged. |
 | How are names scored? | Auto-resolved from plan 55 (archived): exactly, ignoring case, spacing and punctuation. "Dole cocktail Pineapple Passion Mango" stays a miss against "Dole Pineapple Passion Mango Cocktail"; the PR lists every name miss with what the scan said. |
-| A model value with no OCR line to confirm it (for example a row whose name OCR clipped): what happens? | Design decision from the approved target ("right or flagged"), **to be confirmed against the first run's recordings**: the model's value is kept, and flagged only when OCR read the rest of the table. See "The first run decides" for the stop rule. |
+| A model value with no clear OCR line to confirm it (a row whose name OCR clipped, or a row the model made up): when is it flagged? | User (refinement): the value is kept, and flagged only when OCR confirmed at least half of the model's other rows. A fixed rule, not tuned to the fixtures. Rejected: never flagging it (a wrong value on a row OCR couldn't read would slip through); always flagging it (a poorly read label would flag every row). |
+| The final run measures two instruction changes at once. How are they told apart? | User (refinement): keep the code simple. The final run measures both. Only if brands aren't better, or another field is worse, the brand sentence is removed and the user runs the evaluation a third time. So: two runs, three at most. Rejected: scanning both variants in one run (the reader would need a test-only way to swap its instructions); dropping the brand sentence. |
+| Which of the 3 scans is scored? | Auto-resolved (refinement, approved): all of them. #175's report scores only the first scan, and the Doritos OCR text and name differed between runs, so a first-scan score can change by chance. A field counts as right only when it's right in every run. The first run's recordings give the baseline for each run. |
+| What does the replay test fail on? | Auto-resolved (refinement, approved): any wrong field outside a committed list of known misses, flagged or not. Failing only on unflagged misses wouldn't enforce "no field that's right goes wrong". |
+| How are flags counted? | Auto-resolved (refinement, approved): by reason. A value the cross-check filled or replaced is flagged by design and is usually right, so it isn't counted as a false alarm. Flag precision is reported for the other reasons, and the corrected values are listed with whether each is right. |
+| Where does the scoring shared by two packages' tests live? | Auto-resolved (refinement, approved) from `Packages/HealthCore/Package.swift`: test targets in different packages can't share code, so the expected values, the recording format and the scoring go in a small Foundation-only evaluation-support target in HealthCore's package, as `ReferenceFoodSources` is. HealthCore's and LabelScanning's tests use it. The app and the watch never link it. |
+| How do UI tests show the new flags? | Auto-resolved (refinement, approved) from `LabelScanService`: the stubbed `StubPageReader` returns no OCR text, so the cross-check doesn't run in today's UI tests and they don't change. A new launch argument gives the stub sample OCR text for the tests that show the new flags. |
+| What isn't cross-checked? | Auto-resolved (refinement, approved): a label with two amount columns (no row is clear, so the draft is built as today), and the basis and serving size (5 of 5 right in #175). Check Label shows the saved and scanned values side by side and no flags, so the new flags don't appear there; its scanned values come from the cross-checked draft. |
+| Does a change to a recording run the replay test in CI? | Auto-resolved (refinement) from `.github/workflows/ci.yml`: yes. Only `.md` files and the listed docs paths skip the `linux` job; `recording.json` and `expected.json` don't. |
 
 ## Executive Summary
 
@@ -34,7 +42,7 @@ The evaluation in #175 scored 67 of 78 fields right, and flagged none of the 11 
 
 Copying a number from a printed line is work OCR already does, so this plan adds a deterministic cross-check in HealthCore. It reads the nutrient rows from Vision's OCR text and compares them with the model's rows. A clear OCR line fills a missing value and overrides a disagreeing one, and the field is flagged so the user checks it. The same text grounds the name and brand: a word that isn't in the photos' text is flagged. The model's instructions lose their real product names and gain one sentence about what a brand is. Nothing is estimated, nothing is saved automatically, and the food form's review stays the last word.
 
-Only the user's Mac can run the real model, so the plan makes each run count. The evaluation saves what OCR and the model returned for each fixture as committed recordings. A replay test then runs HealthCore's rules over those recordings on Linux and in CI, so the cross-check is built against real data and can't regress unnoticed. The user runs the evaluation twice: once to make the recordings, once to measure the result.
+Only the user's Mac can run the real model, so the plan makes each run count. The evaluation saves what OCR and the model returned for each fixture as committed recordings. A replay test then runs HealthCore's rules over those recordings on Linux and in CI, so the cross-check is built against real data and can't regress unnoticed. The user runs the evaluation twice: once to make the recordings, once to measure the result. A third run is needed only if the brand sentence has to come out.
 
 ## Context
 
@@ -48,6 +56,7 @@ Only the user's Mac can run the real model, so the plan makes each run count. Th
 | The name guide and the instructions give "Doritos Nacho Cheese" and "Cheerios Honey Nut" as examples. | They describe the pattern (product line, then variety or flavour) without naming a real product. | The example leaked into a scan. A fixture is also Doritos, so the example flatters the score. |
 | The brand guide says "Brand name". | One more sentence: the brand is the maker's name or logo, not a slogan or claim. Kept only if the final run supports it. | "Family Recipe" was read as Just Soup's brand. |
 | The report gives each field's result, but not the OCR text or the model's raw rows. | Each run records both, and the report says for each wrong field where it was lost: OCR, the model, or HealthCore's normaliser. | A miss can't be traced today. |
+| The report scores only the first of each fixture's 3 scans. | It scores every run, and a field counts as right only when it's right in all of them. | The Doritos OCR text and name differed between runs. |
 | The evaluation reads OCR a second time to compare runs, because the scanner doesn't return its OCR text. | The scanner's report carries the OCR text and raw reading it used. | "OCR identical" should describe what the model was given. |
 | HealthCore's label rules are tested only on hand-written rows. | A replay test runs them over the fixtures' recordings on Linux and in CI and scores them against `expected.json`. | Real OCR and model output, checked on every push, without Apple Intelligence. |
 | All five `expected.json` files are `draft`. | Checked against the photos, confirmed by the user in the PR, and marked `verified`. | #175 asks for this first. Scores are only as good as these values. |
@@ -107,7 +116,10 @@ flowchart LR
 
 - `LabelScanner`'s report carries what the scan used: the front and panel OCR text and the model's raw reading. The evaluation stops reading OCR a second time, so its "OCR identical" line describes what the model was given.
 - For each fixture the evaluation writes `LabelScanningEvaluation/Fixtures/<product>/recording.json`: for each of the 3 runs, the OCR text (transcript, lines, table rows) and the model's raw reading and strategy, with the macOS version and scan language. Recordings are committed. They're generated files: never edited by hand, and refreshed by any later run.
+- The report scores every run, not just the first, and its summary counts a field as right only when it's right in every run.
 - The report gains, for each wrong field, the OCR line for it (or "none"), the model's row for it (or "none"), and where the value was lost: OCR, the model, or the normaliser. When OCR text differs between runs, it shows the lines that differ.
+- Flags are counted by reason. Values the cross-check filled or replaced are listed with whether each is right, apart from flag precision, which covers the other reasons.
+- The expected values, the recording format and the scoring move to a small Foundation-only evaluation-support target in HealthCore's package, so the replay test (below) and the evaluation share one copy. Only test targets depend on it.
 - The fixture tests that already run on CI also check that a `recording.json`, when present, is well formed.
 - The OCR text needs a Foundation-only value type in HealthCore (the cross-check and the replay test read it on Linux). LabelScanning maps `RecognizedPage` to it.
 
@@ -115,9 +127,9 @@ flowchart LR
 
 **Objective**: build the fixes on what OCR and the model actually returned.
 
-The user runs the evaluation once on the branch, with only the recording changes in, and pushes the five recordings. Before any cross-check code, the implementer writes on the PR what the recordings show for each miss. Three points in this plan are assumptions until then, each with a stop rule:
+The user runs the evaluation once on the branch, with only the recording changes in, and pushes the five recordings (or attaches them to the PR for the implementer to commit). They are also the baseline: each field's result in each of the 3 runs, before any fix. Before any cross-check code, the implementer writes on the PR what the recordings show for each miss, and any difference from #175's report. Three points in this plan are assumptions until then, each with a stop rule:
 
-- **OCR states the missed rows.** If the OCR text doesn't contain a usable line for most of the six nutrient misses, the cross-check can't fix them. Stop and ask the user before going on.
+- **OCR states the missed rows.** If the OCR text has a clear line for fewer than 4 of the 6 nutrient misses, the cross-check can't meet the target. Stop and ask the user before going on.
 - **A clipped row name.** If OCR dropped a name's first letter ("odium 170 mg"), the row matches no nutrient. A narrow rule (a name missing only its first letter, long enough to match one nutrient only) is added only if the recordings show this.
 - **Doritos' OCR differing between runs.** If the difference comes from the app's own code (the order of the front's lines, or the cut to 10 lines), make it deterministic. If Vision itself returns different text for the same image, record that on #175 and change nothing.
 
@@ -131,15 +143,16 @@ The draft is then built from both readings:
 
 | OCR row | Model's value | Draft value | Flag |
 | --- | --- | --- | --- |
-| Clear | The same | That value | None |
+| Clear | The same, once both are normalised | That value | None |
 | Clear | Different | OCR's | Yes: the message gives both values |
 | Clear | None | OCR's | Yes: read from the label's text |
-| None | Present | The model's | Only when OCR read the rest of the table (threshold set from the recordings) |
+| None | Present | The model's | Only when OCR confirmed at least half of the model's other rows |
 | None | None | Missing | Calories: "Not found on the label." Other nutrients: none |
 
 - OCR rows go through the normaliser's existing rules (kcal over kJ, salt to sodium, canonical units), so there's one set of conversions.
 - `LabelDraftBuilder` takes the OCR text as an optional input. Without it (UI test seeds, a scan with no OCR text) the draft is built as it is today.
-- All three reading strategies get the cross-check, and so does a barcode's Check Label, which uses the same scanner. `LabelCorrection`'s comparison doesn't change.
+- All three reading strategies get the cross-check, and so does a barcode's Check Label, which uses the same scanner. `LabelCorrection`'s comparison doesn't change. Check Label shows the saved and scanned values side by side, not flags, so an override there shows as a difference from the saved food.
+- Not cross-checked: a label with two amount columns (a name followed by two amounts isn't a clear row, so every value is the model's, as today), and the basis and serving size.
 - New flag reasons get messages that follow `docs/ui-text.md`, with energy in the user's unit as `LabelFlag.message(energyUnit:locale:)` does now. `PendingScanResult` encodes and decodes them.
 - Flags still never block saving, and the checker's other checks (energy against 4/4/9, parts above their parent, impossible amounts) run on the final values.
 
@@ -155,13 +168,13 @@ Each word of the name and of the brand is looked for in the OCR text of both pho
 
 - The `name` guide and `instructions(for:)` describe the everyday name (the product line people say first, then the variety or flavour, never only a flavour, only words printed on the package) without naming a real product. Plan 55's rules stay; only its examples go.
 - The `brand` guide gains one sentence: the brand is the maker's name or logo, not a slogan or claim printed on the package. No example names a real product.
-- These changes can't be tested on CI. The final run measures them against the first run. If brands aren't better, or any other field is worse, the brand sentence is removed and the evaluation is run once more to confirm.
+- These changes can't be tested on CI. The final run measures both against the first run. If brands aren't better, or any other field is worse, the brand sentence is removed and the user runs the evaluation a third time to confirm (Plan Clarifications).
 
 ### Replay Test (HealthCore tests)
 
 **Objective**: keep the measured accuracy from regressing, on Linux.
 
-A HealthCore test loads each fixture's `recording.json` and `expected.json`, builds the draft from the first run's recorded reading and OCR text, and scores it with the evaluation's rules (text exactly, ignoring case and punctuation; numbers within the larger of 0.5 and 5 %; energy within 5 kcal). It fails when a field outside a short, committed list of known misses is wrong and unflagged. The scoring rules exist once and are shared with the evaluation, not copied. A change under `LabelScanningEvaluation/` must run this test in CI.
+A HealthCore test loads each fixture's `recording.json` and `expected.json`, builds a draft from each run's recorded reading and OCR text, and scores it with the evaluation's rules (text exactly, ignoring case and punctuation; numbers within the larger of 0.5 and 5 %; energy within 5 kcal). It fails when any field outside a short, committed list of known misses is wrong, flagged or not; the list says for each miss whether it's flagged. The scoring comes from the evaluation-support target, so it exists once. A changed recording or `expected.json` already runs CI's `linux` job (Plan Clarifications).
 
 ### Expected Values (fixtures)
 
@@ -179,7 +192,7 @@ Check every `expected.json` value against that fixture's front and panel photos.
 - **OCR misreads a number the model read correctly from the photo**: the OCR value wins and the draft gets worse.
     - **Mitigation**: only clear rows count, and every override is flagged with both values, so the user sees the model's reading too. The replay test and the final run report any field that went from right to wrong; the target allows none.
 - **Too many flags**: a filled or unconfirmed value is flagged even when it's right, so "values to check" grows.
-    - **Mitigation**: agreement is never flagged, and the unconfirmed flag applies only when OCR read the rest of the table. The final report gives flag precision; if most flags are on right values, the unconfirmed flag is narrowed before merging.
+    - **Mitigation**: agreement is never flagged, and the unconfirmed flag applies only when OCR confirmed at least half of the model's other rows. The final report counts flags by reason and lists the right values each reason flagged. The PR shows that list, and the user decides there whether any reason is too noisy to merge.
 - **The instruction changes make names worse**: without examples a small model may follow the pattern less well.
     - **Mitigation**: the final run compares names with the first run. If names get worse, the PR says so and the user decides whether the examples come back in another form.
 - **A macOS update changes the model between the two runs.**
@@ -189,10 +202,12 @@ Check every `expected.json` value against that fixture's front and panel photos.
 <details>
 <summary>Implementation Risks</summary>
 
-- **The plan waits on the user twice**: the first run (recordings) and the final run.
+- **The plan waits on the user two or three times**: the first run (recordings), the final run, and a third only if the brand sentence is removed.
     - **Mitigation**: the PR stays a draft and says what it's waiting for. Work that doesn't need the recordings (the scanner's report, the report's attribution, the expected values check, the instruction changes) is done before asking for the first run.
 - **Five fixtures is a small sample**: rules can be fitted to them.
     - **Mitigation**: the cross-check uses general label rules (name, amount, unit), not fixture-specific ones, and has its own unit tests on hand-written rows for cases the fixtures lack (per 100 g, kJ and kcal, decimal commas, salt). New fixtures are out of scope.
+- **The evaluation-support target ends up in the app**: it's test support, not app code.
+    - **Mitigation**: it has no resources and only test targets depend on it, as with `ReferenceFoodSources`; `project.yml` doesn't name it.
 - **Open PR #389 and plan 73 change `FoodForm` and the scan UI tests.**
     - **Mitigation**: this plan only adds flag messages there. Whichever lands second rebases.
 </details>
@@ -201,9 +216,9 @@ Check every `expected.json` value against that fixture's front and panel photos.
 
 ### Primary Success Criteria
 
-1. On the final run, no field that was right in #175's report is wrong, and each of the six wrong nutrient values is right or flagged. Rows whose OCR line is clear are right.
-2. The final report shows flag recall above 0 of 11, with flag precision stated, and the Old El Paso name either has no "Doritos" or is flagged.
-3. The replay test passes on Linux and in CI against the committed recordings, and `swift test` passes in `Packages/HealthCore`.
+1. On the final run, no field that was right in every run of the first run's recordings is wrong in any run, and each of the six wrong nutrient values is right or flagged in every run. Rows whose OCR line is clear are right.
+2. The final report shows flag recall above 0 of 11, counts flags by reason, and the Old El Paso name either has no "Doritos" or is flagged.
+3. The replay test passes on Linux and in CI against the committed recordings with only the listed known misses, and `swift test` passes in `Packages/HealthCore`.
 4. The report traces every remaining wrong field to OCR, the model or the normaliser.
 5. All five `expected.json` files are `verified`, with the user's confirmation in the PR.
 6. The PR has screenshots of the food form's review showing the new flags, on iOS and macOS, and meets the Demo Readiness checklist in `POST_EXECUTION.md`.
@@ -211,11 +226,11 @@ Check every `expected.json` value against that fixture's front and panel photos.
 
 ## Self Validation
 
-1. Run `swift test` in `Packages/HealthCore` on Linux. Confirm the new cross-check and grounding tests pass, and print the replay test's score for each fixture: fields right, wrong and flagged, wrong and unflagged.
-2. Compare that score with #175's report field by field, and list any field that changed in either direction in the PR.
+1. Run `swift test` in `Packages/HealthCore` on Linux. Confirm the new cross-check and grounding tests pass, and print the replay test's score for each fixture and run: fields right, wrong and flagged, wrong and unflagged, and flags by reason.
+2. Compare that score with the first run's recordings (and #175's report) field by field, and list any field that changed in either direction in the PR.
 3. Run `scripts/mac-vm/run.sh packages`, then `build`, then `ios --changed` and `macos --changed`. Exit status 75 means no VM ran: mark the PR ready and let CI test it.
-4. Ask the user to run `LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation` on the branch twice: once for the first recordings, once at the end. Put both `latest-report.md` files in the PR and check Success Criteria 1, 2 and 4 against the final one. Until the final run, the PR says the accuracy is **unverified**.
-5. UI evidence: the stubbed scanner gets OCR text that disagrees with one of its rows and lacks one word of its name, so the review shows a value taken from the label's text and a name to check. `ScanFlowTests` asserts both flags (a gate test) and an evidence test (`testEvidence…`, one launch, `setAppearance(_:in:)`) captures the review in light and dark, plus larger text on iOS. Download CI's `ui-media` artifact, look at each screenshot (the flag messages read as sentences, with real values and the user's energy unit), and embed them in the PR for iOS and macOS as "Pull Request UI Evidence" describes. Sample data: the stub's Dole Pineapple Passion Mango Cocktail reading. States to show: a value replaced from the label's text, a value filled from it, a name word not found, and a scan with no new flags. If the PR changes the screen without changing its test class, add the `ui-evidence` label.
+4. Ask the user to run `LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation` on the branch twice: once for the first recordings, once at the end, and a third time only if the brand sentence is removed. Put every run's `latest-report.md` in the PR and check Success Criteria 1, 2 and 4 against the final one. Until the final run, the PR says the accuracy is **unverified**.
+5. UI evidence: a new launch argument gives the stubbed scanner sample OCR text that disagrees with one of its rows, states one row it lacks, and lacks one word of its name, so the review shows a value replaced from the label's text, a value filled from it, and a name to check. Without the argument the stub returns no OCR text, as now, so other UI tests don't change. `ScanFlowTests` asserts both flags (a gate test) and an evidence test (`testEvidence…`, one launch, `setAppearance(_:in:)`) captures the review in light and dark, plus larger text on iOS. Download CI's `ui-media` artifact, look at each screenshot (the flag messages read as sentences, with real values and the user's energy unit), and embed them in the PR for iOS and macOS as "Pull Request UI Evidence" describes. Sample data: the stub's Dole Pineapple Passion Mango Cocktail reading. States to show: a value replaced from the label's text, a value filled from it, a name word not found, and a scan with no new flags. If the PR changes the screen without changing its test class, add the `ui-evidence` label.
 6. Read the PR's list of `expected.json` values against the photos once more before asking the user to confirm them.
 
 ## Documentation
@@ -224,7 +239,7 @@ Does this plan need to update the documentation or AGENTS.md? Yes.
 
 - `README.md`, "Label scanning": step 3 says HealthCore also compares the model's rows with the OCR text, uses a clear OCR amount for a missing or different value, and flags it; step 4's flags include a name or brand word not found on the package.
 - `LabelScanningEvaluation/Fixtures/README.md`: `recording.json` (what it holds, that the evaluation writes it, that it's committed and never edited by hand), the attribution in the report, the replay test, the fixtures' `verified` status, and the measured accuracy in place of "scanning accuracy is **not measured**".
-- `CLAUDE.md` (the project's AGENTS.md), the label scanning lines: the OCR cross-check lives in HealthCore; the model's instructions never name a real product; recordings are generated by the evaluation.
+- `CLAUDE.md` (the project's AGENTS.md), the label scanning lines: the OCR cross-check lives in HealthCore; the model's instructions never name a real product; recordings are generated by the evaluation; the evaluation-support target is linked only by tests.
 - `docs/ui-text.md`: only if a new flag message adds a term to the glossary.
 
 ## Resource Requirements
@@ -252,3 +267,4 @@ Scan speed (#118), checks against the % Daily Value column, using bundled barcod
 ### Change Log
 
 - 2026-12-22: Created from #175's report, interactively. The user chose the OCR cross-check with OCR's value winning and flagged, two evaluation runs in one plan, the name and brand changes, and verification of the expected values against the photos, and approved the scope with no backwards-compatibility work.
+- 2026-12-22: Refined interactively. The user set the unconfirmed-value flag rule (at least half of the model's other rows confirmed by OCR) and the third-run rule for the brand sentence. Approved fixes: every run is scored, the replay test fails on any wrong field outside the known misses, flags are counted by reason, shared scoring lives in an evaluation-support target, UI evidence uses sample OCR text behind a launch argument, the stop rule is exact (fewer than 4 of 6), and the limits (two-column labels, serving size, Check Label) are stated.
