@@ -439,8 +439,12 @@ extension XCTestCase {
     }
 
     /// Asserts an icon-only control's hit area is at least 44 × 44 points
-    /// (the app's `minimumHitTarget()`).
+    /// (the app's `minimumHitTarget()`). Straight after a tab switch an
+    /// element can exist before its first layout, with an empty frame, so
+    /// it waits for the element to have a size.
     func assertMinimumHitTarget(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date.now.addingTimeInterval(10)
+        while element.frame.isEmpty, Date.now < deadline { usleep(100_000) }
         let size = element.frame.size
         XCTAssertTrue(
             size.width >= 44 && size.height >= 44,
