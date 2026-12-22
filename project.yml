@@ -76,7 +76,7 @@ targets:
         # generated.
         INFOPLIST_FILE: HealthTracker/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker
+        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app
         INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
         INFOPLIST_KEY_NSCameraUsageDescription: "HealthTracker uses the camera to photograph food packaging, so it can read the nutrition label."
         GENERATE_INFOPLIST_FILE: "YES"
@@ -129,12 +129,12 @@ targets:
         # the Info.plist is generated.
         INFOPLIST_FILE: HealthTrackerWatch/Info.plist
         CODE_SIGN_ENTITLEMENTS: HealthTrackerWatch/HealthTrackerWatch.entitlements
-        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
         INFOPLIST_KEY_WKApplication: "YES"
-        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: ca.furrypaws.healthtracker
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: ca.furrypaws.healthtracker.app
         # Bumped with the iOS app's by release-please.
         MARKETING_VERSION: "0.1.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"
@@ -163,7 +163,7 @@ targets:
         # express); the rest of the Info.plist is generated.
         INFOPLIST_FILE: HealthTrackerWatchWidgets/Info.plist
         CODE_SIGN_ENTITLEMENTS: HealthTrackerWatchWidgets/HealthTrackerWatchWidgets.entitlements
-        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.watchkitapp.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app.watchkitapp.widgets
         GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
         MARKETING_VERSION: "0.1.0" # x-release-please-version

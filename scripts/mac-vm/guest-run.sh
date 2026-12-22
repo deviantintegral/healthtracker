@@ -520,10 +520,15 @@ run_tests() {
 # migration with an unknown model version"). Remove the app's data before
 # each test run, as CI's runner would. It runs under the macOS UI lane, so
 # no other job is using it.
-app_id=ca.furrypaws.healthtracker
+# The app's bundle ID, then the one it had before December 2026: checkouts
+# of older branches still build under it, and share the guest's data.
+app_ids="ca.furrypaws.healthtracker.app ca.furrypaws.healthtracker"
 fresh_mac_app_data() {
-  rm -rf "$HOME/Library/Containers/$app_id" 2>/dev/null ||
-    echo "guest-run: couldn't remove the app's container; tests may see old data" >&2
+  local app_id
+  for app_id in $app_ids; do
+    rm -rf "$HOME/Library/Containers/$app_id" 2>/dev/null ||
+      echo "guest-run: couldn't remove the app's container ($app_id); tests may see old data" >&2
+  done
 }
 
 macos() {
@@ -580,7 +585,7 @@ pick_simulator() {
 # first, whose narrower toolbar hides buttons the iPad tests press, while
 # CI's runner gets iPad Pro 13-inch. clean_simulators keeps these two.
 simulator() {
-  local preferred="$1" device="$2" platform="$3" udid which=none changed="" n argument
+  local preferred="$1" device="$2" platform="$3" udid which=none changed="" n argument app_id
   shift 3
   [ "$platform" = ipad ] && which=all
   n=$#
@@ -612,7 +617,7 @@ simulator() {
   xcrun simctl bootstatus "$udid" -b || return 1
   # The simulator stays booted between jobs, so remove the app and its data
   # (see fresh_mac_app_data). It's fine if it isn't installed.
-  xcrun simctl uninstall "$udid" "$app_id" 2>/dev/null || true
+  for app_id in $app_ids; do xcrun simctl uninstall "$udid" "$app_id" 2>/dev/null || true; done
   rm -rf "build/results/$platform.xcresult"
   # shellcheck disable=SC2086
   run_tests "build/results/$platform.log" xcodebuild test-without-building \
