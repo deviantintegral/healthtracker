@@ -189,7 +189,7 @@ struct ScanFoodSheet: View {
             }
         }
         // Its button is in the form; see `observes(_:)`.
-        .barcodeEntry(isPresented: $barcodeEntryShown, editing: barcode) { gtin in found(gtin) }
+        .barcodeEntry(isPresented: $barcodeEntryShown, editing: barcode, afterClosing: true, onUse: found)
         .observes(barcodeEntryShown)
         #if os(iOS)
         // Once the front photo is set, by the camera, Photos or a file, the

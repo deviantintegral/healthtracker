@@ -91,18 +91,24 @@ private struct BarcodeEntrySheet: View {
 
 extension View {
     /// Presents Enter Barcode, or Edit Barcode for `barcode`. `onUse` gets a
-    /// new, valid barcode once the sheet has finished closing, so what it
-    /// changes never changes under a presentation (issue #56); it isn't
-    /// called for Cancel or an unchanged barcode. Apply it once, outside
-    /// any form.
-    func barcodeEntry(isPresented: Binding<Bool>, editing barcode: GTIN?, onUse: @escaping (GTIN) -> Void) -> some View {
-        modifier(BarcodeEntryModifier(isPresented: isPresented, barcode: barcode, onUse: onUse))
+    /// new, valid barcode; it isn't called for Cancel or an unchanged
+    /// barcode. Apply it once, outside any form.
+    ///
+    /// `afterClosing` waits until the sheet has finished closing, for a use
+    /// that changes steps or closes the presenter, which must not happen
+    /// under a presentation (issue #56). A form that only stores the barcode
+    /// takes it at once, so a quick Save can't keep the old one.
+    func barcodeEntry(
+        isPresented: Binding<Bool>, editing barcode: GTIN?, afterClosing: Bool, onUse: @escaping (GTIN) -> Void
+    ) -> some View {
+        modifier(BarcodeEntryModifier(isPresented: isPresented, barcode: barcode, afterClosing: afterClosing, onUse: onUse))
     }
 }
 
 private struct BarcodeEntryModifier: ViewModifier {
     @Binding var isPresented: Bool
     let barcode: GTIN?
+    let afterClosing: Bool
     let onUse: (GTIN) -> Void
 
     @State private var entered: GTIN?
@@ -111,9 +117,12 @@ private struct BarcodeEntryModifier: ViewModifier {
         content.sheet(isPresented: $isPresented) {
             guard let gtin = entered else { return }
             entered = nil
-            if gtin != barcode { onUse(gtin) }
+            onUse(gtin)
         } content: {
-            BarcodeEntrySheet(barcode: barcode) { entered = $0 }
+            BarcodeEntrySheet(barcode: barcode) { gtin in
+                guard gtin != barcode else { return }
+                if afterClosing { entered = gtin } else { onUse(gtin) }
+            }
         }
     }
 }

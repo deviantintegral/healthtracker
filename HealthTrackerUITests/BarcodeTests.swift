@@ -282,12 +282,21 @@ final class BarcodeTests: XCTestCase {
         XCTAssertTrue(edit.waitToExist(timeout: 15), "no Edit Barcode… in the review")
         press(edit)
         enterBarcode("4006381333931", in: app)
-        // The form takes it once the sheet has finished closing.
         XCTAssertTrue(barcodeRow(in: app).wait(for: \.[showing: "4006381333931"], toEqual: true, timeout: 10), "the review kept the misread barcode")
         press("food-save", in: app)
 
         _ = element("food-row-\(juice)", in: app)
         waitUntilGone("pending-scans-header", in: app)
+
+        // The saved food has the corrected barcode, not the misread one.
+        openForEditing(juice, in: app)
+        XCTAssertTrue(barcodeRow(in: app).wait(for: \.[showing: "4006381333931"], toEqual: true, timeout: 10), "the food was saved with the misread barcode")
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        press(app.buttons["Cancel"].firstMatch)
+        #endif
+        waitUntilGone("food-save", in: app)
     }
 
     /// One launch with the seeded To Review list, in stages: the correction

@@ -235,7 +235,8 @@ struct FoodForm: View {
             ScanFoodSheet(reads: .inBackground, onBarcode: useBarcode)
         }
         .observes(barcodeSheetShown)
-        .barcodeEntry(isPresented: $barcodeEntryShown, editing: draft.barcode.flatMap { GTIN($0) }, onUse: useBarcode)
+        .barcodeEntry(
+            isPresented: $barcodeEntryShown, editing: draft.barcode.flatMap { GTIN($0) }, afterClosing: false, onUse: useBarcode)
         .observes(barcodeEntryShown)
         #if os(macOS)
         // The sheet adds its title bar to this height. The minimum leaves
