@@ -407,6 +407,13 @@ extension XCTestCase {
         #endif
     }
 
+    /// Waits for a banner to finish sliding in, before a screenshot. Its
+    /// reported frame is the final one from the start, so
+    /// `waitUntilSettled` can't tell.
+    func waitForBannerAnimation() {
+        usleep(800_000)
+    }
+
     #if os(iOS)
     /// Back in the frontmost sheet: the system's back button (identifier
     /// `BackButton`), the last one in the hierarchy. Not the first button
@@ -436,13 +443,6 @@ extension XCTestCase {
             return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
         }
         return app.tabBars.buttons[title].firstMatch
-    }
-
-    /// Waits for a banner to finish sliding in, before a screenshot. Its
-    /// reported frame is the final one from the start, so
-    /// `waitUntilSettled` can't tell.
-    func waitForBannerAnimation() {
-        usleep(800_000)
     }
 
     /// Asserts an icon-only control's hit area is at least 44 × 44 points
