@@ -2,7 +2,7 @@
 id: 1
 group: "rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - swift
@@ -19,9 +19,9 @@ Decide in HealthCore what a launch shows, and tell in HealthStore whether the us
 Swift with Swift Testing; SwiftData fetches.
 
 ## Acceptance Criteria
-- [ ] `OnboardingRules` returns full welcome, check iCloud, Apple Health only, or nothing for every path in the plan's diagram.
-- [ ] `swift test` in `Packages/HealthCore` passes on Linux with a test for each path.
-- [ ] HealthStore's helper is false for an empty store and for one with only a `Food`, and true with any one of `UserProfile`, `WeightGoal`, `CalorieGoal`, `WeightEntry`, `FoodEntry`; `scripts/mac-vm/run.sh packages` passes.
+- [x] `OnboardingRules` returns full welcome, check iCloud, Apple Health only, or nothing for every path in the plan's diagram.
+- [x] `swift test` in `Packages/HealthCore` passes on Linux with a test for each path.
+- [x] HealthStore's helper is false for an empty store and for one with only a `Food`, and true with any one of `UserProfile`, `WeightGoal`, `CalorieGoal`, `WeightEntry`, `FoodEntry`; `scripts/mac-vm/run.sh packages` passes.
 
 ## Technical Requirements
 HealthCore stays Foundation-only. HealthStore never imports UI frameworks. No schema change.

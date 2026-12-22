@@ -25,6 +25,46 @@ struct OnboardingRulesTests {
         #expect(!OnboardingRules.tipsOn(OnboardingSettings(tipsOff: true)))
     }
 
+    /// A first launch of an iCloud build on an iPhone, still waiting.
+    private func launch(
+        _ settings: OnboardingSettings = OnboardingSettings(),
+        syncs: Bool = true, account: ICloudAccount = .available, importFinished: Bool = false,
+        hasUserData: Bool = false, stoppedWaiting: Bool = false,
+        healthAvailable: Bool = true, healthConnected: Bool = false
+    ) -> WelcomeLaunch {
+        OnboardingRules.launch(settings, facts: WelcomeLaunchFacts(
+            syncs: syncs, account: account, importFinished: importFinished,
+            hasUserData: hasUserData, stoppedWaiting: stoppedWaiting,
+            healthAvailable: healthAvailable, healthConnected: healthConnected))
+    }
+
+    @Test func seenAskedForAgainAndLocalBuildsNeverCheckICloud() {
+        #expect(launch(OnboardingSettings(welcomeSeen: true)) == WelcomeLaunch.none)
+        // Show Welcome and Tips Again gets the whole welcome, data or not.
+        #expect(launch(OnboardingSettings(tipGeneration: 1), hasUserData: true) == .full)
+        #expect(launch(syncs: false) == .full)
+        #expect(launch(syncs: false, hasUserData: true) == .full)
+    }
+
+    @Test func checksICloudUntilDataOrAReasonToStop() {
+        #expect(launch() == .checkingICloud)
+        #expect(launch(account: .unknown) == .checkingICloud)
+        #expect(launch(account: .unavailable) == .full)
+        #expect(launch(importFinished: true) == .full)
+        // Time ran out, or Set Up Now.
+        #expect(launch(stoppedWaiting: true) == .full)
+    }
+
+    @Test func syncedDataLeavesOnlyAppleHealth() {
+        #expect(launch(hasUserData: true) == .appleHealthOnly)
+        #expect(launch(hasUserData: true, healthConnected: true) == WelcomeLaunch.none)
+        #expect(launch(hasUserData: true, healthAvailable: false) == WelcomeLaunch.none)
+        // Data wins over every reason to show the full welcome.
+        #expect(launch(account: .unavailable, hasUserData: true) == .appleHealthOnly)
+        #expect(launch(importFinished: true, hasUserData: true) == .appleHealthOnly)
+        #expect(launch(hasUserData: true, stoppedWaiting: true) == .appleHealthOnly)
+    }
+
     @Test func stepsDependOnTheDevice() {
         #expect(OnboardingRules.steps(healthAvailable: true, healthConnected: false)
             == [.intro, .appleHealth, .units, .profile, .weightGoal])

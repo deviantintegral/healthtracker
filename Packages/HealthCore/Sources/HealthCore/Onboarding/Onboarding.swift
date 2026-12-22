@@ -62,11 +62,75 @@ public enum WelcomeWeightAction: Equatable, Sendable {
     case correct
 }
 
+/// What a launch shows before the app itself.
+public enum WelcomeLaunch: Equatable, Sendable {
+    /// No welcome.
+    case none
+    /// Wait for another device's data before deciding.
+    case checkingICloud
+    /// Another device set the app up; only Apple Health, which is per device.
+    case appleHealthOnly
+    /// The whole welcome.
+    case full
+}
+
+/// Whether iCloud can bring data to this device.
+public enum ICloudAccount: Equatable, Sendable {
+    /// Not answered yet.
+    case unknown
+    case available
+    case unavailable
+}
+
+/// What the app knows at launch, which it gathers again whenever it changes.
+public struct WelcomeLaunchFacts: Equatable, Sendable {
+    /// Whether this build mirrors its data to iCloud.
+    public var syncs: Bool
+    public var account: ICloudAccount
+    /// Whether an import from iCloud has finished successfully and had time to
+    /// be saved. A failed import (offline) doesn't count.
+    public var importFinished: Bool
+    /// Whether the store already holds the user's data.
+    public var hasUserData: Bool
+    /// Whether the time limit passed or the user chose Set Up Now.
+    public var stoppedWaiting: Bool
+    public var healthAvailable: Bool
+    public var healthConnected: Bool
+
+    public init(
+        syncs: Bool, account: ICloudAccount, importFinished: Bool, hasUserData: Bool,
+        stoppedWaiting: Bool, healthAvailable: Bool, healthConnected: Bool
+    ) {
+        self.syncs = syncs
+        self.account = account
+        self.importFinished = importFinished
+        self.hasUserData = hasUserData
+        self.stoppedWaiting = stoppedWaiting
+        self.healthAvailable = healthAvailable
+        self.healthConnected = healthConnected
+    }
+}
+
 /// The onboarding decisions.
 public enum OnboardingRules {
     /// Whether to open the welcome at launch.
     public static func showsWelcome(_ settings: OnboardingSettings) -> Bool {
         !settings.welcomeSeen
+    }
+
+    /// What a launch shows. Show Welcome and Tips Again (a tip generation above
+    /// zero) asks for the whole welcome, so it never checks iCloud. Otherwise
+    /// the user's data, once there, wins over every reason to set up again.
+    public static func launch(_ settings: OnboardingSettings, facts: WelcomeLaunchFacts) -> WelcomeLaunch {
+        if settings.welcomeSeen { return .none }
+        if settings.tipGeneration > 0 || !facts.syncs { return .full }
+        if facts.hasUserData {
+            return facts.healthAvailable && !facts.healthConnected ? .appleHealthOnly : .none
+        }
+        if facts.stoppedWaiting || facts.account == .unavailable || facts.importFinished {
+            return .full
+        }
+        return .checkingICloud
     }
 
     /// Whether screen tips are on.
