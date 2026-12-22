@@ -115,4 +115,34 @@ struct WeightGoalStoreTests {
         #expect(profile.sexRaw == nil)
         #expect(try count(UserProfile.self) == 1)
     }
+
+    /// A device fills the profile from Apple Health before the user's own
+    /// profile, saved earlier on another device, arrives through iCloud.
+    @Test func aProfileSavedElsewhereWinsOverAnEarlierFill() throws {
+        let health = BodyProfile(birthDate: Date(timeIntervalSince1970: 0), sex: .male, heightCentimetres: 180)
+        try UserProfile.fill(from: health, in: context)
+        #expect(try UserProfile.bodyProfile(in: context) == health)
+
+        let typed = UserProfile()
+        typed.heightCentimetres = 168
+        typed.updatedAt = Date(timeIntervalSinceNow: -30 * 24 * 3600)
+        context.insert(typed)
+        #expect(try UserProfile.bodyProfile(in: context) == BodyProfile(heightCentimetres: 168))
+
+        // With the user's profile here, a fill only adds to it.
+        try UserProfile.fill(from: health, in: context)
+        #expect(try UserProfile.bodyProfile(in: context)
+            == BodyProfile(birthDate: health.birthDate, sex: .male, heightCentimetres: 168))
+        #expect(try count(UserProfile.self) == 1)
+    }
+
+    @Test func aChangeAfterAFillIsNewAndAnEmptyFillWritesNothing() throws {
+        try UserProfile.fill(from: BodyProfile(), in: context)
+        #expect(try count(UserProfile.self) == 0)
+
+        try UserProfile.fill(from: BodyProfile(heightCentimetres: 180), in: context)
+        try UserProfile.update(in: context) { $0.heightCentimetres = 179 }
+        let profile = try #require(try UserProfile.current(in: context))
+        #expect(profile.updatedAt.timeIntervalSinceNow > -60)
+    }
 }

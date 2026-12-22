@@ -107,17 +107,18 @@ On iPhone and iPad, Settings > Reminders turns on a daily notification for Break
 
 ### Welcome and tips
 
-The first time HealthTracker opens on a device, a welcome sheet appears. Existing users see it once after updating. It has an intro, a note on privacy (your data stays on your devices, and in your own iCloud account when sync is on, with no accounts or servers) and the medical disclaimer. Then come optional steps, each showing "Step 2 of 3" (of 4 with the Apple Health step), and Skip Setup (on the trailing side on iPhone and iPad, Escape on the Mac) closes the welcome at any point:
+The first time HealthTracker opens on a device, a welcome sheet appears (but see **A second device**, below). Existing users see it once after updating. It has an intro, a note on privacy (your data stays on your devices, and in your own iCloud account when sync is on, with no accounts or servers) and the medical disclaimer. Then come optional steps, each showing "Step 2 of 3" (of 4 with the Apple Health step), and Skip Setup (on the trailing side on iPhone and iPad, Escape on the Mac) closes the welcome at any point:
 
-- **Apple Health.** iPhone and iPad only, and only when Health is available and not connected yet. Connecting imports your weights before the next step. That can take a minute, so the page shows "Connecting to Apple Health…", and Back, Skip Setup and swiping the welcome away are unavailable until it finishes.
+- **Apple Health.** iPhone and iPad only, and only when Health is available and not connected yet. Connecting imports your weights, and fills your empty birth date, sex and height from Apple Health (Edit > Undo Update Profile reverses it), before the next step. That can take a minute, so the page shows "Connecting to Apple Health…", and Back, Skip Setup and swiping the welcome away are unavailable until it finishes.
 - **Units.** Pick the energy and weight units.
 - **Profile.** Current Weight, prefilled with your latest weigh-in and where it came from ("From Apple Health, Dec 15"), then birth date, sex and height. A changed weight is logged as a weigh-in; changing it again on the same visit corrects that weigh-in instead of adding another, and an unchanged one logs nothing.
 - **Weight Goal.** A Goal Weight and Target Date, with the recommendation right under them and Use This Goal to set the daily goal, or the Daily Goal field for a goal without a target date. Show Tips is at the bottom. The last button reads Skip until something is entered, then Done.
 
 With Show Tips on (the default, also when you skip setup), one tip appears on each of Today, Log, Foods, Weight and Trends the first time you open it. A tip closes with its close button. Settings > About > Show Tips turns every tip off or back on (on the Mac too), and so does Show Tips on the welcome's last page. Turning tips back on doesn't show again the ones you closed.
 
-- **Showing it again.** Settings > About > Show Welcome and Tips Again, or Help > Show Welcome and Tips Again on the Mac and in the iPad menu bar, turns tips back on, shows every tip again, and opens the welcome. On the Mac, when you use it from Settings, the welcome opens when you go back to the main window.
-- **Kept on the device.** Whether you've seen the welcome and the tips setting aren't synced or in HealthTracker's own backups, so each device shows its own welcome once.
+- **A second device.** With iCloud sync on, the first launch first shows "Syncing with iCloud…", with Set Up Now. When a profile, goal, weight or logged food arrives from another device, a Mac goes straight to the app, and iPhone and iPad offer only the Apple Health page (nothing if Health is unavailable or connected). The full welcome opens if iCloud is unavailable, has nothing, takes more than 60 seconds, or you tap Set Up Now. With data already on the device there is no check. Builds without iCloud sync never check.
+- **Showing it again.** Settings > About > Show Welcome and Tips Again, or Help > Show Welcome and Tips Again on the Mac and in the iPad menu bar, turns tips back on, shows every tip again, and opens the whole welcome, without checking iCloud. On the Mac, when you use it from Settings, the welcome opens when you go back to the main window.
+- **Kept on the device.** Whether you've seen the welcome and the tips setting aren't synced or in HealthTracker's own backups, so each device decides about its own welcome once.
 
 ### Apple Watch
 
@@ -234,6 +235,8 @@ The CloudKit path is not verified until someone runs this check. Use two devices
 11. On device A, copy a reference food (Add to My Foods, or log it). On device B the same Food appears in Foods, and using that reference food there reuses it instead of adding a second copy.
 12. On device A, change Settings > Units > Energy to kJ. Bring the app to the foreground on device B. It shows energy in kJ, and its Settings shows Kilojoules.
 13. In CloudKit Console (Development), open a record type such as `CD_Food`. Every value field has an encrypted type; step 9 of [docs/testflight.md](docs/testflight.md#9-deploy-the-cloudkit-schema-to-production) lists the fields that don't.
+14. After setting up an iPhone (connect Apple Health in the welcome, then check the Profile), install on a Mac that has never run HealthTracker and open it. "Syncing with iCloud…" shows, then the app, with no welcome, and Settings > My Goals > Profile matches the iPhone.
+15. Do the same on an iPad. After the check, only the Apple Health page shows; after connecting it, the app opens.
 
 ## Data model
 
@@ -315,7 +318,7 @@ Without iCloud, each iPhone or iPad has its own store. Sync identifiers still ke
 
 ### Connecting and permissions
 
-Nothing is asked at launch. The user connects from Settings > Apple Health, or from Today's "No activity data" state, and iOS shows its permission sheet. The app asks to read weight and Active Energy, and (only for Fill from Apple Health in Settings > My Goals > Profile) your date of birth, biological sex and height, read-only. They are never written back, and not used for anything else. It asks to write weight and the dietary types in the nutrient catalogue. The usage strings are `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` in `HealthTracker/Info.plist`.
+Nothing is asked at launch. The user connects from Settings > Apple Health, or from Today's "No activity data" state, and iOS shows its permission sheet. The app asks to read weight and Active Energy, and your date of birth, biological sex and height, read-only, to fill the Profile: when you connect in the welcome (empty fields only), and with Fill from Apple Health in Settings > My Goals > Profile. They are never written back, and not used for anything else. It asks to write weight and the dietary types in the nutrient catalogue. The usage strings are `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` in `HealthTracker/Info.plist`.
 
 Settings > Apple Health shows each kind of data (weight, Active Energy, nutrition), the last sync time, first-sync progress and a Sync Now button. HealthKit doesn't tell apps whether reading is allowed, so Active Energy with no data shows "No data from Apple Health" rather than "denied", with a note under it: either nothing is recorded yet, or reading Active Energy is turned off, and where in the Health app to check. The pane's footer says how to stop syncing: turn off HealthTracker's access in the Health app. A type the user stops the app writing shows "Writing turned off in Health", and its writes are skipped.
 
@@ -340,7 +343,7 @@ The iOS app uses `HealthTracker/HealthTracker-HealthKit-iOS.entitlements` by def
 - `Packages/HealthCore/Sources/HealthCore/HealthSync/`: the sync decisions. `WeightReconciler`, `FoodReconciler` and `ActivityReconciler` are pure functions, tested on Linux.
 - `Packages/HealthStore`: the sync fields added in `SchemaV3` and the helpers in `HealthSyncRecords.swift` that edit and delete synced records, bump versions and leave tombstones.
 - `Packages/HealthSync`: the `HealthGateway` protocol, `HealthKitGateway` (the only code that imports HealthKit), `FakeHealthGateway` for tests and the `HealthSyncEngine` actor. Its tests run on macOS: `swift test --package-path Packages/HealthSync`.
-- The app: `HealthSyncCoordinator` and Settings > Apple Health (`HealthTracker/Settings/HealthSettingsSection.swift`). UI tests launch with `-ui-testing YES -fake-health YES` to use the fake instead of HealthKit, and add `-fake-health-connect-delay <seconds>` to hold the fake in the connecting state.
+- The app: `HealthSyncCoordinator` and Settings > Apple Health (`HealthTracker/Settings/HealthSettingsSection.swift`). UI tests launch with `-ui-testing YES -fake-health YES` to use the fake instead of HealthKit, and add `-fake-health-connect-delay <seconds>` to hold the fake in the connecting state, or `-fake-health-profile YES` to give it a birth date, sex and height. `-show-welcome YES -icloud-check arrives|none|waiting` scripts the welcome's check of iCloud.
 
 CI builds unsigned for the iOS Simulator, so the HealthKit entitlement isn't applied there and real HealthKit can't run. The engine is tested against the fake gateway, and the rules in HealthCore.
 

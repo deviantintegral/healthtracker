@@ -4,7 +4,8 @@ import XCTest
 /// `-ui-testing`, which skips both; these ask for them with
 /// `-show-welcome YES` and `-show-tips YES`. The Apple Health page appears
 /// on iOS only with `-fake-health YES`: otherwise the tests take it to have
-/// no Health, and the Mac has none.
+/// no Health, and the Mac has none. `-icloud-check arrives|none|waiting`
+/// scripts the check of iCloud before the welcome (plan 88).
 final class WelcomeTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -15,10 +16,14 @@ final class WelcomeTests: XCTestCase {
     /// (Kilojoules), Profile and Weight Goal with nothing entered: each
     /// setup page counts its step, Skip Setup is on
     /// the trailing side on iPhone, the last button reads Skip and closes
-    /// the welcome, and Today is in kJ.
+    /// the welcome, and Today is in kJ. Connecting fills the empty profile
+    /// from Health (iOS), which doesn't count as entered.
     @MainActor
     func testWelcomeFlow() {
-        let app = launchApp(arguments: ["-show-welcome", "YES", "-fake-health", "YES", "-fake-health-connect-delay", "15"])
+        let app = launchApp(arguments: [
+            "-show-welcome", "YES", "-fake-health", "YES", "-fake-health-profile", "YES",
+            "-fake-health-connect-delay", "15", "-bodyWeightUnit", "kg",
+        ])
 
         _ = element("welcome-disclaimer", in: app)
         XCTAssertFalse(
@@ -38,6 +43,9 @@ final class WelcomeTests: XCTestCase {
         _ = element("welcome.currentWeight", in: app)
         let profile = step("Profile", in: app, after: units)
         XCTAssertEqual([profile.number, profile.total], [units.number + 1, units.total])
+        #if os(iOS)
+        expectHeight("180", in: app)
+        #endif
         press("welcome-continue", in: app)
 
         let done = element("welcome-done", in: app)
@@ -176,6 +184,58 @@ final class WelcomeTests: XCTestCase {
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "weight-row-health").count, 1)
     }
 
+    /// Another device's data arrives during the check of iCloud: the Mac
+    /// goes straight to the app, and iPhone and iPad offer only Apple Health,
+    /// with no steps to count or skip. Connecting keeps the height that
+    /// arrived (168 cm), not Health's (180 cm).
+    @MainActor
+    func testDataFromICloudSkipsTheWelcome() {
+        let app = launchApp(arguments: [
+            "-show-welcome", "YES", "-icloud-check", "arrives", "-fake-health", "YES", "-fake-health-profile", "YES",
+            "-bodyWeightUnit", "kg",
+        ])
+        let getStarted = app.descendants(matching: .any).matching(identifier: "welcome-get-started").firstMatch
+
+        #if os(iOS)
+        let connect = element("welcome-connect-health", in: app)
+        XCTAssertFalse(getStarted.exists, "The whole welcome shows")
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "welcome-skip-setup").firstMatch.exists,
+            "Skip Setup is beside Not Now")
+        XCTAssertFalse(
+            app.navigationBars["Apple Health"].staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Step "))
+                .firstMatch.exists,
+            "The only page counts steps")
+        waitUntilSettled(connect)
+        press(connect)
+        XCTAssertTrue(connect.waitToDisappear(timeout: 60), "Connecting didn't close the welcome")
+        #else
+        let check = app.descendants(matching: .any).matching(identifier: "welcome-checking-icloud").firstMatch
+        XCTAssertTrue(check.waitToDisappear(timeout: 30), "The check didn't close")
+        XCTAssertFalse(getStarted.exists, "The welcome shows")
+        #endif
+
+        openSettings("myGoals", in: app)
+        expectHeight("168", in: app)
+    }
+
+    /// iCloud has nothing: the check gives way to the whole welcome.
+    @MainActor
+    func testNoDataInICloudShowsTheWholeWelcome() {
+        let app = launchApp(arguments: ["-show-welcome", "YES", "-icloud-check", "none"])
+        _ = element("welcome-get-started", in: app)
+        _ = element("welcome-disclaimer", in: app)
+    }
+
+    /// Set Up Now ends the check with the whole welcome.
+    @MainActor
+    func testSetUpNowLeavesTheICloudCheck() {
+        let app = launchApp(arguments: ["-show-welcome", "YES", "-icloud-check", "waiting"])
+        _ = element("welcome-checking-icloud", in: app)
+        press("welcome-set-up-now", in: app)
+        _ = element("welcome-get-started", in: app)
+    }
+
     /// A normal launch has no welcome. Settings > About shows the
     /// disclaimer and Show Welcome and Tips Again, and that action (Settings
     /// on iOS, the same action from Help on the Mac) opens the welcome.
@@ -301,6 +361,32 @@ final class WelcomeTests: XCTestCase {
         #endif
     }
 
+    /// The check of iCloud and, on iPhone and iPad, the Apple Health page
+    /// alone, in light and dark, then the check at a larger text size.
+    @MainActor
+    func testEvidenceWelcomeICloud() {
+        let waiting = ["-show-welcome", "YES", "-icloud-check", "waiting"]
+        #if os(iOS)
+        var app = launchApp(arguments: waiting)
+        #else
+        let app = launchApp(arguments: waiting)
+        #endif
+        _ = element("welcome-checking-icloud", in: app)
+        shoot("Welcome checking iCloud", in: app)
+
+        #if os(iOS)
+        app = launchApp(arguments: ["-show-welcome", "YES", "-icloud-check", "arrives", "-fake-health", "YES"])
+        waitUntilSettled(element("welcome-connect-health", in: app))
+        shoot("Welcome Apple Health only", in: app)
+
+        app = launchApp(arguments: waiting + [
+            "-ui-appearance", "light", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
+        ])
+        _ = element("welcome-checking-icloud", in: app)
+        attachScreenshot(named: "Welcome checking iCloud, larger text", app: app)
+        #endif
+    }
+
     #if os(iOS)
     /// The Apple Health page, before and while connecting, in light and
     /// dark. The fake is held long enough for both screenshots.
@@ -364,6 +450,15 @@ final class WelcomeTests: XCTestCase {
         XCTAssertTrue(element("welcome-skip-setup", in: app).isEnabled, "Skip Setup stayed disabled")
     }
     #endif
+
+    /// Waits for the profile's height field, in cm, to show `height`.
+    @MainActor
+    private func expectHeight(_ height: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let field = element("profile.heightCentimetres", in: app, file: file, line: line)
+        XCTAssertTrue(
+            field.wait(for: \.stringValue, toEqual: height, timeout: 10),
+            "Height shows \(field.stringValue ?? "nothing"), not \(height)", file: file, line: line)
+    }
 
     /// A tip's title, which is how a tip is found: it has no button of its
     /// own, only the system's close button. Found by label among all
