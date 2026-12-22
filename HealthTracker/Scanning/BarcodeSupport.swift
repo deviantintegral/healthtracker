@@ -152,6 +152,10 @@ struct BarcodeSourceSection: View {
                     .textSelection(.enabled)
             }
             .accessibilityIdentifier("food-barcode")
+            // A new row for a corrected barcode: on macOS the selectable
+            // text's accessibility element can keep the old value, which
+            // VoiceOver would read.
+            .id(barcode)
             if let source, !valuesAreFromLabel {
                 LabeledContent("Source") {
                     Text(verbatim: "\(source.name) (\(source.licenceName))")
