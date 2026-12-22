@@ -232,10 +232,7 @@ extension ModelContext {
     /// Changes the profile in one undoable edit named "Update Profile".
     @MainActor
     func updateProfile(undoManager: UndoManager?, _ change: (inout BodyProfile) -> Void) {
-        edit(undoManager: undoManager) {
-            try? UserProfile.update(in: self, change)
-        }
-        undoManager?.setActionName(String(localized: "Update Profile"))
+        editProfile(undoManager: undoManager) { try UserProfile.update(in: self, change) }
     }
 
     /// Fills the profile's empty fields from Apple Health's `health`, for
@@ -244,7 +241,15 @@ extension ModelContext {
     @MainActor
     func fillProfile(from health: BodyProfile, undoManager: UndoManager?) {
         guard let saved = try? UserProfile.bodyProfile(in: self), saved.filling(from: health) != saved else { return }
-        updateProfile(undoManager: undoManager) { $0 = $0.filling(from: health) }
+        editProfile(undoManager: undoManager) { try UserProfile.fill(from: health, in: self) }
+    }
+
+    @MainActor
+    private func editProfile(undoManager: UndoManager?, _ change: () throws -> Void) {
+        edit(undoManager: undoManager) {
+            try? change()
+        }
+        undoManager?.setActionName(String(localized: "Update Profile"))
     }
 }
 

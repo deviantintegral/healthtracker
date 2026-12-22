@@ -192,11 +192,13 @@ struct HealthTrackerApp: App {
         #if os(iOS)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                onboarding.sceneDidBecomeActive()
                 healthSync.sceneDidBecomeActive()
                 reminders.sceneDidBecomeActive()
                 watchLink?.sceneDidBecomeActive()
                 PendingScanRunner.shared?.sceneDidBecomeActive()
             } else if phase == .background {
+                onboarding.sceneDidEnterBackground()
                 PendingScanRunner.shared?.sceneDidEnterBackground()
                 // Inbox copies of opened files that no window holds.
                 OpenedFiles.sweepInbox()

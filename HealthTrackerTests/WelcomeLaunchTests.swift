@@ -133,6 +133,18 @@ struct WelcomeLaunchTests {
         #expect(onboarding.launch == WelcomeLaunch.none)
     }
 
+    @Test func anImportStartHandledAfterItsEndDoesNotCount() async throws {
+        start()
+        let id = UUID()
+        arrival.importDidEnd(id, succeeded: true)
+        arrival.importDidStart(id)
+        let deadline = ContinuousClock.now + .seconds(10)
+        while onboarding.launch == .checkingICloud, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(onboarding.launch == .full)
+    }
+
     @Test func aFailedImportAloneKeepsChecking() async throws {
         start()
         arrival.importDidEnd(UUID(), succeeded: false)

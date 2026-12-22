@@ -113,6 +113,17 @@ final class Onboarding {
         arrival = nil
     }
 
+    #if os(iOS)
+    /// The iCloud check's time limit counts only while the app is active.
+    func sceneDidBecomeActive() {
+        arrival?.startTimeLimit()
+    }
+
+    func sceneDidEnterBackground() {
+        arrival?.stopTimeLimit()
+    }
+    #endif
+
     /// The iCloud check's Set Up Now.
     func setUpNow() {
         arrival?.stopWaiting()

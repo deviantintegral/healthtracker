@@ -42,7 +42,7 @@ final class ICloudArrival {
 
     // MARK: Internals
 
-    /// How long the check may take.
+    /// How long the check may take, counting only time in the foreground.
     private static let timeLimit: Duration = .seconds(60)
 
     private let script: Script?
@@ -56,7 +56,11 @@ final class ICloudArrival {
     private var graceTask: Task<Void, Never>?
     /// Imports that started and haven't ended: iCloud isn't empty until they do.
     private var runningImports: Set<UUID> = []
+    /// Each event hops to the main actor by itself, so an import's end can be
+    /// handled before its start, which must then not count as running.
+    private var endedImports: Set<UUID> = []
     private var anImportSucceeded = false
+    private var timeLimitTask: Task<Void, Never>?
 
     /// The watcher for this launch, already started, or `nil` when there is
     /// nothing to wait for: the welcome was seen, or Show Welcome and Tips
@@ -110,6 +114,26 @@ final class ICloudArrival {
         tasks = []
         graceTask?.cancel()
         graceTask = nil
+        stopTimeLimit()
+    }
+
+    /// Starts the time limit from the beginning. On iPhone and iPad the app
+    /// calls it when it becomes active: the import can't go on while the app
+    /// is suspended, but the clock would.
+    func startTimeLimit() {
+        guard !isStopped, script == nil else { return }
+        timeLimitTask?.cancel()
+        timeLimitTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.timeLimit)
+            guard !Task.isCancelled else { return }
+            self?.stopWaiting()
+        }
+    }
+
+    /// The app went to the background.
+    func stopTimeLimit() {
+        timeLimitTask?.cancel()
+        timeLimitTask = nil
     }
 
     // MARK: Watching
@@ -150,12 +174,10 @@ final class ICloudArrival {
                 let account = await Self.accountStatus()
                 self?.accountDidAnswer(account)
             },
-            Task { [weak self] in
-                try? await Task.sleep(for: Self.timeLimit)
-                guard !Task.isCancelled else { return }
-                self?.stopWaiting()
-            },
         ]
+        #if os(macOS)
+        startTimeLimit()
+        #endif
     }
 
     private nonisolated static func accountStatus() async -> ICloudAccount {
@@ -183,7 +205,7 @@ final class ICloudArrival {
 
     /// An import started, so an earlier empty one doesn't mean there's no data.
     func importDidStart(_ id: UUID) {
-        guard !isStopped else { return }
+        guard !isStopped, !endedImports.contains(id) else { return }
         runningImports.insert(id)
         graceTask?.cancel()
         graceTask = nil
@@ -196,6 +218,7 @@ final class ICloudArrival {
     func importDidEnd(_ id: UUID, succeeded: Bool) {
         guard !isStopped else { return }
         runningImports.remove(id)
+        endedImports.insert(id)
         if succeeded { anImportSucceeded = true }
         changed()
         // `changed` stops this when the data was there.

@@ -102,7 +102,7 @@ After a successful `connect()` in the welcome, the app reads Health's profile an
 - **SwiftData may not post the Core Data import event as expected**, or its first import may finish before the records come.
     - **Mitigation**: data arriving is noticed through remote changes as well, and the time limit always ends the check. The real behaviour is a manual check on two devices.
 - **Two devices write the profile.** A fill on an iPad before the iPhone's profile arrives makes a second record.
-    - **Mitigation**: the Apple Health page alone opens only once data has arrived; `UserProfile` already picks one winner.
+    - **Mitigation**: a profile created by a fill is dated 1970 (`UserProfile.fill`), so the one the user saved wins when it arrives. (Changed after review: data arriving doesn't mean the profile has, and the newest record used to win.)
 </details>
 
 <details>
@@ -137,7 +137,7 @@ After a successful `connect()` in the welcome, the app reads Health's profile an
 
 - `README.md`: Welcome and tips, "Kept on the device", Health permissions (the profile types are now also read when connecting in the welcome), and the two-device checklist.
 - `docs/ui-text.md`: Welcome entry (the check, Set Up Now, the Apple Health page alone).
-- `CLAUDE.md`: no change expected.
+- `CLAUDE.md`: the profile write rule names `UserProfile.fill`.
 
 ## Resource Requirements
 
@@ -185,3 +185,30 @@ graph TD
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-22
+
+### Results
+
+- An iCloud build's first launch shows "Syncing with iCloud…". When the user's data arrives, the Mac opens the app, and iPhone and iPad offer only Apple Health. Otherwise the full welcome opens.
+- Connecting Apple Health in the welcome fills the profile's empty fields.
+- Checks: 606 HealthCore tests on Linux; every package's tests, warning-free macOS and iPhone builds, and the UI tests of the changed files on both platforms, on the Mac VMs.
+
+### Code Review
+
+Failed: no certified review ran (`no-reviewer-candidate`). See Noteworthy Events.
+
+### Noteworthy Events
+
+- **Review gate.** Result: `kind` skipped, `action` continue. The reviewer session the gate starts had no permission to write its readiness file, and no other reviewer is installed. (The full JSON line isn't copied: it holds local account details.) A separate agent then reviewed the whole diff read-only. It doesn't replace the gate. The gate's base commit was moved to `main` after plan 86 merged, so plan 86's changes weren't in the review.
+- **Findings acted on:** a profile filled from Apple Health could win over one the user saved on another device that hadn't arrived yet, and the next edit would delete theirs (`UserProfile.fill` now dates it 1970); the 60-second limit ran while the app was suspended; and an import's start handled after its end counted as still running.
+- **Finding not acted on:** if data arrives in the moment before the sheet presents, tips may stay hidden until the next launch. It's low confidence, and the suggested change could show a tip under a closing sheet.
+- The check's text changed after the user saw the screenshots.
+- Built on plan 86's branch before it merged. Resolving the later merge by side alone would have dropped plan 85's schema launch argument; it's kept, before the iCloud check starts.
+
+### Necessary follow-ups
+
+- The device checks in #385: real iCloud and Apple Health are untested, and SwiftData doesn't document the notifications the check relies on.
