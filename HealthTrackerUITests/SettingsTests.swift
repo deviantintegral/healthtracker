@@ -141,7 +141,7 @@ final class SettingsTests: XCTestCase {
             #if os(iOS)
             // Tabs other than Today, without the Settings button.
             for (id, title) in [("log", "Log"), ("foods", "Foods")] {
-                select(section: id, title: title, in: app)
+                showTab(id, title, in: app)
                 let gear = app.buttons.matching(identifier: "open-settings").firstMatch
                 XCTAssertTrue(gear.waitToDisappear(timeout: 10), "A Settings button on \(title)")
                 attachSettingsScreenshot(named: "\(title) toolbar, \(appearance)", app: app)
@@ -203,13 +203,21 @@ final class SettingsTests: XCTestCase {
     }
 
     #if os(iOS)
+    /// Selects a tab and waits for its own title, so a check for something
+    /// missing doesn't pass on the tab before it.
+    @MainActor
+    private func showTab(_ id: String, _ title: String, in app: XCUIApplication) {
+        select(section: id, title: title, in: app)
+        XCTAssertTrue(app.navigationBars[title].firstMatch.waitToExist(timeout: 10), "\(title) didn't appear")
+    }
+
     /// Today has the Settings button, on the leading edge; no other tab
     /// does.
     @MainActor
     private func settingsButtonIsOnTodayOnly(_ app: XCUIApplication) {
         let gear = app.buttons.matching(identifier: "open-settings").firstMatch
         for (id, title) in Self.tabs.dropFirst() {
-            select(section: id, title: title, in: app)
+            showTab(id, title, in: app)
             XCTAssertTrue(gear.waitToDisappear(timeout: 10), "A Settings button on \(title)")
         }
         select(section: "today", title: "Today", in: app)
