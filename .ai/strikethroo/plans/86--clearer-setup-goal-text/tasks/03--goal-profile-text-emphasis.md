@@ -24,7 +24,7 @@ swiftui, xcuitest
 - [x] The footnote reads "Your maintenance is currently estimated to be about **2,090 calories** a day, from your profile." or "…, from your last 28 days.", with the number emphasised, and nothing shows without an estimate.
 - [x] Result, goal warning and later-date sentences use the sentence form of energy; fields and rows still show kcal or kJ.
 - [x] The welcome's Daily Goal section has no footer; My Goals keeps it.
-- [ ] `WeightGoalTests`, `WelcomeTests` and `SettingsTests` pass on a Mac VM.
+- [x] `WeightGoalTests`, `WelcomeTests` and `SettingsTests` pass on a Mac VM.
 
 ## Technical Requirements
 `WeightGoalResultSection.swift`, `WeightGoalSettingsSection.swift` (`CalorieGoalWarningRow`), `GoalSettingsSection.swift`, `ProfileSettingsSection.swift` in `HealthTracker/Settings/`; `WelcomeView.swift` (`weightGoal` only); `WeightGoalTests.swift`, `WelcomeTests.swift`.

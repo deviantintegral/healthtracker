@@ -22,7 +22,7 @@ swiftui, xcuitest
 - [x] The page reads: "HealthTracker can read your weight and activity from Apple Health, to help manage your daily calorie goal. It can also write the weights and food you log back to Apple Health, so you can see them in other apps."
 - [x] While connecting, a progress indicator labelled "Connecting to Apple Health…" and "This can take a minute." show; Back is hidden, Skip Setup is disabled and the sheet can't be dismissed.
 - [x] When connecting finishes (granted, denied or failed) the welcome moves to the next page with Back and Skip Setup working.
-- [ ] `WelcomeTests` passes on the iOS VM, with the connecting state checked if the UI test build can hold it.
+- [x] `WelcomeTests` passes on the iOS VM, with the connecting state checked if the UI test build can hold it.
 
 ## Technical Requirements
 `HealthTracker/Onboarding/WelcomeView.swift` (`appleHealth`, `connectHealth()`, `isConnecting`, `skipSetup`), `HealthTrackerUITests/WelcomeTests.swift`.

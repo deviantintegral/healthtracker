@@ -263,16 +263,18 @@ final class WeightGoalTests: XCTestCase {
         openSettings("myGoals", in: app)
         reveal("weightGoal.result", in: app)
         waitForText("To reach 74.0 kg by", in: "weightGoal.result", app: app)
-        reveal("weightGoal.warning", in: app)
+        // In screen order, scrolling down only: a drag down from the top of
+        // the form closes the sheet (see `launch`).
+        revealBelow("weightGoal.warning", in: app)
         XCTAssertEqual(
             app.descendants(matching: .any).matching(identifier: "weightGoal.warning").count, 1,
             "The warnings aren't one row")
         waitForText("A later target date", in: "weightGoal.warning", app: app)
-        reveal("weightGoal.useThisGoal", in: app)
-        waitForUseThisGoal(enabled: true, in: app)
-        reveal("weightGoal.gentlerDate", in: app)
+        revealBelow("weightGoal.gentlerDate", in: app)
         let gentler = element("weightGoal.gentlerDate", in: app)
         XCTAssertTrue(gentler.label.contains("Change Target Date to"), "The offer reads \(gentler.label)")
+        revealBelow("weightGoal.useThisGoal", in: app)
+        waitForUseThisGoal(enabled: true, in: app)
         press(gentler)
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.waitToDisappear(timeout: 10),
@@ -300,7 +302,7 @@ final class WeightGoalTests: XCTestCase {
         waitForText("You can’t reach 70.0 kg by", in: "weightGoal.result", app: app)
         let result = element("weightGoal.result", in: app)
         XCTAssertFalse(result.label.contains("-"), "The result shows a negative number: \(result.label)")
-        reveal("weightGoal.gentlerDate", in: app)
+        revealBelow("weightGoal.gentlerDate", in: app)
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "weightGoal.useThisGoal").firstMatch.exists,
             "Use This Goal is offered with no goal to use")
