@@ -570,7 +570,7 @@ final class WeightGoalTests: XCTestCase {
         var app = launch("steep")
         captureSettings(
             "Weight Goal warning and gentler date", result: "weightGoal.result", containing: "To reach",
-            extra: "weightGoal.gentlerDate", in: app
+            extra: "weightGoal.gentlerDate", extraIsBelow: true, in: app
         )
         revealBelow("weightGoal.gentlerDate", in: app)
         press("weightGoal.gentlerDate", in: app)
@@ -660,15 +660,17 @@ final class WeightGoalTests: XCTestCase {
     /// Screenshots a Weight Goal state in Settings, light then dark.
     @MainActor
     private func captureSettings(
-        _ name: String, result: String, containing text: String, extra: String? = nil,
+        _ name: String, result: String, containing text: String, extra: String? = nil, extraIsBelow: Bool = false,
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
         openSettings("myGoals", in: app)
         reveal(result, in: app)
         waitForText(text, in: result, app: app, file: file, line: line)
-        // `extra` is below the result: `reveal` would drag down first, which
-        // closes the sheet from the top of the form (see `launch`).
-        if let extra { revealBelow(extra, in: app) }
+        if let extra {
+            // Below the result, `reveal`'s first drag, down, could close the
+            // sheet from the top of the form (see `launch`).
+            if extraIsBelow { revealBelow(extra, in: app) } else { reveal(extra, in: app, file: file, line: line) }
+        }
         for appearance in ["light", "dark"] {
             setAppearance(appearance, in: app, file: file, line: line)
             reveal(result, in: app)
