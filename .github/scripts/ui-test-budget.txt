@@ -11,7 +11,7 @@
 #
 # Line: Class macos_seconds macos_launches iphone_seconds iphone_launches
 # `-` where a class doesn't run on a platform (the iPad job has no budget).
-# A launch is one `Launch ca.furrypaws.healthtracker.app` activity inside a gate
+# A launch is one `Launch ca.furrypaws.healthtracker.app.dev` activity inside a gate
 # test; a retried test counts its last run. Line order doesn't matter.
 #
 # Numbers (plan 65, after its test changes): the slower of two full runs of

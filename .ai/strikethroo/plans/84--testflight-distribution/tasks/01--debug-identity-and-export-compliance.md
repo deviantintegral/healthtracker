@@ -2,7 +2,7 @@
 id: 1
 group: "app-identity"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - xcodegen-build-settings
@@ -20,13 +20,13 @@ Give Debug builds their own identity (`ca.furrypaws.healthtracker.app.dev`, name
 XcodeGen/Xcode build settings (`project.yml`, xcconfig), shell scripting (awk regex, bash).
 
 ## Acceptance Criteria
-- [ ] In `project.yml`, the Debug configuration uses `ca.furrypaws.healthtracker.app.dev` (app), `ca.furrypaws.healthtracker.app.dev.watchkitapp` (watch app), `ca.furrypaws.healthtracker.app.dev.watchkitapp.widgets` (widgets); the watch app's `INFOPLIST_KEY_WKCompanionAppBundleIdentifier` is `ca.furrypaws.healthtracker.app.dev` in Debug; Debug's display name is "HealthTracker Dev" for app and watch app. Release keeps `ca.furrypaws.healthtracker.app`, `….app.watchkitapp`, `….app.watchkitapp.widgets`, companion `ca.furrypaws.healthtracker.app`, display name "HealthTracker".
-- [ ] `ITSAppUsesNonExemptEncryption` is the Boolean `NO` for the app, watch app and widget targets (through `project.yml` settings such as `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO`, or the generated/target Info.plist entries — never by editing `HealthTracker/Info.plist` in a way that breaks its preprocessor rules).
-- [ ] `Config/HealthTrackerWatch.xcconfig` gives Debug its own App Group `group.ca.furrypaws.healthtracker.app.dev.watch`, Release keeps `group.ca.furrypaws.healthtracker.watch`, and `Local.xcconfig` can still override it. Comments in it and `Config/Local.xcconfig.example` explain the Debug group.
-- [ ] `.github/scripts/ui-test-budget.sh` counts `Launch ca.furrypaws.healthtracker.app.dev` lines (CI builds Debug). Its comment, the fixtures in `.github/scripts/fixtures/ui-test-budget/*.log`, `.github/scripts/ui-test-budget.txt` and README's UI test budget paragraph name the `.app.dev` ID. `bash .github/scripts/test-ui-test-budget.sh` prints `ui-test-budget: all cases passed`.
-- [ ] `scripts/mac-vm/guest-run.sh`'s `app_ids` lists `ca.furrypaws.healthtracker.app.dev` first, then keeps `ca.furrypaws.healthtracker.app` and `ca.furrypaws.healthtracker`. `shellcheck` on both scripts is clean.
-- [ ] `docs/mac-vm.md` names the Debug app's container (`~/Library/Containers/ca.furrypaws.healthtracker.app.dev`). CLAUDE.md's bundle ID line records the Release IDs and the Debug `.app.dev` IDs.
-- [ ] `git grep -n 'ca\.furrypaws\.healthtracker' -- ':!.ai'` shows no remaining place that assumes the Debug build's bundle ID is `ca.furrypaws.healthtracker.app` (Logger subsystems, the Health sync namespace, UTTypes, Darwin notification names, the iCloud container and the watch Info.plist's `CFBundleURLName` stay unchanged on purpose).
+- [x] In `project.yml`, the Debug configuration uses `ca.furrypaws.healthtracker.app.dev` (app), `ca.furrypaws.healthtracker.app.dev.watchkitapp` (watch app), `ca.furrypaws.healthtracker.app.dev.watchkitapp.widgets` (widgets); the watch app's `INFOPLIST_KEY_WKCompanionAppBundleIdentifier` is `ca.furrypaws.healthtracker.app.dev` in Debug; Debug's display name is "HealthTracker Dev" for app and watch app. Release keeps `ca.furrypaws.healthtracker.app`, `….app.watchkitapp`, `….app.watchkitapp.widgets`, companion `ca.furrypaws.healthtracker.app`, display name "HealthTracker".
+- [x] `ITSAppUsesNonExemptEncryption` is the Boolean `NO` for the app, watch app and widget targets (through `project.yml` settings such as `INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO`, or the generated/target Info.plist entries — never by editing `HealthTracker/Info.plist` in a way that breaks its preprocessor rules).
+- [x] `Config/HealthTrackerWatch.xcconfig` gives Debug its own App Group `group.ca.furrypaws.healthtracker.app.dev.watch`, Release keeps `group.ca.furrypaws.healthtracker.watch`, and `Local.xcconfig` can still override it. Comments in it and `Config/Local.xcconfig.example` explain the Debug group.
+- [x] `.github/scripts/ui-test-budget.sh` counts `Launch ca.furrypaws.healthtracker.app.dev` lines (CI builds Debug). Its comment, the fixtures in `.github/scripts/fixtures/ui-test-budget/*.log`, `.github/scripts/ui-test-budget.txt` and README's UI test budget paragraph name the `.app.dev` ID. `bash .github/scripts/test-ui-test-budget.sh` prints `ui-test-budget: all cases passed`.
+- [x] `scripts/mac-vm/guest-run.sh`'s `app_ids` lists `ca.furrypaws.healthtracker.app.dev` first, then keeps `ca.furrypaws.healthtracker.app` and `ca.furrypaws.healthtracker`. `shellcheck` on both scripts is clean.
+- [x] `docs/mac-vm.md` names the Debug app's container (`~/Library/Containers/ca.furrypaws.healthtracker.app.dev`). CLAUDE.md's bundle ID line records the Release IDs and the Debug `.app.dev` IDs.
+- [x] `git grep -n 'ca\.furrypaws\.healthtracker' -- ':!.ai'` shows no remaining place that assumes the Debug build's bundle ID is `ca.furrypaws.healthtracker.app` (Logger subsystems, the Health sync namespace, UTTypes, Darwin notification names, the iCloud container and the watch Info.plist's `CFBundleURLName` stay unchanged on purpose).
 
 Use your internal Todo tool to track these and keep on track.
 
