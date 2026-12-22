@@ -7,6 +7,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
 - Put logic in `Packages/HealthCore`. It must not import Apple-only frameworks (SwiftUI, HealthKit, etc.), so it builds and tests on Linux.
 - Persistence lives in `Packages/HealthStore`. It is Apple-only (SwiftData) and never imports SwiftUI, UIKit or AppKit.
 - SwiftData models must work with CloudKit mirroring: no `@Attribute(.unique)`, every stored property optional or defaulted, every relationship optional, no `.deny` delete rules. Once the CloudKit schema is deployed to Production, changes are additive only (add, never rename or remove).
+  Every main-store attribute is encrypted in iCloud: `@Attribute(.allowsCloudEncryption)`, together with any other option (relationships can't be). HealthStore's `CloudEncryptionTests` fails otherwise. Encrypt an attribute when you add it: the setting can never change once the field is in Production.
 - Every schema change adds a new `VersionedSchema` and lists it in `HealthStoreMigrationPlan`.
   `SchemaV2` replaced `SchemaV1` (a probe model) outright before any real data existed. That was a one-time exception: from now on, keep old versions and add migration stages.
 - Nutrition maths (scaling, daily totals, remaining calories, unit conversion) lives in HealthCore. Daily totals are computed, never stored.
@@ -74,6 +75,7 @@ Multiplatform SwiftUI app (iOS + macOS) with its logic in a Foundation-only Swif
   Recorded exception: Add Food's quick-log buttons and its Done button have no menu command or shortcut, because they act within a modal dialog, like its Save and Cancel: Done closes with Escape, each log has the banner's Undo button and, once Add Food is closed, Edit > Undo (⌘Z), and the buttons are reachable with Full Keyboard Access.
   Recorded exception: Help > Show Welcome and Tips Again has no shortcut, because Help items conventionally have none.
   Recorded exception: Settings > Backup & Restore > Developer > Sample Data (Debug builds without iCloud only) has no menu command or shortcut, because it's a developer tool that replaces all data. It isn't undoable either; Restore Previous Data reverses it.
+  Recorded exception: `-initialize-cloudkit-schema` (Debug builds with iCloud only) is a launch argument with no menu command or shortcut, because it's a developer tool that creates the CloudKit Development schema.
 - Never put iCloud/CloudKit entitlements in the default build. They are selected by `HEALTHTRACKER_CLOUDKIT` in `Config/HealthTracker.xcconfig`, set from the uncommitted `Config/Local.xcconfig`.
 - `HealthTracker/Info.plist` is run through the C preprocessor (for the Debug commit hash, `scripts/stamp-git-commit.sh`). Keep it preprocessor-safe: no odd number of apostrophes on a line, no line starting with `#`, no `/*` and no trailing `\`.
 - The Xcode project is generated. Edit `project.yml` and run `xcodegen generate`. Never commit `*.xcodeproj` or `*.xcworkspace`.

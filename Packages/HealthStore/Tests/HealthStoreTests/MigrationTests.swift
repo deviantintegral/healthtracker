@@ -845,6 +845,136 @@ struct MigrationTests {
         #expect(try reopened.fetch(FetchDescriptor<CalorieGoal>()).map(\.source) == [.weightGoal])
     }
 
+    @Test func v15StoreMigratesToV16WithEverythingKept() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "HealthStoreV16MigrationTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let day = LoggedDay(year: 2026, month: 12, day: 1)
+        let utc = try #require(TimeZone(identifier: "UTC"))
+        let noon = day.start(in: utc).addingTimeInterval(43_200)
+        let photo = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 0xFF, 0xD9])
+        // Large enough to be stored outside the database file.
+        let panel = Data(repeating: 7, count: 500_000)
+        let entryID = UUID()
+        let weightID = UUID()
+
+        // A store written by the V15 app, with a row of every model.
+        do {
+            let container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV15.self),
+                configurations: [
+                    ModelConfiguration(
+                        schema: Schema(SchemaV15.mainStoreModels, version: SchemaV15.versionIdentifier),
+                        url: url,
+                        cloudKitDatabase: .none
+                    ),
+                    ModelConfiguration(
+                        HealthStoreContainer.syncStateConfigurationName,
+                        schema: Schema(SchemaV15.deviceLocalModels, version: SchemaV15.versionIdentifier),
+                        url: HealthStoreContainer.syncStateURL(besides: url),
+                        cloudKitDatabase: .none
+                    ),
+                ]
+            )
+            let context = ModelContext(container)
+            let lentils = SchemaV15.Food(name: "Lentils", brand: "Acme", nutrients: NutrientValues([.energy: 116]))
+            lentils.thumbnailData = photo
+            lentils.panelPhotoData = panel
+            lentils.barcode = "00012345678905"
+            context.insert(lentils)
+            let soup = SchemaV15.Food(name: "Soup")
+            soup.recipeServings = 4
+            soup.rating = 5
+            context.insert(soup)
+            let ingredient = SchemaV15.RecipeIngredient(
+                snapshot: IngredientSnapshot(name: "Lentils", basis: .per100Grams, nutrients: NutrientValues([.energy: 116])),
+                amount: .grams(400),
+                position: 0
+            )
+            context.insert(ingredient)
+            ingredient.recipe = soup
+            ingredient.food = lentils
+            let meal = SchemaV15.Meal(timestamp: noon, timeZone: utc, mealType: .lunch, note: "Leftovers")
+            context.insert(meal)
+            let entry = try SchemaV15.FoodEntry.make(food: lentils, amount: .grams(150))
+            entry.syncID = entryID
+            entry.healthSyncVersion = 3
+            context.insert(entry)
+            entry.meal = meal
+            let weight = SchemaV15.WeightEntry(timestamp: noon, kilograms: 80, note: "Morning")
+            weight.syncID = weightID
+            context.insert(weight)
+            context.insert(SchemaV15.CalorieGoal(effectiveFrom: day, timeZone: utc, kilocalories: 2000, source: .weightGoal))
+            context.insert(SchemaV15.DailyActivity(day: day, timeZone: utc, activeKilocalories: 420))
+            context.insert(SchemaV15.PendingHealthDeletion(syncIdentifier: "food-1", kind: .food))
+            context.insert(SchemaV15.PendingScan(deviceID: "phone", barcode: nil, food: lentils, frontPhotoData: photo, panelPhotoData: nil))
+            context.insert(SchemaV15.WeightGoal(goalKilograms: 70, startKilograms: 80, targetDay: day, timeZone: utc))
+            let profile = SchemaV15.UserProfile()
+            profile.heightCentimetres = 170
+            context.insert(profile)
+            let state = try SchemaV15.HealthSyncState.current(in: context)
+            state.isConnected = true
+            state.setAnchor(Data([1, 2, 3]), for: "HKQuantityTypeIdentifierBodyMass")
+            try context.save()
+        }
+
+        // The current container migrates it. Only the CloudKit copy is
+        // encrypted, so every value and relationship is as it was.
+        let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        let foods = try context.fetch(Food.byName)
+        #expect(foods.map(\.name) == ["Lentils", "Soup"])
+        let lentils = try #require(foods.first)
+        #expect(lentils.brand == "Acme")
+        #expect(lentils.nutrients == NutrientValues([.energy: 116]))
+        #expect(lentils.thumbnailData == photo)
+        #expect(lentils.panelPhotoData == panel)
+        #expect(lentils.barcode == "00012345678905")
+        let soup = try #require(foods.last)
+        #expect(soup.recipeServings == 4)
+        #expect(soup.rating == 5)
+        #expect(soup.sortedIngredients.map(\.amount) == [.grams(400)])
+        #expect(soup.sortedIngredients.first?.food === lentils)
+
+        let meal = try #require(try context.fetch(FetchDescriptor<Meal>()).first)
+        #expect(meal.timestamp == noon)
+        #expect(meal.mealType == .lunch)
+        #expect(meal.note == "Leftovers")
+        let entry = try #require(meal.sortedEntries.first)
+        #expect(entry.syncID == entryID)
+        #expect(entry.healthSyncVersion == 3)
+        #expect(entry.amount == .grams(150))
+        #expect(entry.food === lentils)
+
+        // A predicate on an encrypted attribute still works locally.
+        let weights = try context.fetch(FetchDescriptor<WeightEntry>(predicate: #Predicate { $0.syncID == weightID }))
+        #expect(weights.map(\.kilograms) == [80])
+        #expect(weights.first?.note == "Morning")
+        let goal = try #require(try context.fetch(FetchDescriptor<CalorieGoal>()).first)
+        #expect(goal.kilocalories == 2000)
+        #expect(goal.source == .weightGoal)
+        #expect(goal.effectiveDay == day)
+        let activity = try #require(try context.fetch(FetchDescriptor<DailyActivity>()).first)
+        #expect(activity.activeKilocalories == 420)
+        #expect(activity.loggedDay == day)
+        let deletion = try #require(try context.fetch(FetchDescriptor<PendingHealthDeletion>()).first)
+        #expect(deletion.syncIdentifier == "food-1")
+        #expect(deletion.kind == .food)
+        let scan = try #require(try context.fetch(FetchDescriptor<PendingScan>()).first)
+        #expect(scan.deviceID == "phone")
+        #expect(scan.isCorrection)
+        #expect(scan.food === lentils)
+        #expect(scan.frontPhotoData == photo)
+        #expect(try WeightGoal.current(in: context)?.goalKilograms == 70)
+        #expect(try WeightGoal.current(in: context)?.targetLoggedDay == day)
+        #expect(try UserProfile.current(in: context)?.heightCentimetres == 170)
+
+        let state = try HealthSyncState.current(in: context)
+        #expect(state.isConnected)
+        #expect(state.anchor(for: "HKQuantityTypeIdentifierBodyMass") == Data([1, 2, 3]))
+    }
+
     @Test func newRowsGetTheirOwnSyncIDs() throws {
         let context = ModelContext(try HealthStoreContainer.make(.inMemory))
         let first = WeightEntry(kilograms: 80)

@@ -1,5 +1,6 @@
 import Foundation
 import HealthStore
+import os
 import SwiftData
 
 /// Chooses and builds the app's single model container.
@@ -40,6 +41,29 @@ enum AppStore {
             SampleData.insert(into: container.mainContext)
         }
     }
+
+    #if DEBUG && HEALTHTRACKER_CLOUDKIT
+    /// Launch argument that creates every record type and field in the
+    /// CloudKit Development schema, to check in CloudKit Console before
+    /// deploying to Production (`docs/testflight.md`). Ignored with
+    /// `-ui-testing`.
+    static let initializeCloudKitSchemaArgument = "-initialize-cloudkit-schema"
+
+    /// Creates the Development schema if this launch asked for it. Call it
+    /// before `makeContainer`. It blocks until CloudKit answers; a failure
+    /// is logged and the app launches as usual.
+    static func initializeCloudKitSchemaIfRequested(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        guard arguments.contains(initializeCloudKitSchemaArgument), !arguments.contains(uiTestingArgument) else { return }
+        let logger = Logger(subsystem: "ca.furrypaws.healthtracker", category: "CloudKitSchema")
+        logger.notice("Creating the CloudKit Development schema…")
+        do {
+            try HealthStoreContainer.initializeCloudKitSchema(containerIdentifier: HealthStoreContainer.cloudKitContainerIdentifier)
+            logger.notice("Created the CloudKit Development schema")
+        } catch {
+            logger.error("Could not create the CloudKit Development schema: \(error, privacy: .public)")
+        }
+    }
+    #endif
 
     static func makeContainer(_ configuration: StoreConfiguration = configuration()) -> ModelContainer {
         do {
