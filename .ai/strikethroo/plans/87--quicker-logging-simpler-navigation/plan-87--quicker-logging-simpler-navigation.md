@@ -185,3 +185,30 @@ graph TD
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-22
+
+### Results
+
+- Today and the Log have the same + menu: Add Food to ‹meal›, Quick Calories… and New Meal….
+- Confirmation banners are one slim line with a text button. They go after 5 seconds or on a swipe down. With VoiceOver or Switch Control on they're written to stay until dismissed.
+- Settings is on Today only on iPhone and iPad. Foods' search says "Search All Foods".
+- Apply Scanned Label applies in one step, with Undo in a banner on iOS. New serving sizes show their weight or volume.
+
+### Code Review
+
+Failed: no certified review ran (`no-reviewer-candidate`). See Noteworthy Events.
+
+### Noteworthy Events
+
+- **Review gate.** Result: `kind` skipped, `action` continue, as for plan 86: the reviewer session couldn't write its readiness file, and no other reviewer is installed. (The full JSON line isn't copied: it holds local account details.) A separate agent reviewed the diff read-only before the gate; it doesn't replace it. All four of its findings were fixed: a banner's timer could close the next banner, Apply Scanned Label offered no Undo banner on iOS, a cancelled swipe could leave a banner displaced, and one comment was wrong.
+- **A hang.** Publishing the Add Food action from Today on iOS redrew the tabs without end on a switch back to Today. It's published from Today on the Mac only.
+- Screenshots showed two flaws, both fixed: the banner's shadow fell on its text, and "Added to today's Breakfast" was cut short.
+- `assertMinimumHitTarget` now waits for a control's first layout. It failed on the Mac VM without this change too.
+
+### Necessary follow-ups
+
+- On a device: check that banners stay with VoiceOver and with Switch Control on, and that Dismiss closes them.
