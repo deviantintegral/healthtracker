@@ -191,7 +191,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV15`, migrated from `SchemaV2` through `SchemaV14` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV16`, migrated from `SchemaV2` through `SchemaV15` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -202,11 +202,20 @@ iCloud sync needs a paid Apple Developer Program account, so it is off by defaul
 3. Run `xcodegen generate` and build. The flag switches `CODE_SIGN_ENTITLEMENTS` to `HealthTracker/HealthTracker-CloudKit-iOS.entitlements` or `-macOS.entitlements` (iCloud, the container, iCloud key-value storage for settings and push notifications; the iOS file also declares HealthKit) and adds the `HEALTHTRACKER_CLOUDKIT` compilation condition, which makes the app use the CloudKit store. No source edits are needed.
 4. In Xcode, check that the team owns the `iCloud.ca.furrypaws.healthtracker` container.
 
-SwiftData creates the CloudKit schema in the Development environment automatically. Before a release, deploy it to Production in CloudKit Console, following step 9 of [docs/testflight.md](docs/testflight.md#9-deploy-the-cloudkit-schema-to-production). Once it is deployed, schema changes must be additive.
+SwiftData creates the CloudKit schema in the Development environment as records sync. To create all of it at once, run a Debug build with the flag on and the launch argument `-initialize-cloudkit-schema`. Before a release, check in CloudKit Console that every field is encrypted, then deploy the schema to Production, following step 9 of [docs/testflight.md](docs/testflight.md#9-deploy-the-cloudkit-schema-to-production). Once it is deployed, schema changes must be additive.
 
 Sync follows the system iCloud account. If the user is signed out, the app keeps working locally. Settings shows no account status. Builds without iCloud sync show "iCloud Sync: Off" in Settings > About.
 
 On iOS the default build uses `HealthTracker/HealthTracker-HealthKit-iOS.entitlements` (HealthKit and its background delivery, which Apple lists as available to free personal teams). The macOS build has no entitlements file and no HealthKit entitlement. Its macOS App Sandbox, outgoing network and user-selected read-only file access come from build settings (`ENABLE_APP_SANDBOX` and related) in `Config/HealthTracker.xcconfig`.
+
+### Encryption in iCloud
+
+Every synced value (foods, meals, weights, goals, the profile, Active Energy and scans) is stored in CloudKit's encrypted fields. The keys are in the user's iCloud Keychain, so only their own devices can read the values. Photos and other large values are CloudKit assets, which are always encrypted. The store on the device is unchanged.
+
+- **What stays readable** to Apple: the record types and names, which records are related, and CloudKit's own created and modified times.
+- **New attributes** must be encrypted from the start, with `@Attribute(.allowsCloudEncryption)`. CloudKit can't encrypt a field that already exists, and a field's encryption can't change once it is in Production. HealthStore's `CloudEncryptionTests` fails if a synced attribute isn't encrypted.
+- **If the user resets their iCloud Keychain**, the copy in iCloud can no longer be read. The data on each device is not affected. SwiftData is expected to upload it again, but this hasn't been tested yet.
+- **Open question:** App Review Guideline 5.1.3(ii) says apps may not store personal health information in iCloud. Apple hasn't said whether encrypted fields satisfy it. Settle this with Apple before any external TestFlight or App Store submission.
 
 ### Two-device sync checklist
 
@@ -224,10 +233,11 @@ The CloudKit path is not verified until someone runs this check. Use two devices
 10. On device A, build a recipe from two foods, and a second recipe that contains the first. On device B both arrive intact: the same ingredients, amounts and nutrition per serving, and the outer recipe still lists the inner one. Edit an ingredient food on device A; on device B both recipes show the recalculated values. Add a photo and a rating to a recipe on device A; on device B, Foods shows both, and the recipe editor shows them too. Save a food from a scan on device A; on device B, Show Photos opens both its front and its nutrition panel photos.
 11. On device A, copy a reference food (Add to My Foods, or log it). On device B the same Food appears in Foods, and using that reference food there reuses it instead of adding a second copy.
 12. On device A, change Settings > Units > Energy to kJ. Bring the app to the foreground on device B. It shows energy in kJ, and its Settings shows Kilojoules.
+13. In CloudKit Console (Development), open a record type such as `CD_Food`. Every value field has an encrypted type; step 9 of [docs/testflight.md](docs/testflight.md#9-deploy-the-cloudkit-schema-to-production) lists the fields that don't.
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV15`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV16`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
 - `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a photo of the product front (`thumbnailData`, 1024 px) and, when a scan saved or corrected it, a photo of the nutrition panel (`panelPhotoData`, a CloudKit asset), whether it is a favourite, and the reference food it was copied from (`referenceID`, such as `cnf:1696`). Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
 - Recipes: a recipe is a `Food` with a servings count, an optional cooked weight, an optional method (plain text) and source link, and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. A recipe can have a photo (in the Food's thumbnail) and a rating (`rating`, 1 to 5 stars or none; HealthCore's `RecipeRating` holds the range). Write recipes, their photos and ratings included, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.

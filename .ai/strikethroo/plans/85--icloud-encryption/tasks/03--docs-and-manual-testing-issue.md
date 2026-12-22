@@ -2,7 +2,7 @@
 id: 3
 group: "documentation"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - technical-writing
@@ -18,11 +18,11 @@ Record the encryption rule, its limits and the checks the user must do before th
 Technical writing.
 
 ## Acceptance Criteria
-- [ ] README: `SchemaV16`; what is encrypted and what stays readable; keychain reset; the initialisation step; the open Guideline 5.1.3(ii) question; a Console check in the two-device checklist.
-- [ ] CLAUDE.md: the encryption rule on the SwiftData/CloudKit bullet and the launch argument's exception beside Sample Data's.
-- [ ] `docs/testflight.md` step 9 names `-initialize-cloudkit-schema` and says to reset the Development environment first when it already has plain fields.
-- [ ] `gh issue view` shows the `manual testing` issue with every check in the plan and the reset step.
-- [ ] `grep -rn "SchemaV15" README.md` finds only the migration range.
+- [x] README: `SchemaV16`; what is encrypted and what stays readable; keychain reset; the initialisation step; the open Guideline 5.1.3(ii) question; a Console check in the two-device checklist.
+- [x] CLAUDE.md: the encryption rule on the SwiftData/CloudKit bullet and the launch argument's exception beside Sample Data's.
+- [x] `docs/testflight.md` step 9 names `-initialize-cloudkit-schema` and says to reset the Development environment first when it already has plain fields.
+- [x] `gh issue view` shows the `manual testing` issue with every check in the plan and the reset step.
+- [x] `grep -rn "SchemaV15" README.md` finds only the migration range.
 
 ## Technical Requirements
 README.md, CLAUDE.md, docs/testflight.md, `gh issue create`.

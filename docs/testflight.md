@@ -108,12 +108,21 @@ The upload command is `xcrun altool --upload-app`, with `--api-key` and `--api-i
 
 ## 9. Deploy the CloudKit schema to Production
 
-**Wait until plan 85 (encrypting synced data) has merged and its manual CloudKit check has passed.** A field's encryption can't change once it's in Production.
+**A field's encryption can't change once it's in Production**, so check it in the Development environment first. Issue #382 tracks these checks.
 
 1. Check out `main`. In `Config/Local.xcconfig`, set `HEALTHTRACKER_CLOUDKIT = YES` and `DEVELOPMENT_TEAM` to your team ID, then run `xcodegen generate`.
-2. Run a Debug build with plan 85's schema launch argument (added by plan 85). It creates the full schema in the Development environment.
-3. In CloudKit Console, open `iCloud.ca.furrypaws.healthtracker` and check that every model field exists, that fields are encrypted as plan 85 specifies, and that nothing is left over from other branches.
-4. Deploy the schema changes to Production.
+2. In CloudKit Console, open `iCloud.ca.furrypaws.healthtracker` and look at the Development schema. If it has any `CD_` record types, an earlier Debug build has synced. If their fields aren't encrypted, reset the environment, because CloudKit can't encrypt a field that already exists:
+   1. In HealthTracker Dev on each device, export a backup if you want to keep its data.
+   2. Delete HealthTracker Dev from every device. An older build would create the plain fields again, and an installed app may not sync correctly after a reset.
+   3. Choose Reset Environment for Development. This deletes all of its data and record types. It doesn't touch Production.
+3. In Xcode, add `-initialize-cloudkit-schema` to the scheme's launch arguments (Edit Scheme > Run > Arguments) and run a Debug build, signed in to iCloud. The app opens once CloudKit answers. The console shows "Created the CloudKit Development schema", or the error. Remove the argument afterwards.
+4. In CloudKit Console, check every record type: `CD_Food`, `CD_RecipeIngredient`, `CD_Meal`, `CD_FoodEntry`, `CD_WeightEntry`, `CD_CalorieGoal`, `CD_DailyActivity`, `CD_PendingHealthDeletion`, `CD_PendingScan`, `CD_WeightGoal` and `CD_UserProfile`. Nothing should be left over from other branches. Every field must have an "Encrypted" type except:
+   - `CD_…_ckAsset` fields, which hold large values as assets. CloudKit always encrypts those.
+   - Relationships: `CD_recipe` and `CD_food` on `CD_RecipeIngredient`, `CD_food` and `CD_meal` on `CD_FoodEntry`, and `CD_food` on `CD_PendingScan`.
+   - `CD_entityName` and any other field Core Data adds for itself, which hold none of the user's values.
+5. Run the README's two-device sync checklist and the other checks in the issue.
+6. Upload a new TestFlight build (step 8) and expire every build from before encryption was added. Those builds would write plain values, which don't match the encrypted schema.
+7. Deploy the schema changes to Production.
 
 From then on, schema changes must be additive: add, never rename or remove.
 

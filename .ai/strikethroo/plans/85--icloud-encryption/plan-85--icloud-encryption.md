@@ -251,13 +251,13 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: SchemaV16 with every synced attribute encrypted
 
-### Phase 2: Schema initialisation
+### ✅ Phase 2: Schema initialisation
 **Parallel Tasks:**
-- Task 002: Debug launch argument that creates the CloudKit Development schema (depends on: 001)
+- ✔️ Task 002: Debug launch argument that creates the CloudKit Development schema (depends on: 001)
 
-### Phase 3: Documentation
+### ✅ Phase 3: Documentation
 **Parallel Tasks:**
-- Task 003: Documentation and the manual-testing issue (depends on: 001, 002)
+- ✔️ Task 003: Documentation and the manual-testing issue (depends on: 001, 002)
 
 ### Post-phase Actions
 
