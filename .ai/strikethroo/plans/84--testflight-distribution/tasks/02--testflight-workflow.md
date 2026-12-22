@@ -2,7 +2,7 @@
 id: 2
 group: "testflight-workflow"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - github-actions
@@ -20,15 +20,15 @@ Add `.github/workflows/testflight.yml`, which archives, signs, checks and upload
 GitHub Actions (reusable workflows, environments, secrets), Apple code signing (keychains, provisioning profiles, `xcodebuild archive`/`-exportArchive`, `codesign`, `altool`).
 
 ## Acceptance Criteria
-- [ ] Triggers: `workflow_dispatch` (the job fails at once unless `github.ref == 'refs/heads/main'`) and `workflow_call` with a required string input `sha`. Never `pull_request`/`push`.
-- [ ] One job, `runs-on: xcode-27`, `environment: testflight`, `permissions: contents: read`, a `concurrency` group (no cancel-in-progress) so uploads never overlap. Checks out `inputs.sha` when called, else `github.sha`. Uses `./.github/actions/setup-xcode` like CI.
-- [ ] A first step fails with a clear message naming each missing secret. Secrets (environment-level only): `APPLE_TEAM_ID`, `DISTRIBUTION_CERTIFICATE_P12` (base64), `DISTRIBUTION_CERTIFICATE_PASSWORD`, `MAC_INSTALLER_CERTIFICATE_P12` (base64), `MAC_INSTALLER_CERTIFICATE_PASSWORD`, `PROFILE_IOS_APP`, `PROFILE_WATCH_APP`, `PROFILE_WATCH_WIDGETS`, `PROFILE_MAC_APP` (base64 `.mobileprovision`/`.provisionprofile`), `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (base64 or raw .p8). The names are the contract for task 4's guide.
-- [ ] Creates a temporary keychain with a random password, imports both certificates, adds it to the search list, installs the four profiles (by UUID read with `security cms -D`), and an `if: always()` step deletes the keychain, profiles and key file.
-- [ ] Runs `xcodegen generate`, then `xcodebuild archive` for iOS (`generic/platform=iOS`) and macOS (`generic/platform=macOS`) in Release with `HEALTHTRACKER_CLOUDKIT=YES HEALTHTRACKER_PCC=NO DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Manual CURRENT_PROJECT_VERSION=<build>` where `<build>` is one increasing number for every target (e.g. `$(date -u +%Y%m%d%H%M)`), and the right `PROVISIONING_PROFILE_SPECIFIER`/`CODE_SIGN_IDENTITY` per target (pass via an export-options plist and/or per-target settings; manual signing of three iOS targets needs per-target profiles: prefer `-exportArchive` with `signingStyle=manual` and a `provisioningProfiles` map keyed by bundle ID, archiving with automatic-off signing that `-exportArchive` re-signs, or set `PROVISIONING_PROFILE_SPECIFIER` per target through `project.yml`-free command-line means the implementer verifies).
-- [ ] Exports with `method = app-store-connect` (an `.ipa` and a `.pkg`), using export-options plists written by the workflow (or committed under `.github/testflight/`) with `teamID`, `signingStyle = manual`, the provisioning profile map for `ca.furrypaws.healthtracker.app`, `….app.watchkitapp`, `….app.watchkitapp.widgets` (iOS) and `ca.furrypaws.healthtracker.app` (macOS), and `installerSigningCertificate` for macOS.
-- [ ] A Check step fails before upload unless, from the exported apps (`codesign -d --entitlements :-`): iOS `aps-environment` is `production`; macOS `com.apple.developer.aps-environment` is `production`; `com.apple.developer.icloud-container-environment` is `Production`; `iCloud.ca.furrypaws.healthtracker` is in the container identifiers; the Mac app inside the `.pkg` (expand with `pkgutil --expand-full`) has `Contents/embedded.provisionprofile`.
-- [ ] Uploads with `xcrun altool --upload-app -t ios` and `-t macos`, authenticated by the API key (`--apiKey`/`--apiIssuer` with the .p8 in `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`, or `--p8-file-path` if `altool --help` on the runner documents it; record which in a comment).
-- [ ] Third-party actions pinned by SHA (reuse the SHAs already in `ci.yml`). `actionlint .github/workflows/testflight.yml` reports nothing.
+- [x] Triggers: `workflow_dispatch` (the job fails at once unless `github.ref == 'refs/heads/main'`) and `workflow_call` with a required string input `sha`. Never `pull_request`/`push`.
+- [x] One job, `runs-on: xcode-27`, `environment: testflight`, `permissions: contents: read`, a `concurrency` group (no cancel-in-progress) so uploads never overlap. Checks out `inputs.sha` when called, else `github.sha`. Uses `./.github/actions/setup-xcode` like CI.
+- [x] A first step fails with a clear message naming each missing secret. Secrets (environment-level only): `APPLE_TEAM_ID`, `DISTRIBUTION_CERTIFICATE_P12` (base64), `DISTRIBUTION_CERTIFICATE_PASSWORD`, `MAC_INSTALLER_CERTIFICATE_P12` (base64), `MAC_INSTALLER_CERTIFICATE_PASSWORD`, `PROFILE_IOS_APP`, `PROFILE_WATCH_APP`, `PROFILE_WATCH_WIDGETS`, `PROFILE_MAC_APP` (base64 `.mobileprovision`/`.provisionprofile`), `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` (base64 or raw .p8). The names are the contract for task 4's guide.
+- [x] Creates a temporary keychain with a random password, imports both certificates, adds it to the search list, installs the four profiles (by UUID read with `security cms -D`), and an `if: always()` step deletes the keychain, profiles and key file.
+- [x] Runs `xcodegen generate`, then `xcodebuild archive` for iOS (`generic/platform=iOS`) and macOS (`generic/platform=macOS`) in Release with `HEALTHTRACKER_CLOUDKIT=YES HEALTHTRACKER_PCC=NO DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Manual CURRENT_PROJECT_VERSION=<build>` where `<build>` is one increasing number for every target (e.g. `$(date -u +%Y%m%d%H%M)`), and the right `PROVISIONING_PROFILE_SPECIFIER`/`CODE_SIGN_IDENTITY` per target (pass via an export-options plist and/or per-target settings; manual signing of three iOS targets needs per-target profiles: prefer `-exportArchive` with `signingStyle=manual` and a `provisioningProfiles` map keyed by bundle ID, archiving with automatic-off signing that `-exportArchive` re-signs, or set `PROVISIONING_PROFILE_SPECIFIER` per target through `project.yml`-free command-line means the implementer verifies).
+- [x] Exports with `method = app-store-connect` (an `.ipa` and a `.pkg`), using export-options plists written by the workflow (or committed under `.github/testflight/`) with `teamID`, `signingStyle = manual`, the provisioning profile map for `ca.furrypaws.healthtracker.app`, `….app.watchkitapp`, `….app.watchkitapp.widgets` (iOS) and `ca.furrypaws.healthtracker.app` (macOS), and `installerSigningCertificate` for macOS.
+- [x] A Check step fails before upload unless, from the exported apps (`codesign -d --entitlements :-`): iOS `aps-environment` is `production`; macOS `com.apple.developer.aps-environment` is `production`; `com.apple.developer.icloud-container-environment` is `Production`; `iCloud.ca.furrypaws.healthtracker` is in the container identifiers; the Mac app inside the `.pkg` (expand with `pkgutil --expand-full`) has `Contents/embedded.provisionprofile`.
+- [x] Uploads with `xcrun altool --upload-app -t ios` and `-t macos`, authenticated by the API key (`--apiKey`/`--apiIssuer` with the .p8 in `~/.appstoreconnect/private_keys/AuthKey_<id>.p8`, or `--p8-file-path` if `altool --help` on the runner documents it; record which in a comment).
+- [x] Third-party actions pinned by SHA (reuse the SHAs already in `ci.yml`). `actionlint .github/workflows/testflight.yml` reports nothing.
 
 Use your internal Todo tool to track these and keep on track.
 
@@ -69,3 +69,10 @@ Task 1 (Release IDs, `ITSAppUsesNonExemptEncryption`).
 - Keep the workflow readable: comment each step's why, like `ci.yml`.
 - `actionlint` is installed in the VM; run it. You cannot run the workflow; say so.
 </details>
+
+## Execution Notes
+
+Implemented and checked without signing; the workflow has not been run (no secrets or `testflight` environment yet), so signing, export, the Check step on real output and the upload are unverified.
+
+Open blocker for the first iOS upload, outside this task: an unsigned Release archive warns that the iOS app has no launch screen and doesn't support all interface orientations, which App Store Connect is expected to refuse.
+

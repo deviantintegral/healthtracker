@@ -317,9 +317,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Debug `.app.dev` identity and export compliance
 
-### Phase 2: Upload workflow
+### ✅ Phase 2: Upload workflow
 **Parallel Tasks:**
-- Task 002: TestFlight upload workflow (depends on: 001)
+- ✔️ Task 002: TestFlight upload workflow (depends on: 001)
 
 ### Phase 3: Release trigger
 **Parallel Tasks:**
