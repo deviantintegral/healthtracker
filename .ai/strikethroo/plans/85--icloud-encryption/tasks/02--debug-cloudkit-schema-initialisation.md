@@ -2,7 +2,7 @@
 id: 2
 group: "schema-initialisation"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - core-data-cloudkit
@@ -19,10 +19,10 @@ Let the user create every record type and field in the CloudKit Development sche
 Core Data with CloudKit; Swift conditional compilation.
 
 ## Acceptance Criteria
-- [ ] `HealthStoreContainer.initializeCloudKitSchema(containerIdentifier:)` uses a throwaway store, unloads it and deletes its files.
-- [ ] A test expects the bridged Core Data model to have the same entities, attributes and relationships as `mainSchema`, with `allowsCloudEncryption` true on every attribute.
-- [ ] `-initialize-cloudkit-schema` runs it before the `ModelContainer` is built, only under `DEBUG && HEALTHTRACKER_CLOUDKIT`, never with `-ui-testing`, and logs the result.
-- [ ] `scripts/mac-vm/run.sh build` has no warnings, and a Debug build with `HEALTHTRACKER_CLOUDKIT=YES` compiles.
+- [x] `HealthStoreContainer.initializeCloudKitSchema(containerIdentifier:)` uses a throwaway store, unloads it and deletes its files.
+- [x] A test expects the bridged Core Data model to have the same entities, attributes and relationships as `mainSchema`, with `allowsCloudEncryption` true on every attribute.
+- [x] `-initialize-cloudkit-schema` runs it before the `ModelContainer` is built, only under `DEBUG && HEALTHTRACKER_CLOUDKIT`, never with `-ui-testing`, and logs the result.
+- [x] `scripts/mac-vm/run.sh build` has no warnings, and a Debug build with `HEALTHTRACKER_CLOUDKIT=YES` compiles.
 
 ## Technical Requirements
 `NSManagedObjectModel.makeManagedObjectModel(for:)`, `NSPersistentCloudKitContainer`, `os.Logger`.

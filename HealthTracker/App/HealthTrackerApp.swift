@@ -89,6 +89,9 @@ struct HealthTrackerApp: App {
         // iCloud key-value storage needs the iCloud entitlement, which only
         // iCloud builds have. UI tests never touch iCloud.
         preferenceMirror = AppStore.isCloudKitBuild && !isUITesting ? PreferenceMirror.startShared() : nil
+        #if DEBUG && HEALTHTRACKER_CLOUDKIT
+        AppStore.initializeCloudKitSchemaIfRequested()
+        #endif
         let container = AppStore.makeContainer()
         UITestSeed.seedIfRequested(container)
         UITestSeed.seedTrendsIfRequested(container)
