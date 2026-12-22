@@ -144,7 +144,23 @@ struct TrendAllRangeTests {
         #expect(close(all.calories.summary.averageEatenKilocalories, (2000 + 1600 + 2200) / 3))
         #expect(all.calories.summary.daysWithBudget == 3)
         #expect(all.calories.summary.daysOnBudget == 1)
-        #expect(all.hasLoggedDays)
+        #expect(all.loggedFood == .drawn)
+    }
+
+    /// Weekly and monthly averages leave today out, so a first day of
+    /// logging has nothing to draw there, but it isn't "nothing logged".
+    @Test func onlyTodayLoggedIsNotNothingLogged() {
+        let days = [logged(today, energy: 736)]
+        for range in [TrendRange.week, .month] {
+            #expect(report(range, days: days, firstLoggedDay: today).loggedFood == .drawn)
+        }
+        for range in [TrendRange.sixMonths, .year, .all] {
+            #expect(report(range, days: days, firstLoggedDay: today).loggedFood == .onlyToday)
+            #expect(report(range, days: [], firstLoggedDay: nil).loggedFood == .nothing)
+            // One finished day is enough to draw.
+            let two = days + [logged(today.adding(days: -1), energy: 1800)]
+            #expect(report(range, days: two, firstLoggedDay: today.adding(days: -1)).loggedFood == .drawn)
+        }
     }
 
     @Test func onTheFirstOfAMonthTheCurrentMonthHoldsOnlyToday() {

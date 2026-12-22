@@ -18,8 +18,18 @@ public struct TrendReport: Equatable, Sendable {
     /// What each bucket is: days, weeks or (All over a long history) months.
     public var granularity: TrendGranularity { buckets.first?.granularity ?? .day }
 
-    /// Whether anything was logged in the range (today included).
-    public var hasLoggedDays: Bool { macros.points.contains(where: \.isLogged) }
+    /// What there is to draw of the food logged in the range.
+    public let loggedFood: LoggedFood
+
+    public enum LoggedFood: Equatable, Sendable {
+        /// Nothing was logged in the range.
+        case nothing
+        /// Only today was logged, and the range is drawn as weekly or monthly
+        /// averages, which leave today out until it's over.
+        case onlyToday
+        /// At least one bucket has food to draw.
+        case drawn
+    }
 
     /// The first day the charts' x-axis shows.
     public var chartStart: LoggedDay { visibleBuckets.first?.start ?? today }
@@ -75,14 +85,23 @@ public struct TrendReport: Equatable, Sendable {
         let buckets = range.buckets(endingOn: today, firstWeekday: firstWeekday, firstDayWithData: firstDayWithData)
         var weight = WeightSeries.make(buckets: buckets, weighIns: weighIns, today: today, timeZone: timeZone)
         weight.goalKilograms = goalKilograms
+        let macros = MacroSeries.make(buckets: buckets, days: days, today: today)
+        let loggedFood: LoggedFood = if macros.points.contains(where: \.isLogged) {
+            .drawn
+        } else if days.contains(where: { $0.day == today && $0.isLogged }) {
+            .onlyToday
+        } else {
+            .nothing
+        }
         return TrendReport(
             range: range,
             today: today,
             buckets: buckets,
             visibleBuckets: range.visibleBuckets(of: buckets, firstDayWithData: firstDayWithData),
             calories: CalorieSeries.make(buckets: buckets, days: days, today: today),
-            macros: MacroSeries.make(buckets: buckets, days: days, today: today),
-            weight: weight
+            macros: macros,
+            weight: weight,
+            loggedFood: loggedFood
         )
     }
 
