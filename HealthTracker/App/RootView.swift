@@ -268,16 +268,16 @@ struct RootView: View {
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
                         SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
-                            // The Settings button is first on the leading edge of
-                            // every tab, so it is in one place: trailing items
-                            // differ per tab, and iOS moves the last of them into
-                            // a More menu when the bar is full.
+                            // Today only, to keep the other tabs' toolbars
+                            // clear. Leading, as Today's + is trailing.
                             .toolbar {
-                                ToolbarItem(placement: .topBarLeading) {
-                                    Button("Settings", systemImage: "gearshape") {
-                                        settingsShown = true
+                                if section == .today {
+                                    ToolbarItem(placement: .topBarLeading) {
+                                        Button("Settings", systemImage: "gearshape") {
+                                            settingsShown = true
+                                        }
+                                        .accessibilityIdentifier("open-settings")
                                     }
-                                    .accessibilityIdentifier("open-settings")
                                 }
                             }
                     }
@@ -287,7 +287,7 @@ struct RootView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        // One Settings sheet for the window, whichever tab opened it.
+        // One Settings sheet for the window, also opened by the goal links.
         .sheet(isPresented: $settingsShown) {
             SettingsView()
                 .uiTestColorScheme()

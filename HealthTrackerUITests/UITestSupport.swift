@@ -199,8 +199,9 @@ extension XCTestCase {
         press(identifier, in: app, file: file, line: line)
     }
 
-    /// Opens the Log's + menu and chooses `item`: `log-add-food` (Add Food
-    /// to the meal for the current hour) or `add-meal` (New Meal…).
+    /// Opens Today's or the Log's + menu and chooses `item`:
+    /// `log-add-food` (Add Food to the meal for the current hour),
+    /// `log-quick-calories` (Quick Calories…) or `add-meal` (New Meal…).
     func chooseFromLogAddMenu(_ item: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         press("log-add-menu", in: app, file: file, line: line)
         let choice = app.descendants(matching: .any).matching(identifier: item).firstMatch
@@ -308,7 +309,7 @@ extension XCTestCase {
 
     /// Opens Settings on a pane: `pane` is a `SettingsPane` raw value
     /// ("myGoals", "units", "health", "backup", "about"; "reminders" on iOS
-    /// only). On iOS it presses `open-settings`, which every tab has
+    /// only). On iOS it presses `open-settings`, which only Today has
     /// (switching to Today first if it isn't showing), then the pane's
     /// `settings-pane-<pane>` row. On the Mac it presses ⌘, and clicks the
     /// pane's tab by title (the window starts on My Goals, but the tab is
@@ -346,9 +347,9 @@ extension XCTestCase {
         }
         XCTAssertEqual(window.title, title, "Settings didn't show the \(title) pane", file: file, line: line)
         #else
-        // Every tab has the Settings button. If it isn't showing (a pushed
-        // screen, say), Today's root has it.
-        if !app.descendants(matching: .any)["open-settings"].firstMatch.waitToExist(timeout: 10) {
+        // Only Today has the Settings button. Selecting its tab also pops a
+        // screen pushed on it.
+        if !app.descendants(matching: .any)["open-settings"].firstMatch.exists {
             select(section: "today", title: "Today", in: app)
         }
         // Straight after launch the bar is still laying out (on iPad the
@@ -385,12 +386,12 @@ extension XCTestCase {
         XCTAssertTrue(root.waitToDisappear(timeout: 30), "Settings didn't close", file: file, line: line)
         // The sheet leaves the hierarchy as it starts to slide away. A tab
         // tapped before it's gone can leave Foods without its search field
-        // (iPhone) or inspector (iPad): wait until the Settings button,
-        // under the sheet, takes taps again.
-        let open = app.descendants(matching: .any)["open-settings"].firstMatch
-        if open.exists {
-            _ = open.wait(for: \.isHittable, toEqual: true, timeout: 10)
-        }
+        // (iPhone) or inspector (iPad): wait until what's under the sheet
+        // takes taps again: Today's Settings button, or elsewhere the Today
+        // tab.
+        let gear = app.descendants(matching: .any)["open-settings"].firstMatch
+        let under = gear.exists ? gear : tabButton("Today", in: app)
+        _ = under.wait(for: \.isHittable, toEqual: true, timeout: 10)
         #endif
         let form = app.descendants(matching: .any)["settings-form"].firstMatch
         XCTAssertTrue(form.waitToDisappear(timeout: 30), "Settings didn't close", file: file, line: line)

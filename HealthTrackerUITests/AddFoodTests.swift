@@ -206,10 +206,12 @@ final class AddFoodTests: XCTestCase {
 
     #if os(iOS)
     /// Deleting a logged food in the Log shows "Deleted …" with Undo,
-    /// which brings it back.
+    /// which brings it back. Left alone, the banner goes by itself and the
+    /// food stays deleted.
     @MainActor
     func testDeletingALoggedFoodOffersUndo() {
-        let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "light"])
+        // Long enough to press Undo on a slow machine.
+        let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "light", "-banner-seconds", "20"])
         select(section: "log", title: "Log", in: app)
         deleteRow(seededYogurt, in: app)
         XCTAssertTrue(element("log-deleted", in: app).wait(for: \.[showing: "Deleted \(seededYogurt)"], toEqual: true, timeout: 10), "No Deleted banner")
@@ -217,6 +219,11 @@ final class AddFoodTests: XCTestCase {
         press("log-deleted-undo", in: app)
         _ = element("entry-row-\(seededYogurt)", in: app)
         XCTAssertTrue(waitUntilGone("log-deleted", in: app), "The banner stayed after Undo")
+
+        deleteRow(seededYogurt, in: app)
+        _ = element("log-deleted", in: app)
+        XCTAssertTrue(waitUntilGone("log-deleted", in: app, timeout: 40), "The banner didn’t go by itself")
+        XCTAssertTrue(waitForCount(0, of: "entry-row-\(seededYogurt)", in: app), "The yogurt came back with no Undo")
     }
     #endif
 

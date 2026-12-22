@@ -1,48 +1,75 @@
 import Combine
 import SwiftUI
 
-/// A short confirmation at the bottom of a list, with one action and a
-/// dismiss button: Log Again's "Added to today's Breakfast" with Show Today,
-/// Add Food's "Logged Oats" with Undo, and the Log's "Deleted Banana" with
-/// Undo.
+/// A short confirmation at the bottom of a list, with one action: Log
+/// Again's "Added to today's Breakfast" with Show Today, Add Food's
+/// "Logged Oats" with Undo, and the Log's "Deleted Banana" with Undo.
 ///
-/// It never times out. It has a button, so someone using VoiceOver or
-/// Switch Control can take longer than any fixed time to reach it. It goes
-/// when the user acts on it, dismisses it, or the screen replaces it.
+/// It goes by itself after a few seconds, or on a swipe down (iOS). With
+/// VoiceOver or Switch Control on it has no timer, because reaching the
+/// button can take longer than any fixed time; a Dismiss action and escape
+/// close it.
 struct ActionBanner: View {
+    /// Identifies what the banner reports, so the next one, even with the
+    /// same message, gets its full time.
+    let id: UUID
     let message: String
     var systemImage = "checkmark.circle.fill"
     let actionTitle: LocalizedStringKey
-    /// Identifiers for the message, the action and the dismiss button.
-    let identifiers: (message: String, action: String, dismiss: String)
+    /// Identifiers for the message and the action.
+    let identifiers: (message: String, action: String)
     let action: () -> Void
     let dismiss: () -> Void
 
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    #if os(iOS)
+    /// How far a swipe has pulled the banner down.
+    @State private var dragOffset: CGFloat = 0
+    #endif
+
     var body: some View {
-        // One row when it fits, else the message above the buttons, so
-        // nothing truncates at larger text sizes.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) {
-                label
-                actionButton
-                dismissButton
+        content
+            .shadow(radius: 4, y: 2)
+            .accessibilityElement(children: .contain)
+            #if os(iOS)
+            .offset(y: dragOffset)
+            .gesture(swipeDown)
+            #endif
+            .task(id: Countdown(banner: id, duration: duration)) {
+                guard let duration else { return }
+                try? await Task.sleep(for: duration)
+                // Cancelled when the banner goes or another replaces it.
+                if !Task.isCancelled { dismiss() }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(.regularMaterial, in: .capsule)
+    }
+
+    /// One slim line; at accessibility text sizes the message wraps, with
+    /// the action below, so nothing truncates.
+    @ViewBuilder
+    private var content: some View {
+        if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 8) {
                 label
-                HStack(spacing: 12) {
-                    actionButton
-                    Spacer(minLength: 0)
-                    dismissButton
-                }
+                actionButton
             }
             .padding(16)
             .background(.regularMaterial, in: .rect(cornerRadius: 20))
+        } else {
+            HStack(spacing: 12) {
+                label
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                actionButton
+                    .fixedSize()
+            }
+            .padding(.horizontal, 16)
+            #if os(macOS)
+            .padding(.vertical, 8)
+            #endif
+            .background(.regularMaterial, in: .capsule)
         }
-        .shadow(radius: 4, y: 2)
-        .accessibilityElement(children: .contain)
     }
 
     /// One element that reads the message, without the symbol's name.
@@ -51,29 +78,66 @@ struct ActionBanner: View {
             Text(message)
         } icon: {
             Image(systemName: systemImage)
+                .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityAction(named: "Dismiss", dismiss)
+        .accessibilityAction(.escape, dismiss)
         .accessibilityIdentifier(identifiers.message)
     }
 
     private var actionButton: some View {
-        Button(actionTitle, action: action)
-            .buttonStyle(.borderedProminent)
-            .accessibilityIdentifier(identifiers.action)
-    }
-
-    private var dismissButton: some View {
-        Button(action: dismiss) {
-            Label("Dismiss", systemImage: "xmark")
-                .labelStyle(.iconOnly)
+        Button(action: action) {
+            Text(actionTitle)
+                .fontWeight(.semibold)
                 .minimumHitTarget()
         }
         .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .help("Dismiss")
-            .accessibilityIdentifier(identifiers.dismiss)
+        .accessibilityAction(named: "Dismiss", dismiss)
+        .accessibilityAction(.escape, dismiss)
+        .accessibilityIdentifier(identifiers.action)
     }
+
+    #if os(iOS)
+    /// Follows the finger down and dismisses past a short distance, or on a
+    /// flick; springs back otherwise.
+    private var swipeDown: some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { dragOffset = max(0, $0.translation.height) }
+            .onEnded { value in
+                if value.translation.height > 20 || value.predictedEndTranslation.height > 60 {
+                    dismiss()
+                } else {
+                    withAnimation { dragOffset = 0 }
+                }
+            }
+    }
+    #endif
+
+    // MARK: Time on screen
+
+    /// `nil` for no timer.
+    private var duration: Duration? {
+        voiceOverEnabled || switchControlEnabled ? nil : Self.standardDuration
+    }
+
+    private struct Countdown: Hashable {
+        let banner: UUID
+        let duration: Duration?
+    }
+
+    /// Launch argument that, with `AppStore.uiTestingArgument`, gives
+    /// banners a timer of this many seconds. UI tests have none otherwise,
+    /// so a slow machine doesn't race it.
+    static let secondsArgument = "-banner-seconds"
+
+    private static let standardDuration: Duration? = {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains(AppStore.uiTestingArgument) else { return .seconds(5) }
+        guard let index = arguments.firstIndex(of: secondsArgument) else { return nil }
+        return arguments.dropFirst(index + 1).first.flatMap { Int($0) }.map { .seconds($0) }
+    }()
 }
 
 extension View {

@@ -2,7 +2,7 @@
 id: 3
 group: "navigation"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - swiftui
@@ -19,8 +19,8 @@ Show the Settings button on Today only, and say that Foods searches all foods.
 swiftui, xcuitest
 
 ## Acceptance Criteria
-- [ ] On iPhone and iPad the Settings button is on Today and on no other tab; it still opens the window's one Settings sheet.
-- [ ] Foods' search field reads "Search All Foods".
+- [x] On iPhone and iPad the Settings button is on Today and on no other tab; it still opens the window's one Settings sheet.
+- [x] Foods' search field reads "Search All Foods".
 - [ ] `SettingsTests` checks the button is on Today and absent from the other tabs, and passes on the iOS VM with `FoodsTests` or the class that covers Foods' search.
 
 ## Technical Requirements

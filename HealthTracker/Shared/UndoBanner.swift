@@ -37,8 +37,9 @@ struct UndoOffer: Identifiable, Hashable {
 
 extension View {
     /// Shows `offer` as a banner at the bottom of the screen on iOS, with
-    /// Undo and Dismiss. Undo calls `undo()` on `undoManager`, the one the
-    /// edit was recorded on. The banner goes on Undo, Dismiss, when the
+    /// Undo, which calls `undo()` on `undoManager`, the one the edit was
+    /// recorded on. The banner goes on Undo, by itself or on a swipe down
+    /// (`ActionBanner`), when the
     /// screen goes away, and as soon as `undoManager` changes in any other
     /// way (`expiresOnUndoChange(of:)`), so Undo only ever undoes its own
     /// change. On macOS it does nothing: Edit > Undo names the change.
@@ -57,10 +58,11 @@ private struct UndoBannerModifier: ViewModifier {
             .overlay(alignment: .bottom) {
                 if let shown = offer {
                     ActionBanner(
+                        id: shown.id,
                         message: shown.message,
                         systemImage: shown.systemImage,
                         actionTitle: "Undo",
-                        identifiers: ("undo-banner", "undo-banner-undo", "undo-banner-dismiss")
+                        identifiers: ("undo-banner", "undo-banner-undo")
                     ) {
                         offer = nil
                         undoManager?.undo()

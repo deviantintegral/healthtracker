@@ -140,14 +140,15 @@ struct EntryForm: View {
         NavigationStack {
             list
                 .overlay { emptyState }
-                // Stays until the user acts on it, dismisses it, logs
-                // again or changes anything else (`ActionBanner`).
+                // Goes by itself after a few seconds (`ActionBanner`), or
+                // when the user logs again or changes anything else.
                 .overlay(alignment: .bottom) {
                     if let banner {
                         ActionBanner(
+                            id: banner.id,
                             message: banner.message,
                             actionTitle: "Undo",
-                            identifiers: ("add-food-logged", "add-food-undo", "add-food-dismiss")
+                            identifiers: ("add-food-logged", "add-food-undo")
                         ) {
                             self.banner = nil
                             undoManager?.undo()

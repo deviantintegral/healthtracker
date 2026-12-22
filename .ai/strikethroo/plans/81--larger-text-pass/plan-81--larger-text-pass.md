@@ -40,6 +40,7 @@ The user delegated questions to the coordinator. "Coordinator" rows follow the t
 | Refinement: what if phase 1 finds nothing beyond the known candidates? | Coordinator (refinement): phase 2 still runs, with only the confirmed candidates (meal header, Log Again banner, Settings rows). A candidate the screenshot shows fine is recorded as OK and not changed. If nothing at all is broken, phase 2 closes with a PR that only archives the plan. |
 | Refinement: does the new class need a durations-table or iPad-list entry? | Auto-resolved (README "UI test shards", `ui-test-selection.sh`): no. A class missing from `ui-test-durations.txt` counts as 60 seconds and is still run; the table is refreshed from full runs by the usual routine. iPad is not part of this pass (iPhone first, per the triage), so no iPad-list entry. |
 | Refinement: how are default-size layouts checked unchanged in phase 2? | Coordinator (refinement): phase 2's evidence runs only for changed test classes, so add the `ui-evidence` label once the code is final, re-run, compare the changed screens' default-size screenshots with the same ones in `main`'s latest `ui-media`, and remove the label. |
+| What changed in the banners since this was written? | Note (2026-12-22): plan 87 made `ActionBanner` one line with no Dismiss button, which goes by itself. At accessibility sizes the message wraps with the action below. Check that layout here instead of fixing it, and ignore mentions of keeping Dismiss. |
 
 ## Executive Summary
 

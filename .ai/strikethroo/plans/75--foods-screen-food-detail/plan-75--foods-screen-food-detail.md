@@ -59,6 +59,7 @@ The user delegated questions to the coordinator for this run. **User** rows are 
 | Refinement: how is Log…'s undo tested? | **Auto-resolved (refinement, from existing tests):** on the Mac with ⌘Z, as `QuickLoggingTests` does. iOS UI tests don't drive undo (it's a shake on iPhone; plan 72 adds the banner), so iOS checks the entry appears and nothing more. |
 | Refinement: does Log… apply to reference foods? | **Assumption (refinement):** no. A reference food's detail keeps Add to My Foods; logging it is Add Food's job, which already copies through `ReferenceFoodStore`. Adding it here would widen the plan past B5's "foods and recipes" without a request. |
 | Plan number? | **Coordinator:** 75, allocated in the triage's plan map (plans 67 to 69 are on other branches, so the ID script reports 67). |
+| Is any of this already done? | **Note (2026-12-22):** plan 87 changed Foods’ search prompt to "Search All Foods" (`FoodSearchScope.prompt`). The scope row and the section headers are still this plan’s. |
 
 ## Executive Summary
 

@@ -96,14 +96,12 @@ final class QuickLoggingTests: XCTestCase {
         // into that food's meal, as often as wanted. (First, while
         // Breakfast is at the top of the list on iPhone.)
         previousDay(app)
-        // The confirmation has no timer: Dismiss closes it and the Log stays
-        // on yesterday. (Moved here from the dark-mode evidence test. It sits
+        // Swiping the confirmation away leaves the Log on yesterday. (Moved here from the dark-mode evidence test. It sits
         // here, after the screenshots of today, because logging Lunch again
         // adds its foods to today.)
         logMealAgain("Lunch", app: app)
         _ = element("log-again-confirmation", in: app)
-        pressConfirmationButton("log-again-dismiss", app: app)
-        XCTAssertTrue(waitForCount(0, of: "log-again-confirmation", in: app), "Dismiss left the confirmation up")
+        dismissConfirmation(app)
         _ = element("entry-row-Rolled oats", in: app)
         entryAction("Banana", item: "Copy", app: app)
         entryAction("Rolled oats", item: "Paste", app: app)
@@ -182,7 +180,7 @@ final class QuickLoggingTests: XCTestCase {
     }
 
     /// The new screens in dark mode, for the PR's evidence. An evidence
-    /// test: it only takes screenshots (Dismiss on the confirmation is
+    /// test: it only takes screenshots (dismissing the confirmation is
     /// checked in `testRecentsLogAgainCopyPasteAndFavourites`).
     @MainActor
     func testEvidenceDarkModeScreenshots() {
@@ -193,10 +191,7 @@ final class QuickLoggingTests: XCTestCase {
         logMealAgain("Lunch", app: app)
         _ = element("log-again-confirmation", in: app)
         attachScreenshot(named: "Dark Log Again confirmation", app: app)
-        // The confirmation has no timer: Dismiss closes it and the Log
-        // stays on yesterday.
-        pressConfirmationButton("log-again-dismiss", app: app)
-        XCTAssertTrue(waitForCount(0, of: "log-again-confirmation", in: app), "Dismiss left the confirmation up")
+        dismissConfirmation(app)
         _ = element("entry-row-Rolled oats", in: app)
         logMealAgain("Breakfast", app: app)
         pressConfirmationButton("log-again-show-today", app: app)
@@ -478,6 +473,24 @@ final class QuickLoggingTests: XCTestCase {
         let button = element(identifier, in: app)
         waitUntilSettled(button)
         press(button)
+    }
+
+    /// Closes Log Again's confirmation, staying on yesterday: a swipe down
+    /// on iOS. The Mac has no swipe and UI tests no timer, so there it's
+    /// Show Today and back.
+    @MainActor
+    private func dismissConfirmation(_ app: XCUIApplication) {
+        #if os(iOS)
+        let confirmation = element("log-again-confirmation", in: app)
+        waitUntilSettled(confirmation)
+        confirmation.swipeDown()
+        #else
+        pressConfirmationButton("log-again-show-today", app: app)
+        #endif
+        XCTAssertTrue(waitForCount(0, of: "log-again-confirmation", in: app), "The confirmation stayed up")
+        #if os(macOS)
+        previousDay(app)
+        #endif
     }
 
     @MainActor

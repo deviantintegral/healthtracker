@@ -237,7 +237,7 @@ struct FoodsView: View {
             if !images.isEmpty { sheet = .scan(images: images, choosesFiles: false) }
         }
         #endif
-        .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: "Search Foods")
+        .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: FoodSearchScope.prompt)
         .overlay {
             if foods.isEmpty && pendingScans.isEmpty && !isSearching {
                 ContentUnavailableView {
