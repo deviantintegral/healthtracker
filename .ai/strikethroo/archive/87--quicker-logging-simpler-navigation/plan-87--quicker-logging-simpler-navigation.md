@@ -207,6 +207,7 @@ Failed: no certified review ran (`no-reviewer-candidate`). See Noteworthy Events
 - **Review gate.** Result: `kind` skipped, `action` continue, as for plan 86: the reviewer session couldn't write its readiness file, and no other reviewer is installed. (The full JSON line isn't copied: it holds local account details.) A separate agent reviewed the diff read-only before the gate; it doesn't replace it. All four of its findings were fixed: a banner's timer could close the next banner, Apply Scanned Label offered no Undo banner on iOS, a cancelled swipe could leave a banner displaced, and one comment was wrong.
 - **A hang.** Publishing the Add Food action from Today on iOS redrew the tabs without end on a switch back to Today. It's published from Today on the Mac only.
 - Screenshots showed two flaws, both fixed: the banner's shadow fell on its text, and "Added to today's Breakfast" was cut short.
+- `LogDragTests.testDroppedFoodsMoveBetweenMeals` failed once in CI and passed in the run before it on the same app code. The recording shows the list taking the Option-drag's press as a sweep selection, so no drag began. The Mac VMs didn't reproduce it, with or without this change (five runs each). The test now tries that drag once more.
 - `assertMinimumHitTarget` now waits for a control's first layout. It failed on the Mac VM without this change too.
 
 ### Necessary follow-ups
