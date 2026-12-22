@@ -241,7 +241,10 @@ jobs:
               },
               "macos": {
                   **common,
-                  "installerSigningCertificate": "Mac Installer Distribution",
+                  # The portal calls it Mac Installer Distribution, but the
+                  # certificate's name is "3rd Party Mac Developer Installer:
+                  # Name (TEAM)", and xcodebuild matches by that name's prefix.
+                  "installerSigningCertificate": "3rd Party Mac Developer Installer",
                   "provisioningProfiles": {app: env["PROFILE_MAC_APP_NAME"]},
               },
           }
