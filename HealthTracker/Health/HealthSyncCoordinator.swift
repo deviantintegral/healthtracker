@@ -29,6 +29,11 @@ final class HealthSyncCoordinator {
     /// HealthKit or show the permission sheet.
     nonisolated static let fakeHealthArgument = "-fake-health"
 
+    /// Launch argument that makes the fake's `connect()` wait this many
+    /// seconds, so UI tests can see the connecting state. Only read with
+    /// the fake.
+    nonisolated static let fakeConnectDelayArgument = "-fake-health-connect-delay"
+
     /// The source name of the weight the UI-test fake starts with.
     static let fakeScaleSourceName = "Smart Scale"
 
@@ -82,6 +87,8 @@ final class HealthSyncCoordinator {
     /// Created off the main actor on first use; see `engine()`.
     @ObservationIgnored private var engineTask: Task<HealthSyncEngine, Never>?
     @ObservationIgnored private let saveDebounce: Duration
+    /// Zero except in UI tests; see `fakeConnectDelayArgument`.
+    @ObservationIgnored private let connectDelay: Duration
     /// Seeds the UI-test fake; awaited before anything uses the gateway.
     @ObservationIgnored private let preparation: Task<Void, Never>?
     @ObservationIgnored private var saveObserver: (any NSObjectProtocol)?
@@ -107,7 +114,8 @@ final class HealthSyncCoordinator {
                         date: Date.now.addingTimeInterval(-3600),
                         sourceName: HealthSyncCoordinator.fakeScaleSourceName
                     )
-                }
+                },
+                connectDelay: fakeConnectDelay(arguments: arguments)
             )
         }
         let healthKit = HealthKitGateway()
@@ -120,24 +128,35 @@ final class HealthSyncCoordinator {
         arguments.contains(AppStore.uiTestingArgument) && arguments.contains(fakeHealthArgument)
     }
 
+    /// The seconds after `fakeConnectDelayArgument`, or zero.
+    private nonisolated static func fakeConnectDelay(arguments: [String]) -> Duration {
+        guard let index = arguments.firstIndex(of: fakeConnectDelayArgument),
+              let seconds = arguments.dropFirst(index + 1).first.flatMap({ Int($0) })
+        else { return .zero }
+        return .seconds(seconds)
+    }
+
     /// - Parameters:
     ///   - isAvailable: the gateway's availability, known synchronously so
     ///     the UI doesn't briefly show Health as unavailable.
     ///   - preparation: work to finish before the gateway is first used.
     ///   - saveDebounce: how long after a relevant save to wait for more
     ///     saves before syncing.
+    ///   - connectDelay: how long `connect()` waits before it starts.
     init(
         container: ModelContainer,
         gateway: any HealthGateway,
         isAvailable: Bool,
         preparation: Task<Void, Never>? = nil,
-        saveDebounce: Duration = .seconds(2)
+        saveDebounce: Duration = .seconds(2),
+        connectDelay: Duration = .zero
     ) {
         self.container = container
         self.gateway = gateway
         self.isAvailable = isAvailable
         self.preparation = preparation
         self.saveDebounce = saveDebounce
+        self.connectDelay = connectDelay
 
         let state = try? ModelContext(container).fetch(FetchDescriptor<HealthSyncState>()).first
         self.isConnected = isAvailable && (state?.isConnected ?? false)
@@ -184,6 +203,9 @@ final class HealthSyncCoordinator {
         guard isAvailable else {
             lastError = HealthGatewayError.unavailable
             return
+        }
+        if connectDelay > .zero {
+            try? await Task.sleep(for: connectDelay)
         }
         do {
             try await gateway.requestAuthorization(toShare: HealthDataType.shareTypes, read: HealthDataType.readTypes)

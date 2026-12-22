@@ -47,8 +47,8 @@ private struct ReminderRows: View {
             }
         } footer: {
             // Reminders are planned a few days ahead each time the app
-            // opens, which is why they pause without it.
-            Text("A reminder is skipped when that meal or the day’s weight is already logged. Reminders are kept on this device only. They pause after \(ReminderPlanner.windowDays) days without opening HealthTracker, and start again when you open it.")
+            // opens, which is why they stop without it.
+            Text("Reminders are sent when you haven’t logged that meal or your weight by the time you set. If you don’t open HealthTracker for \(ReminderPlanner.windowDays) days, reminders stop until you come back.")
                 .accessibilityIdentifier("reminders-footer")
         }
     }
