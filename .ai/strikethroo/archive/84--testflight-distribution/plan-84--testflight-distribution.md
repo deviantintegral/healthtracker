@@ -334,3 +334,27 @@ graph TD
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-22
+
+### Results
+- Debug builds use `ca.furrypaws.healthtracker.app.dev` (watch `….app.dev.watchkitapp`, widgets `….app.dev.watchkitapp.widgets`), named "HealthTracker Dev", with App Group `group.ca.furrypaws.healthtracker.app.dev.watch`; Release keeps `ca.furrypaws.healthtracker.app`. Every shipped target declares `ITSAppUsesNonExemptEncryption = NO`. The UI test budget and the Mac VM runner follow the Debug ID.
+- `.github/workflows/testflight.yml` archives, signs (manual, per-target Release-only profile variables), checks entitlements and uploads the iPhone (with watch) and Mac apps with `altool`, after approval in the `testflight` environment. It runs by hand on `main` or from release-please (`release-please.yml` calls it when a release is created).
+- `docs/testflight.md` is the setup guide; README and CLAUDE.md point to it.
+
+Verification: HealthCore `swift test` (558 passed); `actionlint` on both workflows; UI test budget and selection self-tests; `shellcheck`; Mac VM `run.sh build` (macOS and iPhone Debug, no warnings); an unsigned Release iPhone archive with iCloud on (no warnings, launch screen and iPad orientations in the built Info.plist); the task 1 agent's iPhone smoke test launching `.app.dev`.
+
+### Noteworthy Events
+- An unsigned Release archive warned about a missing launch screen and iPad orientations, which App Store Connect rejects for an iPad-capable app. The app target now declares `UILaunchScreen_Generation`, all four iPad orientations and the iPhone default list (portrait and both landscapes). A Mac upload also needs a category: `public.app-category.healthcare-fitness` (Release).
+- The macOS UI tests didn't run on the Mac VMs (no working display); CI runs them.
+- Code review gate result (verbatim):
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. … codex, cursor, gemini, copilot, opencode: executable not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}`
+  (The `claude` probe's stdout, quoted in full in the job log, said it was blocked from writing the readiness file without approval.) No findings to act on; the review was not performed.
+
+### Necessary follow-ups
+- The signed archive, export, Check step and upload have never run: the first run happens on `main` after merge, once the user has created the `testflight` environment and its 12 secrets.
+- CloudKit Production schema deploy and iPhone↔Mac sync (success criterion 3) wait for plan 85.
+- A `manual testing` issue tracks Dev and TestFlight side by side, sync after plan 85, and the watch app from TestFlight (#270).
