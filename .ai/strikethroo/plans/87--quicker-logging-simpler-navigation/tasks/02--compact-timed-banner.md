@@ -19,12 +19,12 @@ Replace the banner's card and close button with a slim capsule that dismisses it
 swiftui, xcuitest
 
 ## Acceptance Criteria
-- [ ] At standard text sizes the banner is one line: symbol, message (truncated in the middle), and Undo or Show Today as a text button. No close button.
-- [ ] It leaves after 5 seconds, counted afresh for each banner, or on a downward swipe on iOS.
-- [ ] With VoiceOver or Switch Control on there's no timer, and a "Dismiss" accessibility action and escape close it.
-- [ ] At accessibility text sizes the message wraps with the action below, and nothing truncates.
-- [ ] Undo still reverses only the banner's own change.
-- [ ] A UI test with a short duration sees the banner leave without a press; `AddFoodTests`, `UndoTests`, `QuickLoggingTests` and `WeightGoalTests` pass on a Mac VM.
+- [x] At standard text sizes the banner is one line: symbol, message (truncated in the middle), and Undo or Show Today as a text button. No close button.
+- [x] It leaves after 5 seconds, counted afresh for each banner, or on a downward swipe on iOS.
+- [x] With VoiceOver or Switch Control on there's no timer, and a "Dismiss" accessibility action and escape close it.
+- [x] At accessibility text sizes the message wraps with the action below, and nothing truncates.
+- [x] Undo still reverses only the banner's own change.
+- [x] A UI test with a short duration sees the banner leave without a press; `AddFoodTests`, `UndoTests`, `QuickLoggingTests` and `WeightGoalTests` pass on a Mac VM.
 
 ## Technical Requirements
 `HealthTracker/Shared/ActionBanner.swift`, `UndoBanner.swift`; `HealthTracker/Log/EntryForm.swift`, `LogView.swift` (`bannerView`); tests using `*-dismiss` identifiers.

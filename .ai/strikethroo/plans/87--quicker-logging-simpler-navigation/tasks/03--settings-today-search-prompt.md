@@ -21,7 +21,7 @@ swiftui, xcuitest
 ## Acceptance Criteria
 - [x] On iPhone and iPad the Settings button is on Today and on no other tab; it still opens the window's one Settings sheet.
 - [x] Foods' search field reads "Search All Foods".
-- [ ] `SettingsTests` checks the button is on Today and absent from the other tabs, and passes on the iOS VM with `FoodsTests` or the class that covers Foods' search.
+- [x] `SettingsTests` checks the button is on Today and absent from the other tabs, and passes on the iOS VM with `FoodsTests` or the class that covers Foods' search.
 
 ## Technical Requirements
 `HealthTracker/App/RootView.swift` (iOS `content`), `HealthTracker/Foods/FoodsView.swift`, `HealthTracker/Foods/FoodSearchScope.swift`, `HealthTrackerUITests/SettingsTests.swift`, `UITestSupport.swift`.

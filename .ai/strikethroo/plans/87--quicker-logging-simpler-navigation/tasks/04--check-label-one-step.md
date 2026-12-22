@@ -19,10 +19,10 @@ Apply a scanned label without a second question, and show the new serving's weig
 swiftui, xcuitest
 
 ## Acceptance Criteria
-- [ ] Apply Scanned Label applies, closes the sheet and stays one undoable change; no dialog appears.
-- [ ] The description under Food shows only when the label agrees with the saved values.
-- [ ] New Serving Sizes shows "1 package (64 g)", or the volume, or the name alone when neither is known or the name already has it.
-- [ ] `BarcodeTests` passes on the iOS VM.
+- [x] Apply Scanned Label applies, closes the sheet and stays one undoable change; no dialog appears.
+- [x] The description under Food shows only when the label agrees with the saved values.
+- [x] New Serving Sizes shows "1 package (64 g)", or the volume, or the name alone when neither is known or the name already has it.
+- [x] `BarcodeTests` passes on the iOS VM.
 
 ## Technical Requirements
 `HealthTracker/Scanning/PendingScansSection.swift` (the correction sheet), `HealthTrackerUITests/BarcodeTests.swift`.

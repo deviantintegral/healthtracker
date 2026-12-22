@@ -19,10 +19,10 @@ Make + offer Add Food, Quick Calories and New Meal on Today and in the Log.
 swiftui, xcuitest
 
 ## Acceptance Criteria
-- [ ] + on both screens is a menu: Add Food to ‹meal›, Quick Calories…, New Meal…, in that order, and each opens its sheet for the right meal.
-- [ ] File > Add Food to ‹Meal›… is enabled on Today on the Mac.
-- [ ] `newMealButton` is gone.
-- [ ] `TodayTests`, `LogDayTests`, `QuickCaloriesTests`, `EmptyMealsTests` and `SmokeTests` pass on a Mac VM.
+- [x] + on both screens is a menu: Add Food to ‹meal›, Quick Calories…, New Meal…, in that order, and each opens its sheet for the right meal.
+- [x] File > Add Food to ‹Meal›… is enabled on Today on the Mac.
+- [x] `newMealButton` is gone.
+- [x] `TodayTests`, `LogDayTests`, `QuickCaloriesTests`, `EmptyMealsTests` and `SmokeTests` pass on a Mac VM.
 
 ## Technical Requirements
 `HealthTracker/Log/LogView.swift` (toolbar, `newMealButton`, `addMenu`, `addFoodTarget`, `.focusedSceneValue(\.logAddFood, …)`), `HealthTracker/Onboarding/ScreenTips.swift`, UI tests that press `add-meal` on Today.
