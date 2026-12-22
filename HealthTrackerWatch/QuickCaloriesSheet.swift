@@ -22,7 +22,7 @@ struct QuickCaloriesSheet: View {
             // Scrolls, so nothing has to fit: the pad fits the smallest
             // watch at the default text size, and the servings follow it.
             ScrollView {
-                VStack(spacing: 6) {
+                VStack(spacing: 4) {
                     Text(entry.energyText())
                         .font(.system(.title2, design: .rounded).bold())
                         .monospacedDigit()
@@ -180,7 +180,8 @@ private struct PadKeyStyle: ButtonStyle {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .foregroundStyle(isProminent ? AnyShapeStyle(.green) : AnyShapeStyle(.primary))
-            .frame(maxWidth: .infinity, minHeight: 34)
+            // 32 points: three rows and the energy then fit a 40 mm watch.
+            .frame(maxWidth: .infinity, minHeight: 32)
             .background(isProminent ? AnyShapeStyle(Color.green.opacity(0.3)) : AnyShapeStyle(.quaternary), in: shape)
             .contentShape(shape)
             .opacity(isEnabled ? (configuration.isPressed ? 0.6 : 1) : 0.4)
