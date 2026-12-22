@@ -203,7 +203,7 @@ Check every `expected.json` value against that fixture's front and panel photos.
 <summary>Implementation Risks</summary>
 
 - **The plan waits on the user two or three times**: the first run (recordings), the final run, and a third only if the brand sentence is removed.
-    - **Mitigation**: the PR stays a draft and says what it's waiting for. Work that doesn't need the recordings (the scanner's report, the report's attribution, the expected values check, the instruction changes) is done before asking for the first run.
+    - **Mitigation**: the PR stays a draft and says what it's waiting for. Work that doesn't need the recordings (the scanner's report, the report's attribution, the expected values check) is done before asking for the first run. The instruction changes wait until after it, because the first run is the baseline for today's instructions.
 - **Five fixtures is a small sample**: rules can be fitted to them.
     - **Mitigation**: the cross-check uses general label rules (name, amount, unit), not fixture-specific ones, and has its own unit tests on hand-written rows for cases the fixtures lack (per 100 g, kJ and kcal, decimal commas, salt). New fixtures are out of scope.
 - **The evaluation-support target ends up in the app**: it's test support, not app code.
@@ -268,3 +268,77 @@ Scan speed (#118), checks against the % Daily Value column, using bundled barcod
 
 - 2026-12-22: Created from #175's report, interactively. The user chose the OCR cross-check with OCR's value winning and flagged, two evaluation runs in one plan, the name and brand changes, and verification of the expected values against the photos, and approved the scope with no backwards-compatibility work.
 - 2026-12-22: Refined interactively. The user set the unconfirmed-value flag rule (at least half of the model's other rows confirmed by OCR) and the third-run rule for the brand sentence. Approved fixes: every run is scored, the replay test fails on any wrong field outside the known misses, flags are counted by reason, shared scoring lives in an evaluation-support target, UI evidence uses sample OCR text behind a launch argument, the stop rule is exact (fewer than 4 of 6), and the limits (two-column labels, serving size, Check Label) are stated.
+- 2026-12-22: Tasks generated (12, in 10 phases). Corrected one sentence under Implementation Risks: the instruction changes are made after the first run, not before it, so that run measures today's instructions.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+```mermaid
+graph TD
+    001[Task 1: Evaluation support target] --> 002[Task 2: Scan report, recordings, attribution]
+    002 --> 004[Task 4: First run review, needs the user's run]
+    003[Task 3: Check expected values] --> 004
+    004 --> 005[Task 5: OCR nutrient rows]
+    005 --> 006[Task 6: Cross-check and flags]
+    006 --> 007[Task 7: Name and brand grounding]
+    007 --> 008[Task 8: Replay test]
+    007 --> 009[Task 9: Scanner wiring and instructions]
+    009 --> 010[Task 10: UI evidence for the new flags]
+    008 --> 011[Task 11: Docs]
+    010 --> 011
+    011 --> 012[Task 12: Final run and results, needs the user's run]
+```
+
+### Phase 1: Evaluation Support and Expected Values
+**Parallel Tasks:**
+- Task 1: Evaluation support target in HealthCore
+- Task 3: Check the fixtures' expected values against the photos
+
+### Phase 2: Recordings in the Evaluation
+**Parallel Tasks:**
+- Task 2: Scan report, recordings and attribution in the evaluation (depends on: 1)
+
+### Phase 3: First Run
+**Parallel Tasks:**
+- Task 4: First run: recordings and what they show (depends on: 2, 3; needs the user's evaluation run on their Apple Intelligence Mac)
+
+### Phase 4: OCR Rows
+**Parallel Tasks:**
+- Task 5: Read clear nutrient rows from OCR text (depends on: 4)
+
+### Phase 5: Cross-Check
+**Parallel Tasks:**
+- Task 6: Cross-check the model's nutrient rows against OCR, with flags (depends on: 5)
+
+### Phase 6: Grounding
+**Parallel Tasks:**
+- Task 7: Flag name and brand words that aren't on the package (depends on: 6)
+
+### Phase 7: Replay and Scanner
+**Parallel Tasks:**
+- Task 8: Replay the recordings through HealthCore on Linux (depends on: 7)
+- Task 9: Cross-checked drafts and new instructions in the scanner (depends on: 7)
+
+### Phase 8: UI Evidence
+**Parallel Tasks:**
+- Task 10: Show the new flags in the food form's review, with UI tests (depends on: 9)
+
+### Phase 9: Documentation
+**Parallel Tasks:**
+- Task 11: Documentation for the cross-check and the recordings (depends on: 8, 10)
+
+### Phase 10: Final Run
+**Parallel Tasks:**
+- Task 12: Final run: measure, decide the brand sentence, and report (depends on: 11; needs the user's evaluation run, and their confirmations in the PR)
+
+### Post-phase Actions
+
+- After Phase 2: run `scripts/mac-vm/run.sh packages` and `build`, push, and ask the user for the first evaluation run.
+- After Phase 3: stop if Task 4's stop rule applies (OCR has a clear line for fewer than 4 of the 6 missed rows).
+- After Phase 9: ask the user for the final evaluation run.
+
+### Execution Summary
+- Total Phases: 10
+- Total Tasks: 12
