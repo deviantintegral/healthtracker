@@ -170,10 +170,13 @@ private struct TrendsContent: View {
                     let inspection = chartInspection(in: report)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 16, alignment: .top)], spacing: 16) {
                         WeightCard(report: report, goalSummary: goalSummary, unit: weightUnit, newItem: $newItem, inspection: inspection)
-                        if report.hasLoggedDays {
+                        switch report.loggedFood {
+                        case .drawn:
                             CaloriesCard(report: report, unit: energyUnit, inspection: inspection)
                             MacrosCard(report: report, inspection: inspection)
-                        } else {
+                        case .onlyToday:
+                            OnlyTodayCard(range: $range)
+                        case .nothing:
                             NoMealsCard(range: report.range, newItem: $newItem)
                         }
                     }
@@ -266,6 +269,27 @@ private struct NoMealsCard: View {
                     .accessibilityIdentifier("trends-log-meal")
             }
             .accessibilityIdentifier("trends-no-meals")
+        }
+    }
+}
+
+/// Replaces the Calories and Macros cards in the ranges drawn as averages
+/// when today is the only day logged: averages leave today out until it's
+/// over, and Week draws it.
+private struct OnlyTodayCard: View {
+    @Binding var range: TrendRange
+
+    var body: some View {
+        TrendCard(title: String(localized: "Calories and Macros"), systemImage: "fork.knife") {
+            ContentUnavailableView {
+                Label("Only Today Is Logged", systemImage: "fork.knife")
+            } description: {
+                Text("This range shows averages of finished days, so today counts from tomorrow. See today’s calories and macros in Week.")
+            } actions: {
+                Button("Show Week") { range = .week }
+                    .accessibilityIdentifier("trends-show-week")
+            }
+            .accessibilityIdentifier("trends-only-today")
         }
     }
 }

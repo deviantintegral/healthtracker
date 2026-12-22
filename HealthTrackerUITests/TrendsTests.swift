@@ -66,6 +66,31 @@ final class TrendsTests: XCTestCase {
         _ = element("log-add-menu", in: app)
     }
 
+    /// With only today logged, the ranges drawn as averages say so and lead
+    /// to Week, which draws today, instead of saying nothing was logged.
+    @MainActor
+    func testOnlyTodayLogged() {
+        let app = launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", "light"])
+        openTrends(in: app)
+        // Not `choose(range:in:)`: that waits for the weight card's headline,
+        // and this seed has no weigh-ins.
+        #if os(macOS)
+        app.typeKey("3", modifierFlags: [.command, .option])
+        #else
+        press(app.buttons["6 Months"].firstMatch)
+        #endif
+        _ = element("trends-only-today", in: app)
+        attachScreenshot(named: "Trends, only today logged", app: app)
+
+        // By title: the empty state's identifier covers its button's.
+        let showWeek = app.buttons["Show Week"].firstMatch
+        #if os(macOS)
+        scrollIntoView(showWeek, in: app)
+        #endif
+        press(showWeek)
+        _ = element("trends-calories-chart", in: app)
+    }
+
     @MainActor
     private func checkSampleData(appearance: String) {
         let app = launchApp(arguments: ["-seed-trends", "YES", "-ui-appearance", appearance])
