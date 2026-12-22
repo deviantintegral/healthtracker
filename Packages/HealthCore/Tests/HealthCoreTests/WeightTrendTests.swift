@@ -112,7 +112,7 @@ struct TrendReportTests {
             timeZone: utc
         )
         #expect(report.buckets.count == 30)
-        #expect(report.hasLoggedDays)
+        #expect(report.loggedFood == .drawn)
         #expect(report.calories.summary.averageEatenKilocalories == 1900)
         #expect(!report.calories.hasGoal)
         #expect(report.weight.readings.count == 1)
