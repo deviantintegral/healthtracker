@@ -15,6 +15,7 @@ created: 2026-12-22
 | Question | Answer |
 | --- | --- |
 | What shows while iCloud data is still arriving on a new device? | **User** (2026-12-22): check iCloud first. Show "Checking iCloud for your data…" with a Set Up Now button. Skip the welcome if data arrives; show it if iCloud is off, has no data, or the check takes too long. |
+| What does the check say? | **User** (2026-12-22, after seeing the screenshots): "Syncing with iCloud…", with no further description. This replaces "Checking iCloud for your data…" below. |
 | What counts as already set up? | **User** (2026-12-22): any synced data: a profile, goal, weight or logged food. Someone who skipped the profile on iPhone isn't asked again on the Mac. |
 | What does a second iPhone or iPad show? | **User** (2026-12-22): only the Apple Health page, because Health is connected on each device. |
 | Does connecting Health in the welcome fill the profile? | **User** (2026-12-22): yes, automatically, empty fields only. They show on the Profile page, can be changed, and sync to the Mac. |

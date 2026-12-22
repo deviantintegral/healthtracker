@@ -41,12 +41,10 @@ private struct ICloudCheckView: View {
                     .padding(.bottom, 8)
                     // The title says it.
                     .accessibilityHidden(true)
-                Text("Checking iCloud for your data…")
+                Text("Syncing with iCloud…")
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("welcome-checking-icloud")
-                Text("If you use HealthTracker on another device, your data will appear here.")
-                    .foregroundStyle(.secondary)
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -65,7 +63,7 @@ private struct ICloudCheckView: View {
         }
         .interactiveDismissDisabled()
         .onAppear {
-            AccessibilityNotification.Announcement(String(localized: "Checking iCloud for your data…")).post()
+            AccessibilityNotification.Announcement(String(localized: "Syncing with iCloud…")).post()
         }
     }
 }
