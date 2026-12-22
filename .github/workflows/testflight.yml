@@ -22,8 +22,9 @@ jobs:
   testflight:
     name: Upload to TestFlight
     runs-on: xcode-27
-    # The secrets are the environment's own. A caller passes none:
-    # workflow_call can't pass environment secrets.
+    # The secrets are the environment's own. A calling workflow must still
+    # set `secrets: inherit`: without it, a called job gets every secret
+    # empty, its environment's included.
     environment: testflight
     permissions:
       contents: read

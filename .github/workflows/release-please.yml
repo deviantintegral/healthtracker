@@ -38,5 +38,9 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/testflight.yml
+    # Without this the called job's secrets are all empty, even the ones of
+    # its own `testflight` environment. This repository has no secrets
+    # outside that environment.
+    secrets: inherit
     with:
       sha: ${{ needs.release-please.outputs.sha }}
