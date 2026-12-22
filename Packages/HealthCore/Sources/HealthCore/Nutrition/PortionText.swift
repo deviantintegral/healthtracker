@@ -152,6 +152,22 @@ public enum PortionText {
         return "\(text) (\(measureNumber(grams, locale: locale)) g)"
     }
 
+    /// A size with its weight, else volume, for a list of sizes:
+    /// "1 package (64 g)". Only its name when it has neither, or the name
+    /// already states it.
+    public static func withMeasure(_ size: ServingSize, locale: Locale = .current) -> String {
+        let name = tidied(size.name)
+        let measure: String
+        if let grams = size.grams, grams > 0 {
+            measure = "\(measureNumber(grams, locale: locale)) g"
+        } else if let ml = size.milliliters, ml > 0 {
+            measure = "\(measureNumber(ml, locale: locale)) ml"
+        } else {
+            return name
+        }
+        return name.contains(measure) ? name : "\(name) (\(measure))"
+    }
+
     /// Units of weight, volume and length that start a measured portion.
     private static let measureWords: Set<String> = [
         "g", "kg", "ml", "l", "oz", "lb", "fl", "cup", "cups", "tbsp", "tablespoon", "tsp", "teaspoon",
