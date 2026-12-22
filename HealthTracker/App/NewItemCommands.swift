@@ -49,8 +49,8 @@ extension View {
 extension FocusedValues {
     /// Set by the focused window; a command sets it to open that item's form.
     @Entry var newItem: Binding<NewItem?>?
-    /// Set while the focused window shows Today or the Log with no sheet
-    /// open: File > Add Food to ‹Meal›….
+    /// Set while the focused window shows the Log, or on the Mac Today, with
+    /// no sheet open: File > Add Food to ‹Meal›….
     @Entry var logAddFood: LogAddFoodAction?
 }
 
@@ -65,8 +65,8 @@ struct LogAddFoodAction {
 /// in Mail), so New Window moves to ⌥⌘N. New Recipe takes ⇧⌘N, and Import
 /// Recipe… ⌥⇧⌘N. Import Recipe File… takes ⌘O, as Open does elsewhere,
 /// since the app has no documents to open. Scan Food… takes ⇧⌘O. Add Food
-/// to ‹Meal›… takes ⇧⌘A and acts only on a window showing Today or the
-/// Log.
+/// to ‹Meal›… takes ⇧⌘A and acts only on a window showing the Log or,
+/// on the Mac, Today.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @FocusedValue(\.logAddFood) private var addFood

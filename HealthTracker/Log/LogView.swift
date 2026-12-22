@@ -79,6 +79,19 @@ struct LogView: View {
 
     private var isToday: Bool { mode != .log }
 
+    /// Whether File > Add Food to ‹Meal›… acts here: on Today only on the
+    /// Mac. On iOS, where every visited tab stays alive, publishing it from
+    /// Today hung the app on a switch back to Today: the action holds a
+    /// closure, so each redraw published a new value, which redrew the tabs
+    /// and their toolbars, and so on without end.
+    private var publishesAddFood: Bool {
+        #if os(iOS)
+        !isToday
+        #else
+        true
+        #endif
+    }
+
     var body: some View {
         DayMealsList(
             day: day,
@@ -132,9 +145,8 @@ struct LogView: View {
             // Today is always today, so ⌘[ and ⌘] stay disabled there.
             .focusedSceneValue(\.logDay, isToday ? nil : $day)
             .focusedSceneValue(\.logSelectionActions, selectionActions)
-            // File > Add Food to ‹Meal›…: the + menu's, on Today and the
-            // Log.
-            .focusedSceneValue(\.logAddFood, addFoodAction)
+            // File > Add Food to ‹Meal›…: the + menu's.
+            .focusedSceneValue(\.logAddFood, publishesAddFood ? addFoodAction : nil)
             // Withheld while a sheet is open or an inspector field has
             // focus, so ⌘X, ⌘C and ⌘V in text fields stay with the
             // system's Cut, Copy and Paste.
