@@ -296,3 +296,41 @@ Plan 85 owns the Debug-only schema launch argument and the encryption. This plan
   - Listed the scripts the `.dev` ID breaks (`ui-test-budget.sh`, `guest-run.sh`).
   - Fixed the test-selection mapping (core set, plus a `smoke` line for the new workflow).
   - Background: synced preferences, the Health namespace, and files and Siri with two apps.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Debug .app.dev identity and export compliance] --> 002[Task 002: TestFlight upload workflow]
+    002 --> 003[Task 003: Call TestFlight from release-please]
+    001 --> 004[Task 004: Setup guide and docs]
+    002 --> 004
+    003 --> 004
+```
+
+### Phase 1: App identity
+**Parallel Tasks:**
+- Task 001: Debug `.app.dev` identity and export compliance
+
+### Phase 2: Upload workflow
+**Parallel Tasks:**
+- Task 002: TestFlight upload workflow (depends on: 001)
+
+### Phase 3: Release trigger
+**Parallel Tasks:**
+- Task 003: Call the TestFlight workflow from release-please (depends on: 002)
+
+### Phase 4: Documentation
+**Parallel Tasks:**
+- Task 004: TestFlight setup guide and docs (depends on: 001, 002, 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 4
