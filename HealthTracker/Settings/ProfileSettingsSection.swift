@@ -70,7 +70,7 @@ struct ProfileSettingsSection: View {
         } header: {
             Text("Profile")
         } footer: {
-            Text("Used to estimate your maintenance calories until there’s enough logged food and weight to learn it.")
+            Text("Used to initially estimate your maintenance calories.")
         }
         .onAppear(perform: showSavedHeight)
         .onDisappear(perform: saveHeight)

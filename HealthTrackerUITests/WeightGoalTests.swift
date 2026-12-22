@@ -243,7 +243,7 @@ final class WeightGoalTests: XCTestCase {
         reveal("weightGoal.result", in: app)
         waitForText("To reach 75.0 kg by", in: "weightGoal.result", app: app)
         reveal("weightGoal.maintenanceFootnote", in: app)
-        waitForText("profile", in: "weightGoal.maintenanceFootnote", app: app)
+        waitForText("calories a day, from your profile", in: "weightGoal.maintenanceFootnote", app: app)
 
         // Remove clears it, and the result asks for it again.
         reveal("profile.birthDate", in: app)
@@ -329,7 +329,7 @@ final class WeightGoalTests: XCTestCase {
             "2,000 kcal warns"
         )
         replaceGoal(with: "1000", in: app)
-        waitForText("1,200 kcal a day is lower than usually advised", in: "dailyGoal.warning", app: app)
+        waitForText("1,200 calories a day is lower than usually advised", in: "dailyGoal.warning", app: app)
         attachSettingsScreenshot(named: "Daily Goal below the floor", app: app)
 
         closeSettings(in: app)

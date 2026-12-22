@@ -2,7 +2,7 @@
 id: 4
 group: "settings"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - swiftui
@@ -19,9 +19,9 @@ Say when reminders are sent, and show the build number in Settings > About.
 swiftui, xcuitest
 
 ## Acceptance Criteria
-- [ ] The footer reads "Reminders are sent when you haven’t logged that meal or your weight by the time you set. If you don’t open HealthTracker for 7 days, reminders stop until you come back.", with 7 from `ReminderPlanner.windowDays`.
-- [ ] Settings > About shows "0.1.0 (build)" in Release builds and the commit in Debug builds.
-- [ ] The Mac's About panel shows the build number once in Release builds and the commit in Debug builds.
+- [x] The footer reads "Reminders are sent when you haven’t logged that meal or your weight by the time you set. If you don’t open HealthTracker for 7 days, reminders stop until you come back.", with 7 from `ReminderPlanner.windowDays`.
+- [x] Settings > About shows "0.1.0 (build)" in Release builds and the commit in Debug builds.
+- [x] The Mac's About panel shows the build number once in Release builds and the commit in Debug builds.
 - [ ] `ReminderTests` and `AboutVersionTests` pass on a Mac VM.
 
 ## Technical Requirements

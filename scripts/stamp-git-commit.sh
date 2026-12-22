@@ -4,7 +4,7 @@
 # short commit hash, so HealthTracker/Info.plist gets HTGitCommit and the app
 # can show it after the version (plan 50). Release builds, and builds with
 # no commit available, define it as empty, so HTGitCommit is "" and the app
-# shows the version alone. (The source Info.plist must stay a valid plist,
+# shows the build number instead. (The source Info.plist must stay a valid plist,
 # because Xcode also reads it unprocessed, so the key can't be left out.)
 #
 # The hash comes from HEALTHTRACKER_GIT_COMMIT when set (CI and

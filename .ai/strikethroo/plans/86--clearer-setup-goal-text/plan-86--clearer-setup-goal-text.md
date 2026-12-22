@@ -169,10 +169,10 @@ graph TD
 - ✔️ Task 001: Energy in sentences and the build number
 - ✔️ Task 002: Apple Health page: purpose and progress
 
-### Phase 2: Settings Text
+### ✅ Phase 2: Settings Text
 **Parallel Tasks:**
-- Task 003: Goal and profile text (depends on: 001)
-- Task 004: Reminders text and build number (depends on: 001)
+- ✔️ Task 003: Goal and profile text (depends on: 001)
+- ✔️ Task 004: Reminders text and build number (depends on: 001)
 
 ### Phase 3: Documentation
 **Parallel Tasks:**

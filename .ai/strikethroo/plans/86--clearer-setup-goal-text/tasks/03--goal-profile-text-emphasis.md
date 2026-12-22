@@ -2,7 +2,7 @@
 id: 3
 group: "goals"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - swiftui
@@ -19,11 +19,11 @@ Shorten the goal and profile text, say "calories" in sentences, and make the val
 swiftui, xcuitest
 
 ## Acceptance Criteria
-- [ ] Profile's footer reads "Used to initially estimate your maintenance calories."
-- [ ] In every result sentence the goal weight, dates and daily goal are bold.
-- [ ] The footnote reads "Your maintenance is currently estimated to be about **2,090 calories** a day, from your profile." or "…, from your last 28 days.", with the number emphasised, and nothing shows without an estimate.
-- [ ] Result, goal warning and later-date sentences use the sentence form of energy; fields and rows still show kcal or kJ.
-- [ ] The welcome's Daily Goal section has no footer; My Goals keeps it.
+- [x] Profile's footer reads "Used to initially estimate your maintenance calories."
+- [x] In every result sentence the goal weight, dates and daily goal are bold.
+- [x] The footnote reads "Your maintenance is currently estimated to be about **2,090 calories** a day, from your profile." or "…, from your last 28 days.", with the number emphasised, and nothing shows without an estimate.
+- [x] Result, goal warning and later-date sentences use the sentence form of energy; fields and rows still show kcal or kJ.
+- [x] The welcome's Daily Goal section has no footer; My Goals keeps it.
 - [ ] `WeightGoalTests`, `WelcomeTests` and `SettingsTests` pass on a Mac VM.
 
 ## Technical Requirements

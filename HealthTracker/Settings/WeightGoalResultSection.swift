@@ -38,7 +38,7 @@ struct WeightGoalResultSection: View {
             switch plan {
             case .recommendation(let recommendation):
                 resultText {
-                    Text("To reach \(weightUnit.format(kilograms: goal.goalKilograms)) by \(format(recommendation.targetDay)), set your daily goal to \(energyUnit.format(kilocalories: recommendation.recommendedKilocalories)).")
+                    Text("To reach \(strong(weightUnit.format(kilograms: goal.goalKilograms))) by \(strong(format(recommendation.targetDay))), set your daily goal to \(strong(energyUnit.formatInSentence(kilocalories: recommendation.recommendedKilocalories))).")
                     toGoText(recommendation.weightToGoKilograms, daysLeft: recommendation.daysLeft)
                         .foregroundStyle(.secondary)
                 }
@@ -62,9 +62,9 @@ struct WeightGoalResultSection: View {
                     // Without one (no date within 2 years gives a goal
                     // above zero), the sentence only says why.
                     if outOfReach.laterTarget != nil {
-                        Text("You can’t reach \(weightUnit.format(kilograms: goal.goalKilograms)) by \(format(outOfReach.targetDay)) by eating less. Choose a later target date.")
+                        Text("You can’t reach \(strong(weightUnit.format(kilograms: goal.goalKilograms))) by \(strong(format(outOfReach.targetDay))) by eating less. Choose a later target date.")
                     } else {
-                        Text("You can’t reach \(weightUnit.format(kilograms: goal.goalKilograms)) by \(format(outOfReach.targetDay)) with a daily goal above zero.")
+                        Text("You can’t reach \(strong(weightUnit.format(kilograms: goal.goalKilograms))) by \(strong(format(outOfReach.targetDay))) with a daily goal above zero.")
                     }
                     toGoText(outOfReach.weightToGoKilograms, daysLeft: outOfReach.daysLeft)
                         .foregroundStyle(.secondary)
@@ -79,11 +79,11 @@ struct WeightGoalResultSection: View {
                     }
                     switch projection.outcome {
                     case .date(let day):
-                        Text("At your current daily goal, you would reach \(weightUnit.format(kilograms: goal.goalKilograms)) around \(format(day)).")
+                        Text("At your current daily goal, you would reach \(strong(weightUnit.format(kilograms: goal.goalKilograms))) around \(strong(format(day))).")
                     case .notMovingTowardsGoal:
-                        Text("At your current daily goal, your weight isn’t moving towards \(weightUnit.format(kilograms: goal.goalKilograms)).")
+                        Text("At your current daily goal, your weight isn’t moving towards \(strong(weightUnit.format(kilograms: goal.goalKilograms))).")
                     case .moreThanTwoYears:
-                        Text("At your current daily goal, it would take more than 2 years to reach \(weightUnit.format(kilograms: goal.goalKilograms)).")
+                        Text("At your current daily goal, it would take more than 2 years to reach \(strong(weightUnit.format(kilograms: goal.goalKilograms))).")
                     }
                     toGoText(projection.weightToGoKilograms, daysLeft: nil)
                         .foregroundStyle(.secondary)
@@ -95,7 +95,7 @@ struct WeightGoalResultSection: View {
                         Text("Your target date has passed.")
                     }
                     if let suggested = reached.suggestedKilocalories {
-                        Text("To hold your weight, set your daily goal to \(energyUnit.format(kilocalories: suggested)), your maintenance.")
+                        Text("To hold your weight, set your daily goal to \(strong(energyUnit.formatInSentence(kilocalories: suggested))), your maintenance.")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -149,7 +149,7 @@ struct WeightGoalResultSection: View {
     /// It changes only the target date; the user still chooses Use This Goal.
     @ViewBuilder private func gentlerDate(_ gentler: WeightGoalPlan.GentlerTarget) -> some View {
         let day = shortFormat(gentler.day)
-        Text("By \(day) this would be \(energyUnit.format(kilocalories: gentler.recommendedKilocalories)) a day.")
+        Text("By \(strong(day)) this would be \(strong(energyUnit.formatInSentence(kilocalories: gentler.recommendedKilocalories))) a day.")
             .font(.callout)
             .foregroundStyle(.secondary)
             .accessibilityIdentifier("weightGoal.gentlerDateText")
@@ -207,18 +207,23 @@ struct WeightGoalResultSection: View {
         if let estimate = status?.plan?.maintenance {
             // To the nearest 10 kcal: an estimate to the single calorie
             // claims more precision than it has.
-            let maintenance = energyUnit.format(kilocalories: estimate.displayKilocaloriesPerDay)
+            // `Color.primary`, so it stands out from the footer's grey.
+            let maintenance = strong(energyUnit.formatInSentence(kilocalories: estimate.displayKilocaloriesPerDay))
+                .foregroundStyle(Color.primary)
             switch estimate.source {
             case .learned:
-                Text("Maintenance is about \(maintenance) a day, from your last 28 days. Progress is measured from your trend weight, which smooths out day-to-day changes. These numbers are estimates.")
+                Text("Your maintenance is currently estimated to be about \(maintenance) a day, from your last 28 days.")
             case .formula:
-                Text("Maintenance is about \(maintenance) a day, estimated from your profile. Progress is measured from your trend weight, which smooths out day-to-day changes. These numbers are estimates.")
+                Text("Your maintenance is currently estimated to be about \(maintenance) a day, from your profile.")
             }
-        } else {
-            Text("Progress is measured from your trend weight, which smooths out day-to-day changes. These numbers are estimates.")
         }
     }
 
+    /// A value the user entered or the app worked out, bold so it stands out
+    /// inside its sentence.
+    private func strong(_ value: String) -> Text {
+        Text(value).bold()
+    }
 
     private func format(_ day: LoggedDay) -> String {
         day.start(in: .current).formatted(date: .abbreviated, time: .omitted)

@@ -119,6 +119,10 @@ final class WelcomeTests: XCTestCase {
         revealInWelcome("goal-value", in: app)
         let dailyGoal = element("goal-value", in: app).stringValue ?? ""
         XCTAssertFalse(dailyGoal.isEmpty, "The Daily Goal is empty after Use This Goal")
+        // The Daily Goal's footer is about past days, and there are none yet.
+        let pastDays = app.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS %@ OR value CONTAINS %@", "Past days keep", "Past days keep")).firstMatch
+        XCTAssertFalse(pastDays.exists, "The welcome shows the Daily Goal's footer")
         #if os(iOS)
         assertKeyboardDoneClear(of: element("goal-value", in: app), in: app, name: "welcome Daily Goal")
         dismissKeyboardIfShown(in: app)
@@ -140,6 +144,7 @@ final class WelcomeTests: XCTestCase {
         XCTAssertTrue(goalWeight.wait(for: \.stringValue, toEqual: "76", timeout: 10), "My Goals shows \(goalWeight.stringValue ?? "no goal weight")")
         let goal = element("goal-value", in: app)
         XCTAssertTrue(goal.wait(for: \.stringValue, toEqual: dailyGoal, timeout: 10), "My Goals' Daily Goal is \(goal.stringValue ?? "empty"), not \(dailyGoal)")
+        XCTAssertTrue(pastDays.waitToExist(timeout: 10), "My Goals lost the Daily Goal's footer")
     }
 
     /// With a weigh-in from Apple Health, Current Weight shows it and its

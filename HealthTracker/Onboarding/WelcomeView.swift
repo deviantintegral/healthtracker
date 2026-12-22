@@ -291,7 +291,7 @@ struct WelcomeView: View {
             }
             WeightGoalSettingsSection(status: $weightGoalStatus)
             WeightGoalResultSection(status: weightGoalStatus)
-            GoalSettingsSection(status: weightGoalStatus)
+            GoalSettingsSection(status: weightGoalStatus, showsFooter: false)
             Section {
                 Toggle("Show Tips", isOn: $showTips)
                     .accessibilityIdentifier("welcome-show-tips")
