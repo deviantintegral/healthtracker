@@ -325,9 +325,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 003: Call the TestFlight workflow from release-please (depends on: 002)
 
-### Phase 4: Documentation
+### ✅ Phase 4: Documentation
 **Parallel Tasks:**
-- Task 004: TestFlight setup guide and docs (depends on: 001, 002, 003)
+- ✔️ Task 004: TestFlight setup guide and docs (depends on: 001, 002, 003)
 
 ### Post-phase Actions
 
