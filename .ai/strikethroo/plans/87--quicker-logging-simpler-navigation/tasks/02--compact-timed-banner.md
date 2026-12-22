@@ -21,7 +21,7 @@ swiftui, xcuitest
 ## Acceptance Criteria
 - [x] At standard text sizes the banner is one line: symbol, message (truncated in the middle), and Undo or Show Today as a text button. No close button.
 - [x] It leaves after 5 seconds, counted afresh for each banner, or on a downward swipe on iOS.
-- [x] With VoiceOver or Switch Control on there's no timer, and a "Dismiss" accessibility action and escape close it.
+- [ ] (Written, but not checked: UI tests can't turn VoiceOver or Switch Control on.) With VoiceOver or Switch Control on there's no timer, and a "Dismiss" accessibility action and escape close it.
 - [x] At accessibility text sizes the message wraps with the action below, and nothing truncates.
 - [x] Undo still reverses only the banner's own change.
 - [x] A UI test with a short duration sees the banner leave without a press; `AddFoodTests`, `UndoTests`, `QuickLoggingTests` and `WeightGoalTests` pass on a Mac VM.
