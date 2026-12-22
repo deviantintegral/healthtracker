@@ -359,7 +359,7 @@ struct ScanFoodSheet: View {
         } footer: {
             // Adding a barcode has no No Barcode to choose.
             if onBarcode == nil {
-                Text("Barcode won’t scan? Choose No Barcode to take photos of the label instead.")
+                Text("Barcode won’t scan? Enter its digits, or choose No Barcode to take photos of the label instead.")
             }
         }
         if noBarcodeFound {
