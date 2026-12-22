@@ -62,6 +62,9 @@ struct ActionBanner: View {
             HStack(spacing: 12) {
                 label
                     .lineLimit(1)
+                    // "Added to today's Breakfast" just misses fitting
+                    // beside Show Today; long food names still truncate.
+                    .minimumScaleFactor(0.8)
                     .truncationMode(.middle)
                 actionButton
                     .fixedSize()
