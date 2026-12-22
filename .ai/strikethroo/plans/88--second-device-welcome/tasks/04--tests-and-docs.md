@@ -2,7 +2,7 @@
 id: 4
 group: "verification"
 dependencies: [2, 3]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - xcuitest
@@ -19,10 +19,10 @@ Prove each path with UI tests and screenshots, and document the behaviour.
 XCUITest; concise documentation.
 
 ## Acceptance Criteria
-- [ ] `WelcomeTests` covers: data arrives (Mac: the app; iPhone: Apple Health alone, then the app), no data gives the full welcome, Set Up Now gives the full welcome, and connecting fills an empty height but keeps a saved one.
-- [ ] A `testEvidence…` test shoots the check and the Apple Health page alone in light and dark, switching with `setAppearance(_:in:)`.
-- [ ] `scripts/mac-vm/run.sh ios --changed` and `macos --changed` pass.
-- [ ] README and `docs/ui-text.md` are updated as the plan's Documentation section says.
+- [x] `WelcomeTests` covers: data arrives (Mac: the app; iPhone: Apple Health alone, then the app), no data gives the full welcome, Set Up Now gives the full welcome, and connecting fills an empty height but keeps a saved one.
+- [x] A `testEvidence…` test shoots the check and the Apple Health page alone in light and dark, switching with `setAppearance(_:in:)`.
+- [x] `scripts/mac-vm/run.sh ios --changed` and `macos --changed` pass.
+- [x] README and `docs/ui-text.md` are updated as the plan's Documentation section says.
 
 ## Technical Requirements
 README "UI test selection" naming. `WelcomeTests` only.

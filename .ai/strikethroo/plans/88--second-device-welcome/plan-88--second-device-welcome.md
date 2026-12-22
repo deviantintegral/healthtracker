@@ -171,13 +171,13 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: Check iCloud before the welcome (depends on: 001; starts after plan 86 merges)
 
-### Phase 3: Profile Fill
+### ✅ Phase 3: Profile Fill
 **Parallel Tasks:**
-- Task 003: Fill the profile when connecting Apple Health (depends on: 002)
+- ✔️ Task 003: Fill the profile when connecting Apple Health (depends on: 002)
 
-### Phase 4: Verification
+### ✅ Phase 4: Verification
 **Parallel Tasks:**
-- Task 004: UI tests, evidence and documentation (depends on: 002, 003)
+- ✔️ Task 004: UI tests, evidence and documentation (depends on: 002, 003)
 
 ### Post-phase Actions
 
