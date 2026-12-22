@@ -2,7 +2,7 @@
 id: 3
 group: "testflight-workflow"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - github-actions
@@ -18,11 +18,11 @@ When release-please creates a release on `main`, call `testflight.yml` with the 
 GitHub Actions (reusable workflows, job outputs, permissions).
 
 ## Acceptance Criteria
-- [ ] `.github/workflows/release-please.yml` has no workflow-level `permissions` with write access; the `release-please` job has `contents: write`, `issues: write`, `pull-requests: write`.
-- [ ] The release-please step has an `id` (e.g. `release`), and its job exposes `release_created` and `sha` as job outputs (`steps.release.outputs.release_created`, `steps.release.outputs.sha`; confirm the output names in the pinned action's README / `action.yml` for v5).
-- [ ] A new job `testflight` with `needs: release-please`, `if: needs.release-please.outputs.release_created == 'true'`, `permissions: contents: read`, `uses: ./.github/workflows/testflight.yml`, `with: sha: ${{ needs.release-please.outputs.sha }}`, and no `secrets:`.
-- [ ] `.github/scripts/ui-test-selection.sh` maps `.github/workflows/testflight.yml smoke` next to the `release-please.yml` line (~254). `bash .github/scripts/test-ui-test-selection.sh` passes and `scripts/check-ui-test-map.sh` (if present) reports no problem.
-- [ ] `actionlint .github/workflows/release-please.yml .github/workflows/testflight.yml` reports nothing.
+- [x] `.github/workflows/release-please.yml` has no workflow-level `permissions` with write access; the `release-please` job has `contents: write`, `issues: write`, `pull-requests: write`.
+- [x] The release-please step has an `id` (e.g. `release`), and its job exposes `release_created` and `sha` as job outputs (`steps.release.outputs.release_created`, `steps.release.outputs.sha`; confirm the output names in the pinned action's README / `action.yml` for v5).
+- [x] A new job `testflight` with `needs: release-please`, `if: needs.release-please.outputs.release_created == 'true'`, `permissions: contents: read`, `uses: ./.github/workflows/testflight.yml`, `with: sha: ${{ needs.release-please.outputs.sha }}`, and no `secrets:`.
+- [x] `.github/scripts/ui-test-selection.sh` maps `.github/workflows/testflight.yml smoke` next to the `release-please.yml` line (~254). `bash .github/scripts/test-ui-test-selection.sh` passes and `scripts/check-ui-test-map.sh` (if present) reports no problem.
+- [x] `actionlint .github/workflows/release-please.yml .github/workflows/testflight.yml` reports nothing.
 
 Use your internal Todo tool to track these and keep on track.
 

@@ -321,9 +321,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 002: TestFlight upload workflow (depends on: 001)
 
-### Phase 3: Release trigger
+### ✅ Phase 3: Release trigger
 **Parallel Tasks:**
-- Task 003: Call the TestFlight workflow from release-please (depends on: 002)
+- ✔️ Task 003: Call the TestFlight workflow from release-please (depends on: 002)
 
 ### Phase 4: Documentation
 **Parallel Tasks:**
