@@ -572,7 +572,7 @@ final class WeightGoalTests: XCTestCase {
             "Weight Goal warning and gentler date", result: "weightGoal.result", containing: "To reach",
             extra: "weightGoal.gentlerDate", in: app
         )
-        reveal("weightGoal.gentlerDate", in: app)
+        revealBelow("weightGoal.gentlerDate", in: app)
         press("weightGoal.gentlerDate", in: app)
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.waitToDisappear(timeout: 10),
@@ -666,7 +666,9 @@ final class WeightGoalTests: XCTestCase {
         openSettings("myGoals", in: app)
         reveal(result, in: app)
         waitForText(text, in: result, app: app, file: file, line: line)
-        if let extra { reveal(extra, in: app, file: file, line: line) }
+        // `extra` is below the result: `reveal` would drag down first, which
+        // closes the sheet from the top of the form (see `launch`).
+        if let extra { revealBelow(extra, in: app) }
         for appearance in ["light", "dark"] {
             setAppearance(appearance, in: app, file: file, line: line)
             reveal(result, in: app)
