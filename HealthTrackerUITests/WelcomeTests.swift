@@ -2,20 +2,23 @@ import XCTest
 
 /// The welcome and the screen tips (plan 62). Every other test launches with
 /// `-ui-testing`, which skips both; these ask for them with
-/// `-show-welcome YES` and `-show-tips YES`. The Apple Health page never
-/// appears here: the simulator has no Health, and the Mac has none.
+/// `-show-welcome YES` and `-show-tips YES`. The Apple Health page appears
+/// on iOS only with `-fake-health YES`: otherwise the tests take it to have
+/// no Health, and the Mac has none.
 final class WelcomeTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
     }
 
-    /// Get Started through Units (Kilojoules), Profile and Weight Goal with
-    /// nothing entered: each setup page counts its step, Skip Setup is on
+    /// Get Started through Apple Health (iOS, with the fake held connecting:
+    /// progress shows, with no Back and a disabled Skip Setup), Units
+    /// (Kilojoules), Profile and Weight Goal with nothing entered: each
+    /// setup page counts its step, Skip Setup is on
     /// the trailing side on iPhone, the last button reads Skip and closes
     /// the welcome, and Today is in kJ.
     @MainActor
     func testWelcomeFlow() {
-        let app = launchApp(arguments: ["-show-welcome", "YES"])
+        let app = launchApp(arguments: ["-show-welcome", "YES", "-fake-health", "YES", "-fake-health-connect-delay", "15"])
 
         _ = element("welcome-disclaimer", in: app)
         XCTAssertFalse(
@@ -23,7 +26,9 @@ final class WelcomeTests: XCTestCase {
             "Show Tips is still on the intro")
         press("welcome-get-started", in: app)
 
-        skipAppleHealthIfShown(in: app)
+        #if os(iOS)
+        connectFakeHealth(in: app)
+        #endif
         // Units is step 1 of 3, or 2 of 4 after the Apple Health step.
         let units = step("Units", in: app, oneOf: ["Step 1 of 3", "Step 2 of 4"])
         XCTAssertEqual(units.total - units.number, 2, "Units isn't two steps from the end: \(units)")
@@ -292,6 +297,24 @@ final class WelcomeTests: XCTestCase {
     }
 
     #if os(iOS)
+    /// The Apple Health page, before and while connecting, in light and
+    /// dark. The fake is held long enough for both screenshots.
+    @MainActor
+    func testEvidenceWelcomeAppleHealth() {
+        let app = launchApp(arguments: ["-show-welcome", "YES", "-fake-health", "YES", "-fake-health-connect-delay", "30"])
+        press("welcome-get-started", in: app)
+        let connect = element("welcome-connect-health", in: app)
+        waitUntilSettled(connect)
+        shoot("Welcome Apple Health", in: app)
+
+        press(connect)
+        _ = element("welcome-connecting", in: app)
+        shoot("Welcome Apple Health, connecting", in: app)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "units-energy").firstMatch.waitToExist(timeout: 60),
+            "Connecting didn't move on to Units")
+    }
+
     /// Profile and Weight Goal at a larger text size.
     @MainActor
     func testEvidenceWelcomeLargerText() {
@@ -311,6 +334,31 @@ final class WelcomeTests: XCTestCase {
     #endif
 
     // MARK: Helpers
+
+    #if os(iOS)
+    /// Connects on the Apple Health page. While it connects: progress, no
+    /// Back, and Skip Setup and both buttons disabled. Then Units, where
+    /// Skip Setup works again.
+    @MainActor
+    private func connectFakeHealth(in app: XCUIApplication) {
+        let connect = element("welcome-connect-health", in: app)
+        // The page slides in: a press mid-push lands where the button was.
+        waitUntilSettled(connect)
+        let back = app.navigationBars["Apple Health"].buttons.matching(identifier: "BackButton").firstMatch
+        XCTAssertTrue(back.waitToExist(timeout: 10), "No Back before connecting")
+        press(connect)
+        _ = element("welcome-connecting", in: app)
+        XCTAssertFalse(element("welcome-skip-setup", in: app).isEnabled, "Skip Setup works while connecting")
+        XCTAssertFalse(element("welcome-not-now", in: app).isEnabled, "Not Now works while connecting")
+        XCTAssertFalse(connect.isEnabled, "Connect Apple Health works while connecting")
+        XCTAssertTrue(back.waitToDisappear(timeout: 5), "Back shows while connecting")
+
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "units-energy").firstMatch.waitToExist(timeout: 30),
+            "Connecting didn't move on to Units")
+        XCTAssertTrue(element("welcome-skip-setup", in: app).isEnabled, "Skip Setup stayed disabled")
+    }
+    #endif
 
     /// A tip's title, which is how a tip is found: it has no button of its
     /// own, only the system's close button. Found by label among all
@@ -425,7 +473,7 @@ final class WelcomeTests: XCTestCase {
     }
 
     /// The Apple Health page is there only with Health available, which
-    /// the simulator and the Mac don't have; handle it if it ever is.
+    /// these launches don't expect; handle it if it ever is.
     @MainActor
     private func skipAppleHealthIfShown(in app: XCUIApplication) {
         #if os(iOS)

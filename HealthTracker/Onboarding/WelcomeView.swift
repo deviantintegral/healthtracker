@@ -86,6 +86,10 @@ struct WelcomeView: View {
 
     private var skipSetup: some View {
         Button("Skip Setup") { dismiss() }
+            #if os(iOS)
+            // Only true on the Apple Health page, until it moves on.
+            .disabled(isConnecting)
+            #endif
             .accessibilityIdentifier("welcome-skip-setup")
     }
 
@@ -169,7 +173,7 @@ struct WelcomeView: View {
                     .font(.system(size: 56))
                     .foregroundStyle(.red)
                     .accessibilityHidden(true)
-                Text("HealthTracker can read your weight and Active Energy from Apple Health, and write the weights and food you log.")
+                Text("HealthTracker can read your weight and activity from Apple Health, to help manage your daily calorie goal. It can also write the weights and food you log back to Apple Health, so you can see them in other apps.")
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -179,8 +183,16 @@ struct WelcomeView: View {
         }
         .navigationTitle("Apple Health")
         .navigationBarTitleDisplayMode(.inline)
+        // Leaving now would not stop the connection. Hiding Back also stops
+        // the swipe back.
+        .navigationBarBackButtonHidden(isConnecting)
+        .interactiveDismissDisabled(isConnecting)
         .safeAreaInset(edge: .bottom) {
             WelcomeButtonBar(progress: progressText(.appleHealth)) {
+                // In the bar, so large text never scrolls it out of sight.
+                if isConnecting {
+                    connectingProgress
+                }
                 Button("Connect Apple Health") { connectHealth() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
@@ -194,9 +206,24 @@ struct WelcomeView: View {
         }
     }
 
+    /// Shown while connecting: the first sync can take a while.
+    private var connectingProgress: some View {
+        VStack(spacing: 4) {
+            ProgressView("Connecting to Apple Health…")
+            Text("This can take a minute.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("welcome-connecting")
+    }
+
     /// Asks for access, then moves on whether or not it was granted.
     private func connectHealth() {
         isConnecting = true
+        AccessibilityNotification.Announcement(String(localized: "Connecting to Apple Health…")).post()
         Task {
             await healthSync?.connect()
             isConnecting = false

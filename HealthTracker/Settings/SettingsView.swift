@@ -151,6 +151,7 @@ extension Bundle {
     var displayVersion: String {
         BuildVersion.display(
             marketingVersion: marketingVersion,
+            build: nil,
             commit: object(forInfoDictionaryKey: "HTGitCommit") as? String
         )
     }

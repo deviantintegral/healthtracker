@@ -330,7 +330,7 @@ The iOS app uses `HealthTracker/HealthTracker-HealthKit-iOS.entitlements` by def
 - `Packages/HealthCore/Sources/HealthCore/HealthSync/`: the sync decisions. `WeightReconciler`, `FoodReconciler` and `ActivityReconciler` are pure functions, tested on Linux.
 - `Packages/HealthStore`: the sync fields added in `SchemaV3` and the helpers in `HealthSyncRecords.swift` that edit and delete synced records, bump versions and leave tombstones.
 - `Packages/HealthSync`: the `HealthGateway` protocol, `HealthKitGateway` (the only code that imports HealthKit), `FakeHealthGateway` for tests and the `HealthSyncEngine` actor. Its tests run on macOS: `swift test --package-path Packages/HealthSync`.
-- The app: `HealthSyncCoordinator` and Settings > Apple Health (`HealthTracker/Settings/HealthSettingsSection.swift`). UI tests launch with `-ui-testing YES -fake-health YES` to use the fake instead of HealthKit.
+- The app: `HealthSyncCoordinator` and Settings > Apple Health (`HealthTracker/Settings/HealthSettingsSection.swift`). UI tests launch with `-ui-testing YES -fake-health YES` to use the fake instead of HealthKit, and add `-fake-health-connect-delay <seconds>` to hold the fake in the connecting state.
 
 CI builds unsigned for the iOS Simulator, so the HealthKit entitlement isn't applied there and real HealthKit can't run. The engine is tested against the fake gateway, and the rules in HealthCore.
 

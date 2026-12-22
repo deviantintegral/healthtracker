@@ -38,12 +38,14 @@ public enum SiriAnswers {
     /// `energy` keeps the symbol for places that only show it.
     public static func spokenEnergy(_ kilocalories: Double, units: Units) -> String {
         let value = roundedDisplayEnergy(kilocalories, units: units)
-        let one = abs(value) == 1
-        let unit = switch units.energy {
-        case .kilocalories: one ? "calorie" : "calories"
-        case .kilojoules: one ? "kilojoule" : "kilojoules"
+        switch units.energy {
+        case .kilocalories:
+            // Already rounded, so this only adds the words.
+            return units.energy.formatInSentence(kilocalories: value, locale: units.locale)
+        case .kilojoules:
+            let unit = abs(value) == 1 ? "kilojoule" : "kilojoules"
+            return "\(number(value, fractionLength: 0...0, units: units)) \(unit)"
         }
-        return "\(number(value, fractionLength: 0...0, units: units)) \(unit)"
     }
 
     /// A weight in the user's unit, for example "82.4 kg" or "181.7 lb".

@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - swift
@@ -19,9 +19,9 @@ Add the two formatting rules to HealthCore, tested on Linux.
 swift, swift-testing
 
 ## Acceptance Criteria
-- [ ] `EnergyUnit` has a sentence form: "1,730 calories", "1 calorie", and for kilojoules "7,238 kJ".
-- [ ] `BuildVersion.display` takes a build number: a valid commit wins ("0.1.0 (abc1234)"), else a non-empty build ("0.1.0 (202612221930)"), else "0.1.0".
-- [ ] `cd Packages/HealthCore && swift test` passes, with new cases for both.
+- [x] `EnergyUnit` has a sentence form: "1,730 calories", "1 calorie", and for kilojoules "7,238 kJ".
+- [x] `BuildVersion.display` takes a build number: a valid commit wins ("0.1.0 (abc1234)"), else a non-empty build ("0.1.0 (202612221930)"), else "0.1.0".
+- [x] `cd Packages/HealthCore && swift test` passes, with new cases for both.
 
 ## Technical Requirements
 `Packages/HealthCore/Sources/HealthCore/Nutrition/NutrientValues.swift` (`EnergyUnit`), `Settings/BuildVersion.swift`, `Siri/SiriAnswers.swift`.

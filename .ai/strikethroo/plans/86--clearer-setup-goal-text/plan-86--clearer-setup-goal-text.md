@@ -164,10 +164,10 @@ graph TD
     004 --> 005
 ```
 
-### Phase 1: Rules and the Apple Health Page
+### ✅ Phase 1: Rules and the Apple Health Page
 **Parallel Tasks:**
-- Task 001: Energy in sentences and the build number
-- Task 002: Apple Health page: purpose and progress
+- ✔️ Task 001: Energy in sentences and the build number
+- ✔️ Task 002: Apple Health page: purpose and progress
 
 ### Phase 2: Settings Text
 **Parallel Tasks:**

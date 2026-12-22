@@ -58,4 +58,4 @@ TodayInspectorTests 30 1 25 1
 TodayTests 100 6 220 6
 TrendsTests 80 3 65 2
 WeightGoalTests 190 8 550 8
-WelcomeTests 45 3 80 3
+WelcomeTests 45 3 100 3  # plan 86: connecting to Apple Health on iPhone (estimate)
