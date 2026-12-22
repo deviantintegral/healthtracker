@@ -183,3 +183,31 @@ graph TD
 ### Execution Summary
 - Total Phases: 3
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-22
+
+### Results
+
+- The welcome's Apple Health page says why it connects and shows progress until the first sync finishes. Back, Skip Setup and swiping the welcome away wait for it.
+- Goal, maintenance and warning sentences say "calories" and stand their values out in bold. Figures, rows and fields keep "kcal".
+- The Profile and Reminders footers are shorter, and the welcome's Daily Goal has no footer about past days.
+- About shows the build number in TestFlight and Release builds, and the commit in Debug builds.
+- Checks: 602 HealthCore tests on Linux; warning-free macOS and iPhone builds; 30 Mac UI tests; the iPhone UI tests of the changed classes, on the Mac VMs.
+
+### Code Review
+
+Failed: no certified review ran (`no-reviewer-candidate`). See Noteworthy Events.
+
+### Noteworthy Events
+
+- **Review gate.** Result: `kind` skipped, `action` continue. The reviewer session the gate starts had no permission to write its readiness file, and no other reviewer is installed. (The full JSON line isn't copied: it holds local account details.) A separate agent then reviewed the whole diff read-only and found no defects. It doesn't replace the gate. Its one note: the system permission sheet may cut off VoiceOver's "Connecting to Apple Health…" on a device, which the simulator can't show.
+- Two iPhone tests in `WeightGoalTests` failed at first. The longer sentences moved a button below the fold, and the helper's first drag closed the Settings sheet. They now scroll down only.
+- Self-validation step 2 was narrowed to `HealthTracker/Settings`: the Weight screen's tip uses the same words and isn't part of this plan.
+
+### Necessary follow-ups
+
+- On a device: connect Apple Health in the welcome with VoiceOver on.
+- In a TestFlight build: check the build number in Settings > About and the Mac's About panel.
