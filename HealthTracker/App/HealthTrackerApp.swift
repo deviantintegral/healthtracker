@@ -89,6 +89,9 @@ struct HealthTrackerApp: App {
         // iCloud key-value storage needs the iCloud entitlement, which only
         // iCloud builds have. UI tests never touch iCloud.
         preferenceMirror = AppStore.isCloudKitBuild && !isUITesting ? PreferenceMirror.startShared() : nil
+        // On a first launch of an iCloud build, watches for another device's
+        // data. Before the container, which starts the import.
+        let iCloudArrival = ICloudArrival.make(for: onboarding.settings)
         let container = AppStore.makeContainer()
         UITestSeed.seedIfRequested(container)
         UITestSeed.seedTrendsIfRequested(container)
@@ -116,6 +119,15 @@ struct HealthTrackerApp: App {
         UNUserNotificationCenter.current().delegate = notificationDelegate
         watchLink = WatchLink.make(container: container)
         watchLink?.start()
+        #endif
+        // Last: the store is seeded, and Apple Health's state is known.
+        iCloudArrival?.use(container)
+        #if os(iOS)
+        onboarding.decideLaunch(watching: iCloudArrival) { [healthSync] in
+            (healthSync.isAvailable, healthSync.isConnected)
+        }
+        #else
+        onboarding.decideLaunch(watching: iCloudArrival) { (available: false, connected: false) }
         #endif
     }
 

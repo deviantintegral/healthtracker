@@ -167,9 +167,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 001: Welcome launch rule and user data check
 
-### Phase 2: iCloud Check
+### ✅ Phase 2: iCloud Check
 **Parallel Tasks:**
-- Task 002: Check iCloud before the welcome (depends on: 001; starts after plan 86 merges)
+- ✔️ Task 002: Check iCloud before the welcome (depends on: 001; starts after plan 86 merges)
 
 ### Phase 3: Profile Fill
 **Parallel Tasks:**

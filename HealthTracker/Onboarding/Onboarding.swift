@@ -22,6 +22,10 @@ final class Onboarding {
     private(set) static var shared: Onboarding?
 
     private(set) var settings: OnboardingSettings
+    /// What the welcome sheet shows. Once it is a page or nothing, it stays
+    /// so: connecting Apple Health or data arriving later must not pull a
+    /// page from under the user.
+    private(set) var launch = WelcomeLaunch.none
     /// A request to open the welcome that no window has claimed yet.
     private(set) var welcomeRequested: Bool
     /// Whether a window shows the welcome now. Tips wait until it closes:
@@ -29,6 +33,8 @@ final class Onboarding {
     private(set) var isWelcomeVisible = false
 
     @ObservationIgnored private let defaults: UserDefaults
+    /// Watches iCloud while `launch` is `checkingICloud`; `nil` otherwise.
+    @ObservationIgnored private var arrival: ICloudArrival?
 
     /// Whether screen tips are on.
     var tipsOn: Bool { OnboardingRules.tipsOn(settings) }
@@ -41,7 +47,7 @@ final class Onboarding {
     init(settings: OnboardingSettings, defaults: UserDefaults = .standard) {
         self.settings = settings
         self.defaults = defaults
-        welcomeRequested = OnboardingRules.showsWelcome(settings)
+        welcomeRequested = false
         Self.shared = self
     }
 
@@ -70,6 +76,48 @@ final class Onboarding {
         arguments.contains(AppStore.uiTestingArgument) && argumentValue(showTipsArgument, in: arguments) == "YES"
     }
 
+    /// Decides what this launch shows, and requests the welcome if that is
+    /// anything. Call it once, before any window opens. While the answer is
+    /// to check iCloud, every change `arrival` (`nil` without iCloud) reports
+    /// decides again. `health` is whether Apple Health is available and
+    /// connected.
+    func decideLaunch(
+        watching arrival: ICloudArrival?,
+        health: @escaping () -> (available: Bool, connected: Bool)
+    ) {
+        self.arrival = arrival
+        arrival?.onChange = { [weak self] in self?.decide(health()) }
+        decide(health())
+    }
+
+    private func decide(_ health: (available: Bool, connected: Bool)) {
+        launch = OnboardingRules.launch(settings, facts: WelcomeLaunchFacts(
+            syncs: arrival != nil,
+            account: arrival?.account ?? .unavailable,
+            importFinished: arrival?.importFinished ?? false,
+            hasUserData: arrival?.hasUserData ?? false,
+            stoppedWaiting: arrival?.stoppedWaiting ?? false,
+            healthAvailable: health.available,
+            healthConnected: health.connected))
+        welcomeRequested = launch != .none && !isWelcomeVisible
+        guard launch != .checkingICloud else { return }
+        stopWatching()
+        if launch == .none, !settings.welcomeSeen {
+            // Another device set the app up: nothing to show, now or later.
+            update(OnboardingRules.finished(settings, showTips: tipsOn))
+        }
+    }
+
+    private func stopWatching() {
+        arrival?.stop()
+        arrival = nil
+    }
+
+    /// The iCloud check's Set Up Now.
+    func setUpNow() {
+        arrival?.stopWaiting()
+    }
+
     /// Claims the welcome request for the calling window: `true` once per
     /// request, so only one window presents it. Call it only when the window
     /// can present.
@@ -80,11 +128,24 @@ final class Onboarding {
         return true
     }
 
-    /// The welcome closed, however it closed. `showTips` is its Show Tips
-    /// toggle.
+    /// The welcome sheet closed, however it closed. `showTips` is its Show
+    /// Tips toggle, which only the whole welcome has.
     func finishWelcome(showTips: Bool) {
         isWelcomeVisible = false
-        update(OnboardingRules.finished(settings, showTips: showTips))
+        switch launch {
+        case .checkingICloud:
+            // Not finished: the system closed it, so a window opens it again.
+            welcomeRequested = true
+            return
+        case .none:
+            // Data arrived, which `decide` recorded.
+            return
+        case .appleHealthOnly:
+            update(OnboardingRules.finished(settings, showTips: tipsOn))
+        case .full:
+            update(OnboardingRules.finished(settings, showTips: showTips))
+        }
+        launch = .none
     }
 
     /// Settings > About's Show Tips, switched off: no screen shows a tip.
@@ -98,9 +159,12 @@ final class Onboarding {
         update(OnboardingRules.tipsTurnedOn(settings))
     }
 
-    /// Show Welcome and Tips Again: tips on and new, and the welcome requested.
+    /// Show Welcome and Tips Again: tips on and new, and the whole welcome
+    /// requested. It never checks iCloud, and ends a check that is showing.
     func showWelcomeAndTipsAgain() {
+        stopWatching()
         update(OnboardingRules.shownAgain(settings))
+        launch = .full
         // Already open (Help while the welcome shows): no second request,
         // which would reopen it after it closes.
         welcomeRequested = !isWelcomeVisible

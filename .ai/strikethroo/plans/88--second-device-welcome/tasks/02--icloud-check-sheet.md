@@ -2,7 +2,7 @@
 id: 2
 group: "app"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - swiftui
@@ -20,10 +20,10 @@ On a first launch in an iCloud build, show the check, then the full welcome, the
 SwiftUI presentation and observation; CloudKit account status and Core Data's mirroring events.
 
 ## Acceptance Criteria
-- [ ] The paths in the plan's diagram work, driven by task 1's rule.
-- [ ] The check can only be left by Set Up Now, data arriving, or the rule giving up. Quitting during it doesn't record the welcome as seen.
-- [ ] Nothing watches iCloud in builds without it, once the welcome was seen, or under `-ui-testing`.
-- [ ] `scripts/mac-vm/run.sh build` has no warnings, and a build with `HEALTHTRACKER_CLOUDKIT=YES CODE_SIGNING_ALLOWED=NO` compiles.
+- [x] The paths in the plan's diagram work, driven by task 1's rule.
+- [x] The check can only be left by Set Up Now, data arriving, or the rule giving up. Quitting during it doesn't record the welcome as seen.
+- [x] Nothing watches iCloud in builds without it, once the welcome was seen, or under `-ui-testing`.
+- [x] `scripts/mac-vm/run.sh build` has no warnings, and a build with `HEALTHTRACKER_CLOUDKIT=YES CODE_SIGNING_ALLOWED=NO` compiles.
 
 ## Technical Requirements
 `NSPersistentCloudKitContainer.eventChangedNotification`, `.NSPersistentStoreRemoteChange`, `CKContainer.accountStatus()`. Main-actor state; Swift 6 concurrency without warnings.

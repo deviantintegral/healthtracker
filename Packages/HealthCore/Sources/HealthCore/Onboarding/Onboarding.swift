@@ -113,11 +113,6 @@ public struct WelcomeLaunchFacts: Equatable, Sendable {
 
 /// The onboarding decisions.
 public enum OnboardingRules {
-    /// Whether to open the welcome at launch.
-    public static func showsWelcome(_ settings: OnboardingSettings) -> Bool {
-        !settings.welcomeSeen
-    }
-
     /// What a launch shows. Show Welcome and Tips Again (a tip generation above
     /// zero) asks for the whole welcome, so it never checks iCloud. Otherwise
     /// the user's data, once there, wins over every reason to set up again.

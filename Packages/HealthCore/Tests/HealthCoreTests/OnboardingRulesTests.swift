@@ -18,9 +18,7 @@ struct OnboardingRulesTests {
         #expect(try decoder.decode(OnboardingSettings.self, from: data) == settings)
     }
 
-    @Test func welcomeAndTipsFollowTheStoredState() {
-        #expect(OnboardingRules.showsWelcome(OnboardingSettings()))
-        #expect(!OnboardingRules.showsWelcome(OnboardingSettings(welcomeSeen: true)))
+    @Test func tipsFollowTheStoredState() {
         #expect(OnboardingRules.tipsOn(OnboardingSettings()))
         #expect(!OnboardingRules.tipsOn(OnboardingSettings(tipsOff: true)))
     }
