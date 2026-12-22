@@ -249,7 +249,7 @@ narrow "$core" Makefile
 narrow "SmokeTests" .github/scripts/ui-test-selection.sh .github/scripts/test-ui-test-selection.sh
 narrow "SmokeTests" .github/scripts/ui-test-durations.sh .github/scripts/ui-test-durations.txt
 narrow "SmokeTests" scripts/check-ui-test-map.sh .github/scripts/ui-test-quarantine.txt
-narrow "SmokeTests" .github/workflows/pr-title.yml .github/workflows/release-please.yml
+narrow "SmokeTests" .github/workflows/pr-title.yml .github/workflows/release-please.yml .github/workflows/testflight.yml
 
 # --- A changed test file: its gate class and its evidence --------------
 narrow "SmokeTests SiriTests" HealthTrackerUITests/SiriTests.swift

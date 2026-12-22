@@ -38,7 +38,7 @@ struct TrendLoaderTests {
     @Test func emptyStoreGivesAnEmptyReport() throws {
         let report = try report()
         #expect(report.buckets.count == 7)
-        #expect(!report.hasLoggedDays)
+        #expect(report.loggedFood == .nothing)
         #expect(!report.weight.hasAnyWeighIns)
         #expect(!report.calories.hasGoal)
     }
