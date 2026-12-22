@@ -296,9 +296,9 @@ graph TD
 - ✔️ Task 1: Evaluation support target in HealthCore
 - ✔️ Task 3: Check the fixtures' expected values against the photos (no corrections)
 
-### Phase 2: Recordings in the Evaluation
+### ✅ Phase 2: Recordings in the Evaluation
 **Parallel Tasks:**
-- Task 2: Scan report, recordings and attribution in the evaluation (depends on: 1)
+- ✔️ Task 2: Scan report, recordings and attribution in the evaluation (depends on: 1)
 
 ### Phase 3: First Run
 **Parallel Tasks:**

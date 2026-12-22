@@ -21,6 +21,14 @@ struct ExpectedValuesTests {
             }
         }
     }
+
+    /// A product has no recording until the evaluation has run on it.
+    @Test func everyRecordingIsWellFormed() throws {
+        for product in Fixtures.products() where FileManager.default.fileExists(atPath: product.appending(path: "recording.json").path) {
+            let recording = try ScanRecording.load(product)
+            #expect(!recording.runs.isEmpty, "\(product.lastPathComponent): the recording has no runs")
+        }
+    }
 }
 
 /// Measures scanning accuracy and repeatability on the fixtures with the
@@ -32,7 +40,11 @@ struct ExpectedValuesTests {
 /// Each product is scanned `repeats` times, as in #163: every run is
 /// scored, a field counts as right only when it's right on every run
 /// (`LabelScoring`), and the report says whether OCR and the drafts matched
-/// across runs. Every scan is prepared as Scan Label prepares it (plan 56):
+/// across runs. For each wrong field it says where the value was lost: OCR,
+/// the model or the normaliser (`Attribution`). Each product's runs (the OCR
+/// text and the model's raw reading) are written to its `recording.json`,
+/// which is committed and never edited by hand. Every scan is prepared as
+/// Scan Label prepares it (plan 56):
 /// the model is prewarmed and the photos' OCR and prompt budget finish
 /// before Read Label. Each run reports its wait after Read Label, which
 /// compares with the total scan time of reports before plan 56, with the
@@ -49,13 +61,13 @@ struct EvaluationTests {
         let model = ScanModel.onDevice()
         try #require(model.availability == .available, "The on-device model isn't available: \(model.availability)")
         let language = ScanLanguage.english
-        let pageReader = DocumentReader(language: language)
-        let scanner = LabelScanner(models: [model], pageReader: pageReader, language: language)
+        let scanner = LabelScanner(models: [model], language: language)
+        let macOS = ProcessInfo.processInfo.operatingSystemVersionString
 
         var report = [
             "# Label scanning evaluation",
             "",
-            "Run \(Date.now.formatted(.iso8601)) on macOS \(ProcessInfo.processInfo.operatingSystemVersionString). "
+            "Run \(Date.now.formatted(.iso8601)) on macOS \(macOS). "
                 + "Model tier: on-device. Scan language: \(language.name). Scans per product: \(Self.repeats).",
             "",
         ]
@@ -70,10 +82,12 @@ struct EvaluationTests {
             let front = LabelImage.load(contentsOf: product.appending(path: "front.jpg")).map(LabelPhoto.init)
             let panel = LabelImage.load(contentsOf: product.appending(path: "panel.jpg")).map(LabelPhoto.init)
 
-            let scans = await RepeatScans.scan(times: Self.repeats, scanner: scanner, pageReader: pageReader, front: front, panel: panel)
+            let scans = await RepeatScans.scan(times: Self.repeats, scanner: scanner, front: front, panel: panel)
             if scans.draftsIdentical { identicalDrafts += 1 }
             if scans.ocrIdentical { identicalOCR += 1 }
             allRuns += scans.runs
+            let recording = scans.recording(macOS: macOS, language: language)
+            try recording.save(to: product)
 
             report.append("## \(product.lastPathComponent) (expected values: \(expected.status.rawValue))")
             report.append("")
@@ -92,6 +106,10 @@ struct EvaluationTests {
                 )
             }
             report.append("")
+            for section in [Attribution.report(score: score, recording: recording, expected: expected), recording.ocrDifferenceReport]
+            where !section.isEmpty {
+                report += section + [""]
+            }
         }
 
         report += LabelScoring.summary(scores)

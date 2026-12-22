@@ -57,10 +57,6 @@ public enum LabelScoring {
             let fold = { (s: String?) in (s ?? "").lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: " ") }
             return fold(a) == fold(b)
         }
-        func close(_ actual: Double?, _ wanted: Double, energy: Bool = false) -> Bool {
-            guard let actual else { return false }
-            return abs(actual - wanted) <= (energy ? 5 : max(0.5, 0.05 * wanted))
-        }
 
         var results = [
             FieldResult(field: .name, correct: same(label.name, expected.name), reasons: reasons(.name), detail: "\(label.name) / \(expected.name)"),
@@ -92,6 +88,12 @@ public enum LabelScoring {
             ))
         }
         return results
+    }
+
+    /// Whether a number is right: within `compare`'s tolerance.
+    static func close(_ actual: Double?, _ wanted: Double, energy: Bool = false) -> Bool {
+        guard let actual else { return false }
+        return abs(actual - wanted) <= (energy ? 5 : max(0.5, 0.05 * wanted))
     }
 
     /// The report's summary. A field counts as right only when it's right on

@@ -1,5 +1,6 @@
 import Foundation
 import HealthCore
+import LabelScanEvaluation
 import LabelScanning
 
 /// Scans the same photos several times and compares the runs, to measure
@@ -7,13 +8,12 @@ import LabelScanning
 /// real model; `LabelScannerTests` with stubs, so CI covers the comparison.
 struct RepeatScans {
     struct Run {
-        /// What OCR read from the front and the panel on this run. The
-        /// scanner doesn't return its OCR text, so it's read again here.
-        var frontText: RecognizedPage
-        var panelText: RecognizedPage
-        var outcome: ScanOutcome
-        /// How long each stage took (plan 56).
-        var timing: ScanTiming
+        /// The scanner's report: the outcome, the stages' times (plan 56),
+        /// and the OCR text and raw reading it used.
+        var scan: ScanReport
+
+        var outcome: ScanOutcome { scan.outcome }
+        var timing: ScanTiming { scan.timing }
 
         var draft: LabelDraft? {
             if case .draft(let draft, _, _) = outcome { draft } else { nil }
@@ -88,33 +88,40 @@ struct RepeatScans {
 
     var runs: [Run]
 
-    static func scan(
-        times: Int, scanner: LabelScanner, pageReader: any PageReading,
-        front: LabelPhoto?, panel: LabelPhoto?
-    ) async -> RepeatScans {
+    static func scan(times: Int, scanner: LabelScanner, front: LabelPhoto?, panel: LabelPhoto?) async -> RepeatScans {
         var runs: [Run] = []
         for _ in 0..<times {
-            let frontText = await read(front, with: pageReader)
-            let panelText = await read(panel, with: pageReader)
             // As in Scan Label (plan 56): prepared when the sheet opens, with
             // the photos' early work done while the user takes them.
             let prepared = scanner.prepare()
             prepared.update(front: front, panel: panel)
             await prepared.waitForEarlyWork()
-            let report = await scanner.scan(prepared: prepared)
-            runs.append(Run(frontText: frontText, panelText: panelText, outcome: report.outcome, timing: report.timing))
+            runs.append(Run(scan: await scanner.scan(prepared: prepared)))
         }
         return RepeatScans(runs: runs)
     }
 
-    private static func read(_ photo: LabelPhoto?, with reader: any PageReading) async -> RecognizedPage {
-        guard let photo else { return RecognizedPage() }
-        return (try? await reader.read(photo.image)) ?? RecognizedPage()
-    }
-
+    /// Whether the models were given the same OCR text on every run.
     var ocrIdentical: Bool {
         guard let first = runs.first else { return true }
-        return runs.allSatisfy { $0.frontText == first.frontText && $0.panelText == first.panelText }
+        return runs.allSatisfy { $0.scan.frontText == first.scan.frontText && $0.scan.panelText == first.scan.panelText }
+    }
+
+    /// The runs as `recording.json` keeps them.
+    func recording(macOS: String, language: ScanLanguage) -> ScanRecording {
+        ScanRecording(macOS: macOS, language: language.code, runs: runs.map { run in
+            var strategy: String?
+            var failure: String?
+            switch run.outcome {
+            case .draft(_, _, let used): strategy = used.rawValue
+            case .unavailable(let reason): failure = "unavailable (\(reason))"
+            case .failed(let message): failure = message
+            }
+            return ScanRecording.Run(
+                front: run.scan.frontText, panel: run.scan.panelText,
+                reading: run.scan.reading, strategy: strategy, failure: failure
+            )
+        })
     }
 
     /// Every run gave a draft, and they were all the same.
