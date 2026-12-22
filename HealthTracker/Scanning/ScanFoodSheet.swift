@@ -13,14 +13,15 @@ import VisionKit
 /// has the food, the food is ready at once. A bundled product shows its
 /// nutrition with an editable name and brand (Product Found) before Save;
 /// a photo of the Nutrition Facts panel checks it in the background, and
-/// one of the front is kept on the food. No
-/// Barcode, or an unknown barcode, goes on to the front and panel photos, which are
-/// read in the background or right away, as the presenter chooses (`reads`).
+/// one of the front is kept on the food. No Barcode, or an unknown barcode,
+/// goes on to the front and panel photos, which are read in the background
+/// or right away, as the presenter chooses (`reads`).
 ///
 /// iOS scans the barcode with the live camera scanner and guides the user
 /// through the two photos: the sheet moves to the panel by itself once the
-/// front photo is set, and the camera opens by itself when it's allowed. The Mac reads the barcode from a camera or from a photo of the
-/// product (opened, dropped or pasted), and shows both photo slots at once.
+/// front photo is set, and the camera opens by itself when it's allowed. The
+/// Mac reads the barcode from a camera or from a photo of the product
+/// (opened, dropped or pasted), and shows both photo slots at once.
 /// Dropped, pasted or initial photos are checked for a barcode first.
 ///
 /// A photo the barcode was read from, or that was chosen for its barcode, is
@@ -669,8 +670,7 @@ struct ScanFoodSheet: View {
     }
 
     /// Saves the bundled product as a food, with the front photo if there is
-    /// one, and queues the label check, in
-    /// one undoable edit.
+    /// one, and queues the label check, in one undoable edit.
     private func save(_ product: BarcodeProduct, checking: Bool) {
         let thumbnail = frontThumbnail
         let food = modelContext.edit(undoManager: undoManager) { () -> Food? in
@@ -740,8 +740,8 @@ struct ScanFoodSheet: View {
     /// Use Existing: the food takes the barcode, and the panel photo's check
     /// (if any) is queued on it, in one undoable edit. The front photo goes
     /// on it when it has none. The food's name and values never change, and
-    /// no food is created. A food that another
-    /// device gave the barcode meanwhile keeps it: this one is used anyway.
+    /// no food is created. A food that another device gave the barcode
+    /// meanwhile keeps it: this one is used anyway.
     private func useExisting(_ food: Food, for product: BarcodeProduct) {
         let thumbnail = frontThumbnail
         modelContext.edit(undoManager: undoManager) {

@@ -58,7 +58,10 @@ final class BarcodeTests: XCTestCase {
         press(camera)
         press("camera-use-photo", in: app)
         waitUntilGone("camera-use-photo", in: app)
-        _ = element("barcode-remove-front", in: app)
+        // Below the photo, where a lazy form may not have loaded it yet.
+        let remove = app.descendants(matching: .any).matching(identifier: "barcode-remove-front").firstMatch
+        scroll(to: remove, in: element("scan-food-form", in: app), maxDrags: 4)
+        XCTAssertTrue(remove.waitToExist(timeout: 10), "no front photo on Product Found")
         #endif
         attachScreenshot(named: "Barcode 02 Product found", app: app)
         press("barcode-check-label", in: app)
