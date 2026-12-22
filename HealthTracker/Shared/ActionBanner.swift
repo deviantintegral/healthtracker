@@ -19,14 +19,17 @@ struct ActionBanner: View {
     /// Identifiers for the message and the action.
     let identifiers: (message: String, action: String)
     let action: () -> Void
+    /// Hides this banner, and only this one: its timer can still end while
+    /// it animates away, when the next banner already shows.
     let dismiss: () -> Void
 
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControlEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if os(iOS)
-    /// How far a swipe has pulled the banner down.
-    @State private var dragOffset: CGFloat = 0
+    /// How far a swipe has pulled the banner down. Springs back to 0 when
+    /// the swipe ends or the system cancels it.
+    @GestureState(resetTransaction: Transaction(animation: .default)) private var dragOffset: CGFloat = 0
     #endif
 
     var body: some View {
@@ -101,15 +104,13 @@ struct ActionBanner: View {
 
     #if os(iOS)
     /// Follows the finger down and dismisses past a short distance, or on a
-    /// flick; springs back otherwise.
+    /// flick.
     private var swipeDown: some Gesture {
         DragGesture(minimumDistance: 10)
-            .onChanged { dragOffset = max(0, $0.translation.height) }
+            .updating($dragOffset) { value, offset, _ in offset = max(0, value.translation.height) }
             .onEnded { value in
                 if value.translation.height > 20 || value.predictedEndTranslation.height > 60 {
                     dismiss()
-                } else {
-                    withAnimation { dragOffset = 0 }
                 }
             }
     }

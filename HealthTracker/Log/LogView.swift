@@ -431,7 +431,7 @@ struct LogView: View {
                 day = .today
                 self.banner = nil
             } dismiss: {
-                self.banner = nil
+                if self.banner == banner { self.banner = nil }
             }
         case .deleted(let deletion):
             ActionBanner(
@@ -444,7 +444,7 @@ struct LogView: View {
                 self.banner = nil
                 undoManager?.undo()
             } dismiss: {
-                self.banner = nil
+                if self.banner == banner { self.banner = nil }
             }
             // Undo only ever undoes this delete.
             .expiresOnUndoChange(of: undoManager) {

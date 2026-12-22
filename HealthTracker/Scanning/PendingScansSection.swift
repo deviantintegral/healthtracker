@@ -154,13 +154,16 @@ struct PendingScanReview: View {
     let undoManager: UndoManager?
     /// Called with the food the review ends with.
     var onChoose: ((Food) -> Void)?
+    /// Called after a scanned label was applied to its food, with the Undo
+    /// banner to offer (iOS).
+    var onApplyLabel: ((Food, UndoOffer?) -> Void)?
     /// Called after the review's Dismiss dismissed the scan, with the Undo
     /// banner to offer (iOS).
     var onDismissScan: ((UndoOffer?) -> Void)?
 
     var body: some View {
         if scan.isCorrection {
-            CorrectionReview(scan: scan, undoManager: undoManager, onChoose: onChoose, onDismissScan: onDismissScan)
+            CorrectionReview(scan: scan, undoManager: undoManager, onApplyLabel: onApplyLabel, onDismissScan: onDismissScan)
         } else {
             PendingDraftReview(scan: scan, undoManager: undoManager, onChoose: onChoose)
         }
@@ -261,7 +264,7 @@ private struct PendingDraftReview: View {
 private struct CorrectionReview: View {
     let scan: PendingScan
     let undoManager: UndoManager?
-    var onChoose: ((Food) -> Void)?
+    var onApplyLabel: ((Food, UndoOffer?) -> Void)?
     var onDismissScan: ((UndoOffer?) -> Void)?
 
     @Environment(\.modelContext) private var modelContext
@@ -499,7 +502,15 @@ private struct CorrectionReview: View {
         let food = modelContext.edit(undoManager: undoManager) {
             scan.applyCorrection(thumbnailData: thumbnail, panelPhotoData: panel, in: modelContext)
         }
-        if let food { onChoose?(food) }
+        if let food {
+            let offer = UndoOffer.after(
+                actionName: String(localized: "Apply Scanned Label"),
+                message: String(localized: "Updated \(food.name)"),
+                undoManager: undoManager,
+                systemImage: "checkmark.circle.fill"
+            )
+            onApplyLabel?(food, offer)
+        }
         dismiss()
     }
 

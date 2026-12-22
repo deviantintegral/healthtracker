@@ -274,7 +274,7 @@ final class BarcodeTests: XCTestCase {
     }
 
     /// The seeded To Review list: the correction's values side by side,
-    /// Apply in one step, and undo on the Mac.
+    /// Apply in one step, and undo (⌘Z on the Mac, the banner on iOS).
     @MainActor
     private func correctionAppliesAndUndoes(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
@@ -349,8 +349,12 @@ final class BarcodeTests: XCTestCase {
         #if os(macOS)
         // One undo brings the correction back, and the old values with it.
         app.typeKey("z", modifierFlags: .command)
-        _ = element("pending-scan-Label check: \(peanutButter)", in: app)
+        #else
+        XCTAssertTrue(element("undo-banner", in: app).wait(for: \.[showing: "Updated \(peanutButter)"], toEqual: true, timeout: 10), "No Updated banner")
+        attachScreenshot(named: "Barcode 17 Label applied, with Undo", app: app)
+        press("undo-banner-undo", in: app)
         #endif
+        _ = element("pending-scan-Label check: \(peanutButter)", in: app)
     }
 
     /// A pending scan's photos open in Quick Look from To Review's context

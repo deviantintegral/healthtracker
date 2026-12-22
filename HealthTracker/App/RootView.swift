@@ -287,7 +287,7 @@ struct RootView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        // One Settings sheet for the window, also opened by the goal links.
+        // Settings, from Today's button. The goal links present their own.
         .sheet(isPresented: $settingsShown) {
             SettingsView()
                 .uiTestColorScheme()

@@ -153,7 +153,7 @@ struct EntryForm: View {
                             self.banner = nil
                             undoManager?.undo()
                         } dismiss: {
-                            self.banner = nil
+                            if self.banner == banner { self.banner = nil }
                         }
                         // Undo only ever undoes this log.
                         .expiresOnUndoChange(of: undoManager) {

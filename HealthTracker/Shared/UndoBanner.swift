@@ -67,7 +67,7 @@ private struct UndoBannerModifier: ViewModifier {
                         offer = nil
                         undoManager?.undo()
                     } dismiss: {
-                        offer = nil
+                        if offer == shown { offer = nil }
                     }
                     .expiresOnUndoChange(of: undoManager) {
                         if offer == shown { offer = nil }

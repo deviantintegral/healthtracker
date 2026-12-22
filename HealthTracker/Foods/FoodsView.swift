@@ -392,6 +392,10 @@ struct FoodsView: View {
                     PendingScanReview(scan: scan, undoManager: undoManager) { food in
                         self.sheet = nil
                         select(food)
+                    } onApplyLabel: { food, offer in
+                        self.sheet = nil
+                        select(food)
+                        undoOffer = offer
                     } onDismissScan: { offer in
                         self.sheet = nil
                         undoOffer = offer
