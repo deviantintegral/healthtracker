@@ -2,7 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before synced attributes were encrypted in
+/// iCloud. Frozen: it is kept only so `HealthStoreMigrationPlan` can migrate
+/// older stores to `SchemaV16`.
 ///
 /// SchemaV15 adds `CalorieGoal.sourceRaw`, which records that a daily goal
 /// was set from the weight goal's Use This Goal (`CalorieGoalSource`). It is
@@ -726,17 +728,3 @@ public enum SchemaV15: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV15.Food
-public typealias RecipeIngredient = SchemaV15.RecipeIngredient
-public typealias Meal = SchemaV15.Meal
-public typealias FoodEntry = SchemaV15.FoodEntry
-public typealias WeightEntry = SchemaV15.WeightEntry
-public typealias CalorieGoal = SchemaV15.CalorieGoal
-public typealias DailyActivity = SchemaV15.DailyActivity
-public typealias PendingHealthDeletion = SchemaV15.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV15.HealthSyncState
-public typealias PendingScan = SchemaV15.PendingScan
-public typealias WeightGoal = SchemaV15.WeightGoal
-public typealias UserProfile = SchemaV15.UserProfile
-

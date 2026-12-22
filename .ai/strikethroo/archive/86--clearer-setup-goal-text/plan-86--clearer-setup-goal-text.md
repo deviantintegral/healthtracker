@@ -204,7 +204,7 @@ Failed: no certified review ran (`no-reviewer-candidate`). See Noteworthy Events
 ### Noteworthy Events
 
 - **Review gate.** Result: `kind` skipped, `action` continue. The reviewer session the gate starts had no permission to write its readiness file, and no other reviewer is installed. (The full JSON line isn't copied: it holds local account details.) A separate agent then reviewed the whole diff read-only and found no defects. It doesn't replace the gate. Its one note: the system permission sheet may cut off VoiceOver's "Connecting to Apple Health…" on a device, which the simulator can't show.
-- Two iPhone tests in `WeightGoalTests` failed at first. The longer sentences moved a button below the fold, and the helper's first drag closed the Settings sheet. They now scroll down only.
+- Two iPhone tests in `WeightGoalTests` failed at first on the Mac VM: the helper's first drag closed the Settings sheet. They fail there without this change too, though `main` passes in CI. They now scroll down only.
 - Self-validation step 2 was narrowed to `HealthTracker/Settings`: the Weight screen's tip uses the same words and isn't part of this plan.
 
 ### Necessary follow-ups

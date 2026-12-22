@@ -89,6 +89,9 @@ struct HealthTrackerApp: App {
         // iCloud key-value storage needs the iCloud entitlement, which only
         // iCloud builds have. UI tests never touch iCloud.
         preferenceMirror = AppStore.isCloudKitBuild && !isUITesting ? PreferenceMirror.startShared() : nil
+        #if DEBUG && HEALTHTRACKER_CLOUDKIT
+        AppStore.initializeCloudKitSchemaIfRequested()
+        #endif
         // On a first launch of an iCloud build, watches for another device's
         // data. Before the container, which starts the import.
         let iCloudArrival = ICloudArrival.make(for: onboarding.settings)
