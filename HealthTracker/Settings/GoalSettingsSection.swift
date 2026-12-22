@@ -11,6 +11,8 @@ struct GoalSettingsSection: View {
     /// The weight-goal status (loaded by `WeightGoalSettingsSection`), for the
     /// pace warning; without it only the floor warning shows.
     let status: WeightGoalStatus?
+    /// Off in the welcome, where there are no past days to speak of.
+    var showsFooter = true
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
@@ -70,7 +72,9 @@ struct GoalSettingsSection: View {
             Text("Daily Calorie Goal")
                 .accessibilityIdentifier("dailyGoal.header")
         } footer: {
-            Text("A new goal applies from today. Past days keep the goal they had.")
+            if showsFooter {
+                Text("A new goal applies from today. Past days keep the goal they had.")
+            }
         }
     }
 

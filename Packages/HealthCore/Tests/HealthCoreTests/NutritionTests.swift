@@ -82,6 +82,19 @@ struct NutrientValuesTests {
         #expect(EnergyUnit.kilocalories.kilocalories(from: 100) == 100)
     }
 
+    @Test(arguments: [
+        (EnergyUnit.kilocalories, 1730.0, "1,730 calories"),
+        (.kilocalories, 1.2, "1 calorie"),
+        (.kilocalories, 0, "0 calories"),
+        (.kilocalories, -0.2, "0 calories"),
+        // Halves round to even, as the app's figures do.
+        (.kilocalories, 2.5, "2 calories"),
+        (.kilojoules, 1730, "7,238 kJ"),
+    ])
+    func energyInASentence(unit: EnergyUnit, kilocalories: Double, expected: String) {
+        #expect(unit.formatInSentence(kilocalories: kilocalories, locale: Locale(identifier: "en_CA")) == expected)
+    }
+
     @Test func everyNutrientHasAUniqueStableKey() {
         let keys = Nutrient.allCases.map(\.rawValue)
         #expect(Set(keys).count == keys.count)

@@ -146,12 +146,23 @@ extension Bundle {
     }
 
     /// The version as shown to the user: the marketing version, followed by
-    /// the commit hash in Debug builds, such as "0.1.0 (abc1234-dirty)".
+    /// the commit hash in Debug builds, such as "0.1.0 (abc1234-dirty)", and
+    /// otherwise by the build number, such as "0.1.0 (202612221930)".
     /// Backups record `marketingVersion`, not this.
     var displayVersion: String {
+        version(commit: object(forInfoDictionaryKey: "HTGitCommit") as? String)
+    }
+
+    /// Whether `displayVersion` names a commit instead of the build number.
+    var displaysCommit: Bool {
+        displayVersion != version(commit: nil)
+    }
+
+    private func version(commit: String?) -> String {
         BuildVersion.display(
             marketingVersion: marketingVersion,
-            commit: object(forInfoDictionaryKey: "HTGitCommit") as? String
+            build: object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+            commit: commit
         )
     }
 }

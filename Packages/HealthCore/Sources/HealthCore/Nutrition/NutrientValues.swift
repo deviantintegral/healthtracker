@@ -1,3 +1,5 @@
+import Foundation
+
 /// Nutrient amounts in canonical units (see `Nutrient.unit`).
 ///
 /// A missing nutrient means "unknown", not zero. Encodes as a dictionary
@@ -68,5 +70,20 @@ public enum EnergyUnit: String, CaseIterable, Codable, Sendable {
         case .kilocalories: kilocalories
         case .kilojoules: kilocalories * Self.kilojoulesPerKilocalorie
         }
+    }
+
+    /// A stored kcal value as written in a sentence, rounded as the app's
+    /// figures are: "1,730 calories", "1 calorie" or "7,238 kJ". Figures,
+    /// rows and fields keep "kcal".
+    public func formatInSentence(kilocalories: Double, locale: Locale = .current) -> String {
+        var value = value(fromKilocalories: kilocalories).rounded(.toNearestOrEven)
+        // Negative zero would format as "-0".
+        if value == 0 { value = 0 }
+        let number = value.formatted(.number.precision(.fractionLength(0)).locale(locale))
+        let unit = switch self {
+        case .kilocalories: abs(value) == 1 ? "calorie" : "calories"
+        case .kilojoules: rawValue
+        }
+        return "\(number) \(unit)"
     }
 }

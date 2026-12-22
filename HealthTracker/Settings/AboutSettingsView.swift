@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The About pane: version, whether iCloud sync is on, the food data
+/// The About pane: version and build, whether iCloud sync is on, the food data
 /// credits, Show Tips, Show Welcome and Tips Again and the medical
 /// disclaimer.
 struct AboutSettingsView: View {

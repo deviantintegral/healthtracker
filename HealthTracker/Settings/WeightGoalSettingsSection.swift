@@ -292,7 +292,7 @@ struct CalorieGoalWarningRow: View {
     private func text(_ warning: CalorieGoalWarning) -> String {
         switch warning {
         case .belowMinimum(let kilocalories):
-            String(localized: "Below \(energyUnit.format(kilocalories: kilocalories)) a day is lower than usually advised without medical support.")
+            String(localized: "Below \(energyUnit.formatInSentence(kilocalories: kilocalories)) a day is lower than usually advised without medical support.")
         case .fastPace(let weekly, _):
             weekly < 0
                 ? String(localized: "This would lose about \(weightUnit.format(kilograms: abs(weekly))) a week, more than 1% of your weight.")

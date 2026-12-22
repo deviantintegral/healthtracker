@@ -243,7 +243,7 @@ final class WeightGoalTests: XCTestCase {
         reveal("weightGoal.result", in: app)
         waitForText("To reach 75.0 kg by", in: "weightGoal.result", app: app)
         reveal("weightGoal.maintenanceFootnote", in: app)
-        waitForText("profile", in: "weightGoal.maintenanceFootnote", app: app)
+        waitForText("calories a day, from your profile", in: "weightGoal.maintenanceFootnote", app: app)
 
         // Remove clears it, and the result asks for it again.
         reveal("profile.birthDate", in: app)
@@ -263,16 +263,18 @@ final class WeightGoalTests: XCTestCase {
         openSettings("myGoals", in: app)
         reveal("weightGoal.result", in: app)
         waitForText("To reach 74.0 kg by", in: "weightGoal.result", app: app)
-        reveal("weightGoal.warning", in: app)
+        // In screen order, scrolling down only: a drag down from the top of
+        // the form closes the sheet (see `launch`).
+        revealBelow("weightGoal.warning", in: app)
         XCTAssertEqual(
             app.descendants(matching: .any).matching(identifier: "weightGoal.warning").count, 1,
             "The warnings aren't one row")
         waitForText("A later target date", in: "weightGoal.warning", app: app)
-        reveal("weightGoal.useThisGoal", in: app)
-        waitForUseThisGoal(enabled: true, in: app)
-        reveal("weightGoal.gentlerDate", in: app)
+        revealBelow("weightGoal.gentlerDate", in: app)
         let gentler = element("weightGoal.gentlerDate", in: app)
         XCTAssertTrue(gentler.label.contains("Change Target Date to"), "The offer reads \(gentler.label)")
+        revealBelow("weightGoal.useThisGoal", in: app)
+        waitForUseThisGoal(enabled: true, in: app)
         press(gentler)
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.waitToDisappear(timeout: 10),
@@ -300,7 +302,7 @@ final class WeightGoalTests: XCTestCase {
         waitForText("You can’t reach 70.0 kg by", in: "weightGoal.result", app: app)
         let result = element("weightGoal.result", in: app)
         XCTAssertFalse(result.label.contains("-"), "The result shows a negative number: \(result.label)")
-        reveal("weightGoal.gentlerDate", in: app)
+        revealBelow("weightGoal.gentlerDate", in: app)
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "weightGoal.useThisGoal").firstMatch.exists,
             "Use This Goal is offered with no goal to use")
@@ -329,7 +331,7 @@ final class WeightGoalTests: XCTestCase {
             "2,000 kcal warns"
         )
         replaceGoal(with: "1000", in: app)
-        waitForText("1,200 kcal a day is lower than usually advised", in: "dailyGoal.warning", app: app)
+        waitForText("1,200 calories a day is lower than usually advised", in: "dailyGoal.warning", app: app)
         attachSettingsScreenshot(named: "Daily Goal below the floor", app: app)
 
         closeSettings(in: app)
@@ -570,9 +572,9 @@ final class WeightGoalTests: XCTestCase {
         var app = launch("steep")
         captureSettings(
             "Weight Goal warning and gentler date", result: "weightGoal.result", containing: "To reach",
-            extra: "weightGoal.gentlerDate", in: app
+            extra: "weightGoal.gentlerDate", extraIsBelow: true, in: app
         )
-        reveal("weightGoal.gentlerDate", in: app)
+        revealBelow("weightGoal.gentlerDate", in: app)
         press("weightGoal.gentlerDate", in: app)
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "weightGoal.warning").firstMatch.waitToDisappear(timeout: 10),
@@ -660,13 +662,17 @@ final class WeightGoalTests: XCTestCase {
     /// Screenshots a Weight Goal state in Settings, light then dark.
     @MainActor
     private func captureSettings(
-        _ name: String, result: String, containing text: String, extra: String? = nil,
+        _ name: String, result: String, containing text: String, extra: String? = nil, extraIsBelow: Bool = false,
         in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line
     ) {
         openSettings("myGoals", in: app)
         reveal(result, in: app)
         waitForText(text, in: result, app: app, file: file, line: line)
-        if let extra { reveal(extra, in: app, file: file, line: line) }
+        if let extra {
+            // Below the result, `reveal`'s first drag, down, could close the
+            // sheet from the top of the form (see `launch`).
+            if extraIsBelow { revealBelow(extra, in: app) } else { reveal(extra, in: app, file: file, line: line) }
+        }
         for appearance in ["light", "dark"] {
             setAppearance(appearance, in: app, file: file, line: line)
             reveal(result, in: app)
