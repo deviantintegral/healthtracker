@@ -181,6 +181,7 @@ final class UndoTests: XCTestCase {
             #if os(iOS)
             swipeDelete(foodRow(unused, in: app), in: app)
             waitUntilSettled(element("undo-banner-undo", in: app))
+            waitForBannerAnimation()
             attachScreenshot(named: "Undo 1 Foods banner, \(appearance)", app: app)
             pressSettled("undo-banner-undo", in: app)
             swipeDelete(foodRow(inRecipe, in: app), in: app)
@@ -209,12 +210,14 @@ final class UndoTests: XCTestCase {
             select(section: "weight", title: "Weight", in: app)
             swipeDelete(element("weight-row-value", in: app), in: app)
             waitUntilSettled(element("undo-banner-undo", in: app))
+            waitForBannerAnimation()
             attachScreenshot(named: "Undo 4 Weight banner, \(appearance)", app: app)
             pressSettled("undo-banner-undo", in: app)
 
             select(section: "log", title: "Log", in: app)
             deleteMeal("Breakfast", in: app)
             waitUntilSettled(element("log-deleted-undo", in: app))
+            waitForBannerAnimation()
             attachScreenshot(named: "Undo 5 Log banner, \(appearance)", app: app)
             pressSettled("log-deleted-undo", in: app)
             _ = element("meal-actions-Breakfast", in: app)
@@ -228,6 +231,7 @@ final class UndoTests: XCTestCase {
         select(section: "foods", title: "Foods", in: app)
         swipeDelete(foodRow(unused, in: app), in: app)
         waitUntilSettled(element("undo-banner-undo", in: app))
+        waitForBannerAnimation()
         attachScreenshot(named: "Undo 6 Foods banner, accessibility text size", app: app)
         #endif
     }

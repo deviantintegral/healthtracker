@@ -279,6 +279,7 @@ final class AddFoodTests: XCTestCase {
             waitUntilSettled(quickLog)
             press(quickLog)
             let undo = element("add-food-undo", in: app)
+            waitForBannerAnimation()
             attachScreenshot(named: "Add Food 7 logged with Undo, \(appearance)", app: app)
             // Undo removes the Dinner again, for the next round.
             press(undo)
@@ -316,6 +317,7 @@ final class AddFoodTests: XCTestCase {
         waitUntilSettled(quickLog)
         press(quickLog)
         _ = element("add-food-undo", in: app)
+        waitForBannerAnimation()
         attachScreenshot(named: "Add Food 10 banner at an accessibility size", app: app)
     }
     #endif

@@ -438,6 +438,13 @@ extension XCTestCase {
         return app.tabBars.buttons[title].firstMatch
     }
 
+    /// Waits for a banner to finish sliding in, before a screenshot. Its
+    /// reported frame is the final one from the start, so
+    /// `waitUntilSettled` can't tell.
+    func waitForBannerAnimation() {
+        usleep(800_000)
+    }
+
     /// Asserts an icon-only control's hit area is at least 44 × 44 points
     /// (the app's `minimumHitTarget()`). Straight after a tab switch an
     /// element can exist before its first layout, with an empty frame, so

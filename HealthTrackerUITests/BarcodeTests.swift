@@ -351,6 +351,7 @@ final class BarcodeTests: XCTestCase {
         app.typeKey("z", modifierFlags: .command)
         #else
         XCTAssertTrue(element("undo-banner", in: app).wait(for: \.[showing: "Updated \(peanutButter)"], toEqual: true, timeout: 10), "No Updated banner")
+        waitForBannerAnimation()
         attachScreenshot(named: "Barcode 17 Label applied, with Undo", app: app)
         press("undo-banner-undo", in: app)
         #endif

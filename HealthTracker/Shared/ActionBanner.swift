@@ -34,7 +34,6 @@ struct ActionBanner: View {
 
     var body: some View {
         content
-            .shadow(radius: 4, y: 2)
             .accessibilityElement(children: .contain)
             #if os(iOS)
             .offset(y: dragOffset)
@@ -58,7 +57,7 @@ struct ActionBanner: View {
                 actionButton
             }
             .padding(16)
-            .background(.regularMaterial, in: .rect(cornerRadius: 20))
+            .background { surface(.rect(cornerRadius: 20)) }
         } else {
             HStack(spacing: 12) {
                 label
@@ -71,8 +70,16 @@ struct ActionBanner: View {
             #if os(macOS)
             .padding(.vertical, 8)
             #endif
-            .background(.regularMaterial, in: .capsule)
+            .background { surface(.capsule) }
         }
+    }
+
+    /// The shadow is the shape's own: on the whole banner, the text would
+    /// cast one through the material too.
+    private func surface(_ shape: some Shape) -> some View {
+        shape
+            .fill(.regularMaterial)
+            .shadow(radius: 4, y: 2)
     }
 
     /// One element that reads the message, without the symbol's name.
