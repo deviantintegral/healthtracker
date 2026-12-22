@@ -231,3 +231,36 @@ The manual-testing issue needs a paid Apple Developer Program membership, an iCl
   - iCloud key-value storage;
   - backups saved to iCloud Drive;
   - any change to plan 84.
+
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: SchemaV16 with encrypted attributes] --> 002[Task 002: Debug CloudKit schema initialisation]
+    001 --> 003[Task 003: Docs and manual-testing issue]
+    002 --> 003
+```
+
+### ✅ Phase 1: Encrypted schema
+**Parallel Tasks:**
+- ✔️ Task 001: SchemaV16 with every synced attribute encrypted
+
+### Phase 2: Schema initialisation
+**Parallel Tasks:**
+- Task 002: Debug launch argument that creates the CloudKit Development schema (depends on: 001)
+
+### Phase 3: Documentation
+**Parallel Tasks:**
+- Task 003: Documentation and the manual-testing issue (depends on: 001, 002)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 3
+- Total Tasks: 3
