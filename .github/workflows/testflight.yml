@@ -1,0 +1,356 @@
+name: TestFlight
+
+# Archives, signs, checks and uploads the iPhone app (with the Apple Watch
+# app and its widgets) and the Mac app to TestFlight. Started by hand on
+# main, or by another workflow with the commit to build. Never on a pull
+# request or a push: the job reads signing secrets, which exist only in the
+# `testflight` environment, so it waits there until it is approved. It runs
+# no tests (CI has tested main).
+on:
+  workflow_dispatch: {}
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit to build and upload.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    name: Upload to TestFlight
+    runs-on: xcode-27
+    # The secrets are the environment's own. A caller passes none:
+    # workflow_call can't pass environment secrets.
+    environment: testflight
+    permissions:
+      contents: read
+    # Uploads never overlap, and one in progress is never cancelled.
+    concurrency:
+      group: testflight
+      cancel-in-progress: false
+    timeout-minutes: 90
+    env:
+      BUILD_DIR: build/testflight
+    steps:
+      # In a called workflow, github.ref and github.event_name are the
+      # caller's, so a call is recognised by its sha input.
+      - name: Check the ref
+        env:
+          REF: ${{ github.ref }}
+          EVENT: ${{ github.event_name }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          if [ "$REF" != refs/heads/main ]; then
+            echo "::error::TestFlight uploads run only on main, not $REF."
+            exit 1
+          fi
+          if [ "$EVENT" != workflow_dispatch ] && [ -z "$SHA" ]; then
+            echo "::error::The calling workflow passed an empty sha."
+            exit 1
+          fi
+
+      # Names every missing secret at once, before the slow steps.
+      - name: Check the secrets
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          DISTRIBUTION_CERTIFICATE_P12: ${{ secrets.DISTRIBUTION_CERTIFICATE_P12 }}
+          DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          MAC_INSTALLER_CERTIFICATE_P12: ${{ secrets.MAC_INSTALLER_CERTIFICATE_P12 }}
+          MAC_INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.MAC_INSTALLER_CERTIFICATE_PASSWORD }}
+          PROFILE_IOS_APP: ${{ secrets.PROFILE_IOS_APP }}
+          PROFILE_WATCH_APP: ${{ secrets.PROFILE_WATCH_APP }}
+          PROFILE_WATCH_WIDGETS: ${{ secrets.PROFILE_WATCH_WIDGETS }}
+          PROFILE_MAC_APP: ${{ secrets.PROFILE_MAC_APP }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          missing=0
+          for name in APPLE_TEAM_ID \
+            DISTRIBUTION_CERTIFICATE_P12 DISTRIBUTION_CERTIFICATE_PASSWORD \
+            MAC_INSTALLER_CERTIFICATE_P12 MAC_INSTALLER_CERTIFICATE_PASSWORD \
+            PROFILE_IOS_APP PROFILE_WATCH_APP PROFILE_WATCH_WIDGETS PROFILE_MAC_APP \
+            ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret $name is missing from the testflight environment."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      # A release call names the tagged commit, which can be older than the
+      # run's github.sha.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ inputs.sha || github.sha }}
+          persist-credentials: false
+
+      # Selects Xcode, installs XcodeGen and runs `xcodegen generate`, as CI
+      # does.
+      - uses: ./.github/actions/setup-xcode
+
+      # A throwaway keychain with a random password holds both certificates.
+      # Each profile is installed under its UUID, and its name is kept for
+      # the archive and export steps. Both profile directories are filled:
+      # the second is the one newer Xcode versions use.
+      - name: Install the certificates and profiles
+        env:
+          DISTRIBUTION_CERTIFICATE_P12: ${{ secrets.DISTRIBUTION_CERTIFICATE_P12 }}
+          DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          MAC_INSTALLER_CERTIFICATE_P12: ${{ secrets.MAC_INSTALLER_CERTIFICATE_P12 }}
+          MAC_INSTALLER_CERTIFICATE_PASSWORD: ${{ secrets.MAC_INSTALLER_CERTIFICATE_PASSWORD }}
+          PROFILE_IOS_APP: ${{ secrets.PROFILE_IOS_APP }}
+          PROFILE_WATCH_APP: ${{ secrets.PROFILE_WATCH_APP }}
+          PROFILE_WATCH_WIDGETS: ${{ secrets.PROFILE_WATCH_WIDGETS }}
+          PROFILE_MAC_APP: ${{ secrets.PROFILE_MAC_APP }}
+        run: |
+          umask 077
+          signing="$RUNNER_TEMP/signing"
+          mkdir -p "$signing"
+
+          keychain="$signing/testflight.keychain-db"
+          password=$(openssl rand -hex 24)
+          security create-keychain -p "$password" "$keychain"
+          # Stays unlocked for longer than the job can run.
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$DISTRIBUTION_CERTIFICATE_P12" | base64 --decode > "$signing/distribution.p12"
+          printf '%s' "$MAC_INSTALLER_CERTIFICATE_P12" | base64 --decode > "$signing/installer.p12"
+          security import "$signing/distribution.p12" -k "$keychain" \
+            -P "$DISTRIBUTION_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          security import "$signing/installer.p12" -k "$keychain" \
+            -P "$MAC_INSTALLER_CERTIFICATE_PASSWORD" -T /usr/bin/productbuild -T /usr/bin/security
+          # Lets Apple's tools use the keys without a password prompt.
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          # Added to the search list, keeping what is already on it.
+          existing=()
+          while IFS= read -r line; do
+            line=${line#*\"}
+            existing+=("${line%\"*}")
+          done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$keychain" "${existing[@]}"
+          security find-identity -v "$keychain"
+
+          install_profile() {
+            local variable=$1 extension=$2 file uuid name directory
+            file="$signing/$variable.$extension"
+            printf '%s' "${!variable}" | base64 --decode > "$file"
+            security cms -D -i "$file" -o "$signing/$variable.plist"
+            uuid=$(plutil -extract UUID raw -o - "$signing/$variable.plist")
+            name=$(plutil -extract Name raw -o - "$signing/$variable.plist")
+            for directory in "$HOME/Library/MobileDevice/Provisioning Profiles" \
+              "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+              mkdir -p "$directory"
+              cp "$file" "$directory/$uuid.$extension"
+              # For the cleanup step.
+              echo "$directory/$uuid.$extension" >> "$signing/installed-profiles"
+            done
+            echo "${variable}_NAME=$name" >> "$GITHUB_ENV"
+            echo "$variable: $name ($uuid)"
+          }
+          install_profile PROFILE_IOS_APP mobileprovision
+          install_profile PROFILE_WATCH_APP mobileprovision
+          install_profile PROFILE_WATCH_WIDGETS mobileprovision
+          install_profile PROFILE_MAC_APP provisionprofile
+
+      # One build number for every target of both platforms: App Store Connect
+      # rejects a repeat, and the watch app's must match its iPhone app's. A
+      # UTC timestamp only goes up, whichever trigger started the run.
+      #
+      # Signing is manual, so no Admin-role key or -allowProvisioningUpdates
+      # is needed. Each target picks up its profile through its own
+      # HEALTHTRACKER_PROFILE_* variable (project.yml, Release settings).
+      # HEALTHTRACKER_CLOUDKIT=YES selects the iCloud entitlements.
+      - name: Archive (iOS and watchOS)
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          build_number=$(date -u +%Y%m%d%H%M)
+          # For the Mac archive.
+          echo "BUILD_NUMBER=$build_number" >> "$GITHUB_ENV"
+          xcodebuild archive \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$BUILD_DIR/ios.xcarchive" \
+            HEALTHTRACKER_CLOUDKIT=YES \
+            HEALTHTRACKER_PCC=NO \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            CURRENT_PROJECT_VERSION="$build_number" \
+            HEALTHTRACKER_PROFILE_APP="$PROFILE_IOS_APP_NAME" \
+            HEALTHTRACKER_PROFILE_WATCH="$PROFILE_WATCH_APP_NAME" \
+            HEALTHTRACKER_PROFILE_WIDGETS="$PROFILE_WATCH_WIDGETS_NAME" \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      # The same target built for the Mac, which has no watch app.
+      - name: Archive (macOS)
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          xcodebuild archive \
+            -project HealthTracker.xcodeproj \
+            -scheme HealthTracker \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -archivePath "$BUILD_DIR/macos.xcarchive" \
+            HEALTHTRACKER_CLOUDKIT=YES \
+            HEALTHTRACKER_PCC=NO \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            HEALTHTRACKER_PROFILE_APP="$PROFILE_MAC_APP_NAME" \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      # An .ipa for iOS and a signed installer .pkg for macOS. The options are
+      # written here because the profile names come from the secrets.
+      - name: Export
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          python3 -I - <<'PYTHON'
+          import os
+          import plistlib
+
+          env = os.environ
+          app = "ca.furrypaws.healthtracker.app"
+          common = {
+              "method": "app-store-connect",
+              "destination": "export",
+              "teamID": env["APPLE_TEAM_ID"],
+              "signingStyle": "manual",
+              "signingCertificate": "Apple Distribution",
+              "iCloudContainerEnvironment": "Production",
+              # Keep the build number the archive was given.
+              "manageAppVersionAndBuildNumber": False,
+          }
+          options = {
+              "ios": {
+                  **common,
+                  "provisioningProfiles": {
+                      app: env["PROFILE_IOS_APP_NAME"],
+                      app + ".watchkitapp": env["PROFILE_WATCH_APP_NAME"],
+                      app + ".watchkitapp.widgets": env["PROFILE_WATCH_WIDGETS_NAME"],
+                  },
+              },
+              "macos": {
+                  **common,
+                  "installerSigningCertificate": "Mac Installer Distribution",
+                  "provisioningProfiles": {app: env["PROFILE_MAC_APP_NAME"]},
+              },
+          }
+          for platform, contents in options.items():
+              with open(f"{env['BUILD_DIR']}/export-{platform}.plist", "wb") as file:
+                  plistlib.dump(contents, file)
+          PYTHON
+          for platform in ios macos; do
+            xcodebuild -exportArchive \
+              -archivePath "$BUILD_DIR/$platform.xcarchive" \
+              -exportPath "$BUILD_DIR/$platform" \
+              -exportOptionsPlist "$BUILD_DIR/export-$platform.plist"
+          done
+
+      # The committed entitlements name the development push environment and
+      # no CloudKit environment; distribution signing is expected to make both
+      # production, which Apple doesn't document. So read what was actually
+      # signed, and upload nothing unless it is right. TestFlight also needs
+      # the Mac app to embed its profile.
+      - name: Check the exported apps
+        run: |
+          unzip -q "$BUILD_DIR/ios/HealthTracker.ipa" -d "$BUILD_DIR/check-ios"
+          pkgutil --expand-full "$BUILD_DIR/macos/HealthTracker.pkg" "$BUILD_DIR/check-macos"
+          ios_app="$BUILD_DIR/check-ios/Payload/HealthTracker.app"
+          mac_app=$(find "$BUILD_DIR/check-macos" -type d -name HealthTracker.app -print -quit)
+          if [ -z "$mac_app" ]; then
+            echo "::error::No HealthTracker.app in the Mac installer package."
+            exit 1
+          fi
+          codesign -d --entitlements - --xml "$ios_app" > "$BUILD_DIR/entitlements-ios.plist"
+          codesign -d --entitlements - --xml "$mac_app" > "$BUILD_DIR/entitlements-macos.plist"
+          status=0
+          python3 -I - "$BUILD_DIR" <<'PYTHON' || status=1
+          import plistlib
+          import sys
+
+          failed = False
+          for platform, push_key in (
+              ("ios", "aps-environment"),
+              ("macos", "com.apple.developer.aps-environment"),
+          ):
+              with open(f"{sys.argv[1]}/entitlements-{platform}.plist", "rb") as file:
+                  entitlements = plistlib.load(file)
+
+              def require(key, ok, expected):
+                  global failed
+                  value = entitlements.get(key)
+                  if not ok(value):
+                      print(f"::error::{platform}: {key} is {value!r}, expected {expected}.")
+                      failed = True
+
+              require(push_key, lambda v: v == "production", "production")
+              require(
+                  "com.apple.developer.icloud-container-environment",
+                  lambda v: v == "Production",
+                  "Production",
+              )
+              container = "iCloud.ca.furrypaws.healthtracker"
+              require(
+                  "com.apple.developer.icloud-container-identifiers",
+                  lambda v: isinstance(v, list) and container in v,
+                  f"a list with {container}",
+              )
+          sys.exit(1 if failed else 0)
+          PYTHON
+          if [ ! -f "$mac_app/Contents/embedded.provisionprofile" ]; then
+            echo "::error::The Mac app has no Contents/embedded.provisionprofile."
+            status=1
+          fi
+          exit "$status"
+
+      # altool finds the key by its ID in ~/.appstoreconnect/private_keys.
+      # The secret may hold the .p8 file as it is, or base64 encoded.
+      # --api-key and --api-issuer are the flags `xcrun altool --help` documents
+      # (Xcode 27.2, altool 27.10.4).
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          umask 077
+          keys="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$keys"
+          case "$ASC_KEY_P8" in
+            *"BEGIN PRIVATE KEY"*) printf '%s\n' "$ASC_KEY_P8" > "$keys/AuthKey_$ASC_KEY_ID.p8" ;;
+            *) printf '%s' "$ASC_KEY_P8" | base64 --decode > "$keys/AuthKey_$ASC_KEY_ID.p8" ;;
+          esac
+          xcrun altool --upload-app -f "$BUILD_DIR/ios/HealthTracker.ipa" -t ios \
+            --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
+          xcrun altool --upload-app -f "$BUILD_DIR/macos/HealthTracker.pkg" -t macos \
+            --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
+
+      - name: Delete the keychain, profiles and key
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+        run: |
+          signing="$RUNNER_TEMP/signing"
+          # Also takes the keychain off the search list.
+          if [ -f "$signing/testflight.keychain-db" ]; then
+            security delete-keychain "$signing/testflight.keychain-db" || true
+          fi
+          if [ -f "$signing/installed-profiles" ]; then
+            while IFS= read -r profile; do
+              rm -f "$profile"
+            done < "$signing/installed-profiles"
+          fi
+          rm -rf "$signing"
+          if [ -n "$ASC_KEY_ID" ]; then
+            rm -f "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          fi

@@ -76,8 +76,14 @@ targets:
         # generated.
         INFOPLIST_FILE: HealthTracker/Info.plist
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app
-        INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
+        # Export compliance, so App Store Connect doesn't ask on every upload.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        # App Store Connect refuses an iPad-capable app without a launch screen
+        # and all four iPad orientations (multitasking). The iPhone list is
+        # what iOS allows when none is declared.
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSCameraUsageDescription: "HealthTracker uses the camera to photograph food packaging, so it can read the nutrition label."
         GENERATE_INFOPLIST_FILE: "YES"
         MARKETING_VERSION: "0.1.0" # x-release-please-version
@@ -92,6 +98,24 @@ targets:
         INFOPLIST_PREPROCESS: "YES"
         INFOPLIST_PREFIX_HEADER: $(DERIVED_FILE_DIR)/GitCommit.h
         INFOPLIST_OTHER_PREPROCESSOR_FLAGS: -traditional
+      # Debug has its own identity, so a local build installs next to the
+      # TestFlight (Release) app.
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app.dev
+          INFOPLIST_KEY_CFBundleDisplayName: HealthTracker Dev
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app
+          INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
+          # App Store Connect refuses a Mac upload without a category.
+          INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
+          # TestFlight's manual signing (.github/workflows/testflight.yml).
+          # A PROVISIONING_PROFILE_SPECIFIER on the xcodebuild command line
+          # would apply to every target, so each shipped target reads its
+          # own variable. Unset (empty) everywhere else, which leaves
+          # automatic signing as it is. The Mac archive passes the Mac
+          # profile in the same variable.
+          PROVISIONING_PROFILE_SPECIFIER: $(HEALTHTRACKER_PROFILE_APP)
     scheme:
       testTargets:
         - HealthTrackerTests
@@ -129,17 +153,28 @@ targets:
         # the Info.plist is generated.
         INFOPLIST_FILE: HealthTrackerWatch/Info.plist
         CODE_SIGN_ENTITLEMENTS: HealthTrackerWatch/HealthTrackerWatch.entitlements
-        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: "YES"
-        INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
         INFOPLIST_KEY_WKApplication: "YES"
-        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: ca.furrypaws.healthtracker.app
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         # Bumped with the iOS app's by release-please.
         MARKETING_VERSION: "0.1.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
         SKIP_INSTALL: "YES"
+      # The watch app's ID stays prefixed by its iPhone app's, per
+      # configuration, as watchOS requires.
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app.dev.watchkitapp
+          INFOPLIST_KEY_CFBundleDisplayName: HealthTracker Dev
+          INFOPLIST_KEY_WKCompanionAppBundleIdentifier: ca.furrypaws.healthtracker.app.dev
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app.watchkitapp
+          INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
+          INFOPLIST_KEY_WKCompanionAppBundleIdentifier: ca.furrypaws.healthtracker.app
+          # See the HealthTracker target's Release settings.
+          PROVISIONING_PROFILE_SPECIFIER: $(HEALTHTRACKER_PROFILE_WATCH)
 
   # The Apple Watch complications (WidgetKit). They read the watch app's
   # latest snapshot from the App Group file. HealthCore only, like the app.
@@ -163,13 +198,21 @@ targets:
         # express); the rest of the Info.plist is generated.
         INFOPLIST_FILE: HealthTrackerWatchWidgets/Info.plist
         CODE_SIGN_ENTITLEMENTS: HealthTrackerWatchWidgets/HealthTrackerWatchWidgets.entitlements
-        PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app.watchkitapp.widgets
         GENERATE_INFOPLIST_FILE: "YES"
-        INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         MARKETING_VERSION: "0.1.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
         SKIP_INSTALL: "YES"
+      configs:
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app.dev.watchkitapp.widgets
+          INFOPLIST_KEY_CFBundleDisplayName: HealthTracker Dev
+        Release:
+          PRODUCT_BUNDLE_IDENTIFIER: ca.furrypaws.healthtracker.app.watchkitapp.widgets
+          INFOPLIST_KEY_CFBundleDisplayName: HealthTracker
+          # See the HealthTracker target's Release settings.
+          PROVISIONING_PROFILE_SPECIFIER: $(HEALTHTRACKER_PROFILE_WIDGETS)
 
   HealthTrackerTests:
     type: bundle.unit-test

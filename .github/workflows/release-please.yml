@@ -4,21 +4,39 @@ name: release-please
 # tags a GitHub release when that PR is merged. Uses the default GITHUB_TOKEN,
 # so the release PR does not trigger CI; it only changes CHANGELOG.md and
 # version files.
+#
+# When a release is created, it also calls testflight.yml with the release
+# commit. It is called directly because a release made with GITHUB_TOKEN
+# cannot trigger other workflows.
 on:
   push:
     branches:
       - main
 
-permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      sha: ${{ steps.release.outputs.sha }}
     steps:
-      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+  testflight:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/testflight.yml
+    with:
+      sha: ${{ needs.release-please.outputs.sha }}

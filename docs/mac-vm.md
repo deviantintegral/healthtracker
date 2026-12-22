@@ -274,7 +274,7 @@ Every checkout shares the guest's app data, which a CI runner never has: a
 store written by one branch's newer schema made another branch's
 app-hosted unit tests crash at launch ("Cannot use staged migration with an
 unknown model version"). So before testing, `macos` removes the app's
-container (`~/Library/Containers/ca.furrypaws.healthtracker.app`), and `ios` and
+container (`~/Library/Containers/ca.furrypaws.healthtracker.app.dev`), and `ios` and
 `ipad` uninstall the app from the simulator, so each run starts empty, as on
 CI.
 

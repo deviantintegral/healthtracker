@@ -520,9 +520,10 @@ run_tests() {
 # migration with an unknown model version"). Remove the app's data before
 # each test run, as CI's runner would. It runs under the macOS UI lane, so
 # no other job is using it.
-# The app's bundle ID, then the one it had before December 2026: checkouts
-# of older branches still build under it, and share the guest's data.
-app_ids="ca.furrypaws.healthtracker.app ca.furrypaws.healthtracker"
+# The Debug app's bundle ID (the one these tests run), then the ones Debug
+# used before: checkouts of older branches still build under them, and share
+# the guest's data.
+app_ids="ca.furrypaws.healthtracker.app.dev ca.furrypaws.healthtracker.app ca.furrypaws.healthtracker"
 fresh_mac_app_data() {
   local app_id
   for app_id in $app_ids; do

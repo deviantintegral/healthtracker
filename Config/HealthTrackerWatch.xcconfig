@@ -5,7 +5,13 @@
 // or Xcode reports the group is unavailable, override it in Local.xcconfig
 // (not committed). Whether a free personal team can sign it on a device
 // hasn't been checked yet.
+//
+// Debug has its own group, matching its .app.dev bundle IDs (project.yml), so
+// it doesn't share a snapshot with an installed Release (TestFlight) build. A
+// plain override in Local.xcconfig applies to both configurations; add
+// [config=Debug] to override only Debug.
 
 HEALTHTRACKER_WATCH_APP_GROUP = group.ca.furrypaws.healthtracker.watch
+HEALTHTRACKER_WATCH_APP_GROUP[config=Debug] = group.ca.furrypaws.healthtracker.app.dev.watch
 
 #include? "Local.xcconfig"

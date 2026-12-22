@@ -16,18 +16,20 @@ created: 2026-12-19
 | --- | --- |
 | Which apps go to TestFlight? | User: **iPhone and Mac**, so iCloud sync between them can be tested. The Apple Watch app and its widget extension ship inside the iPhone build. |
 | What uploads a build? | User: **a merged release-please release, plus a manual run on `main`**. Both wait for the user's approval in a protected `testflight` environment. The unmerged release PR never uploads: its branch isn't protected like `main`, and the version isn't final until the merge. |
-| Can local and TestFlight builds be installed together? | User: **yes, side by side**. Debug builds get a `.dev` bundle ID and the display name "HealthTracker Dev"; Release builds keep `ca.furrypaws.healthtracker`. |
-| Is backwards compatibility needed for existing Debug installs? | User (approved scope): **no migration**. Data in today's Xcode-installed app stays with the `ca.furrypaws.healthtracker` ID, which the TestFlight app takes over; Dev starts empty. |
+| Can local and TestFlight builds be installed together? | User: **yes, side by side**. Debug builds get a `.dev` bundle ID and the display name "HealthTracker Dev"; Release builds keep `ca.furrypaws.healthtracker.app` (see the 2026-12-22 refinement). |
+| Is backwards compatibility needed for existing Debug installs? | User (approved scope): **no migration**. Data in today's Xcode-installed app stays with the `ca.furrypaws.healthtracker.app` ID, which the TestFlight app takes over; Dev starts empty. |
 | Who tests? | User: **internal testers only** (App Store Connect users on the team, up to 100). No Beta App Review, no external groups, no public link. |
 | How does CI sign? | User: **distribution certificates and provisioning profiles stored as secrets**, plus an App Store Connect API key with the lowest role that can upload. No cloud signing: it needs an Admin-role key. |
 | What happens before the paid account exists? | User: **wait for the account**. This plan is written now and executed only once the Apple Developer Program membership is active, so every step can be checked against the real account. |
 | Private Cloud Compute in TestFlight builds? | User: **no**. TestFlight builds set `HEALTHTRACKER_CLOUDKIT=YES` and `HEALTHTRACKER_PCC=NO`. |
-| Execution gate | **Blocked until the user has a paid Apple Developer Program membership.** Automated runs must skip this plan until the user says the account is active. |
+| Execution gate | ~~Blocked until the user has a paid Apple Developer Program membership.~~ The user confirmed the membership is active on 2026-12-22. |
 | Refinement 2026-12-19 (user): does plan 84 wait for plan 85 (encrypting synced data)? | **Only the schema deploy waits.** Plan 84 runs as soon as the paid account exists. Its "deploy the CloudKit schema to Production" step and success criterion 3 (iPhone↔Mac sync) wait until plan 85 has merged and its manual CloudKit check has passed. Reason: an attribute's encryption can't change after it is promoted to Production (Apple, `allowsCloudEncryption`). |
 | Refinement 2026-12-19 (user): how is the Development schema made complete before promotion? | **A Debug-only launch argument that initialises the full CloudKit Development schema, owned by plan 85.** Plan 84's guide runs it from a `main` Debug build, checks in CloudKit Console that every field exists and is encrypted, then deploys to Production. |
 | Refinement 2026-12-19 (user): what if a bundle ID or App Group is still held by the free Personal Team? | **Keep the current IDs.** The guide says to stop Personal Team installs at least 7 days before registering, register the IDs and App Groups first, and contact Apple Developer Support if any is refused. The plan pauses if they're refused. Whether the paid enrolment uses the same Apple Account as the Personal Team is a setup-time check, not a blocker. |
 | Refinement 2026-12-19 (auto-resolved): which API key role can upload? | **Developer.** Apple's "Upload builds" help lists Account Holder, Admin, App Manager or Developer. The guide confirms it at setup. |
 | Refinement 2026-12-19 (auto-resolved): which upload tool? | **`xcrun altool --upload-app` with API key authentication.** Apple's current upload-tools page documents it with no deprecation, and Xcode 27's release notes don't mention altool. The implementer checks the key flags in `altool --help`. |
+| Refinement 2026-12-22 (user): the free Personal Team kept `ca.furrypaws.healthtracker`. | **Superseded the 2026-12-19 "keep the current IDs" row.** The paid team was refused the ID, so PR #376 moved Release to `ca.furrypaws.healthtracker.app`, `….app.watchkitapp` and `….app.watchkitapp.widgets` (also updating `ui-test-budget.sh` and its fixtures, and making `guest-run.sh` clean both IDs). The user's iPhone already runs a paid-team Debug build under `.app`. |
+| Refinement 2026-12-22 (user): which Debug ID? | **`ca.furrypaws.healthtracker.app.dev`**, `….app.dev.watchkitapp` and `….app.dev.watchkitapp.widgets`: everything stays under the Release ID's prefix, and the free team never registered them. |
 | Refinement 2026-12-19 (auto-resolved): does a Mac app sharing the iPhone app's bundle ID work with TestFlight? | **Yes, documented.** Apple's TestFlight overview lists macOS, and its universal purchase help has a macOS app use the iOS app's bundle ID and app record ("Add Platform"). |
 
 ## Executive Summary
@@ -47,7 +49,7 @@ Uploads can start as soon as the paid account exists. Deploying the CloudKit sch
 | No paid account; CI does no real signing and keeps no secrets (CLAUDE.md). | A `testflight` workflow signs and uploads iPhone and Mac builds, using secrets held in a protected environment. | The user wants to test iCloud sync and real-device behaviour from TestFlight. |
 | release-please tags releases; nothing happens after the tag. No release exists yet (manifest `0.0.0`). | The release-please workflow calls the TestFlight workflow when a release is created; a manual `workflow_dispatch` on `main` does the same. | A release created with the default `GITHUB_TOKEN` can't trigger another workflow, so the call must come from the release-please workflow itself. |
 | `release-please.yml` grants `contents`, `issues` and `pull-requests` write at workflow level. | Those permissions move to the `release-please` job; the TestFlight call job gets `contents: read`. | A called workflow inherits its caller job's token permissions and can only lower them. |
-| Debug and Release both use `ca.furrypaws.healthtracker` (and `.watchkitapp`, `.watchkitapp.widgets`). | Debug uses `ca.furrypaws.healthtracker.dev`, `.dev.watchkitapp` and `.dev.watchkitapp.widgets`, named "HealthTracker Dev", with its own App Group; Release is unchanged. | Local builds and TestFlight builds can be installed together. |
+| Debug and Release both use `ca.furrypaws.healthtracker.app` (and `.watchkitapp`, `.watchkitapp.widgets`). | Debug uses `ca.furrypaws.healthtracker.app.dev`, `.app.dev.watchkitapp` and `.app.dev.watchkitapp.widgets`, named "HealthTracker Dev", with its own App Group; Release is unchanged. | Local builds and TestFlight builds can be installed together. |
 | `CURRENT_PROJECT_VERSION` is fixed at `1`. | The upload workflow sets one build number for the app, watch app and widgets, always higher than the last upload. | App Store Connect rejects a repeated build number for a version, and the watch app's build number must match its iPhone app. |
 | No export compliance key; each upload would ask the encryption question. | `ITSAppUsesNonExemptEncryption` is `NO` (a Boolean) in every shipped target. | The app uses only Apple's exempt encryption, and the question would otherwise block each build in App Store Connect. |
 | iCloud entitlements are chosen by `HEALTHTRACKER_CLOUDKIT` from an uncommitted `Local.xcconfig`. | The upload workflow passes `HEALTHTRACKER_CLOUDKIT=YES` on the command line; the default build stays without iCloud. | TestFlight must test iCloud, but the default and CI builds must still build without an account. |
@@ -109,8 +111,8 @@ flowchart LR
 - The iCloud container is shared by both configurations.
 
 These must follow the Debug ID, because Debug is what CI and the Mac VMs build and test:
-- `.github/scripts/ui-test-budget.sh`: its launch regex is anchored (`Launch ca\.furrypaws\.healthtracker *$`), so a `.dev` launch would silently count as 0. Update it with its fixtures, its comment, `.github/scripts/ui-test-budget.txt` and README "UI test budget".
-- `scripts/mac-vm/guest-run.sh` (`app_id`): it removes the Mac app's container before tests. With the old ID it would wipe the wrong one, bringing back the "unknown model version" crash. Update `docs/mac-vm.md` too.
+- `.github/scripts/ui-test-budget.sh`: its launch regex is anchored (`Launch ca\.furrypaws\.healthtracker\.app *$`), so a `.app.dev` launch would silently count as 0. Update it with its fixtures, its comment, `.github/scripts/ui-test-budget.txt` and README "UI test budget".
+- `scripts/mac-vm/guest-run.sh` (`app_ids`): it removes the Mac app's container and the simulator install before tests. Add the `.app.dev` ID first and keep the older IDs (other branches still build under them). Without it, it would wipe the wrong one, bringing back the "unknown model version" crash. Update `docs/mac-vm.md` too.
 - CLAUDE.md's bundle ID line.
 
 Leave these unchanged: Logger subsystems, the Health sync namespace (`HealthSyncIdentifier.namespace`), exported UTTypes, Darwin notification names, the iCloud container ID, and the watch Info.plist's `CFBundleURLName` (a label only). CI's Debug builds and tests must stay green.
@@ -150,10 +152,10 @@ In `release-please.yml`, the workflow-level permissions move onto the `release-p
 **Objective**: Give the user one ordered checklist for the manual steps no workflow can do.
 
 A new `docs/testflight.md` covers:
-- **Before enrolling:** stop installing Personal Team builds at least 7 days before registering IDs, so their profiles expire. Note whether the paid enrolment uses the same Apple Account as the Personal Team (a setup-time check, not a blocker).
+- **Personal Team IDs:** the free team still holds `ca.furrypaws.healthtracker`, which is why the app is `ca.furrypaws.healthtracker.app`. If an App Group is refused as unavailable, set another in `Local.xcconfig` and change the committed default.
 - joining the Apple Developer Program, and the team ID;
-- **registering first:** the six bundle IDs (three Release, three Debug), both App Groups, and the iCloud container with iCloud enabled on both app IDs. If Apple refuses any as unavailable, contact Apple Developer Support and pause the plan. IDs are not renamed (see the refinement rows);
-- creating the App Store Connect app record for `ca.furrypaws.healthtracker`, then adding the macOS platform to it;
+- **registering first:** the six bundle IDs (three Release, three Debug), both App Groups, and the iCloud container with iCloud enabled on both app IDs. If Apple refuses any as unavailable, stop and ask the user (see the refinement rows);
+- creating the App Store Connect app record for `ca.furrypaws.healthtracker.app`, then adding the macOS platform to it;
 - creating the two distribution certificates and the four App Store profiles;
 - creating a team API key with the **Developer** role (confirmed at setup time and written down);
 - creating the `testflight` environment: the user as required reviewer, self-review allowed, deployment limited to `main`, secrets in the environment only;
@@ -178,8 +180,8 @@ A new `docs/testflight.md` covers:
     - **Mitigation**: the first upload is checked by hand (manual-testing issue).
 - **Upload tool**: altool is documented today, but its API key flags aren't on Apple's upload-tools page, and early Xcode 27 releases had upload problems (forum reports).
     - **Mitigation**: the implementer confirms the flags with `altool --help` on the runner and records the command in the guide.
-- **Bundle IDs held by the free Personal Team**: per an Apple DTS forum answer, a Personal Team can't delete its App IDs or App Groups. The App ID may free once its last profile expires; App Groups may not.
-    - **Mitigation**: the guide waits 7 days after the last Personal Team install, registers the IDs first, and contacts Apple Developer Support if any is refused. The plan pauses rather than renaming IDs.
+- **IDs held by the free Personal Team**: a Personal Team can't delete its App IDs or App Groups. It did keep `ca.furrypaws.healthtracker` (hence `.app`). The watch App Group `group.ca.furrypaws.healthtracker.watch` may be held too, if a watch build was ever signed by the free team.
+    - **Mitigation**: the guide registers every ID and group first; a refused group is replaced in `Local.xcconfig` and then in the committed default.
 - **Incomplete or wrong Production schema**: SwiftData creates Development fields lazily, so fields never written may be missing. Production fields can't change encryption or be removed.
     - **Mitigation**: the Production deploy waits for plan 85. The guide initialises the full schema with plan 85's launch argument and checks it in CloudKit Console first.
 </details>
@@ -232,8 +234,8 @@ A new `docs/testflight.md` covers:
 
 1. Run `actionlint` on the new and changed workflow files: no findings. Check that `release-please.yml` has no workflow-level write permissions and that the call job has `contents: read`.
 2. On a Mac VM (`scripts/mac-vm/run.sh build`), build Debug. Check the built apps' `CFBundleIdentifier` and `CFBundleDisplayName` with `plutil`:
-   - iPhone app `ca.furrypaws.healthtracker.dev`, watch app `ca.furrypaws.healthtracker.dev.watchkitapp` with `WKCompanionAppBundleIdentifier` `ca.furrypaws.healthtracker.dev`, both named "HealthTracker Dev";
-   - an unsigned Release archive keeps `ca.furrypaws.healthtracker` and `ITSAppUsesNonExemptEncryption` = false.
+   - iPhone app `ca.furrypaws.healthtracker.app.dev`, watch app `ca.furrypaws.healthtracker.app.dev.watchkitapp` with `WKCompanionAppBundleIdentifier` `ca.furrypaws.healthtracker.app.dev`, both named "HealthTracker Dev";
+   - an unsigned Release archive keeps `ca.furrypaws.healthtracker.app` and `ITSAppUsesNonExemptEncryption` = false.
 3. Run `.github/scripts/test-ui-test-selection.sh` and `scripts/check-ui-test-map.sh`, and the UI test budget script against its updated fixtures.
 4. Run `scripts/mac-vm/run.sh packages`, `ios --changed` and `macos --changed`. Confirm the macOS job's UI test budget table shows non-zero launches, then wait for full CI on the PR.
 5. Start the workflow with `gh workflow run` on `main` after the setup guide's steps. Approve it, and confirm with `gh run view` that the Check step passed, both upload steps succeeded and the keychain cleanup step ran.
@@ -284,6 +286,8 @@ Plan 85 owns the Debug-only schema launch argument and the encryption. This plan
 
 ### Change Log
 
+- 2026-12-22: Refined: the paid account is active; Release IDs are now `ca.furrypaws.healthtracker.app` (PR #376) and Debug IDs `ca.furrypaws.healthtracker.app.dev`; the Personal Team waiting step is dropped.
+
 - 2026-12-19: Refined:
   - Production schema deploy and sync check wait for plan 85, with plan 85's schema launch argument run from the guide.
   - Personal Team ID handling: keep the IDs, wait, register first, then Apple Developer Support.
@@ -292,3 +296,65 @@ Plan 85 owns the Debug-only schema launch argument and the encryption. This plan
   - Listed the scripts the `.dev` ID breaks (`ui-test-budget.sh`, `guest-run.sh`).
   - Fixed the test-selection mapping (core set, plus a `smoke` line for the new workflow).
   - Background: synced preferences, the Health namespace, and files and Siri with two apps.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Dependency Diagram
+
+```mermaid
+graph TD
+    001[Task 001: Debug .app.dev identity and export compliance] --> 002[Task 002: TestFlight upload workflow]
+    002 --> 003[Task 003: Call TestFlight from release-please]
+    001 --> 004[Task 004: Setup guide and docs]
+    002 --> 004
+    003 --> 004
+```
+
+### ✅ Phase 1: App identity
+**Parallel Tasks:**
+- ✔️ Task 001: Debug `.app.dev` identity and export compliance
+
+### ✅ Phase 2: Upload workflow
+**Parallel Tasks:**
+- ✔️ Task 002: TestFlight upload workflow (depends on: 001)
+
+### ✅ Phase 3: Release trigger
+**Parallel Tasks:**
+- ✔️ Task 003: Call the TestFlight workflow from release-please (depends on: 002)
+
+### ✅ Phase 4: Documentation
+**Parallel Tasks:**
+- ✔️ Task 004: TestFlight setup guide and docs (depends on: 001, 002, 003)
+
+### Post-phase Actions
+
+### Execution Summary
+- Total Phases: 4
+- Total Tasks: 4
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-22
+
+### Results
+- Debug builds use `ca.furrypaws.healthtracker.app.dev` (watch `….app.dev.watchkitapp`, widgets `….app.dev.watchkitapp.widgets`), named "HealthTracker Dev", with App Group `group.ca.furrypaws.healthtracker.app.dev.watch`; Release keeps `ca.furrypaws.healthtracker.app`. Every shipped target declares `ITSAppUsesNonExemptEncryption = NO`. The UI test budget and the Mac VM runner follow the Debug ID.
+- `.github/workflows/testflight.yml` archives, signs (manual, per-target Release-only profile variables), checks entitlements and uploads the iPhone (with watch) and Mac apps with `altool`, after approval in the `testflight` environment. It runs by hand on `main` or from release-please (`release-please.yml` calls it when a release is created).
+- `docs/testflight.md` is the setup guide; README and CLAUDE.md point to it.
+
+Verification: HealthCore `swift test` (558 passed); `actionlint` on both workflows; UI test budget and selection self-tests; `shellcheck`; Mac VM `run.sh build` (macOS and iPhone Debug, no warnings); an unsigned Release iPhone archive with iCloud on (no warnings, launch screen and iPad orientations in the built Info.plist); the task 1 agent's iPhone smoke test launching `.app.dev`.
+
+### Noteworthy Events
+- An unsigned Release archive warned about a missing launch screen and iPad orientations, which App Store Connect rejects for an iPad-capable app. The app target now declares `UILaunchScreen_Generation`, all four iPad orientations and the iPhone default list (portrait and both landscapes). A Mac upload also needs a category: `public.app-category.healthcare-fitness` (Release).
+- The macOS UI tests didn't run on the Mac VMs (no working display); CI runs them.
+- Code review gate result (verbatim):
+  `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. … codex, cursor, gemini, copilot, opencode: executable not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped."}`
+  (The `claude` probe's stdout, quoted in full in the job log, said it was blocked from writing the readiness file without approval.) No findings to act on; the review was not performed.
+
+### Necessary follow-ups
+- The signed archive, export, Check step and upload have never run: the first run happens on `main` after merge, once the user has created the `testflight` environment and its 12 secrets.
+- CloudKit Production schema deploy and iPhone↔Mac sync (success criterion 3) wait for plan 85.
+- A `manual testing` issue tracks Dev and TestFlight side by side, sync after plan 85, and the watch app from TestFlight (#270).

@@ -167,17 +167,21 @@ Debug builds show the commit hash after the version (`0.1.0 (abc1234)`, with `-d
 
 ### Running on your own iPhone
 
-There is no paid Apple Developer account, so there is no TestFlight. You can still install on your own device:
+A Debug build from Xcode is named "HealthTracker Dev" and has its own bundle IDs (`ca.furrypaws.healthtracker.app.dev` for the app), so it installs next to the [TestFlight](#testflight) app, with separate data. To install it on your own device:
 
 1. In Xcode, select the `HealthTracker` target, then Signing & Capabilities.
-2. Sign in with a free Apple ID and set Team to your "Personal Team".
+2. Sign in with your Apple ID and set Team to your team. A free "Personal Team" works.
 3. Connect the iPhone and run.
 
-To put the Apple Watch app on a paired watch, select the `HealthTrackerWatch` and `HealthTrackerWatchWidgets` (its complications) targets too and set the same Personal Team, then run the `HealthTracker` scheme on the iPhone: the watch app is embedded in it and installs from the Watch app on the iPhone (My Watch, Available Apps) if it doesn't install by itself. This hasn't been tried on a device yet.
+To put the Apple Watch app on a paired watch, select the `HealthTrackerWatch` and `HealthTrackerWatchWidgets` (its complications) targets too and set the same team, then run the `HealthTracker` scheme on the iPhone: the watch app is embedded in it and installs from the Watch app on the iPhone (My Watch, Available Apps) if it doesn't install by itself. This hasn't been tried on a device yet.
 
-The watch app and its complications share an App Group, `group.ca.furrypaws.healthtracker.watch`, to pass the latest snapshot. It is the `HEALTHTRACKER_WATCH_APP_GROUP` setting in `Config/HealthTrackerWatch.xcconfig`. If you change the bundle IDs for your own team, set it to a group of your own in `Config/Local.xcconfig` (see `Config/Local.xcconfig.example`) and run `xcodegen generate`. Whether a free Personal Team can sign an App Group on a device hasn't been checked.
+The watch app and its complications share an App Group, `group.ca.furrypaws.healthtracker.watch`, to pass the latest snapshot (Debug builds use `group.ca.furrypaws.healthtracker.app.dev.watch`). It is the `HEALTHTRACKER_WATCH_APP_GROUP` setting in `Config/HealthTrackerWatch.xcconfig`. If you change the bundle IDs for your own team, set it to a group of your own in `Config/Local.xcconfig` (see `Config/Local.xcconfig.example`) and run `xcodegen generate`. Whether a free Personal Team can sign an App Group on a device hasn't been checked.
 
-Builds signed this way expire after 7 days and must be reinstalled. You may need to change the bundle ID (`ca.furrypaws.healthtracker.app`) if Xcode reports it is unavailable. Regenerating the project resets signing settings.
+Builds signed by a Personal Team expire after 7 days and must be reinstalled. You may need to change the bundle ID (Debug: `ca.furrypaws.healthtracker.app.dev`, in `project.yml`) if Xcode reports it is unavailable. Regenerating the project resets signing settings.
+
+## TestFlight
+
+`.github/workflows/testflight.yml` uploads the iPhone app (with the Apple Watch app) and the Mac app to TestFlight for internal testers, when release-please tags a release or when started by hand on `main`. Each run waits for approval in the `testflight` environment. [docs/testflight.md](docs/testflight.md) lists the one-time setup in order.
 
 ## Storage and sync
 
@@ -191,14 +195,14 @@ The schema is versioned (`SchemaV15`, migrated from `SchemaV2` through `SchemaV1
 
 ### Turning on iCloud sync
 
-iCloud sync needs a paid Apple Developer Program account, so it is off by default and in CI. It is a build setting, not an in-app switch. Once enrolled:
+iCloud sync needs a paid Apple Developer Program account, so it is off by default and in CI. It is a build setting, not an in-app switch. TestFlight builds turn it on themselves (see [TestFlight](#testflight)). For your own builds, once enrolled:
 
 1. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` (it is not committed).
 2. Set `HEALTHTRACKER_CLOUDKIT = YES` and `DEVELOPMENT_TEAM` to your team ID.
 3. Run `xcodegen generate` and build. The flag switches `CODE_SIGN_ENTITLEMENTS` to `HealthTracker/HealthTracker-CloudKit-iOS.entitlements` or `-macOS.entitlements` (iCloud, the container, iCloud key-value storage for settings and push notifications; the iOS file also declares HealthKit) and adds the `HEALTHTRACKER_CLOUDKIT` compilation condition, which makes the app use the CloudKit store. No source edits are needed.
 4. In Xcode, check that the team owns the `iCloud.ca.furrypaws.healthtracker` container.
 
-SwiftData creates the CloudKit schema in the Development environment automatically. Before a release, deploy it to Production in CloudKit Console. Once it is deployed, schema changes must be additive.
+SwiftData creates the CloudKit schema in the Development environment automatically. Before a release, deploy it to Production in CloudKit Console, following step 9 of [docs/testflight.md](docs/testflight.md#9-deploy-the-cloudkit-schema-to-production). Once it is deployed, schema changes must be additive.
 
 Sync follows the system iCloud account. If the user is signed out, the app keeps working locally. Settings shows no account status. Builds without iCloud sync show "iCloud Sync: Off" in Settings > About.
 
@@ -206,7 +210,7 @@ On iOS the default build uses `HealthTracker/HealthTracker-HealthKit-iOS.entitle
 
 ### Two-device sync checklist
 
-The CloudKit path is not verified until someone enrolls and runs this check. Use two devices signed in to the same Apple ID, both running a Debug build with the flag on:
+The CloudKit path is not verified until someone runs this check. Use two devices signed in to the same Apple ID, both running a Debug build with the flag on:
 
 1. On device A, open Foods and add a food with a name, energy and at least two other nutrients (for example protein and sodium).
 2. Bring the app to the foreground on device B. Within a minute or so the food appears in Foods with the same nutrient values.
@@ -515,7 +519,7 @@ The iPhone tests of a full run (every gate test: the 4-hourly, nightly and manua
 
 ### UI test time budget
 
-Each macOS and iPhone job adds a "UI test budget" table to its job summary. For every UI test class it shows the gate seconds, the class's budget in seconds, the app launches, the launch budget and the evidence seconds, then a total row. Seconds come from the same parser as the durations table. A launch is one `Launch ca.furrypaws.healthtracker.app` activity inside a gate test; `testEvidence` tests don't count, and a test that was retried counts the launches of its last run. A class over its seconds or launch budget is marked `over` and gets a warning annotation, and so does the total. A class with no line in the budget file shows `no budget`. The iPad job has no budgets. The step is report only: it never fails a run.
+Each macOS and iPhone job adds a "UI test budget" table to its job summary. For every UI test class it shows the gate seconds, the class's budget in seconds, the app launches, the launch budget and the evidence seconds, then a total row. Seconds come from the same parser as the durations table. A launch is one `Launch ca.furrypaws.healthtracker.app.dev` activity inside a gate test; `testEvidence` tests don't count, and a test that was retried counts the launches of its last run. A class over its seconds or launch budget is marked `over` and gets a warning annotation, and so does the total. A class with no line in the budget file shows `no budget`. The iPad job has no budgets. The step is report only: it never fails a run.
 
 `.github/scripts/ui-test-budget.txt` holds one line per class: seconds and launches for macOS, then for the iPhone (`-` where a class doesn't run). A class's seconds are the slowest measured full run plus 15%, rounded up to 5 seconds. Its launches are the measured count, exactly, because launches don't depend on runner speed. A new class needs a line. A launch-budget warning means a test now launches the app more often than planned: add the check to an existing flow, or raise the line on purpose. The pull request that takes a test off `ui-test-quarantine.txt` also raises its class's line.
 
@@ -546,7 +550,7 @@ HealthTracker/             App sources (SwiftUI): App/, Sections/, Settings/, Ba
 HealthTrackerWatch/        Apple Watch app sources (SwiftUI, watchOS 26); links HealthCore only
 HealthTrackerTests/        App unit tests
 HealthTrackerUITests/      UI tests (screenshots for PRs)
-docs/                      Reference docs (backup format, Mac VMs)
+docs/                      Reference docs (backup format, Mac VMs, TestFlight)
 scripts/mac-vm/            Set up and run jobs on the optional UTM Mac VMs
 Config/                    xcconfig with the iCloud sync and PCC switches; Local.xcconfig.example
 Packages/HealthCore/       Foundation-only Swift package (logic and its tests)
@@ -556,6 +560,8 @@ LabelScanningEvaluation/   Label photo fixtures and expected values for the eval
 Packages/HealthSync/       Apple-only HealthKit sync package (gateway, engine); linked on iOS only
 Packages/HealthIntents/    Apple-only Siri and Shortcuts package (App Intents, Spotlight indexing)
 .github/workflows/ci.yml   CI
+.github/workflows/testflight.yml
+                           Signs and uploads TestFlight builds
 .github/actionlint.yaml    Declares the xcode-27 runner label for actionlint
 .ai/strikethroo/           Strikethroo plans and config
 .claude/skills/            Strikethroo skills

@@ -8,8 +8,8 @@
 # Columns: class, gate seconds, budget seconds, launches, launch budget,
 # evidence seconds; then a total row. Seconds come from ui-test-durations.sh
 # (so they always agree with the durations table). Launches are the
-# `Launch ca.furrypaws.healthtracker.app` activity lines inside gate test cases
-# (testEvidence tests don't count); a test that ran twice (a retry) counts the
+# `Launch ca.furrypaws.healthtracker.app.dev` activity lines (CI builds Debug)
+# inside gate test cases (testEvidence tests don't count); a test that ran twice (a retry) counts the
 # launches of its last run. A class over its seconds or launch budget is
 # marked `over` and gets a `::warning::` line, and so does the total (over the
 # classes that have a budget). A class with no budget line (or `-` for this
@@ -63,7 +63,7 @@ sed -e "s/${esc}\\[[0-9;]*m//g" "$@" |
       launches = 0
       next
     }
-    current != "" && /t = +[0-9.]+s +Launch ca\.furrypaws\.healthtracker\.app *$/ { launches++; next }
+    current != "" && /t = +[0-9.]+s +Launch ca\.furrypaws\.healthtracker\.app\.dev *$/ { launches++; next }
     current != "" && /Test Case .-\[HealthTrackerUITests\.[A-Za-z0-9_]+ [A-Za-z0-9_]+\]. (passed|failed|skipped|exceeded)/ {
       split(current, parts, " ")
       if (parts[2] !~ /^testEvidence/) last[current] = launches
