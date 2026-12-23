@@ -98,6 +98,22 @@ struct OnboardingRulesTests {
             hasWeightGoal: false, hasDailyGoal: false, profileChanged: false, weightChanged: true) == .done)
     }
 
+    @Test func skipAsksOnlyWhenATypedValueWouldBeLost() {
+        // Nothing typed: every page closes at once.
+        for step in WelcomeStep.allCases {
+            #expect(OnboardingRules.skipConfirmation(on: step, hasTypedValue: false) == nil)
+        }
+        #expect(OnboardingRules.skipConfirmation(on: nil, hasTypedValue: false) == nil)
+        // A typed value on a page with number fields: ask, naming what's lost.
+        #expect(OnboardingRules.skipConfirmation(on: .profile, hasTypedValue: true) == .profile)
+        #expect(OnboardingRules.skipConfirmation(on: .weightGoal, hasTypedValue: true) == .goals)
+        // The other pages have no number fields, so there is nothing to ask about.
+        #expect(OnboardingRules.skipConfirmation(on: .intro, hasTypedValue: true) == nil)
+        #expect(OnboardingRules.skipConfirmation(on: .appleHealth, hasTypedValue: true) == nil)
+        #expect(OnboardingRules.skipConfirmation(on: .units, hasTypedValue: true) == nil)
+        #expect(OnboardingRules.skipConfirmation(on: nil, hasTypedValue: true) == nil)
+    }
+
     @Test func currentWeightLogsOnceThenCorrects() {
         // Nothing typed, nonsense, or the prefill left as it is: nothing to save.
         #expect(OnboardingRules.currentWeightAction(typed: nil, prefilled: 84.2, loggedThisVisit: false) == .none)

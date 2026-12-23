@@ -20,6 +20,9 @@ struct WeightGoalSettingsSection: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
+    /// The welcome's, so its Skip can ask before a typed goal is lost; `nil`
+    /// in Settings.
+    @Environment(UnsavedFields.self) private var unsavedFields: UnsavedFields?
     @AppStorage(PreferenceKey.bodyWeightUnit) private var weightUnit: BodyWeightUnit = .localeDefault
     // Everything the status reads, so it's recomputed when any of it changes.
     @Query(sort: [SortDescriptor(\WeightGoal.updatedAt, order: .reverse), SortDescriptor(\WeightGoal.createdAt)])
@@ -74,6 +77,7 @@ struct WeightGoalSettingsSection: View {
             }
             .onChange(of: focused) { save() }
             .onDisappear(perform: save)
+            .reportsUnsavedField(.goalWeight, isUnsaved: hasUnsavedGoal, isFocused: focused, save: save)
             .onAppear(perform: showSavedGoal)
             // Undo, sync or another window changed the goal: show it, unless
             // the user is typing a different number. Closing Settings then
@@ -156,12 +160,21 @@ struct WeightGoalSettingsSection: View {
         kilograms.map { (weightUnit.value(fromKilograms: $0) * 10).rounded() / 10 }
     }
 
+    /// Whether the field holds a goal weight `save` would write: above zero
+    /// and not the one it was filled with or last saved.
+    private var hasUnsavedGoal: Bool {
+        guard let goalValue, goalValue > 0 else { return false }
+        return goalValue != shownValue
+    }
+
     /// Saves the typed goal weight, keeping the stored target date, when it's
     /// a goal above zero that differs from the stored one. Anything else saves nothing and
     /// puts the field back. An unchanged goal weight keeps its stored kg
     /// (not the rounded, converted number), so only a real change resets
-    /// the start weight.
+    /// the start weight. Saves nothing while the welcome's Skip asks, or
+    /// after it's confirmed.
     private func save() {
+        guard unsavedFields?.savesFields ?? true else { return }
         guard let goalValue, goalValue > 0 else {
             goalValue = shownValue
             return
