@@ -130,6 +130,23 @@ struct WelcomeLaunchTests {
         #expect(onboarding.launch == WelcomeLaunch.none)
     }
 
+    /// One record in iCloud never imports: the rest still ends the check, or
+    /// is offered.
+    @Test(arguments: [true, false]) func aRecordThatNeverArrivesStillEndsTheWait(settingUp: Bool) throws {
+        let arrival = ICloudArrival(script: .waiting, settleTime: 0, stallTime: 0)
+        arrival.use(container, defaults: defaults)
+        onboarding.decideLaunch(watching: arrival) { (false, false) }
+        arrival.importDidEnd(UUID(), succeeded: true)
+        arrival.iCloudHolds(["CD_WeightEntry": 2, "CD_UserProfile": 1])
+        #expect(onboarding.launch == .checkingICloud)
+        if settingUp { onboarding.setUpNow() }
+        try receiveWeight()
+        try receiveProfile()
+        arrival.iCloudHolds(["CD_WeightEntry": 2, "CD_UserProfile": 1])
+        #expect(onboarding.launch == (settingUp ? .full : WelcomeLaunch.none))
+        #expect(onboarding.offersSyncedData == settingUp)
+    }
+
     @Test func dataFromBeforeAnyCheckOpensNothing() throws {
         try receiveWeight()
         arrival.use(container, defaults: defaults)

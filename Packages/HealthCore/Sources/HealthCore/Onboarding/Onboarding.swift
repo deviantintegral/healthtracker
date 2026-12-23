@@ -113,6 +113,9 @@ public struct WelcomeLaunchFacts: Equatable, Sendable {
     /// Whether everything in iCloud is here, or it has nothing
     /// (`ICloudDownload.isFinished`).
     public var downloadFinished: Bool
+    /// Whether nothing more seems to be coming, although something is missing
+    /// (`ICloudDownload.hasStalled`). Enough only with the user's data here.
+    public var downloadStalled: Bool
     /// Whether the store holds the user's data, other than what the welcome
     /// wrote on this device.
     public var hasUserData: Bool
@@ -124,17 +127,23 @@ public struct WelcomeLaunchFacts: Equatable, Sendable {
     public var healthConnected: Bool
 
     public init(
-        syncs: Bool, account: ICloudAccount, downloadFinished: Bool, hasUserData: Bool,
+        syncs: Bool, account: ICloudAccount, downloadFinished: Bool, downloadStalled: Bool, hasUserData: Bool,
         hadUserDataBefore: Bool, setUpNow: Bool, healthAvailable: Bool, healthConnected: Bool
     ) {
         self.syncs = syncs
         self.account = account
         self.downloadFinished = downloadFinished
+        self.downloadStalled = downloadStalled
         self.hasUserData = hasUserData
         self.hadUserDataBefore = hadUserDataBefore
         self.setUpNow = setUpNow
         self.healthAvailable = healthAvailable
         self.healthConnected = healthConnected
+    }
+
+    /// Whether the user's data is here and no more of it is on its way.
+    var userDataIsHere: Bool {
+        hasUserData && (downloadFinished || downloadStalled)
     }
 }
 
@@ -150,6 +159,7 @@ public enum OnboardingRules {
         if settings.tipGeneration > 0 || !facts.syncs { return .full }
         if facts.setUpNow { return .full }
         if facts.hadUserDataBefore { return launchWithUserData(facts) }
+        if facts.userDataIsHere { return launchWithUserData(facts) }
         guard facts.downloadFinished || facts.account == .unavailable else { return .checkingICloud }
         return facts.hasUserData ? launchWithUserData(facts) : .full
     }
@@ -163,7 +173,7 @@ public enum OnboardingRules {
     /// Whether the open whole welcome offers the user's synced data instead of
     /// what they are entering: once all of it is here.
     public static func offersSyncedData(_ facts: WelcomeLaunchFacts) -> Bool {
-        facts.syncs && facts.hasUserData && facts.downloadFinished
+        facts.syncs && facts.userDataIsHere
     }
 
     /// Whether screen tips are on.

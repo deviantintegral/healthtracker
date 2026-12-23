@@ -13,8 +13,8 @@ import SwiftData
 /// It exists only while a first launch needs it (`make`), and `Onboarding`
 /// stops it once the decision is final. SwiftData has no "sync finished"
 /// signal, so it compares what iCloud holds (`ICloudContents`) with what the
-/// store has. If iCloud won't say, it goes by the import events of the Core
-/// Data mirroring underneath SwiftData.
+/// store has. If they never match, or iCloud won't say, the import events of
+/// the Core Data mirroring underneath SwiftData tell when it's over.
 @MainActor
 final class ICloudArrival {
     /// Launch argument that, with `AppStore.uiTestingArgument` and
@@ -53,7 +53,8 @@ final class ICloudArrival {
     private(set) var isOffline = false
     private var download: ICloudDownload
 
-    var downloadFinished: Bool { download.isFinished(at: now) }
+    var downloadFinished: Bool { download.isFinished }
+    var downloadStalled: Bool { download.hasStalled }
     var note: ICloudCheckNote? {
         ICloudCheckNote.note(isOffline: isOffline, waited: script == .slow ? .infinity : now)
     }
@@ -112,9 +113,9 @@ final class ICloudArrival {
     }
 
     /// `script` is `nil` for the real iCloud.
-    init(script: Script?, settleTime: TimeInterval = 10) {
+    init(script: Script?, settleTime: TimeInterval = 10, stallTime: TimeInterval = 600) {
         self.script = script
-        download = ICloudDownload(settleTime: settleTime)
+        download = ICloudDownload(settleTime: settleTime, stallTime: stallTime)
         if script != nil { account = .available }
         isOffline = script == .offline
     }

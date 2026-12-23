@@ -32,7 +32,7 @@ public struct ICloudDownload: Equatable, Sendable {
     private enum Contents: Equatable {
         /// Nothing yet: offline, or still asking.
         case unanswered
-        /// It won't say, so only the import events are left to go by.
+        /// It won't say, so only `hasStalled` can end the wait.
         case refused
         case known([String: Int])
     }
@@ -40,9 +40,9 @@ public struct ICloudDownload: Equatable, Sendable {
     /// How long nothing may change, up to iCloud's latest answer, before what
     /// is here counts as everything. Another device may still be uploading.
     private let settleTime: TimeInterval
-    /// The same when iCloud refuses to list its records. Longer, because
-    /// imports come in batches with gaps.
-    private let fallbackSettleTime: TimeInterval
+    /// How long nothing may change before what is missing counts as never
+    /// coming. Far longer than the gaps of minutes seen between batches.
+    private let stallTime: TimeInterval
 
     private var contents = Contents.unanswered
     private var stored: [String: Int] = [:]
@@ -59,9 +59,9 @@ public struct ICloudDownload: Equatable, Sendable {
     private var endedImports: Set<UUID> = []
     private var anImportSucceeded = false
 
-    public init(settleTime: TimeInterval = 10, fallbackSettleTime: TimeInterval = 120) {
+    public init(settleTime: TimeInterval = 10, stallTime: TimeInterval = 600) {
         self.settleTime = settleTime
-        self.fallbackSettleTime = fallbackSettleTime
+        self.stallTime = stallTime
     }
 
     /// iCloud listed its records: how many of each type.
@@ -74,6 +74,7 @@ public struct ICloudDownload: Equatable, Sendable {
 
     /// iCloud refused to list its records, for a reason that isn't the network.
     public mutating func iCloudRefused(at time: TimeInterval) {
+        lastAnswer = time
         guard contents != .refused else { return }
         contents = .refused
         lastChange = time
@@ -108,16 +109,18 @@ public struct ICloudDownload: Equatable, Sendable {
         lastChange = time
     }
 
-    /// The app came back to the foreground, which starts new imports.
+    /// The app came back to the foreground, which starts new imports. One cut
+    /// off by the suspension may never report its end.
     public mutating func resumed(at time: TimeInterval) {
+        runningImports = []
         lastChange = time
     }
 
     /// Whether everything in iCloud is here, or iCloud has nothing. Never
-    /// true without an answer from iCloud.
-    public func isFinished(at time: TimeInterval) -> Bool {
+    /// true unless iCloud listed its records.
+    public var isFinished: Bool {
         switch contents {
-        case .unanswered:
+        case .unanswered, .refused:
             return false
         case .known(let counts):
             // Nothing here has been counted yet.
@@ -131,9 +134,16 @@ public struct ICloudDownload: Equatable, Sendable {
                 return here >= count && here - own[type, default: 0] >= min(count, beforeSetup[type, default: 0])
             }
                 && lastAnswer - lastChange >= settleTime
-        case .refused:
-            return anImportSucceeded && runningImports.isEmpty && time - lastChange >= fallbackSettleTime
         }
+    }
+
+    /// Whether the download seems over although not everything iCloud lists
+    /// is here, or iCloud won't list it. A record that can't be decrypted or
+    /// imported would otherwise hold the check open for ever. Imports work,
+    /// none is running, and nothing has changed for a long time during which
+    /// iCloud kept answering, so time offline doesn't count.
+    public var hasStalled: Bool {
+        anImportSucceeded && runningImports.isEmpty && lastAnswer - lastChange >= stallTime
     }
 
     /// How long to wait before asking iCloud again: often at first, then less

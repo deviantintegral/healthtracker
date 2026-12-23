@@ -27,11 +27,12 @@ struct OnboardingRulesTests {
     private func launch(
         _ settings: OnboardingSettings = OnboardingSettings(),
         syncs: Bool = true, account: ICloudAccount = .available, downloadFinished: Bool = false,
+        downloadStalled: Bool = false,
         hasUserData: Bool = false, hadUserDataBefore: Bool = false, setUpNow: Bool = false,
         healthAvailable: Bool = true, healthConnected: Bool = false
     ) -> WelcomeLaunch {
         OnboardingRules.launch(settings, facts: WelcomeLaunchFacts(
-            syncs: syncs, account: account, downloadFinished: downloadFinished,
+            syncs: syncs, account: account, downloadFinished: downloadFinished, downloadStalled: downloadStalled,
             hasUserData: hasUserData, hadUserDataBefore: hadUserDataBefore, setUpNow: setUpNow,
             healthAvailable: healthAvailable, healthConnected: healthConnected))
     }
@@ -60,17 +61,22 @@ struct OnboardingRulesTests {
         #expect(launch(downloadFinished: true, hasUserData: true, healthConnected: true) == WelcomeLaunch.none)
         #expect(launch(downloadFinished: true, hasUserData: true, healthAvailable: false) == WelcomeLaunch.none)
         #expect(launch(account: .unavailable, hasUserData: true) == .appleHealthOnly)
+        // Something never arrived, but the user's data did.
+        #expect(launch(downloadStalled: true, hasUserData: true) == .appleHealthOnly)
+        // With none of it here, a stall isn't an empty iCloud.
+        #expect(launch(downloadStalled: true) == .checkingICloud)
         // Data from before any check needs none.
         #expect(launch(hasUserData: true, hadUserDataBefore: true) == .appleHealthOnly)
     }
 
     @Test func theWelcomeOffersSyncedDataOnceAllOfItIsHere() {
-        func offers(finished: Bool, data: Bool) -> Bool {
+        func offers(finished: Bool, stalled: Bool = false, data: Bool) -> Bool {
             OnboardingRules.offersSyncedData(WelcomeLaunchFacts(
-                syncs: true, account: .available, downloadFinished: finished, hasUserData: data,
+                syncs: true, account: .available, downloadFinished: finished, downloadStalled: stalled, hasUserData: data,
                 hadUserDataBefore: false, setUpNow: true, healthAvailable: false, healthConnected: false))
         }
         #expect(offers(finished: true, data: true))
+        #expect(offers(finished: false, stalled: true, data: true))
         #expect(!offers(finished: false, data: true))
         #expect(!offers(finished: true, data: false))
     }

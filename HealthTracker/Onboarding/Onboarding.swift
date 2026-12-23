@@ -163,6 +163,7 @@ final class Onboarding {
             syncs: arrival != nil,
             account: arrival?.account ?? .unavailable,
             downloadFinished: arrival?.downloadFinished ?? false,
+            downloadStalled: arrival?.downloadStalled ?? false,
             hasUserData: arrival?.hasUserData ?? false,
             hadUserDataBefore: arrival?.hadUserDataBefore ?? false,
             setUpNow: arrival?.setUpNow ?? false,
