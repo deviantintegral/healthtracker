@@ -301,7 +301,7 @@ final class SettingsTests: XCTestCase {
     }
     #endif
 
-    /// Presses a Set a Goal button, scrolling to it on iOS.
+    /// Presses a Set a Goal button, scrolling to it.
     @MainActor
     private func pressSetGoal(_ identifier: String, in app: XCUIApplication) {
         #if os(iOS)
@@ -310,10 +310,21 @@ final class SettingsTests: XCTestCase {
         // With Settings already open, its window can cover the button: bring
         // the main window forward with a click on its sidebar's empty foot.
         let button = element(identifier, in: app)
-        if !button.isHittable {
+        if settingsWindow(in: app).exists, !button.isHittable {
             let main = app.windows.matching(NSPredicate(format: "identifier != %@", "com_apple_SwiftUI_Settings_window")).firstMatch
             main.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.97)).click()
             _ = button.wait(for: \.isHittable, toEqual: true, timeout: 5)
+        }
+        // Trends' button is below the fold. XCTest scrolls to it as part of
+        // the click, which could then land before the scroll had finished,
+        // on the window's edge. Scroll first, and let it settle.
+        let scrollView = app.scrollViews.containing(.any, identifier: identifier).firstMatch
+        if scrollView.exists {
+            for _ in 0..<12 {
+                if scrollView.frame.contains(button.frame) { break }
+                scrollView.scroll(byDeltaX: 0, deltaY: -120)
+            }
+            waitUntilSettled(button)
         }
         #endif
         press(identifier, in: app)
