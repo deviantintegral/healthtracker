@@ -89,7 +89,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSCameraUsageDescription: "HealthTracker uses the camera to photograph food packaging, so it can read the nutrition label."
         GENERATE_INFOPLIST_FILE: "YES"
-        MARKETING_VERSION: "0.2.0" # x-release-please-version
+        MARKETING_VERSION: "0.3.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
         # The stamp script runs git over the whole working tree to detect uncommitted changes, which no fixed input list can cover.
@@ -161,7 +161,7 @@ targets:
         INFOPLIST_KEY_WKApplication: "YES"
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         # Bumped with the iOS app's by release-please.
-        MARKETING_VERSION: "0.2.0" # x-release-please-version
+        MARKETING_VERSION: "0.3.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
         SKIP_INSTALL: "YES"
@@ -203,7 +203,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: HealthTrackerWatchWidgets/HealthTrackerWatchWidgets.entitlements
         GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        MARKETING_VERSION: "0.2.0" # x-release-please-version
+        MARKETING_VERSION: "0.3.0" # x-release-please-version
         CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "6.0"
         SKIP_INSTALL: "YES"
