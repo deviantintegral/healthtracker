@@ -212,6 +212,8 @@ final class WelcomeTests: XCTestCase {
         XCTAssertTrue(
             skipQuestionText("Any changes to your goals will be lost.", in: app).exists,
             "The question doesn't say what is lost")
+        // The whole screen: on the Mac the question is outside a window shot.
+        attachFullScreenshot(named: "Welcome skip question")
         press(skipQuestionButton("welcome-cancel-skip", title: "Cancel", in: app))
         XCTAssertTrue(skip.waitToDisappear(timeout: 10), "The question didn't close")
         XCTAssertTrue(done.exists, "Cancel closed the welcome")
