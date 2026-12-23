@@ -18,6 +18,9 @@ import SwiftUI
 struct ProfileSettingsSection: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
+    /// The welcome's, so Skip Setup can ask before a typed height is lost;
+    /// `nil` in Settings.
+    @Environment(UnsavedFields.self) private var unsavedFields: UnsavedFields?
     @AppStorage(PreferenceKey.bodyWeightUnit) private var weightUnit: BodyWeightUnit = .localeDefault
     @Query(sort: [SortDescriptor(\UserProfile.updatedAt, order: .reverse), SortDescriptor(\UserProfile.createdAt)])
     private var profiles: [UserProfile]
@@ -59,7 +62,10 @@ struct ProfileSettingsSection: View {
                 Text("Male").tag(BodySex.male)
             }
             .accessibilityIdentifier("profile.sex")
+            // On the row: the Section's modifiers below reach its header and
+            // footer too.
             height
+                .reportsUnsavedField(.height, isUnsaved: hasUnsavedHeight, isFocused: focus != nil, save: saveHeight)
             #if os(iOS)
             if let healthSync, healthSync.isAvailable, healthSync.isConnected {
                 Button("Fill from Apple Health", action: fillFromHealth)
@@ -148,21 +154,39 @@ struct ProfileSettingsSection: View {
         inches = fields.inches
     }
 
-    /// Saves the typed height when it differs from what was shown. Empty
-    /// fields clear it. A height of zero or less saves nothing and puts the
-    /// fields back.
-    private func saveHeight() {
-        let typed = HeightFields(centimetres: centimetres, feet: feet, inches: inches)
-        guard typed != shown else { return }
-        let newHeight: Double?
+    /// The height fields as they are now.
+    private var typedHeight: HeightFields {
+        HeightFields(centimetres: centimetres, feet: feet, inches: inches)
+    }
+
+    /// The height in cm that `fields` hold; `nil` when they're empty.
+    private func heightCentimetres(from fields: HeightFields) -> Double? {
         switch weightUnit {
         case .kilograms:
-            newHeight = typed.centimetres
+            return fields.centimetres
         case .pounds:
-            newHeight = typed.feet == nil && typed.inches == nil
-                ? nil
-                : BodyProfile.centimetres(feet: typed.feet ?? 0, inches: typed.inches ?? 0)
+            guard fields.feet != nil || fields.inches != nil else { return nil }
+            return BodyProfile.centimetres(feet: fields.feet ?? 0, inches: fields.inches ?? 0)
         }
+    }
+
+    /// Whether the fields hold a height `saveHeight` would write: changed,
+    /// and above zero or emptied.
+    private var hasUnsavedHeight: Bool {
+        let typed = typedHeight
+        guard typed != shown else { return false }
+        return heightCentimetres(from: typed).map { $0 > 0 } ?? true
+    }
+
+    /// Saves the typed height when it differs from what was shown. Empty
+    /// fields clear it. A height of zero or less saves nothing and puts the
+    /// fields back. Saves nothing while the welcome's Skip Setup asks, or
+    /// after it's confirmed.
+    private func saveHeight() {
+        guard unsavedFields?.savesFields ?? true else { return }
+        let typed = typedHeight
+        guard typed != shown else { return }
+        let newHeight = heightCentimetres(from: typed)
         if let newHeight, newHeight <= 0 {
             showSavedHeight()
             return

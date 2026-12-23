@@ -184,6 +184,74 @@ final class WelcomeTests: XCTestCase {
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "weight-row-health").count, 1)
     }
 
+    /// Issue #346. A goal typed on Weight Goal isn't saved while its field
+    /// has the keyboard, so the last button still reads Skip: it asks before
+    /// closing. Cancel keeps the welcome and the goal, which saves once its
+    /// field loses focus, and the button reads Done. A Daily Goal typed next
+    /// is thrown away when Skip Setup's question is answered with Skip, and
+    /// the saved Goal Weight stays.
+    @MainActor
+    func testSkipAsksBeforeLosingATypedGoal() {
+        let app = launchApp(arguments: ["-show-welcome", "YES", "-bodyWeightUnit", "kg"])
+        press("welcome-get-started", in: app)
+        skipAppleHealthIfShown(in: app)
+        press("welcome-continue", in: app)
+        _ = element("welcome.currentWeight", in: app)
+        press("welcome-continue", in: app)
+
+        // The last button's Skip, with a Goal Weight still being typed.
+        let done = element("welcome-done", in: app)
+        type("76", into: "weightGoal.goalField", in: app)
+        XCTAssertEqual(done.label, "Skip", "A goal still being typed counted as entered: \(done.label)")
+        press(done)
+        let skip = skipQuestionButton("welcome-confirm-skip", title: "Skip", in: app)
+        XCTAssertTrue(skip.waitToExist(timeout: 10), "Skip closed the welcome without asking about the typed goal")
+        XCTAssertTrue(
+            skipQuestionText("Are you sure you want to skip setup?", in: app).exists,
+            "The question doesn't name skipping setup")
+        XCTAssertTrue(
+            skipQuestionText("Any changes to your goals will be lost.", in: app).exists,
+            "The question doesn't say what is lost")
+        // The whole screen: on the Mac the question is outside a window shot.
+        attachFullScreenshot(named: "Welcome skip question")
+        press(skipQuestionButton("welcome-cancel-skip", title: "Cancel", in: app))
+        XCTAssertTrue(skip.waitToDisappear(timeout: 10), "The question didn't close")
+        XCTAssertTrue(done.exists, "Cancel closed the welcome")
+
+        // Cancel kept the goal. It is saved once its field has lost focus:
+        // to the question, to the keyboard's Done, or to another field.
+        dismissKeyboardIfShown(in: app)
+        if !done.wait(for: \.label, toEqual: "Done", timeout: 5) {
+            revealInWelcome("goal-value", in: app)
+            press("goal-value", in: app)
+        }
+        XCTAssertTrue(
+            done.wait(for: \.label, toEqual: "Done", timeout: 10),
+            "76 wasn't saved after Cancel: the last button reads \(done.label)")
+        // The saved goal's result appears above the Daily Goal and moves it:
+        // wait for it, so the press below lands on the field.
+        _ = element("weightGoal.result", in: app)
+        revealInWelcome("welcome-show-tips", in: app)
+        revealInWelcome("goal-value", in: app)
+        waitUntilSettled(element("goal-value", in: app))
+        type("1800", into: "goal-value", in: app)
+
+        // Skip Setup, with a Daily Goal still being typed.
+        press("welcome-skip-setup", in: app)
+        let confirm = skipQuestionButton("welcome-confirm-skip", title: "Skip", in: app)
+        XCTAssertTrue(confirm.waitToExist(timeout: 10), "Skip Setup closed the welcome without asking about the typed Daily Goal")
+        press(confirm)
+        XCTAssertTrue(done.waitToDisappear(timeout: 30), "The welcome didn't close")
+
+        openSettings("myGoals", in: app)
+        let goalWeight = element("weightGoal.goalField", in: app)
+        XCTAssertTrue(
+            goalWeight.wait(for: \.stringValue, toEqual: "76", timeout: 10),
+            "My Goals shows \(goalWeight.stringValue ?? "no goal weight"), not the saved 76")
+        let goal = element("goal-value", in: app)
+        XCTAssertNotEqual(goal.stringValue, "1800", "Skip kept the Daily Goal it asked about")
+    }
+
     /// Another device's data arrives during the check of iCloud: the Mac
     /// goes straight to the app, and iPhone and iPad offer only Apple Health,
     /// with no steps to count or skip. Connecting keeps the height that
@@ -533,6 +601,25 @@ final class WelcomeTests: XCTestCase {
         let numbers = text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
         XCTAssertEqual(numbers.count, 2, "Unexpected step text: \(text)", file: file, line: line)
         return (numbers.first ?? 0, numbers.last ?? 0)
+    }
+
+    /// A button of the question Skip asks, by identifier, else by its title
+    /// among the buttons that aren't the welcome's own (its last button can
+    /// read Skip too).
+    @MainActor
+    private func skipQuestionButton(_ identifier: String, title: String, in app: XCUIApplication) -> XCUIElement {
+        let byIdentifier = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        if byIdentifier.waitToExist(timeout: 5) { return byIdentifier }
+        return app.buttons.matching(NSPredicate(
+            format: "label == %@ AND NOT (identifier IN %@)", title, ["welcome-done", "welcome-skip-setup"]
+        )).firstMatch
+    }
+
+    /// A line of the question Skip asks. iOS exposes a static text's string
+    /// as its label, macOS as its value.
+    @MainActor
+    private func skipQuestionText(_ text: String, in app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text)).firstMatch
     }
 
     /// Skip Setup sits on the trailing side of the navigation bar on iPhone

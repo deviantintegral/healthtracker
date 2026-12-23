@@ -16,6 +16,9 @@ struct GoalSettingsSection: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
+    /// The welcome's, so its Skip can ask before a typed goal is lost; `nil`
+    /// in Settings.
+    @Environment(UnsavedFields.self) private var unsavedFields: UnsavedFields?
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @AppStorage(PreferenceKey.bodyWeightUnit) private var weightUnit: BodyWeightUnit = .localeDefault
     @Query(CalorieGoal.history) private var goals: [CalorieGoal]
@@ -51,6 +54,7 @@ struct GoalSettingsSection: View {
             }
             .onChange(of: focused) { save() }
             .onDisappear(perform: save)
+            .reportsUnsavedField(.dailyGoal, isUnsaved: hasUnsavedGoal, isFocused: focused, save: save)
             .onAppear(perform: showTodaysGoal)
             // Undo, sync or another window changed today's goal: show it, unless
             // the user is typing a different number. Closing Settings then can't
@@ -116,9 +120,18 @@ struct GoalSettingsSection: View {
         kilocalories.map { energyUnit.value(fromKilocalories: $0).rounded() }
     }
 
+    /// Whether the field holds a goal `save` would write: above zero and not
+    /// what the field showed.
+    private var hasUnsavedGoal: Bool {
+        guard let goalValue, goalValue > 0 else { return false }
+        return goalValue != shownValue
+    }
+
     /// Saves the typed goal when it's above zero and differs from what the
     /// field showed. Anything else saves nothing and puts the field back.
+    /// Saves nothing while the welcome's Skip asks, or after it's confirmed.
     private func save() {
+        guard unsavedFields?.savesFields ?? true else { return }
         guard let goalValue, goalValue > 0 else {
             goalValue = shownValue
             return

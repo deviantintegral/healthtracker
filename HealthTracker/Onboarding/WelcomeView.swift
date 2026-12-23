@@ -17,6 +17,11 @@ import HealthSync
 /// seen when it closes, however it closes, so this view never calls
 /// `finishWelcome` itself.
 ///
+/// The number fields save by themselves, also as their page closes, so
+/// Continue, Back and Done keep a number that was just typed. Skip Setup and
+/// the last page's Skip throw it away instead, after asking
+/// (`OnboardingRules.skipConfirmation`, `UnsavedFields`; issue #346).
+///
 /// When another device's data arrived through iCloud
 /// (`WelcomeLaunch.appleHealthOnly`), the Apple Health page is all there is.
 struct WelcomeView: View {
@@ -46,6 +51,11 @@ struct WelcomeView: View {
     /// What the goal pages started from, taken when Profile first shows, so
     /// the last button reads Done only once something was entered.
     @State private var snapshot: GoalSnapshot?
+    /// The number fields holding a typed value they haven't saved, which the
+    /// fields report and Skip asks about.
+    @State private var unsavedFields = UnsavedFields()
+    /// Set while Skip asks: what skipping would lose.
+    @State private var skipConfirmation: WelcomeSkipConfirmation?
 
     // What the snapshot compares, read live.
     @Query(sort: [SortDescriptor(\UserProfile.updatedAt, order: .reverse), SortDescriptor(\UserProfile.createdAt)])
@@ -84,6 +94,29 @@ struct WelcomeView: View {
                         }
                 }
         }
+        .environment(unsavedFields)
+        .alert(
+            "Are you sure you want to skip setup?",
+            isPresented: Binding(get: { skipConfirmation != nil }, set: { if !$0 { skipConfirmation = nil } }),
+            presenting: skipConfirmation
+        ) { _ in
+            Button("Skip", role: .destructive) {
+                // Nothing more is saved, so the typed values go with the sheet.
+                unsavedFields.discard()
+                dismiss()
+            }
+            .accessibilityIdentifier("welcome-confirm-skip")
+            Button("Cancel", role: .cancel) { unsavedFields.release() }
+                .accessibilityIdentifier("welcome-cancel-skip")
+        } message: { confirmation in
+            switch confirmation {
+            case .profile: Text("Any changes to your profile will be lost.")
+            case .goals: Text("Any changes to your goals will be lost.")
+            }
+        }
+        // Skip Setup is a toolbar button that sets `skipConfirmation`; see
+        // `observes(_:)` (issue #34).
+        .observes(skipConfirmation)
         .accessibilityIdentifier("welcome-sheet")
     }
 
@@ -99,7 +132,7 @@ struct WelcomeView: View {
     }
 
     private var skipSetup: some View {
-        Button("Skip Setup") { dismiss() }
+        Button("Skip Setup") { skip() }
             #if os(iOS)
             // Only true on the Apple Health page, until it moves on.
             .disabled(isConnecting)
@@ -328,7 +361,7 @@ struct WelcomeView: View {
         .onAppear(perform: takeSnapshot)
         .safeAreaInset(edge: .bottom) {
             WelcomeButtonBar(progress: progressText(.weightGoal)) {
-                Button(finishTitle) { advance(from: .weightGoal) }
+                Button(finishTitle) { finishSetup() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("welcome-done")
@@ -366,18 +399,47 @@ struct WelcomeView: View {
         if snapshot == nil { snapshot = liveSnapshot }
     }
 
-    private var finishTitle: LocalizedStringKey {
+    /// Skip or Done, from what is saved. A number still being typed doesn't
+    /// count, so Skip asks before losing one.
+    private var finish: WelcomeFinish {
         let live = liveSnapshot
         let start = snapshot ?? live
-        let finish = OnboardingRules.finishTitle(
+        return OnboardingRules.finishTitle(
             hasWeightGoal: !weightGoals.isEmpty,
             hasDailyGoal: CalorieGoalSelector.goal(for: .today, in: calorieGoals.map(\.record)) != nil,
             profileChanged: live.profile != start.profile,
             weightChanged: live.latestWeight != start.latestWeight || live.latestKilograms != start.latestKilograms)
+    }
+
+    private var finishTitle: LocalizedStringKey {
         switch finish {
         case .skip: return "Skip"
         case .done: return "Done"
         }
+    }
+
+    /// The last button. Done closes the welcome, and a number just typed is
+    /// saved as its page closes. Skip asks first when there is one.
+    private func finishSetup() {
+        switch finish {
+        case .skip: skip()
+        case .done: advance(from: .weightGoal)
+        }
+    }
+
+    /// Skip Setup and the last page's Skip: closes the welcome, after asking
+    /// when a number field on the page holds a typed value that isn't saved.
+    private func skip() {
+        guard let confirmation = OnboardingRules.skipConfirmation(
+            on: path.last, hasTypedValue: !unsavedFields.isEmpty)
+        else {
+            dismiss()
+            return
+        }
+        // Showing the question can take focus from the field, which would
+        // save its value: hold saves until the question is answered.
+        unsavedFields.hold()
+        skipConfirmation = confirmation
     }
 
     // MARK: Navigation

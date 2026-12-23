@@ -12,9 +12,11 @@ import SwiftUI
 /// typing again on the same visit corrects that weigh-in with
 /// `update(kilograms:)` rather than adding a second. A Health-origin weight
 /// is never edited. Each write is one undoable edit named "Log Weight".
+/// Skip Setup asks before a typed weight is lost (`UnsavedFields`).
 struct WelcomeCurrentWeightSection: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
+    @Environment(UnsavedFields.self) private var unsavedFields: UnsavedFields?
     @AppStorage(PreferenceKey.bodyWeightUnit) private var weightUnit: BodyWeightUnit = .localeDefault
     @Query private var latestWeights: [WeightEntry]
 
@@ -54,6 +56,7 @@ struct WelcomeCurrentWeightSection: View {
             }
             .onChange(of: focused) { save() }
             .onDisappear(perform: save)
+            .reportsUnsavedField(.currentWeight, isUnsaved: hasUnsavedWeight, isFocused: focused, save: save)
             .onAppear(perform: showLatest)
             // Undo, a Health import or sync changed the latest weigh-in.
             .onChange(of: latestKilograms) {
@@ -102,7 +105,15 @@ struct WelcomeCurrentWeightSection: View {
         (value * 10).rounded() / 10
     }
 
+    /// Whether the field holds a weight `save` would log or correct.
+    private var hasUnsavedWeight: Bool {
+        OnboardingRules.currentWeightAction(
+            typed: value.map(rounded), prefilled: shownValue, loggedThisVisit: false) != .none
+    }
+
+    /// Saves nothing while Skip Setup asks, or after it's confirmed.
     private func save() {
+        guard unsavedFields?.savesFields ?? true else { return }
         let typed = value.map(rounded)
         let logged = loggedSyncID.flatMap(loggedEntry)
         switch OnboardingRules.currentWeightAction(typed: typed, prefilled: shownValue, loggedThisVisit: logged != nil) {

@@ -60,6 +60,15 @@ public enum WelcomeFinish: Equatable, Sendable {
     case done
 }
 
+/// What skipping the welcome would throw away, when it has to ask first. The
+/// app owns the words.
+public enum WelcomeSkipConfirmation: Equatable, Sendable {
+    /// A typed Current Weight or Height on Profile.
+    case profile
+    /// A typed Goal Weight or Daily Goal on Weight Goal.
+    case goals
+}
+
 /// What to do with the welcome's Current Weight field when it is saved.
 public enum WelcomeWeightAction: Equatable, Sendable {
     /// Nothing to save: empty, not above zero, or the prefilled weight unchanged.
@@ -168,6 +177,20 @@ public enum OnboardingRules {
         hasWeightGoal: Bool, hasDailyGoal: Bool, profileChanged: Bool, weightChanged: Bool
     ) -> WelcomeFinish {
         hasWeightGoal || hasDailyGoal || profileChanged || weightChanged ? .done : .skip
+    }
+
+    /// Whether Skip Setup, and the last page's Skip, ask before closing the
+    /// welcome, and about what. They ask only when a number field on the page
+    /// in view (`step`; `nil` on the first) holds a typed value that isn't
+    /// saved yet, because skipping throws it away. Otherwise nothing would be
+    /// lost, and the welcome closes at once.
+    public static func skipConfirmation(on step: WelcomeStep?, hasTypedValue: Bool) -> WelcomeSkipConfirmation? {
+        guard hasTypedValue else { return nil }
+        switch step {
+        case .profile: return .profile
+        case .weightGoal: return .goals
+        case .intro, .appleHealth, .units, nil: return nil
+        }
     }
 
     /// What saving the welcome's Current Weight does. `typed` and `prefilled`
