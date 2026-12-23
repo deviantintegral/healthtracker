@@ -92,6 +92,9 @@ struct HealthTrackerApp: App {
         #if DEBUG && HEALTHTRACKER_CLOUDKIT
         AppStore.initializeCloudKitSchemaIfRequested()
         #endif
+        // On a first launch of an iCloud build, watches for another device's
+        // data. Before the container, which starts the import.
+        let iCloudArrival = ICloudArrival.make(for: onboarding.settings)
         let container = AppStore.makeContainer()
         UITestSeed.seedIfRequested(container)
         UITestSeed.seedTrendsIfRequested(container)
@@ -119,6 +122,15 @@ struct HealthTrackerApp: App {
         UNUserNotificationCenter.current().delegate = notificationDelegate
         watchLink = WatchLink.make(container: container)
         watchLink?.start()
+        #endif
+        // Last: the store is seeded, and Apple Health's state is known.
+        iCloudArrival?.use(container)
+        #if os(iOS)
+        onboarding.decideLaunch(watching: iCloudArrival) { [healthSync] in
+            (healthSync.isAvailable, healthSync.isConnected)
+        }
+        #else
+        onboarding.decideLaunch(watching: iCloudArrival) { (available: false, connected: false) }
         #endif
     }
 
@@ -180,11 +192,13 @@ struct HealthTrackerApp: App {
         #if os(iOS)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                onboarding.sceneDidBecomeActive()
                 healthSync.sceneDidBecomeActive()
                 reminders.sceneDidBecomeActive()
                 watchLink?.sceneDidBecomeActive()
                 PendingScanRunner.shared?.sceneDidBecomeActive()
             } else if phase == .background {
+                onboarding.sceneDidEnterBackground()
                 PendingScanRunner.shared?.sceneDidEnterBackground()
                 // Inbox copies of opened files that no window holds.
                 OpenedFiles.sweepInbox()

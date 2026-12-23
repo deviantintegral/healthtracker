@@ -72,6 +72,11 @@ final class TodayTests: XCTestCase {
             expectEmptyMealWithoutTime(type, in: app)
         }
         attachScreenshot(named: "03 Empty day with no goal", app: app)
+
+        // Today's + is the Log's menu.
+        chooseFromLogAddMenu("log-quick-calories", in: app)
+        _ = element("quick-calories-energy", in: app)
+        press("quick-calories-cancel", in: app)
     }
 
     /// One press on the Goal row's Set a Goal opens Settings, also where

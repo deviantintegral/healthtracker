@@ -108,17 +108,19 @@ struct RootView: View {
             .onChange(of: SiriRequests.shared.pendingNewFoodName) { claimSiriRequest() }
             .onChange(of: isFrontmost) { claimSiriRequest() }
             // The welcome opens in one window, once nothing else is waiting
-            // to present. Any way of closing it records that it was seen.
+            // to present. Any way of closing it records that it was seen,
+            // except while it still checks iCloud.
             .sheet(isPresented: $welcomeShown, onDismiss: {
                 onboarding?.finishWelcome(showTips: welcomeShowTips)
             }, content: {
-                WelcomeView(showTips: $welcomeShowTips)
+                WelcomeSheet(showTips: $welcomeShowTips)
                     .uiTestColorScheme()
             })
             // Not on an opened file or Siri request being taken: that is
             // when its own sheet presents.
             .onAppear(perform: claimWelcome)
             .onChange(of: onboarding?.welcomeRequested) { claimWelcome() }
+            .onChange(of: onboarding?.launch) { welcomeDidMoveOn() }
             .onChange(of: isFrontmost) { claimWelcome() }
             #if os(iOS)
             .onChange(of: settingsShown) { claimWelcome() }
@@ -192,6 +194,18 @@ struct RootView: View {
         guard onboarding.claimWelcome() else { return }
         welcomeShowTips = onboarding.tipsOn
         welcomeShown = true
+    }
+
+    /// The open welcome's iCloud check ended: with nothing to show, the
+    /// sheet closes. Otherwise a page took the check's place, and its Show
+    /// Tips starts from the setting now (Settings can change it meanwhile).
+    private func welcomeDidMoveOn() {
+        guard welcomeShown, let onboarding else { return }
+        if onboarding.launch == .none {
+            welcomeShown = false
+        } else {
+            welcomeShowTips = onboarding.tipsOn
+        }
     }
 
     #if os(iOS)
@@ -268,16 +282,16 @@ struct RootView: View {
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
                         SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
-                            // The Settings button is first on the leading edge of
-                            // every tab, so it is in one place: trailing items
-                            // differ per tab, and iOS moves the last of them into
-                            // a More menu when the bar is full.
+                            // Today only, to keep the other tabs' toolbars
+                            // clear. Leading, as Today's + is trailing.
                             .toolbar {
-                                ToolbarItem(placement: .topBarLeading) {
-                                    Button("Settings", systemImage: "gearshape") {
-                                        settingsShown = true
+                                if section == .today {
+                                    ToolbarItem(placement: .topBarLeading) {
+                                        Button("Settings", systemImage: "gearshape") {
+                                            settingsShown = true
+                                        }
+                                        .accessibilityIdentifier("open-settings")
                                     }
-                                    .accessibilityIdentifier("open-settings")
                                 }
                             }
                     }
@@ -287,7 +301,7 @@ struct RootView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        // One Settings sheet for the window, whichever tab opened it.
+        // Settings, from Today's button. The goal links present their own.
         .sheet(isPresented: $settingsShown) {
             SettingsView()
                 .uiTestColorScheme()

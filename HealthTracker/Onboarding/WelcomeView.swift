@@ -7,14 +7,18 @@ import HealthSync
 #endif
 
 /// The welcome, shown once per device as a sheet on the main window
-/// (`RootView`): what the app does, privacy and a medical disclaimer, then
-/// optional setup pages (Apple Health on iPhone and iPad, Units, Profile with
-/// the current weight, then Weight Goal with its result, the daily goal and
-/// Show Tips). Which pages, in what order, their "Step N of M" and the last
-/// button's Skip or Done are `OnboardingRules`. The pages write only through
-/// the sections Settings uses and the welcome's Current Weight. The sheet
-/// records that it was seen when it closes, however it closes, so this view
-/// never calls `finishWelcome` itself.
+/// (`RootView`, in `WelcomeSheet`): what the app does, privacy and a
+/// medical disclaimer, then optional setup pages (Apple Health on iPhone
+/// and iPad, Units, Profile with the current weight, then Weight Goal with
+/// its result, the daily goal and Show Tips). Which pages, in what order,
+/// their "Step N of M" and the last button's Skip or Done are
+/// `OnboardingRules`. The pages write only through the sections Settings
+/// uses and the welcome's Current Weight. The sheet records that it was
+/// seen when it closes, however it closes, so this view never calls
+/// `finishWelcome` itself.
+///
+/// When another device's data arrived through iCloud
+/// (`WelcomeLaunch.appleHealthOnly`), the Apple Health page is all there is.
 struct WelcomeView: View {
     /// The Show Tips toggle. `RootView` keeps it, so its `onDismiss` can pass
     /// the final value to `Onboarding.finishWelcome(showTips:)`.
@@ -23,9 +27,13 @@ struct WelcomeView: View {
     /// Closes the sheet. Read here, outside the stack, so the pages close the
     /// sheet rather than pop themselves.
     @Environment(\.dismiss) private var dismiss
+    /// Optional, so previews without one don't crash: they get every page.
+    @Environment(Onboarding.self) private var onboarding: Onboarding?
     #if os(iOS)
     /// Optional, so previews without a coordinator don't crash.
     @Environment(HealthSyncCoordinator.self) private var healthSync: HealthSyncCoordinator?
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.undoManager) private var undoManager
     @State private var isConnecting = false
     #endif
 
@@ -55,7 +63,7 @@ struct WelcomeView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            intro
+            root
                 .navigationDestination(for: WelcomeStep.self) { step in
                     page(for: step)
                         #if os(iOS)
@@ -77,11 +85,17 @@ struct WelcomeView: View {
                 }
         }
         .accessibilityIdentifier("welcome-sheet")
-        #if os(macOS)
-        // Short enough, with the sheet's own Skip Setup bar below it, to fit
-        // the main window's default 640-point height; the pages scroll.
-        .frame(width: 520, height: 440)
-        #endif
+    }
+
+    private var onlyAppleHealth: Bool { onboarding?.launch == .appleHealthOnly }
+
+    @ViewBuilder
+    private var root: some View {
+        if onlyAppleHealth {
+            appleHealth
+        } else {
+            intro
+        }
     }
 
     private var skipSetup: some View {
@@ -220,13 +234,19 @@ struct WelcomeView: View {
         .accessibilityIdentifier("welcome-connecting")
     }
 
-    /// Asks for access, then moves on whether or not it was granted.
+    /// Asks for access, fills the profile's empty fields from Health, then
+    /// moves on whether or not access was granted.
     private func connectHealth() {
         isConnecting = true
         AccessibilityNotification.Announcement(String(localized: "Connecting to Apple Health…")).post()
         Task {
             await healthSync?.connect()
+            if let fromHealth = await healthSync?.readProfile() {
+                modelContext.fillProfile(from: fromHealth, undoManager: undoManager)
+            }
             isConnecting = false
+            // Show Welcome and Tips Again meanwhile put the intro here.
+            guard onlyAppleHealth || path.last == .appleHealth else { return }
             advance(from: .appleHealth)
         }
     }
@@ -318,9 +338,11 @@ struct WelcomeView: View {
 
     // MARK: Progress and the last button
 
-    /// "Step 2 of 3" for a setup page; nil for the intro.
+    /// "Step 2 of 3" for a setup page; nil for the intro and for the Apple
+    /// Health page alone.
     private func progressText(_ step: WelcomeStep) -> String? {
-        OnboardingRules.progress(of: step, in: frozenSteps ?? currentSteps).map {
+        guard !onlyAppleHealth else { return nil }
+        return OnboardingRules.progress(of: step, in: frozenSteps ?? currentSteps).map {
             String(localized: "Step \($0.number) of \($0.total)")
         }
     }
@@ -373,6 +395,10 @@ struct WelcomeView: View {
 
     /// Goes to the page after `step`, or closes the sheet after the last.
     private func advance(from step: WelcomeStep) {
+        guard !onlyAppleHealth else {
+            dismiss()
+            return
+        }
         let steps = frozenSteps ?? currentSteps
         frozenSteps = steps
         if let next = OnboardingRules.step(after: step, in: steps) {
@@ -410,7 +436,7 @@ private struct WelcomePoint: View {
 
 /// The buttons pinned under a page, so large text never pushes them out of
 /// reach of a scrolling page.
-private struct WelcomeButtonBar<Content: View>: View {
+struct WelcomeButtonBar<Content: View>: View {
     /// "Step 2 of 3", shown here on the Mac, where a sheet has no subtitle;
     /// iPhone and iPad show it under the navigation title.
     let progress: String?

@@ -79,6 +79,19 @@ struct LogView: View {
 
     private var isToday: Bool { mode != .log }
 
+    /// Whether File > Add Food to ‹Meal›… acts here: on Today only on the
+    /// Mac. On iOS, where every visited tab stays alive, publishing it from
+    /// Today hung the app on a switch back to Today: the action holds a
+    /// closure, so each redraw published a new value, which redrew the tabs
+    /// and their toolbars, and so on without end.
+    private var publishesAddFood: Bool {
+        #if os(iOS)
+        !isToday
+        #else
+        true
+        #endif
+    }
+
     var body: some View {
         DayMealsList(
             day: day,
@@ -102,8 +115,8 @@ struct LogView: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                // Stays until the user acts on it, dismisses it, or moves
-                // to another day (`ActionBanner`).
+                // Goes by itself after a few seconds (`ActionBanner`), or
+                // when the user moves to another day.
                 if let banner {
                     bannerView(banner)
                         .padding()
@@ -121,7 +134,7 @@ struct LogView: View {
                 ToolbarItem(placement: .primaryAction) {
                     if isToday {
                         // Today's tip is on its figures: one tip a screen.
-                        newMealButton
+                        addMenu
                     } else {
                         addMenu
                             .screenTip(LogTip.init)
@@ -132,8 +145,8 @@ struct LogView: View {
             // Today is always today, so ⌘[ and ⌘] stay disabled there.
             .focusedSceneValue(\.logDay, isToday ? nil : $day)
             .focusedSceneValue(\.logSelectionActions, selectionActions)
-            // File > Add Food to ‹Meal›…: the Log's, not Today's.
-            .focusedSceneValue(\.logAddFood, isToday ? nil : addFoodAction)
+            // File > Add Food to ‹Meal›…: the + menu's.
+            .focusedSceneValue(\.logAddFood, publishesAddFood ? addFoodAction : nil)
             // Withheld while a sheet is open or an inspector field has
             // focus, so ⌘X, ⌘C and ⌘V in text fields stay with the
             // system's Cut, Copy and Paste.
@@ -239,17 +252,15 @@ struct LogView: View {
             }
     }
 
-    private var newMealButton: some View {
-        Button("New Meal", systemImage: "plus") { sheet = .newMeal }
-            .accessibilityIdentifier("add-meal")
-    }
-
-    /// The Log's +: Add Food to the meal for the current hour first, the
-    /// frequent action, then New Meal….
+    /// Today's and the Log's +: Add Food to the meal for the current hour
+    /// first, the frequent action, then Quick Calories… for the same meal,
+    /// then New Meal….
     private var addMenu: some View {
         Menu {
             Button("Add Food to \(addFoodTarget.mealType.name)", systemImage: "fork.knife") { addFoodNow() }
                 .accessibilityIdentifier("log-add-food")
+            Button("Quick Calories…", systemImage: "flame") { sheet = .quickCalories(addFoodTarget) }
+                .accessibilityIdentifier("log-quick-calories")
             Button("New Meal…", systemImage: "plus.square.on.square") { sheet = .newMeal }
                 .accessibilityIdentifier("add-meal")
         } label: {
@@ -412,26 +423,28 @@ struct LogView: View {
         switch banner {
         case .logAgain(let confirmation):
             ActionBanner(
+                id: confirmation.id,
                 message: confirmation.message,
                 actionTitle: "Show Today",
-                identifiers: ("log-again-confirmation", "log-again-show-today", "log-again-dismiss")
+                identifiers: ("log-again-confirmation", "log-again-show-today")
             ) {
                 day = .today
                 self.banner = nil
             } dismiss: {
-                self.banner = nil
+                if self.banner == banner { self.banner = nil }
             }
         case .deleted(let deletion):
             ActionBanner(
+                id: deletion.id,
                 message: deletion.message,
                 systemImage: "trash",
                 actionTitle: "Undo",
-                identifiers: ("log-deleted", "log-deleted-undo", "log-deleted-dismiss")
+                identifiers: ("log-deleted", "log-deleted-undo")
             ) {
                 self.banner = nil
                 undoManager?.undo()
             } dismiss: {
-                self.banner = nil
+                if self.banner == banner { self.banner = nil }
             }
             // Undo only ever undoes this delete.
             .expiresOnUndoChange(of: undoManager) {

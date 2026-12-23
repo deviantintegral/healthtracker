@@ -284,7 +284,7 @@ final class LogDayTests: XCTestCase {
     }
 
     /// Food > Move To's ⌃⌘2 moves the selected food to Lunch; File > Add
-    /// Food to Lunch… (⇧⌘A) opens Add Food.
+    /// Food to Lunch… (⇧⌘A) opens Add Food, from the Log and from Today.
     @MainActor
     func testFoodMenuMoveToAndAddFoodShortcuts() {
         let app = launch()
@@ -296,6 +296,13 @@ final class LogDayTests: XCTestCase {
         let addFood = app.menuBars.menuItems["Add Food to Lunch…"]
         XCTAssertTrue(addFood.waitToExist(timeout: 10), "File > Add Food to Lunch… missing")
         app.typeKey(.escape, modifierFlags: [])
+        app.typeKey("a", modifierFlags: [.command, .shift])
+        _ = element("entry-recent-Apple", in: app)
+        press("entry-cancel", in: app)
+
+        // On Today too, as its + menu offers it.
+        select(section: "today", title: "Today", in: app)
+        _ = element("today-remaining", in: app)
         app.typeKey("a", modifierFlags: [.command, .shift])
         _ = element("entry-recent-Apple", in: app)
         press("entry-cancel", in: app)

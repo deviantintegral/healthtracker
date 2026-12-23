@@ -237,7 +237,7 @@ struct FoodsView: View {
             if !images.isEmpty { sheet = .scan(images: images, choosesFiles: false) }
         }
         #endif
-        .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: "Search Foods")
+        .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: FoodSearchScope.prompt)
         .overlay {
             if foods.isEmpty && pendingScans.isEmpty && !isSearching {
                 ContentUnavailableView {
@@ -392,6 +392,10 @@ struct FoodsView: View {
                     PendingScanReview(scan: scan, undoManager: undoManager) { food in
                         self.sheet = nil
                         select(food)
+                    } onApplyLabel: { food, offer in
+                        self.sheet = nil
+                        select(food)
+                        undoOffer = offer
                     } onDismissScan: { offer in
                         self.sheet = nil
                         undoOffer = offer
