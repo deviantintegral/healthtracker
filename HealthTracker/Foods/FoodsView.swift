@@ -174,14 +174,12 @@ struct FoodsView: View {
         revealedScan = id
     }
 
-    #if os(macOS)
     /// The list's rows, top to bottom.
     private var shownRows: [FoodListItem] {
         shownScans.map { .pendingScan($0.persistentModelID) }
             + filteredFoods.map { .food($0.persistentModelID) }
             + referenceFoods.map { .reference($0.id) }
     }
-    #endif
 
     private var list: some View {
         List(selection: $selection) {
@@ -217,13 +215,7 @@ struct FoodsView: View {
                     }
             }
         }
-        #if os(macOS)
-        // macOS 27.3's List doesn't measure the first rows inserted at its
-        // top: they keep the default 24 pt height, and the next row covers
-        // the rest of them (issue #388). It measures rows inserted with an
-        // animation, so this gives row changes one that takes no time.
-        .animation(.linear(duration: 0), value: shownRows)
-        #endif
+        .measuresInsertedRows(shownRows)
         // One modifier whether or not there's a primary action, so the list
         // keeps its identity (and scroll position) when edit mode or the
         // inspector's availability changes it.

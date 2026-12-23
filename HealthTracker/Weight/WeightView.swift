@@ -59,6 +59,7 @@ struct WeightView: View {
                 }
             }
         }
+        .measuresInsertedRows(weights.map(\.persistentModelID))
         // On iPad with the inspector there is no primary action, so a tap
         // selects (as in the Log) instead of opening an editor.
         .contextMenu(forSelectionType: PersistentIdentifier.self, menu: menu, primaryAction: listPrimaryAction)
