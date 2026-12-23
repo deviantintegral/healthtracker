@@ -34,6 +34,9 @@ targets:
           # The icon's preview and notes stay out of the bundle.
           - Resources/AppIcon/*.svg
           - Resources/AppIcon/*.md
+      # What's New reads the release notes release-please writes.
+      - path: CHANGELOG.md
+        buildPhase: resources
     dependencies:
       # The bundled reference food and barcode files come only with
       # HealthCoreReferenceData, which the watch app doesn't link.

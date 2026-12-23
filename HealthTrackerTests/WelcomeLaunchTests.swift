@@ -183,4 +183,49 @@ struct WelcomeLaunchTests {
         again.decideLaunch(watching: nil) { (true, true) }
         #expect(again.launch == .full && again.welcomeRequested)
     }
+
+    // MARK: What's New
+
+    private func updated(from settings: OnboardingSettings) -> Onboarding {
+        let notes = ReleaseNotes(version: "0.3.0", groups: [.init(kind: .new, notes: [.init(text: "Something")])])
+        let onboarding = Onboarding(settings: settings, defaults: defaults, version: "0.3.0") { [notes] }
+        onboarding.decideLaunch(watching: nil) { (false, false) }
+        return onboarding
+    }
+
+    @Test func anUpdateShowsItsNotesOnceInOneWindow() {
+        let updated = updated(from: OnboardingSettings(welcomeSeen: true, notesSeenThrough: "0.2.0"))
+        #expect(updated.whatsNew.map(\.version) == ["0.3.0"])
+        // Tips wait for the sheet, and quitting before it closes shows it again.
+        #expect(!updated.showsTips)
+        #expect(stored == nil)
+        #expect(updated.claimWhatsNew())
+        #expect(!updated.claimWhatsNew())
+
+        updated.finishWhatsNew()
+        #expect(updated.showsTips)
+        #expect(!updated.claimWhatsNew())
+        #expect(stored == OnboardingSettings(welcomeSeen: true, notesSeenThrough: "0.3.0"))
+    }
+
+    @Test func aNewUserGetsTheWelcomeAndNoNotes() {
+        let new = updated(from: OnboardingSettings())
+        #expect(new.whatsNew.isEmpty)
+        #expect(!new.claimWhatsNew())
+        #expect(new.claimWelcome())
+        new.finishWelcome(showTips: true)
+        #expect(stored == OnboardingSettings(welcomeSeen: true, notesSeenThrough: "0.3.0"))
+    }
+
+    @Test func theWelcomeGoesFirstWhenAskedFor() {
+        let updated = updated(from: OnboardingSettings(welcomeSeen: true, notesSeenThrough: "0.2.0"))
+        updated.showWelcomeAndTipsAgain()
+        #expect(!updated.claimWhatsNew())
+        #expect(updated.claimWelcome())
+    }
+
+    /// The app carries the changelog, so an update has something to show.
+    @Test func theAppBundlesItsNotes() {
+        #expect(ReleaseNotes.bundled().contains { $0.version == "0.2.0" })
+    }
 }

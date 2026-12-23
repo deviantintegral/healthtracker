@@ -120,6 +120,18 @@ With Show Tips on (the default, also when you skip setup), one tip appears on ea
 - **Showing it again.** Settings > About > Show Welcome and Tips Again, or Help > Show Welcome and Tips Again on the Mac and in the iPad menu bar, turns tips back on, shows every tip again, and opens the whole welcome, without checking iCloud. On the Mac, when you use it from Settings, the welcome opens when you go back to the main window.
 - **Kept on the device.** Whether you've seen the welcome and the tips setting aren't synced or in HealthTracker's own backups, so each device decides about its own welcome once.
 
+### What's New
+
+The first time HealthTracker opens after an update, a What's New sheet lists what changed in every release since the last one you opened on that device, as New, Improved and Fixed. It shows once, and only when there is something to show: not to new users, who get the welcome instead, and not after a release that only changed CI or tests. An update from a version without What's New shows only the new version's notes. To read every release's notes, use Settings > About > What's New, or Help > What's New in HealthTracker on the Mac. Which notes you've seen is kept on the device, like the welcome.
+
+The notes are `CHANGELOG.md`, which release-please writes from the commit subjects and the app carries as a resource, so there is nothing else to maintain and no network access. HealthCore's `Changelog` drops the links and the entries whose scope people don't see (`ci`, `test`, `mac-vm` and others in `hiddenScopes`), and shows the scope as the part of the app. To reword a note after its PR was merged, edit that PR's description to add release-please's override, which it reads the next time it updates the release PR:
+
+```
+BEGIN_COMMIT_OVERRIDE
+feat(watch): log calories without choosing a food
+END_COMMIT_OVERRIDE
+```
+
 ### Apple Watch
 
 A small companion app for watchOS 26 (Series 7 and later; it comes with the iPhone app). Swipe up and down between three screens:

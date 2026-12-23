@@ -179,6 +179,8 @@ struct HealthTrackerApp: App {
             // File > Import from iPhone or iPad (Continuity Camera). The
             // Foods list and the scan sheet accept the photo.
             ImportFromDevicesCommands()
+            // Help > What's New in HealthTracker.
+            WhatsNewCommands()
             // Help > Food Data Sources.
             FoodDataSourcesCommands()
             // HealthTracker > About HealthTracker, with the commit hash in Debug builds.
@@ -219,6 +221,17 @@ struct HealthTrackerApp: App {
         // menu.
         Window("Food Data Sources", id: FoodDataSourcesCommands.windowID) {
             FoodDataSourcesWindow()
+                .uiTestColorScheme()
+        }
+        .commandsRemoved()
+        .defaultSize(width: 540, height: 640)
+        .defaultLaunchBehavior(.suppressed)
+        .restorationBehavior(.disabled)
+
+        // Help > What's New in HealthTracker opens this; it isn't listed in
+        // the Window menu either.
+        Window("What’s New", id: WhatsNewCommands.windowID) {
+            WhatsNewWindow()
                 .uiTestColorScheme()
         }
         .commandsRemoved()
