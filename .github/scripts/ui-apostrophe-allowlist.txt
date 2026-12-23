@@ -22,6 +22,7 @@ Packages/LabelScanning/Sources/LabelScanning/FoundationModelRecipeReader.swift	"
 Packages/HealthCore/Sources/HealthCore/RecipeImport/RecipeBlockReader.swift	<script\b[^>]*type\s*=\s*["']?application/ld\+json	# Pattern matched against a web page's HTML, where attributes use either quote
 Packages/HealthCore/Sources/HealthCore/RecipeImport/RecipePageText.swift	og:title	# Patterns matched against a web page's HTML, where attributes use either quote
 Packages/HealthCore/Sources/HealthCore/RecipeImport/RecipePageText.swift	"you'll need"	# A heading as recipe pages type it, compared with the page's own text
+Packages/HealthCore/Sources/HealthCore/RecipeImport/RecipePageText.swift	with: "'")	# Folds a page's curly apostrophe so it matches that heading
 Packages/HealthCore/Sources/HealthCore/RecipeImport/RecipePageText.swift	"apos": "'"	# The character the HTML entity &apos; stands for
 Packages/HealthCore/Sources/HealthCore/Recipes/MealRecipeName.swift	CharacterSet(charactersIn: "\"'\u{201C}\u{201D}\u{2018}\u{2019}")	# The quotation marks trimmed from a model's suggested name, straight and curly
 Packages/HealthCore/Sources/HealthCore/Siri/SpokenFoodMatcher.swift	if character == "'" || character == "’"	# Spoken-name matching drops both apostrophes

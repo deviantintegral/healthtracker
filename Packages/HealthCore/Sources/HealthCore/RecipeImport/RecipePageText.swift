@@ -114,9 +114,11 @@ enum RecipeHeadings {
     static let after: Set<String> = ["notes", "note", "nutrition", "comments", "reviews"]
 
     /// The line as a heading key: lower case, without list markers, colons
-    /// and "#", such as "method" for "METHOD:".
+    /// and "#", such as "method" for "METHOD:". A curly apostrophe reads as
+    /// a straight one, so both match.
     static func key(_ line: String) -> String {
         line.lowercased()
+            .replacingOccurrences(of: "’", with: "'")
             .trimmingCharacters(in: CharacterSet(charactersIn: " \t#*:•-–—").union(.whitespaces))
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
     }
