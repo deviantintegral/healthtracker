@@ -44,7 +44,7 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 | Calories | The day's budget and totals: Today's and Trends' "Calories", "Calories Left" (Siri), "Calories Remaining". | "Energy" for a budget or total. |
 | Energy | The nutrient row on a food or amount, and the unit picker, where the unit may be kJ. | "Calories" on a row that can show kJ. |
 | Active Energy | Apple Health's name for burned energy. It never changes. | "Calories Burned", "Activity". |
-| Delete | Removing data: a meal, a logged food, a food, a weight. | "Remove" for data that is gone afterwards. |
+| Delete | Removing data: a meal, a logged food, a food, a weight. A logged food's editor says "Delete from Log", since the food itself stays in My Foods. | "Remove" for data that is gone afterwards. |
 | Remove | Taking something out of a list or slot without deleting it: an ingredient, a photo, a favourite ("Remove from Favourites"). | "Delete" for these. |
 | Reference Foods | The bundled foods from published sources, in the Foods section and its title. In empty states: "Reference Foods, such as apples or flour". | "Common foods", "built-in foods", "database foods". |
 | My Foods | The user's own foods. "Add to My Foods" copies a Reference Food into them. | "Library", "Saved Foods". |

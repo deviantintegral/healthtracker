@@ -245,8 +245,9 @@ final class InspectorTests: XCTestCase {
     }
 
     #if os(iOS)
-    /// iPhone has no inspector: an entry opens the Edit Amount sheet and
-    /// Edit Meal… its sheet, as before.
+    /// iPhone has no inspector: an entry opens the Edit Amount sheet, which
+    /// also favourites, edits and deletes (issue #308), and Edit Meal… its
+    /// sheet, as before.
     @MainActor
     func testPhoneKeepsTheSheets() throws {
         try XCTSkipIf(hasInspector, "iPad uses the inspector")
@@ -256,7 +257,30 @@ final class InspectorTests: XCTestCase {
 
         press("entry-row-\(salad)", in: app)
         _ = element("entry-save", in: app)
-        press(app.buttons["Cancel"].firstMatch)
+
+        XCTContext.runActivity(named: "Favourite and edit the food from the sheet") { _ in
+            // Its food isn't a favourite yet; the button follows the change.
+            let favourite = editorButton("entry-editor-favorite", in: app)
+            XCTAssertEqual(favourite.label, "Add to Favourites")
+            press(favourite)
+            XCTAssertTrue(favourite.wait(for: \.label, toEqual: "Remove from Favourites", timeout: 10), "The food wasn't favourited")
+            attachScreenshot(named: "Phone Edit Amount with its actions", app: app)
+
+            // The food's editor opens over the sheet, and closes back to it.
+            press(editorButton("entry-editor-edit-food", in: app))
+            XCTAssertEqual(element("food-name", in: app).value as? String, salad)
+            press(app.navigationBars["Edit Food"].buttons["Cancel"].firstMatch)
+            XCTAssertTrue(waitUntilGone("food-name", in: app), "Edit Food didn't close")
+        }
+
+        XCTContext.runActivity(named: "Delete from the sheet, then Undo") { _ in
+            press(editorButton("entry-editor-delete", in: app))
+            XCTAssertTrue(waitUntilGone("entry-save", in: app), "Delete from Log didn't close the sheet")
+            XCTAssertTrue(waitForText("Deleted \(salad)", in: "log-deleted", app: app), "No Deleted banner")
+            XCTAssertTrue(waitUntilGone("entry-row-\(salad)", in: app), "The food wasn't deleted")
+            press("log-deleted-undo", in: app)
+            _ = element("entry-row-\(salad)", in: app)
+        }
 
         press("meal-actions-Breakfast", in: app)
         let edit = app.buttons["Edit Meal…"].firstMatch
@@ -267,6 +291,17 @@ final class InspectorTests: XCTestCase {
     #endif
 
     // MARK: Helpers
+
+    #if os(iOS)
+    /// One of the Edit Amount sheet's action rows, scrolled into view.
+    @MainActor
+    private func editorButton(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let button = app.buttons.matching(identifier: identifier).firstMatch
+        scroll(to: button, in: app)
+        XCTAssertTrue(button.waitToExist(timeout: 10), "\(identifier) missing")
+        return button
+    }
+    #endif
 
     @MainActor
     private func exists(_ identifier: String, in app: XCUIApplication) -> Bool {

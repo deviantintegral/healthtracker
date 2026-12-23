@@ -339,24 +339,8 @@ struct FoodsView: View {
                 switch sheet {
                 case .new(let draft):
                     NewFoodSheet(draft: draft)
-                case .editFood(let food):
-                    FoodForm(
-                        title: String(localized: "Edit Food"),
-                        draft: FoodDraft(food: food),
-                        discardTitle: String(localized: "Discard your changes to this food?"),
-                        addsBarcodeTo: food.persistentModelID
-                    ) { draft in
-                        // Recipes containing the food are recalculated, and a
-                        // barcode added in the form is kept, in the same
-                        // undoable change.
-                        modelContext.edit(undoManager: undoManager) {
-                            draft.apply(to: food)
-                            if food.barcode == nil, let gtin = draft.barcode.flatMap({ GTIN($0) }) {
-                                BarcodeFoodStore.keep(gtin, on: food, in: modelContext)
-                            }
-                            RecipeStore.foodDidChange(food, in: modelContext)
-                        }
-                    }
+                case .editFood(let food), .editRecipe(let food):
+                    EditFoodSheet(food: food, undoManager: undoManager)
                 case .newRecipe:
                     RecipeEditor(recipe: nil, undoManager: undoManager)
                 case .importRecipe:
@@ -366,8 +350,6 @@ struct FoodsView: View {
                         self.sheet = nil
                         select(recipe)
                     }
-                case .editRecipe(let recipe):
-                    RecipeEditor(recipe: recipe, undoManager: undoManager)
                 case .scan(let images):
                     // Scan Food. Photos are read in the background: the sheet
                     // queues a scan and closes, and the list shows it in To
@@ -967,6 +949,41 @@ struct NewFoodSheet: View {
             }
             undoManager?.setActionName(String(localized: "New Food"))
             onSaved(food)
+        }
+    }
+}
+
+/// The editor for one of the user's foods, used by Foods and the
+/// logged-food editor: the recipe editor for a recipe, otherwise the food
+/// form.
+struct EditFoodSheet: View {
+    let food: Food
+    /// The presenting window's undo manager, which records the save.
+    let undoManager: UndoManager?
+
+    @Environment(\.modelContext) private var modelContext
+
+    var body: some View {
+        if food.isRecipe {
+            RecipeEditor(recipe: food, undoManager: undoManager)
+        } else {
+            FoodForm(
+                title: String(localized: "Edit Food"),
+                draft: FoodDraft(food: food),
+                discardTitle: String(localized: "Discard your changes to this food?"),
+                addsBarcodeTo: food.persistentModelID
+            ) { draft in
+                // Recipes containing the food are recalculated, and a
+                // barcode added in the form is kept, in the same undoable
+                // change.
+                modelContext.edit(undoManager: undoManager) {
+                    draft.apply(to: food)
+                    if food.barcode == nil, let gtin = draft.barcode.flatMap({ GTIN($0) }) {
+                        BarcodeFoodStore.keep(gtin, on: food, in: modelContext)
+                    }
+                    RecipeStore.foodDidChange(food, in: modelContext)
+                }
+            }
         }
     }
 }

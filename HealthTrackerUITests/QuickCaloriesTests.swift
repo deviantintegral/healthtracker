@@ -160,6 +160,15 @@ final class QuickCaloriesTests: XCTestCase {
             press("quick-calories-log", in: app)
             waitUntilGone("quick-calories-log", in: app)
             assertEnergy("1,070 kcal", of: "Lunch", in: app)
+            #if os(iOS)
+            // Delete from Log, in the same sheet.
+            press("entry-row-Pizza", in: app)
+            let delete = app.buttons.matching(identifier: "entry-editor-delete").firstMatch
+            scroll(to: delete, in: app)
+            press(delete)
+            waitUntilGone("quick-calories-log", in: app)
+            assertEnergy("470 kcal", of: "Lunch", in: app)
+            #endif
         }
     }
 
