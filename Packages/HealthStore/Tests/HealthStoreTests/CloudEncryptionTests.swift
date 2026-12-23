@@ -7,6 +7,13 @@ import Testing
 /// the Production schema its encryption can't change, so a new attribute
 /// that fails here needs `@Attribute(.allowsCloudEncryption)` before it ships.
 struct CloudEncryptionTests {
+    /// Settings > iCloud Sync waits for an upload after these are saved.
+    @Test func healthSyncStateIsNotASyncedEntity() {
+        #expect(HealthStoreContainer.syncedEntityNames.count == SchemaV16.mainStoreModels.count)
+        #expect(HealthStoreContainer.syncedEntityNames.contains("Food"))
+        #expect(!HealthStoreContainer.syncedEntityNames.contains("HealthSyncState"))
+    }
+
     @Test func everySyncedAttributeIsEncrypted() {
         let entities = HealthStoreContainer.mainSchema.entities
         #expect(entities.count == SchemaV16.mainStoreModels.count)
