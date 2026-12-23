@@ -23,7 +23,7 @@ private let logger = Logger(subsystem: "ca.furrypaws.healthtracker", category: "
 @MainActor
 final class WatchLink {
     /// The IDs of requests already applied, the latest outcomes and the
-    /// entries each food request logged, for an undo
+    /// entries each food or quick calories request logged, for an undo
     /// (`WatchRequestLedger`, as JSON).
     /// Device state, not data: never synced or backed up.
     static let ledgerKey = "watchAppliedRequests"
@@ -222,7 +222,7 @@ final class WatchLink {
                 switch request.payload {
                 case .food(let id, _): foodID = EntityID.identifier(from: id)
                 case .updateWeight(let id, _): weightID = EntityID.identifier(from: id)
-                case .weight: break
+                case .weight, .quickCalories: break
                 case .undoFood(let requestID):
                     switch ledger.undoLookup(for: requestID) {
                     case .unknown:

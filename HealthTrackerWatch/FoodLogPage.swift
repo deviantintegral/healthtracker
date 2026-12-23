@@ -1,11 +1,13 @@
 import HealthCore
 import SwiftUI
 
-/// The Log page: a Log Food button that opens the food picker, and what
-/// became of the last food logged.
+/// The Log page: a Log Food button that opens the food picker, a Quick
+/// Calories button that opens its number pad, and what became of the last
+/// food or quick calories logged.
 struct FoodLogPage: View {
     @Environment(WatchSession.self) private var session
     @State private var isPicking = false
+    @State private var isEnteringQuickCalories = false
 
     var body: some View {
         TimelineView(.everyMinute) { context in
@@ -19,8 +21,15 @@ struct FoodLogPage: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("watch-log-food")
-                        if let food = session.lastLoggedFood {
-                            lastFood(food, now: context.date)
+                        Button {
+                            isEnteringQuickCalories = true
+                        } label: {
+                            Label("Quick Calories", systemImage: "flame")
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("watch-quick-calories")
+                        if let logged = session.lastLogged {
+                            lastLog(logged, now: context.date)
                         }
                     }
                 }
@@ -32,22 +41,34 @@ struct FoodLogPage: View {
         .sheet(isPresented: $isPicking) {
             FoodPicker()
         }
+        .sheet(isPresented: $isEnteringQuickCalories) {
+            // The pad types in the iPhone's energy unit, as it is when the
+            // sheet opens. The button is only there with a snapshot.
+            if let unit = session.snapshot?.energyUnit {
+                QuickCaloriesSheet(unit: unit)
+            }
+        }
     }
 }
 
 extension FoodLogPage {
-    /// The last food logged, what became of it, and an Undo while that's
-    /// still possible. The Undo is offered until another food is logged, the
-    /// app is relaunched or the day changes. It goes by the day of the tap,
-    /// not the snapshot's, so a log made in the morning, before the iPhone
-    /// has sent today's snapshot, can still be undone.
+    /// The last food or quick calories logged, what became of it, and an
+    /// Undo while that's still possible. The Undo is offered until something
+    /// else is logged, the app is relaunched or the day changes. It goes by
+    /// the day of the tap, not the snapshot's, so a log made in the morning,
+    /// before the iPhone has sent today's snapshot, can still be undone.
     @ViewBuilder
-    private func lastFood(_ food: WatchSnapshot.Food, now: Date) -> some View {
-        let state = session.states[food.id]
+    private func lastLog(_ logged: WatchSession.LoggedItem, now: Date) -> some View {
+        let state = session.states[logged.key]
         let undone = session.lastFoodUndoID != nil
         VStack(spacing: 2) {
-            Text(food.name)
+            Text(logged.name)
                 .font(.headline)
+            if let detail = logged.detail {
+                Text(detail)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             LogStateLabel(
                 state: state,
                 successText: undone ? "Deleted" : "Logged",
@@ -63,7 +84,7 @@ extension FoodLogPage {
                 session.undoLastFood()
             }
             .buttonStyle(.bordered)
-            .accessibilityLabel("Undo Logging \(food.name)")
+            .accessibilityLabel("Undo Logging \(logged.name)")
             .accessibilityIdentifier("watch-undo-food")
         }
     }

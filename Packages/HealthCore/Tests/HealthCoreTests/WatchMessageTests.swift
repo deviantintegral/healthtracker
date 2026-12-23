@@ -98,20 +98,81 @@ struct WatchLogRequestTests {
         let food = WatchLogRequest(tappedAt: noon, payload: .food(id: "abc", amount: .servings(1.5, servingName: "1 cup")))
         let weight = WatchLogRequest(tappedAt: noon, payload: .weight(kilograms: 82.4))
         let update = WatchLogRequest(tappedAt: noon, payload: .updateWeight(id: latest.id, kilograms: 81.9))
-        for request in [food, weight, update] {
+        let quick = WatchLogRequest(tappedAt: noon, payload: .quickCalories(QuickCalories(energyKilocalories: 285, servings: 3)))
+        for request in [food, weight, update, quick] {
             #expect(try WatchLogRequest.decode(request.encoded()) == request)
             #expect(request.validationFailure == nil)
+            // Every request is written in the current version.
+            #expect(request.formatVersion == 2)
         }
-        // A new payload doesn't change the request's format version.
-        #expect(update.formatVersion == 1)
     }
 
-    @Test func anotherFormatVersionIsRejected() throws {
-        var old = WatchLogRequest(tappedAt: noon, payload: .weight(kilograms: 80))
-        old.formatVersion = 0
-        #expect(throws: WatchMessageError.unsupportedVersion(0)) {
-            try WatchLogRequest.decode(old.encoded())
+    @Test func aFormatVersionOutsideTheSupportedOnesIsRejected() throws {
+        #expect(WatchLogRequest.supportedFormatVersions == 1...2)
+        // 0 never existed; 3 comes from a newer watch app.
+        for version in [0, 3] {
+            var other = WatchLogRequest(tappedAt: noon, payload: .weight(kilograms: 80))
+            other.formatVersion = version
+            #expect(throws: WatchMessageError.unsupportedVersion(version)) {
+                try WatchLogRequest.decode(other.encoded())
+            }
         }
+    }
+
+    /// What the app wrote before version 2 (captured from that code): an
+    /// iPhone that has updated still logs a request from a watch app that
+    /// hasn't, or one queued before the update.
+    @Test func version1RequestsStillDecode() throws {
+        let id = try #require(UUID(uuidString: "11111111-2222-3333-4444-555555555555"))
+        let undone = try #require(UUID(uuidString: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"))
+        let tappedAt = Date(timeIntervalSinceReferenceDate: 794_836_800)
+        let written: [(json: String, payload: WatchLogRequest.Payload)] = [
+            (#"{"food":{"amount":{"servings":{"_0":1.5,"servingName":"1 cup"}},"id":"abc"}}"#, .food(id: "abc", amount: .servings(1.5, servingName: "1 cup"))),
+            (#"{"weight":{"kilograms":82.4}}"#, .weight(kilograms: 82.4)),
+            (#"{"updateWeight":{"id":"w1","kilograms":81.9}}"#, .updateWeight(id: "w1", kilograms: 81.9)),
+            (#"{"undoFood":{"requestID":"AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"}}"#, .undoFood(requestID: undone)),
+        ]
+        for (json, payload) in written {
+            let data = Data(#"{"formatVersion":1,"id":"11111111-2222-3333-4444-555555555555","payload":\#(json),"tappedAt":794836800}"#.utf8)
+            let request = try WatchLogRequest.decode(data)
+            #expect(request.formatVersion == 1)
+            #expect(request.id == id)
+            #expect(request.tappedAt == tappedAt)
+            #expect(request.payload == payload)
+        }
+    }
+
+    @Test func quickCaloriesOutsideTheLimitsAreRejected() throws {
+        let invalid = [
+            QuickCalories(energyKilocalories: 0),
+            QuickCalories(energyKilocalories: 10_000),
+            QuickCalories(energyKilocalories: .nan),
+            QuickCalories(energyKilocalories: 250, servings: 0),
+            QuickCalories(energyKilocalories: 250, servings: 101),
+            QuickCalories(energyKilocalories: 250, proteinGrams: -1),
+        ]
+        for value in invalid {
+            #expect(WatchLogRequest(tappedAt: noon, payload: .quickCalories(value)).validationFailure == .quickCaloriesOutOfRange)
+        }
+        #expect(WatchLogRequest(tappedAt: noon, payload: .quickCalories(QuickCalories(energyKilocalories: 9999, servings: 100))).validationFailure == nil)
+        #expect(!WatchLogRequest.Payload.quickCalories(QuickCalories(energyKilocalories: 250)).isUndo)
+
+        #expect(WatchLogFailure.quickCaloriesOutOfRange.message == "That energy is out of range.")
+        let reply = WatchLogReply(requestID: UUID(), failure: .quickCaloriesOutOfRange)
+        #expect(try WatchLogReply.decode(reply.encoded()) == reply)
+    }
+
+    /// The quick calories payload as written, so a change to it is seen.
+    @Test func aQuickCaloriesRequestIsWrittenAsVersion2() throws {
+        let id = try #require(UUID(uuidString: "11111111-2222-3333-4444-555555555555"))
+        let request = WatchLogRequest(
+            id: id,
+            tappedAt: Date(timeIntervalSinceReferenceDate: 794_836_800),
+            payload: .quickCalories(QuickCalories(energyKilocalories: 285, servings: 3))
+        )
+        let expected = #"{"formatVersion":2,"id":"11111111-2222-3333-4444-555555555555","payload":{"quickCalories":{"_0":{"energyKilocalories":285,"servingName":"serving","servings":3}}},"tappedAt":794836800}"#
+        #expect(String(decoding: try request.encoded(), as: UTF8.self) == expected)
+        #expect(try WatchLogRequest.decode(Data(expected.utf8)) == request)
     }
 
     @Test func aWeightOutsideThePickersRangeIsRejected() {
@@ -149,7 +210,6 @@ struct WatchLogRequestTests {
     @Test func anUndoRoundTripsAndAnyFailureOfOneSaysSo() throws {
         let undo = WatchLogRequest(tappedAt: noon, payload: .undoFood(requestID: UUID()))
         #expect(try WatchLogRequest.decode(undo.encoded()) == undo)
-        #expect(undo.formatVersion == 1)
         #expect(undo.validationFailure == nil)
         #expect(undo.payload.isUndo)
         #expect(!WatchLogRequest.Payload.weight(kilograms: 80).isUndo)
@@ -219,6 +279,133 @@ struct WatchLogRequestTests {
         // The outcomes reach the watch in the snapshot.
         let made = WatchSnapshot(day: march10, eatenKilocalories: 0, goalKilocalories: nil, remaining: .noGoal, createdAt: noon, energyUnit: .kilocalories, weightUnit: .kilograms, latestWeight: nil, foods: [], requestOutcomes: ledger.outcomes)
         #expect(try WatchSnapshot.decode(made.encoded()).requestOutcomes == ledger.outcomes)
+    }
+}
+
+struct WatchQuickCaloriesEntryTests {
+    private let locale = Locale(identifier: "en_US")
+
+    private func entry(_ digits: [Int], unit: EnergyUnit = .kilocalories, servings: Int = 1) -> WatchQuickCaloriesEntry {
+        var entry = WatchQuickCaloriesEntry(unit: unit)
+        for digit in digits { entry.type(digit: digit) }
+        entry.servings = servings
+        return entry
+    }
+
+    @Test func nothingIsLoggedUntilAnEnergyIsTyped() {
+        let empty = WatchQuickCaloriesEntry(unit: .kilocalories)
+        #expect(empty.energy == nil)
+        #expect(empty.quickCalories == nil)
+        #expect(empty.energyText(locale: locale) == "0 kcal")
+        #expect(empty.totalEnergyText(locale: locale) == nil)
+        #expect(empty.servings == 1)
+    }
+
+    @Test func typedDigitsMakeOneServingsEnergy() {
+        var typed = entry([2, 5, 0])
+        #expect(typed.digits == "250")
+        #expect(typed.quickCalories == QuickCalories(energyKilocalories: 250))
+        #expect(typed.energyText(locale: locale) == "250 kcal")
+        typed.deleteLastDigit()
+        #expect(typed.quickCalories == QuickCalories(energyKilocalories: 25))
+        typed.deleteLastDigit()
+        typed.deleteLastDigit()
+        // Deleting past the start does nothing.
+        typed.deleteLastDigit()
+        #expect(typed.digits.isEmpty)
+        #expect(typed.quickCalories == nil)
+    }
+
+    @Test func aLeadingZeroIsIgnored() {
+        var typed = WatchQuickCaloriesEntry(unit: .kilocalories)
+        #expect(!typed.accepts(digit: 0))
+        typed.type(digit: 0)
+        #expect(typed.digits.isEmpty)
+        typed.type(digit: 5)
+        #expect(typed.accepts(digit: 0))
+        typed.type(digit: 0)
+        #expect(typed.digits == "50")
+        // Not a digit.
+        #expect(!typed.accepts(digit: 10))
+        #expect(!typed.accepts(digit: -1))
+    }
+
+    @Test func theEnergyStopsAtQuickCaloriesLimit() {
+        var typed = entry([9, 9, 9, 9])
+        #expect(typed.quickCalories?.energyKilocalories == 9999)
+        #expect(typed.energyText(locale: locale) == "9,999 kcal")
+        // 10,000 kcal and more isn't valid, so a fifth digit isn't typed.
+        for digit in 0...9 { #expect(!typed.accepts(digit: digit)) }
+        typed.type(digit: 9)
+        #expect(typed.digits == "9999")
+        #expect(entry([1, 0, 0, 0]).accepts(digit: 0) == false)
+    }
+
+    @Test func kilojoulesAreTypedAndConvertedOnce() throws {
+        let typed = entry([1, 0, 4, 6], unit: .kilojoules)
+        // Shown as typed, not converted to kcal and back.
+        #expect(typed.energyText(locale: locale) == "1,046 kJ")
+        let value = try #require(typed.quickCalories)
+        #expect(value.energyKilocalories == 1046 / 4.184)
+        #expect(abs(value.energyKilocalories - 250) < 0.001)
+        // The limit is 10,000 kcal, so five digits fit in kJ, up to 41,839.
+        #expect(entry([4, 1, 8, 3, 9], unit: .kilojoules).quickCalories != nil)
+        #expect(!entry([4, 1, 8, 4], unit: .kilojoules).accepts(digit: 1))
+        #expect(!entry([4, 1, 8, 3, 9], unit: .kilojoules).accepts(digit: 0))
+    }
+
+    @Test func servingsMultiplyTheTotalOnly() {
+        let one = entry([2, 8, 5])
+        #expect(one.servingsText == "1 serving")
+        #expect(one.totalEnergyText(locale: locale) == "285 kcal")
+        #expect(one.totalLine(locale: locale) == nil)
+
+        let three = entry([2, 8, 5], servings: 3)
+        #expect(three.quickCalories == QuickCalories(energyKilocalories: 285, servings: 3))
+        #expect(three.quickCalories?.totalKilocalories == 855)
+        #expect(three.servingsText == "3 servings")
+        #expect(three.energyText(locale: locale) == "285 kcal")
+        #expect(three.totalEnergyText(locale: locale) == "855 kcal")
+        #expect(three.totalLine(locale: locale) == "Total 855 kcal")
+        // No total before an energy is typed.
+        #expect(entry([], servings: 3).totalLine(locale: locale) == nil)
+    }
+
+    @Test func servingsStepByOneWithinTheRange() {
+        var typed = entry([2, 5, 0])
+        #expect(!typed.canRemoveServing)
+        typed.removeServing()
+        #expect(typed.servings == 1)
+        typed.addServing()
+        typed.addServing()
+        #expect(typed.servings == 3)
+        #expect(typed.canRemoveServing)
+        typed.removeServing()
+        #expect(typed.servings == 2)
+
+        typed.servings = 100
+        #expect(!typed.canAddServing)
+        typed.addServing()
+        #expect(typed.servings == 100)
+        #expect(typed.quickCalories?.servings == 100)
+    }
+
+    @Test func servingsOutsideTheRangeLogNothing() {
+        #expect(WatchQuickCaloriesEntry.servingsRange == 1...100)
+        #expect(entry([2, 5, 0], servings: 100).quickCalories != nil)
+        #expect(entry([2, 5, 0], servings: 101).quickCalories == nil)
+        #expect(entry([2, 5, 0], servings: 0).quickCalories == nil)
+    }
+
+    @Test func whatTheWatchSendsIsWhatTheIPhoneAccepts() throws {
+        for typed in [entry([1]), entry([9, 9, 9, 9], servings: 100), entry([4, 1, 8, 3, 9], unit: .kilojoules)] {
+            let value = try #require(typed.quickCalories)
+            let request = WatchLogRequest(tappedAt: noon, payload: .quickCalories(value))
+            #expect(try WatchLogRequest.decode(request.encoded()).validationFailure == nil)
+            // No name or macros from the watch: the entry is "Quick Calories".
+            #expect(value.displayName == "Quick Calories")
+            #expect(value.labelNutrients.knownNutrients == [.energy])
+        }
     }
 }
 

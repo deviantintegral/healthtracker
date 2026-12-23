@@ -12,7 +12,7 @@ import WidgetKit
 @Observable
 @MainActor
 final class WatchSession {
-    /// Where a food row or the weight's Log button stands.
+    /// Where a food row, quick calories or the weight's Log button stands.
     enum LogState: Equatable {
         case sending
         /// The iPhone logged it.
@@ -23,19 +23,30 @@ final class WatchSession {
     }
 
     /// The `states` key of the weight's Log button. Food rows use the
-    /// food's ID.
+    /// food's ID, and quick calories `quickCaloriesKey`.
     static let weightKey = "weight"
     /// The `states` key of an edit to the latest weight, apart from the
     /// Log button's so neither overwrites the other.
     static let weightEditKey = "weightEdit"
+    /// The `states` key of a quick calories log (and its undo).
+    static let quickCaloriesKey = "quickCalories"
+
+    /// What the Log page logged last: a food, or quick calories.
+    struct LoggedItem: Equatable {
+        /// Its `states` key: the food's ID, or `quickCaloriesKey`.
+        let key: String
+        let name: String
+        /// A second line: for quick calories, the energy logged.
+        let detail: String?
+    }
 
     private(set) var snapshot: WatchSnapshot?
     private(set) var states: [String: LogState] = [:]
-    /// The food logged last, whose state the Log page shows (the undo's
-    /// state once `lastFoodUndoID` is set).
-    private(set) var lastLoggedFood: WatchSnapshot.Food?
+    /// The food or quick calories logged last, whose state the Log page
+    /// shows (the undo's state once `lastFoodUndoID` is set).
+    private(set) var lastLogged: LoggedItem?
 
-    /// The request that logged `lastLoggedFood`, which an undo names.
+    /// The request that logged `lastLogged`, which an undo names.
     struct FoodRequest: Equatable {
         let id: UUID
         let tappedAt: Date
@@ -49,9 +60,9 @@ final class WatchSession {
     }
 
     private(set) var lastFoodRequest: FoodRequest?
-    /// The undo request sent for `lastLoggedFood`. Non-nil means it was
+    /// The undo request sent for `lastLogged`. Non-nil means it was
     /// undone (or is being undone): `states` then holds the undo's state
-    /// under the food's key.
+    /// under its key.
     private(set) var lastFoodUndoID: UUID?
     /// The weight edited last, whose state (`weightEditKey`) the Weight
     /// page shows while it's still the latest weight.
@@ -164,24 +175,35 @@ final class WatchSession {
 
     func log(_ food: WatchSnapshot.Food) {
         let request = WatchLogRequest(tappedAt: .now, payload: .food(id: food.id, amount: food.amount))
-        lastLoggedFood = food
+        lastLogged = LoggedItem(key: food.id, name: food.name, detail: nil)
         lastFoodRequest = FoodRequest(id: request.id, tappedAt: request.tappedAt)
         lastFoodUndoID = nil
         send(request, key: food.id)
     }
 
-    /// Asks the iPhone to delete the entries the last food's log made. Only
-    /// a request: the watch deletes nothing itself.
+    /// Asks the iPhone to log quick calories into the current meal.
+    /// `energyText` is the energy entered ("855 kcal"), which the Log page
+    /// shows under the name.
+    func logQuickCalories(_ value: QuickCalories, energyText: String) {
+        let request = WatchLogRequest(tappedAt: .now, payload: .quickCalories(value))
+        lastLogged = LoggedItem(key: Self.quickCaloriesKey, name: value.displayName, detail: energyText)
+        lastFoodRequest = FoodRequest(id: request.id, tappedAt: request.tappedAt)
+        lastFoodUndoID = nil
+        send(request, key: Self.quickCaloriesKey)
+    }
+
+    /// Asks the iPhone to delete the entries the last log (a food or quick
+    /// calories) made. Only a request: the watch deletes nothing itself.
     func undoLastFood() {
-        guard let food = lastLoggedFood, let logged = lastFoodRequest, lastFoodUndoID == nil,
-              let state = states[food.id], state == .logged || state == .queued
+        guard let food = lastLogged, let logged = lastFoodRequest, lastFoodUndoID == nil,
+              let state = states[food.key], state == .logged || state == .queued
         else { return }
         let request = WatchLogRequest(tappedAt: .now, payload: .undoFood(requestID: logged.id))
         lastFoodUndoID = request.id
         // A log still queued reaches the iPhone later, and an undo sent by
         // message would arrive first and find nothing to undo. `transferUserInfo`
         // delivers in order, so queue the undo behind it.
-        send(request, key: food.id, alwaysQueue: state == .queued)
+        send(request, key: food.key, alwaysQueue: state == .queued)
     }
 
     func logWeight(kilograms: Double) {
@@ -310,13 +332,13 @@ final class WatchSession {
     /// A queued request WatchConnectivity couldn't deliver.
     private func transferFailed(_ requestData: Data) {
         guard let request = try? WatchLogRequest.decode(requestData) else { return }
-        if request.id == lastFoodRequest?.id, lastFoodUndoID != nil, let food = lastLoggedFood {
+        if request.id == lastFoodRequest?.id, lastFoodUndoID != nil, let food = lastLogged {
             // The log never left the watch, so there's nothing to undo:
             // say the log failed, whatever becomes of the queued undo.
             lastFoodUndoID = nil
-            queuedRequests[food.id] = nil
-            latestRequests[food.id] = request.id
-            states[food.id] = .failed(WatchLogFailure.notSaved.message)
+            queuedRequests[food.key] = nil
+            latestRequests[food.key] = request.id
+            states[food.key] = .failed(WatchLogFailure.notSaved.message)
             return
         }
         guard let key = queuedRequests.first(where: { $0.value.id == request.id })?.key else { return }

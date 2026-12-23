@@ -354,4 +354,99 @@ struct WatchLoggingTests {
         #expect(again.failure == nil)
         #expect(try foodTombstones().count == tombstones)
     }
+
+    // MARK: Quick calories
+
+    /// Three servings of 285 kcal, as the watch's number pad sends them.
+    private let quick = QuickCalories(energyKilocalories: 285, servings: 3)
+
+    @Test func aQuickCaloriesRequestLogsAQuickEntryIntoTheMealForTheTapTime() throws {
+        // An existing lunch today: the watch's quick calories join it.
+        let lunch = Meal(timestamp: now.addingTimeInterval(-1800), timeZone: toronto, mealType: .lunch)
+        context.insert(lunch)
+        let tap = now.addingTimeInterval(-60)
+
+        let result = request(.quickCalories(quick), at: tap).apply(food: nil, timeZone: toronto, in: context)
+        try context.save()
+
+        #expect(result.failure == nil)
+        let entry = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 1)
+        #expect(entry.meal === lunch)
+        #expect(entry.isQuickCalories)
+        #expect(entry.food == nil)
+        #expect(entry.name == QuickCalories.defaultName)
+        #expect(entry.createdAt == tap)
+        // Reads back as the iPhone's form would have logged it, so the
+        // iPhone can edit it.
+        #expect(entry.quickCalories == quick)
+        #expect(entry.nutrients[.energy] == 855)
+        #expect(result.loggedEntryIDs == [entry.syncID])
+        #expect(try DaySummary.load(day: today, in: context).eatenKilocalories == 855)
+        // No food is made for it.
+        #expect(try context.fetchCount(FetchDescriptor<Food>()) == 0)
+    }
+
+    @Test func aQueuedQuickCaloriesRequestMakesTheMealOfTheDayItWasTapped() throws {
+        // Tapped at 08:00 yesterday, delivered now, with no meal yet.
+        let yesterdayBreakfast = try! Date("2026-03-09T12:00:00Z", strategy: .iso8601)
+        #expect(request(.quickCalories(quick), at: yesterdayBreakfast).apply(food: nil, timeZone: toronto, in: context).failure == nil)
+        try context.save()
+        let meal = try #require(try context.fetch(FetchDescriptor<Meal>()).first)
+        #expect(meal.mealType == .breakfast)
+        #expect(meal.loggedDay == today.adding(days: -1))
+        #expect(meal.sortedEntries.map(\.isQuickCalories) == [true])
+    }
+
+    @Test func quickCaloriesOutsideTheLimitsLogNothing() throws {
+        for value in [QuickCalories(energyKilocalories: 0), QuickCalories(energyKilocalories: 10_000), QuickCalories(energyKilocalories: 250, servings: 101)] {
+            let result = request(.quickCalories(value)).apply(food: nil, timeZone: toronto, in: context)
+            #expect(result == WatchApplyResult(failure: .quickCaloriesOutOfRange))
+        }
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 0)
+    }
+
+    @Test func theSnapshotListsQuickCaloriesAmongTodaysMeals() throws {
+        _ = request(.quickCalories(quick)).apply(food: nil, timeZone: toronto, in: context)
+        try context.save()
+
+        let snapshot = try WatchSnapshotStore.snapshot(
+            now: now, timeZone: toronto, energyUnit: .kilocalories, weightUnit: .kilograms,
+            identifier: { "\($0.hashValue)" }, amountText: { "\($0)" }, in: context
+        )
+
+        #expect(snapshot.eatenKilocalories == 855)
+        #expect(snapshot.meals.map(\.mealType) == [.lunch])
+        #expect(snapshot.meals.first?.entries == [WatchSnapshot.Entry(name: QuickCalories.defaultName, kilocalories: 855)])
+        // It has no food, so it adds nothing to the one-tap list.
+        #expect(snapshot.foods.isEmpty)
+    }
+
+    @Test func anUndoDeletesAQuickCaloriesEntryItsTombstoneAndTheMealItEmptied() throws {
+        let logged = request(.quickCalories(quick)).apply(food: nil, timeZone: toronto, in: context)
+        try context.save()
+        let entry = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)
+        let identifier = entry.healthSyncIdentifier
+
+        let result = try undo(logged.loggedEntryIDs)
+
+        #expect(result == WatchApplyResult())
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 0)
+        #expect(try foodTombstones().map(\.syncIdentifier) == [identifier])
+    }
+
+    @Test func anUndoOfQuickCaloriesKeepsTheMealsOtherFoods() throws {
+        let toastIDs = try logFromWatch(food("Toast"))
+        let logged = request(.quickCalories(quick)).apply(food: nil, timeZone: toronto, in: context)
+        try context.save()
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 1)
+
+        _ = try undo(logged.loggedEntryIDs)
+
+        #expect(try context.fetch(FetchDescriptor<FoodEntry>()).map(\.syncID) == toastIDs)
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 1)
+        #expect(try foodTombstones().count == 1)
+    }
 }
