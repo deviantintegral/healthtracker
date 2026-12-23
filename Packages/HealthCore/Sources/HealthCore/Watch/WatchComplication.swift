@@ -24,8 +24,9 @@ public struct WatchComplication: Equatable, Sendable {
     /// The rectangular family's first line, for example "Left 820 kcal".
     public var title: String
     /// The rectangular family's second line, for example
-    /// "1,180 eaten · 2,000 goal", or what to do with no snapshot; `nil`
-    /// without a goal.
+    /// "1,180 eaten of 2,000 kcal" (eaten of the goal, naming the unit for
+    /// the bare figures), or what to do with no snapshot; `nil` without a
+    /// goal.
     public var detail: String?
     /// Eaten against the day's allowance (eaten plus what's left), clamped
     /// to 0...1 and full when over; `nil` without a goal or snapshot.
@@ -74,13 +75,14 @@ public struct WatchComplication: Equatable, Sendable {
             caption = left.label.lowercased()
             inline = "\(left.value) \(caption)"
             title = "\(left.label) \(left.value)"
-            detail = "\(number(snapshot.eatenKilocalories)) eaten · \(number(goal)) goal"
+            let eatenOfGoal = "\(number(snapshot.eatenKilocalories)) eaten of \(energy(goal))"
+            detail = eatenOfGoal
             // Against the day's allowance (eaten plus what's left, so Active
             // Energy counts), so the ring is full only when the label says
             // "Over".
             let allowance = snapshot.eatenKilocalories + (snapshot.remainingKilocalories ?? 0)
             gaugeFraction = isOver ? 1 : (allowance > 0 ? min(max(snapshot.eatenKilocalories / allowance, 0), 1) : 0)
-            accessibilityLabel = "\(inline), \(number(snapshot.eatenKilocalories)) eaten of \(number(goal))"
+            accessibilityLabel = "\(inline), \(eatenOfGoal)"
         } else {
             let eaten = energy(snapshot.eatenKilocalories)
             label = "Eaten"

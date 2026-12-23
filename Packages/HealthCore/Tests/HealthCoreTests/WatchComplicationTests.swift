@@ -34,7 +34,7 @@ struct WatchComplicationTests {
         #expect(left.shortValue == "820")
         #expect(left.inline == "820 kcal left")
         #expect(left.title == "Left 820 kcal")
-        #expect(left.detail == "1,180 eaten · 2,000 goal")
+        #expect(left.detail == "1,180 eaten of 2,000 kcal")
         #expect(left.caption == "left")
         #expect(left.gaugeFraction == 0.59)
         #expect(!left.isOver)
@@ -69,7 +69,7 @@ struct WatchComplicationTests {
         #expect(kilojoules.value == "4,184 kJ")
         #expect(kilojoules.shortValue == "4,184")
         #expect(kilojoules.inline == "4,184 kJ left")
-        #expect(kilojoules.detail == "4,184 eaten · 8,368 goal")
+        #expect(kilojoules.detail == "4,184 eaten of 8,368 kJ")
     }
 
     @Test func noSnapshotAndOldDay() {
@@ -93,9 +93,33 @@ struct WatchComplicationTests {
     }
 
     @Test func accessibilityLabelSpellsOutTheFigures() {
-        #expect(WatchComplication(snapshot: snapshot(eaten: 1180), locale: us).accessibilityLabel == "820 kcal left, 1,180 eaten of 2,000")
+        #expect(WatchComplication(snapshot: snapshot(eaten: 1180), locale: us).accessibilityLabel == "820 kcal left, 1,180 eaten of 2,000 kcal")
         #expect(WatchComplication(snapshot: snapshot(eaten: 1850, goal: nil), locale: us).accessibilityLabel == "1,850 kcal eaten")
         #expect(WatchComplication(snapshot: nil, locale: us).accessibilityLabel == "No calorie data yet")
+    }
+
+    /// With a goal the second line names the unit, since the ring's figure
+    /// is bare; without one the figure itself has it (issue #359).
+    @Test(arguments: [
+        (EnergyUnit.kilocalories, "1,180 eaten of 2,000 kcal", "2,120 eaten of 2,000 kcal", "1,850 kcal", "kcal"),
+        (EnergyUnit.kilojoules, "4,937 eaten of 8,368 kJ", "8,870 eaten of 8,368 kJ", "7,740 kJ", "kJ"),
+    ])
+    func everyStateNamesTheUnit(unit: EnergyUnit, underDetail: String, overDetail: String, noGoalValue: String, symbol: String) {
+        let under = WatchComplication(snapshot: snapshot(eaten: 1180, unit: unit), locale: us)
+        #expect(under.detail == underDetail)
+        #expect(under.title.hasSuffix(" \(symbol)"))
+        #expect(under.accessibilityLabel.hasSuffix(underDetail))
+
+        let over = WatchComplication(snapshot: snapshot(eaten: 2120, unit: unit), locale: us)
+        #expect(over.detail == overDetail)
+        #expect(over.title.hasSuffix(" \(symbol)"))
+        #expect(over.inline.hasSuffix(" \(symbol) over"))
+        #expect(over.accessibilityLabel.hasSuffix(overDetail))
+
+        let noGoal = WatchComplication(snapshot: snapshot(eaten: 1850, goal: nil, unit: unit), locale: us)
+        #expect(noGoal.value == noGoalValue)
+        #expect(noGoal.title == "Eaten \(noGoalValue)")
+        #expect(noGoal.accessibilityLabel == "\(noGoalValue) eaten")
     }
 
     @Test func pushOnlyWhenTheFiguresChange() {
