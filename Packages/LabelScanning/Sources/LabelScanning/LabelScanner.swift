@@ -150,7 +150,7 @@ public struct ScanTiming: Sendable {
     /// as part of its model request.
     public var promptBudget: Duration?
     public var modelRequests: [ModelRequest] = []
-    /// HealthCore's normalisation and checks.
+    /// HealthCore's normalisation and checks, against the OCR text too.
     public var draft: Duration?
     /// From preparing the scan (Scan Label opening) to Read Label.
     public var beforeReadLabel: Duration = .zero
@@ -285,7 +285,9 @@ public struct LabelScanner: Sendable {
 
                 let draftStart = clock.now
                 let draftInterval = signposts.begin("Draft")
-                let draft = LabelDraftBuilder.build(from: reading.scanned)
+                let draft = LabelDraftBuilder.build(
+                    from: reading.scanned, front: ready.input.frontText, panel: ready.input.panelText
+                )
                 signposts.end("Draft", draftInterval)
                 timing.draft = clock.now - draftStart
                 return finish(.draft(draft, tier: tier, strategy: reading.strategy), reading: reading.scanned)

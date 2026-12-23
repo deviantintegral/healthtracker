@@ -320,10 +320,10 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 7: Flag name and brand words that aren't on the package (depends on: 6)
 
-### Phase 7: Replay and Scanner
+### ✅ Phase 7: Replay and Scanner
 **Parallel Tasks:**
-- Task 8: Replay the recordings through HealthCore on Linux (depends on: 7)
-- Task 9: Cross-checked drafts and new instructions in the scanner (depends on: 7)
+- ✔️ Task 8: Replay the recordings through HealthCore on Linux (depends on: 7)
+- ✔️ Task 9: Cross-checked drafts and new instructions in the scanner (depends on: 7)
 
 ### Phase 8: UI Evidence
 **Parallel Tasks:**
