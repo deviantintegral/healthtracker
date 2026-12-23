@@ -29,9 +29,23 @@ This repository is public, so every photo is processed before it is committed:
 
 Each product folder has an `expected.json`. All five products' values were transcribed from the photos by Claude (AI), checked against the photos again, and confirmed by the fixtures' owner on 2026-12-23, so they are marked `"status": "verified"`. A new product's values stay `"draft"` until they are confirmed.
 
+## Recordings
+
+The evaluation writes each product's `recording.json`: for each of its 3 runs, the OCR text of both photos (transcript, lines and table rows), the model's raw reading and strategy (or why there was no draft), with the macOS version and scan language. Commit it with the photos, after reading it as you would the photos, because it holds their text. Never edit it by hand: a later run of the evaluation replaces it.
+
+`LabelScanReplayTests` in HealthCore's tests builds a draft from each recorded run and scores it against `expected.json`, on Linux and in CI, without Apple Intelligence:
+
+```sh
+cd Packages/HealthCore && swift test --filter LabelScanReplay
+```
+
+It fails when a field is wrong and isn't in its known-miss list, when a field that is right without the photos' text is wrong with it, when a wrong nutrient value isn't flagged, when a listed miss's flag differs from the list, and when a listed miss is now right. It skips a product with no recording. The list is `knownMisses` in `Packages/HealthCore/Tests/HealthCoreTests/LabelScanReplayTests.swift`: one entry per product, field and run, saying whether the draft flags it and why it's wrong. After new recordings or a rule change, remove the entries that no longer miss, and add one only for a miss you accept.
+
+The expected values, the recording format, the scoring and the attribution are in `LabelScanEvaluation`, a target in HealthCore's package that only tests link, so the replay test and the evaluation share one copy.
+
 ## Running the evaluation
 
-The evaluation scans every product 3 times with the real on-device model. It reports per-field accuracy for the first scan, flag precision and recall, latency and the prompting strategy used, and whether the OCR text and the drafts matched across the 3 scans, with the fields that differed. The report names the macOS version, because a model update in a new OS release can change the output. It needs Apple Intelligence, so it doesn't run on CI. On an Apple silicon Mac with Apple Intelligence turned on:
+The evaluation scans every product 3 times with the real on-device model. It scores every scan, and a field counts as right only when it's right in all 3. It reports per-field accuracy, flag precision and recall, flags by reason, the values filled or replaced from the label's text (not counted against precision), latency and the prompting strategy used, and whether the OCR text and the drafts matched across the 3 scans, with the fields and OCR lines that differed. For each wrong field it says where the value was lost: OCR, the model or the normaliser. It also rewrites each product's `recording.json`. The report names the macOS version, because a model update in a new OS release can change the output. It needs Apple Intelligence, so it doesn't run on CI. On an Apple silicon Mac with Apple Intelligence turned on:
 
 ```sh
 LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation

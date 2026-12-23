@@ -325,13 +325,13 @@ graph TD
 - ✔️ Task 8: Replay the recordings through HealthCore on Linux (depends on: 7)
 - ✔️ Task 9: Cross-checked drafts and new instructions in the scanner (depends on: 7)
 
-### Phase 8: UI Evidence
+### ✅ Phase 8: UI Evidence
 **Parallel Tasks:**
-- Task 10: Show the new flags in the food form's review, with UI tests (depends on: 9)
+- ✔️ Task 10: Show the new flags in the food form's review, with UI tests (depends on: 9)
 
-### Phase 9: Documentation
+### ✅ Phase 9: Documentation
 **Parallel Tasks:**
-- Task 11: Documentation for the cross-check and the recordings (depends on: 8, 10)
+- ✔️ Task 11: Documentation for the cross-check and the recordings (depends on: 8, 10)
 
 ### Phase 10: Final Run
 **Parallel Tasks:**
