@@ -116,7 +116,7 @@ struct CaloriesComplicationView: View {
         .padding(.horizontal, 2)
     }
 
-    /// "Left 820 kcal", then "1,180 eaten · 2,000 goal". Without a goal only
+    /// "Left 820 kcal", then "1,180 eaten of 2,000 kcal". Without a goal only
     /// the eaten line; with no data "Calories" and what to do.
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
