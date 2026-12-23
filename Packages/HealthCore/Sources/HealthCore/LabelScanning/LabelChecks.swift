@@ -60,6 +60,9 @@ public struct LabelFlag: Hashable, Sendable {
         /// The model's value has no clear row in the label's text, though
         /// the text confirms others.
         case unconfirmed
+        /// Words of the name or brand that the photos' text doesn't have,
+        /// as the field writes them (`PackageText`).
+        case notOnPackage([String])
 
         /// The value was taken from the label's text, so the flag is
         /// expected even when the value is right.
@@ -67,7 +70,8 @@ public struct LabelFlag: Hashable, Sendable {
             switch self {
             case .replacedFromText, .filledFromText: true
             case .energyMismatch, .exceedsParent, .implausible, .missingServingWeight, .missing,
-                 .unmappedRow, .modelUncertain, .unconfirmed: false
+                 .unmappedRow, .modelUncertain, .unconfirmed,
+                 .notOnPackage: false
             }
         }
     }
@@ -113,7 +117,17 @@ public struct LabelFlag: Hashable, Sendable {
             "Read from the label’s text."
         case .unconfirmed:
             "The label’s text didn’t confirm this value."
+        case .notOnPackage(let words):
+            Self.notFound(words)
         }
+    }
+
+    private static func notFound(_ words: [String]) -> String {
+        let quoted = words.map { "“\($0)”" }
+        guard let last = quoted.last, quoted.count > 1 else {
+            return "\(quoted.first ?? "") wasn’t found in the photos’ text."
+        }
+        return "\(quoted.dropLast().joined(separator: ", ")) and \(last) weren’t found in the photos’ text."
     }
 }
 
@@ -167,10 +181,11 @@ public struct LabelDraft: Equatable, Codable, Sendable {
 public enum LabelDraftBuilder {
     /// - Parameters:
     ///   - scanned: the model's reading.
-    ///   - front: the front photo's OCR text. Not checked against yet.
+    ///   - front: the front photo's OCR text. With it, words of the name and
+    ///     brand that neither photo's text has are flagged (`PackageText`).
     ///   - panel: the panel photo's OCR text, to check the nutrient values
     ///     against (`LabelCrossCheck`). Without it, or when it is empty, the
-    ///     draft is the model's reading alone.
+    ///     nutrient values are the model's alone.
     public static func build(
         from scanned: ScannedLabel, front: RecognizedPage? = nil, panel: RecognizedPage? = nil
     ) -> LabelDraft {
@@ -179,6 +194,17 @@ public enum LabelDraftBuilder {
         // `isEmpty` doesn't look at the lines, which the rows can come from.
         if let panel, !panel.isEmpty || !panel.prominentLines.isEmpty {
             (label.nutrients, flags) = LabelCrossCheck.check(label.nutrients, against: panel)
+        }
+        // The name and brand are printed on the front, so without its text
+        // there is nothing to judge them by. They are never changed.
+        if let front, !front.isEmpty || !front.prominentLines.isEmpty {
+            let text = PackageText([front] + (panel.map { [$0] } ?? []))
+            for (field, value) in [(LabelField.name, label.name), (.brand, label.brand ?? "")] {
+                let missing = text.missingWords(in: value)
+                if !missing.isEmpty {
+                    flags.append(LabelFlag(field: field, reason: .notOnPackage(missing)))
+                }
+            }
         }
         // The other checks judge the final values.
         return LabelDraft(label: label, flags: flags + LabelChecker.check(label))

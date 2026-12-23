@@ -169,6 +169,7 @@ public enum LabelScoring {
         case .replacedFromText: "replacedFromText"
         case .filledFromText: "filledFromText"
         case .unconfirmed: "unconfirmed"
+        case .notOnPackage: "notOnPackage"
         }
     }
 }

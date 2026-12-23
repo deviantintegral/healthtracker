@@ -105,7 +105,7 @@ struct LabelCrossCheckTests {
     @Test func withoutPanelTextTheDraftIsTheModelsAlone() {
         let model = scanned(Row(name: "Protein", amount: "2", unit: "g"))
         let plain = LabelDraftBuilder.build(from: model)
-        let front = RecognizedPage(transcript: "Protein 9 g")
+        let front = RecognizedPage(transcript: "Just Soup\nProtein 9 g")
         #expect(LabelDraftBuilder.build(from: model, front: front) == plain)
         #expect(LabelDraftBuilder.build(from: model, front: front, panel: RecognizedPage()) == plain)
     }

@@ -316,9 +316,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 6: Cross-check the model's nutrient rows against OCR, with flags (depends on: 5)
 
-### Phase 6: Grounding
+### ✅ Phase 6: Grounding
 **Parallel Tasks:**
-- Task 7: Flag name and brand words that aren't on the package (depends on: 6)
+- ✔️ Task 7: Flag name and brand words that aren't on the package (depends on: 6)
 
 ### Phase 7: Replay and Scanner
 **Parallel Tasks:**
