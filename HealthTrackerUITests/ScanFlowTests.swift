@@ -260,16 +260,22 @@ final class ScanFlowTests: XCTestCase {
 
     /// Apple Intelligence off: Scan Label from Foods says the photos will
     /// wait, Read Label still queues, and the row waits to be filled in by
-    /// hand.
+    /// hand. It is the first row added above the list's one food, which must
+    /// not cover it (issue #388).
     @MainActor
     func testAppleIntelligenceOffQueuesTheScanToFillInByHand() {
-        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-apple-intelligence-off", "YES"])
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-stub-apple-intelligence-off", "YES", "-seed-own-peanut-butter", "YES"])
         select(section: "foods", title: "Foods", in: app)
         openScanFoodPhotos(in: app)
         _ = element("capture-intelligence-notice", in: app)
         queueFromACameraPhoto(in: app)
 
-        waitForStatus("Fill in from the photos", of: element("pending-scan-Scanned Label", in: app))
+        let scan = element("pending-scan-Scanned Label", in: app)
+        waitForStatus("Fill in from the photos", of: scan)
+        let food = element("food-row-Peanut Butter", in: app)
+        waitUntilSettled(food)
+        XCTAssertFalse(scan.frame.intersects(food.frame), "The food's row \(food.frame) covers the scan's \(scan.frame)")
+        attachScreenshot(named: "Scan queue 03 Scan above a food", app: app)
     }
 
     /// Waits for a To Review row's status: it reads "Reading the label…"
