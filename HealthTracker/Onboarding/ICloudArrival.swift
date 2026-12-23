@@ -369,18 +369,10 @@ final class ICloudArrival {
     /// What another device would have set up.
     private func insertSampleSetup() {
         guard let context = container.map({ ModelContext($0) }) else { return }
-        let yesterday = Date.now.addingTimeInterval(-26 * 3600)
-        let profile = UserProfile()
-        profile.birthDate = Calendar.current.date(from: DateComponents(year: 1984, month: 5, day: 14))
-        profile.sex = .female
-        profile.heightCentimetres = 168
-        profile.createdAt = yesterday
-        profile.updatedAt = yesterday
-        context.insert(profile)
-        let goal = WeightGoal(goalKilograms: 65, startKilograms: 71.8, targetDay: nil, timeZone: .current)
-        goal.createdAt = yesterday
-        goal.updatedAt = yesterday
-        context.insert(goal)
+        let profile = BodyProfile(
+            birthDate: Calendar.current.date(from: DateComponents(year: 1984, month: 5, day: 14)),
+            sex: .female, heightCentimetres: 168)
+        UserData.insertAsImported(profile, goalKilograms: 65, savedAt: .now.addingTimeInterval(-26 * 3600), in: context)
         try? context.save()
     }
 }

@@ -253,6 +253,9 @@ The CloudKit path is not verified until someone runs this check. Use two devices
 13. In CloudKit Console (Development), open a record type such as `CD_Food`. Every value field has an encrypted type; step 9 of [docs/testflight.md](docs/testflight.md#9-deploy-the-cloudkit-schema-to-production) lists the fields that don't.
 14. After setting up an iPhone (connect Apple Health in the welcome, then check the Profile), install on a Mac that has never run HealthTracker and open it. "Syncing with iCloud…" shows, then the app, with no welcome, and Settings > My Goals > Profile matches the iPhone.
 15. Do the same on an iPad. After the check, only the Apple Health page shows; after connecting it, the app opens.
+16. Repeat step 14 with a long history on the iPhone. The check stays up until all of it is on the Mac, however long that takes, with the line about the first sync after a minute. Turn Wi-Fi off during it: the line says you're offline. Quit and reopen: the check comes back.
+17. Repeat step 14, but choose Set Up Now at once and type a height and a unit that differ from the iPhone's. When the offer appears, choose Use iCloud Data. The Mac and the iPhone both show the iPhone's profile, goals and units.
+18. On a device signed in to an iCloud account that has never had HealthTracker, the first launch opens the full welcome after a few seconds.
 
 ## Data model
 

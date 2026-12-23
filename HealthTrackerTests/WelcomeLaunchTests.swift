@@ -46,11 +46,8 @@ struct WelcomeLaunchTests {
 
     private func receiveProfile() throws {
         let context = ModelContext(container)
-        let profile = UserProfile()
-        profile.heightCentimetres = 168
-        profile.createdAt = Date(timeIntervalSince1970: 1_700_000_000)
-        profile.updatedAt = profile.createdAt
-        context.insert(profile)
+        UserData.insertAsImported(
+            BodyProfile(heightCentimetres: 168), goalKilograms: 65, savedAt: Date(timeIntervalSince1970: 1_700_000_000), in: context)
         try context.save()
         arrival.look()
     }

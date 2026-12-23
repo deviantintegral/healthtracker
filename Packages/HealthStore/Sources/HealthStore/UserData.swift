@@ -1,4 +1,5 @@
 import Foundation
+import HealthCore
 import SwiftData
 
 /// Whether the app is already set up with the user's data, which a new device
@@ -26,6 +27,26 @@ public enum UserData {
         // One more than the welcome's own is enough to tell.
         weights.fetchLimit = ownRecords.weights.count + 1
         return try context.fetch(weights).contains { !ownRecords.weights.contains($0.syncID) }
+    }
+
+    /// Inserts a profile and a weight goal beside any already there, as an
+    /// import from iCloud does. For the scripted iCloud of UI tests and for
+    /// unit tests: the user's edits go through `UserProfile.update` and
+    /// `WeightGoal.set`.
+    public static func insertAsImported(
+        _ body: BodyProfile, goalKilograms: Double, savedAt date: Date, in context: ModelContext
+    ) {
+        let profile = UserProfile()
+        profile.birthDate = body.birthDate
+        profile.sex = body.sex
+        profile.heightCentimetres = body.heightCentimetres
+        profile.createdAt = date
+        profile.updatedAt = date
+        context.insert(profile)
+        let goal = WeightGoal(goalKilograms: goalKilograms, startKilograms: nil, targetDay: nil, timeZone: .current)
+        goal.createdAt = date
+        goal.updatedAt = date
+        context.insert(goal)
     }
 
     /// How many records of each synced type the store holds, by the type's
