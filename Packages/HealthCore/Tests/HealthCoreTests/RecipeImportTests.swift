@@ -118,6 +118,12 @@ struct RecipePageTextTests {
         #expect(RecipePageText.modelText(crlf).hasSuffix("Ingredients\n1 cup rice"))
     }
 
+    @Test(arguments: ["You'll need", "You’ll need:", "YOU&rsquo;LL NEED"])
+    func findsTheIngredientsHeadingWithEitherApostrophe(heading: String) {
+        let text = RecipePageText.plainText(fromMarkup: "<p>2 days ahead</p><h2>\(heading)</h2><p>1 cup rice</p>")
+        #expect(IngredientLineParser.ingredientLines(in: text) == ["1 cup rice"])
+    }
+
     @Test func decodesEntities() {
         #expect(RecipePageText.line(fromMarkup: "Fish &amp; chips &#189; &#xBD; &frac14; caf&eacute; &bogus; <i>now</i>") == "Fish & chips ½ ½ ¼ café &bogus; now")
     }
