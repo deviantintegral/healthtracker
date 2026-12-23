@@ -82,6 +82,17 @@ final class LoggingFlowTests: XCTestCase {
         app.typeText("80")
         press("weight-save", in: app)
         XCTAssertEqual(displayedText("weight-row-value", in: app), "80.0 kg")
+        #if os(macOS)
+        // The first weight adds the header and its own row to an empty list,
+        // which must make them tall enough for what they show (issue #388).
+        for identifier in ["weight.setGoal", "weight-row-value"] {
+            waitUntilSettled(element(identifier, in: app))
+            let row = app.outlines.outlineRows.containing(.any, identifier: identifier).firstMatch
+            let bottom = row.descendants(matching: .any).allElementsBoundByIndex.map(\.frame.maxY).max() ?? .infinity
+            XCTAssertLessThanOrEqual(bottom, row.frame.maxY + 1, "\(identifier)'s row \(row.frame) cuts off its content, which ends at \(bottom)")
+        }
+        attachScreenshot(named: "First weight", app: app)
+        #endif
 
         // Switch units and check the conversions.
         openSettings("units", in: app)
