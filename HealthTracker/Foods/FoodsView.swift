@@ -234,7 +234,7 @@ struct FoodsView: View {
         // Photos dropped, pasted or imported from an iPhone open Scan Food
         // with them.
         .importsImages { images in
-            if !images.isEmpty { sheet = .scan(images: images, choosesFiles: false) }
+            if !images.isEmpty { sheet = .scan(images: images) }
         }
         #endif
         .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: FoodSearchScope.prompt)
@@ -276,7 +276,7 @@ struct FoodsView: View {
                     .accessibilityIdentifier("add-food")
             }
             ToolbarItem(placement: .primaryAction) {
-                Button("Scan Food", systemImage: "barcode.viewfinder") { sheet = .scan(images: [], choosesFiles: false) }
+                Button("Scan Food", systemImage: "barcode.viewfinder") { sheet = .scan(images: []) }
                     .screenTip(FoodsTip.init)
                     .accessibilityIdentifier("scan-food")
             }
@@ -360,14 +360,13 @@ struct FoodsView: View {
                     }
                 case .editRecipe(let recipe):
                     RecipeEditor(recipe: recipe, undoManager: undoManager)
-                case .scan(let images, let choosesFiles):
+                case .scan(let images):
                     // Scan Food. Photos are read in the background: the sheet
                     // queues a scan and closes, and the list shows it in To
                     // Review.
                     ScanFoodSheet(
                         reads: .inBackground,
                         initialImages: images,
-                        choosesFiles: choosesFiles,
                         undoManager: undoManager,
                         onChoose: { food in
                             self.sheet = nil
@@ -485,16 +484,7 @@ struct FoodsView: View {
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         .onNewItem(.importRecipe, request: $newItem) { sheet = .importRecipe }
         .onNewItem(.importRecipeFile, request: $newItem) { chooseRecipeFile() }
-        // The Mac reads the barcode from a photo, so the command opens the
-        // file panel (not in stub mode: UI tests can't drive it). iPad
-        // opens the live scanner.
-        .onNewItem(.scanFood, request: $newItem) {
-            #if os(macOS)
-            sheet = .scan(images: [], choosesFiles: !LabelScanService.isStubbed)
-            #else
-            sheet = .scan(images: [], choosesFiles: false)
-            #endif
-        }
+        .onNewItem(.scanFood, request: $newItem) { sheet = .scan(images: []) }
         // Siri found no food with a name and the user chose to add it: only
         // the name is filled in, nothing is estimated.
         .task(id: newFoodName) {
@@ -894,9 +884,9 @@ private struct PendingFoodDeletion: Identifiable {
 private enum FoodSheet: Identifiable {
     case new(FoodDraft)
     case editFood(Food)
-    /// Scan Food, with photos already chosen (dropped, pasted or imported)
-    /// or the file panel open.
-    case scan(images: [CGImage], choosesFiles: Bool)
+    /// Scan Food, with any photos already chosen (dropped, pasted or
+    /// imported).
+    case scan(images: [CGImage])
     case reviewScan(PendingScan)
     case newRecipe
     case importRecipe

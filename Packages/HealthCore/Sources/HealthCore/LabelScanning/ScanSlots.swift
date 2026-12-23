@@ -48,6 +48,15 @@ public struct ScanSlots<Image> {
         (front, panel) = (panel, front)
     }
 
+    /// Fills the empty slots from `other`, without the photo a barcode was
+    /// read from: only its barcode is kept, because a barcode is rarely on
+    /// the product's front. A slot that already has a photo keeps it.
+    public mutating func fill(from other: ScanSlots, except isBarcodePhoto: (Image) -> Bool) {
+        for slot in ScanSlot.allCases where self[slot] == nil {
+            if let photo = other[slot], !isBarcodePhoto(photo) { self[slot] = photo }
+        }
+    }
+
     /// Where `count` photos that arrive together without a slot go. Two or
     /// more, or any into an empty scan, are assigned by guessing which is
     /// the panel. One into a scan that already has a photo fills the empty

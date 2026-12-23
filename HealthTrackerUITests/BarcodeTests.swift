@@ -46,11 +46,30 @@ final class BarcodeTests: XCTestCase {
         scroll(to: samplePhotos, in: element("scan-food-form", in: app))
         #endif
         press("barcode-use-sample-photos", in: app)
+        // The optional front photo, from its own slot.
+        #if os(macOS)
+        press("barcode-front-take-photo", in: app)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        _ = element("barcode-front-photo", in: app)
+        #else
+        let camera = app.descendants(matching: .any).matching(identifier: "barcode-camera-front").firstMatch
+        scroll(to: camera, in: element("scan-food-form", in: app))
+        press(camera)
+        press("camera-use-photo", in: app)
+        waitUntilGone("camera-use-photo", in: app)
+        // Below the photo, where a lazy form may not have loaded it yet.
+        let remove = app.descendants(matching: .any).matching(identifier: "barcode-remove-front").firstMatch
+        scroll(to: remove, in: element("scan-food-form", in: app), maxDrags: 4)
+        XCTAssertTrue(remove.waitToExist(timeout: 10), "no front photo on Product Found")
+        #endif
         attachScreenshot(named: "Barcode 02 Product found", app: app)
         press("barcode-check-label", in: app)
 
-        // Saved straight away; the check runs in the background.
+        // Saved straight away, with the front photo; the check runs in the
+        // background.
         _ = element("food-row-\(peanutButter)", in: app)
+        _ = element("food-thumbnail-\(peanutButter)", in: app)
         _ = element("pending-scans-header", in: app)
         _ = element("pending-scan-Label check: \(peanutButter)", in: app)
         attachScreenshot(named: "Barcode 03 Foods with To Review", app: app)
@@ -210,6 +229,8 @@ final class BarcodeTests: XCTestCase {
     /// One launch, in stages: Skip and an unknown barcode going to the
     /// photos, an unknown barcode that waits in To Review until it's saved,
     /// scanning a food you already have, and the barcode files' credits.
+    /// The first and second stages also correct a barcode, on the photo step
+    /// and in the review.
     /// Skip saves nothing, so it runs before the stage that saves the
     /// unknown barcode (after which that barcode finds its food). The
     /// stage whose screenshot shows the Foods list runs on an empty store,
@@ -253,10 +274,29 @@ final class BarcodeTests: XCTestCase {
         _ = element("food-barcode", in: app)
         #endif
         attachScreenshot(named: "Barcode 06 Draft review", app: app)
+        // Correcting the barcode in the review: the row shows the new one.
+        let edit = app.descendants(matching: .any).matching(identifier: "food-barcode-edit").firstMatch
+        #if os(iOS)
+        scroll(to: edit, in: app, maxDrags: 10)
+        #endif
+        XCTAssertTrue(edit.waitToExist(timeout: 15), "no Edit Barcode… in the review")
+        press(edit)
+        enterBarcode("4006381333931", in: app)
+        XCTAssertTrue(barcodeRow(in: app).wait(for: \.[showing: "4006381333931"], toEqual: true, timeout: 10), "the review kept the misread barcode")
         press("food-save", in: app)
 
         _ = element("food-row-\(juice)", in: app)
         waitUntilGone("pending-scans-header", in: app)
+
+        // The saved food has the corrected barcode, not the misread one.
+        openForEditing(juice, in: app)
+        XCTAssertTrue(barcodeRow(in: app).wait(for: \.[showing: "4006381333931"], toEqual: true, timeout: 10), "the food was saved with the misread barcode")
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        press(app.buttons["Cancel"].firstMatch)
+        #endif
+        waitUntilGone("food-save", in: app)
     }
 
     /// One launch with the seeded To Review list, in stages: the correction
@@ -390,6 +430,14 @@ final class BarcodeTests: XCTestCase {
         open(row)
         _ = element("food-name", in: app)
         pressToolbarButton("scan-photos", label: "Show Photos", in: app)
+        #if os(macOS)
+        // The photos sit beside the form without narrowing it.
+        let photosPane = element("scan-photos-view", in: app)
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(photosPane.wait(for: \.frame.width, toEqual: 320, timeout: 10), "the photos are \(photosPane.frame.width) wide")
+        XCTAssertGreaterThanOrEqual(photosPane.frame.minX - sheet.frame.minX, 460, "the photos narrowed the form")
+        attachScreenshot(named: "Photos 7a Review with the photos beside the form", app: app)
+        #endif
         press("scan-photo-panel", in: app)
         let panel = quickLook(titleContaining: "Nutrition Panel", in: app)
         expectQuickLook(panel, "Tapping the panel photo didn't open Quick Look on it")
@@ -580,7 +628,8 @@ final class BarcodeTests: XCTestCase {
         _ = element("pending-scan-Label check: \(peanutButter)", in: app)
     }
 
-    /// An unknown barcode keeps the scanned still as the front photo.
+    /// An unknown barcode goes on to empty slots: the camera's view of the
+    /// barcode isn't kept as the front photo.
     @MainActor
     func testMacCameraScansAnUnknownBarcode() {
         let app = launchApp(arguments: stub + [cheeriosArgument, "006200000017"])
@@ -588,7 +637,8 @@ final class BarcodeTests: XCTestCase {
         pressToolbarButton("scan-food", label: "Scan Food", in: app)
         press("barcode-scan-camera", in: app)
         _ = element("barcode-unknown-code", in: app)
-        _ = element("capture-front-photo", in: app)
+        _ = element("capture-front-choose-file", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "capture-front-photo").firstMatch.exists, "the barcode's photo became the front photo")
 
         press("capture-panel-take-photo", in: app)
         press("camera-use-photo", in: app)
@@ -681,8 +731,9 @@ final class BarcodeTests: XCTestCase {
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "food-row-\(peanutButter)").count, 1, "the scan added the food again")
     }
 
-    /// An unknown barcode goes on to the photos, carrying the barcode; Skip
-    /// goes there with none; Cancel leaves nothing queued.
+    /// An unknown barcode goes on to the photos, carrying the barcode, and
+    /// correcting it there finds the product; Skip goes there with none;
+    /// Cancel leaves nothing queued.
     @MainActor
     private func skipAndAnUnknownBarcodeBothGoToThePhotos(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
@@ -691,6 +742,16 @@ final class BarcodeTests: XCTestCase {
         _ = element("barcode-unknown-code", in: app)
         _ = element("capture-use-sample", in: app)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "scan-skip").firstMatch.exists, "Skip is shown on the photo step")
+        // A wrong digit is refused with the reason; the right code finds the
+        // product.
+        press("barcode-edit", in: app)
+        replaceFoundText("068100084666", in: "barcode-entry-field", app: app)
+        press("barcode-entry-use", in: app)
+        _ = element("barcode-entry-message", in: app)
+        attachScreenshot(named: "Barcode 18 Edit Barcode with a wrong digit", app: app)
+        enterBarcode("068100084665", in: app)
+        XCTAssertEqual(element("barcode-found-name", in: app).stringValue, peanutButter, "the corrected barcode wasn't looked up")
+        _ = element("barcode-edit", in: app)
         press("capture-cancel", in: app)
         waitUntilGone("capture-cancel", in: app)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "pending-scans-header").firstMatch.exists, "Cancel queued a scan")
@@ -844,7 +905,16 @@ final class BarcodeTests: XCTestCase {
         XCTAssertTrue("\(serving.label) \(serving.value ?? "")".contains("1 tbsp"), "no Serving row for the label serving")
     }
 
-    /// Replaces a text field's contents on the found step.
+    /// Replaces the open barcode sheet's digits and uses them.
+    @MainActor
+    private func enterBarcode(_ code: String, in app: XCUIApplication) {
+        replaceFoundText(code, in: "barcode-entry-field", app: app)
+        press("barcode-entry-use", in: app)
+        waitUntilGone("barcode-entry-field", in: app)
+    }
+
+    /// Replaces a text field's contents on the found step or in the barcode
+    /// sheet.
     @MainActor
     private func replaceFoundText(_ text: String, in identifier: String, app: XCUIApplication) {
         let field = element(identifier, in: app)

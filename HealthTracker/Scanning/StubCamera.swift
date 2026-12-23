@@ -49,10 +49,10 @@ struct CameraUnavailableView: View {
 /// on CI machines and simulators without one. No capture session starts.
 ///
 /// Photo mode (`init(photo:onFinish:)`) shows `photo` and returns it on Use
-/// Photo. Barcode mode (`init(barcodePhoto:onBarcode:)`) shows the photo as
-/// its "preview" and, about a second after it appears, reports
-/// `UITestSeed.sampleBarcode` with that photo, as the real camera does when
-/// it reads a barcode.
+/// Photo. Barcode mode (`init(preview:onBarcode:)`) shows a photo as its
+/// "preview" and, about a second after it appears, reports
+/// `UITestSeed.sampleBarcode`, as the real camera does when it reads a
+/// barcode.
 ///
 /// Launch arguments, ignored outside stub mode:
 /// - `-stub-camera-state none` or `denied` shows that state instead of a
@@ -63,7 +63,7 @@ struct CameraUnavailableView: View {
 struct StubCamera: View {
     private enum Mode {
         case photo((CGImage?) -> Void)
-        case barcode((ScannedBarcode?) -> Void)
+        case barcode((GTIN?) -> Void)
     }
 
     private let photo: CGImage?
@@ -78,10 +78,9 @@ struct StubCamera: View {
         mode = .photo(onFinish)
     }
 
-    /// Barcode mode: reports the sample barcode with `barcodePhoto` once
-    /// (nothing if it is nil), or nil on Cancel.
-    init(barcodePhoto: CGImage?, onBarcode: @escaping (ScannedBarcode?) -> Void) {
-        photo = barcodePhoto
+    /// Barcode mode: reports the sample barcode once, or nil on Cancel.
+    init(preview: CGImage?, onBarcode: @escaping (GTIN?) -> Void) {
+        photo = preview
         mode = .barcode(onBarcode)
     }
 
@@ -155,11 +154,11 @@ struct StubCamera: View {
     /// Barcode mode: "reads" the sample barcode once the sheet has finished
     /// presenting.
     private func simulateDetection() async {
-        guard case .barcode(let onBarcode) = mode, unavailable == nil, let photo,
+        guard case .barcode(let onBarcode) = mode, unavailable == nil,
               UserDefaults.standard.string(forKey: Self.barcodeKey) != "none"
         else { return }
         try? await Task.sleep(for: .seconds(1))
         guard !Task.isCancelled else { return }
-        onBarcode(ScannedBarcode(gtin: UITestSeed.sampleBarcode, photo: photo))
+        onBarcode(UITestSeed.sampleBarcode)
     }
 }

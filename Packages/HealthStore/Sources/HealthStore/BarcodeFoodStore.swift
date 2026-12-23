@@ -28,8 +28,9 @@ public enum BarcodeFoodStore {
     /// given `name` and `brand` (trimmed), or the product's re-cased by
     /// `ProductNameCasing` when `name` is `nil` or blank and `brand` is
     /// `nil`; a blank `brand` means none. It has the product's values per
-    /// 100 g or 100 ml, its serving and package as serving sizes, and the
-    /// barcode. After that it is an ordinary food.
+    /// 100 g or 100 ml, its serving and package as serving sizes, the
+    /// barcode, and `thumbnailData`, the front photo the user added, if any.
+    /// After that it is an ordinary food.
     ///
     /// It doesn't save. Wrap it and what follows (logging an entry, queueing
     /// the label scan) in one `ModelContext.edit(undoManager:_:)`, so one
@@ -39,6 +40,7 @@ public enum BarcodeFoodStore {
         region: String?,
         name: String? = nil,
         brand: String? = nil,
+        thumbnailData: Data? = nil,
         in context: ModelContext,
         catalogues: [BarcodeCatalogue] = BarcodeCatalogue.bundled
     ) -> Match? {
@@ -47,6 +49,7 @@ public enum BarcodeFoodStore {
         }
         guard let (product, catalogue) = BarcodeCatalogue.product(for: gtin, region: region, in: catalogues) else { return nil }
         let food = makeFood(from: product, name: name, brand: brand)
+        food.thumbnailData = thumbnailData
         context.insert(food)
         return .created(food, product, source: catalogue.source)
     }
@@ -80,6 +83,16 @@ public enum BarcodeFoodStore {
         }
         food.barcode = gtin.digits
         return true
+    }
+
+    /// Use Existing on Product Found: `food` takes the barcode as `keep`
+    /// allows, and the front photo the user added when it has no photo of
+    /// its own. Its name and values never change. It doesn't save.
+    public static func useExisting(_ food: Food, for gtin: GTIN, thumbnailData: Data?, in context: ModelContext) {
+        keep(gtin, on: food, in: context)
+        if food.thumbnailData == nil, let thumbnailData {
+            food.thumbnailData = thumbnailData
+        }
     }
 
     /// The bundled product for a barcode, without touching the user's foods.
