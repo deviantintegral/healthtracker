@@ -6,7 +6,8 @@ import HealthStore
 
 /// What the system reports about iCloud sync, as plain values: the events of
 /// the Core Data mirroring underneath SwiftData, and the account status.
-/// `ICloudSyncMonitor` and `ICloudArrival` decide what they mean.
+/// It keeps nothing and decides nothing, so anything that follows iCloud can
+/// use it.
 enum ICloudEvents {
     /// Reports every event of this process, when it starts and when it ends.
     /// Start before the model container is created, or early ones are missed.

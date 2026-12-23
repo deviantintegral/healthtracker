@@ -29,14 +29,14 @@ struct ICloudSyncTrackerTests {
         finish(.upload, from: 2, to: 3)
     }
 
-    @Test mutating func aFirstSyncIsUpToDateOnlyOnceBothWaysFinished() {
+    @Test mutating func aFirstSyncIsCompletedOnlyOnceBothWaysFinished() {
         #expect(tracker.status == .waitingForFirstSync(downloaded: false, uploaded: false))
         finish(.setup, from: 0, to: 1)
         #expect(tracker.status == .waitingForFirstSync(downloaded: false, uploaded: false))
         finish(.download, from: 1, to: 2)
         #expect(tracker.status == .waitingForFirstSync(downloaded: true, uploaded: false))
         finish(.upload, from: 2, to: 3)
-        #expect(tracker.status == .upToDate)
+        #expect(tracker.status == .completed)
         #expect(tracker.record.download.lastSuccess == at(2))
         #expect(tracker.record.upload.lastSuccess == at(3))
     }
@@ -50,7 +50,7 @@ struct ICloudSyncTrackerTests {
         tracker.handle(ICloudSyncEvent(id: first, kind: .download, start: at(10), end: at(12), succeeded: true))
         #expect(tracker.status == .syncing(isFirst: false))
         tracker.handle(ICloudSyncEvent(id: second, kind: .upload, start: at(11), end: at(13), succeeded: true))
-        #expect(tracker.status == .upToDate)
+        #expect(tracker.status == .completed)
     }
 
     @Test mutating func aStartHandledAfterItsEndDoesNotCountAsRunning() {
@@ -58,7 +58,7 @@ struct ICloudSyncTrackerTests {
         let id = UUID()
         tracker.handle(ICloudSyncEvent(id: id, kind: .upload, start: at(10), end: at(11), succeeded: true))
         tracker.handle(ICloudSyncEvent(id: id, kind: .upload, start: at(10)))
-        #expect(tracker.status == .upToDate)
+        #expect(tracker.status == .completed)
     }
 
     @Test mutating func aProblemClearsOnlyWhenTheSameKindSucceedsLater() {
@@ -75,10 +75,10 @@ struct ICloudSyncTrackerTests {
         tracker.handle(ICloudSyncEvent(id: retry, kind: .upload, start: at(30)))
         #expect(tracker.status == .problem(.iCloudFull))
         tracker.handle(ICloudSyncEvent(id: retry, kind: .upload, start: at(30), end: at(31), succeeded: true))
-        #expect(tracker.status == .upToDate)
+        #expect(tracker.status == .completed)
         // An older failure handled late says nothing new.
         finish(.upload, from: 24, to: 25, error: cloudKit(25))
-        #expect(tracker.status == .upToDate)
+        #expect(tracker.status == .completed)
     }
 
     @Test mutating func aSetupProblemShowsWhateverFollowsIt() {
@@ -96,7 +96,7 @@ struct ICloudSyncTrackerTests {
         finish(.upload, from: 12, to: 13, error: cloudKit(6))
         #expect(tracker.status == .waiting)
         finish(.upload, from: 14, to: 15)
-        #expect(tracker.status == .upToDate)
+        #expect(tracker.status == .completed)
     }
 
     @Test mutating func aChangeWaitsForAnUploadThatBeganAfterIt() {
@@ -111,10 +111,10 @@ struct ICloudSyncTrackerTests {
         finish(.download, from: 31, to: 32)
         #expect(tracker.status == .waiting)
         finish(.upload, from: 32, to: 33)
-        #expect(tracker.status == .upToDate)
+        #expect(tracker.status == .completed)
     }
 
-    @Test mutating func aRelaunchKeepsTimesAndProblemsButNotUpToDate() throws {
+    @Test mutating func aRelaunchKeepsTimesAndProblemsButNotCompleted() throws {
         syncOnce()
         finish(.upload, from: 10, to: 11, error: cloudKit(25))
         let stored = try JSONDecoder().decode(ICloudSyncRecord.self, from: JSONEncoder().encode(tracker.record))
@@ -125,7 +125,7 @@ struct ICloudSyncTrackerTests {
         finish(.upload, from: 101, to: 102)
         #expect(tracker.status == .waiting)
         finish(.download, from: 102, to: 103)
-        #expect(tracker.status == .upToDate)
+        #expect(tracker.status == .completed)
     }
 
     @Test mutating func aFailureDatedInTheFutureCanStillClear() {
@@ -152,7 +152,7 @@ struct ICloudSyncTrackerTests {
         finish(.setup, from: 20, to: 21)
         #expect(tracker.status == .waiting)
         finish(.download, from: 21, to: 22)
-        #expect(tracker.status == .upToDate)
+        #expect(tracker.status == .completed)
     }
 }
 
@@ -283,7 +283,7 @@ struct ICloudSyncTextTests {
     /// Apple reports nothing about other devices, so no state may suggest it.
     @Test func noStateMentionsOtherDevices() {
         let states: [ICloudSyncStatus] = [
-            .off, .upToDate, .syncing(isFirst: true), .syncing(isFirst: false), .waiting, .offline, .notSignedIn, .restricted, .accountNeedsAttention,
+            .off, .completed, .syncing(isFirst: true), .syncing(isFirst: false), .waiting, .offline, .notSignedIn, .restricted, .accountNeedsAttention,
             .waitingForFirstSync(downloaded: false, uploaded: false), .waitingForFirstSync(downloaded: true, uploaded: false),
             .waitingForFirstSync(downloaded: false, uploaded: true),
         ] + ICloudSyncFailure.Cause.allCases.map { .problem($0) }
@@ -291,6 +291,8 @@ struct ICloudSyncTextTests {
             let text = ICloudSyncText.title(state) + " " + ICloudSyncText.detail(state, on: .macOS)
             #expect(!text.localizedCaseInsensitiveContains("other device"))
             #expect(!text.localizedCaseInsensitiveContains("all your devices"))
+            // Nor, as a first sync comes in parts, that everything is here.
+            #expect(!text.localizedCaseInsensitiveContains("up to date"))
             #expect(!text.contains("'"))
         }
     }

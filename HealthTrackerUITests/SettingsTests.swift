@@ -216,7 +216,7 @@ final class SettingsTests: XCTestCase {
 
     /// The scripted states (`ICloudSyncMonitor.Script`) and their Status.
     private static let iCloudSyncStates = [
-        ("up-to-date", "Up to date"), ("syncing", "Syncing…"), ("first-sync", "Waiting for first sync"),
+        ("completed", "Last sync completed"), ("syncing", "Syncing…"), ("first-sync", "Waiting for first sync"),
         ("waiting", "Waiting for iCloud"), ("offline", "Offline"), ("not-signed-in", "Not signed in to iCloud"),
         ("storage-full", "Sync problem"), ("not-accepted", "Sync problem"),
     ]
@@ -256,7 +256,7 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(copied.contains("CKErrorDomain 10: Invalid bundle ID for container"), "Copied: \(copied)")
         #endif
 
-        setICloudSync("up-to-date", showing: "Up to date", in: app)
+        setICloudSync("completed", showing: "Last sync completed", in: app)
         XCTAssertTrue(copy.waitToDisappear(timeout: 10), "Copy Details stayed without a problem")
     }
 

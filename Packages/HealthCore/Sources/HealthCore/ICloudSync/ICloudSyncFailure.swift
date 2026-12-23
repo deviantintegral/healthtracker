@@ -304,8 +304,8 @@ enum ICloudErrorPrivacy {
             (#"“(?!(?:CD_\w+|iCloud\.[\w.-]+)”)[^”]*(”|$)"#, "…"),
             (#"«[^»]*(»|$)"#, "…"),
             (#"‘(?!(?:CD_\w+|iCloud\.[\w.-]+)’)[^’]*(’|$)"#, "…"),
-            // A straight quote inside a word is an apostrophe.
-            (#"(?<!\w)'(?!(?:CD_\w+|iCloud\.[\w.-]+)')[^']*('|$)"#, "…"),
+            // \x27 is a straight single quote; inside a word, an apostrophe.
+            (#"(?<!\w)\x27(?!(?:CD_\w+|iCloud\.[\w.-]+)\x27)[^\x27]*(\x27|$)"#, "…"),
             (#"(?i)\b(record ?name|zone ?name|zoneid|owner ?name|recordid)\s*[=:]\s*[^\s,;)]+"#, "…"),
             (#"\S+@\S+"#, "…"),
             (#"\b[a-zA-Z][a-zA-Z0-9+.-]*://\S+"#, "…"),

@@ -24,7 +24,7 @@ final class ICloudSyncMonitor {
     /// What a scripted iCloud has done. Each goes through the real rules.
     enum Script: String, CaseIterable {
         case off
-        case upToDate = "up-to-date"
+        case completed
         case syncing
         case firstSync = "first-sync"
         case waiting
@@ -215,7 +215,7 @@ final class ICloudSyncMonitor {
             event(.upload, 8)
         }
         switch script {
-        case .off, .upToDate, .firstSync, .notSignedIn:
+        case .off, .completed, .firstSync, .notSignedIn:
             break
         case .syncing:
             event(.upload, 0, ended: false)

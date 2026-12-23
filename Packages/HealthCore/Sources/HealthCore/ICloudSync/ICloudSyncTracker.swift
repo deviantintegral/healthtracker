@@ -47,10 +47,11 @@ public enum ICloudSyncAccount: String, Sendable {
 public enum ICloudSyncStatus: Equatable, Sendable {
     /// This build has no iCloud.
     case off
-    /// This device's own events say so: it downloaded since the app started,
-    /// it has uploaded, nothing failed since, and nothing changed here after
-    /// the last upload began.
-    case upToDate
+    /// What this device started, it finished: it downloaded since the app
+    /// started, it has uploaded, nothing failed since, and nothing changed
+    /// here after the last upload began. It doesn't mean all data is here: a
+    /// first sync can arrive in several downloads, minutes apart.
+    case completed
     case syncing(isFirst: Bool)
     /// No upload, no download, or neither has ever finished here.
     case waitingForFirstSync(downloaded: Bool, uploaded: Bool)
@@ -200,6 +201,6 @@ public struct ICloudSyncTracker: Sendable {
         guard downloaded, uploaded else {
             return .waitingForFirstSync(downloaded: downloaded, uploaded: uploaded)
         }
-        return hasDownloaded && record.unsentChange == nil ? .upToDate : .waiting
+        return hasDownloaded && record.unsentChange == nil ? .completed : .waiting
     }
 }

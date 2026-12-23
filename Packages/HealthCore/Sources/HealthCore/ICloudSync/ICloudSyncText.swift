@@ -20,7 +20,7 @@ public enum ICloudSyncText {
     public static func title(_ status: ICloudSyncStatus) -> String {
         switch status {
         case .off: "Off"
-        case .upToDate: "Up to date"
+        case .completed: "Last sync completed"
         case .syncing: "Syncing…"
         case .waitingForFirstSync: "Waiting for first sync"
         case .waiting: "Waiting for iCloud"
@@ -38,8 +38,8 @@ public enum ICloudSyncText {
         switch status {
         case .off:
             "This version of HealthTracker doesn’t sync through iCloud."
-        case .upToDate:
-            "This device finished its last sync with iCloud."
+        case .completed:
+            "This device finished its last sync with iCloud. More data may still arrive."
         case .syncing(isFirst: false):
             "This device is syncing with iCloud."
         case .syncing(isFirst: true):
