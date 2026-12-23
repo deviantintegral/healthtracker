@@ -38,10 +38,10 @@ struct ICloudSyncSection: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            // One stop in VoiceOver: "Status", then "Sync problem. Your…".
+            // One stop in VoiceOver. All in the label: the Mac doesn't expose
+            // a value on an element like this.
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Status")
-            .accessibilityValue("\(ICloudSyncText.title(status)). \(detail)")
+            .accessibilityLabel("Status, \(ICloudSyncText.title(status)). \(detail)")
             .accessibilityIdentifier("icloud-status")
 
             if status != .off {

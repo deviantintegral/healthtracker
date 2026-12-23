@@ -171,8 +171,10 @@ final class SettingsTests: XCTestCase {
         waitUntilSettled(element("settings-form", in: app))
         for appearance in ["dark", "light"] {
             setAppearance(appearance, in: app)
-            for (script, title) in Self.iCloudSyncStates {
-                setICloudSync(script, showing: title, in: app)
+            for (script, text) in Self.iCloudSyncStates {
+                setICloudSync(script, showing: text, in: app)
+                // The accessibility tree changes just before the screen does.
+                sleep(1)
                 attachSettingsScreenshot(named: "iCloud Sync \(script), \(appearance)", app: app)
             }
         }
@@ -203,6 +205,7 @@ final class SettingsTests: XCTestCase {
 
         openSettings("backup", in: app)
         setICloudSync("storage-full", showing: "Sync problem", in: app)
+        sleep(1)
         attachSettingsScreenshot(named: "iCloud Sync problem at the largest text size", app: app)
         scroll(
             to: app.descendants(matching: .any).matching(identifier: "icloud-copy-details").firstMatch,
@@ -214,24 +217,25 @@ final class SettingsTests: XCTestCase {
 
     // MARK: Helpers
 
-    /// The scripted states (`ICloudSyncMonitor.Script`) and their Status.
+    /// The scripted states (`ICloudSyncMonitor.Script`) and text that only
+    /// that state's Status has.
     private static let iCloudSyncStates = [
         ("completed", "Last sync completed"), ("syncing", "Syncing…"), ("first-sync", "Waiting for first sync"),
         ("waiting", "Waiting for iCloud"), ("offline", "Offline"), ("not-signed-in", "Not signed in to iCloud"),
-        ("storage-full", "Sync problem"), ("not-accepted", "Sync problem"),
+        ("storage-full", "Sync problem. Your iCloud storage is full."), ("not-accepted", "Sync problem. iCloud didn’t accept"),
     ]
 
     /// Switches the scripted iCloud of the running app, and waits for Status
-    /// to show `title`. Settings is open on Backup & Restore.
+    /// to show `text`. Settings is open on Backup & Restore.
     @MainActor
-    private func setICloudSync(_ script: String, showing title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    private func setICloudSync(_ script: String, showing text: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         let name = "ca.furrypaws.healthtracker.uitest.icloud-sync.\(script)"
         CFNotificationCenterPostNotification(
             CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true
         )
         let status = app.descendants(matching: .any).matching(identifier: "icloud-status")
-            .matching(NSPredicate(format: "value BEGINSWITH %@", title)).firstMatch
-        XCTAssertTrue(status.waitToExist(timeout: 10), "iCloud Sync didn't show \(title)", file: file, line: line)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Status, \(text)")).firstMatch
+        XCTAssertTrue(status.waitToExist(timeout: 10), "iCloud Sync didn't show \(text)", file: file, line: line)
     }
 
     /// Off has no times and nothing to copy. A problem says what is wrong,
@@ -239,8 +243,7 @@ final class SettingsTests: XCTestCase {
     @MainActor
     private func iCloudSyncShowsAProblem(_ app: XCUIApplication) {
         let status = element("icloud-status", in: app)
-        XCTAssertEqual(status.label, "Status")
-        XCTAssertTrue(status.stringValue.hasPrefix("Off."), "iCloud Sync isn't off: \(status.stringValue)")
+        XCTAssertTrue(status.label.hasPrefix("Status, Off."), "iCloud Sync isn't off: \(status.label)")
         let upload = app.descendants(matching: .any).matching(identifier: "icloud-last-upload").firstMatch
         let copy = app.descendants(matching: .any).matching(identifier: "icloud-copy-details").firstMatch
         XCTAssertFalse(upload.exists, "Last Upload shows with sync off")

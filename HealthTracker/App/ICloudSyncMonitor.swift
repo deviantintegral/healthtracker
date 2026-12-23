@@ -113,7 +113,7 @@ final class ICloudSyncMonitor {
         // None of these waits for the main thread, which may be waiting for
         // the store (`ICloudEvents.observe`).
         observers = [
-            ICloudEvents.observe { event in
+            ICloudEvents.observe { [weak self] event in
                 Task { @MainActor [weak self] in self?.update { $0.handle(event) } }
             },
             NotificationCenter.default.addObserver(forName: .CKAccountChanged, object: nil, queue: nil) { [weak self] _ in

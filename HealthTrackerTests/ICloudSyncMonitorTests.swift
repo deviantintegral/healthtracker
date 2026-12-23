@@ -50,7 +50,7 @@ struct ICloudSyncMonitorTests {
 
         context.insert(HealthSyncState())
         #expect(try !saveIsSynced())
-        let food = Food()
+        let food = Food(name: "Oats")
         context.insert(food)
         #expect(try saveIsSynced())
         food.name = "Porridge"
