@@ -280,8 +280,8 @@ final class DuplicateFoodTests: XCTestCase {
         XCUIElement.perform(withKeyModifiers: .command) { zero.click() }
         #else
         press("foods-edit", in: app)
-        selectInEditMode(plain)
-        selectInEditMode(zero)
+        selectInEditMode(plain, in: app)
+        selectInEditMode(zero, in: app)
         #endif
     }
 
@@ -295,10 +295,19 @@ final class DuplicateFoodTests: XCTestCase {
     /// landed on the bar, nothing was selected, and Merge Foods… stayed
     /// disabled (run 48543848387, "merge-summary not found" in both tries).
     /// CI's iPhone is chosen at run time, and the taller iPhone 18 Pro Max
-    /// leaves room for the row, so the test passed there.
+    /// leaves room for the row, so the test passed there. On an iPhone 17
+    /// with larger text even the upper quarter is under the bar's edge, so
+    /// a row that reaches the bar is scrolled clear of it first.
     @MainActor
-    private func selectInEditMode(_ row: XCUIElement) {
+    private func selectInEditMode(_ row: XCUIElement, in app: XCUIApplication) {
         waitUntilSettled(row)
+        let bar = app.descendants(matching: .any).matching(identifier: "merge-foods-bar").firstMatch
+        if bar.waitToExist(timeout: 5), row.frame.maxY > bar.frame.minY {
+            let list = app.collectionViews.firstMatch
+            list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                .press(forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+            waitUntilSettled(row)
+        }
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
         XCTAssertTrue(row.wait(for: \.isSelected, toEqual: true, timeout: 10), "\(row.identifier) wasn't selected")
     }
