@@ -3,14 +3,15 @@ import Foundation
 /// The words of Settings > Backup & Restore > iCloud Sync, and the technical
 /// details that Copy Details copies.
 public enum ICloudSyncText {
-    /// Where the system keeps its iCloud settings.
+    /// Where the system keeps its iCloud settings. Named in full: this shows
+    /// in the app's own Settings.
     public enum Platform: Sendable {
         case iOS
         case macOS
 
         var settings: String {
             switch self {
-            case .iOS: "Settings"
+            case .iOS: "the Settings app"
             case .macOS: "System Settings"
             }
         }

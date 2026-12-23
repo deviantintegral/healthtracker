@@ -298,7 +298,7 @@ struct ICloudSyncTextTests {
     }
 
     @Test func eachPlatformNamesItsOwnSettings() {
-        #expect(ICloudSyncText.detail(.notSignedIn, on: .iOS).contains("in Settings"))
+        #expect(ICloudSyncText.detail(.notSignedIn, on: .iOS).contains("in the Settings app"))
         #expect(ICloudSyncText.detail(.problem(.iCloudFull), on: .macOS).contains("in System Settings"))
     }
 }

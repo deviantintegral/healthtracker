@@ -134,7 +134,7 @@ final class SettingsTests: XCTestCase {
     /// Every pane, light then dark: the Settings root (iPhone, iPad) or tab
     /// bar (Mac), then My Goals with nothing set, Units, Apple Health,
     /// Backup & Restore, About and, on iPhone and iPad, Reminders. Then each
-    /// iCloud Sync state, dark and light.
+    /// iCloud Sync state in light, and some in dark.
     @MainActor
     func testEvidenceSettingsPanes() {
         let app = launchApp(arguments: ["-ui-appearance", "light"])
@@ -172,6 +172,8 @@ final class SettingsTests: XCTestCase {
         for appearance in ["dark", "light"] {
             setAppearance(appearance, in: app)
             for (script, text) in Self.iCloudSyncStates {
+                // The rest differ only in their words.
+                if appearance == "dark", !["completed", "syncing", "not-accepted"].contains(script) { continue }
                 setICloudSync(script, showing: text, in: app)
                 // The accessibility tree changes just before the screen does.
                 sleep(1)
