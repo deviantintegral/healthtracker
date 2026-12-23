@@ -57,7 +57,10 @@ public struct Attribution: Equatable, Sendable {
             case .ignored, .unknown: false
             }
         }
-        let ocrLine = rows(run.panel).first(where: names) ?? lines(run.panel.transcript).first(where: names)
+        // A clear row first: a plain line naming the nutrient can be an
+        // ingredient ("salt", "Calcium hydroxide").
+        let ocrLine = OCRNutrientRows.readings(in: run.panel).first { names($0.row.name) }?.line
+            ?? rows(run.panel).first(where: names) ?? lines(run.panel.transcript).first(where: names)
         let wanted = expected.nutrients[nutrient.rawValue]
         let modelRows = (run.reading?.nutrients ?? []).filter { names($0.name) }
         let rightRow = modelRows.first { row in

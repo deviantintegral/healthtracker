@@ -38,9 +38,9 @@ struct LabelScanAttributionTests {
     @Test func aNutrientIsLostAtOCRThenTheModelThenTheNormaliser() {
         // No line names protein.
         #expect(attribute(.nutrient(.protein)) == Attribution(stage: .ocr, ocrLine: nil, modelRow: "Protein 3 g"))
-        #expect(attribute(.nutrient(.totalFat)) == Attribution(stage: .model, ocrLine: "Fat / Lipides 8 g 10 %", modelRow: "Fat 3 g"))
-        #expect(attribute(.nutrient(.sodium)) == Attribution(stage: .normaliser, ocrLine: "Sodium 170 mg 7 %", modelRow: "Sodium 170 milligrams"))
-        #expect(attribute(.nutrient(.totalFat), reading: nil) == Attribution(stage: .model, ocrLine: "Fat / Lipides 8 g 10 %", modelRow: nil))
+        #expect(attribute(.nutrient(.totalFat)) == Attribution(stage: .model, ocrLine: "Fat / Lipides 8 g", modelRow: "Fat 3 g"))
+        #expect(attribute(.nutrient(.sodium)) == Attribution(stage: .normaliser, ocrLine: "Sodium 170 mg", modelRow: "Sodium 170 milligrams"))
+        #expect(attribute(.nutrient(.totalFat), reading: nil) == Attribution(stage: .model, ocrLine: "Fat / Lipides 8 g", modelRow: nil))
     }
 
     @Test func textFieldsAndTheBasisAreAttributedToo() {
@@ -59,9 +59,23 @@ struct LabelScanAttributionTests {
         }
         let score = FixtureScore(product: "soup", drafts: drafts, expected: Self.expected)
         let report = Attribution.report(score: score, recording: recording, expected: Self.expected).joined(separator: "\n")
-        #expect(report.contains("| totalFat | 1, 2 | model | Fat / Lipides 8 g 10 % | Fat 3 g |"))
+        #expect(report.contains("| totalFat | 1, 2 | model | Fat / Lipides 8 g | Fat 3 g |"))
         #expect(report.contains("| sodium | 1, 2 | normaliser |"))
         #expect(report.contains("| name | 1, 2 | model | JUST SOUP / Creme \\| soup | Family Recipe |"))
+    }
+
+    @Test func aNutrientsOCRLineIsAClearRowNotAnIngredient() {
+        let panel = RecognizedPage(
+            transcript: "Ingredients: salt\nCalcium hydroxide\nalcium 50 mg",
+            prominentLines: [
+                "cheddar che se, salt,", "and artificial flavour), Calcium", "hydroxide. Contains: Mik",
+                "odium 170 mg", "alcium 50 mg",
+            ]
+        )
+        let run = ScanRecording.Run(front: RecognizedPage(), panel: panel, reading: nil, strategy: nil)
+        let expected = ExpectedValues(status: .verified, name: "Chips", basis: .serving, nutrients: ["sodium": 170, "calcium": 50])
+        #expect(Attribution(field: .nutrient(.sodium), run: run, expected: expected).ocrLine == "odium 170 mg")
+        #expect(Attribution(field: .nutrient(.calcium), run: run, expected: expected).ocrLine == "alcium 50 mg")
     }
 
     @Test func differingOCRLinesAreListed() {

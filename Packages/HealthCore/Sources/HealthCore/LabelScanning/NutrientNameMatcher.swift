@@ -48,4 +48,37 @@ public enum NutrientNameMatcher {
         }
         return .unknown
     }
+
+    /// Words that can follow a name: "Sucres totaux", "Fibres alimentaires".
+    private static let qualifiers: Set<String> = ["total", "totaux", "totale", "totales", "alimentaire", "alimentaires"]
+
+    /// Whether folded `words` end in a name of `match`, so that an amount
+    /// after them follows the name. "Lipides saturés" ends in one of saturated
+    /// fat's; "calcium enriched" doesn't end in any.
+    static func ends(_ words: [String], inNameOf match: Match) -> Bool {
+        var words = words[...]
+        while let last = words.last, qualifiers.contains(last) { words.removeLast() }
+        // A specific nutrient's name can end in the general one: "Trans Fat".
+        let general: Match? = switch match {
+        case .nutrient(.saturatedFat), .nutrient(.transFat), .nutrient(.polyunsaturatedFat), .nutrient(.monounsaturatedFat):
+            .nutrient(.totalFat)
+        case .nutrient(.addedSugars): .nutrient(.totalSugars)
+        default: nil
+        }
+        return phrases.contains { candidate, names in
+            (candidate == match || candidate == general) && names.contains { name in
+                let name = foldedWords(name)
+                return words.suffix(name.count).elementsEqual(name)
+            }
+        }
+    }
+
+    /// Each nutrient's one-word names long enough to recognise when OCR has
+    /// damaged one letter.
+    static var longNames: [(Nutrient, String)] {
+        phrases.flatMap { match, names -> [(Nutrient, String)] in
+            guard case .nutrient(let nutrient) = match else { return [] }
+            return names.filter { $0.count >= 6 && !$0.contains(" ") }.map { (nutrient, $0) }
+        }
+    }
 }

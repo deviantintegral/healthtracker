@@ -1,0 +1,97 @@
+import HealthCore
+import Testing
+
+/// The nutrient rows a panel's OCR text states clearly.
+struct OCRNutrientRowsTests {
+    typealias Row = ScannedLabel.NutrientRow
+
+    /// The rows of recognised lines, as "name|amount|unit".
+    func read(_ lines: String...) -> [String] {
+        read(RecognizedPage(prominentLines: lines))
+    }
+
+    func read(_ page: RecognizedPage) -> [String] {
+        OCRNutrientRows.rows(in: page).map { "\($0.name)|\($0.amount)|\($0.unit)" }
+    }
+
+    @Test func aBilingualPanelReadsFromTheTablesCells() {
+        let page = RecognizedPage(
+            transcript: "Sodium 999 mg",
+            prominentLines: ["Sodium 999 mg"],
+            tableRows: [
+                ["Calories 140", "% Daily Value*\n% valeur quotidienne*"],
+                ["Fat / Lipides 8 g", "11 %"],
+                ["", "Carbohydrate / Glucides 35g\nSugars / Sucres 33 g\n33 %"],
+                ["Dietary Fibre / Fibres alimentaires 2 g"],
+                ["Vitamin C / Vitamine C 82 mg", "91%"],
+            ]
+        )
+        #expect(read(page) == [
+            "Calories|140|", "Fat / Lipides|8|g", "Carbohydrate / Glucides|35|g", "Sugars / Sucres|33|g",
+            "Dietary Fibre / Fibres alimentaires|2|g", "Vitamin C / Vitamine C|82|mg",
+        ])
+    }
+
+    @Test func caloriesAndEnergyUnits() {
+        #expect(read("Calories 140") == ["Calories|140|"])
+        // The "%" heads the next column, not the number before it.
+        #expect(read("Calories 140 % Daily Value*") == ["Calories|140|"])
+        #expect(read("Energy 1046 kJ / 250 kcal") == ["Energy|1046|kJ", "Energy|250|kcal"])
+        #expect(read("Energy 1046kJ/250kcal") == ["Energy|1046|kJ", "Energy|250|kcal"])
+        #expect(read("Energy 1046 kJ", "Energy 250 kcal") == ["Energy|1046|kJ", "Energy|250|kcal"])
+        #expect(read("Calories from Fat 70") == [])
+        #expect(read("Energy 5 g") == [])
+        #expect(read("Calorie s 150") == [])
+        #expect(read("Based on a 2,000 calorie diet") == [])
+    }
+
+    @Test func numbersAsLabelsPrintThem() {
+        #expect(read("Lipides 0,5 g", "Fibre <1 g", "Protein < 1g", "Salt 1,2 g*") == [
+            "Lipides|0,5|g", "Fibre|<1|g", "Protein|<1|g", "Salt|1,2|g",
+        ])
+        // Per 100 g panels: the header is no nutrient.
+        #expect(read("per 100 g", "of which saturates 2.1 g", "Sodium 0.4 g") == ["of which saturates|2.1|g", "Sodium|0.4|g"])
+    }
+
+    @Test func anAmountMustDirectlyFollowTheNameInAFittingUnit() {
+        #expect(read("Fat 8", "Fat 11 %", "Sodium 10 IU", "Fat", "8 g Fat", "Fat content of this 8 g") == [])
+        #expect(read("Omega-3 / oméga-3 0.5 g", "Vitamin B12 2 mcg", "cheese, potassium chloride, onion") == [])
+        #expect(read("and artificial flavour), Calcium", "cheddar che se, salt,", "Protein bar with calcium 50 mg") == [])
+    }
+
+    @Test func twoNutrientsOnALineNeedTheirOwnAmounts() {
+        #expect(read("Saturated 1 g + Trans 0 g") == ["Saturated|1|g", "Trans|0|g"])
+        #expect(read("Saturated Fat 1 g Trans Fat 0 g") == ["Saturated Fat|1|g", "Trans Fat|0|g"])
+        #expect(read("Saturated + Trans 1 g") == [])
+        #expect(read("Saturated and trans fat 1 g") == [])
+    }
+
+    @Test func twoColumnsGiveNoRow() {
+        #expect(read("Fat 8 g 12 g", "Calories 140 200", "Sodium 10 mg 1 % 20 mg 2 %") == [])
+        // A stray number after a mass is a percentage that lost its sign.
+        #expect(read("Sodium 10 mg 1") == ["Sodium|10|mg"])
+        let table = RecognizedPage(tableRows: [["Fat / Lipides 8 g", "12 g"], ["Calories 140", "200"], ["Protein 2 g", "4 %"]])
+        #expect(read(table) == ["Protein|2|g"])
+    }
+
+    @Test func linesThatDisagreeGiveNoRow() {
+        #expect(read("Sodium 170 mg", "Sodium 110 mg", "Fat 8 g") == ["Fat|8|g"])
+        // The same amount twice, in one unit or another, is one row.
+        #expect(read("Sodium 100 mg", "Sodium 0.1 g") == ["Sodium|100|mg"])
+        #expect(read("Calories 140", "Calories 140 kcal") == ["Calories|140|"])
+    }
+
+    @Test func aDamagedFirstLetterIsRepaired() {
+        #expect(read("odium 170 mg", "botassium 100 mg", "alcium 50 mg") == ["sodium|170|mg", "potassium|100|mg", "calcium|50|mg"])
+        // "iron" is too short to guess, and nothing fits "wibble".
+        #expect(read("con 0.3 mg", "wibble 3 g") == [])
+        #expect(read("con / Fer 0.3 mg") == ["con / Fer|0.3|mg"])
+        // Only the name's own damage: another word after it isn't a name.
+        #expect(read("odium chloride 170 mg") == [])
+    }
+
+    @Test func aPageWithoutLinesUsesTheTranscript() {
+        let page = RecognizedPage(transcript: "Nutrition Facts\nColesterol / Cholestérol 0 mg odium 170 mg")
+        #expect(read(page) == ["Colesterol / Cholestérol|0|mg", "sodium|170|mg"])
+    }
+}
