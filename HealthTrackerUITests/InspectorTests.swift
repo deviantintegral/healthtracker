@@ -288,6 +288,31 @@ final class InspectorTests: XCTestCase {
         press(edit)
         _ = element("meal-save", in: app)
     }
+
+    /// The end of iPhone's Edit Amount sheet and a logged food's context
+    /// menu, in light and dark mode, for the PR's evidence.
+    @MainActor
+    func testEvidencePhoneFoodActions() throws {
+        try XCTSkipIf(hasInspector, "iPad uses the inspector")
+        let app = launch(appearance: "light")
+        select(section: "log", title: "Log", in: app)
+        for appearance in ["light", "dark"] {
+            setAppearance(appearance, in: app)
+            let name = appearance == "dark" ? "Dark" : "Light"
+            press("entry-row-\(salad)", in: app)
+            _ = editorButton("entry-editor-delete", in: app)
+            attachScreenshot(named: "\(name) phone Edit Amount actions", app: app)
+            press(app.buttons["Cancel"].firstMatch)
+            XCTAssertTrue(waitUntilGone("entry-save", in: app), "The sheet didn't close")
+
+            element("entry-row-\(salad)", in: app).press(forDuration: 1)
+            let item = app.buttons["Add to Favourites"].firstMatch
+            XCTAssertTrue(item.waitToExist(timeout: 10), "Add to Favourites missing")
+            attachFullScreenshot(named: "\(name) phone food menu with Favourites")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+            XCTAssertTrue(item.waitToDisappear(timeout: 10), "The menu didn't close")
+        }
+    }
     #endif
 
     // MARK: Helpers

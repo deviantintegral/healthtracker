@@ -974,7 +974,9 @@ struct DeleteFromLogSection: View {
 
     var body: some View {
         Section {
-            Button("Delete from Log", systemImage: "trash", role: .destructive, action: action)
+            // No icon, as in the app's other Delete buttons: in a form row the
+            // role colours only the title, and an icon stays blue.
+            Button("Delete from Log", role: .destructive, action: action)
                 .accessibilityIdentifier("entry-editor-delete")
         }
     }
