@@ -14,7 +14,8 @@ struct WelcomeSheet: View {
             // `none` too: data arrived, and the check stays in view while the
             // sheet closes.
             case .checkingICloud, .none:
-                ICloudCheckView { onboarding?.setUpNow() }
+                ICloudCheckView(note: onboarding?.iCloudNote) { onboarding?.setUpNow() }
+                    .onAppear { onboarding?.checkDidAppear() }
             // One case, so moving between them keeps the view's state.
             case .appleHealthOnly, .full:
                 WelcomeView(showTips: $showTips)
@@ -31,6 +32,7 @@ struct WelcomeSheet: View {
 /// Shown on a first launch while iCloud may still bring another device's
 /// data. Only Set Up Now, or the check ending, leaves it.
 private struct ICloudCheckView: View {
+    let note: ICloudCheckNote?
     let setUpNow: () -> Void
 
     var body: some View {
@@ -45,6 +47,11 @@ private struct ICloudCheckView: View {
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("welcome-checking-icloud")
+                if let noteText {
+                    Text(noteText)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("welcome-icloud-note")
+                }
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -65,9 +72,20 @@ private struct ICloudCheckView: View {
         .onAppear {
             AccessibilityNotification.Announcement(String(localized: "Syncing with iCloud…")).post()
         }
+        .onChange(of: noteText) {
+            if let noteText { AccessibilityNotification.Announcement(noteText).post() }
+        }
+    }
+
+    private var noteText: String? {
+        switch note {
+        case .offline: String(localized: "You’re offline. Syncing continues when you’re back online.")
+        case .slow: String(localized: "The first sync on a new device can take a while.")
+        case nil: nil
+        }
     }
 }
 
 #Preview("Checking iCloud") {
-    ICloudCheckView {}
+    ICloudCheckView(note: .slow) {}
 }

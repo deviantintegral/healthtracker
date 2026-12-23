@@ -13,14 +13,14 @@ import Testing
 struct WelcomeLaunchTests {
     private let defaults: UserDefaults
     private let container: ModelContainer
-    private let arrival = ICloudArrival(script: .waiting, grace: .milliseconds(50))
+    private let arrival = ICloudArrival(script: .waiting, settleTime: 0)
     private let onboarding: Onboarding
 
     init() throws {
         defaults = try #require(UserDefaults(suiteName: "WelcomeLaunchTests-\(UUID().uuidString)"))
         container = AppStore.makeContainer(.inMemory)
         onboarding = Onboarding(settings: OnboardingSettings(), defaults: defaults)
-        arrival.use(container)
+        arrival.use(container, defaults: defaults)
     }
 
     private func start(healthAvailable: Bool = false) {
@@ -34,11 +34,41 @@ struct WelcomeLaunchTests {
         }
     }
 
+    /// What another device put in iCloud.
+    private let everything = ["CD_WeightEntry": 1, "CD_UserProfile": 1]
+
     private func receiveWeight() throws {
         let context = ModelContext(container)
         WeightEntry.log(kilograms: 71.8, in: context)
         try context.save()
-        arrival.storeDidChange()
+        arrival.look()
+    }
+
+    private func receiveProfile() throws {
+        let context = ModelContext(container)
+        let profile = UserProfile()
+        profile.heightCentimetres = 168
+        profile.createdAt = Date(timeIntervalSince1970: 1_700_000_000)
+        profile.updatedAt = profile.createdAt
+        context.insert(profile)
+        try context.save()
+        arrival.look()
+    }
+
+    /// Everything arrives and iCloud says there's no more.
+    private func receiveEverything() throws {
+        try receiveWeight()
+        try receiveProfile()
+        arrival.iCloudHolds(everything)
+    }
+
+    private func typeHeight() throws {
+        let context = container.mainContext
+        context.edit(undoManager: nil) { try? UserProfile.update(in: context) { $0.heightCentimetres = 180 } }
+    }
+
+    private var height: Double? {
+        get throws { try UserProfile.bodyProfile(in: ModelContext(container)).heightCentimetres }
     }
 
     @Test func oneWindowClaimsTheCheckAndItBecomesTheWelcome() {
@@ -51,17 +81,17 @@ struct WelcomeLaunchTests {
         #expect(onboarding.launch == .full)
         // The open sheet moved on; no other window opens a second.
         #expect(!onboarding.welcomeRequested)
-        #expect(stored == nil)
+        #expect(stored?.welcomeSeen == false)
 
         onboarding.finishWelcome(showTips: false)
         #expect(stored == OnboardingSettings(welcomeSeen: true, tipsOff: true))
     }
 
-    @Test func closingTheCheckRecordsNothingAndAsksAgain() {
+    @Test func closingTheCheckAsksAgain() {
         start()
         #expect(onboarding.claimWelcome())
         onboarding.finishWelcome(showTips: true)
-        #expect(stored == nil)
+        #expect(stored == OnboardingSettings(iCloudCheckStarted: true))
         #expect(onboarding.welcomeRequested)
         #expect(onboarding.launch == .checkingICloud)
     }
@@ -70,7 +100,7 @@ struct WelcomeLaunchTests {
         start()
         #expect(onboarding.claimWelcome())
         onboarding.turnOffTips()
-        try receiveWeight()
+        try receiveEverything()
         #expect(onboarding.launch == WelcomeLaunch.none)
         #expect(stored == OnboardingSettings(welcomeSeen: true, tipsOff: true))
         // The sheet closing after that changes nothing.
@@ -81,75 +111,135 @@ struct WelcomeLaunchTests {
 
     @Test func arrivingDataLeavesAppleHealthWhereItIsAvailable() throws {
         start(healthAvailable: true)
-        try receiveWeight()
+        try receiveEverything()
         #expect(onboarding.launch == .appleHealthOnly)
         #expect(onboarding.claimWelcome())
-        #expect(stored == nil)
+        #expect(stored?.welcomeSeen == false)
         onboarding.finishWelcome(showTips: true)
         #expect(stored == OnboardingSettings(welcomeSeen: true))
     }
 
-    @Test func dataAlreadyThereOpensNothing() throws {
+    /// The check closed at the first record, minutes before the rest.
+    @Test func oneEarlyRecordKeepsTheCheckOpen() throws {
+        start()
+        arrival.iCloudHolds(everything)
         try receiveWeight()
+        arrival.importDidEnd(UUID(), succeeded: true)
+        arrival.iCloudHolds(everything)
+        #expect(onboarding.launch == .checkingICloud)
+
+        try receiveProfile()
+        arrival.iCloudHolds(everything)
+        #expect(onboarding.launch == WelcomeLaunch.none)
+    }
+
+    @Test func dataFromBeforeAnyCheckOpensNothing() throws {
+        try receiveWeight()
+        arrival.use(container, defaults: defaults)
         start()
         #expect(!onboarding.welcomeRequested)
         #expect(stored?.welcomeSeen == true)
     }
 
-    @Test func anEmptyImportWaitsBeforeTheWholeWelcome() async throws {
+    @Test func quittingWithPartOfTheDataChecksAgain() throws {
+        try receiveWeight()
+        arrival.use(container, checkStarted: true, defaults: defaults)
         start()
-        arrival.importDidEnd(UUID(), succeeded: true)
         #expect(onboarding.launch == .checkingICloud)
-        let deadline = ContinuousClock.now + .seconds(10)
-        while onboarding.launch == .checkingICloud, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        #expect(onboarding.launch == .full)
-        // Too late to change the page.
-        try receiveWeight()
-        #expect(onboarding.launch == .full)
+        #expect(onboarding.welcomeRequested)
     }
 
-    @Test func recordsSavedAfterTheirImportEventStillCount() async throws {
+    @Test func anEmptyICloudOpensTheWholeWelcome() {
         start()
         arrival.importDidEnd(UUID(), succeeded: true)
-        try receiveWeight()
-        #expect(onboarding.launch == WelcomeLaunch.none)
-        try await Task.sleep(for: .milliseconds(150))
-        #expect(onboarding.launch == WelcomeLaunch.none)
-    }
-
-    @Test func anImportStillRunningHoldsBackTheWholeWelcome() async throws {
-        start()
-        let slow = UUID()
-        arrival.importDidEnd(UUID(), succeeded: true)
-        arrival.importDidStart(slow)
-        // Well past the grace period.
-        try await Task.sleep(for: .milliseconds(250))
-        #expect(onboarding.launch == .checkingICloud)
-
-        try receiveWeight()
-        arrival.importDidEnd(slow, succeeded: true)
-        #expect(onboarding.launch == WelcomeLaunch.none)
-    }
-
-    @Test func anImportStartHandledAfterItsEndDoesNotCount() async throws {
-        start()
-        let id = UUID()
-        arrival.importDidEnd(id, succeeded: true)
-        arrival.importDidStart(id)
-        let deadline = ContinuousClock.now + .seconds(10)
-        while onboarding.launch == .checkingICloud, ContinuousClock.now < deadline {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        #expect(onboarding.launch == .checkingICloud, "An import that brought nothing isn’t an answer")
+        arrival.iCloudHolds([:])
         #expect(onboarding.launch == .full)
     }
 
-    @Test func aFailedImportAloneKeepsChecking() async throws {
+    // MARK: Data arriving during the welcome
+
+    @Test func usingTheDataFromICloudDropsWhatWasTyped() throws {
+        start(healthAvailable: true)
+        #expect(onboarding.claimWelcome())
+        onboarding.setUpNow()
+        try typeHeight()
+        #expect(!onboarding.offersSyncedData)
+        try receiveWeight()
+        arrival.iCloudHolds(everything)
+        #expect(!onboarding.offersSyncedData, "Not all of it is here")
+        try receiveProfile()
+        // Typed again after it landed, before the answer.
+        try typeHeight()
+        arrival.iCloudHolds(everything)
+        #expect(onboarding.offersSyncedData)
+        #expect(onboarding.launch == .full)
+        #expect(try height == 180)
+
+        onboarding.useSyncedData()
+        #expect(try height == 168)
+        #expect(!onboarding.offersSyncedData)
+        #expect(onboarding.launch == .appleHealthOnly)
+        #expect(!onboarding.welcomeRequested)
+        #expect(defaults.data(forKey: PreferenceKey.welcomeRecords) == nil)
+    }
+
+    @Test func usingItWithNothingLeftToShowFinishesTheWelcome() throws {
         start()
-        arrival.importDidEnd(UUID(), succeeded: false)
-        try await Task.sleep(for: .milliseconds(250))
-        #expect(onboarding.launch == .checkingICloud)
+        onboarding.setUpNow()
+        try receiveEverything()
+        onboarding.useSyncedData()
+        #expect(onboarding.launch == WelcomeLaunch.none)
+        #expect(stored == OnboardingSettings(welcomeSeen: true))
+    }
+
+    @Test func continuingSetupKeepsWhatWasTypedAndAsksOnce() throws {
+        start()
+        #expect(onboarding.claimWelcome())
+        onboarding.setUpNow()
+        try typeHeight()
+        try receiveEverything()
+        #expect(onboarding.offersSyncedData)
+        onboarding.keepSettingUp()
+        #expect(!onboarding.offersSyncedData)
+        #expect(onboarding.launch == .full)
+        #expect(try height == 180)
+        arrival.iCloudHolds(everything)
+        #expect(!onboarding.offersSyncedData)
+    }
+
+    @Test func aWelcomeLeftHalfDoneGoesOnAndStillOffers() throws {
+        start()
+        onboarding.setUpNow()
+        try typeHeight()
+
+        // The next launch.
+        let nextArrival = ICloudArrival(script: .waiting, settleTime: 0)
+        nextArrival.use(container, checkStarted: true, defaults: defaults)
+        let next = Onboarding(settings: try #require(stored), defaults: defaults)
+        next.decideLaunch(watching: nextArrival) { (false, false) }
+        #expect(next.launch == .full)
+        #expect(!next.offersSyncedData)
+        try receiveEverything()
+        nextArrival.iCloudHolds(everything)
+        #expect(next.offersSyncedData)
+        next.useSyncedData()
+        #expect(try height == 168)
+    }
+
+    @Test func unitsChosenInTheWelcomeWaitForTheAnswer() throws {
+        start()
+        let cloud = FakeCloudStore()
+        let mirror = PreferenceMirror(local: defaults, cloud: cloud)
+        mirror.start()
+        onboarding.preferenceMirror = mirror
+        onboarding.setUpNow()
+        defaults.set("kJ", forKey: PreferenceKey.energyUnit)
+        #expect(cloud.writes.isEmpty)
+        try receiveEverything()
+        onboarding.useSyncedData()
+        #expect(cloud.writes.isEmpty)
+        #expect(defaults.string(forKey: PreferenceKey.energyUnit) == nil)
     }
 
     @Test func showingAgainDuringTheCheckShowsTheWholeWelcome() {

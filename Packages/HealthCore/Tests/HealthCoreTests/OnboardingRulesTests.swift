@@ -26,13 +26,13 @@ struct OnboardingRulesTests {
     /// A first launch of an iCloud build on an iPhone, still waiting.
     private func launch(
         _ settings: OnboardingSettings = OnboardingSettings(),
-        syncs: Bool = true, account: ICloudAccount = .available, importFinished: Bool = false,
-        hasUserData: Bool = false, stoppedWaiting: Bool = false,
+        syncs: Bool = true, account: ICloudAccount = .available, downloadFinished: Bool = false,
+        hasUserData: Bool = false, hadUserDataBefore: Bool = false, setUpNow: Bool = false,
         healthAvailable: Bool = true, healthConnected: Bool = false
     ) -> WelcomeLaunch {
         OnboardingRules.launch(settings, facts: WelcomeLaunchFacts(
-            syncs: syncs, account: account, importFinished: importFinished,
-            hasUserData: hasUserData, stoppedWaiting: stoppedWaiting,
+            syncs: syncs, account: account, downloadFinished: downloadFinished,
+            hasUserData: hasUserData, hadUserDataBefore: hadUserDataBefore, setUpNow: setUpNow,
             healthAvailable: healthAvailable, healthConnected: healthConnected))
     }
 
@@ -44,23 +44,35 @@ struct OnboardingRulesTests {
         #expect(launch(syncs: false, hasUserData: true) == .full)
     }
 
-    @Test func checksICloudUntilDataOrAReasonToStop() {
+    @Test func checksICloudUntilItFinishesOrTheUserStops() {
         #expect(launch() == .checkingICloud)
         #expect(launch(account: .unknown) == .checkingICloud)
+        // The first record to arrive doesn't end the check.
+        #expect(launch(hasUserData: true) == .checkingICloud)
         #expect(launch(account: .unavailable) == .full)
-        #expect(launch(importFinished: true) == .full)
-        // Time ran out, or Set Up Now.
-        #expect(launch(stoppedWaiting: true) == .full)
+        #expect(launch(downloadFinished: true) == .full)
+        #expect(launch(setUpNow: true) == .full)
+        #expect(launch(hasUserData: true, setUpNow: true) == .full)
     }
 
     @Test func syncedDataLeavesOnlyAppleHealth() {
-        #expect(launch(hasUserData: true) == .appleHealthOnly)
-        #expect(launch(hasUserData: true, healthConnected: true) == WelcomeLaunch.none)
-        #expect(launch(hasUserData: true, healthAvailable: false) == WelcomeLaunch.none)
-        // Data wins over every reason to show the full welcome.
+        #expect(launch(downloadFinished: true, hasUserData: true) == .appleHealthOnly)
+        #expect(launch(downloadFinished: true, hasUserData: true, healthConnected: true) == WelcomeLaunch.none)
+        #expect(launch(downloadFinished: true, hasUserData: true, healthAvailable: false) == WelcomeLaunch.none)
         #expect(launch(account: .unavailable, hasUserData: true) == .appleHealthOnly)
-        #expect(launch(importFinished: true, hasUserData: true) == .appleHealthOnly)
-        #expect(launch(hasUserData: true, stoppedWaiting: true) == .appleHealthOnly)
+        // Data from before any check needs none.
+        #expect(launch(hasUserData: true, hadUserDataBefore: true) == .appleHealthOnly)
+    }
+
+    @Test func theWelcomeOffersSyncedDataOnceAllOfItIsHere() {
+        func offers(finished: Bool, data: Bool) -> Bool {
+            OnboardingRules.offersSyncedData(WelcomeLaunchFacts(
+                syncs: true, account: .available, downloadFinished: finished, hasUserData: data,
+                hadUserDataBefore: false, setUpNow: true, healthAvailable: false, healthConnected: false))
+        }
+        #expect(offers(finished: true, data: true))
+        #expect(!offers(finished: false, data: true))
+        #expect(!offers(finished: true, data: false))
     }
 
     @Test func stepsDependOnTheDevice() {

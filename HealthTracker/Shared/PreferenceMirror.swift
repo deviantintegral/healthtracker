@@ -40,6 +40,8 @@ final class PreferenceMirror {
     /// The local values last seen, so a `UserDefaults` change to some other
     /// key isn't treated as a unit change.
     private var lastLocal: [String: String] = [:]
+    /// Whether a choice made here waits (`hold`).
+    private var isHeld = false
     /// Removed in `deinit`, which isn't on the main actor.
     nonisolated(unsafe) private var observers: [any NSObjectProtocol] = []
 
@@ -83,9 +85,35 @@ final class PreferenceMirror {
         cloud.synchronize()
     }
 
+    /// Keeps units chosen here from iCloud until `release`: a first launch's
+    /// welcome is open, and the user may still take the other device's data.
+    func hold() {
+        isHeld = true
+    }
+
+    /// Ends the hold. With `keepingLocal`, a unit chosen meanwhile goes to
+    /// iCloud as usual. Otherwise it's put back, and iCloud's value wins.
+    func release(keepingLocal: Bool) {
+        guard isHeld else { return }
+        isHeld = false
+        if !keepingLocal {
+            for key in changedKeys {
+                local.set(lastLocal[key], forKey: key)
+                apply(.startup, key: key)
+            }
+        }
+        localDidChange()
+    }
+
+    /// The keys whose local value isn't the one last seen.
+    private var changedKeys: [String] {
+        preferences.keys.sorted().filter { local.string(forKey: $0) != lastLocal[$0] }
+    }
+
     /// Applies the local-change rule to every key whose value changed.
     func localDidChange() {
-        for key in preferences.keys.sorted() where local.string(forKey: key) != lastLocal[key] {
+        guard !isHeld else { return }
+        for key in changedKeys {
             apply(.localChange, key: key)
         }
     }
@@ -98,14 +126,17 @@ final class PreferenceMirror {
     /// made before its first download, and a new account has none of this
     /// device's choices, so an explicit choice is uploaded again when iCloud
     /// has no value.
+    ///
+    /// During a hold, a unit chosen here stays until `release`.
     func cloudDidChange(keys: [String]?, reason: Int? = nil) {
+        let held = isHeld ? Set(changedKeys) : []
         if reason == NSUbiquitousKeyValueStoreInitialSyncChange || reason == NSUbiquitousKeyValueStoreAccountChange {
-            for key in preferences.keys.sorted() {
+            for key in preferences.keys.sorted() where !held.contains(key) {
                 apply(.startup, key: key)
             }
             return
         }
-        for key in (keys ?? Array(preferences.keys)).sorted() where preferences[key] != nil {
+        for key in (keys ?? Array(preferences.keys)).sorted() where preferences[key] != nil && !held.contains(key) {
             apply(.cloudChange, key: key)
         }
     }

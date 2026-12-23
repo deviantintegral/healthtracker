@@ -19,18 +19,23 @@ public struct OnboardingSettings: Codable, Equatable, Sendable {
     /// needn't see because it was set up with that version. `nil` before the
     /// first version that had notes.
     public var notesSeenThrough: String?
+    /// Whether a first launch began waiting for iCloud and hasn't finished.
+    /// Data here at the next launch may then be only part of what's coming.
+    public var iCloudCheckStarted: Bool
 
     public init(
-        welcomeSeen: Bool = false, tipsOff: Bool = false, tipGeneration: Int = 0, notesSeenThrough: String? = nil
+        welcomeSeen: Bool = false, tipsOff: Bool = false, tipGeneration: Int = 0, notesSeenThrough: String? = nil,
+        iCloudCheckStarted: Bool = false
     ) {
         self.welcomeSeen = welcomeSeen
         self.tipsOff = tipsOff
         self.tipGeneration = tipGeneration
         self.notesSeenThrough = notesSeenThrough
+        self.iCloudCheckStarted = iCloudCheckStarted
     }
 
     private enum CodingKeys: String, CodingKey {
-        case welcomeSeen, tipsOff, tipGeneration, notesSeenThrough
+        case welcomeSeen, tipsOff, tipGeneration, notesSeenThrough, iCloudCheckStarted
     }
 
     /// Missing keys take their defaults, so a later field never makes the
@@ -41,6 +46,7 @@ public struct OnboardingSettings: Codable, Equatable, Sendable {
         tipsOff = try container.decodeIfPresent(Bool.self, forKey: .tipsOff) ?? false
         tipGeneration = try container.decodeIfPresent(Int.self, forKey: .tipGeneration) ?? 0
         notesSeenThrough = try container.decodeIfPresent(String.self, forKey: .notesSeenThrough)
+        iCloudCheckStarted = try container.decodeIfPresent(Bool.self, forKey: .iCloudCheckStarted) ?? false
     }
 }
 
@@ -104,25 +110,29 @@ public struct WelcomeLaunchFacts: Equatable, Sendable {
     /// Whether this build mirrors its data to iCloud.
     public var syncs: Bool
     public var account: ICloudAccount
-    /// Whether an import from iCloud has finished successfully and had time to
-    /// be saved. A failed import (offline) doesn't count.
-    public var importFinished: Bool
-    /// Whether the store already holds the user's data.
+    /// Whether everything in iCloud is here, or it has nothing
+    /// (`ICloudDownload.isFinished`).
+    public var downloadFinished: Bool
+    /// Whether the store holds the user's data, other than what the welcome
+    /// wrote on this device.
     public var hasUserData: Bool
-    /// Whether the time limit passed or the user chose Set Up Now.
-    public var stoppedWaiting: Bool
+    /// Whether that data was here before any check of iCloud.
+    public var hadUserDataBefore: Bool
+    /// Whether the user chose Set Up Now, or left a welcome half done.
+    public var setUpNow: Bool
     public var healthAvailable: Bool
     public var healthConnected: Bool
 
     public init(
-        syncs: Bool, account: ICloudAccount, importFinished: Bool, hasUserData: Bool,
-        stoppedWaiting: Bool, healthAvailable: Bool, healthConnected: Bool
+        syncs: Bool, account: ICloudAccount, downloadFinished: Bool, hasUserData: Bool,
+        hadUserDataBefore: Bool, setUpNow: Bool, healthAvailable: Bool, healthConnected: Bool
     ) {
         self.syncs = syncs
         self.account = account
-        self.importFinished = importFinished
+        self.downloadFinished = downloadFinished
         self.hasUserData = hasUserData
-        self.stoppedWaiting = stoppedWaiting
+        self.hadUserDataBefore = hadUserDataBefore
+        self.setUpNow = setUpNow
         self.healthAvailable = healthAvailable
         self.healthConnected = healthConnected
     }
@@ -132,17 +142,28 @@ public struct WelcomeLaunchFacts: Equatable, Sendable {
 public enum OnboardingRules {
     /// What a launch shows. Show Welcome and Tips Again (a tip generation above
     /// zero) asks for the whole welcome, so it never checks iCloud. Otherwise
-    /// the user's data, once there, wins over every reason to set up again.
+    /// it waits until iCloud has finished downloading. The whole welcome opens
+    /// by itself only when iCloud is unavailable or has none of the user's
+    /// data; without an answer it waits, until Set Up Now.
     public static func launch(_ settings: OnboardingSettings, facts: WelcomeLaunchFacts) -> WelcomeLaunch {
         if settings.welcomeSeen { return .none }
         if settings.tipGeneration > 0 || !facts.syncs { return .full }
-        if facts.hasUserData {
-            return facts.healthAvailable && !facts.healthConnected ? .appleHealthOnly : .none
-        }
-        if facts.stoppedWaiting || facts.account == .unavailable || facts.importFinished {
-            return .full
-        }
-        return .checkingICloud
+        if facts.setUpNow { return .full }
+        if facts.hadUserDataBefore { return launchWithUserData(facts) }
+        guard facts.downloadFinished || facts.account == .unavailable else { return .checkingICloud }
+        return facts.hasUserData ? launchWithUserData(facts) : .full
+    }
+
+    /// What is left to show once the user's data is here: Apple Health, which
+    /// each device connects for itself.
+    public static func launchWithUserData(_ facts: WelcomeLaunchFacts) -> WelcomeLaunch {
+        facts.healthAvailable && !facts.healthConnected ? .appleHealthOnly : .none
+    }
+
+    /// Whether the open whole welcome offers the user's synced data instead of
+    /// what they are entering: once all of it is here.
+    public static func offersSyncedData(_ facts: WelcomeLaunchFacts) -> Bool {
+        facts.syncs && facts.hasUserData && facts.downloadFinished
     }
 
     /// Whether screen tips are on.
@@ -219,6 +240,7 @@ public enum OnboardingRules {
         var result = settings
         result.welcomeSeen = true
         result.tipsOff = !showTips
+        result.iCloudCheckStarted = false
         return result
     }
 

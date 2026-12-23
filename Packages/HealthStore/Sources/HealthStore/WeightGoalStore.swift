@@ -7,6 +7,9 @@ import SwiftData
 // create one. Reads pick the same winner everywhere (latest `updatedAt`, then
 // oldest `createdAt`), and writes update the winner and delete the others.
 // Call the writes inside `ModelContext.edit(undoManager:_:)`.
+//
+// While a first launch's `SetupHold` is on, the writes leave records from
+// other devices alone and keep one of this device's own beside them.
 
 extension WeightGoal {
     /// Every goal record, the winner first.
@@ -40,15 +43,34 @@ extension WeightGoal {
         in context: ModelContext
     ) throws -> WeightGoal {
         let existing = try context.fetch(winnerFirst)
-        guard let goal = existing.first else {
+        let hold = SetupHold.current(for: context)
+        guard let winner = existing.first else {
             let goal = WeightGoal(goalKilograms: goalKilograms, startKilograms: trendKilograms, targetDay: targetDay, timeZone: timeZone)
             context.insert(goal)
+            hold?.add(goal.createdAt)
             return goal
         }
-        for duplicate in existing.dropFirst() {
-            context.delete(duplicate)
-        }
+        let goal: WeightGoal
         var changed = false
+        if let hold, !hold.owns(winner.createdAt) {
+            // Another device's goal: this device's own takes over from it.
+            for own in existing where hold.owns(own.createdAt) {
+                context.delete(own)
+            }
+            goal = WeightGoal(
+                goalKilograms: winner.goalKilograms, startKilograms: winner.startKilograms,
+                targetDay: winner.targetLoggedDay, timeZone: timeZone)
+            context.insert(goal)
+            hold.add(goal.createdAt)
+            changed = true
+        } else {
+            goal = winner
+            if hold == nil {
+                for duplicate in existing.dropFirst() {
+                    context.delete(duplicate)
+                }
+            }
+        }
         if abs(goal.goalKilograms - goalKilograms) >= sameGoalTolerance {
             goal.goalKilograms = goalKilograms
             goal.startKilograms = trendKilograms
@@ -68,9 +90,11 @@ extension WeightGoal {
         return goal
     }
 
-    /// Removes the weight goal, duplicates included.
+    /// Removes the weight goal, duplicates included. During a `SetupHold`,
+    /// only this device's own.
     public static func clear(in context: ModelContext) throws {
-        for goal in try context.fetch(winnerFirst) {
+        let hold = SetupHold.current(for: context)
+        for goal in try context.fetch(winnerFirst) where hold?.owns(goal.createdAt) ?? true {
             context.delete(goal)
         }
     }
@@ -115,19 +139,23 @@ extension UserProfile {
     /// written when the values don't change.
     public static func update(in context: ModelContext, _ change: (inout BodyProfile) -> Void) throws {
         let existing = try context.fetch(winnerFirst)
-        for duplicate in existing.dropFirst() {
-            context.delete(duplicate)
+        let hold = SetupHold.current(for: context)
+        if hold == nil {
+            for duplicate in existing.dropFirst() {
+                context.delete(duplicate)
+            }
         }
         let before = existing.first?.profile ?? BodyProfile()
         var after = before
         change(&after)
         guard after != before else { return }
         let record: UserProfile
-        if let winner = existing.first {
-            record = winner
+        if let own = existing.first(where: { hold?.owns($0.createdAt) ?? true }) {
+            record = own
         } else {
             record = UserProfile()
             context.insert(record)
+            hold?.add(record.createdAt)
         }
         record.birthDate = after.birthDate
         record.sex = after.sex

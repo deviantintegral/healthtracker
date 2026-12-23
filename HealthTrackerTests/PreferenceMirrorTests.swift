@@ -4,7 +4,7 @@ import Testing
 
 /// iCloud key-value storage in memory. It counts writes, so tests can check
 /// a download isn't uploaded again.
-private final class FakeCloudStore: CloudPreferenceStore {
+final class FakeCloudStore: CloudPreferenceStore {
     private(set) var values: [String: String] = [:]
     private(set) var writes: [String] = []
     private(set) var synchronizeCount = 0
@@ -70,6 +70,24 @@ final class PreferenceMirrorTests {
         let mirror = PreferenceMirror(local: defaults, cloud: cloud)
         mirror.start()
         return mirror
+    }
+
+    /// A first launch's welcome is open (`SetupHold`).
+    @Test(arguments: [true, false]) func aHeldChoiceWaitsForTheAnswer(keeping: Bool) {
+        let mirror = startMirror()
+        mirror.hold()
+        defaults.set("kJ", forKey: PreferenceKey.energyUnit)
+        #expect(cloud.writes.isEmpty)
+        // The other device's units arrive: the one not chosen here applies.
+        cloud.receive("kcal", forKey: PreferenceKey.energyUnit)
+        cloud.receive("lb", forKey: PreferenceKey.bodyWeightUnit)
+        #expect(defaults.string(forKey: PreferenceKey.energyUnit) == "kJ")
+        #expect(defaults.string(forKey: PreferenceKey.bodyWeightUnit) == "lb")
+
+        mirror.release(keepingLocal: keeping)
+        #expect(defaults.string(forKey: PreferenceKey.energyUnit) == (keeping ? "kJ" : "kcal"))
+        #expect(cloud.values[PreferenceKey.energyUnit] == (keeping ? "kJ" : "kcal"))
+        #expect(cloud.writes == (keeping ? [PreferenceKey.energyUnit] : []))
     }
 
     @Test func startupTakesUnitsAlreadyInICloud() {
