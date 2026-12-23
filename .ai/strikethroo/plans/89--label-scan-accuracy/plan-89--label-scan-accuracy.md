@@ -308,13 +308,13 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 4: First run: recordings and what they show (depends on: 2, 3; needs the user's evaluation run on their Apple Intelligence Mac)
 
-### Phase 4: OCR Rows
+### ✅ Phase 4: OCR Rows
 **Parallel Tasks:**
-- Task 5: Read clear nutrient rows from OCR text (depends on: 4)
+- ✔️ Task 5: Read clear nutrient rows from OCR text (depends on: 4)
 
-### Phase 5: Cross-Check
+### ✅ Phase 5: Cross-Check
 **Parallel Tasks:**
-- Task 6: Cross-check the model's nutrient rows against OCR, with flags (depends on: 5)
+- ✔️ Task 6: Cross-check the model's nutrient rows against OCR, with flags (depends on: 5)
 
 ### Phase 6: Grounding
 **Parallel Tasks:**

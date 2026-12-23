@@ -2,7 +2,7 @@
 id: 6
 group: "healthcore-cross-check"
 dependencies: [5]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - swift
@@ -32,6 +32,7 @@ swift (HealthCore's label rules, Codable), swift-testing.
   | None | None | Missing | Calories: the existing "Not found on the label." Other nutrients: none |
 
 - [ ] The basis, serving sizes, name and brand are not changed by this task.
+- [ ] Two columns without a table (a gap task 5 reported): when a page has no table rows and two or more recognised lines hold only an amount in a mass or energy unit ("12 g" on its own line), `OCRNutrientRows` returns no rows, so such a label is not cross-checked. Percent-only lines ("11 %") don't count. A test covers it, and the five recordings give the same rows as before.
 - [ ] `LabelChecker`'s existing checks run on the final values, so an energy mismatch is judged after a replaced fat value.
 - [ ] New `LabelFlag.Reason` cases for replaced, filled and unconfirmed have messages in `message(energyUnit:locale:)` that follow `docs/ui-text.md` (plain sentences, curly apostrophes, energy in the user's unit, amounts with their units).
 - [ ] `PendingScanResult` encodes and decodes the new reasons (round-trip test), and an unknown reason still decodes as `.modelUncertain`.

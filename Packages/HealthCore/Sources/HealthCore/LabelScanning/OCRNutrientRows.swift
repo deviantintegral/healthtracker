@@ -15,10 +15,14 @@ public enum OCRNutrientRows {
 
     /// The clear rows, from the table's cells when Vision found a table,
     /// otherwise the recognised lines, otherwise the transcript. Lines that
-    /// state different amounts for one nutrient give nothing for it.
+    /// state different amounts for one nutrient give nothing for it. Without
+    /// a table, two or more lines that hold only an amount are a second
+    /// column, and no row is clear.
     public static func readings(in page: RecognizedPage) -> [Reading] {
+        let recognised = lines(page.prominentLines.isEmpty ? [page.transcript] : page.prominentLines)
+        if page.tableRows.isEmpty, recognised.filter(isLoneAmount).count >= 2 { return [] }
         let found = page.tableRows.isEmpty
-            ? lines(page.prominentLines.isEmpty ? [page.transcript] : page.prominentLines).flatMap(scan)
+            ? recognised.flatMap(scan)
             : page.tableRows.flatMap(scan(tableRow:))
         let amounts = Dictionary(grouping: found, by: \.key).mapValues { Set($0.map(\.value)) }
         var seen: Set<Key> = []
@@ -60,9 +64,7 @@ public enum OCRNutrientRows {
     /// Each cell's lines are read apart. An amount alone in another cell is a
     /// second column, so the rows it could belong to aren't clear.
     private static func scan(tableRow cells: [String]) -> [Candidate] {
-        let columns = cells.map { cell in
-            lines([cell]).flatMap { segments($0) }.filter { $0.words.allSatisfy { foldedWords($0).isEmpty } }.flatMap(\.amounts)
-        }
+        let columns = cells.map { lines([$0]).flatMap(loneAmounts) }
         return cells.enumerated().flatMap { index, cell in
             lines([cell]).flatMap(scan).filter { candidate in
                 !columns.enumerated().contains { other, amounts in
@@ -70,6 +72,18 @@ public enum OCRNutrientRows {
                 }
             }
         }
+    }
+
+    /// The amounts on a line that no words name.
+    private static func loneAmounts(_ line: String) -> [Amount] {
+        segments(line).filter { $0.words.allSatisfy { foldedWords($0).isEmpty } }.flatMap(\.amounts)
+    }
+
+    /// Whether a line is only amounts, at least one a mass or an energy.
+    /// Percentages are already dropped.
+    private static func isLoneAmount(_ line: String) -> Bool {
+        segments(line).allSatisfy { $0.words.allSatisfy { foldedWords($0).isEmpty } }
+            && loneAmounts(line).contains { LabelUnit($0.unit) != nil }
     }
 
     private static func scan(_ line: String) -> [Candidate] {

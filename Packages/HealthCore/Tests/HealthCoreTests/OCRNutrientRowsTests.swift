@@ -74,6 +74,15 @@ struct OCRNutrientRowsTests {
         #expect(read(table) == ["Protein|2|g"])
     }
 
+    @Test func twoColumnsWithoutATableGiveNoRows() {
+        #expect(read("Fat 8 g", "Sodium 10 mg", "12 g", "20 mg") == [])
+        #expect(read("Energy 250 kcal", "1046 kJ", "<1 g 4 %") == [])
+        // One amount alone, percentages and bare numbers aren't a column.
+        #expect(read("Fat 8 g", "12 g", "11 %", "4 %", "200", "250 mL") == ["Fat|8|g"])
+        let transcript = RecognizedPage(transcript: "Fat 8 g\n12 g\n20 mg")
+        #expect(read(transcript) == [])
+    }
+
     @Test func linesThatDisagreeGiveNoRow() {
         #expect(read("Sodium 170 mg", "Sodium 110 mg", "Fat 8 g") == ["Fat|8|g"])
         // The same amount twice, in one unit or another, is one row.

@@ -101,9 +101,10 @@ public enum LabelScoring {
     ///
     /// - Parameter isCorrection: whether a flag's reason says the value was
     ///   filled or replaced from the label's text. Such a flag is expected on
-    ///   a right value, so it's listed apart from flag precision.
+    ///   a right value, so it's listed apart from flag precision. Tests pass
+    ///   their own.
     public static func summary(
-        _ fixtures: [FixtureScore], isCorrection: (LabelFlag.Reason) -> Bool = { _ in false }
+        _ fixtures: [FixtureScore], isCorrection: (LabelFlag.Reason) -> Bool = \.isCorrection
     ) -> [String] {
         let fields = fixtures.flatMap(\.fields)
         guard !fields.isEmpty else { return ["No products were scanned."] }
@@ -165,6 +166,9 @@ public enum LabelScoring {
         case .missing: "missing"
         case .unmappedRow: "unmappedRow"
         case .modelUncertain: "modelUncertain"
+        case .replacedFromText: "replacedFromText"
+        case .filledFromText: "filledFromText"
+        case .unconfirmed: "unconfirmed"
         }
     }
 }
