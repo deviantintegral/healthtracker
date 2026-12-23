@@ -29,6 +29,9 @@ public enum HealthStoreContainer {
         Schema(SchemaV16.mainStoreModels, version: SchemaV16.versionIdentifier)
     }
 
+    /// The entities that mirror to CloudKit when sync is on, by name.
+    public static let syncedEntityNames: Set<String> = Set(mainSchema.entities.map(\.name))
+
     /// The device-local store's models.
     static var syncStateSchema: Schema {
         Schema(SchemaV16.deviceLocalModels, version: SchemaV16.versionIdentifier)

@@ -1,5 +1,4 @@
 import CloudKit
-import CoreData
 import Foundation
 import HealthCore
 import HealthStore
@@ -147,19 +146,13 @@ final class ICloudArrival {
         // thread waits for the store. With `queue: .main` the poster would
         // wait for the main thread in turn, so hop without waiting.
         observers = [
-            NotificationCenter.default.addObserver(
-                forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: nil
-            ) { [weak self] notification in
-                guard let event = notification.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                        as? NSPersistentCloudKitContainer.Event,
-                      event.type == .import
-                else { return }
-                let (id, ended, succeeded) = (event.identifier, event.endDate != nil, event.succeeded)
+            ICloudEvents.observe { [weak self] event in
+                guard event.kind == .download else { return }
                 Task { @MainActor [weak self] in
-                    if ended {
-                        self?.importDidEnd(id, succeeded: succeeded)
+                    if event.end != nil {
+                        self?.importDidEnd(event.id, succeeded: event.succeeded)
                     } else {
-                        self?.importDidStart(id)
+                        self?.importDidStart(event.id)
                     }
                 }
             },
@@ -181,8 +174,7 @@ final class ICloudArrival {
     }
 
     private nonisolated static func accountStatus() async -> ICloudAccount {
-        let container = CKContainer(identifier: HealthStoreContainer.cloudKitContainerIdentifier)
-        guard let status = try? await container.accountStatus() else { return .unknown }
+        guard let status = await ICloudEvents.accountStatus() else { return .unknown }
         switch status {
         case .available: return .available
         case .noAccount, .restricted: return .unavailable

@@ -98,6 +98,7 @@ struct SettingsView: View {
                 .paneForm(pane)
         case .backup:
             Form {
+                ICloudSyncSection()
                 DataSettingsSection(request: $dataAction)
                 #if DEBUG && !HEALTHTRACKER_CLOUDKIT
                 DeveloperSettingsSection(request: $sampleDataRequested, isFilling: isFillingSampleData)

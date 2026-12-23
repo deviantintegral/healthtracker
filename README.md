@@ -219,9 +219,29 @@ iCloud sync needs a paid Apple Developer Program account, so it is off by defaul
 
 SwiftData creates the CloudKit schema in the Development environment as records sync. To create all of it at once, run a Debug build with the flag on and the launch argument `-initialize-cloudkit-schema`. Before a release, check in CloudKit Console that every field is encrypted, then deploy the schema to Production, following step 9 of [docs/testflight.md](docs/testflight.md#9-deploy-the-cloudkit-schema-to-production). Once it is deployed, schema changes must be additive.
 
-Sync follows the system iCloud account. If the user is signed out, the app keeps working locally. Settings shows no account status. Builds without iCloud sync show "iCloud Sync: Off" in Settings > About.
+Sync follows the system iCloud account. If the user is signed out, the app keeps working locally. See [iCloud sync status](#icloud-sync-status) for what Settings shows.
 
 On iOS the default build uses `HealthTracker/HealthTracker-HealthKit-iOS.entitlements` (HealthKit and its background delivery, which Apple lists as available to free personal teams). The macOS build has no entitlements file and no HealthKit entitlement. Its macOS App Sandbox, outgoing network and user-selected read-only file access come from build settings (`ENABLE_APP_SANDBOX` and related) in `Config/HealthTracker.xcconfig`.
+
+### iCloud sync status
+
+Settings > Backup & Restore starts with **iCloud Sync**: a status with a line of explanation, and Last Upload and Last Download, the times of this device's last successful export and import. A problem adds **Copy Details**, which copies the technical errors for a bug report. Builds without iCloud show "Off". It describes this device only: Apple's API reports neither how many changes are waiting nor whether another device has them, and it has no way to start a sync, so the app offers none of these.
+
+| Status | When |
+| --- | --- |
+| Up to date | A download finished since the app started, this device has uploaded, no failure is unresolved, and nothing was saved here after the last upload began. |
+| Syncing… | A setup, upload or download is running. |
+| Waiting for first sync | No upload, no download, or neither has ever finished on this device. |
+| Waiting for iCloud | Changes haven't been uploaded yet, nothing has been downloaded since the app started, or iCloud was busy or unreachable. It goes on by itself. |
+| Offline | The last upload, download or setup failed for lack of an internet connection. |
+| Not signed in to iCloud, iCloud not available, iCloud needs attention | CloudKit's account status. |
+| Sync problem | A setup, upload or download failed for a reason that won't pass by itself. It stays until a later one of the same kind succeeds. |
+
+- `ICloudSyncMonitor` (in the app) listens to `NSPersistentCloudKitContainer`'s events, the account status and the app's own saves, from before the model container is created. `ICloudEvents` reads the events, for it and for the welcome's `ICloudArrival`.
+- The rules are HealthCore's (`ICloudSync/`): `ICloudSyncTracker` (the status, with events in any order), `ICloudSyncFailure` (the cause inside a partial failure, and what is safe to copy) and `ICloudSyncText` (the wording).
+- The times and the last problem are kept in `UserDefaults` on the device. They are never synced or in a backup.
+- The copied details hold error domains, codes, messages, request IDs, the container, the account's status, and the app and system versions. Quoted text, record names, numbers, paths and addresses in messages are left out, and so is every message that doesn't come from CloudKit or Core Data's sync.
+- UI tests script a state with `-icloud-sync <state>` (`up-to-date`, `syncing`, `first-sync`, `waiting`, `offline`, `not-signed-in`, `storage-full`, `not-accepted`; the default is `off`), or switch a running app with a Darwin notification.
 
 ### Encryption in iCloud
 
@@ -251,6 +271,8 @@ The CloudKit path is not verified until someone runs this check. Use two devices
 13. In CloudKit Console (Development), open a record type such as `CD_Food`. Every value field has an encrypted type; step 9 of [docs/testflight.md](docs/testflight.md#9-deploy-the-cloudkit-schema-to-production) lists the fields that don't.
 14. After setting up an iPhone (connect Apple Health in the welcome, then check the Profile), install on a Mac that has never run HealthTracker and open it. "Syncing with iCloud…" shows, then the app, with no welcome, and Settings > My Goals > Profile matches the iPhone.
 15. Do the same on an iPad. After the check, only the Apple Health page shows; after connecting it, the app opens.
+16. Open Settings > Backup & Restore on each device. iCloud Sync says "Up to date" with a recent Last Upload and Last Download. Log a food: it changes to "Waiting for iCloud" or "Syncing…", then back, with a new Last Upload.
+17. Turn on Airplane Mode and log a food. iCloud Sync says "Offline" or "Waiting for iCloud", not "Up to date" or "Sync problem", and recovers once online. Sign out of iCloud: it says "Not signed in to iCloud".
 
 ## Data model
 

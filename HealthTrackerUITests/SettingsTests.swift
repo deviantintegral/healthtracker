@@ -1,8 +1,8 @@
 import XCTest
 
 /// The Settings structure: its panes (rows on iPhone and iPad, tabs on the
-/// Mac), About, Backup & Restore, and the Set a Goal buttons that open My
-/// Goals. My Goals' own flows are in `WeightGoalTests`.
+/// Mac), About, Backup & Restore with its iCloud Sync section, and the Set a
+/// Goal buttons that open My Goals. My Goals' own flows are in `WeightGoalTests`.
 ///
 /// The gate tests cover the flows. `testEvidence…` takes the screenshots
 /// for the PR: each pane in light, then dark, switched in place.
@@ -31,9 +31,10 @@ final class SettingsTests: XCTestCase {
     // MARK: Gate tests
 
     /// The Settings button is on Today only (iPhone and iPad). The panes
-    /// are in order. About shows the version, that iCloud sync is
-    /// off and opens Food Data Sources; Backup & Restore has the export
-    /// and, in Debug, the Developer section.
+    /// are in order. About shows the version and opens Food Data Sources;
+    /// Backup & Restore has iCloud Sync (off in this build, then a scripted
+    /// problem whose details can be copied), the export and, in Debug, the
+    /// Developer section.
     @MainActor
     func testPanesAboutAndBackup() {
         let app = launchApp(arguments: ["-ui-appearance", "light"])
@@ -59,6 +60,9 @@ final class SettingsTests: XCTestCase {
         closeSettings(in: app)
 
         openSettings("backup", in: app)
+        XCTContext.runActivity(named: "iCloud Sync is off, then shows a problem") { _ in
+            iCloudSyncShowsAProblem(app)
+        }
         _ = element("data-export-backup", in: app)
         let developer = app.descendants(matching: .any).matching(identifier: "developer-fill-sample-data").firstMatch
         #if os(iOS)
@@ -69,7 +73,6 @@ final class SettingsTests: XCTestCase {
 
         openSettings("about", in: app)
         _ = element("settings-version", in: app)
-        _ = element("settings-icloud-off", in: app)
         press("settings-food-data-sources", in: app)
         _ = element("food-data-source-cnf", in: app)
     }
@@ -130,7 +133,8 @@ final class SettingsTests: XCTestCase {
 
     /// Every pane, light then dark: the Settings root (iPhone, iPad) or tab
     /// bar (Mac), then My Goals with nothing set, Units, Apple Health,
-    /// Backup & Restore, About and, on iPhone and iPad, Reminders.
+    /// Backup & Restore, About and, on iPhone and iPad, Reminders. Then each
+    /// iCloud Sync state, dark and light.
     @MainActor
     func testEvidenceSettingsPanes() {
         let app = launchApp(arguments: ["-ui-appearance", "light"])
@@ -161,10 +165,22 @@ final class SettingsTests: XCTestCase {
                 closeSettings(in: app)
             }
         }
+
+        // The app is dark now, and Settings follows a switch while open.
+        openSettings("backup", in: app)
+        waitUntilSettled(element("settings-form", in: app))
+        for appearance in ["dark", "light"] {
+            setAppearance(appearance, in: app)
+            for (script, title) in Self.iCloudSyncStates {
+                setICloudSync(script, showing: title, in: app)
+                attachSettingsScreenshot(named: "iCloud Sync \(script), \(appearance)", app: app)
+            }
+        }
     }
 
     #if os(iOS)
-    /// My Goals with a goal and a recommendation at a large text size.
+    /// My Goals with a goal and a recommendation, and an iCloud Sync
+    /// problem, at a large text size.
     @MainActor
     func testEvidenceMyGoalsLargerText() {
         let app = launchApp(arguments: [
@@ -183,10 +199,66 @@ final class SettingsTests: XCTestCase {
             scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: form, maxDrags: 16)
             attachSettingsScreenshot(named: "My Goals \(identifier) at the largest text size", app: app)
         }
+        closeSettings(in: app)
+
+        openSettings("backup", in: app)
+        setICloudSync("storage-full", showing: "Sync problem", in: app)
+        attachSettingsScreenshot(named: "iCloud Sync problem at the largest text size", app: app)
+        scroll(
+            to: app.descendants(matching: .any).matching(identifier: "icloud-copy-details").firstMatch,
+            in: element("settings-form", in: app)
+        )
+        attachSettingsScreenshot(named: "iCloud Sync Copy Details at the largest text size", app: app)
     }
     #endif
 
     // MARK: Helpers
+
+    /// The scripted states (`ICloudSyncMonitor.Script`) and their Status.
+    private static let iCloudSyncStates = [
+        ("up-to-date", "Up to date"), ("syncing", "Syncing…"), ("first-sync", "Waiting for first sync"),
+        ("waiting", "Waiting for iCloud"), ("offline", "Offline"), ("not-signed-in", "Not signed in to iCloud"),
+        ("storage-full", "Sync problem"), ("not-accepted", "Sync problem"),
+    ]
+
+    /// Switches the scripted iCloud of the running app, and waits for Status
+    /// to show `title`. Settings is open on Backup & Restore.
+    @MainActor
+    private func setICloudSync(_ script: String, showing title: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let name = "ca.furrypaws.healthtracker.uitest.icloud-sync.\(script)"
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true
+        )
+        let status = app.descendants(matching: .any).matching(identifier: "icloud-status")
+            .matching(NSPredicate(format: "value BEGINSWITH %@", title)).firstMatch
+        XCTAssertTrue(status.waitToExist(timeout: 10), "iCloud Sync didn't show \(title)", file: file, line: line)
+    }
+
+    /// Off has no times and nothing to copy. A problem says what is wrong,
+    /// Copy Details copies it, and it goes once sync works again.
+    @MainActor
+    private func iCloudSyncShowsAProblem(_ app: XCUIApplication) {
+        let status = element("icloud-status", in: app)
+        XCTAssertEqual(status.label, "Status")
+        XCTAssertTrue(status.stringValue.hasPrefix("Off."), "iCloud Sync isn't off: \(status.stringValue)")
+        let upload = app.descendants(matching: .any).matching(identifier: "icloud-last-upload").firstMatch
+        let copy = app.descendants(matching: .any).matching(identifier: "icloud-copy-details").firstMatch
+        XCTAssertFalse(upload.exists, "Last Upload shows with sync off")
+        XCTAssertFalse(copy.exists, "Copy Details shows with sync off")
+
+        setICloudSync("not-accepted", showing: "Sync problem", in: app)
+        XCTAssertTrue(upload.waitToExist(timeout: 10), "No Last Upload")
+        press("icloud-copy-details", in: app)
+        XCTAssertTrue(copy.wait(for: \.label, toEqual: "Details Copied", timeout: 10), "Copy Details didn't say it copied")
+        #if os(macOS)
+        // Reading it on iOS would ask for permission.
+        let copied = NSPasteboard.general.string(forType: .string) ?? ""
+        XCTAssertTrue(copied.contains("CKErrorDomain 10: Invalid bundle ID for container"), "Copied: \(copied)")
+        #endif
+
+        setICloudSync("up-to-date", showing: "Up to date", in: app)
+        XCTAssertTrue(copy.waitToDisappear(timeout: 10), "Copy Details stayed without a problem")
+    }
 
     /// Opens Settings without choosing a pane: the root list on iPhone and
     /// iPad, the window (on My Goals) on the Mac.
