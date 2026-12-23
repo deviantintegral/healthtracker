@@ -27,7 +27,7 @@ This repository is public, so every photo is processed before it is committed:
 
 ## Expected values
 
-Each product folder has an `expected.json`. All five products' values were transcribed from the photos by Claude (AI) and are marked `"status": "draft"` until checked against the physical labels.
+Each product folder has an `expected.json`. All five products' values were transcribed from the photos by Claude (AI), checked against the photos again, and confirmed by the fixtures' owner on 2026-12-23, so they are marked `"status": "verified"`. A new product's values stay `"draft"` until they are confirmed.
 
 ## Running the evaluation
 

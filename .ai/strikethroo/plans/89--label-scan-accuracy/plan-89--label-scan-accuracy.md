@@ -35,6 +35,9 @@ The user answered these on 2026-12-22, one at a time, and then approved the scop
 | How do UI tests show the new flags? | Auto-resolved (refinement, approved) from `LabelScanService`: the stubbed `StubPageReader` returns no OCR text, so the cross-check doesn't run in today's UI tests and they don't change. A new launch argument gives the stub sample OCR text for the tests that show the new flags. |
 | What isn't cross-checked? | Auto-resolved (refinement, approved): a label with two amount columns (no row is clear, so the draft is built as today), and the basis and serving size (5 of 5 right in #175). Check Label shows the saved and scanned values side by side and no flags, so the new flags don't appear there; its scanned values come from the cross-checked draft. |
 | Does a change to a recording run the replay test in CI? | Auto-resolved (refinement) from `.github/workflows/ci.yml`: yes. Only `.md` files and the listed docs paths skip the `linux` job; `recording.json` and `expected.json` don't. |
+| First run (2026-12-23): OCR has a clear line as read for 3 of the 6 missed rows, 2 more with the first letter missing ("odium 170 mg", "alcium 50 mg") and 1 with it misread ("botassium 100 mg"). Does the stop rule apply, and what does the row reader accept? | User (first run): go on. A row name counts as a nutrient when it matches exactly one nutrient name of 6 or more letters once its first letter is added back or replaced. Rejected: a missing letter only (potassium would keep the model's wrong value, flagged as unconfirmed), and stopping. |
+| First run (2026-12-23): the name and brand check with exact words would flag right values on Doritos (OCR read "Dorites" and Cyrillic "ПАСНО") and WowButter ("WOW SUTTER"). Which check is built? | User (first run): a tolerant match. A word is on the package when the OCR text has it, has it within one letter (words of 5 or more letters), has it split in two, has it joined with its neighbours ("OLDELPASO" for "Old El Paso"), or has it in lookalike letters (Cyrillic or Greek for Latin). Rejected: exact words (4 false flags on the recordings) and dropping the check. |
+| First run (2026-12-23): are the fixtures' expected values confirmed? | User (first run): yes, for all five fixtures. `expected.json` is `verified`. |
 
 ## Executive Summary
 
@@ -137,7 +140,7 @@ The user runs the evaluation once on the branch, with only the recording changes
 
 **Objective**: get printed numbers right without trusting the model to copy them.
 
-HealthCore reads nutrient rows from the OCR text (table rows when Vision found a table, otherwise the transcript's lines) with the same name, number and unit rules as the normaliser. An OCR row counts only when it's clear: one nutrient name directly followed by one amount, in a unit that fits the nutrient (or none, for Calories). Percentages are ignored. A line naming two nutrients counts only when each name is directly followed by its own amount. Two lines that disagree about one nutrient count for nothing.
+HealthCore reads nutrient rows from the OCR text (the lines of the table's cells when Vision found a table, otherwise the recognised lines; the first run found a table on one panel of five, and the transcript joins some lines) with the same name, number and unit rules as the normaliser. An OCR row counts only when it's clear: one nutrient name directly followed by one amount, in a unit that fits the nutrient (or none, for Calories). Percentages are ignored. A line naming two nutrients counts only when each name is directly followed by its own amount. Two lines that disagree about one nutrient count for nothing. A row name with a damaged first letter ("odium", "botassium") counts when it matches exactly one nutrient name of 6 or more letters once the letter is added back or replaced (Plan Clarifications, first run).
 
 The draft is then built from both readings:
 
@@ -160,7 +163,7 @@ The draft is then built from both readings:
 
 **Objective**: catch a name or brand the model made up.
 
-Each word of the name and of the brand is looked for in the OCR text of both photos, ignoring case, accents and punctuation. A field with a word that isn't there is flagged, and the message names the word. The check never changes the name or brand. It's skipped when there's no OCR text to check against. It can't catch a wrong choice among printed words ("Family Recipe"); the instructions cover that.
+Each word of the name and of the brand is looked for in the OCR text of both photos, ignoring case, accents and punctuation. The match is tolerant, because OCR misreads large type (Plan Clarifications, first run): a word is there when the text has it, has it within one letter (words of 5 or more letters), has it split in two ("WOW SUTTER"), has it joined with its neighbours ("OLDELPASO"), or has it in lookalike letters. A field with a word that isn't there is flagged, and the message names the word. The check never changes the name or brand. It's skipped when there's no OCR text to check against. It can't catch a wrong choice among printed words ("Family Recipe"); the instructions cover that.
 
 ### Model Instructions (LabelScanning)
 
@@ -269,6 +272,7 @@ Scan speed (#118), checks against the % Daily Value column, using bundled barcod
 - 2026-12-22: Created from #175's report, interactively. The user chose the OCR cross-check with OCR's value winning and flagged, two evaluation runs in one plan, the name and brand changes, and verification of the expected values against the photos, and approved the scope with no backwards-compatibility work.
 - 2026-12-22: Refined interactively. The user set the unconfirmed-value flag rule (at least half of the model's other rows confirmed by OCR) and the third-run rule for the brand sentence. Approved fixes: every run is scored, the replay test fails on any wrong field outside the known misses, flags are counted by reason, shared scoring lives in an evaluation-support target, UI evidence uses sample OCR text behind a launch argument, the stop rule is exact (fewer than 4 of 6), and the limits (two-column labels, serving size, Check Label) are stated.
 - 2026-12-22: Tasks generated (12, in 10 phases). Corrected one sentence under Implementation Risks: the instruction changes are made after the first run, not before it, so that run measures today's instructions.
+- 2026-12-23: First run reviewed (PR #395). The misses match #175. Vision found a table on one panel of five, so the row reader uses recognised lines. The user chose the damaged-first-letter rule and the tolerant name and brand match, and confirmed the fixtures' expected values. Doritos' OCR difference between runs is Vision's (one line read "Dorites" or "Doritos"); no app code changed.
 
 ## Execution Blueprint
 
@@ -300,9 +304,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 2: Scan report, recordings and attribution in the evaluation (depends on: 1)
 
-### Phase 3: First Run
+### ✅ Phase 3: First Run
 **Parallel Tasks:**
-- Task 4: First run: recordings and what they show (depends on: 2, 3; needs the user's evaluation run on their Apple Intelligence Mac)
+- ✔️ Task 4: First run: recordings and what they show (depends on: 2, 3; needs the user's evaluation run on their Apple Intelligence Mac)
 
 ### Phase 4: OCR Rows
 **Parallel Tasks:**
