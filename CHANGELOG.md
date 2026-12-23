@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0](https://github.com/deviantintegral/healthtracker/compare/healthtracker-v0.1.0...healthtracker-v0.2.0) (2026-12-22)
+
+
+### Features
+
+* **log:** one + menu, slimmer banners, simpler navigation ([#387](https://github.com/deviantintegral/healthtracker/issues/387)) ([5dae2ea](https://github.com/deviantintegral/healthtracker/commit/5dae2eac2abcc3eddeabd1b5a4be6c7edfc3a53d))
+* **onboarding:** skip the welcome when iCloud has your data ([#386](https://github.com/deviantintegral/healthtracker/issues/386)) ([af923da](https://github.com/deviantintegral/healthtracker/commit/af923da4e0f4b745d8a2064dbcd8e0003fff4885))
+
+
+### Bug Fixes
+
+* **ci:** pass the TestFlight secrets on a release call ([#394](https://github.com/deviantintegral/healthtracker/issues/394)) ([901baf7](https://github.com/deviantintegral/healthtracker/commit/901baf787223637dc832234860c780f4967e63d1))
+
 ## 0.1.0 (2026-12-22)
 
 
