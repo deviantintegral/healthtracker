@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The About pane: version and build, whether iCloud sync is on, the food data
-/// credits, Show Tips, Show Welcome and Tips Again and the medical
+/// credits, What's New, Show Tips, Show Welcome and Tips Again and the medical
 /// disclaimer.
 struct AboutSettingsView: View {
     #if os(macOS)
@@ -20,11 +20,19 @@ struct AboutSettingsView: View {
                     .accessibilityIdentifier("settings-icloud-off")
                 #endif
                 #if os(iOS)
+                NavigationLink("What’s New") {
+                    WhatsNewView()
+                }
+                .accessibilityIdentifier("settings-whats-new")
                 NavigationLink("Food Data Sources") {
                     FoodDataSourcesView()
                 }
                 .accessibilityIdentifier("settings-food-data-sources")
                 #else
+                Button("What’s New") {
+                    openWindow(id: WhatsNewCommands.windowID)
+                }
+                .accessibilityIdentifier("settings-whats-new")
                 Button("Food Data Sources") {
                     openWindow(id: FoodDataSourcesCommands.windowID)
                 }

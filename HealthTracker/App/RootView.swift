@@ -60,6 +60,8 @@ struct RootView: View {
     /// toggle lives here so `onDismiss` can record it.
     @State private var welcomeShown = false
     @State private var welcomeShowTips = true
+    /// Whether this window shows What's New after an update.
+    @State private var whatsNewShown = false
 
     #if os(macOS)
     @Environment(\.appearsActive) private var isFrontmost
@@ -114,6 +116,15 @@ struct RootView: View {
                 onboarding?.finishWelcome(showTips: welcomeShowTips)
             }, content: {
                 WelcomeSheet(showTips: $welcomeShowTips)
+                    .uiTestColorScheme()
+            })
+            // What's New after an update opens the same way. The welcome may
+            // have been asked for meanwhile (Help).
+            .sheet(isPresented: $whatsNewShown, onDismiss: {
+                onboarding?.finishWhatsNew()
+                claimWelcome()
+            }, content: {
+                WhatsNewSheet(releases: onboarding?.whatsNew ?? [])
                     .uiTestColorScheme()
             })
             // Not on an opened file or Siri request being taken: that is
@@ -179,21 +190,26 @@ struct RootView: View {
         newFoodName = name
     }
 
-    /// Shows the welcome in this window if it was requested and nothing else
+    /// Shows the welcome, or else What's New after an update, in this window
+    /// if it was requested and nothing else
     /// is waiting to present here: it is frontmost, and no opened backup or
     /// recipe, Siri New Food or (on iOS) tapped reminder or Settings sheet
-    /// is. `claimWelcome()` hands the request to one window only.
+    /// is. `Onboarding` hands each request to one window only.
     private func claimWelcome() {
-        guard let onboarding, onboarding.welcomeRequested, !welcomeShown, isFrontmost,
+        guard let onboarding, onboarding.welcomeRequested || !onboarding.whatsNew.isEmpty,
+              !welcomeShown, !whatsNewShown, isFrontmost,
               openedBackup == nil, openedRecipe == nil, SiriRequests.shared.pendingNewFoodName == nil
         else { return }
         #if os(iOS)
         guard !settingsShown, reminderRouter.pending == nil, reminderRouter.openSettingsSheets == 0
         else { return }
         #endif
-        guard onboarding.claimWelcome() else { return }
-        welcomeShowTips = onboarding.tipsOn
-        welcomeShown = true
+        if onboarding.claimWelcome() {
+            welcomeShowTips = onboarding.tipsOn
+            welcomeShown = true
+        } else if onboarding.claimWhatsNew() {
+            whatsNewShown = true
+        }
     }
 
     /// The open welcome's iCloud check ended: with nothing to show, the

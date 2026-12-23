@@ -1,6 +1,6 @@
 import Foundation
 
-// The welcome and screen tips: what to show, in what order, and what each
+// The welcome, screen tips and What's New: what to show, in what order, and what each
 // choice changes. The app stores the settings in UserDefaults (device-local,
 // never synced or backed up) and draws the result; every decision is here.
 
@@ -15,15 +15,22 @@ public struct OnboardingSettings: Codable, Equatable, Sendable {
     /// Part of each tip's identity. Showing tips again bumps it, so the tip
     /// framework sees new tips it hasn't shown.
     public var tipGeneration: Int
+    /// The newest version whose What's New notes this device has seen, or
+    /// needn't see because it was set up with that version. `nil` before the
+    /// first version that had notes.
+    public var notesSeenThrough: String?
 
-    public init(welcomeSeen: Bool = false, tipsOff: Bool = false, tipGeneration: Int = 0) {
+    public init(
+        welcomeSeen: Bool = false, tipsOff: Bool = false, tipGeneration: Int = 0, notesSeenThrough: String? = nil
+    ) {
         self.welcomeSeen = welcomeSeen
         self.tipsOff = tipsOff
         self.tipGeneration = tipGeneration
+        self.notesSeenThrough = notesSeenThrough
     }
 
     private enum CodingKeys: String, CodingKey {
-        case welcomeSeen, tipsOff, tipGeneration
+        case welcomeSeen, tipsOff, tipGeneration, notesSeenThrough
     }
 
     /// Missing keys take their defaults, so a later field never makes the
@@ -33,6 +40,7 @@ public struct OnboardingSettings: Codable, Equatable, Sendable {
         welcomeSeen = try container.decodeIfPresent(Bool.self, forKey: .welcomeSeen) ?? false
         tipsOff = try container.decodeIfPresent(Bool.self, forKey: .tipsOff) ?? false
         tipGeneration = try container.decodeIfPresent(Int.self, forKey: .tipGeneration) ?? 0
+        notesSeenThrough = try container.decodeIfPresent(String.self, forKey: .notesSeenThrough)
     }
 }
 
@@ -211,12 +219,46 @@ public enum OnboardingRules {
     /// tips are on, and every tip is new.
     public static func shownAgain(_ settings: OnboardingSettings) -> OnboardingSettings {
         OnboardingSettings(
-            welcomeSeen: false, tipsOff: false, tipGeneration: settings.tipGeneration + 1)
+            welcomeSeen: false, tipsOff: false, tipGeneration: settings.tipGeneration + 1,
+            notesSeenThrough: settings.notesSeenThrough)
+    }
+
+    /// The notes to show once after an update: every release since the
+    /// version last seen, up to the running one. Empty when the welcome is
+    /// still to come: a new user has no use for what changed. A device set up
+    /// before notes existed doesn't know its last version, so it gets only
+    /// the running one's.
+    public static func whatsNew(
+        _ settings: OnboardingSettings, version: String, releases: [ReleaseNotes]
+    ) -> [ReleaseNotes] {
+        guard settings.welcomeSeen, let current = ReleaseVersion(version) else { return [] }
+        let seen = settings.notesSeenThrough.flatMap(ReleaseVersion.init)
+        return releases.filter { release in
+            guard let version = ReleaseVersion(release.version) else { return false }
+            if let seen { return version > seen && version <= current }
+            return version == current
+        }
+    }
+
+    /// The settings once `version`'s notes were seen or don't apply. Going
+    /// back to an older version never makes newer notes unseen.
+    public static func notesSeen(_ settings: OnboardingSettings, version: String) -> OnboardingSettings {
+        guard let current = ReleaseVersion(version) else { return settings }
+        if let seen = settings.notesSeenThrough.flatMap(ReleaseVersion.init), seen >= current { return settings }
+        var result = settings
+        result.notesSeenThrough = version
+        return result
     }
 
     /// The launch state under UI testing. The stored state is ignored: the
-    /// welcome counts as seen and tips are off, unless the test asks for them.
-    public static func uiTestLaunch(showWelcome: Bool, showTips: Bool) -> OnboardingSettings {
-        OnboardingSettings(welcomeSeen: !showWelcome, tipsOff: !showTips, tipGeneration: 0)
+    /// welcome counts as seen, tips are off and `version`'s notes count as
+    /// seen, unless the test asks for them. Asking for the notes shows every
+    /// release's, so the test doesn't depend on what the newest one has.
+    public static func uiTestLaunch(
+        showWelcome: Bool, showTips: Bool, showWhatsNew: Bool = false, version: String? = nil
+    ) -> OnboardingSettings {
+        OnboardingSettings(
+            welcomeSeen: !showWelcome, tipsOff: !showTips, tipGeneration: 0,
+            notesSeenThrough: showWhatsNew ? "0" : version)
     }
 }

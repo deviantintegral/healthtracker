@@ -2,7 +2,8 @@ import Foundation
 import HealthCore
 import Observation
 
-/// The device's onboarding state (the welcome and the screen tips), shared by
+/// The device's onboarding state (the welcome, the screen tips and which
+/// What's New notes were seen), shared by
 /// every window like `ReminderRouter`. It is stored in `UserDefaults` as JSON
 /// under `PreferenceKey.onboarding`: device-local, never mirrored to iCloud
 /// and never in a backup. Every decision is HealthCore's `OnboardingRules`;
@@ -11,10 +12,12 @@ import Observation
 @MainActor
 final class Onboarding {
     /// Launch arguments that, with `AppStore.uiTestingArgument` and `YES`,
-    /// open the welcome or show the tips. UI tests otherwise skip both, so
+    /// open the welcome or What's New (with every release's notes) or show
+    /// the tips. UI tests otherwise skip them all, so
     /// no test sees a sheet or popover it didn't ask for.
     nonisolated static let showWelcomeArgument = "-show-welcome"
     nonisolated static let showTipsArgument = "-show-tips"
+    nonisolated static let showWhatsNewArgument = "-show-whats-new"
 
     /// The app's one instance, set when it is created. `Commands` can't read
     /// the environment, so Help > Show Welcome and Tips Again reaches the
@@ -31,44 +34,63 @@ final class Onboarding {
     /// Whether a window shows the welcome now. Tips wait until it closes:
     /// on iPhone, a popover tip on the screen under the sheet closed it.
     private(set) var isWelcomeVisible = false
+    /// The notes an update shows once; empty when there are none or they
+    /// were closed. Set at launch only: the running version can't change.
+    private(set) var whatsNew: [ReleaseNotes] = []
+    /// Whether a window shows What's New now.
+    private(set) var isWhatsNewVisible = false
 
     @ObservationIgnored private let defaults: UserDefaults
+    /// The running version, or `nil` to leave What's New out (unit tests).
+    @ObservationIgnored private let version: String?
+    /// Reads the app's release notes, only when an update may show them.
+    @ObservationIgnored private let releases: () -> [ReleaseNotes]
     /// Watches iCloud while `launch` is `checkingICloud`; `nil` otherwise.
     @ObservationIgnored private var arrival: ICloudArrival?
 
     /// Whether screen tips are on.
     var tipsOn: Bool { OnboardingRules.tipsOn(settings) }
-    /// Whether a screen may show its tip now: tips are on and the welcome
-    /// isn't open or about to open.
-    var showsTips: Bool { tipsOn && !isWelcomeVisible && !welcomeRequested }
+    /// Whether a screen may show its tip now: tips are on and neither the
+    /// welcome nor What's New is open or about to open.
+    var showsTips: Bool { tipsOn && !isWelcomeVisible && !welcomeRequested && whatsNew.isEmpty }
     /// Part of each tip's identity (`OnboardingSettings.tipGeneration`).
     var tipGeneration: Int { settings.tipGeneration }
 
-    init(settings: OnboardingSettings, defaults: UserDefaults = .standard) {
+    init(
+        settings: OnboardingSettings, defaults: UserDefaults = .standard,
+        version: String? = nil, releases: @escaping () -> [ReleaseNotes] = { [] }
+    ) {
         self.settings = settings
         self.defaults = defaults
+        self.version = version
+        self.releases = releases
         welcomeRequested = false
         Self.shared = self
     }
 
     /// The instance for this launch. Under UI testing the stored state is
     /// ignored and not overwritten (a test's own actions may save, and the
-    /// next launch resets it): the welcome counts as seen and tips are off,
-    /// unless `-show-welcome YES` or `-show-tips YES` asks. Otherwise it is
+    /// next launch resets it): the welcome and What's New count as seen and
+    /// tips are off, unless `-show-welcome YES`, `-show-whats-new YES` or
+    /// `-show-tips YES` asks. Otherwise it is
     /// the stored value, and a missing one (a new install, or an existing
     /// user after updating) is a fresh state.
     static func make(
         arguments: [String] = ProcessInfo.processInfo.arguments,
         defaults: UserDefaults = .standard
     ) -> Onboarding {
+        let version = Bundle.main.marketingVersion
         if arguments.contains(AppStore.uiTestingArgument) {
             return Onboarding(
                 settings: OnboardingRules.uiTestLaunch(
                     showWelcome: argumentValue(showWelcomeArgument, in: arguments) == "YES",
-                    showTips: argumentValue(showTipsArgument, in: arguments) == "YES"),
-                defaults: defaults)
+                    showTips: argumentValue(showTipsArgument, in: arguments) == "YES",
+                    showWhatsNew: argumentValue(showWhatsNewArgument, in: arguments) == "YES",
+                    version: version),
+                defaults: defaults, version: version, releases: ReleaseNotes.bundled)
         }
-        return Onboarding(settings: load(from: defaults), defaults: defaults)
+        return Onboarding(
+            settings: load(from: defaults), defaults: defaults, version: version, releases: ReleaseNotes.bundled)
     }
 
     /// Whether a UI-test launch asks for tips (`-show-tips YES`).
@@ -85,9 +107,41 @@ final class Onboarding {
         watching arrival: ICloudArrival?,
         health: @escaping () -> (available: Bool, connected: Bool)
     ) {
+        decideWhatsNew()
         self.arrival = arrival
         arrival?.onChange = { [weak self] in self?.decide(health()) }
         decide(health())
+    }
+
+    /// Finds the notes this launch shows. With none to show, the version
+    /// counts as seen at once; otherwise when the sheet closes. Before the
+    /// welcome there are none, and finishing it records the version.
+    private func decideWhatsNew() {
+        guard let version, settings.welcomeSeen, settings.notesSeenThrough != version else { return }
+        whatsNew = OnboardingRules.whatsNew(settings, version: version, releases: releases())
+        if whatsNew.isEmpty { recordNotesSeen() }
+    }
+
+    private func recordNotesSeen() {
+        guard let version else { return }
+        let seen = OnboardingRules.notesSeen(settings, version: version)
+        if seen != settings { update(seen) }
+    }
+
+    /// Claims What's New for the calling window: `true` once, and never
+    /// while the welcome is open or about to open. Call it only when the
+    /// window can present.
+    func claimWhatsNew() -> Bool {
+        guard !whatsNew.isEmpty, !isWhatsNewVisible, !welcomeRequested, !isWelcomeVisible else { return false }
+        isWhatsNewVisible = true
+        return true
+    }
+
+    /// The What's New sheet closed, however it closed.
+    func finishWhatsNew() {
+        isWhatsNewVisible = false
+        whatsNew = []
+        recordNotesSeen()
     }
 
     private func decide(_ health: (available: Bool, connected: Bool)) {
@@ -105,6 +159,7 @@ final class Onboarding {
         if launch == .none, !settings.welcomeSeen {
             // Another device set the app up: nothing to show, now or later.
             update(OnboardingRules.finished(settings, showTips: tipsOn))
+            recordNotesSeen()
         }
     }
 
@@ -156,6 +211,8 @@ final class Onboarding {
         case .full:
             update(OnboardingRules.finished(settings, showTips: showTips))
         }
+        // Whoever just set up the app has no use for what changed in it.
+        recordNotesSeen()
         launch = .none
     }
 

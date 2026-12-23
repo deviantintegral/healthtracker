@@ -236,12 +236,32 @@ final class WelcomeTests: XCTestCase {
         _ = element("welcome-get-started", in: app)
     }
 
-    /// A normal launch has no welcome. Settings > About shows the
-    /// disclaimer and Show Welcome and Tips Again, and that action (Settings
+    /// After an update (`-show-whats-new YES`), What's New opens with the
+    /// notes and closes with Continue (Escape on the Mac), with no welcome.
+    /// It can be opened again from Settings > About, or from Help on the Mac.
+    /// Then Settings > About shows the disclaimer and Show Welcome and Tips Again, and that action (Settings
     /// on iOS, the same action from Help on the Mac) opens the welcome.
     @MainActor
     func testSettingsShowsWelcomeAgain() {
-        let app = launchApp()
+        let app = launchApp(arguments: ["-show-whats-new", "YES"])
+        let closeNotes = element("whats-new-continue", in: app)
+        // The newest release leads the list, with its notes right under its
+        // version, and no release is drawn twice.
+        // Any type: a header isn't a static text on the Mac.
+        let versions = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "whats-new-version-"))
+        XCTAssertTrue(versions.firstMatch.waitToExist(timeout: 10), "What’s New has no release")
+        let shown = versions.allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(Set(shown).count, shown.count, "What’s New repeats a release: \(shown)")
+        let note = element("whats-new-note", in: app)
+        let gap = note.frame.minY - versions.firstMatch.frame.maxY
+        XCTAssertTrue((0..<80).contains(gap), "The first release has no notes under it: \(gap) points")
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        press(closeNotes)
+        #endif
+        XCTAssertTrue(closeNotes.waitToDisappear(timeout: 30), "What’s New didn't close")
         XCTAssertFalse(
             app.descendants(matching: .any).matching(identifier: "welcome-get-started").firstMatch.exists,
             "The welcome showed on a normal launch"
@@ -259,11 +279,13 @@ final class WelcomeTests: XCTestCase {
         app.menuBars.menuBarItems["Help"].click()
         let command = app.menuBars.menuItems["Show Welcome and Tips Again"]
         XCTAssertTrue(command.waitToExist(timeout: 10), "No Help > Show Welcome and Tips Again")
+        XCTAssertTrue(app.menuBars.menuItems["What’s New in HealthTracker"].exists, "No Help > What’s New in HealthTracker")
         command.click()
         #else
         openSettings("about", in: app)
         let disclaimer = app.descendants(matching: .any).matching(identifier: "settings-disclaimer").firstMatch
         XCTAssertTrue(disclaimer.waitToExist(timeout: 30), "No disclaimer in Settings")
+        _ = element("settings-whats-new", in: app)
         press("settings-show-welcome", in: app)
         #endif
         _ = element("welcome-get-started", in: app)
@@ -359,6 +381,14 @@ final class WelcomeTests: XCTestCase {
         #else
         shoot("Today tip", in: app)
         #endif
+    }
+
+    /// What's New with every release's notes, in light and dark.
+    @MainActor
+    func testEvidenceWhatsNew() {
+        let app = launchApp(arguments: ["-show-whats-new", "YES"])
+        waitUntilSettled(element("whats-new-continue", in: app))
+        shoot("Whats New", in: app)
     }
 
     /// The check of iCloud and, on iPhone and iPad, the Apple Health page
