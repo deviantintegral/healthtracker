@@ -32,12 +32,11 @@ final class ICloudContents {
     private var token: CKServerChangeToken?
 
     func account() async -> ICloudAccount {
-        guard let status = try? await container.accountStatus() else { return .unknown }
-        switch status {
-        case .available: return .available
-        case .noAccount, .restricted: return .unavailable
-        case .couldNotDetermine, .temporarilyUnavailable: return .unknown
-        @unknown default: return .unknown
+        switch await ICloudEvents.accountStatus() {
+        case .available: .available
+        case .noAccount, .restricted: .unavailable
+        case .couldNotDetermine, .temporarilyUnavailable, nil: .unknown
+        @unknown default: .unknown
         }
     }
 

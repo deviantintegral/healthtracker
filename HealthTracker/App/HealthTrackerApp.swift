@@ -17,6 +17,8 @@ struct HealthTrackerApp: App {
     private let spotlightIndexer: SpotlightIndexer
     /// The welcome and screen tips state, shared by every window.
     private let onboarding: Onboarding
+    /// Settings > Backup & Restore > iCloud Sync, shared by every window.
+    private let iCloudSync: ICloudSyncMonitor
     /// Syncs the unit preferences through iCloud. iCloud builds only.
     private let preferenceMirror: PreferenceMirror?
 
@@ -94,6 +96,9 @@ struct HealthTrackerApp: App {
         #if DEBUG && HEALTHTRACKER_CLOUDKIT
         AppStore.initializeCloudKitSchemaIfRequested()
         #endif
+        // Before the container, whose setup can fail straight away, and after
+        // the schema tool, which sets up a store of its own.
+        iCloudSync = ICloudSyncMonitor.make()
         // On a first launch of an iCloud build, watches for another device's
         // data. Before the container, which starts the import.
         let iCloudArrival = ICloudArrival.make(for: onboarding.settings)
@@ -141,6 +146,7 @@ struct HealthTrackerApp: App {
             RootView()
                 .uiTestColorScheme()
                 .environment(onboarding)
+                .environment(iCloudSync)
                 #if os(iOS)
                 .environment(healthSync)
                 .environment(reminders)
@@ -216,6 +222,7 @@ struct HealthTrackerApp: App {
                 .environment(settingsSelection)
                 .uiTestColorScheme()
                 .environment(onboarding)
+                .environment(iCloudSync)
         }
         .modelContainer(container)
 

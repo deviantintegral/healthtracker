@@ -283,6 +283,8 @@ HealthTracker/App/UITestSeed+Trends.swift TrendsTests FoodsWeightInspectorTests
 HealthTracker/App/UITestSeed+Barcodes.swift BarcodeTests
 HealthTracker/App/UITestSeed+WeightGoal.swift WeightGoalTests
 HealthTracker/App/SampleDishPhoto.swift $recipes
+HealthTracker/App/ICloudEvents.swift SettingsTests
+HealthTracker/App/ICloudSyncMonitor.swift SettingsTests
 HealthTracker/App/ core
 HealthTracker/Shared/ActionBanner.swift UndoTests AddFoodTests QuickLoggingTests WeightGoalTests
 HealthTracker/Shared/UndoBanner.swift UndoTests AddFoodTests WeightGoalTests
@@ -290,6 +292,7 @@ HealthTracker/Shared/UnsavedChanges.swift UndoTests ScanFlowTests RecipeImportTe
 HealthTracker/Shared/ core
 HealthTracker/Sections/ core
 HealthTracker/Inspector/ core
+HealthTracker/Settings/ICloudSyncSection.swift SettingsTests BackupUITests
 HealthTracker/Settings/ core
 HealthTracker/Log/ $log
 HealthTracker/Foods/FoodForm.swift ScrollingTests $foods
