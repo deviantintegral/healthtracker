@@ -301,7 +301,8 @@ final class WelcomeTests: XCTestCase {
 
     /// Set Up Now ends the check with the whole welcome. Another device's
     /// data then arrives after a height was typed: the welcome offers it, and
-    /// Use iCloud Data closes the welcome with that device's height (168 cm)
+    /// Use iCloud Data leaves only the Apple Health page on iPhone and iPad,
+    /// closes the welcome on the Mac, and shows that device's height (168 cm)
     /// rather than the one typed (180 cm).
     @MainActor
     func testSetUpNowThenDataFromICloudArrives() {
@@ -320,7 +321,13 @@ final class WelcomeTests: XCTestCase {
         attachScreenshot(named: "Welcome iCloud data offer", app: app)
         press(use)
         let page = app.descendants(matching: .any).matching(identifier: "welcome-continue").firstMatch
-        XCTAssertTrue(page.waitToDisappear(timeout: 30), "The welcome didn't close")
+        XCTAssertTrue(page.waitToDisappear(timeout: 30), "The welcome didn't leave Profile")
+        #if os(iOS)
+        let notNow = element("welcome-not-now", in: app)
+        waitUntilSettled(notNow)
+        press(notNow)
+        XCTAssertTrue(notNow.waitToDisappear(timeout: 30), "Not Now didn't close the welcome")
+        #endif
 
         openSettings("myGoals", in: app)
         expectHeight("168", in: app)

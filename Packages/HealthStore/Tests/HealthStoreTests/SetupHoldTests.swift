@@ -131,6 +131,8 @@ struct SetupHoldTests {
 
         let next = SetupHold(container, records: stored)
         #expect(try next.hasRecords(in: context))
+        #expect(try next.countsByICloudType(in: context)
+            == ["CD_UserProfile": 1, "CD_WeightGoal": 1, "CD_CalorieGoal": 1, "CD_WeightEntry": 1])
         #expect(try !UserData.exists(in: context, besides: next.records))
         try receive()
         #expect(try UserData.exists(in: context, besides: next.records))

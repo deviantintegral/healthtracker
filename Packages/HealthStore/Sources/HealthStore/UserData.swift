@@ -49,12 +49,17 @@ public enum UserData {
         context.insert(goal)
     }
 
+    /// A model's record type in iCloud: Core Data puts `CD_` before its name.
+    static func iCloudType(_ model: any PersistentModel.Type) -> String {
+        "CD_\(Schema.entityName(for: model))"
+    }
+
     /// How many records of each synced type the store holds, by the type's
-    /// name in iCloud: Core Data puts `CD_` before the model's name.
+    /// name in iCloud.
     public static func countsByICloudType(in context: ModelContext) throws -> [String: Int] {
         var counts: [String: Int] = [:]
         for model in SchemaV16.mainStoreModels {
-            counts["CD_\(Schema.entityName(for: model))"] = try count(model, in: context)
+            counts[iCloudType(model)] = try count(model, in: context)
         }
         return counts
     }

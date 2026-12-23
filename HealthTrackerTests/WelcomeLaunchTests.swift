@@ -159,6 +159,7 @@ struct WelcomeLaunchTests {
     @Test func usingTheDataFromICloudDropsWhatWasTyped() throws {
         start(healthAvailable: true)
         #expect(onboarding.claimWelcome())
+        arrival.iCloudHolds(everything)
         onboarding.setUpNow()
         try typeHeight()
         #expect(!onboarding.offersSyncedData)
@@ -172,6 +173,9 @@ struct WelcomeLaunchTests {
         #expect(onboarding.offersSyncedData)
         #expect(onboarding.launch == .full)
         #expect(try height == 180)
+        // The typed profile reaches iCloud while the question is up.
+        arrival.iCloudHolds(["CD_WeightEntry": 1, "CD_UserProfile": 3])
+        #expect(onboarding.offersSyncedData)
 
         onboarding.useSyncedData()
         #expect(try height == 168)

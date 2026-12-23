@@ -139,6 +139,12 @@ final class ICloudArrival {
         onChange?()
     }
 
+    /// The whole welcome is open: what it writes is kept apart from now on.
+    func setupBegan() {
+        download.setupBegan()
+        hold?.begin()
+    }
+
     /// Stops watching for good.
     func stop() {
         pause()
@@ -284,7 +290,7 @@ final class ICloudArrival {
         guard let container else { return }
         let context = ModelContext(container)
         if let counts = try? UserData.countsByICloudType(in: context) {
-            download.deviceHolds(counts, at: now)
+            download.deviceHolds(counts, own: (try? hold?.countsByICloudType(in: context)) ?? [:], at: now)
         }
         if let exists = try? UserData.exists(
             in: context, besides: hold?.records ?? SetupHold.Records(), countingHealthWeights: !healthConnected()) {

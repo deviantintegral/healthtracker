@@ -174,8 +174,9 @@ final class Onboarding {
         // iCloud reports every few seconds, so only real changes are set:
         // setting a value redraws the views that read it.
         guard launch != .full else {
-            let offers = OnboardingRules.offersSyncedData(facts)
-            if offersSyncedData != offers { offersSyncedData = offers }
+            // It stays until it's answered: iCloud's counts change again as
+            // this device uploads what the welcome wrote.
+            if !offersSyncedData, OnboardingRules.offersSyncedData(facts) { offersSyncedData = true }
             return
         }
         let note = arrival?.note
@@ -194,7 +195,7 @@ final class Onboarding {
             break
         case .full where arrival != nil:
             // Data may still arrive, so what the welcome writes stays apart.
-            arrival?.hold?.begin()
+            arrival?.setupBegan()
             preferenceMirror?.hold()
         case .full, .appleHealthOnly, .none:
             finishLaunch()

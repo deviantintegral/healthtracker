@@ -35,6 +35,21 @@ struct ICloudDownloadTests {
         #expect(download.isFinished(at: 41))
     }
 
+    @Test mutating func whatTheWelcomeWroteIsNotTakenForWhatIsMissing() {
+        let cloud = ["CD_WeightEntry": 1, "CD_UserProfile": 1]
+        download.iCloudHolds(cloud, at: 0)
+        download.setupBegan()
+        download.deviceHolds(cloud, own: ["CD_UserProfile": 1], at: 1)
+        download.iCloudHolds(cloud, at: 20)
+        #expect(!download.isFinished(at: 20))
+        // The welcome's profile reached iCloud, then the other one arrived.
+        let both = ["CD_WeightEntry": 1, "CD_UserProfile": 2]
+        download.iCloudHolds(both, at: 25)
+        download.deviceHolds(both, own: ["CD_UserProfile": 1], at: 30)
+        download.iCloudHolds(both, at: 40)
+        #expect(download.isFinished(at: 40))
+    }
+
     @Test mutating func anEmptyICloudIsKnownAtOnce() {
         download.deviceHolds(here, at: 0)
         #expect(!download.isFinished(at: 10_000), "No answer isn't an empty iCloud")

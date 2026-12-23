@@ -46,6 +46,11 @@ public struct ICloudDownload: Equatable, Sendable {
 
     private var contents = Contents.unanswered
     private var stored: [String: Int] = [:]
+    /// How many of `stored` the welcome wrote on this device.
+    private var own: [String: Int] = [:]
+    /// What iCloud held when the welcome opened, before this device could add
+    /// to it.
+    private var beforeSetup: [String: Int] = [:]
     private var lastAnswer: TimeInterval = 0
     private var lastChange: TimeInterval = 0
     private var runningImports: Set<UUID> = []
@@ -75,11 +80,19 @@ public struct ICloudDownload: Equatable, Sendable {
     }
 
     /// How many records of each type this device has. A type it doesn't list
-    /// comes from a newer version of the app, and is never waited for.
-    public mutating func deviceHolds(_ counts: [String: Int], at time: TimeInterval) {
+    /// comes from a newer version of the app, and is never waited for. `own`
+    /// is how many of them the welcome wrote here, which mustn't pass for
+    /// records still to come.
+    public mutating func deviceHolds(_ counts: [String: Int], own: [String: Int] = [:], at time: TimeInterval) {
+        self.own = own
         guard stored != counts else { return }
         stored = counts
         lastChange = time
+    }
+
+    /// The whole welcome opened, and may write records of its own.
+    public mutating func setupBegan() {
+        if case .known(let counts) = contents { beforeSetup = counts }
     }
 
     public mutating func importStarted(_ id: UUID, at time: TimeInterval) {
@@ -111,7 +124,12 @@ public struct ICloudDownload: Equatable, Sendable {
             guard !stored.isEmpty else { return counts.isEmpty }
             let expected = counts.filter { stored[$0.key] != nil && $0.value > 0 }
             if expected.isEmpty { return true }
-            return expected.allSatisfy { stored[$0.key, default: 0] >= $0.value }
+            return expected.allSatisfy { type, count in
+                let here = stored[type, default: 0]
+                // The welcome's own records reach iCloud too, sooner or later,
+                // so only what was there before it is told apart for certain.
+                return here >= count && here - own[type, default: 0] >= min(count, beforeSetup[type, default: 0])
+            }
                 && lastAnswer - lastChange >= settleTime
         case .refused:
             return anImportSucceeded && runningImports.isEmpty && time - lastChange >= fallbackSettleTime

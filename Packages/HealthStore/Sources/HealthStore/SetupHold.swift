@@ -67,12 +67,20 @@ public final class SetupHold: Sendable {
 
     /// Whether any of the records still exists (Undo may have deleted them).
     public func hasRecords(in context: ModelContext) throws -> Bool {
+        try countsByICloudType(in: context).values.contains { $0 > 0 }
+    }
+
+    /// How many of the records exist, named as `UserData.countsByICloudType`
+    /// names them.
+    public func countsByICloudType(in context: ModelContext) throws -> [String: Int] {
         let records = records
-        guard !records.isEmpty else { return false }
-        return try !profiles(records, in: context).isEmpty
-            || !weightGoals(records, in: context).isEmpty
-            || !calorieGoals(records, in: context).isEmpty
-            || !weights(records, in: context).isEmpty
+        guard !records.isEmpty else { return [:] }
+        return [
+            UserData.iCloudType(UserProfile.self): try profiles(records, in: context).count,
+            UserData.iCloudType(WeightGoal.self): try weightGoals(records, in: context).count,
+            UserData.iCloudType(CalorieGoal.self): try calorieGoals(records, in: context).count,
+            UserData.iCloudType(WeightEntry.self): try weights(records, in: context).count,
+        ]
     }
 
     /// Deletes what the welcome wrote here and nothing else, then ends the
