@@ -93,8 +93,9 @@ struct FoodForm: View {
                         }
                     }
 
-                    // Absent, not empty, when nothing matches.
-                    if let duplicateActions, !duplicates.isEmpty {
+                    // Always in a scan's review: the section decides what
+                    // to show when nothing matches (issue #365).
+                    if let duplicateActions {
                         PossibleDuplicateSection(duplicates: duplicates, draft: draft, actions: duplicateActions) { dismiss() }
                     }
 

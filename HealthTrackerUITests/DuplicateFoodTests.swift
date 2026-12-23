@@ -72,10 +72,45 @@ final class DuplicateFoodTests: XCTestCase {
 
         // Save as New still saves the scan as its own food.
         scanSample(app)
+        #if os(macOS)
+        XCTContext.runActivity(named: "typingKeepsTheFocusAsTheMatchComesAndGoes") { _ in
+            typingKeepsTheFocusAsTheMatchComesAndGoes(in: app)
+        }
+        #endif
         press("food-save", in: app)
         _ = element("food-row-\(scannedJuice)", in: app)
         _ = element("food-row-\(juice)", in: app)
     }
+
+    #if os(macOS)
+    /// Possible Duplicate coming or going doesn't take the keyboard focus
+    /// from the field being typed in, at the top or lower down (issue #365).
+    /// Ends with the scan's own name, so the review can still be saved.
+    @MainActor
+    private func typingKeepsTheFocusAsTheMatchComesAndGoes(in app: XCUIApplication) {
+        let section = app.descendants(matching: .any).matching(identifier: "duplicate-section").firstMatch
+
+        /// Replaces the field's text with `start`, waits for the match to go
+        /// or come back, then types `rest` without clicking the field again.
+        func type(_ start: String, then rest: String, into identifier: String, matchShown: Bool) {
+            let field = element(identifier, in: app)
+            press(field)
+            app.typeKey("a", modifierFlags: .command)
+            app.typeText(start)
+            let changed = matchShown ? section.waitToExist(timeout: 15) : section.waitToDisappear(timeout: 15)
+            XCTAssertTrue(changed, "Possible Duplicate didn't \(matchShown ? "appear" : "go away") after typing \(start)")
+            app.typeText(rest)
+            XCTAssertTrue(
+                field.wait(for: \.stringValue, toEqual: start + rest, timeout: 10),
+                "\(identifier) lost the keyboard focus: \(field.stringValue ?? "no value")")
+        }
+
+        type("Pizza", then: " Pie", into: "food-name", matchShown: false)
+        type("Pineapple Passion Mango", then: " Cocktail", into: "food-name", matchShown: true)
+        // Nutrition counts towards a match too.
+        type("9", then: "00", into: "food-energy", matchShown: false)
+    }
+    #endif
 
     /// A barcode removed in the review stays off the food: Use Existing
     /// doesn't give the existing food the photo's barcode.

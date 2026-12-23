@@ -41,9 +41,18 @@ struct PossibleDuplicateSection: View {
 
     var body: some View {
         let live = liveDuplicates
+        #if os(macOS)
+        // Kept, empty, when nothing matches. The search runs again as the
+        // name, brand and nutrition are typed, and on the Mac a section that
+        // comes or goes above a text field takes the keyboard focus from it,
+        // so the rest of the typing was lost (issue #365).
+        section(live)
+        #else
+        // Absent, not empty, when nothing matches.
         if !live.isEmpty {
             section(live)
         }
+        #endif
     }
 
     private func section(_ duplicates: [DuplicateFood]) -> some View {
@@ -59,10 +68,14 @@ struct PossibleDuplicateSection: View {
                 }
             }
         } header: {
-            Text("Possible Duplicate")
-                .accessibilityIdentifier("duplicate-section")
+            if !duplicates.isEmpty {
+                Text("Possible Duplicate")
+                    .accessibilityIdentifier("duplicate-section")
+            }
         } footer: {
-            Text("This scan looks like a food you already have. Use that food, update it from this scan, or save the scan as a new food.")
+            if !duplicates.isEmpty {
+                Text("This scan looks like a food you already have. Use that food, update it from this scan, or save the scan as a new food.")
+            }
         }
         .alert(
             pendingUpdate.map { String(localized: "Update “\($0.name)”?") } ?? "",
