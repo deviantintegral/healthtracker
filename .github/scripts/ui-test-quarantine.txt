@@ -19,8 +19,5 @@
 # and RecipeTests/testBuildNestedRecipesLogAndRecalculate) came out when the
 # tests turned UIKit's animations off with -ui-animations NO, and
 # LoggingFlowTests/testLogFoodAndSeeRemainingCaloriesInBothUnits (#338) when
-# every iPhone launch did (launchApp).
-#
-# Flaky (#338, evidence there). ui-test-budget.txt and ui-test-durations.txt
-# still count this test, so re-enabling it needs no budget change.
-ScrollingTests/testWeightReturnsToLargeTitle #338
+# every iPhone launch did (launchApp). ScrollingTests/testWeightReturnsToLargeTitle
+# (#338) came out when it stopped swiping its sheet away.

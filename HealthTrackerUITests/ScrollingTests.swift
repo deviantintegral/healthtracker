@@ -99,10 +99,14 @@ final class ScrollingTests: XCTestCase {
             // the top, a swipe down pulls a sheet away and dismisses it.
             // Each check waits for the fling to stop, so a fling still on its
             // way to the top isn't followed by one more swipe.
+            // At the top the first row touches the bar exactly, so comparing
+            // those two alone has no margin and once swiped the sheet away
+            // (#338): also stop within 2 points of where the row started.
             for _ in 0..<6 {
                 list.swipeDown(velocity: .fast)
                 waitUntilStill(list.cells.firstMatch)
-                if list.cells.firstMatch.frame.minY >= bar.frame.maxY { break }
+                let top = list.cells.firstMatch.frame.minY
+                if top > cellTop - 2 || top >= bar.frame.maxY { break }
             }
         } else {
             // Past the top: a section's search field (Foods) comes back
