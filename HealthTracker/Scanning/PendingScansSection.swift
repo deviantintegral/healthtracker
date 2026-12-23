@@ -154,13 +154,16 @@ struct PendingScanReview: View {
     let undoManager: UndoManager?
     /// Called with the food the review ends with.
     var onChoose: ((Food) -> Void)?
+    /// Called after a scanned label was applied to its food, with the Undo
+    /// banner to offer (iOS).
+    var onApplyLabel: ((Food, UndoOffer?) -> Void)?
     /// Called after the review's Dismiss dismissed the scan, with the Undo
     /// banner to offer (iOS).
     var onDismissScan: ((UndoOffer?) -> Void)?
 
     var body: some View {
         if scan.isCorrection {
-            CorrectionReview(scan: scan, undoManager: undoManager, onChoose: onChoose, onDismissScan: onDismissScan)
+            CorrectionReview(scan: scan, undoManager: undoManager, onApplyLabel: onApplyLabel, onDismissScan: onDismissScan)
         } else {
             PendingDraftReview(scan: scan, undoManager: undoManager, onChoose: onChoose)
         }
@@ -261,13 +264,12 @@ private struct PendingDraftReview: View {
 private struct CorrectionReview: View {
     let scan: PendingScan
     let undoManager: UndoManager?
-    var onChoose: ((Food) -> Void)?
+    var onApplyLabel: ((Food, UndoOffer?) -> Void)?
     var onDismissScan: ((UndoOffer?) -> Void)?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
-    @State private var confirmingApply = false
     @State private var photos: ScanPhotos?
     @State private var photosShown = false
 
@@ -281,9 +283,10 @@ private struct CorrectionReview: View {
                             LabeledContent("Brand", value: brand)
                         }
                     } footer: {
-                        Text(correction.isEmpty
-                            ? "The scanned label agrees with the saved values."
-                            : "The scanned label differs from the saved values. Apply updates the values the scan read and keeps the rest; logged foods keep the values they were logged with.")
+                        // Differences speak for themselves, below.
+                        if correction.isEmpty {
+                            Text("The scanned label agrees with the saved values.")
+                        }
                     }
                     if !correction.nutrients.isEmpty {
                         Section {
@@ -312,7 +315,8 @@ private struct CorrectionReview: View {
                     if !correction.newServings.isEmpty {
                         Section("New Serving Sizes") {
                             ForEach(correction.newServings, id: \.self) { serving in
-                                Text(serving.name)
+                                Text(PortionText.withMeasure(serving))
+                                    .accessibilityIdentifier("correction-serving-\(serving.name)")
                             }
                         }
                     }
@@ -369,17 +373,9 @@ private struct CorrectionReview: View {
                     }
                 }
             }
-            .confirmationDialog("Update \(scan.food?.name ?? "")?", isPresented: $confirmingApply) {
-                Button("Apply Scanned Label") { apply() }
-                    .accessibilityIdentifier("correction-confirm-apply")
-            } message: {
-                Text("The food takes the scanned values and serving, and keeps the values the scan didn’t read. Recipes using it are recalculated; logged foods don’t change.")
-            }
             .scanPhotos(photos, isPresented: $photosShown)
-            // The Apply button and the toolbar's photos button set
-            // `confirmingApply` and `photosShown`;
-            // see `observes(_:)`.
-            .observes(confirmingApply)
+            // The toolbar's photos button sets `photosShown`; see
+            // `observes(_:)`.
             .observes(photosShown)
         }
         .task {
@@ -393,10 +389,11 @@ private struct CorrectionReview: View {
         #endif
     }
 
-    /// The two outcomes. Apply is the default action and asks first; Keep
-    /// Saved Values isn't destructive (the food keeps its values) but does
-    /// drop the scan, undoably. Full-width at the bottom of the form on
-    /// iPhone and iPad; pinned below it on the Mac.
+    /// The two outcomes. Apply is the default action and applies at once,
+    /// as one undoable change: choosing it is the decision. Keep Saved
+    /// Values isn't destructive (the food keeps its values) but does drop
+    /// the scan, undoably. Full-width at the bottom of the form on iPhone
+    /// and iPad; pinned below it on the Mac.
     private var outcomesSection: some View {
         Section {
             applyButton(fullWidth: true)
@@ -407,7 +404,7 @@ private struct CorrectionReview: View {
 
     private func applyButton(fullWidth: Bool) -> some View {
         Button {
-            confirmingApply = true
+            apply()
         } label: {
             Text("Apply Scanned Label")
                 .frame(maxWidth: fullWidth ? .infinity : nil)
@@ -508,7 +505,15 @@ private struct CorrectionReview: View {
         let food = modelContext.edit(undoManager: undoManager) {
             scan.applyCorrection(thumbnailData: thumbnail, panelPhotoData: panel, in: modelContext)
         }
-        if let food { onChoose?(food) }
+        if let food {
+            let offer = UndoOffer.after(
+                actionName: String(localized: "Apply Scanned Label"),
+                message: String(localized: "Updated \(food.name)"),
+                undoManager: undoManager,
+                systemImage: "checkmark.circle.fill"
+            )
+            onApplyLabel?(food, offer)
+        }
         dismiss()
     }
 

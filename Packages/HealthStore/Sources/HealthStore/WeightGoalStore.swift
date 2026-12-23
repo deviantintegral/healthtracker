@@ -134,4 +134,18 @@ extension UserProfile {
         record.heightCentimetres = after.heightCentimetres
         record.updatedAt = .now
     }
+
+    /// Fills the profile's empty fields from Apple Health's `health`; saved
+    /// values stay. Call it inside `ModelContext.edit(undoManager:_:)`.
+    ///
+    /// With no record here, the user's own may still be on its way from
+    /// another device. The new record is dated 1970, so that one wins when it
+    /// arrives, and so does any later change.
+    public static func fill(from health: BodyProfile, in context: ModelContext) throws {
+        let isNew = try current(in: context) == nil
+        try update(in: context) { $0 = $0.filling(from: health) }
+        if isNew {
+            try current(in: context)?.updatedAt = Date(timeIntervalSince1970: 0)
+        }
+    }
 }

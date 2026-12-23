@@ -216,6 +216,7 @@ TodayTests/testEvidenceNoGoalScreenshots
 TodayInspectorTests
 WelcomeTests/testEvidenceWelcomeAndTips
 WelcomeTests/testEvidenceWelcomeAppleHealth
+WelcomeTests/testEvidenceWelcomeICloud
 "
 
 # Classes that reach a feature, found by reading the UI tests: the

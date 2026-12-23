@@ -114,7 +114,15 @@ final class LogDragTests: XCTestCase {
     @MainActor
     private func optionDragCopiesAFood(in app: XCUIApplication) -> Bool {
         optionDrag(row("Salmon with Rice", in: app), to: header("Breakfast", in: app))
-        let moved = waitForMeal("Breakfast", of: "Salmon with Rice", in: app, timeout: 5)
+        var moved = waitForMeal("Breakfast", of: "Salmon with Rice", in: app, timeout: 5)
+        if !moved && count("entry-row-Salmon with Rice", in: app) == 1 {
+            // Sometimes the list takes the press as the start of a sweep
+            // that selects rows, so no drag began: select the food alone,
+            // then drag it once more.
+            row("Salmon with Rice", in: app).click()
+            optionDrag(row("Salmon with Rice", in: app), to: header("Breakfast", in: app))
+            moved = waitForMeal("Breakfast", of: "Salmon with Rice", in: app, timeout: 5)
+        }
         if moved && count("entry-row-Salmon with Rice", in: app) == 1 {
             // Put the food back, so the next stage starts from the seed.
             undo(in: app)

@@ -314,7 +314,7 @@ final class BarcodeTests: XCTestCase {
     }
 
     /// The seeded To Review list: the correction's values side by side,
-    /// Apply after confirming, and undo on the Mac.
+    /// Apply in one step, and undo (⌘Z on the Mac, the banner on iOS).
     @MainActor
     private func correctionAppliesAndUndoes(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
@@ -358,6 +358,14 @@ final class BarcodeTests: XCTestCase {
         XCTAssertFalse("\(kept.label) \(kept.value ?? "")".contains("—"), "a kept nutrient shows no value")
         attachScreenshot(named: "Barcode 14 Correction, kept values", app: app)
 
+        // The label's serving is new to the food, and shows its weight.
+        let serving = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "correction-serving-")).firstMatch
+        #if os(iOS)
+        scroll(to: serving, in: element("correction-form", in: app), maxDrags: 8)
+        #endif
+        XCTAssertTrue(serving.waitToExist(timeout: 15), "no new serving size")
+        XCTAssertTrue("\(serving.label) \(serving.value ?? "")".contains("(32 g)"), "the new serving shows no weight: \(serving.label)")
+
         // Both outcomes are buttons at the bottom of the form (pinned below
         // it on the Mac). On iOS they're below the kept values, where a lazy
         // form hasn't loaded them yet.
@@ -375,15 +383,19 @@ final class BarcodeTests: XCTestCase {
         #endif
         _ = element("correction-dismiss", in: app)
         press("correction-apply", in: app)
-        press(confirmation(identifier: "correction-confirm-apply", title: "Apply Scanned Label", in: app))
         waitUntilGone("pending-scan-Label check: \(peanutButter)", in: app)
         _ = element("food-row-\(peanutButter)", in: app)
 
         #if os(macOS)
         // One undo brings the correction back, and the old values with it.
         app.typeKey("z", modifierFlags: .command)
-        _ = element("pending-scan-Label check: \(peanutButter)", in: app)
+        #else
+        XCTAssertTrue(element("undo-banner", in: app).wait(for: \.[showing: "Updated \(peanutButter)"], toEqual: true, timeout: 10), "No Updated banner")
+        waitForBannerAnimation()
+        attachScreenshot(named: "Barcode 17 Label applied, with Undo", app: app)
+        press("undo-banner-undo", in: app)
         #endif
+        _ = element("pending-scan-Label check: \(peanutButter)", in: app)
     }
 
     /// A pending scan's photos open in Quick Look from To Review's context
@@ -989,17 +1001,6 @@ final class BarcodeTests: XCTestCase {
     @MainActor
     private func digits(of element: XCUIElement) -> String {
         "\(element.label) \(element.value ?? "")".filter(\.isNumber)
-    }
-
-    /// A confirmation dialog's button: by identifier, or by its title where
-    /// the platform doesn't pass identifiers on.
-    @MainActor
-    private func confirmation(identifier: String, title: String, in app: XCUIApplication) -> XCUIElement {
-        let byIdentifier = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        if byIdentifier.waitToExist(timeout: 15) { return byIdentifier }
-        let byTitle = app.buttons[title].firstMatch
-        XCTAssertTrue(byTitle.waitToExist(timeout: 15), "\(title) confirmation missing")
-        return byTitle
     }
 
     @MainActor

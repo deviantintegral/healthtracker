@@ -18,7 +18,7 @@ final class SettingsTests: XCTestCase {
     }()
 
     #if os(iOS)
-    /// The tabs, in order: section identifier and title.
+    /// The tabs, Today first: section identifier and title.
     private static let tabs = [
         ("today", "Today"), ("log", "Log"), ("foods", "Foods"), ("weight", "Weight"), ("trends", "Trends"),
     ]
@@ -30,7 +30,7 @@ final class SettingsTests: XCTestCase {
 
     // MARK: Gate tests
 
-    /// The Settings button is on every tab (iPhone and iPad). The panes
+    /// The Settings button is on Today only (iPhone and iPad). The panes
     /// are in order. About shows the version, that iCloud sync is
     /// off and opens Food Data Sources; Backup & Restore has the export
     /// and, in Debug, the Developer section.
@@ -38,8 +38,8 @@ final class SettingsTests: XCTestCase {
     func testPanesAboutAndBackup() {
         let app = launchApp(arguments: ["-ui-appearance", "light"])
         #if os(iOS)
-        XCTContext.runActivity(named: "The Settings button is on every tab, in one place") { _ in
-            settingsOpensFromEveryTab(app)
+        XCTContext.runActivity(named: "The Settings button is on Today only") { _ in
+            settingsButtonIsOnTodayOnly(app)
         }
         #endif
         select(section: "today", title: "Today", in: app)
@@ -139,11 +139,12 @@ final class SettingsTests: XCTestCase {
             setAppearance(appearance, in: app)
 
             #if os(iOS)
-            // The Settings button on tabs other than Today.
+            // Tabs other than Today, without the Settings button.
             for (id, title) in [("log", "Log"), ("foods", "Foods")] {
-                select(section: id, title: title, in: app)
-                _ = settingsButton(in: app).wait(for: \.isHittable, toEqual: true, timeout: 10)
-                attachSettingsScreenshot(named: "Settings button on \(title), \(appearance)", app: app)
+                showTab(id, title, in: app)
+                let gear = app.buttons.matching(identifier: "open-settings").firstMatch
+                XCTAssertTrue(gear.waitToDisappear(timeout: 10), "A Settings button on \(title)")
+                attachSettingsScreenshot(named: "\(title) toolbar, \(appearance)", app: app)
             }
             select(section: "today", title: "Today", in: app)
             #endif
@@ -202,35 +203,26 @@ final class SettingsTests: XCTestCase {
     }
 
     #if os(iOS)
-    /// On each tab the Settings button is there, at the same place on the
-    /// leading edge, and opens Settings.
+    /// Selects a tab and waits for its own title, so a check for something
+    /// missing doesn't pass on the tab before it.
     @MainActor
-    private func settingsOpensFromEveryTab(_ app: XCUIApplication) {
-        var positions: [String: CGFloat] = [:]
-        for (id, title) in Self.tabs {
-            select(section: id, title: title, in: app)
-            let gear = settingsButton(in: app)
-            XCTAssertTrue(gear.wait(for: \.isHittable, toEqual: true, timeout: 10), "No Settings button on \(title)")
-            waitUntilSettled(gear)
-            positions[title] = gear.frame.minX
-            press(gear)
-            _ = element("settings-root", in: app)
-            closeSettings(in: app)
-        }
-        let leading = positions.values.min() ?? 0
-        for (title, position) in positions {
-            XCTAssertEqual(position, leading, accuracy: 1, "The Settings button moves on \(title): \(positions)")
-        }
-        // The leading edge: left of the middle of the screen.
-        XCTAssertLessThan(leading, app.windows.firstMatch.frame.midX, "The Settings button isn't on the leading edge")
+    private func showTab(_ id: String, _ title: String, in app: XCUIApplication) {
+        select(section: id, title: title, in: app)
+        XCTAssertTrue(app.navigationBars[title].firstMatch.waitToExist(timeout: 10), "\(title) didn't appear")
     }
 
-    /// The Settings button of the tab that is showing.
+    /// Today has the Settings button, on the leading edge; no other tab
+    /// does.
     @MainActor
-    private func settingsButton(in app: XCUIApplication) -> XCUIElement {
-        let button = app.buttons.matching(identifier: "open-settings").firstMatch
-        XCTAssertTrue(button.waitToExist(timeout: 10), "No Settings button")
-        return button
+    private func settingsButtonIsOnTodayOnly(_ app: XCUIApplication) {
+        let gear = app.buttons.matching(identifier: "open-settings").firstMatch
+        for (id, title) in Self.tabs.dropFirst() {
+            showTab(id, title, in: app)
+            XCTAssertTrue(gear.waitToDisappear(timeout: 10), "A Settings button on \(title)")
+        }
+        select(section: "today", title: "Today", in: app)
+        XCTAssertTrue(gear.wait(for: \.isHittable, toEqual: true, timeout: 10), "No Settings button on Today")
+        XCTAssertLessThan(gear.frame.minX, app.windows.firstMatch.frame.midX, "The Settings button isn't on the leading edge")
     }
     #endif
 

@@ -157,6 +157,20 @@ struct PortionTextTests {
         #expect(PortionText.servings(2.5, of: name, separator: ", ", locale: Locale(identifier: "fr_CA")) == "2,5 slices, 88 g")
     }
 
+    @Test func aListedSizeShowsItsWeightOrVolumeOnce() {
+        func listed(_ name: String, grams: Double? = nil, milliliters: Double? = nil) -> String {
+            PortionText.withMeasure(ServingSize(name: name, grams: grams, milliliters: milliliters), locale: canada)
+        }
+        #expect(listed("1 package", grams: 64) == "1 package (64 g)")
+        #expect(listed("1 can", milliliters: 340) == "1 can (340 ml)")
+        // The weight is preferred.
+        #expect(listed("1 cup", grams: 258, milliliters: 250) == "1 cup (258 g)")
+        #expect(listed("1 slice") == "1 slice")
+        // The name states it already.
+        #expect(listed("2 tbsp (32g)", grams: 32) == "2 tbsp (32 g)")
+        #expect(listed("250 ml", milliliters: 250) == "250 ml")
+    }
+
     // MARK: Unit picker
 
     @Test func aSizeWithNoWeightIsNamedForTheQuantity() {

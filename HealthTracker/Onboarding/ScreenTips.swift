@@ -22,7 +22,7 @@ struct LogTip: Tip {
     var id: String { "log-tip-\(generation)" }
     var title: Text { Text("Log Food") }
     var message: Text? {
-        Text("Use + to add food to the meal for this time of day, or to start a new meal. Your recent foods and favourites are at the top of Add Food.")
+        Text("Use + to add food or quick calories to the meal for this time of day, or to start a new meal. Your recent foods and favourites are at the top of Add Food.")
     }
     var image: Image? { Image(systemName: "fork.knife") }
 }

@@ -34,6 +34,11 @@ final class HealthSyncCoordinator {
     /// the fake.
     nonisolated static let fakeConnectDelayArgument = "-fake-health-connect-delay"
 
+    /// Launch argument that, with `YES`, gives the fake a birth date, sex and
+    /// height, so UI tests can fill the profile from it. Only read with the
+    /// fake.
+    nonisolated static let fakeProfileArgument = "-fake-health-profile"
+
     /// The source name of the weight the UI-test fake starts with.
     static let fakeScaleSourceName = "Smart Scale"
 
@@ -104,11 +109,13 @@ final class HealthSyncCoordinator {
     static func make(container: ModelContainer, arguments: [String] = ProcessInfo.processInfo.arguments) -> HealthSyncCoordinator {
         if usesFakeHealth(arguments: arguments) {
             let fake = FakeHealthGateway()
+            let profile = arguments.contains(fakeProfileArgument) ? fakeProfile : BodyProfile()
             return HealthSyncCoordinator(
                 container: container,
                 gateway: fake,
                 isAvailable: true,
                 preparation: Task {
+                    await fake.setProfile(profile)
                     _ = await fake.addExternalWeight(
                         kilograms: 72.5,
                         date: Date.now.addingTimeInterval(-3600),
@@ -120,6 +127,14 @@ final class HealthSyncCoordinator {
         }
         let healthKit = HealthKitGateway()
         return HealthSyncCoordinator(container: container, gateway: healthKit, isAvailable: healthKit.isAvailable())
+    }
+
+    /// What `fakeProfileArgument` puts in the fake.
+    private static var fakeProfile: BodyProfile {
+        BodyProfile(
+            birthDate: Calendar.current.date(from: DateComponents(year: 1990, month: 3, day: 2)),
+            sex: .male,
+            heightCentimetres: 180)
     }
 
     /// Whether to use the fake gateway. Only UI-test launches may: a normal
