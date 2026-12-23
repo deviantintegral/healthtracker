@@ -4,8 +4,8 @@ import XCTest
 /// `-ui-testing`, which skips both; these ask for them with
 /// `-show-welcome YES` and `-show-tips YES`. The Apple Health page appears
 /// on iOS only with `-fake-health YES`: otherwise the tests take it to have
-/// no Health, and the Mac has none. `-icloud-check arrives|none|waiting`
-/// scripts the check of iCloud before the welcome (plan 88).
+/// no Health, and the Mac has none. `-icloud-check` scripts
+/// the check of iCloud before the welcome (`ICloudArrival.Script`).
 final class WelcomeTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
@@ -252,7 +252,9 @@ final class WelcomeTests: XCTestCase {
         XCTAssertNotEqual(goal.stringValue, "1800", "Skip kept the Daily Goal it asked about")
     }
 
-    /// Another device's data arrives during the check of iCloud: the Mac
+    /// Another device's data arrives during the check of iCloud, one old
+    /// weight first and the rest 6 seconds later. The check stays up between
+    /// them (it closed at the first record before). Then the Mac
     /// goes straight to the app, and iPhone and iPad offer only Apple Health,
     /// with no steps to count or skip. Connecting keeps the height that
     /// arrived (168 cm), not Health's (180 cm).
@@ -263,6 +265,9 @@ final class WelcomeTests: XCTestCase {
             "-bodyWeightUnit", "kg",
         ])
         let getStarted = app.descendants(matching: .any).matching(identifier: "welcome-get-started").firstMatch
+        // The first weight arrives 2 seconds after the check appears.
+        let check = element("welcome-checking-icloud", in: app)
+        XCTAssertFalse(check.waitToDisappear(timeout: 4), "The check closed when the first record arrived")
 
         #if os(iOS)
         let connect = element("welcome-connect-health", in: app)
@@ -278,7 +283,6 @@ final class WelcomeTests: XCTestCase {
         press(connect)
         XCTAssertTrue(connect.waitToDisappear(timeout: 60), "Connecting didn't close the welcome")
         #else
-        let check = app.descendants(matching: .any).matching(identifier: "welcome-checking-icloud").firstMatch
         XCTAssertTrue(check.waitToDisappear(timeout: 30), "The check didn't close")
         XCTAssertFalse(getStarted.exists, "The welcome shows")
         #endif
@@ -295,13 +299,42 @@ final class WelcomeTests: XCTestCase {
         _ = element("welcome-disclaimer", in: app)
     }
 
-    /// Set Up Now ends the check with the whole welcome.
+    /// Set Up Now ends the check with the whole welcome. Another device's
+    /// data then arrives after a height was typed: the welcome offers it, and
+    /// Use iCloud Data leaves only the Apple Health page on iPhone and iPad,
+    /// closes the welcome on the Mac, and shows that device's height (168 cm)
+    /// rather than the one typed (180 cm).
     @MainActor
-    func testSetUpNowLeavesTheICloudCheck() {
-        let app = launchApp(arguments: ["-show-welcome", "YES", "-icloud-check", "waiting"])
+    func testSetUpNowThenDataFromICloudArrives() {
+        let app = launchApp(arguments: ["-show-welcome", "YES", "-icloud-check", "late", "-bodyWeightUnit", "kg"])
         _ = element("welcome-checking-icloud", in: app)
         press("welcome-set-up-now", in: app)
-        _ = element("welcome-get-started", in: app)
+        press("welcome-get-started", in: app)
+        skipAppleHealthIfShown(in: app)
+        press("welcome-continue", in: app)
+        type("180", into: "profile.heightCentimetres", in: app)
+        commitField(in: app)
+        dismissKeyboardIfShown(in: app)
+
+        let use = skipQuestionButton("welcome-use-icloud-data", title: "Use iCloud Data", in: app)
+        XCTAssertTrue(use.waitToExist(timeout: 20), "The data that arrived wasn't offered")
+        attachScreenshot(named: "Welcome iCloud data offer", app: app)
+        press(use)
+        let page = app.descendants(matching: .any).matching(identifier: "welcome-continue").firstMatch
+        XCTAssertTrue(page.waitToDisappear(timeout: 30), "The welcome didn't leave Profile")
+        #if os(iOS)
+        let notNow = element("welcome-not-now", in: app)
+        waitUntilSettled(notNow)
+        press(notNow)
+        XCTAssertTrue(notNow.waitToDisappear(timeout: 30), "Not Now didn't close the welcome")
+        #endif
+
+        openSettings("myGoals", in: app)
+        expectHeight("168", in: app)
+        let goalWeight = element("weightGoal.goalField", in: app)
+        XCTAssertTrue(
+            goalWeight.wait(for: \.stringValue, toEqual: "65", timeout: 10),
+            "My Goals shows \(goalWeight.stringValue ?? "no goal weight"), not the other device's 65")
     }
 
     /// After an update (`-show-whats-new YES`), What's New opens with the
@@ -459,28 +492,27 @@ final class WelcomeTests: XCTestCase {
         shoot("Whats New", in: app)
     }
 
-    /// The check of iCloud and, on iPhone and iPad, the Apple Health page
-    /// alone, in light and dark, then the check at a larger text size.
+    /// The check of iCloud, with its notes for a slow sync and no network,
+    /// and, on iPhone and iPad, the Apple Health page alone, in light and
+    /// dark, then the check at a larger text size.
     @MainActor
     func testEvidenceWelcomeICloud() {
-        let waiting = ["-show-welcome", "YES", "-icloud-check", "waiting"]
-        #if os(iOS)
-        var app = launchApp(arguments: waiting)
-        #else
-        let app = launchApp(arguments: waiting)
-        #endif
-        _ = element("welcome-checking-icloud", in: app)
-        shoot("Welcome checking iCloud", in: app)
+        for (script, name) in [("waiting", ""), ("slow", ", slow"), ("offline", ", offline")] {
+            let app = launchApp(arguments: ["-show-welcome", "YES", "-icloud-check", script])
+            _ = element(script == "waiting" ? "welcome-checking-icloud" : "welcome-icloud-note", in: app)
+            shoot("Welcome checking iCloud\(name)", in: app)
+        }
 
         #if os(iOS)
-        app = launchApp(arguments: ["-show-welcome", "YES", "-icloud-check", "arrives", "-fake-health", "YES"])
+        var app = launchApp(arguments: ["-show-welcome", "YES", "-icloud-check", "arrives", "-fake-health", "YES"])
         waitUntilSettled(element("welcome-connect-health", in: app))
         shoot("Welcome Apple Health only", in: app)
 
-        app = launchApp(arguments: waiting + [
+        app = launchApp(arguments: [
+            "-show-welcome", "YES", "-icloud-check", "slow",
             "-ui-appearance", "light", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
         ])
-        _ = element("welcome-checking-icloud", in: app)
+        _ = element("welcome-icloud-note", in: app)
         attachScreenshot(named: "Welcome checking iCloud, larger text", app: app)
         #endif
     }

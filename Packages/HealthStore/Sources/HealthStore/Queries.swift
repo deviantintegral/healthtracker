@@ -88,19 +88,23 @@ extension CalorieGoal {
     /// updated rather than duplicated, so editing the goal twice in a day
     /// leaves one record. `source` says how it was set: `.weightGoal` only
     /// from the weight goal's Use This Goal. It replaces the day's earlier
-    /// source, so a goal typed after Use This Goal reads as entered.
+    /// source, so a goal typed after Use This Goal reads as entered. During
+    /// a `SetupHold`, another device's goal for that day stays as it is.
     @discardableResult
     public static func set(
         kilocalories: Double, from day: LoggedDay, source: CalorieGoalSource = .entered,
         timeZone: TimeZone = .current, in context: ModelContext
     ) throws -> CalorieGoal {
-        if let existing = try context.fetch(history).first(where: { $0.effectiveDay == day }) {
+        let hold = SetupHold.current(for: context)
+        if let existing = try context.fetch(history).first(where: { $0.effectiveDay == day }),
+           hold?.owns(existing.createdAt) ?? true {
             existing.kilocalories = kilocalories
             existing.sourceRaw = source.storedValue
             return existing
         }
         let goal = CalorieGoal(effectiveFrom: day, timeZone: timeZone, kilocalories: kilocalories, source: source)
         context.insert(goal)
+        hold?.add(goal.createdAt)
         return goal
     }
 }

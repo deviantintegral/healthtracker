@@ -66,7 +66,8 @@ struct HealthTrackerApp: App {
             }
             #endif
         }
-        onboarding = Onboarding.make()
+        let onboarding = Onboarding.make()
+        self.onboarding = onboarding
         // Tips use TipKit's default datastore, which stays on the device. UI
         // tests configure it only when they ask for tips (`-show-tips YES`),
         // so no popover appears in any other test. Those launches get a new,
@@ -91,6 +92,7 @@ struct HealthTrackerApp: App {
         // iCloud key-value storage needs the iCloud entitlement, which only
         // iCloud builds have. UI tests never touch iCloud.
         preferenceMirror = AppStore.isCloudKitBuild && !isUITesting ? PreferenceMirror.startShared() : nil
+        onboarding.preferenceMirror = preferenceMirror
         #if DEBUG && HEALTHTRACKER_CLOUDKIT
         AppStore.initializeCloudKitSchemaIfRequested()
         #endif
@@ -129,7 +131,7 @@ struct HealthTrackerApp: App {
         watchLink?.start()
         #endif
         // Last: the store is seeded, and Apple Health's state is known.
-        iCloudArrival?.use(container)
+        iCloudArrival?.use(container, checkStarted: onboarding.settings.iCloudCheckStarted)
         #if os(iOS)
         onboarding.decideLaunch(watching: iCloudArrival) { [healthSync] in
             (healthSync.isAvailable, healthSync.isConnected)
