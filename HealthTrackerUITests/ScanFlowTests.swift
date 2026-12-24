@@ -497,14 +497,18 @@ final class ScanFlowTests: XCTestCase {
     /// stub camera goes through the same full-screen cover as the real one.
     /// After each shot the scan sheet, and Add Food under it, must still be
     /// open, and the review must reach the food form and then the amount.
+    /// It starts from an unknown barcode, whose rows make the photo step its
+    /// tallest.
     @MainActor
     private func cameraCapturesBothPhotosWithoutClosingSheets(in app: XCUIApplication) {
         select(section: "log", title: "Log", in: app)
         press("empty-meal-add-Lunch", in: app)
         press("entry-scan-food", in: app)
-        press("scan-skip", in: app)
+        press("barcode-use-unknown", in: app)
 
         // Step 1: the front.
+        assertPhotoStepAsks("Step 1 of 2: Front", in: app)
+        attachScreenshot(named: "Photo step 1 after an unknown barcode", app: app)
         press("capture-camera", in: app)
         _ = element("camera-use-photo", in: app)
         attachScreenshot(named: "Stub camera", app: app)
@@ -514,6 +518,7 @@ final class ScanFlowTests: XCTestCase {
         // photo as a row above the panel's buttons.
         _ = element("capture-front-row", in: app)
         _ = element("capture-front-retake", in: app)
+        assertPhotoStepAsks("Step 2 of 2: Nutrition Panel", in: app)
         attachScreenshot(named: "Front photo taken, step 2", app: app)
 
         // Retake clears the front photo and goes back to step 1.
@@ -553,6 +558,20 @@ final class ScanFlowTests: XCTestCase {
         press("food-save", in: app)
         _ = element("entry-amount", in: app)
         attachScreenshot(named: "Amount after scanning with the camera", app: app)
+    }
+
+    /// The photo step says which photo it wants and shows both ways to add
+    /// it without scrolling, with no camera over it (#416). This guards the
+    /// layout: the stub never opened the camera by itself.
+    @MainActor
+    private func assertPhotoStepAsks(_ heading: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let text = app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", heading)).firstMatch
+        XCTAssertTrue(text.waitToExist(timeout: 10), "\(heading) isn't shown", file: file, line: line)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "camera-use-photo").firstMatch.exists, "The camera opened by itself", file: file, line: line)
+        XCTAssertTrue(text.isHittable, "\(heading) is out of view", file: file, line: line)
+        for button in ["capture-camera", "capture-library"] {
+            XCTAssertTrue(element(button, in: app, file: file, line: line).isHittable, "\(button) is out of view", file: file, line: line)
+        }
     }
     #endif
 
