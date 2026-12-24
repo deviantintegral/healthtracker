@@ -37,8 +37,9 @@ final class Onboarding {
     /// The notes an update shows once; empty when there are none or they
     /// were closed. Set at launch only: the running version can't change.
     private(set) var whatsNew: [ReleaseNotes] = []
-    /// The line under the iCloud check's title, if any.
-    private(set) var iCloudNote: ICloudCheckNote?
+    /// The line under the iCloud check's title. It keeps its last value once
+    /// the check ends, so it doesn't change while the sheet closes.
+    private(set) var iCloudNote = ICloudCheckNote.firstMinute
     /// Whether the open whole welcome should offer the user's data from
     /// iCloud, which arrived meanwhile. `useSyncedData` and
     /// `keepSettingUp` answer it.
@@ -180,8 +181,7 @@ final class Onboarding {
             if !offersSyncedData, OnboardingRules.offersSyncedData(facts) { offersSyncedData = true }
             return
         }
-        let note = arrival?.note
-        if iCloudNote != note { iCloudNote = note }
+        if let note = arrival?.note, iCloudNote != note { iCloudNote = note }
         let next = OnboardingRules.launch(settings, facts: facts)
         if next == .checkingICloud, !settings.iCloudCheckStarted {
             var started = settings
@@ -217,7 +217,6 @@ final class Onboarding {
     /// anything, is the user's from now on and syncs as usual.
     private func stopWatching() {
         offersSyncedData = false
-        iCloudNote = nil
         guard let arrival else { return }
         self.arrival = nil
         arrival.stop()

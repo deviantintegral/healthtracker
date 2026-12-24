@@ -155,16 +155,18 @@ public struct ICloudDownload: Equatable, Sendable {
 
 /// The line under "Syncing with iCloud…". The app owns the words.
 public enum ICloudCheckNote: Equatable, Sendable {
+    /// The check has just started: it can take a minute.
+    case firstMinute
     /// This device has no network connection.
     case offline
     /// A first sync can take a while.
     case slow
 
-    /// How long the check runs before it says so.
+    /// How long the check runs before it says it's slow.
     static let slowAfter: TimeInterval = 60
 
-    public static func note(isOffline: Bool, waited: TimeInterval) -> ICloudCheckNote? {
+    public static func note(isOffline: Bool, waited: TimeInterval) -> ICloudCheckNote {
         if isOffline { return .offline }
-        return waited >= slowAfter ? .slow : nil
+        return waited >= slowAfter ? .slow : .firstMinute
     }
 }

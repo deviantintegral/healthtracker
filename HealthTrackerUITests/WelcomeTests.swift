@@ -267,6 +267,7 @@ final class WelcomeTests: XCTestCase {
         let getStarted = app.descendants(matching: .any).matching(identifier: "welcome-get-started").firstMatch
         // The first weight arrives 2 seconds after the check appears.
         let check = element("welcome-checking-icloud", in: app)
+        XCTAssertEqual(displayedText("welcome-icloud-note", in: app), "This can take a minute.")
         XCTAssertFalse(check.waitToDisappear(timeout: 4), "The check closed when the first record arrived")
 
         #if os(iOS)
@@ -492,14 +493,15 @@ final class WelcomeTests: XCTestCase {
         shoot("Whats New", in: app)
     }
 
-    /// The check of iCloud, with its notes for a slow sync and no network,
+    /// The check of iCloud, with its notes at first, for a slow sync and for no
+    /// network,
     /// and, on iPhone and iPad, the Apple Health page alone, in light and
     /// dark, then the check at a larger text size.
     @MainActor
     func testEvidenceWelcomeICloud() {
         for (script, name) in [("waiting", ""), ("slow", ", slow"), ("offline", ", offline")] {
             let app = launchApp(arguments: ["-show-welcome", "YES", "-icloud-check", script])
-            _ = element(script == "waiting" ? "welcome-checking-icloud" : "welcome-icloud-note", in: app)
+            _ = element("welcome-icloud-note", in: app)
             shoot("Welcome checking iCloud\(name)", in: app)
         }
 
