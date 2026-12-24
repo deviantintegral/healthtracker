@@ -1,0 +1,136 @@
+import Foundation
+
+/// One food's nutrient list, with every value still the text the page prints.
+public struct MenuListItem: Codable, Hashable, Sendable {
+    public struct Field: Codable, Hashable, Sendable {
+        public var label: String
+        /// A nutrient or the serving size.
+        public var role: MenuColumnRole
+        /// The unit the label states; nil means the value's own, or the
+        /// nutrient's.
+        public var unit: MenuColumnUnit?
+        public var text: String
+    }
+
+    public var name: String
+    public var fields: [Field]
+}
+
+/// Finds nutrient lists, the layout of a page about one food: lines that pair
+/// a nutrient's name with its value, under the food's name.
+public enum MenuNutrientListReader {
+    /// A list has at least this many nutrients, energy among them.
+    private static let minimumNutrients = 3
+
+    /// Lines that sit over a list without naming its food.
+    private static let captions: Set<String> = [
+        "nutrition", "nutrition facts", "nutrition information", "nutritional information", "nutrition info",
+        "valeur nutritive", "amount per serving", "daily value", "dv",
+    ]
+
+    private struct List {
+        var name: String?
+        var fields: [MenuListItem.Field]
+        /// The height of the list's text.
+        var lineHeight: Double
+    }
+
+    public static func items(in document: MenuDocument) -> [MenuListItem] {
+        var items: [MenuListItem] = []
+        func close(_ list: List?) {
+            guard let list, let name = list.name else { return }
+            let nutrients = Set(list.fields.compactMap { field in
+                if case .nutrient(let nutrient) = field.role { nutrient } else { nil }
+            })
+            guard nutrients.count >= minimumNutrients, nutrients.contains(.energy) else { return }
+            items.append(MenuListItem(name: name, fields: list.fields))
+        }
+
+        for (_, runs) in Dictionary(grouping: document.runs, by: \.page).sorted(by: { $0.key < $1.key }) {
+            var list: List?
+            /// The lines since the list's last one.
+            var others: [MenuTableCell] = []
+            for line in MenuTablePage(runs: runs).lines {
+                let cells = MenuTablePage.cells(of: line)
+                let fields = fields(in: cells)
+                var whole = cells[0]
+                for cell in cells.dropFirst() { whole.append(cell) }
+                guard !fields.isEmpty else {
+                    others.append(whole)
+                    continue
+                }
+                // Another food's list starts under a heading, or repeats a
+                // nutrient after other text.
+                if let current = list,
+                   others.contains(where: { isHeading($0, over: current.lineHeight) })
+                    || (!others.isEmpty && fields.contains { field in current.fields.contains { $0.role == field.role } }) {
+                    close(current)
+                    list = nil
+                }
+                if list == nil {
+                    list = List(name: name(in: others, over: whole), fields: [], lineHeight: whole.height)
+                }
+                list?.fields += fields
+                others = []
+            }
+            close(list)
+        }
+        return items
+    }
+
+    private static func isCaption(_ cell: MenuTableCell) -> Bool {
+        cell.isNumber || captions.contains(foldedWords(cell.text).joined(separator: " "))
+    }
+
+    private static func isHeading(_ cell: MenuTableCell, over lineHeight: Double) -> Bool {
+        cell.height >= 1.1 * lineHeight && !isCaption(cell)
+    }
+
+    /// The nearest heading above a list's first line: taller text, or else
+    /// the line directly above.
+    private static func name(in others: [MenuTableCell], over first: MenuTableCell) -> String? {
+        if let heading = others.last(where: { isHeading($0, over: first.height) }) { return heading.text }
+        guard let above = others.last(where: { !isCaption($0) }),
+              first.minY - above.maxY <= 1.5 * first.height else { return nil }
+        return above.text
+    }
+
+    /// The names and values a line pairs.
+    private static func fields(in cells: [MenuTableCell]) -> [MenuListItem.Field] {
+        var fields: [MenuListItem.Field] = []
+        var index = 0
+        while index < cells.count {
+            let text = cells[index].text
+            // "Calories 640" or "Fat: 31 g" in one cell, else the name's cell
+            // and the value's after it.
+            if let match = text.wholeMatch(of: /(.*?[^\d\s<.,:])\s*:?\s+(<?\s*\d[\d.,]*\s*(?:g|mg|mcg|µg|kcal|kJ|cal|mL)?)/),
+               let field = field(label: String(match.1), value: String(match.2)) {
+                fields.append(field)
+            } else if index + 1 < cells.count, let field = field(label: text, value: cells[index + 1].text) {
+                fields.append(field)
+                index += 1
+            }
+            index += 1
+        }
+        return fields
+    }
+
+    private static func field(label: String, value: String) -> MenuListItem.Field? {
+        let label = label.trimmingCharacters(in: CharacterSet(charactersIn: ": "))
+        let words = foldedWords(label)
+        // Longer text is a sentence that happens to name a nutrient.
+        guard words.count <= 5 else { return nil }
+        let role = MenuColumnMatcher.role(forHeader: label)
+        switch role {
+        case .nutrient:
+            guard MenuCell.isBlank(value) || MenuCell.number(value) != nil, !value.contains("%") else { return nil }
+        case .servingSize:
+            // "Servings per container" counts servings; it isn't a size.
+            guard !words.contains("servings") else { return nil }
+        default:
+            return nil
+        }
+        return MenuListItem.Field(
+            label: label, role: role, unit: MenuColumnMatcher.unit(forHeader: label), text: value)
+    }
+}

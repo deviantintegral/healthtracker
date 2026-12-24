@@ -39,6 +39,9 @@ extension Food: UndoableModel {
         /// A recipe's method and source link.
         var recipeMethod: String?
         var recipeSourceURL: String?
+        /// The menu item it was copied from, so undoing a delete keeps it
+        /// reused as that item's copy.
+        var menuItemID: String?
         /// Deleting a food nullifies its entries' link to it; re-creating
         /// it links them again.
         var entryIDs: [PersistentIdentifier]
@@ -62,6 +65,7 @@ extension Food: UndoableModel {
             barcode: barcode,
             rating: rating,
             recipeMethod: recipeMethod, recipeSourceURL: recipeSourceURL,
+            menuItemID: menuItemID,
             entryIDs: (entries ?? []).map(\.persistentModelID),
             usedInIDs: (usedIn ?? []).map(\.persistentModelID)
         )
@@ -87,6 +91,7 @@ extension Food: UndoableModel {
         rating = values.rating
         recipeMethod = values.recipeMethod
         recipeSourceURL = values.recipeSourceURL
+        menuItemID = values.menuItemID
         for entry in resolver.models(values.entryIDs, as: FoodEntry.self) where entry.food == nil {
             entry.food = self
         }
@@ -103,7 +108,7 @@ extension Food: UndoableModel {
         [
             "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt",
             "thumbnailData", "panelPhotoData", "isFavorite", "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData",
-            "referenceID", "barcode", "rating", "recipeMethod", "recipeSourceURL", "entries", "ingredients", "usedIn", "pendingScans",
+            "referenceID", "barcode", "rating", "recipeMethod", "recipeSourceURL", "menuItemID", "entries", "ingredients", "usedIn", "pendingScans",
         ]
     }
 
@@ -399,6 +404,44 @@ extension UserProfile: UndoableModel {
 
     public static var undoPropertyNames: Set<String> {
         ["birthDate", "sexRaw", "heightCentimetres", "createdAt", "updatedAt"]
+    }
+}
+
+extension RestaurantMenu: UndoableModel {
+    public struct UndoValues {
+        /// Foods copied from the menu refer to it, so undoing a delete keeps it.
+        var syncID: UUID
+        var name: String
+        var createdAt: Date
+        var modifiedAt: Date
+        var importedAt: Date?
+        var sourceURL: String?
+        var sourceFileName: String?
+        var itemsData: Data?
+    }
+
+    public var undoValues: UndoValues {
+        UndoValues(
+            syncID: syncID, name: name, createdAt: createdAt, modifiedAt: modifiedAt, importedAt: importedAt,
+            sourceURL: sourceURL, sourceFileName: sourceFileName, itemsData: itemsData
+        )
+    }
+
+    public func applyUndoValues(_ values: UndoValues, resolver: ModelUndoResolver) {
+        syncID = values.syncID
+        name = values.name
+        createdAt = values.createdAt
+        modifiedAt = values.modifiedAt
+        importedAt = values.importedAt
+        sourceURL = values.sourceURL
+        sourceFileName = values.sourceFileName
+        itemsData = values.itemsData
+    }
+
+    public static func makeForUndo() -> RestaurantMenu { RestaurantMenu(name: "") }
+
+    public static var undoPropertyNames: Set<String> {
+        ["syncID", "name", "createdAt", "modifiedAt", "importedAt", "sourceURL", "sourceFileName", "itemsData"]
     }
 }
 

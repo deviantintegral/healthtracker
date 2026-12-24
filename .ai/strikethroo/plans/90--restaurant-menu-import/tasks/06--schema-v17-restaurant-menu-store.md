@@ -2,7 +2,7 @@
 id: 6
 group: "storage"
 dependencies: [2, 5]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swiftdata
@@ -19,15 +19,15 @@ Add the stored model for a saved restaurant menu and the food's link to a menu i
 SwiftData versioned schemas and migrations (CloudKit mirroring rules), and the app's undo conventions, tested with Swift Testing on macOS.
 
 ## Acceptance Criteria
-- [ ] `Packages/HealthStore/Sources/HealthStore/SchemaV17.swift` copies `SchemaV16` and adds a `RestaurantMenu` model: a stable identifier following the pattern existing models use for their sync identifiers, `name`, `createdAt`, `modifiedAt`, optional `importedAt`, `sourceURL` and `sourceFileName`, and `itemsData: Data?` in external storage. Every stored property is optional or defaulted, has `@Attribute(.allowsCloudEncryption)` together with any other option, and nothing is unique.
-- [ ] `Food` gains `menuItemID: String?` (encrypted, `internal(set)` like `referenceID`).
-- [ ] `HealthStoreMigrationPlan` lists `SchemaV17` and a lightweight V16 to V17 stage; the typealiases the rest of the package uses point at V17; `MigrationTests` opens a V16 store and finds its foods intact with `menuItemID == nil` and no menus.
-- [ ] `RestaurantMenu.items` reads and writes `[RestaurantMenuItem]` through `itemsData` using the package's stored-JSON helper, and a menu whose data can't be decoded reads as empty rather than crashing.
-- [ ] `RestaurantMenuStore` (an enum with static functions, like `ReferenceFoodStore`) is the only writer: `save(name:items:source:in:)` inserts a menu; `add(_:to:source:)` merges with `RestaurantMenuMerge.adding`; `replace(_:in:source:)` swaps the items; `rename(_:to:)`; `delete(_:in:)`. Each updates `modifiedAt` (and `importedAt` and the source for the three import writes), trims the name, and refuses an empty name by throwing.
-- [ ] `RestaurantMenuStore.menus(in:)` returns saved menus sorted by name then creation date, and `menu(named:in:)` finds one by case- and diacritic-insensitive name (the oldest when sync made two).
-- [ ] `RestaurantMenu` conforms to `UndoableModel` and `Food`'s undo extension covers `menuItemID`; inside `ModelContext.edit(undoManager:_:)`, saving, adding to, replacing, renaming and deleting a menu each undo and redo in one step. `ModelUndoTests.undoCoversEveryStoredProperty` and its model lists include the new model and pass.
-- [ ] `CloudEncryptionTests` passes with the new attributes. Deleting or replacing a menu changes no `Food`.
-- [ ] Verification: `scripts/mac-vm/run.sh packages HealthStore` passes (exit 75 means no VM: say so and rely on CI's macOS job), and `cd Packages/HealthCore && swift test` still passes.
+- [x] `Packages/HealthStore/Sources/HealthStore/SchemaV17.swift` copies `SchemaV16` and adds a `RestaurantMenu` model: a stable identifier following the pattern existing models use for their sync identifiers, `name`, `createdAt`, `modifiedAt`, optional `importedAt`, `sourceURL` and `sourceFileName`, and `itemsData: Data?` in external storage. Every stored property is optional or defaulted, has `@Attribute(.allowsCloudEncryption)` together with any other option, and nothing is unique.
+- [x] `Food` gains `menuItemID: String?` (encrypted, `internal(set)` like `referenceID`).
+- [x] `HealthStoreMigrationPlan` lists `SchemaV17` and a lightweight V16 to V17 stage; the typealiases the rest of the package uses point at V17; `MigrationTests` opens a V16 store and finds its foods intact with `menuItemID == nil` and no menus.
+- [x] `RestaurantMenu.items` reads and writes `[RestaurantMenuItem]` through `itemsData` using the package's stored-JSON helper, and a menu whose data can't be decoded reads as empty rather than crashing.
+- [x] `RestaurantMenuStore` (an enum with static functions, like `ReferenceFoodStore`) is the only writer: `save(name:items:source:in:)` inserts a menu; `add(_:to:source:)` merges with `RestaurantMenuMerge.adding`; `replace(_:in:source:)` swaps the items; `rename(_:to:)`; `delete(_:in:)`. Each updates `modifiedAt` (and `importedAt` and the source for the three import writes), trims the name, and refuses an empty name by throwing.
+- [x] `RestaurantMenuStore.menus(in:)` returns saved menus sorted by name then creation date, and `menu(named:in:)` finds one by case- and diacritic-insensitive name (the oldest when sync made two).
+- [x] `RestaurantMenu` conforms to `UndoableModel` and `Food`'s undo extension covers `menuItemID`; inside `ModelContext.edit(undoManager:_:)`, saving, adding to, replacing, renaming and deleting a menu each undo and redo in one step. `ModelUndoTests.undoCoversEveryStoredProperty` and its model lists include the new model and pass.
+- [x] `CloudEncryptionTests` passes with the new attributes. Deleting or replacing a menu changes no `Food`.
+- [x] Verification: `scripts/mac-vm/run.sh packages HealthStore` passes (exit 75 means no VM: say so and rely on CI's macOS job), and `cd Packages/HealthCore && swift test` still passes.
 
 Use your internal Todo tool to track these and keep on track.
 

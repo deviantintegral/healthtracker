@@ -2,7 +2,9 @@ import Foundation
 import HealthCore
 import SwiftData
 
-/// HealthTracker's current data model.
+/// HealthTracker's data model before restaurant menus. Frozen: it is kept
+/// only so `HealthStoreMigrationPlan` can migrate older stores to
+/// `SchemaV17`.
 ///
 /// SchemaV16 marks every attribute of every main-store model
 /// `.allowsCloudEncryption`, so CloudKit stores the values in encrypted
@@ -740,17 +742,3 @@ public enum SchemaV16: VersionedSchema {
         }
     }
 }
-
-public typealias Food = SchemaV16.Food
-public typealias RecipeIngredient = SchemaV16.RecipeIngredient
-public typealias Meal = SchemaV16.Meal
-public typealias FoodEntry = SchemaV16.FoodEntry
-public typealias WeightEntry = SchemaV16.WeightEntry
-public typealias CalorieGoal = SchemaV16.CalorieGoal
-public typealias DailyActivity = SchemaV16.DailyActivity
-public typealias PendingHealthDeletion = SchemaV16.PendingHealthDeletion
-public typealias HealthSyncState = SchemaV16.HealthSyncState
-public typealias PendingScan = SchemaV16.PendingScan
-public typealias WeightGoal = SchemaV16.WeightGoal
-public typealias UserProfile = SchemaV16.UserProfile
-

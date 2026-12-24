@@ -208,7 +208,7 @@ Data is stored with SwiftData. `HealthStoreContainer.make(_:)` builds the contai
 - `.local()`: an on-disk store in Application Support (inside the sandbox on macOS), with CloudKit off. The default build uses this.
 - `.cloudKit(containerIdentifier:)`: the same store, mirrored to the user's private iCloud database in `iCloud.ca.furrypaws.healthtracker`.
 
-The schema is versioned (`SchemaV16`, migrated from `SchemaV2` through `SchemaV15` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
+The schema is versioned (`SchemaV17`, migrated from `SchemaV2` through `SchemaV16` in `HealthStoreMigrationPlan`). The data model below is described in [Data model](#data-model).
 
 ### Turning on iCloud sync
 
@@ -281,7 +281,7 @@ The CloudKit path is not verified until someone runs this check. Use two devices
 
 ## Data model
 
-Models live in `Packages/HealthStore` (`SchemaV16`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
+Models live in `Packages/HealthStore` (`SchemaV17`). Nutrition maths lives in `Packages/HealthCore` and is tested on Linux.
 
 - `Food`: a reusable library item. Stores its label basis (per serving, per 100 g or per 100 mL), named serving sizes and nutrient amounts, plus a photo of the product front (`thumbnailData`, 1024 px) and, when a scan saved or corrected it, a photo of the nutrition panel (`panelPhotoData`, a CloudKit asset), whether it is a favourite, and the reference food it was copied from (`referenceID`, such as `cnf:1696`). Nutrients come from the `Nutrient` catalogue in HealthCore (energy plus the Canadian/US label nutrients).
 - Recipes: a recipe is a `Food` with a servings count, an optional cooked weight, an optional method (plain text) and source link, and ordered `RecipeIngredient` rows (a food and an amount, plus a snapshot of that food's name and label). Its per-serving nutrition is derived from the ingredients by HealthCore's `RecipeCalculator` and stored in the Food's ordinary label fields as a one-serving label (with a gram weight when the cooked weight is known), so search, logging, snapshots and Health writing treat it like any other food. Nutrients that some ingredients don't state are kept as partial sums and listed on the Food as incomplete; a logged entry copies that list, so Today flags them. Recipes can contain recipes. HealthCore's `RecipeGraph` refuses loops and orders recalculation so inner recipes come first; a loop created by two devices editing at once is reported, not followed. A recipe can have a photo (in the Food's thumbnail) and a rating (`rating`, 1 to 5 stars or none; HealthCore's `RecipeRating` holds the range). Write recipes, their photos and ratings included, and save or delete any food, only through `RecipeStore`, which recalculates the recipes that contain it. A deleted ingredient's row stays, with its snapshot, so its recipes keep their nutrition.
@@ -294,6 +294,7 @@ Models live in `Packages/HealthStore` (`SchemaV16`). Nutrition maths lives in `P
 - `DailyActivity`: active energy for a day, imported from Apple Health. Write it only with `DailyActivityStore.upsert`, which also merges duplicates that sync can create.
 - `PendingScan`: label photos waiting to be read or reviewed, from Foods' Scan Food (see [Barcodes](#barcodes) and [Label scanning](#label-scanning)): the device that runs it, the barcode (none when it was skipped, unless the photos show one), the food it checks (for a correction) and the result. Reviewing or dismissing it deletes it and its photos. Foods also keep the `barcode` they were found by.
 
+- `RestaurantMenu`: a restaurant's menu, imported by the user: its name, its items with their stated nutrition (one JSON value, a CloudKit asset) and where and when they were last imported. Write it only through `RestaurantMenuStore`. A food copied from a menu keeps the item's ID (`menuItemID`) and isn't otherwise linked, so changing or deleting a menu never changes foods.
 - `PendingHealthDeletion`: a synced tombstone left when an app weight or food entry is deleted, so whichever iPhone or iPad syncs next deletes its Health samples.
 - `HealthSyncState`: HealthKit query anchors, the version this device last wrote to Health for each record (keyed by sync identifier), the connected flag, the last sync time, the dietary types this device has been allowed to write, food samples it may have left in Health while one of them was turned off, and the Health weight samples this device imported (kept beside the anchors). It is device-local: it lives in its own `SyncState` configuration that never mirrors to iCloud.
 

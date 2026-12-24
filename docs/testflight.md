@@ -116,7 +116,7 @@ The upload command is `xcrun altool --upload-app`, with `--api-key` and `--api-i
    2. Delete HealthTracker Dev from every device. An older build would create the plain fields again, and an installed app may not sync correctly after a reset.
    3. Choose Reset Environment for Development. This deletes all of its data and record types. It doesn't touch Production.
 3. In Xcode, add `-initialize-cloudkit-schema` to the scheme's launch arguments (Edit Scheme > Run > Arguments) and run a Debug build, signed in to iCloud. The app opens once CloudKit answers. The console shows "Created the CloudKit Development schema", or the error. Remove the argument afterwards.
-4. In CloudKit Console, check every record type: `CD_Food`, `CD_RecipeIngredient`, `CD_Meal`, `CD_FoodEntry`, `CD_WeightEntry`, `CD_CalorieGoal`, `CD_DailyActivity`, `CD_PendingHealthDeletion`, `CD_PendingScan`, `CD_WeightGoal` and `CD_UserProfile`. Nothing should be left over from other branches. Every field must have an "Encrypted" type except:
+4. In CloudKit Console, check every record type: `CD_Food`, `CD_RecipeIngredient`, `CD_Meal`, `CD_FoodEntry`, `CD_WeightEntry`, `CD_CalorieGoal`, `CD_DailyActivity`, `CD_PendingHealthDeletion`, `CD_PendingScan`, `CD_WeightGoal`, `CD_UserProfile` and `CD_RestaurantMenu`. Nothing should be left over from other branches. Every field must have an "Encrypted" type except:
    - `CD_…_ckAsset` fields, which hold large values as assets. CloudKit always encrypts those.
    - Relationships: `CD_recipe` and `CD_food` on `CD_RecipeIngredient`, `CD_food` and `CD_meal` on `CD_FoodEntry`, and `CD_food` on `CD_PendingScan`.
    - `CD_entityName` and any other field Core Data adds for itself, which hold none of the user's values.

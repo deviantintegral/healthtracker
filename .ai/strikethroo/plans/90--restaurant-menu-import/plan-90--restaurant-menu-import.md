@@ -415,10 +415,10 @@ Tasks 14, 15, 16 and 17 all edit `FoodsView.swift`, so they are chained rather t
 - ✔️ Task 03: Table reading and column matching (depends on: 02)
 - ✔️ Task 05: Merge, search and label rules for menu items (depends on: 02)
 
-### Phase 3: Draft and storage
+### ✅ Phase 3: Draft and storage
 **Parallel Tasks:**
-- Task 04: Menu draft, nutrient lists and checks (depends on: 02, 03)
-- Task 06: SchemaV17: saved restaurant menus and their store (depends on: 02, 05)
+- ✔️ Task 04: Menu draft, nutrient lists and checks (depends on: 02, 03)
+- ✔️ Task 06: SchemaV17: saved restaurant menus and their store (depends on: 02, 05)
 
 ### Phase 4: Copy, backup, PDF extraction and preview
 **Parallel Tasks:**

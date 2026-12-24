@@ -9,14 +9,14 @@ import Testing
 struct CloudEncryptionTests {
     /// Settings > iCloud Sync waits for an upload after these are saved.
     @Test func healthSyncStateIsNotASyncedEntity() {
-        #expect(HealthStoreContainer.syncedEntityNames.count == SchemaV16.mainStoreModels.count)
+        #expect(HealthStoreContainer.syncedEntityNames.count == SchemaV17.mainStoreModels.count)
         #expect(HealthStoreContainer.syncedEntityNames.contains("Food"))
         #expect(!HealthStoreContainer.syncedEntityNames.contains("HealthSyncState"))
     }
 
     @Test func everySyncedAttributeIsEncrypted() {
         let entities = HealthStoreContainer.mainSchema.entities
-        #expect(entities.count == SchemaV16.mainStoreModels.count)
+        #expect(entities.count == SchemaV17.mainStoreModels.count)
         let attributes = entities.flatMap { entity in entity.attributes.map { (entity: entity, attribute: $0) } }
         #expect(!attributes.isEmpty)
         let unencrypted = attributes

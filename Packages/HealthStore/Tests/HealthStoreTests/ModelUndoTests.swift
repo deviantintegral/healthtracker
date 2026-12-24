@@ -219,7 +219,7 @@ struct ModelUndoTests {
     /// Every user-edited model is undoable, and its `UndoValues` cover every
     /// stored property. When this fails after a schema change, add the new
     /// property to the model's extension in UndoableModels.swift.
-    @Test(arguments: ["Food", "RecipeIngredient", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion", "PendingScan", "WeightGoal", "UserProfile"])
+    @Test(arguments: ["Food", "RecipeIngredient", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion", "PendingScan", "WeightGoal", "UserProfile", "RestaurantMenu"])
     func undoCoversEveryStoredProperty(entityName: String) throws {
         let covered: [String: Set<String>] = [
             "Food": Food.undoPropertyNames,
@@ -232,6 +232,7 @@ struct ModelUndoTests {
             "PendingScan": PendingScan.undoPropertyNames,
             "WeightGoal": WeightGoal.undoPropertyNames,
             "UserProfile": UserProfile.undoPropertyNames,
+            "RestaurantMenu": RestaurantMenu.undoPropertyNames,
         ]
         let entity = try #require(HealthStoreContainer.schema.entities.first { $0.name == entityName })
         let stored = Set(entity.attributes.map(\.name)).union(entity.relationships.map(\.name))
@@ -240,7 +241,7 @@ struct ModelUndoTests {
 
     @Test func onlySyncEngineModelsAreNotUndoable() {
         let notUndoable = HealthStoreContainer.schema.entities.map(\.name).filter {
-            !["Food", "RecipeIngredient", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion", "PendingScan", "WeightGoal", "UserProfile"].contains($0)
+            !["Food", "RecipeIngredient", "Meal", "FoodEntry", "WeightEntry", "CalorieGoal", "PendingHealthDeletion", "PendingScan", "WeightGoal", "UserProfile", "RestaurantMenu"].contains($0)
         }
         #expect(Set(notUndoable) == ["DailyActivity", "HealthSyncState"])
     }
