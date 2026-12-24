@@ -125,7 +125,7 @@ struct FoodForm: View {
                             }
                         }
                         FlagNotes(flags: flags(for: .brand), field: .brand)
-                        textField("Notes", text: $draft.notes, prompt: "Optional", axis: .vertical, field: .notes, identifier: "food-notes")
+                        notesField
                         Toggle("Favourite", isOn: $draft.isFavorite)
                             .accessibilityIdentifier("food-form-favorite")
                     }
@@ -314,7 +314,12 @@ struct FoodForm: View {
             guard !Task.isCancelled else { return }
         }
         searchedForDuplicates = true
-        duplicates = (try? Food.duplicateCandidates(for: draft.matchDescription, in: modelContext)) ?? []
+        // New Food says "You already have…", so it needs the same name; a
+        // scan's review offers foods that are only possibly the same.
+        let description = draft.matchDescription
+        duplicates = (try? showExisting == nil
+            ? Food.duplicateCandidates(for: description, in: modelContext)
+            : Food.alreadyHave(description, in: modelContext)) ?? []
     }
 
     /// The distinct fields the scan flagged, in form order.
@@ -441,18 +446,41 @@ struct FoodForm: View {
 
     /// A labelled text row, so a filled field still says what it is.
     private func textField(
-        _ label: LocalizedStringKey, text: Binding<String>, prompt: LocalizedStringKey, axis: Axis = .horizontal,
-        field: FoodFormField, identifier: String
+        _ label: LocalizedStringKey, text: Binding<String>, prompt: LocalizedStringKey, field: FoodFormField, identifier: String
     ) -> some View {
         LabeledContent(label) {
-            TextField(label, text: text, prompt: Text(prompt), axis: axis)
+            TextField(label, text: text, prompt: Text(prompt))
                 .labelsHidden()
                 .multilineTextAlignment(.trailing)
-                .submitLabel(axis == .horizontal ? .next : .return)
+                .submitLabel(.next)
                 .focused($focus, equals: field)
                 .accessibilityIdentifier(identifier)
         }
         .id(field)
+    }
+
+    /// Notes, which grows with its text. Return adds a line on iOS.
+    private var notesField: some View {
+        let field = TextField("Notes", text: $draft.notes, prompt: Text("Optional"), axis: .vertical)
+            .labelsHidden()
+            .focused($focus, equals: .notes)
+            .accessibilityIdentifier("food-notes")
+        #if os(macOS)
+        return LabeledContent("Notes") {
+            field.multilineTextAlignment(.trailing)
+        }
+        .id(FoodFormField.notes)
+        #else
+        // The label is above the field, not beside it in a `LabeledContent`:
+        // there the field stays one line tall and hides the rest.
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("Notes")
+                // The field says it.
+                .accessibilityHidden(true)
+            field
+        }
+        .id(FoodFormField.notes)
+        #endif
     }
 
     /// A number row the keyboard bar reaches.
