@@ -10,6 +10,12 @@ import XCTest
 final class FoodFormTests: XCTestCase {
     private let yogurt = "Plain Greek Yogurt"
     private let kefir = "Mango Kefir"
+    /// Several lines. The Mac's wraps, as Return saves there.
+    #if os(macOS)
+    private let note = "Bought at the market on Saturday. Keep in the fridge once opened, and use within five days of opening it. Good with honey."
+    #else
+    private let note = "Bought at the market on Saturday.\nKeep in the fridge once opened.\nUse within five days."
+    #endif
 
     override func setUp() {
         continueAfterFailure = false
@@ -42,7 +48,7 @@ final class FoodFormTests: XCTestCase {
     /// them (issue #365 was the scan review's version). Cancels the form.
     @MainActor
     private func typingKeepsTheFocusAsRowsComeAndGo(in app: XCUIApplication) {
-        press("add-food", in: app)
+        openNewFood(in: app)
         let match = found("new-food-duplicate", in: app)
         let caution = found("food-energy-caution", in: app)
 
@@ -66,9 +72,10 @@ final class FoodFormTests: XCTestCase {
         }
 
         // Name, above the row, and Brand, beside it.
-        type("Plain Greek", then: " Yogurt", into: "food-name", until: match, isShown: true)
-        type("Pizza", then: " Pie", into: "food-name", until: match, isShown: false)
-        type(yogurt, then: " Tub", into: "food-name", until: match, isShown: true)
+        // A word typed twice doesn't change what the name matches.
+        type(yogurt, then: " Plain", into: "food-name", until: match, isShown: true)
+        type("Plain Greek", then: " Dip", into: "food-name", until: match, isShown: false)
+        type(yogurt, then: " Plain", into: "food-name", until: match, isShown: true)
         type("Liber", then: "té", into: "food-brand", until: match, isShown: false)
         type("Oikos", then: " Pro", into: "food-brand", until: match, isShown: true)
         // Nutrition counts once two values can be compared per 100 g, and
@@ -88,7 +95,7 @@ final class FoodFormTests: XCTestCase {
     /// asking or saving, and selects it.
     @MainActor
     private func showFoodGoesToTheFoodYouHave(in app: XCUIApplication) {
-        press("add-food", in: app)
+        openNewFood(in: app)
         _ = element("food-name", in: app)
         XCTAssertFalse(found("new-food-duplicate", in: app).exists, "An empty form has a match")
         attachScreenshot(named: "Food form 1 New Food, empty", app: app)
@@ -111,7 +118,7 @@ final class FoodFormTests: XCTestCase {
     /// typed in directly. Leaves the form filled in for the next stage.
     @MainActor
     private func nextWalksTheForm(in app: XCUIApplication) {
-        press("add-food", in: app)
+        openNewFood(in: app)
         #if os(iOS)
         // Return goes on to Brand.
         type("\(kefir)\n", into: "food-name", in: app)
@@ -119,15 +126,20 @@ final class FoodFormTests: XCTestCase {
         app.typeText("Liberté")
         XCTAssertTrue(found("food-name", in: app).wait(for: \.stringValue, toEqual: kefir, timeout: 5), "Return changed the name")
         let steps = [
-            ("food-notes", ""), ("food-serving-name", ""), ("food-serving-grams", "250"), ("food-serving-milliliters", ""),
+            ("food-notes", note), ("food-serving-name", ""), ("food-serving-grams", "250"), ("food-serving-milliliters", ""),
             ("food-energy", "160"), ("food-totalFat", "4"), ("food-saturatedFat", "2.5"), ("food-transFat", ""),
             ("food-cholesterol", ""), ("food-sodium", "95"), ("food-potassium", ""), ("food-totalCarbohydrate", "24"),
             ("food-dietaryFiber", ""), ("food-totalSugars", "22"), ("food-protein", "8"), ("food-calcium", "300"), ("food-iron", ""),
         ]
+        let emptyNotes = found("food-notes", in: app).frame.height
         for (field, value) in steps {
             press("keyboard-next", in: app)
             assertFocus(field, in: app)
             if !value.isEmpty { app.typeText(value) }
+            if field == "food-notes" {
+                assertNotesShowEveryLine(line: emptyNotes, in: app)
+                attachScreenshot(named: "Food form 4 Notes", app: app)
+            }
             if field == "food-energy" {
                 XCTAssertTrue(found("food-energy-caution", in: app).waitToDisappear(timeout: 5), "Energy's caution stayed with a value")
                 attachScreenshot(named: "Food form 4 Next at Energy", app: app)
@@ -143,6 +155,9 @@ final class FoodFormTests: XCTestCase {
         type(kefir, into: "food-name", in: app)
         type("Liberté", into: "food-brand", in: app)
         XCTAssertFalse(found("keyboard-next", in: app).exists, "The Mac has a keyboard bar")
+        let emptyNotes = found("food-notes", in: app).frame.height
+        type(note, into: "food-notes", in: app)
+        assertNotesShowEveryLine(line: emptyNotes, in: app)
         type("160", into: "food-energy", in: app)
         #endif
     }
@@ -173,6 +188,7 @@ final class FoodFormTests: XCTestCase {
         _ = element("food-name", in: app)
         attachScreenshot(named: "Food form 6 Edit Food", app: app)
         XCTAssertFalse(found("new-food-duplicate", in: app).exists, "Edit Food looks for duplicates")
+        assertNotesShowEveryLine(line: found("food-brand", in: app).frame.height, in: app)
         show(vitaminC, in: app)
         XCTAssertEqual(vitaminC.stringValue, "6")
         press(cancelButton(in: app))
@@ -220,7 +236,7 @@ final class FoodFormTests: XCTestCase {
     /// New Food with a match, from its top to More Nutrients.
     @MainActor
     private func attachNewFood(_ variant: String, in app: XCUIApplication) {
-        press("add-food", in: app)
+        openNewFood(in: app)
         _ = element("food-name", in: app)
         attachScreenshot(named: "Food form 7 New Food, larger text, \(variant)", app: app)
         #if os(iOS)
@@ -237,6 +253,14 @@ final class FoodFormTests: XCTestCase {
         _ = element("new-food-duplicate", in: app)
         #endif
         attachScreenshot(named: "Food form 7 You already have, larger text, \(variant)", app: app)
+        #if os(iOS)
+        let emptyNotes = element("food-notes", in: app).frame.height
+        type(note, into: "food-notes", in: app)
+        press("keyboard-done", in: app)
+        scroll(to: found("food-form-favorite", in: app), in: found("food-form", in: app), maxDrags: 5, x: 0.02)
+        attachScreenshot(named: "Food form 7 Notes, larger text, \(variant)", app: app)
+        assertNotesShowEveryLine(line: emptyNotes, in: app)
+        #endif
         show(found("food-energy-caution", in: app), in: app)
         attachScreenshot(named: "Food form 7 Energy, larger text, \(variant)", app: app)
         showMoreNutrients(in: app)
@@ -247,6 +271,22 @@ final class FoodFormTests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// On iPad, New Food can be in the toolbar's More menu.
+    @MainActor
+    private func openNewFood(in app: XCUIApplication) {
+        pressToolbarButton("add-food", label: "New Food", in: app)
+    }
+
+    /// A long note shows in full: its field is several lines tall, and
+    /// Favourite is below all of it. `line` is a one-line field's height.
+    @MainActor
+    private func assertNotesShowEveryLine(line height: CGFloat, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let notes = element("food-notes", in: app, file: file, line: line).frame
+        XCTAssertGreaterThan(notes.height, height * 1.8, "Notes doesn't grow with its text", file: file, line: line)
+        let favourite = element("food-form-favorite", in: app, file: file, line: line).frame
+        XCTAssertLessThanOrEqual(notes.maxY, favourite.minY + 1, "Notes is cut off", file: file, line: line)
+    }
 
     @MainActor
     private func found(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
