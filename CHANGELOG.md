@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/deviantintegral/healthtracker/compare/healthtracker-v0.3.0...healthtracker-v0.4.0) (2026-12-23)
+
+
+### Features
+
+* **settings:** show iCloud sync status ([#407](https://github.com/deviantintegral/healthtracker/issues/407)) ([e9be030](https://github.com/deviantintegral/healthtracker/commit/e9be03007f08a162de26e4880c25ab5229d7401c))
+
+
+### Bug Fixes
+
+* **onboarding:** wait until iCloud has finished downloading ([#408](https://github.com/deviantintegral/healthtracker/issues/408)) ([ecfb073](https://github.com/deviantintegral/healthtracker/commit/ecfb073034de7324ede52439a2588b7a978c624a))
+
 ## [0.3.0](https://github.com/deviantintegral/healthtracker/compare/healthtracker-v0.2.0...healthtracker-v0.3.0) (2026-12-23)
 
 
