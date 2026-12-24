@@ -317,7 +317,7 @@ Open the PR as a draft, run the Mac VM jobs (`packages`, `build`, `ios --changed
 
 The food form always shows 13 nutrients and keeps the other six under More Nutrients. On iPhone and iPad, Return and a keyboard bar (Previous, Next, Done) go from field to field. Every field keeps its label, empty number fields say "Optional" or nothing, a scan's flags name their field, and an empty Energy says what it costs. New Food from Foods says when you already have a food with that name, and Show Food goes to it without saving. The Change Log lists where this differs from the plan.
 
-Checked on the Mac VMs: `packages`, `build` (no warnings), `ios --changed` and `macos --changed`, plus the classes the time cap deferred that use this form (`ScanFlowTests`, `DuplicateFoodTests`, `BarcodeTests`, `ScrollingTests`, `ReferenceFoodsTests`). HealthCore's 667 tests pass on Linux.
+Checked on the Mac VMs: `packages`, `build` (no warnings), `ios --changed` and `macos --changed`, plus the classes the time cap deferred that use this form (`ScanFlowTests`, `DuplicateFoodTests`, `BarcodeTests`, `ScrollingTests`, `ReferenceFoodsTests`). After the review's fixes and merging `main`, `packages`, `build`, both `--changed` runs, `ScanFlowTests` and `DuplicateFoodTests` on both platforms, and `FoodFormTests` on iPad all passed again. HealthCore's 671 tests pass on Linux.
 
 ### Code Review
 
