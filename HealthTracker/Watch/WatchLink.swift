@@ -16,10 +16,10 @@ private let logger = Logger(subsystem: "ca.furrypaws.healthtracker", category: "
 /// A snapshot goes out (as the application context, which keeps only the
 /// latest) at launch, when the app becomes active, shortly after any save
 /// through the app's model contexts, when a display unit changes, and when
-/// the watch asks. Requests are logged on the main context with HealthStore's
-/// helpers, so Health sync, Spotlight and backups see them like any other
-/// entry. iPhone only: the iPad has no paired watch and the Mac no
-/// WatchConnectivity.
+/// the watch asks. Requests are handled on the main context by HealthStore's
+/// `WatchRequestHandler`, so Health sync, Spotlight and backups see them like
+/// any other entry; this only carries them. iPhone only: the iPad has no
+/// paired watch and the Mac no WatchConnectivity.
 @MainActor
 final class WatchLink {
     /// The IDs of requests already applied, the latest outcomes and the
@@ -203,72 +203,20 @@ final class WatchLink {
 
     // MARK: Requests
 
-    /// Logs a request unless it was applied before, and returns the reply.
+    /// Has HealthStore handle a request, keeps the ledger it returns and
+    /// passes on its reply.
     private func apply(requestData data: Data) -> Data? {
-        let reply: WatchLogReply
-        do {
-            let request = try WatchLogRequest.decode(data)
-            var ledger = Self.loadLedger()
-            if ledger.contains(request.id) {
-                // A retry of a request that got through: logged already.
-                reply = WatchLogReply(requestID: request.id, failure: nil)
-            } else {
-                let context = container.mainContext
-                var foodID: PersistentIdentifier?
-                var weightID: PersistentIdentifier?
-                var entryIDs: [UUID] = []
-                var failure: WatchLogFailure?
-                var needsEdit = true
-                switch request.payload {
-                case .food(let id, _): foodID = EntityID.identifier(from: id)
-                case .updateWeight(let id, _): weightID = EntityID.identifier(from: id)
-                case .weight, .quickCalories: break
-                case .undoFood(let requestID):
-                    switch ledger.undoLookup(for: requestID) {
-                    case .unknown:
-                        failure = .undoNotFound
-                        needsEdit = false
-                    case .nothingToDelete:
-                        // The request logged nothing (it failed): nothing
-                        // to take back.
-                        needsEdit = false
-                    case .entries(let syncIDs):
-                        entryIDs = syncIDs
-                    }
-                }
-                var loggedEntryIDs: [UUID] = []
-                if needsEdit {
-                    // No undo manager: like Siri, the watch isn't one of the
-                    // windows whose Edit > Undo would reach it.
-                    let result = context.edit(undoManager: nil) {
-                        request.apply(food: foodID, weight: weightID, entries: entryIDs, in: context)
-                    }
-                    failure = result.failure
-                    loggedEntryIDs = result.loggedEntryIDs
-                }
-                // `edit` saves without reporting an error. Save again to
-                // see one, so a request that didn't reach the store is
-                // neither reported as done nor recorded as applied.
-                if context.hasChanges {
-                    do {
-                        try context.save()
-                    } catch {
-                        logger.error("Couldn’t save a watch request: \(error.localizedDescription, privacy: .public)")
-                        context.rollback()
-                        failure = .notSaved
-                    }
-                }
-                // Entries are kept for an undo only if the log was saved.
-                ledger.record(request.id, failure: failure, entries: failure == nil ? loggedEntryIDs : [])
-                Self.saveLedger(ledger)
-                reply = WatchLogReply(requestID: request.id, failure: failure)
-            }
-        } catch WatchMessageError.unsupportedVersion {
-            reply = WatchLogReply(requestID: nil, failure: .unsupportedVersion)
-        } catch {
-            reply = WatchLogReply(requestID: nil, failure: .notSaved)
+        let ledger = Self.loadLedger()
+        let handled = WatchRequestHandler.handle(
+            data,
+            ledger: ledger,
+            identifier: EntityID.identifier(from:),
+            in: container.mainContext
+        )
+        if handled.ledger != ledger {
+            Self.saveLedger(handled.ledger)
         }
-        return try? reply.encoded()
+        return try? handled.reply.encoded()
     }
 
     private static func loadLedger() -> WatchRequestLedger {
