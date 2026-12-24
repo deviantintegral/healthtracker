@@ -306,4 +306,43 @@ struct DuplicateMatcherTests {
         #expect(found.map(\.id) == ["own"])
         #expect(found.first?.reasons.barcode == false)
     }
+
+    // MARK: New Food's "You already have…"
+
+    private func named(_ name: String, brand: String? = nil, nutrients: NutrientValues = NutrientValues()) -> FoodMatchDescription {
+        FoodMatchDescription(name: name, brand: brand, labelBasis: .per100Grams, nutrients: nutrients)
+    }
+
+    /// Each is a candidate for a scan's review, but a different food.
+    @Test(arguments: [("Peanut Butter", "Butter"), ("Oat Milk", "Milk"), ("Apple Pie", "Apple")])
+    func aSimilarNameIsNotAFoodYouAlreadyHave(typed: String, saved: String) {
+        let foods = [(id: 1, food: named(saved))]
+        #expect(DuplicateMatcher.candidates(for: named(typed), among: foods).map(\.id) == [1])
+        #expect(DuplicateMatcher.alreadyHave(named(typed), among: foods).isEmpty)
+    }
+
+    @Test(arguments: ["Peanut Butter", "peanut butter", "PEANUT BUTTER", "Butter, peanut"])
+    func theSameNameIsAFoodYouAlreadyHave(typed: String) {
+        let foods = [(id: 1, food: named("Butter")), (id: 2, food: named("Peanut Butter", brand: "Kraft"))]
+        #expect(DuplicateMatcher.alreadyHave(named(typed), among: foods).map(\.id) == [2])
+    }
+
+    /// Another brand of the same food is a different food, as in a scan's
+    /// review.
+    @Test func theSameNameFromAnotherBrandIsNotAFoodYouAlreadyHave() {
+        let foods = [(id: 1, food: named("Peanut Butter", brand: "Kraft"))]
+        #expect(DuplicateMatcher.alreadyHave(named("Peanut Butter", brand: "Skippy"), among: foods).isEmpty)
+    }
+
+    /// Similar names with a matching brand and label score higher than a
+    /// bare same name, and mustn't use up the limit.
+    @Test func similarNamesDoNotCrowdOutTheSameName() {
+        let label = NutrientValues([.energy: 60, .totalFat: 2, .protein: 3])
+        let draft = named("Vanilla Oat Drink Plus Protein", brand: "Oatly", nutrients: label)
+        let similar = ["Vanilla Oat Drink Plus", "Vanilla Oat Drink Protein", "Vanilla Oat Plus Protein"]
+        let foods = similar.enumerated().map { (id: $0.offset, food: named($0.element, brand: "Oatly", nutrients: label)) }
+            + [(id: 9, food: named("Vanilla Oat Drink Plus Protein"))]
+        #expect(DuplicateMatcher.candidates(for: draft, among: foods).map(\.id) == [0, 1, 2])
+        #expect(DuplicateMatcher.alreadyHave(draft, among: foods).map(\.id) == [9])
+    }
 }
