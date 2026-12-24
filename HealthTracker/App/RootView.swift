@@ -78,6 +78,7 @@ struct RootView: View {
             .focusedSceneValue(\.selectedSection, $selection)
             .focusedSceneValue(\.newItem, $newItem)
             .focusedSceneValue(\.dataAction, $dataAction)
+            .modifier(RestaurantsCommand(newItem: $newItem))
             .backupFlow(request: $dataAction, openedFile: $openedBackup, canPresentOpenedFile: canPresentOpenedFile)
             // Files opened from Finder or Files. With `handlesExternalEvents`,
             // one window gets each file: an open one if there is one.

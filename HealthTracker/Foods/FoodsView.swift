@@ -13,6 +13,7 @@ struct FoodsView: View {
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @Query(Food.byName) private var foods: [Food]
     @Query(PendingScan.newestFirst) private var pendingScans: [PendingScan]
+    @Query private var menus: [RestaurantMenu]
     @Binding var newItem: NewItem?
     /// A name Siri asked to open New Food with.
     @Binding var newFoodName: String?
@@ -44,6 +45,12 @@ struct FoodsView: View {
     @State private var photoPreview: PhotoPreviewRequest?
     @State private var referenceResults = ReferenceResults()
     @State private var restaurantResults = RestaurantResults()
+    /// The Restaurants list is pushed over the foods.
+    @State private var showsRestaurants = false
+    /// The restaurant whose menu is shown over that list.
+    @State private var openRestaurant: PersistentIdentifier?
+    /// A sheet or question is up on the Restaurants screens.
+    @State private var restaurantsBusy = false
     /// The Undo banner after a delete, dismiss or merge (iOS).
     @State private var undoOffer: UndoOffer?
     /// Foods (and scans) waiting for the in-use confirmation.
@@ -102,6 +109,12 @@ struct FoodsView: View {
 
     private var selectedRestaurantFoods: [RestaurantMenuSearch.Result] {
         restaurantFoods.filter { selection.contains(.restaurant($0.id)) }
+    }
+
+    /// The Restaurants row, hidden like To Review while searching or showing
+    /// favourites.
+    private var showsRestaurantsRow: Bool {
+        !menus.allSatisfy(\.isDeleted) && !favoritesOnly && !isSearching
     }
 
     /// To Review hides while searching or showing favourites.
@@ -189,7 +202,8 @@ struct FoodsView: View {
 
     /// The list's rows, top to bottom.
     private var shownRows: [FoodListItem] {
-        shownScans.map { .pendingScan($0.persistentModelID) }
+        (showsRestaurantsRow ? [.restaurants] : [])
+            + shownScans.map { .pendingScan($0.persistentModelID) }
             + filteredFoods.map { .food($0.persistentModelID) }
             + restaurantFoods.map { .restaurant($0.id) }
             + referenceFoods.map { .reference($0.id) }
@@ -197,6 +211,9 @@ struct FoodsView: View {
 
     private var list: some View {
         List(selection: $selection) {
+            if showsRestaurantsRow {
+                restaurantsRow
+            }
             PendingScansSection(scans: shownScans) { scans in
                 undoOffer = PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
             } row: { scan in
@@ -273,6 +290,8 @@ struct FoodsView: View {
                 } description: {
                     Text("Add a food from its nutrition label, then build recipes from your foods. Searching also finds Reference Foods, such as apples or flour.")
                 }
+                // It has no buttons, and mustn't cover the Restaurants row.
+                .allowsHitTesting(false)
             } else if isSearching {
                 // Wait for the reference search before saying nothing matched.
                 if filteredFoods.isEmpty && restaurantFoods.isEmpty && referenceFoods.isEmpty
@@ -367,23 +386,7 @@ struct FoodsView: View {
                         select(food)
                     })
                 case .editFood(let food):
-                    FoodForm(
-                        title: String(localized: "Edit Food"),
-                        draft: FoodDraft(food: food),
-                        discardTitle: String(localized: "Discard your changes to this food?"),
-                        addsBarcodeTo: food.persistentModelID
-                    ) { draft in
-                        // Recipes containing the food are recalculated, and a
-                        // barcode added in the form is kept, in the same
-                        // undoable change.
-                        modelContext.edit(undoManager: undoManager) {
-                            draft.apply(to: food)
-                            if food.barcode == nil, let gtin = draft.barcode.flatMap({ GTIN($0) }) {
-                                BarcodeFoodStore.keep(gtin, on: food, in: modelContext)
-                            }
-                            RecipeStore.foodDidChange(food, in: modelContext)
-                        }
-                    }
+                    EditFoodSheet(food: food, undoManager: undoManager)
                 case .newRecipe:
                     RecipeEditor(recipe: nil, undoManager: undoManager)
                 case .importRecipe:
@@ -523,7 +526,7 @@ struct FoodsView: View {
                 self.sheet = nil
             }
         }
-        .focusedSceneValue(\.reviewScan, sheet == nil ? firstReviewableScan.map { scan in ReviewScanAction { review(scan) } } : nil)
+        .focusedSceneValue(\.reviewScan, sheet == nil && !showsRestaurants ? firstReviewableScan.map { scan in ReviewScanAction { review(scan) } } : nil)
         .focusedSceneValue(\.rescanScans, rescannable.isEmpty ? nil : RescanScansAction {
             for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
         })
@@ -558,6 +561,12 @@ struct FoodsView: View {
 
     var body: some View {
         foodList
+        .navigationDestination(isPresented: $showsRestaurants) {
+            RestaurantsView(restaurant: $openRestaurant, requests: restaurantRequests)
+        }
+        // View > Show Restaurants. Not `onNewItem`, so it opens the list
+        // whatever else is waiting.
+        .onChange(of: newItem, initial: true) { showRestaurantsIfAsked() }
         // A shared recipe file: opened from outside the app, or picked. It
         // waits while another sheet or message is up, then shows its review.
         .fileImporter(isPresented: $recipeFileImporterShown, allowedContentTypes: [.healthTrackerRecipe]) { result in
@@ -595,6 +604,55 @@ struct FoodsView: View {
         .onChange(of: choosingAnotherRecipeFile) { chooseAnotherRecipeFileIfAsked() }
         .observes(recipeFileImporterShown)
         .observes(recipeFileFailure?.id)
+    }
+
+    // MARK: Restaurants
+
+    private var restaurantsRow: some View {
+        let count = menus.count { !$0.isDeleted }
+        return Button(action: showRestaurants) {
+            HStack {
+                Label("Restaurants", systemImage: "menucard")
+                Spacer()
+                Text(count.formatted())
+                    .foregroundStyle(.secondary)
+                Image(systemName: "chevron.forward")
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .selectionDisabled()
+        #if os(iOS)
+        .disabled(editMode.isEditing)
+        #endif
+        .accessibilityIdentifier("foods-restaurants")
+    }
+
+    private func showRestaurants() {
+        // Nothing stays selected for menu commands to act on behind the list.
+        selection.removeAll()
+        openRestaurant = nil
+        showsRestaurants = true
+    }
+
+    private func showRestaurantsIfAsked() {
+        // Once the list is up, its screens answer. This one, under them, can
+        // still see the change, and mustn't take the request from them.
+        guard newItem == .restaurants, !showsRestaurants else { return }
+        newItem = nil
+        showRestaurants()
+    }
+
+    private var restaurantRequests: RestaurantRequests {
+        RestaurantRequests(
+            newItem: $newItem, openedRecipe: $openedRecipe, openedMenu: $openedMenu, newFoodName: $newFoodName,
+            isBusy: $restaurantsBusy,
+            leave: {
+                openRestaurant = nil
+                showsRestaurants = false
+            })
     }
 
     // MARK: Shared recipe files
@@ -1002,6 +1060,33 @@ private struct PendingFoodDeletion: Identifiable {
     }
 }
 
+/// The food form for one of the user's foods.
+struct EditFoodSheet: View {
+    let food: Food
+    let undoManager: UndoManager?
+
+    @Environment(\.modelContext) private var modelContext
+
+    var body: some View {
+        FoodForm(
+            title: String(localized: "Edit Food"),
+            draft: FoodDraft(food: food),
+            discardTitle: String(localized: "Discard your changes to this food?"),
+            addsBarcodeTo: food.persistentModelID
+        ) { draft in
+            // Recipes containing the food are recalculated, and a barcode
+            // added in the form is kept, in the same undoable change.
+            modelContext.edit(undoManager: undoManager) {
+                draft.apply(to: food)
+                if food.barcode == nil, let gtin = draft.barcode.flatMap({ GTIN($0) }) {
+                    BarcodeFoodStore.keep(gtin, on: food, in: modelContext)
+                }
+                RecipeStore.foodDidChange(food, in: modelContext)
+            }
+        }
+    }
+}
+
 private enum FoodSheet: Identifiable {
     case new(FoodDraft)
     case editFood(Food)
@@ -1063,6 +1148,8 @@ private enum FoodListItem: Hashable {
     case reference(String)
     /// A saved menu's food, by its item ID.
     case restaurant(String)
+    /// The row that opens the Restaurants list; never selected.
+    case restaurants
     /// A scan in To Review.
     case pendingScan(PersistentIdentifier)
 }

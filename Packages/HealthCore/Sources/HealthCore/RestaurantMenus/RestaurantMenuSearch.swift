@@ -4,6 +4,13 @@ public enum RestaurantMenuSearch {
         public var menuIdentifier: String
         public var menuName: String
         public var item: RestaurantMenuItem
+
+        /// A food chosen from its menu rather than found by a search.
+        public init(menuIdentifier: String, menuName: String, item: RestaurantMenuItem) {
+            self.menuIdentifier = menuIdentifier
+            self.menuName = menuName
+            self.item = item
+        }
     }
 
     /// Items for which every word of `query` starts a word of the item's or

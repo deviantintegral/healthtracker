@@ -2,7 +2,7 @@
 id: 17
 group: "restaurants-ui"
 dependencies: [7, 14, 16]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swiftui
@@ -19,14 +19,14 @@ Add the Restaurants list in Foods: browse a saved menu by the file's own heading
 SwiftUI navigation, lists, menus and commands on iOS and macOS, with undoable writes through HealthStore.
 
 ## Acceptance Criteria
-- [ ] Foods shows a Restaurants row at the top of its list when at least one menu is saved (with the number of restaurants), presented the way Foods presents its other screens on `main`. It opens `RestaurantsView`: saved restaurants by name, each with its number of foods and import date (locale-formatted).
-- [ ] On the Mac a menu command with a free keyboard shortcut opens the Restaurants list in the frontmost window and is disabled when none is saved; `grep -rn keyboardShortcut HealthTracker` confirms the shortcut isn't taken, and the command is in the menu where the codebase puts similar "show" commands.
-- [ ] Choosing a restaurant shows its menu: foods grouped under the file's headings in menu order (foods with no heading first), searchable within the restaurant, each row with serving and energy. Above or below the list: the source (the file's name, or an Open Link row for a link) and "Imported" with the date.
-- [ ] Choosing a food there opens the same first-use confirmation as search does, with Add to My Foods (or opens the copy when it is already in My Foods).
-- [ ] The restaurant's actions: Rename… (a field, refusing an empty name), Import Newer Menu… (opens `RestaurantImportSheet` fixed to this restaurant) and Delete Restaurant…, which asks "Delete Juniper Lane Grill and its 142 foods? Foods you’ve added to My Foods stay." with a Delete Restaurant button. On the Mac these are also in the row's context menu.
-- [ ] Rename and delete go through `RestaurantMenuStore` inside `modelContext.edit(undoManager:_:)` with action names; on iPhone and iPad a delete offers Undo in a banner (`UndoOffer.after`, `.undoBanner`); on the Mac Edit > Undo restores the restaurant with every food.
-- [ ] With no restaurants saved the list is unreachable from the row, but the view still has an empty state for the moment the last one is deleted: what Restaurants are for and an Import Restaurant Menu… button.
-- [ ] Verification: `scripts/mac-vm/run.sh build` passes with no warnings on macOS and iPhone (exit 75: say so).
+- [x] Foods shows a Restaurants row at the top of its list when at least one menu is saved (with the number of restaurants), presented the way Foods presents its other screens on `main`. It opens `RestaurantsView`: saved restaurants by name, each with its number of foods and import date (locale-formatted).
+- [x] On the Mac a menu command with a free keyboard shortcut opens the Restaurants list in the frontmost window and is disabled when none is saved; `grep -rn keyboardShortcut HealthTracker` confirms the shortcut isn't taken, and the command is in the menu where the codebase puts similar "show" commands.
+- [x] Choosing a restaurant shows its menu: foods grouped under the file's headings in menu order (foods with no heading first), searchable within the restaurant, each row with serving and energy. Above or below the list: the source (the file's name, or an Open Link row for a link) and "Imported" with the date.
+- [x] Choosing a food there opens the same first-use confirmation as search does, with Add to My Foods (or opens the copy when it is already in My Foods).
+- [x] The restaurant's actions: Rename… (a field, refusing an empty name), Import Newer Menu… (opens `RestaurantImportSheet` fixed to this restaurant) and Delete Restaurant…, which asks "Delete Juniper Lane Grill and its 142 foods? Foods you’ve added to My Foods stay." with a Delete Restaurant button. On the Mac these are also in the row's context menu.
+- [x] Rename and delete go through `RestaurantMenuStore` inside `modelContext.edit(undoManager:_:)` with action names; on iPhone and iPad a delete offers Undo in a banner (`UndoOffer.after`, `.undoBanner`); on the Mac Edit > Undo restores the restaurant with every food.
+- [x] With no restaurants saved the list is unreachable from the row, but the view still has an empty state for the moment the last one is deleted: what Restaurants are for and an Import Restaurant Menu… button.
+- [x] Verification: `scripts/mac-vm/run.sh build` passes with no warnings on macOS and iPhone (exit 75: say so).
 
 Use your internal Todo tool to track these and keep on track.
 

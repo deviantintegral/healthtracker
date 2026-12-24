@@ -16,6 +16,8 @@ enum NewItem: Hashable, Identifiable {
     /// A restaurant's menu from a link or PDF (File > Import Restaurant
     /// Menu…).
     case importMenu
+    /// The Restaurants list (View > Show Restaurants): nothing is created.
+    case restaurants
     case weight
     /// Add Food for today's meal of this type, or for a new meal of this
     /// type when there's none yet. Requested by a meal reminder.
@@ -30,7 +32,7 @@ enum NewItem: Hashable, Identifiable {
     var section: AppSection {
         switch self {
         case .meal, .addFood, .quickCalories: .log
-        case .food, .scanFood, .recipe, .importRecipe, .importRecipeFile, .importMenu: .foods
+        case .food, .scanFood, .recipe, .importRecipe, .importRecipeFile, .importMenu, .restaurants: .foods
         case .weight: .weight
         }
     }

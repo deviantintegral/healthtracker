@@ -150,6 +150,7 @@ struct FoodCommands: Commands {
     @FocusedValue(\.referenceTarget) private var reference
     @FocusedValue(\.reviewScan) private var reviewScan
     @FocusedValue(\.rescanScans) private var rescanScans
+    @FocusedValue(\.restaurantActions) private var restaurant
 
     var body: some Commands {
         CommandMenu("Food") {
@@ -188,6 +189,16 @@ struct FoodCommands: Commands {
             Button("Rescan") { rescanScans?.rescan() }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(rescanScans == nil)
+            Divider()
+            Button("Rename Restaurant…") { restaurant?.rename() }
+                .keyboardShortcut("e", modifiers: [.command, .control])
+                .disabled(restaurant == nil)
+            Button("Import Newer Menu…") { restaurant?.importNewer() }
+                .keyboardShortcut("o", modifiers: [.command, .control])
+                .disabled(restaurant == nil)
+            Button("Delete Restaurant…") { restaurant?.delete() }
+                .keyboardShortcut(.delete, modifiers: [.command, .control])
+                .disabled(restaurant == nil)
         }
     }
 

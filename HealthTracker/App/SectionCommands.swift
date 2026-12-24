@@ -4,11 +4,20 @@ extension FocusedValues {
     /// The focused window's selected section. Lets menu commands act on the
     /// active window; later plans add their own focused values the same way.
     @Entry var selectedSection: Binding<AppSection>?
+    /// Set by the focused window while a restaurant menu is saved.
+    @Entry var showRestaurants: ShowRestaurantsAction?
 }
 
-/// View menu items that switch sections in the focused window (⌘1–⌘5).
+/// View > Show Restaurants.
+struct ShowRestaurantsAction {
+    let perform: () -> Void
+}
+
+/// View menu items that switch sections in the focused window (⌘1–⌘5), and
+/// Show Restaurants (⌃⌘R), which opens Foods' Restaurants list.
 struct SectionCommands: Commands {
     @FocusedValue(\.selectedSection) private var selection
+    @FocusedValue(\.showRestaurants) private var showRestaurants
 
     var body: some Commands {
         CommandGroup(before: .sidebar) {
@@ -19,6 +28,10 @@ struct SectionCommands: Commands {
                 .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
                 .disabled(selection == nil)
             }
+            Divider()
+            Button("Show Restaurants") { showRestaurants?.perform() }
+                .keyboardShortcut("r", modifiers: [.command, .control])
+                .disabled(showRestaurants == nil)
             Divider()
         }
     }
