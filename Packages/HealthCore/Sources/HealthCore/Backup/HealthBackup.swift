@@ -5,7 +5,8 @@ import Foundation
 /// This is the open, documented file format (`docs/backup-format.md`). The
 /// store maps its models to and from it; `HealthBackupCodec` reads and
 /// writes it: a zip archive of `backup.json` and photo files since version
-/// 2, a single JSON file with base64 photos in version 1.
+/// 2, a single JSON file with base64 photos in version 1. Version 3 has
+/// version 2's layout and may hold restaurant menus.
 ///
 /// Compatibility rules:
 /// - Only `format`, `formatVersion` and the record arrays are required.
@@ -13,15 +14,18 @@ import Foundation
 ///   newer fields) and files with fields this version doesn't know (which
 ///   are ignored) both read. A restore skips records whose required fields
 ///   are missing (`BackupRestorePlan`).
-/// - Adding an optional field never changes `formatVersion`. The version
-///   goes up only when existing data must be read differently, and the
+/// - Adding an optional field doesn't change `formatVersion`. The version
+///   goes up when existing data must be read differently, or when an older
+///   app restoring the file would silently lose a whole kind of record. The
 ///   decoder keeps reading every earlier version. It refuses later versions.
 public struct HealthBackup: Codable, Equatable, Sendable {
     /// The value of `format` in every backup file.
     public static let formatMarker = "healthtracker-backup"
     /// The format version this app writes. Version 2 moved photos out of
-    /// the JSON into files in a zip archive.
-    public static let currentFormatVersion = 2
+    /// the JSON into files in a zip archive. Version 3 added restaurant
+    /// menus, so an app that doesn't know them refuses the file rather than
+    /// dropping them.
+    public static let currentFormatVersion = 3
 
     public var format: String
     public var formatVersion: Int
@@ -43,6 +47,9 @@ public struct HealthBackup: Codable, Equatable, Sendable {
     /// when never saved, and in files from before weight goals; both restore
     /// as no profile.
     public var userProfile: UserProfile?
+    /// The saved restaurant menus. Absent when there are none, and in files
+    /// from before version 3.
+    public var restaurantMenus: [RestaurantMenu]?
 
     public init(
         exportedAt: Date? = nil,
@@ -54,7 +61,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         dailyActivity: [DailyActivity] = [],
         pendingScans: [PendingScan]? = nil,
         weightGoal: WeightGoal? = nil,
-        userProfile: UserProfile? = nil
+        userProfile: UserProfile? = nil,
+        restaurantMenus: [RestaurantMenu]? = nil
     ) {
         self.format = Self.formatMarker
         self.formatVersion = Self.currentFormatVersion
@@ -68,6 +76,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         self.pendingScans = pendingScans
         self.weightGoal = weightGoal
         self.userProfile = userProfile
+        self.restaurantMenus = restaurantMenus
     }
 
     public init(from decoder: any Decoder) throws {
@@ -86,6 +95,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         // absent (then skipped as unreadable) rather than failing the file.
         weightGoal = c.lenient(WeightGoal.self, .weightGoal)
         userProfile = c.lenient(UserProfile.self, .userProfile)
+        restaurantMenus = try c.decodeIfPresent([RestaurantMenu].self, forKey: .restaurantMenus)
     }
 
     /// A reusable food and its label.
@@ -142,6 +152,11 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         /// recipes, for foods saved before foods kept their panel, and in
         /// older files.
         public var panelPhoto: Data?
+        /// The restaurant menu item it was copied from: the menu's
+        /// `RestaurantMenu.identifier`, "/" and the item's key. The menu may
+        /// be gone since. Absent for other foods and in files from before
+        /// version 3.
+        public var menuItemID: String?
 
         public init(
             id: String? = nil, name: String? = nil, brand: String? = nil, notes: String? = nil,
@@ -150,7 +165,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             recipeServings: Double? = nil, recipeCookedWeightGrams: Double? = nil,
             incompleteNutrients: [String]? = nil, ingredients: [RecipeIngredient]? = nil,
             referenceID: String? = nil, barcode: String? = nil, rating: Int? = nil,
-            recipeMethod: String? = nil, recipeSourceURL: String? = nil, panelPhoto: Data? = nil
+            recipeMethod: String? = nil, recipeSourceURL: String? = nil, panelPhoto: Data? = nil,
+            menuItemID: String? = nil
         ) {
             self.id = id
             self.name = name
@@ -173,6 +189,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.recipeMethod = recipeMethod
             self.recipeSourceURL = recipeSourceURL
             self.panelPhoto = panelPhoto
+            self.menuItemID = menuItemID
         }
 
         public init(from decoder: any Decoder) throws {
@@ -198,6 +215,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             recipeMethod = c.lenient(String.self, .recipeMethod)
             recipeSourceURL = c.lenient(String.self, .recipeSourceURL)
             panelPhoto = c.lenient(Data.self, .panelPhoto)
+            menuItemID = c.lenient(String.self, .menuItemID)
         }
     }
 
@@ -556,6 +574,62 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         }
     }
 
+    /// A saved restaurant menu, with the values the restaurant states.
+    public struct RestaurantMenu: Codable, Equatable, Sendable {
+        /// Stable identity; `Food.menuItemID` starts with it.
+        public var identifier: UUID?
+        /// The restaurant's name.
+        public var name: String?
+        public var createdAt: Date?
+        public var modifiedAt: Date?
+        /// When items were last imported.
+        public var importedAt: Date?
+        /// The last import's link; absent when it was a file.
+        public var sourceURL: String?
+        /// The last import's file name; absent when it was a link.
+        public var sourceFileName: String?
+        /// The items in the menu's order. One that can't be read is left out
+        /// and the rest are kept.
+        public var items: [RestaurantMenuItem]?
+
+        public init(
+            identifier: UUID? = nil, name: String? = nil, createdAt: Date? = nil, modifiedAt: Date? = nil, importedAt: Date? = nil,
+            sourceURL: String? = nil, sourceFileName: String? = nil, items: [RestaurantMenuItem]? = nil
+        ) {
+            self.identifier = identifier
+            self.name = name
+            self.createdAt = createdAt
+            self.modifiedAt = modifiedAt
+            self.importedAt = importedAt
+            self.sourceURL = sourceURL
+            self.sourceFileName = sourceFileName
+            self.items = items
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            identifier = c.lenient(UUID.self, .identifier)
+            name = c.lenient(String.self, .name)
+            createdAt = c.lenient(Date.self, .createdAt)
+            modifiedAt = c.lenient(Date.self, .modifiedAt)
+            importedAt = c.lenient(Date.self, .importedAt)
+            sourceURL = c.lenient(String.self, .sourceURL)
+            sourceFileName = c.lenient(String.self, .sourceFileName)
+            items = c.lenient([ReadableItem].self, .items)?.compactMap(\.item)
+        }
+
+        /// An item, or nil when it can't be read. `RestaurantMenuItem`
+        /// itself decodes strictly, so without this one bad item would lose
+        /// the whole menu's.
+        private struct ReadableItem: Decodable {
+            let item: RestaurantMenuItem?
+
+            init(from decoder: any Decoder) throws {
+                item = try? RestaurantMenuItem(from: decoder)
+            }
+        }
+    }
+
     /// What the restore confirmation shows.
     public var summary: Summary {
         Summary(
@@ -570,7 +644,8 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             recipeIngredients: foods.reduce(0) { $0 + ($1.ingredients?.count ?? 0) },
             pendingScans: pendingScans?.count ?? 0,
             weightGoals: weightGoal == nil ? 0 : 1,
-            userProfiles: userProfile == nil ? 0 : 1
+            userProfiles: userProfile == nil ? 0 : 1,
+            restaurantMenus: restaurantMenus?.count ?? 0
         )
     }
 
@@ -591,11 +666,13 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         public var weightGoals: Int
         /// 1 with a profile, else 0.
         public var userProfiles: Int
+        /// Saved restaurant menus, not their items.
+        public var restaurantMenus: Int
 
         public init(
             exportedAt: Date?, appVersion: String?, foods: Int, meals: Int, foodEntries: Int, weights: Int,
             calorieGoals: Int, activityDays: Int, recipeIngredients: Int = 0, pendingScans: Int = 0,
-            weightGoals: Int = 0, userProfiles: Int = 0
+            weightGoals: Int = 0, userProfiles: Int = 0, restaurantMenus: Int = 0
         ) {
             self.exportedAt = exportedAt
             self.appVersion = appVersion
@@ -609,6 +686,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
             self.pendingScans = pendingScans
             self.weightGoals = weightGoals
             self.userProfiles = userProfiles
+            self.restaurantMenus = restaurantMenus
         }
 
         /// Whether the backup holds no records at all.
@@ -619,6 +697,7 @@ public struct HealthBackup: Codable, Equatable, Sendable {
         /// Every record, food entries included.
         var recordCount: Int {
             foods + meals + foodEntries + weights + calorieGoals + activityDays + recipeIngredients + pendingScans + weightGoals + userProfiles
+                + restaurantMenus
         }
     }
 }

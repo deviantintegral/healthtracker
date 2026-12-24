@@ -2,7 +2,7 @@
 id: 10
 group: "extraction"
 dependencies: [1, 4]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swift
@@ -19,13 +19,13 @@ Read a PDF's text with its positions into a `MenuDocument` using PDFKit, and ref
 Swift in the app target with PDFKit, tested in the app's unit test target on macOS.
 
 ## Acceptance Criteria
-- [ ] New folder `HealthTracker/RestaurantImport/` holds `MenuPDFExtractor` with `static func document(from data: Data, fileName: String?) throws(MenuPDFError) -> MenuDocument`: runs are one per text line fragment (or word), with page index and a top-left-origin box (PDFKit's bottom-left origin is flipped using the page's bounds), using the PDFKit calls task 1's findings say gave the most usable positions.
-- [ ] `hints.documentTitle` comes from the PDF's title attribute and `hints.fileName` from the argument.
-- [ ] `MenuPDFError` cases: `.notAPDF`, `.locked` (needs a password), `.noText` (fewer than 20 characters of text in the whole document: a scan), `.tooLarge` (over 20 MB or 200 pages). Each has a message for the import sheet with a next step, following `docs/ui-text.md`.
-- [ ] The fixtures folder `Packages/HealthCore/Tests/HealthCoreTests/Fixtures/RestaurantMenus` is added to the `HealthTrackerTests` bundle as a folder resource in `project.yml`, and a helper in the test target loads a fixture by name.
-- [ ] `HealthTrackerTests/MenuPDFExtractorTests.swift`: for each of `standard-en`, `reordered-fr` and `no-serving-allergens`, extracting `pdfs/<name>.pdf` and reading it with `MenuImportReader.read` gives items equal to `expected/<name>.json`; a locked PDF and an image-only PDF made in the test with PDFKit and CoreGraphics give `.locked` and `.noText`; random bytes give `.notAPDF`.
-- [ ] Verification: `scripts/mac-vm/run.sh build` passes with no warnings and `scripts/mac-vm/run.sh macos --changed` runs the new unit tests green (exit 75: say so, and the PR's CI is the check).
-- [ ] Per the plan's "Stage 1 Findings": runs are words, made by splitting `PDFPage.string` and taking `selection(for:)` then `bounds(for:)` for each word; `characterBounds(at:)` and `selectionsByLine()` are not used; a rotated word keeps its tall, narrow box. The `rotated-headers` fixture PDF is included in the fixture test.
+- [x] New folder `HealthTracker/RestaurantImport/` holds `MenuPDFExtractor` with `static func document(from data: Data, fileName: String?) throws(MenuPDFError) -> MenuDocument`: runs are one per text line fragment (or word), with page index and a top-left-origin box (PDFKit's bottom-left origin is flipped using the page's bounds), using the PDFKit calls task 1's findings say gave the most usable positions.
+- [x] `hints.documentTitle` comes from the PDF's title attribute and `hints.fileName` from the argument.
+- [x] `MenuPDFError` cases: `.notAPDF`, `.locked` (needs a password), `.noText` (fewer than 20 characters of text in the whole document: a scan), `.tooLarge` (over 20 MB or 200 pages). Each has a message for the import sheet with a next step, following `docs/ui-text.md`.
+- [x] The fixtures folder `Packages/HealthCore/Tests/HealthCoreTests/Fixtures/RestaurantMenus` is added to the `HealthTrackerTests` bundle as a folder resource in `project.yml`, and a helper in the test target loads a fixture by name.
+- [x] `HealthTrackerTests/MenuPDFExtractorTests.swift`: for each of `standard-en`, `reordered-fr` and `no-serving-allergens`, extracting `pdfs/<name>.pdf` and reading it with `MenuImportReader.read` gives items equal to `expected/<name>.json`; a locked PDF and an image-only PDF made in the test with PDFKit and CoreGraphics give `.locked` and `.noText`; random bytes give `.notAPDF`.
+- [x] Verification: `scripts/mac-vm/run.sh build` passes with no warnings and `scripts/mac-vm/run.sh macos --changed` runs the new unit tests green (exit 75: say so, and the PR's CI is the check).
+- [x] Per the plan's "Stage 1 Findings": runs are words, made by splitting `PDFPage.string` and taking `selection(for:)` then `bounds(for:)` for each word; `characterBounds(at:)` and `selectionsByLine()` are not used; a rotated word keeps its tall, narrow box. The `rotated-headers` fixture PDF is included in the fixture test.
 
 Use your internal Todo tool to track these and keep on track.
 

@@ -307,6 +307,7 @@ HealthTracker/Onboarding/ WelcomeTests
 HealthTracker/Scanning/ $scan
 HealthTracker/Photos/ $foods $scan $recipes
 HealthTracker/RecipeImport/ RecipeImportTests RecipeTests
+HealthTracker/RestaurantImport/ smoke
 HealthTracker/Sharing/ RecipeSharingTests $recipes
 HealthTracker/Siri/ SiriTests $log $foods
 HealthTracker/Resources/ smoke

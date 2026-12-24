@@ -2,7 +2,7 @@
 id: 7
 group: "storage"
 dependencies: [5, 6]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swiftdata
@@ -19,12 +19,12 @@ Add the HealthStore helper that copies a menu item into a `Food` the first time 
 SwiftData and the app's undo and recipe-recalculation conventions, tested with Swift Testing on macOS.
 
 ## Acceptance Criteria
-- [ ] `RestaurantFoodStore.status(of:in menu:context:)` returns `.new`, `.copied(Food)` when the oldest food with the item's ID still matches the item (`RestaurantMenuItem.matchesLabel`), or `.changed(Food)` when such a food exists but its label differs.
-- [ ] `RestaurantFoodStore.food(for:in menu:named:context:)` returns the matching copy when there is one and otherwise inserts a new `Food` with the given name (the item's name unless the user edited it), `brand` set to the menu's name, the item's `labelBasis` and nutrients, and `menuItemID` set. New foods are inserted directly, as `BarcodeFoodStore` does.
-- [ ] `RestaurantFoodStore.update(_ food:from:)` applies a changed item to an existing copy only through `Food.replaceLabel`, so recipes that use the food are recalculated; `addAsNew(...)` inserts a second food with the same `menuItemID`, after which `status` reports `.copied` for the newest matching food.
-- [ ] Wrapped in one `ModelContext.edit(undoManager:_:)` with a log (`FoodEntry.log`), copying and logging undo together in one step, leaving no food and no entry.
-- [ ] Tests in `RestaurantFoodStoreTests.swift` cover: first use creates exactly one food with the restaurant as its brand; second use reuses it; a replaced menu with changed values reports `.changed`, and update changes the food's label and a recipe containing it; add as new keeps the old food untouched; deleting the menu leaves the food usable; two sync-made copies resolve to the oldest.
-- [ ] Verification: `scripts/mac-vm/run.sh packages HealthStore --filter RestaurantFoodStore` passes (exit 75: say so and rely on CI).
+- [x] `RestaurantFoodStore.status(of:in menu:context:)` returns `.new`, `.copied(Food)` when the oldest food with the item's ID still matches the item (`RestaurantMenuItem.matchesLabel`), or `.changed(Food)` when such a food exists but its label differs.
+- [x] `RestaurantFoodStore.food(for:in menu:named:context:)` returns the matching copy when there is one and otherwise inserts a new `Food` with the given name (the item's name unless the user edited it), `brand` set to the menu's name, the item's `labelBasis` and nutrients, and `menuItemID` set. New foods are inserted directly, as `BarcodeFoodStore` does.
+- [x] `RestaurantFoodStore.update(_ food:from:)` applies a changed item to an existing copy only through `Food.replaceLabel`, so recipes that use the food are recalculated; `addAsNew(...)` inserts a second food with the same `menuItemID`, after which `status` reports `.copied` for the newest matching food.
+- [x] Wrapped in one `ModelContext.edit(undoManager:_:)` with a log (`FoodEntry.log`), copying and logging undo together in one step, leaving no food and no entry.
+- [x] Tests in `RestaurantFoodStoreTests.swift` cover: first use creates exactly one food with the restaurant as its brand; second use reuses it; a replaced menu with changed values reports `.changed`, and update changes the food's label and a recipe containing it; add as new keeps the old food untouched; deleting the menu leaves the food usable; two sync-made copies resolve to the oldest.
+- [x] Verification: `scripts/mac-vm/run.sh packages HealthStore --filter RestaurantFoodStore` passes (exit 75: say so and rely on CI).
 
 Use your internal Todo tool to track these and keep on track.
 

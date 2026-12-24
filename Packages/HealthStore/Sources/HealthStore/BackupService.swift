@@ -131,9 +131,9 @@ public actor BackupService: ModelActor {
     /// Fresh Start: writes a safety backup of the current data, then
     /// empties the store (see `BackupRestorer.eraseAll`).
     ///
-    /// Removes every food, recipe, meal, food entry, app weight, calorie
-    /// goal, the weight goal, the profile and every day of Active Energy in
-    /// one save; in CloudKit builds the deletions reach every device.
+    /// Removes every food, recipe, restaurant menu, meal, food entry, app
+    /// weight, calorie goal, the weight goal, the profile and every day of
+    /// Active Energy in one save; in CloudKit builds the deletions reach every device.
     /// Weights imported from Apple Health, queued tombstones and the Health
     /// sync bookkeeping stay, apart from the last sync date.
     ///

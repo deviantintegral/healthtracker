@@ -36,6 +36,7 @@ public struct BackupRestorePlan: Equatable, Sendable {
             scans.filter { $0.isRestorable(foodIDs: foodIDs) }
         }
         records.weightGoal = backup.weightGoal.flatMap { $0.isRestorable ? $0 : nil }
+        records.restaurantMenus = backup.restaurantMenus?.filter(\.isRestorable)
         self.records = records
         healthWeights = backup.weights.count - appWeights.count
         unreadable = backup.summary.recordCount - records.summary.recordCount - healthWeights
@@ -129,6 +130,15 @@ private extension HealthBackup.WeightGoal {
     var isRestorable: Bool {
         guard let goalKilograms else { return false }
         return goalKilograms.isFinite && goalKilograms > 0
+    }
+}
+
+private extension HealthBackup.RestaurantMenu {
+    /// Without its identifier a menu would lose the foods copied from it,
+    /// and every menu has a name.
+    var isRestorable: Bool {
+        guard identifier != nil, let name else { return false }
+        return !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }
 

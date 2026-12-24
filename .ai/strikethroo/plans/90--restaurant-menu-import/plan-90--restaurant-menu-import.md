@@ -420,12 +420,12 @@ Tasks 14, 15, 16 and 17 all edit `FoodsView.swift`, so they are chained rather t
 - ✔️ Task 04: Menu draft, nutrient lists and checks (depends on: 02, 03)
 - ✔️ Task 06: SchemaV17: saved restaurant menus and their store (depends on: 02, 05)
 
-### Phase 4: Copy, backup, PDF extraction and preview
+### ✅ Phase 4: Copy, backup, PDF extraction and preview
 **Parallel Tasks:**
-- Task 07: Copy a menu item into My Foods (depends on: 05, 06)
-- Task 08: Backup format version 3 with saved menus (depends on: 06)
-- Task 10: PDF text extractor (depends on: 01, 04)
-- Task 13: Import preview and saving the menu (depends on: 04, 05, 06)
+- ✔️ Task 07: Copy a menu item into My Foods (depends on: 05, 06)
+- ✔️ Task 08: Backup format version 3 with saved menus (depends on: 06)
+- ✔️ Task 10: PDF text extractor (depends on: 01, 04)
+- ✔️ Task 13: Import preview and saving the menu (depends on: 04, 05, 06)
 
 ### Phase 5: Web loading and search
 **Parallel Tasks:**

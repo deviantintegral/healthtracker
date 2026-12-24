@@ -17,7 +17,7 @@ public enum RestaurantMenuError: Error, Equatable, Sendable {
 }
 
 /// The user's saved restaurant menus. This is the only way menus are
-/// written.
+/// written, apart from a restore or Fresh Start (`BackupRestorer`).
 ///
 /// Nothing here saves: wrap each write in `ModelContext.edit(undoManager:_:)`.
 /// No write changes a `Food`. Foods copied from a menu refer to it only by

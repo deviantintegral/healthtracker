@@ -752,11 +752,6 @@ struct BackupTests {
         #expect(try count(UserProfile.self, in: reread) == 0)
     }
 
-    /// Every stored attribute and relationship of every model must be in
-    /// the backup, or listed here as deliberately left out. When this fails
-    /// after a schema change, map the new field in `BackupExporter`,
-    /// `BackupRestorer` and `HealthBackup` (as an optional field; see
-    /// docs/backup-format.md), then add it here.
     @Test func aQuickCaloriesEntryRoundTripsAndIsNeverLinkedToAFood() throws {
         let original = try newContext()
         let oats = Food(name: "Oats", labelBasis: .per100Grams, nutrients: NutrientValues([.energy: 380]))
@@ -831,13 +826,73 @@ struct BackupTests {
         #expect(try CalorieGoal.inEffect(on: nov2.adding(days: -10), in: restored)?.source == .entered)
     }
 
+    @Test func restaurantMenusRoundTripWithTheFoodLinkAndARestoreOrFreshStartReplacesThem() async throws {
+        let sirloin = RestaurantMenuItem(name: "Sirloin", section: "Steaks", servingText: "219 g", servingGrams: 219, nutrients: [.energy: 390, .protein: 45])
+        let fries = RestaurantMenuItem(name: "Fries", nutrients: [.energy: 450])
+        let original = try newContext()
+        let grill = try RestaurantMenuStore.save(name: "Prairie Grill", items: [sirloin, fries], source: .link("https://example.com/menu.pdf"), in: original)
+        try RestaurantMenuStore.save(name: "Noodle Bar", items: [fries], source: .file(name: "noodles.pdf"), in: original)
+        let copy = Food(name: "Sirloin", brand: "Prairie Grill", labelBasis: .serving(ServingSize(name: "219 g", grams: 219)), nutrients: NutrientValues([.energy: 390]))
+        let link = sirloin.itemID(menuIdentifier: grill.identifier)
+        copy.menuItemID = link
+        original.insert(copy)
+        try original.save()
+        let backup = try BackupExporter.backup(from: original, exportedAt: exportedAt)
+        #expect(backup.summary.restaurantMenus == 2)
+        #expect(backup.foods.map(\.menuItemID) == [link])
+
+        // Through the file, into a store with another menu: the backup's
+        // menus replace it.
+        let decoded = try HealthBackupCodec.decode(HealthBackupCodec.encode(backup)).backup
+        let container = try HealthStoreContainer.make(.inMemory)
+        let restored = ModelContext(container)
+        try RestaurantMenuStore.save(name: "Old Diner", items: [fries], source: .file(name: "old.pdf"), in: restored)
+        try restored.save()
+        try BackupRestorer.replaceAll(with: decoded, in: restored)
+        #expect(try BackupExporter.backup(from: restored, exportedAt: exportedAt) == decoded)
+        let menus = try RestaurantMenuStore.menus(in: restored)
+        #expect(menus.map(\.name) == ["Noodle Bar", "Prairie Grill"])
+        #expect(menus.map(\.sourceFileName) == ["noodles.pdf", nil])
+        #expect(menus.map(\.sourceURL) == [nil, "https://example.com/menu.pdf"])
+        let restoredGrill = try #require(menus.last)
+        #expect(restoredGrill.items == [sirloin, fries])
+        // The restored copy still names the item in the restored menu.
+        let food = try #require(try restored.fetch(FetchDescriptor<Food>()).first)
+        #expect(food.menuItemID == restoredGrill.items[0].itemID(menuIdentifier: restoredGrill.identifier))
+
+        // Fresh Start removes the menus, its safety copy holds them, and
+        // Restore Previous Data brings them back.
+        let directory = FileManager.default.temporaryDirectory.appending(path: "SafetyBackupTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let service = BackupService(modelContainer: container, safetyBackups: SafetyBackupStore(directory: directory), appVersion: nil)
+        try await service.freshStart(removingHealthSamples: false)
+        #expect(try count(RestaurantMenu.self, in: ModelContext(container)) == 0)
+        try await service.restorePrevious()
+        #expect(try BackupExporter.backup(from: ModelContext(container), exportedAt: exportedAt) == decoded)
+
+        // A backup from before menus restores as none, and foods unlinked.
+        let older = """
+        {"format": "healthtracker-backup", "formatVersion": 2, "meals": [], "weights": [], "calorieGoals": [], "dailyActivity": [],
+         "foods": [{"id": "food-1", "name": "Oats", "labelBasis": {"per100Grams": {}}, "nutrients": {"energy": 380}}]}
+        """
+        let last = ModelContext(container)
+        try BackupRestorer.replaceAll(with: try HealthBackupCodec.decode(Data(older.utf8)).backup, in: last)
+        #expect(try count(RestaurantMenu.self, in: last) == 0)
+        #expect(try last.fetch(FetchDescriptor<Food>()).map(\.menuItemID) == [nil])
+    }
+
+    /// Every stored attribute and relationship of every model must be in
+    /// the backup, or listed here as deliberately left out. When this fails
+    /// after a schema change, map the new field in `BackupExporter`,
+    /// `BackupRestorer` and `HealthBackup` (as an optional field; see
+    /// docs/backup-format.md), then add it here.
     @Test func theBackupCoversEveryStoredProperty() {
         let mapped: [String: Set<String>] = [
             "Food": [
                 "name", "brand", "notes", "labelBasisData", "servingSizesData", "nutrientsData", "createdAt", "modifiedAt", "thumbnailData", "panelPhotoData", "isFavorite", "entries",
                 "recipeServings", "recipeCookedWeightGrams", "incompleteNutrientsData", "ingredients", "usedIn", "referenceID", "barcode",
                 "pendingScans", "rating",
-                "recipeMethod", "recipeSourceURL",
+                "recipeMethod", "recipeSourceURL", "menuItemID",
             ],
             // `position` is the ingredient's order in its recipe's array.
             "RecipeIngredient": [
@@ -857,18 +912,17 @@ struct BackupTests {
             ],
             "WeightGoal": ["goalKilograms", "startKilograms", "targetDay", "timeZoneIdentifier", "createdAt", "updatedAt"],
             "UserProfile": ["birthDate", "sexRaw", "heightCentimetres", "createdAt", "updatedAt"],
+            // `syncID` is the menu's `identifier`.
+            "RestaurantMenu": ["syncID", "name", "createdAt", "modifiedAt", "importedAt", "sourceURL", "sourceFileName", "itemsData"],
         ]
         // Health sync bookkeeping, not user data: tombstones are consumed by
         // the next sync, and sync state is device-local.
         let excluded: Set<String> = ["PendingHealthDeletion", "HealthSyncState"]
-        // Plan 90 task 8 maps these.
-        let notYetMapped: Set<String> = ["RestaurantMenu", "Food.menuItemID"]
 
         let entities = HealthStoreContainer.schema.entities
-        #expect(Set(entities.map(\.name)) == Set(mapped.keys).union(excluded).union(["RestaurantMenu"]))
-        for entity in entities where !excluded.union(notYetMapped).contains(entity.name) {
+        #expect(Set(entities.map(\.name)) == Set(mapped.keys).union(excluded))
+        for entity in entities where !excluded.contains(entity.name) {
             let stored = Set(entity.attributes.map(\.name)).union(entity.relationships.map(\.name))
-                .filter { !notYetMapped.contains("\(entity.name).\($0)") }
             #expect(stored == mapped[entity.name], "\(entity.name): unmapped \(stored.subtracting(mapped[entity.name] ?? []).sorted())")
         }
     }

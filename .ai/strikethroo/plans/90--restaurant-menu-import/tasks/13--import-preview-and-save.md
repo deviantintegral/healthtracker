@@ -2,7 +2,7 @@
 id: 13
 group: "import-ui"
 dependencies: [4, 5, 6]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swiftui
@@ -19,12 +19,12 @@ Build the preview the user checks before a menu is saved: the restaurant's name,
 SwiftUI forms and lists on iOS and macOS, writing through HealthStore's `RestaurantMenuStore`.
 
 ## Acceptance Criteria
-- [ ] `RestaurantImportPreview` in `HealthTracker/RestaurantImport/` takes a binding to a `MenuDraft`, the import's source, an optional fixed restaurant and a completion callback. It shows: a Restaurant section with the name field (pre-filled with `suggestedName`, required); a summary line with the number of foods found and how many need checking; a Columns section; and the foods grouped under their headings.
-- [ ] Columns: one row per column of each table, showing the header as printed and a picker with Not Used, Serving Size and every `Nutrient` by its display name. Changing it calls `setRole(..., source: .user)` and the foods update at once. A column whose role is a model guess shows a "Guess" mark that doesn't rely on colour and is read by VoiceOver. When the model was unavailable and headers went unread, a footer says so and names them.
-- [ ] Foods: flagged foods are listed first in a "To Check" section with the reason in words (from the label checks' existing text where it applies), then every food under its heading with its serving and energy formatted by the user's energy unit. Long names wrap; a 300-food menu scrolls smoothly (lazy rows).
-- [ ] When the name matches no saved restaurant the action is Save Restaurant. When it matches one (`RestaurantMenuStore.menu(named:in:)`), a footer says the restaurant is already saved and the actions are Add to Menu and Replace Menu; Replace Menu asks first, naming what is lost ("Replace Juniper Lane Grill’s menu? Its 142 foods are replaced with the 150 in this import. Foods in My Foods stay."), with the button repeating the action.
-- [ ] Each action writes through `RestaurantMenuStore` inside one `modelContext.edit(undoManager:_:)` with an undo action name, then calls the completion callback with the saved menu. The action is disabled, with the reason shown, while the name is empty or no foods were found.
-- [ ] Verification: `scripts/mac-vm/run.sh build` passes with no warnings on macOS and iPhone (exit 75: say so). The view has SwiftUI previews (or the codebase's equivalent) for: all columns recognised; a guessed column; a flagged food; a name that matches a saved restaurant.
+- [x] `RestaurantImportPreview` in `HealthTracker/RestaurantImport/` takes a binding to a `MenuDraft`, the import's source, an optional fixed restaurant and a completion callback. It shows: a Restaurant section with the name field (pre-filled with `suggestedName`, required); a summary line with the number of foods found and how many need checking; a Columns section; and the foods grouped under their headings.
+- [x] Columns: one row per column of each table, showing the header as printed and a picker with Not Used, Serving Size and every `Nutrient` by its display name. Changing it calls `setRole(..., source: .user)` and the foods update at once. A column whose role is a model guess shows a "Guess" mark that doesn't rely on colour and is read by VoiceOver. When the model was unavailable and headers went unread, a footer says so and names them.
+- [x] Foods: flagged foods are listed first in a "To Check" section with the reason in words (from the label checks' existing text where it applies), then every food under its heading with its serving and energy formatted by the user's energy unit. Long names wrap; a 300-food menu scrolls smoothly (lazy rows).
+- [x] When the name matches no saved restaurant the action is Save Restaurant. When it matches one (`RestaurantMenuStore.menu(named:in:)`), a footer says the restaurant is already saved and the actions are Add to Menu and Replace Menu; Replace Menu asks first, naming what is lost ("Replace Juniper Lane Grill’s menu? Its 142 foods are replaced with the 150 in this import. Foods in My Foods stay."), with the button repeating the action.
+- [x] Each action writes through `RestaurantMenuStore` inside one `modelContext.edit(undoManager:_:)` with an undo action name, then calls the completion callback with the saved menu. The action is disabled, with the reason shown, while the name is empty or no foods were found.
+- [x] Verification: `scripts/mac-vm/run.sh build` passes with no warnings on macOS and iPhone (exit 75: say so). The view has SwiftUI previews (or the codebase's equivalent) for: all columns recognised; a guessed column; a flagged food; a name that matches a saved restaurant.
 
 Use your internal Todo tool to track these and keep on track.
 
