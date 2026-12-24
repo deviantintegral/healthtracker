@@ -29,6 +29,19 @@ enum RestaurantImportSheetItems {
         return nil
     }
 
+    /// The first PDF among files dropped on the Foods list, or `nil` when
+    /// there's none, so the drop is taken as photos.
+    static func pdfRequest(from providers: [NSItemProvider]) async -> RestaurantImportRequest? {
+        for provider in providers {
+            if let url = await url(from: provider), url.isFileURL {
+                if case .nutritionPDF? = OpenedFile(url: url) { return .file(url) }
+            } else if let data = await data(from: provider, type: .pdf) {
+                return .pdf(data, fileName: provider.suggestedName)
+            }
+        }
+        return nil
+    }
+
     /// Loaded as an object, because a URL's data is encoded differently on iOS
     /// and the Mac.
     private static func url(from provider: NSItemProvider) async -> URL? {

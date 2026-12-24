@@ -68,10 +68,9 @@ struct RestaurantImportSheet: View {
                     }
                 }
             }
-            .navigationTitle("Import Restaurant Menu")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
+            // Short, and not inline: beside Save Restaurant, or longer than
+            // this as a large title, an iPhone cuts it off.
+            .navigationTitle("Restaurant Menu")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     CancelButton(identifier: "restaurant-import-cancel")

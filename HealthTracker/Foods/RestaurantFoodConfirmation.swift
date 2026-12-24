@@ -239,10 +239,8 @@ struct RestaurantFoodConfirmation: View {
             }
         }
         #endif
+        // Not inline: between Cancel and Add to My Foods the title is cut off.
         .navigationTitle("Check Nutrition")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
         .toolbar {
             if food.copy == nil {
                 ToolbarItem(placement: .confirmationAction) {

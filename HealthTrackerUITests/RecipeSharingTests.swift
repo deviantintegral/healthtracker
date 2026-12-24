@@ -227,8 +227,8 @@ final class RecipeSharingTests: XCTestCase {
             // The toolbar folds its last buttons into the More menu, where
             // the import menu is a submenu.
             press(app.buttons.matching(identifier: "TopOverflowBarButtonItem").firstMatch)
-            let submenu = app.buttons.matching(NSPredicate(format: "label == %@", "Import Recipe")).firstMatch
-            XCTAssertTrue(submenu.waitForExistence(timeout: 10), "Import Recipe missing from the toolbar and its More menu")
+            let submenu = app.buttons.matching(NSPredicate(format: "label == %@", "Import")).firstMatch
+            XCTAssertTrue(submenu.waitForExistence(timeout: 10), "Import missing from the toolbar and its More menu")
             press(submenu)
         }
         XCTAssertTrue(fileItem.waitForExistence(timeout: 10), "Import Recipe File… missing from the import menu")

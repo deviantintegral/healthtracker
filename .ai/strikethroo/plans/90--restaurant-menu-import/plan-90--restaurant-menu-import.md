@@ -483,9 +483,9 @@ Tasks 14, 15, 16 and 17 all edit `FoodsView.swift`, so they are chained rather t
 - ✔️ Task 16: First-use confirmation and logging a restaurant food (depends on: 15)
 - ✔️ Task 19: Real-file evaluation (depends on: 11)
 
-### Phase 7: Entry points
+### ✅ Phase 7: Entry points
 **Parallel Tasks:**
-- Task 14: Entry points: menu command, Foods, opened and dropped PDFs (depends on: 12, 16)
+- ✔️ Task 14: Entry points: menu command, Foods, opened and dropped PDFs (depends on: 12, 16)
 
 ### Phase 8: Restaurants
 **Parallel Tasks:**

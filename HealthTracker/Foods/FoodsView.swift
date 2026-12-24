@@ -18,6 +18,8 @@ struct FoodsView: View {
     @Binding var newFoodName: String?
     /// A recipe file opened from outside the app, for the import review.
     @Binding var openedRecipe: URL?
+    /// A PDF opened from outside the app, for the restaurant menu import.
+    @Binding var openedMenu: URL?
     /// The window's Show/Hide Inspector choice.
     @Binding var inspectorShown: Bool
     @Environment(\.inspectorAvailable) private var usesInspector
@@ -258,8 +260,8 @@ struct FoodsView: View {
             requestDelete(selection.compactMap(food(for:)), scans: selection.compactMap(scan(for:)))
         }
         // Photos dropped, pasted or imported from an iPhone open Scan Food
-        // with them.
-        .importsImages { images in
+        // with them; a dropped PDF opens the restaurant menu import.
+        .importsImages(onDroppedPDF: { sheet = .importMenu(reading: $0) }) { images in
             if !images.isEmpty { sheet = .scan(images: images) }
         }
         #endif
@@ -316,13 +318,16 @@ struct FoodsView: View {
                 // A plain menu rather than one with a primary action: when the
                 // toolbar overflows (iPhone), a primary action is lost in the
                 // More menu's submenu.
-                Menu("Import Recipe", systemImage: "square.and.arrow.down") {
-                    Button("From a Link or Photos…", systemImage: "link") { sheet = .importRecipe }
+                Menu("Import", systemImage: "square.and.arrow.down") {
+                    Button("Import Recipe…", systemImage: "link") { sheet = .importRecipe }
                         .accessibilityIdentifier("import-recipe-link-or-photos")
                     Button("Import Recipe File…", systemImage: "doc.zipper") { chooseRecipeFile() }
                         .accessibilityIdentifier("import-recipe-file")
+                    Divider()
+                    Button("Import Restaurant Menu…", systemImage: "menucard") { sheet = .importMenu() }
+                        .accessibilityIdentifier("import-restaurant-menu")
                 }
-                .help("Import a Recipe from a Link, Photos or a Shared File")
+                .help("Import a Recipe or a Restaurant’s Menu")
                 .accessibilityIdentifier("import-recipe")
             }
             #if os(macOS)
@@ -448,6 +453,15 @@ struct FoodsView: View {
                             self.sheet = .editFood(copy)
                         }
                     }
+                case .importMenu(let request, let restaurant):
+                    RestaurantImportSheet(reading: request, into: restaurant, undoManager: undoManager) { _, offer in
+                        self.sheet = nil
+                        undoOffer = offer
+                    }
+                    // An opened file's iOS Inbox copy is let go.
+                    .onDisappear {
+                        if case .file(let url) = request { OpenedFiles.release(url) }
+                    }
                 case .restaurantFood(let food):
                     RestaurantFoodSheet(food: food) { use in
                         finish(food, use)
@@ -521,6 +535,7 @@ struct FoodsView: View {
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         .onNewItem(.importRecipe, request: $newItem) { sheet = .importRecipe }
         .onNewItem(.importRecipeFile, request: $newItem) { chooseRecipeFile() }
+        .onNewItem(.importMenu, request: $newItem) { sheet = .importMenu() }
         .onNewItem(.scanFood, request: $newItem) { sheet = .scan(images: []) }
         // Siri found no food with a name and the user chose to add it: only
         // the name is filled in, nothing is estimated.
@@ -532,7 +547,7 @@ struct FoodsView: View {
             sheet = .new(draft)
         }
         // The toolbar buttons (New Food, Scan Food, New
-        // Recipe, Import Recipe, Merge) set
+        // Recipe, Import, Merge) set
         // `sheet`, and Import Recipe File… sets `recipeFileImporterShown`;
         // see `observes(_:)`.
         .observes(sheet == nil)
@@ -565,9 +580,13 @@ struct FoodsView: View {
         .onAppear(perform: receiveOpenedRecipe)
         .onChange(of: openedRecipe) { receiveOpenedRecipe() }
         .onChange(of: sheet == nil) { receiveOpenedRecipe() }
+        .onAppear(perform: receiveOpenedMenu)
+        .onChange(of: openedMenu) { receiveOpenedMenu() }
+        .onChange(of: sheet == nil) { receiveOpenedMenu() }
         .onChange(of: recipeFileFailure == nil) {
             chooseAnotherRecipeFileIfAsked()
             receiveOpenedRecipe()
+            receiveOpenedMenu()
         }
         // The alert's button and its closing can arrive in either order.
         .onChange(of: choosingAnotherRecipeFile) { chooseAnotherRecipeFileIfAsked() }
@@ -603,6 +622,15 @@ struct FoodsView: View {
         choosingAnotherRecipeFile = false
         openedRecipe = nil
         openRecipeFile(url)
+    }
+
+    /// Shows the import for the PDF waiting in `openedMenu` once nothing
+    /// else is up; a recipe file waiting too goes first.
+    private func receiveOpenedMenu() {
+        guard let url = openedMenu, openedRecipe == nil, sheet == nil, recipeFileFailure == nil else { return }
+        openedMenu = nil
+        OpenedFiles.retain(url)
+        sheet = .importMenu(reading: .file(url))
     }
 
     /// Reads the file and shows its review, or the message for why it can't
@@ -987,6 +1015,9 @@ private enum FoodSheet: Identifiable {
     case reference(ReferenceFood)
     /// A restaurant food to confirm before it's added.
     case restaurantFood(RestaurantFoodToConfirm)
+    /// The restaurant menu import: with a PDF or link to read at once, or
+    /// into a saved restaurant.
+    case importMenu(reading: RestaurantImportRequest? = nil, into: RestaurantMenu? = nil)
 
     /// The editor for `food`: the recipe editor for a recipe, otherwise the
     /// food form.
@@ -1006,13 +1037,16 @@ private enum FoodSheet: Identifiable {
         case .merge(let foods): AnyHashable(foods.map(\.persistentModelID))
         case .reference(let food): AnyHashable("reference-\(food.id)")
         case .restaurantFood(let food): AnyHashable("restaurant-\(food.id)")
+        // By request, so another file gets a new sheet, which reads it.
+        case .importMenu(let request, let restaurant):
+            AnyHashable([AnyHashable("importMenu"), AnyHashable(request), AnyHashable(restaurant?.persistentModelID)])
         }
     }
 
     /// The existing foods the sheet shows.
     var foods: [Food] {
         switch self {
-        case .new, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference, .restaurantFood: []
+        case .new, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference, .restaurantFood, .importMenu: []
         case .editFood(let food), .editRecipe(let food): [food]
         case .merge(let foods): foods
         }

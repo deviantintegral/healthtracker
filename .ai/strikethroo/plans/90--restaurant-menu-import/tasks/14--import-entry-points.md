@@ -2,7 +2,7 @@
 id: 14
 group: "import-ui"
 dependencies: [12, 16]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swiftui
@@ -19,15 +19,15 @@ Make the import reachable: the Mac's File menu command with its shortcut, the Fo
 SwiftUI commands, sheets and drop handling on iOS and macOS, plus `Info.plist` document types and the app's opened-file routing.
 
 ## Acceptance Criteria
-- [ ] File > Import Restaurant Menu… (⌥⌘O) is added beside Import Recipe File… in `NewItemCommands.swift`; it acts on the frontmost window, switches to Foods and opens `RestaurantImportSheet`. `grep -rn "keyboardShortcut" HealthTracker | grep -i '"o"'` shows no other command using ⌥⌘O.
-- [ ] The Foods add menu has Import Restaurant Menu… next to the Import Recipe items, on iPhone, iPad and Mac. `FoodsView`'s sheet enum has a case for the import (optionally carrying a PDF URL, a link, or a restaurant to update), and the view reads the presentation state in its body as CLAUDE.md requires.
-- [ ] `HealthTracker/Info.plist` has a third `CFBundleDocumentTypes` entry for `com.adobe.pdf` with role Viewer and rank Alternate, and stays preprocessor-safe (no odd apostrophe count on a line, no line starting with `#`, no `/*`, no trailing backslash).
-- [ ] `OpenedFile` gains a case for a nutrition PDF, recognised by type or by a `.pdf` extension with a `%PDF` start; `RootView.route` selects Foods and passes the URL on; `FoodsView` opens the import sheet with it once no other sheet is up, as `receiveOpenedRecipe` does; the iOS Inbox copy is retained and released as recipe files are.
-- [ ] On the Mac, a PDF file dropped on the Foods window opens the import sheet with that file, and an image dropped there still starts Scan Food as before.
-- [ ] Two windows: the command opens the sheet only in the frontmost window, and an opened PDF goes to one window.
-- [ ] Verification: `scripts/mac-vm/run.sh build` passes with no warnings (exit 75: say so); `plutil -lint` is not available on Linux, so check the plist with `python3 -c "import plistlib,sys; plistlib.load(open('HealthTracker/Info.plist','rb'))"` and confirm it prints nothing.
-- [ ] Layout defects earlier tasks saw in the new screens are fixed (this task is the first that can open them from the app): in the preview on the Mac, the "Apple Intelligence isn’t available…" footer is cut off after one line and an empty row shows under the food count; on iPhone the sheet's title is cut to "Import Re…" beside Save Restaurant, and "Check Nutrition" is cut off between Cancel and Add to My Foods in the Foods confirmation sheet. Fix each so the full text shows at the default text size on an iPhone and in the Mac sheet (for the titles, follow how other sheets in the app with a long title and a text button handle it), without changing any identifier.
-- [ ] The sheet's completion shows the `UndoOffer` it is given with `.undoBanner` on the window's undo manager (iOS), and after a save the Foods search's Restaurant Foods section finds the new menu's foods without reopening the screen.
+- [x] File > Import Restaurant Menu… (⌥⌘O) is added beside Import Recipe File… in `NewItemCommands.swift`; it acts on the frontmost window, switches to Foods and opens `RestaurantImportSheet`. `grep -rn "keyboardShortcut" HealthTracker | grep -i '"o"'` shows no other command using ⌥⌘O.
+- [x] The Foods add menu has Import Restaurant Menu… next to the Import Recipe items, on iPhone, iPad and Mac. `FoodsView`'s sheet enum has a case for the import (optionally carrying a PDF URL, a link, or a restaurant to update), and the view reads the presentation state in its body as CLAUDE.md requires.
+- [x] `HealthTracker/Info.plist` has a third `CFBundleDocumentTypes` entry for `com.adobe.pdf` with role Viewer and rank Alternate, and stays preprocessor-safe (no odd apostrophe count on a line, no line starting with `#`, no `/*`, no trailing backslash).
+- [x] `OpenedFile` gains a case for a nutrition PDF, recognised by type or by a `.pdf` extension with a `%PDF` start; `RootView.route` selects Foods and passes the URL on; `FoodsView` opens the import sheet with it once no other sheet is up, as `receiveOpenedRecipe` does; the iOS Inbox copy is retained and released as recipe files are.
+- [x] On the Mac, a PDF file dropped on the Foods window opens the import sheet with that file, and an image dropped there still starts Scan Food as before.
+- [x] Two windows: the command opens the sheet only in the frontmost window, and an opened PDF goes to one window.
+- [x] Verification: `scripts/mac-vm/run.sh build` passes with no warnings (exit 75: say so); `plutil -lint` is not available on Linux, so check the plist with `python3 -c "import plistlib,sys; plistlib.load(open('HealthTracker/Info.plist','rb'))"` and confirm it prints nothing.
+- [x] Layout defects earlier tasks saw in the new screens are fixed (this task is the first that can open them from the app): in the preview on the Mac, the "Apple Intelligence isn’t available…" footer is cut off after one line and an empty row shows under the food count; on iPhone the sheet's title is cut to "Import Re…" beside Save Restaurant, and "Check Nutrition" is cut off between Cancel and Add to My Foods in the Foods confirmation sheet. Fix each so the full text shows at the default text size on an iPhone and in the Mac sheet (for the titles, follow how other sheets in the app with a long title and a text button handle it), without changing any identifier.
+- [x] The sheet's completion shows the `UndoOffer` it is given with `.undoBanner` on the window's undo manager (iOS), and after a save the Foods search's Restaurant Foods section finds the new menu's foods without reopening the screen.
 
 Use your internal Todo tool to track these and keep on track.
 

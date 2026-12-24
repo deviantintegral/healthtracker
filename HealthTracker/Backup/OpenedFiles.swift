@@ -12,13 +12,21 @@ enum OpenedFile: Equatable {
     case backup(URL)
     /// A `.htrecipe` file, shown in the Foods import review.
     case recipe(URL)
+    /// A PDF, shown in the Foods restaurant menu import.
+    case nutritionPDF(URL)
 
     /// Chooses by what the file holds, not its name: a zip with
-    /// `recipe.json` is a recipe, anything else a backup. A file that can't
-    /// be read (yet) goes by its extension, so the flow it reaches can say
-    /// why. Other file types are ignored.
+    /// `recipe.json` is a recipe, anything else a backup, and a `.pdf` is a
+    /// PDF only when it starts as one. A file that can't be read (yet) goes
+    /// by its extension, so the flow it reaches can say why. Other file
+    /// types are ignored.
     init?(url: URL) {
         guard url.isFileURL, let type = UTType(filenameExtension: url.pathExtension) else { return nil }
+        if type.conforms(to: .pdf) {
+            guard Self.startsAsPDF(url) != false else { return nil }
+            self = .nutritionPDF(url)
+            return
+        }
         let byName: OpenedFile
         if type.conforms(to: .healthTrackerRecipe) {
             byName = .recipe(url)
@@ -31,6 +39,20 @@ enum OpenedFile: Equatable {
             self = SharedRecipeCodec.isRecipeFile(data) ? .recipe(url) : byName
         } else {
             self = byName
+        }
+    }
+
+    /// Whether the file's first bytes are a PDF's, or `nil` when it can't be
+    /// read. Only they are read: the file may be large.
+    private static func startsAsPDF(_ url: URL) -> Bool? {
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        do {
+            return try handle.read(upToCount: 5) == Data("%PDF-".utf8)
+        } catch {
+            return nil
         }
     }
 }
@@ -102,6 +124,9 @@ enum OpenedFiles {
     /// text file named `.htrecipe`).
     static let uiTestRecipeArgument = "-open-recipe"
 
+    /// The same for a restaurant menu PDF: `sample`, the stub mode's menu.
+    static let uiTestMenuArgument = "-open-menu"
+
     private static var uiTestFileClaimed = false
 
     /// The file a UI-test launch asks to open, written into the UI-test
@@ -109,6 +134,11 @@ enum OpenedFiles {
     static func claimUITestFile(container: ModelContainer) async -> URL? {
         guard !uiTestFileClaimed, let folder = BackupFiles.uiTestFolder else { return nil }
         let defaults = UserDefaults.standard
+        if defaults.string(forKey: String(uiTestMenuArgument.dropFirst())) == "sample" {
+            uiTestFileClaimed = true
+            let url = folder.appending(path: "Juniper Lane Menu.pdf")
+            return (try? RestaurantImportSamples.menuPDF().write(to: url)) == nil ? nil : url
+        }
         if let kind = defaults.string(forKey: String(uiTestRecipeArgument.dropFirst())) {
             uiTestFileClaimed = true
             return recipeFile(kind, container: container, folder: folder)

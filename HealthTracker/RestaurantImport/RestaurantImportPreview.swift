@@ -81,7 +81,9 @@ struct RestaurantImportPreview: View {
         let preview = MenuPreview(draft: draft)
         let target = self.target
         let blocker = blocker(for: target, foodCount: preview.foodCount)
-        List {
+        // A grouped form, not a list: a Mac list cuts its footers off after
+        // one line.
+        Form {
             restaurantSection(preview, target: target, blocker: blocker)
             columnSections
             if !preview.toCheck.isEmpty {
@@ -89,6 +91,7 @@ struct RestaurantImportPreview: View {
             }
             foodSections(preview)
         }
+        .formStyle(.grouped)
         .accessibilityIdentifier("restaurant-preview")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -172,17 +175,26 @@ struct RestaurantImportPreview: View {
         } header: {
             Text("Restaurant")
         } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                if case .existing(let menu) = target, restaurant == nil {
-                    Text("\(menu.name) is already saved. Add to Menu keeps its other foods; Replace Menu removes them.")
-                        .accessibilityIdentifier("restaurant-preview-already-saved")
-                }
-                if let blocker {
-                    reason(blocker)
-                        .accessibilityIdentifier("restaurant-preview-blocker")
+            // No footer without a note: the Mac shows an empty one as a row.
+            if savedName(for: target) != nil || blocker != nil {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let savedName = savedName(for: target) {
+                        Text("\(savedName) is already saved. Add to Menu keeps its other foods; Replace Menu removes them.")
+                            .accessibilityIdentifier("restaurant-preview-already-saved")
+                    }
+                    if let blocker {
+                        reason(blocker)
+                            .accessibilityIdentifier("restaurant-preview-blocker")
+                    }
                 }
             }
         }
+    }
+
+    /// The saved restaurant the typed name matches.
+    private func savedName(for target: Target) -> String? {
+        guard restaurant == nil, case .existing(let menu) = target else { return nil }
+        return menu.name
     }
 
     private func reason(_ blocker: Blocker) -> Text {
@@ -210,20 +222,26 @@ struct RestaurantImportPreview: View {
                     Text("Columns, Table \(table + 1)")
                 }
             } footer: {
-                if table == draft.tables.count - 1 {
+                if table == draft.tables.count - 1, hasGuess || showsUnread {
                     columnsFooter
                 }
             }
         }
     }
 
+    private var hasGuess: Bool {
+        draft.tables.contains { $0.columns.contains { $0.roleSource == .modelGuess } }
+    }
+
+    private var showsUnread: Bool { suggestionsUnavailable && !draft.unrecognisedHeaders.isEmpty }
+
     private var columnsFooter: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if draft.tables.contains(where: { $0.columns.contains { $0.roleSource == .modelGuess } }) {
+            if hasGuess {
                 Text("Check each column marked Guess.")
             }
-            let unread = draft.unrecognisedHeaders.map { "“\($0.headerText)”" }
-            if suggestionsUnavailable, !unread.isEmpty {
+            if showsUnread {
+                let unread = draft.unrecognisedHeaders.map { "“\($0.headerText)”" }
                 Text("Apple Intelligence isn’t available, so some columns weren’t read: \(unread.formatted(.list(type: .and))). Choose what they hold, or leave them as Not Used.")
                     .accessibilityIdentifier("restaurant-preview-unread")
             }

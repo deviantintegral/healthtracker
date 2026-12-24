@@ -46,6 +46,9 @@ struct RootView: View {
     /// A recipe file opened from Finder or Files; Foods shows its import
     /// review and clears it.
     @State private var openedRecipe: URL?
+    /// A PDF opened from Finder or Files; Foods shows its menu import and
+    /// clears it.
+    @State private var openedMenu: URL?
     @Environment(\.modelContext) private var modelContext
     /// Pending scans, for the Foods badge. They change only when a scan is
     /// queued, read, dismissed or synced.
@@ -152,6 +155,12 @@ struct RootView: View {
             if let waiting = openedRecipe, waiting != url { OpenedFiles.release(waiting) }
             OpenedFiles.retain(url)
             openedRecipe = url
+        case .nutritionPDF(let url):
+            selection = .foods
+            // Held as a recipe file is.
+            if let waiting = openedMenu, waiting != url { OpenedFiles.release(waiting) }
+            OpenedFiles.retain(url)
+            openedMenu = url
         case nil: break
         }
     }
@@ -192,13 +201,14 @@ struct RootView: View {
 
     /// Shows the welcome, or else What's New after an update, in this window
     /// if it was requested and nothing else
-    /// is waiting to present here: it is frontmost, and no opened backup or
-    /// recipe, Siri New Food or (on iOS) tapped reminder or Settings sheet
+    /// is waiting to present here: it is frontmost, and no opened backup,
+    /// recipe or menu, Siri New Food or (on iOS) tapped reminder or Settings sheet
     /// is. `Onboarding` hands each request to one window only.
     private func claimWelcome() {
         guard let onboarding, onboarding.welcomeRequested || !onboarding.whatsNew.isEmpty,
               !welcomeShown, !whatsNewShown, isFrontmost,
-              openedBackup == nil, openedRecipe == nil, SiriRequests.shared.pendingNewFoodName == nil
+              openedBackup == nil, openedRecipe == nil, openedMenu == nil,
+              SiriRequests.shared.pendingNewFoodName == nil
         else { return }
         #if os(iOS)
         guard !settingsShown, reminderRouter.pending == nil, reminderRouter.openSettingsSheets == 0
@@ -251,7 +261,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
+                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, openedMenu: $openedMenu, inspectorShown: $inspectorShown)
             }
         }
         // Show Inspector, once per window, here rather than in each section
@@ -297,7 +307,7 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
+                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, openedMenu: $openedMenu, inspectorShown: $inspectorShown)
                             // Today only, to keep the other tabs' toolbars
                             // clear. Leading, as Today's + is trailing.
                             .toolbar {

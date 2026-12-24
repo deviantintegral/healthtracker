@@ -13,6 +13,9 @@ enum NewItem: Hashable, Identifiable {
     case importRecipe
     /// A recipe shared as a `.htrecipe` file (File > Import Recipe File…).
     case importRecipeFile
+    /// A restaurant's menu from a link or PDF (File > Import Restaurant
+    /// Menu…).
+    case importMenu
     case weight
     /// Add Food for today's meal of this type, or for a new meal of this
     /// type when there's none yet. Requested by a meal reminder.
@@ -27,7 +30,7 @@ enum NewItem: Hashable, Identifiable {
     var section: AppSection {
         switch self {
         case .meal, .addFood, .quickCalories: .log
-        case .food, .scanFood, .recipe, .importRecipe, .importRecipeFile: .foods
+        case .food, .scanFood, .recipe, .importRecipe, .importRecipeFile, .importMenu: .foods
         case .weight: .weight
         }
     }
@@ -64,9 +67,9 @@ struct LogAddFoodAction {
 /// File menu: New Meal takes ⌘N as the primary action (as New Message does
 /// in Mail), so New Window moves to ⌥⌘N. New Recipe takes ⇧⌘N, and Import
 /// Recipe… ⌥⇧⌘N. Import Recipe File… takes ⌘O, as Open does elsewhere,
-/// since the app has no documents to open. Scan Food… takes ⇧⌘O. Add Food
-/// to ‹Meal›… takes ⇧⌘A and acts only on a window showing the Log or,
-/// on the Mac, Today.
+/// since the app has no documents to open. Scan Food… takes ⇧⌘O and Import
+/// Restaurant Menu… ⌥⌘O. Add Food to ‹Meal›… takes ⇧⌘A and acts only on a
+/// window showing the Log or, on the Mac, Today.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @FocusedValue(\.logAddFood) private var addFood
@@ -95,6 +98,9 @@ struct NewItemCommands: Commands {
                 .disabled(newItem == nil)
             Button("Import Recipe File…") { newItem?.wrappedValue = .importRecipeFile }
                 .keyboardShortcut("o", modifiers: .command)
+                .disabled(newItem == nil)
+            Button("Import Restaurant Menu…") { newItem?.wrappedValue = .importMenu }
+                .keyboardShortcut("o", modifiers: [.command, .option])
                 .disabled(newItem == nil)
             Button("Log Weight…") { newItem?.wrappedValue = .weight }
                 .disabled(newItem == nil)
