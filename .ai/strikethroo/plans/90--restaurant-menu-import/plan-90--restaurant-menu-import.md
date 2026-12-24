@@ -289,3 +289,114 @@ Found by the research on 2026-12-23. **Verify each link before relying on it**; 
 - Menus in Siri, the Apple Watch, Spotlight and the recipe ingredient picker.
 - Keeping the original PDF, sharing a menu with another person, and storing percent-daily-value columns.
 - Reading values with the on-device model.
+
+### Task Generation Notes (2026-12-24)
+
+- Plan 89 merged (PR #395) before tasks were generated, so the header reader builds on its code directly.
+- The synthetic fixtures are written by one Python generator on Linux (HTML pages, text PDFs, positioned text and expected items from a single menu description), not printed to PDF on a Mac. No HTML-to-PDF tool is installed in the Linux VM, and one generator keeps the page, the PDF and the expected items from drifting apart. The app tests still read the PDFs with PDFKit and render the pages with WebKit.
+- The plan PR (#415) wasn't merged when implementation started, so the tasks and the implementation build on its branch.
+
+## Task Dependencies
+
+```mermaid
+graph TD
+    001[Task 01: Prove extractors on real files]
+    002[Task 02: Menu types and fixtures]
+    009[Task 09: Header suggestions]
+    002 --> 003[Task 03: Table reader]
+    002 --> 005[Task 05: Merge, search, label rules]
+    002 --> 004[Task 04: Draft, lists, checks]
+    003 --> 004
+    002 --> 006[Task 06: SchemaV17 and menu store]
+    005 --> 006
+    005 --> 007[Task 07: Copy on first use]
+    006 --> 007
+    006 --> 008[Task 08: Backup version 3]
+    001 --> 010[Task 10: PDF extractor]
+    004 --> 010
+    001 --> 011[Task 11: Web page loader]
+    004 --> 011
+    010 --> 011
+    004 --> 013[Task 13: Preview and save]
+    005 --> 013
+    006 --> 013
+    004 --> 012[Task 12: Import service and sheet]
+    009 --> 012
+    010 --> 012
+    011 --> 012
+    013 --> 012
+    007 --> 015[Task 15: Restaurant Foods in search]
+    015 --> 016[Task 16: First-use confirmation]
+    012 --> 014[Task 14: Entry points]
+    016 --> 014
+    007 --> 017[Task 17: Restaurants list]
+    014 --> 017
+    016 --> 017
+    017 --> 018[Task 18: UI tests and evidence]
+    011 --> 019[Task 19: Real-file evaluation]
+    008 --> 020[Task 20: Documentation]
+    017 --> 020
+    019 --> 020
+```
+
+Tasks 14, 15, 16 and 17 all edit `FoodsView.swift`, so they are chained rather than run side by side.
+
+## Execution Blueprint
+
+**Validation Gates:**
+- Reference: `/config/hooks/POST_PHASE.md`
+
+### Phase 1: Feasibility, types and the model reader
+**Parallel Tasks:**
+- Task 01: Prove the PDF and web extractors on real files
+- Task 02: Menu types and synthetic fixtures
+- Task 09: On-device header suggestions
+
+### Phase 2: Reading rules
+**Parallel Tasks:**
+- Task 03: Table reading and column matching (depends on: 02)
+- Task 05: Merge, search and label rules for menu items (depends on: 02)
+
+### Phase 3: Draft and storage
+**Parallel Tasks:**
+- Task 04: Menu draft, nutrient lists and checks (depends on: 02, 03)
+- Task 06: SchemaV17: saved restaurant menus and their store (depends on: 02, 05)
+
+### Phase 4: Copy, backup, PDF extraction and preview
+**Parallel Tasks:**
+- Task 07: Copy a menu item into My Foods (depends on: 05, 06)
+- Task 08: Backup format version 3 with saved menus (depends on: 06)
+- Task 10: PDF text extractor (depends on: 01, 04)
+- Task 13: Import preview and saving the menu (depends on: 04, 05, 06)
+
+### Phase 5: Web loading and search
+**Parallel Tasks:**
+- Task 11: Web page loader with rendered text (depends on: 01, 04, 10)
+- Task 15: Restaurant Foods in search (depends on: 07)
+
+### Phase 6: Import sheet, first use and evaluation
+**Parallel Tasks:**
+- Task 12: Import service and sheet (depends on: 04, 09, 10, 11, 13)
+- Task 16: First-use confirmation and logging a restaurant food (depends on: 15)
+- Task 19: Real-file evaluation (depends on: 11)
+
+### Phase 7: Entry points
+**Parallel Tasks:**
+- Task 14: Entry points: menu command, Foods, opened and dropped PDFs (depends on: 12, 16)
+
+### Phase 8: Restaurants
+**Parallel Tasks:**
+- Task 17: Restaurants list and a restaurant's menu (depends on: 07, 14, 16)
+
+### Phase 9: Tests and documentation
+**Parallel Tasks:**
+- Task 18: UI tests, evidence and test selection (depends on: 17)
+- Task 20: Documentation and manual checks issue (depends on: 08, 17, 19)
+
+### Post-phase Actions
+
+After each phase: run `swift test` in `Packages/HealthCore`, and for phases that touch Apple code run `scripts/mac-vm/run.sh packages`, `build` and the `--changed` UI presets (exit 75: push and let CI check). Commit the phase with a Conventional Commit. If task 01 finds that no real JavaScript page can be read, stop and tell the user before Phase 5.
+
+### Execution Summary
+- Total Phases: 9
+- Total Tasks: 20
