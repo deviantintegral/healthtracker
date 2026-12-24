@@ -97,7 +97,8 @@ public enum BarcodeFoodStore {
 
     /// The bundled product for a barcode, without touching the user's foods.
     /// With a saved food's `name`, the product it most likely came from
-    /// (`BarcodeCatalogue.origin`), for showing where its values came from.
+    /// (`BarcodeCatalogue.origin`), for crediting the file that lists it. The
+    /// food's values may still be the user's own.
     public static func bundledProduct(
         for gtin: GTIN,
         named name: String? = nil,

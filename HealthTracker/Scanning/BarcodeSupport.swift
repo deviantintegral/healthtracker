@@ -124,12 +124,13 @@ enum ScanPhotoData {
     }
 }
 
-/// The Food form's read-only Barcode row, with where the food's values came
-/// from when the bundled barcode data has the product.
+/// The Food form's read-only Barcode row, with the bundled barcode data that
+/// lists the barcode and its licence. Nothing stored says whether the food's
+/// values came from there or were typed in, so the text never claims either.
 struct BarcodeSourceSection: View {
     let barcode: GTIN
     /// The food's name when the form opened: when both bundled files have
-    /// the barcode, the source is the one whose product has this name.
+    /// the barcode, the one shown is the one whose product has this name.
     let name: String
     /// The form's values come from a label scan, not from the bundled
     /// product, even when the bundled data has this barcode.
@@ -157,7 +158,7 @@ struct BarcodeSourceSection: View {
             // VoiceOver would read.
             .id(barcode)
             if let source, !valuesAreFromLabel {
-                LabeledContent("Source") {
+                LabeledContent("Listed In") {
                     Text(verbatim: "\(source.name) (\(source.licenceName))")
                         .multilineTextAlignment(.trailing)
                 }
@@ -178,7 +179,7 @@ struct BarcodeSourceSection: View {
             if source != nil, valuesAreFromLabel {
                 Text("Scanning this barcode finds this food. The product data has this barcode too. To use its values instead of the label’s, cancel, then scan or enter the barcode in Scan Food.")
             } else if source != nil {
-                Text("Scanning this barcode finds this food. Its values came from a product database and may be checked against the label.")
+                Text("Scanning this barcode finds this food. If you saved it from the product data, check its values against the label.")
             } else {
                 Text("Scanning this barcode finds this food.")
             }
