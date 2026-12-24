@@ -534,9 +534,13 @@ final class ScanFlowTests: XCTestCase {
         press("capture-camera", in: app)
         press("camera-use-photo", in: app)
         waitUntilGone("camera-use-photo", in: app)
-        _ = element("capture-retake", in: app)
         _ = element("capture-read", in: app)
         attachScreenshot(named: "Panel photo taken", app: app)
+        // Under the photo, which the barcode's rows push down: the form
+        // loads its rows lazily.
+        let retake = app.descendants(matching: .any).matching(identifier: "capture-retake").firstMatch
+        scroll(to: retake, in: element("scan-food-form", in: app), maxDrags: 4)
+        XCTAssertTrue(retake.waitToExist(timeout: 10), "No Retake under the panel photo")
 
         // The review pre-fills the form; saving goes on to the amount in
         // Add Food, which is still open.
