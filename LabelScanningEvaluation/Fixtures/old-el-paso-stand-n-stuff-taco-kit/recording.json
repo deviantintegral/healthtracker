@@ -101,7 +101,7 @@
       "reading" : {
         "basis" : "Per 1/5 package (50 g)",
         "brand" : "Oldelpaso",
-        "name" : "Doritos Stand in Stuff Taco",
+        "name" : "Oldelpaso stand in stuff taco",
         "netQuantity" : "1/5 package (50 g)",
         "nutrients" : [
           {
@@ -120,13 +120,18 @@
             "unit" : "g"
           },
           {
+            "amount" : "0",
+            "name" : "Trans",
+            "unit" : "g"
+          },
+          {
             "amount" : "22",
             "name" : "Carbohydrate",
             "unit" : "g"
           },
           {
             "amount" : "3",
-            "name" : "Fibre",
+            "name" : "Dietary Fiber",
             "unit" : "g"
           },
           {
@@ -273,7 +278,7 @@
       "reading" : {
         "basis" : "Per 1/5 package (50 g)",
         "brand" : "Oldelpaso",
-        "name" : "Doritos Stand in Stuff Taco",
+        "name" : "Oldelpaso stand in stuff taco",
         "netQuantity" : "1/5 package (50 g)",
         "nutrients" : [
           {
@@ -292,13 +297,18 @@
             "unit" : "g"
           },
           {
+            "amount" : "0",
+            "name" : "Trans",
+            "unit" : "g"
+          },
+          {
             "amount" : "22",
             "name" : "Carbohydrate",
             "unit" : "g"
           },
           {
             "amount" : "3",
-            "name" : "Fibre",
+            "name" : "Dietary Fiber",
             "unit" : "g"
           },
           {
@@ -445,7 +455,7 @@
       "reading" : {
         "basis" : "Per 1/5 package (50 g)",
         "brand" : "Oldelpaso",
-        "name" : "Doritos Stand in Stuff Taco",
+        "name" : "Oldelpaso stand in stuff taco",
         "netQuantity" : "1/5 package (50 g)",
         "nutrients" : [
           {
@@ -464,13 +474,18 @@
             "unit" : "g"
           },
           {
+            "amount" : "0",
+            "name" : "Trans",
+            "unit" : "g"
+          },
+          {
             "amount" : "22",
             "name" : "Carbohydrate",
             "unit" : "g"
           },
           {
             "amount" : "3",
-            "name" : "Fibre",
+            "name" : "Dietary Fiber",
             "unit" : "g"
           },
           {

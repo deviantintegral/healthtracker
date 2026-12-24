@@ -85,10 +85,15 @@
       },
       "reading" : {
         "basis" : "Serving Size 1 cup (250 mL)",
-        "brand" : "Family Recipe",
+        "brand" : "Los Proces",
         "name" : "Family Recipe Broccoli & Cheese",
-        "netQuantity" : "480mL",
+        "netQuantity" : "480 mL",
         "nutrients" : [
+          {
+            "amount" : "50",
+            "name" : "Calories",
+            "unit" : ""
+          },
           {
             "amount" : "2.5",
             "name" : "Fat",
@@ -101,7 +106,7 @@
           },
           {
             "amount" : "0",
-            "name" : "Trans / trans",
+            "name" : "+ Trans / trans",
             "unit" : "g"
           },
           {
@@ -242,10 +247,15 @@
       },
       "reading" : {
         "basis" : "Serving Size 1 cup (250 mL)",
-        "brand" : "Family Recipe",
+        "brand" : "Los Proces",
         "name" : "Family Recipe Broccoli & Cheese",
-        "netQuantity" : "480mL",
+        "netQuantity" : "480 mL",
         "nutrients" : [
+          {
+            "amount" : "50",
+            "name" : "Calories",
+            "unit" : ""
+          },
           {
             "amount" : "2.5",
             "name" : "Fat",
@@ -258,7 +268,7 @@
           },
           {
             "amount" : "0",
-            "name" : "Trans / trans",
+            "name" : "+ Trans / trans",
             "unit" : "g"
           },
           {
@@ -399,10 +409,15 @@
       },
       "reading" : {
         "basis" : "Serving Size 1 cup (250 mL)",
-        "brand" : "Family Recipe",
+        "brand" : "Los Proces",
         "name" : "Family Recipe Broccoli & Cheese",
-        "netQuantity" : "480mL",
+        "netQuantity" : "480 mL",
         "nutrients" : [
+          {
+            "amount" : "50",
+            "name" : "Calories",
+            "unit" : ""
+          },
           {
             "amount" : "2.5",
             "name" : "Fat",
@@ -415,7 +430,7 @@
           },
           {
             "amount" : "0",
-            "name" : "Trans / trans",
+            "name" : "+ Trans / trans",
             "unit" : "g"
           },
           {
