@@ -384,6 +384,10 @@ Known limits:
 - **Smitty's.** Four foods, such as Chicken Breast, are printed as 0 kcal and read that way, without a flag.
 - **Source errors** (energy that doesn't fit the macronutrients, sugars above carbohydrate) are read as printed and flagged.
 
+### Manual Checks
+
+Issue #424 (`manual testing`) lists what only real devices can confirm.
+
 ### Out of Scope
 
 - Scanned (image-only) PDFs and photos of printed menus.
@@ -487,9 +491,9 @@ Tasks 14, 15, 16 and 17 all edit `FoodsView.swift`, so they are chained rather t
 **Parallel Tasks:**
 - ✔️ Task 14: Entry points: menu command, Foods, opened and dropped PDFs (depends on: 12, 16)
 
-### Phase 8: Restaurants
+### ✅ Phase 8: Restaurants
 **Parallel Tasks:**
-- Task 17: Restaurants list and a restaurant's menu (depends on: 07, 14, 16)
+- ✔️ Task 17: Restaurants list and a restaurant's menu (depends on: 07, 14, 16)
 
 ### Phase 9: Tests and documentation
 **Parallel Tasks:**
