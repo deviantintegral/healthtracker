@@ -410,10 +410,10 @@ Tasks 14, 15, 16 and 17 all edit `FoodsView.swift`, so they are chained rather t
 - ✔️ Task 02: Menu types and synthetic fixtures
 - ✔️ Task 09: On-device header suggestions
 
-### Phase 2: Reading rules
+### ✅ Phase 2: Reading rules
 **Parallel Tasks:**
-- Task 03: Table reading and column matching (depends on: 02)
-- Task 05: Merge, search and label rules for menu items (depends on: 02)
+- ✔️ Task 03: Table reading and column matching (depends on: 02)
+- ✔️ Task 05: Merge, search and label rules for menu items (depends on: 02)
 
 ### Phase 3: Draft and storage
 **Parallel Tasks:**

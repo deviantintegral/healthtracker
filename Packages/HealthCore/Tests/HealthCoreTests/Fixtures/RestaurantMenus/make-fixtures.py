@@ -76,6 +76,26 @@ ALLERGEN_COLUMNS = [
     column("wheat", "allergen", ["Wheat"], 28),
 ]
 
+# Headers printed rotated, with their units in a row of their own.
+def rotated_column(key, header, unit, nutrient):
+    kind = "nutrient" if nutrient else "serving"
+    return {**column(key, kind, header, 30, nutrient), "unit": unit}
+
+
+ROTATED_COLUMNS = [
+    rotated_column("serving", ["Serving Size"], "g", None),
+    rotated_column("energy", ["Calories"], "kcal", "energy"),
+    rotated_column("fat", ["Total Fat"], "g", "totalFat"),
+    rotated_column("sat", ["Saturated Fat"], "g", "saturatedFat"),
+    rotated_column("trans", ["Trans Fat"], "g", "transFat"),
+    rotated_column("chol", ["CHOLES-", "TEROL"], "mg", "cholesterol"),
+    rotated_column("sodium", ["Sodium"], "mg", "sodium"),
+    rotated_column("carb", ["Total", "Carbohydrate"], "g", "totalCarbohydrate"),
+    rotated_column("fibre", ["Fibre"], "g", "dietaryFiber"),
+    rotated_column("sugar", ["Sugars"], "g", "totalSugars"),
+    rotated_column("protein", ["Protein"], "g", "protein"),
+]
+
 # ---------------------------------------------------------------- menu rows
 #
 # A row is a name, then the numbers as printed, in VALUE_ORDER. Energy isn't
@@ -325,6 +345,55 @@ def run(text, x, y, size, page=0):
             "width": round(0.5 * size * len(text), 2), "height": size}
 
 
+def rotated_run(text, x, top, size, page=0):
+    """A run rotated 90 degrees, reading bottom to top: a tall, narrow box."""
+    return {"text": text, "page": page, "x": round(x, 2), "y": round(top, 2),
+            "width": size, "height": round(0.5 * size * len(text), 2), "rotated": True}
+
+
+def rotated_layout(columns, pages, title):
+    """A cover page with no table, then a table per page: every header rotated
+    and bottom-aligned, a units row below, numbers centred in their columns."""
+    name_width = PAGE_WIDTH - 2 * MARGIN - sum(c["width"] for c in columns)
+    runs = [run(title, MARGIN, 30, TITLE),
+            run("Our kitchen prepares every dish to order.", MARGIN, 80, BODY),
+            run("Ask your server about today’s features.", MARGIN, 93, BODY)]
+    for index, page in enumerate(pages, start=1):
+        runs.append(run(title, MARGIN, 30, TITLE, index))
+        header_bottom = 120
+        runs.append(run("Menu Item", MARGIN, header_bottom - HEADER, HEADER, index))
+        left = MARGIN + name_width
+        for c in columns:
+            # Lines of one header sit side by side, centred over the column.
+            first = left + (c["width"] - (8 * len(c["header"]) - 2)) / 2
+            for line, text in enumerate(c["header"]):
+                runs.append(rotated_run(text, first + 8 * line, header_bottom - 0.5 * HEADER * len(text),
+                                        HEADER, index))
+            unit = c["unit"]
+            runs.append(run(unit, left + (c["width"] - 0.5 * HEADER * len(unit)) / 2,
+                            header_bottom + 4, HEADER, index))
+            left += c["width"]
+        y = header_bottom + 22
+        for section, rows in page:
+            runs.append(run(section, MARGIN, y, HEADING, index))
+            y += 16
+            for r in rows:
+                runs.append(run(r["lines"][0], MARGIN, y, BODY, index))
+                left = MARGIN + name_width
+                for c in columns:
+                    value = r["cells"].get(c["key"])
+                    if value is not None:
+                        runs.append(run(value, left + (c["width"] - 0.5 * BODY * len(value)) / 2, y, BODY, index))
+                    left += c["width"]
+                for line in r["lines"][1:]:
+                    y += 8
+                    runs.append(run(line, MARGIN, y, BODY, index))
+                y += 13
+            y += 8
+        assert y < PAGE_HEIGHT - MARGIN, f"page {index} overflows"
+    return runs
+
+
 def table_layout(columns, pages, title, first_header):
     """The runs of a table menu: title, header block and sections on each page."""
     name_width = PAGE_WIDTH - 2 * MARGIN - sum(c["width"] for c in columns)
@@ -404,11 +473,7 @@ def pdf_bytes(runs, title):
         b"<< /Title (" + pdf_string(title) + b") /CreationDate (D:20260101000000Z) >>",
     ]
     for page in range(pages):
-        content = b"".join(
-            f"BT /F1 {r['height']} Tf {r['x']:.2f} {PAGE_HEIGHT - r['y'] - 0.8 * r['height']:.2f} Td (".encode()
-            + pdf_string(r["text"]) + b") Tj ET\n"
-            for r in runs if r["page"] == page
-        )
+        content = b"".join(pdf_text(r) for r in runs if r["page"] == page)
         objects.append(
             f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {PAGE_WIDTH} {PAGE_HEIGHT}] "
             f"/Resources << /Font << /F1 3 0 R >> >> /Contents {6 + 2 * page} 0 R >>".encode()
@@ -424,6 +489,16 @@ def pdf_bytes(runs, title):
     out += "".join(f"{offset:010d} 00000 n \n" for offset in offsets).encode()
     out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R /Info 4 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
     return bytes(out)
+
+
+def pdf_text(r):
+    """One run's drawing operators. A rotated run's text matrix turns the
+    baseline upwards, so its glyphs' tops point left."""
+    if r.get("rotated"):
+        place = f"{r['width']} Tf 0 1 -1 0 {r['x'] + 0.8 * r['width']:.2f} {PAGE_HEIGHT - r['y'] - r['height']:.2f} Tm"
+    else:
+        place = f"{r['height']} Tf {r['x']:.2f} {PAGE_HEIGHT - r['y'] - 0.8 * r['height']:.2f} Td"
+    return f"BT /F1 {place} (".encode() + pdf_string(r["text"]) + b") Tj ET\n"
 
 
 def pdf_string(text):
@@ -539,7 +614,8 @@ def emit(name, kind, runs, items, page_html, title):
              else {"pageTitle": title, "host": HOST})
     write(f"pages/{name}.html", page_html)
     write(f"pdfs/{name}.pdf", pdf_bytes(runs, title))
-    write(f"positioned/{name}.json", json_text({"kind": kind, "runs": runs, "hints": hints}))
+    write(f"positioned/{name}.json", json_text(
+        {"kind": kind, "runs": [{k: v for k, v in r.items() if k != "rotated"} for r in runs], "hints": hints}))
     write(f"expected/{name}.json", json_text(items))
 
 
@@ -553,6 +629,31 @@ def table_fixture(name, columns, pages, first_header, title, lang="en", tables=s
     items = [expected_item(" ".join(r["lines"]), section, r["cells"], nutrients) for section, r in rows]
     emit(name, "pdf", table_layout(columns, pages, title, first_header), items,
          document(title, lang, tables(columns, pages, first_header)), title)
+
+
+def rotated_tables(columns, pages):
+    """The HTML form of the rotated layout: vertical headers over a units row."""
+    body = ("<style>th span { display: inline-block; writing-mode: vertical-rl; "
+            "transform: rotate(180deg); }</style>\n<p>Our kitchen prepares every dish to order.</p>\n")
+    heads = "".join("<th><span>" + "<br>".join(html.escape(t) for t in c["header"]) + "</span></th>"
+                    for c in columns)
+    units = "".join(f"<td>{html.escape(c['unit'])}</td>" for c in columns)
+    for page in pages:
+        for section, rows in page:
+            body += (f"<h2>{html.escape(section)}</h2>\n<table>\n<thead><tr><th>Menu Item</th>{heads}</tr>"
+                     f"<tr><td></td>{units}</tr></thead>\n<tbody>\n")
+            body += "".join(f"<tr>{row_cells(columns, r)}</tr>\n" for r in rows)
+            body += "</tbody>\n</table>\n"
+    return body
+
+
+def rotated_fixture(name, columns, pages, title):
+    rows = rows_of(pages)
+    check(rows)
+    nutrients = {c["key"]: c["nutrient"] for c in columns if c["nutrient"]}
+    items = [expected_item(" ".join(r["lines"]), section, r["cells"], nutrients) for section, r in rows]
+    emit(name, "pdf", rotated_layout(columns, pages, title), items,
+         document(title, "en", rotated_tables(columns, pages)), title)
 
 
 def list_fixture(name, rows, title, markup):
@@ -586,6 +687,10 @@ def main():
                   f"{RESTAURANT} : valeurs nutritives", lang="fr")
     table_fixture("no-serving-allergens", ALLERGEN_COLUMNS, ALLERGEN_PAGES, "Menu Item",
                   f"{RESTAURANT} Nutrition and Allergens")
+    # Ten burgers and five mains of the standard menu, on one page.
+    burgers, mains = STANDARD_PAGES[1]
+    rotated_fixture("rotated-headers", ROTATED_COLUMNS, [[burgers, (mains[0], mains[1][:5])]],
+                    f"{RESTAURANT} Nutrition Information")
     list_fixture("item-single", SINGLE_ITEMS, f"{RESTAURANT} Menu Item", definition_list)
     list_fixture("item-lists", LIST_ITEMS, f"{RESTAURANT} Features", div_rows)
     plain_fixture("no-nutrition", f"About {RESTAURANT}", [

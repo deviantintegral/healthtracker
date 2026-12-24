@@ -2,7 +2,7 @@
 id: 5
 group: "core-rules"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swift
@@ -19,11 +19,11 @@ Add the small HealthCore rules the store and the screens need: how Add to Menu a
 Swift (Foundation only) and Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `RestaurantMenuMerge.adding(_ new: [RestaurantMenuItem], to saved: [RestaurantMenuItem]) -> [RestaurantMenuItem]`: an item whose `key` matches a saved one replaces it in place; other new items are appended in their order; saved items not in the import are kept. `replacing` is simply the new items.
-- [ ] `RestaurantMenuSearch.search(_ query: String, in menus: [(name: String, identifier: String, items: [RestaurantMenuItem])], limit: Int) -> [RestaurantMenuSearch.Result]`: every word of the query must prefix-match a word of the restaurant name or the item name, case- and diacritic-insensitively, using the same word rules as `SearchText.matches`; "juniper burger" finds burgers at Juniper Lane Grill; an empty or whitespace query returns nothing. Results put item-name matches before matches that needed the restaurant name, then follow menu order, and stop at `limit`.
-- [ ] `RestaurantMenuItem.itemID(menuIdentifier:)` returns `"<menuIdentifier>/<key>"`, and a helper splits an ID back into its two parts (the key may itself contain `/`).
-- [ ] `RestaurantMenuItem.labelBasis` returns `.serving(ServingSize(name:grams:milliliters:kind: .serving))` with the name being `servingText` or, when there is none, the text "1 serving"; `RestaurantMenuItem.matchesLabel(basis:nutrients:)` is true when a food's basis weight and every nutrient the item has are equal within 0.01 (a nutrient the food has and the item lacks does not count as a difference).
-- [ ] `cd Packages/HealthCore && swift test` passes with no new warnings; tests are in `Tests/HealthCoreTests/RestaurantMenuRulesTests.swift`.
+- [x] `RestaurantMenuMerge.adding(_ new: [RestaurantMenuItem], to saved: [RestaurantMenuItem]) -> [RestaurantMenuItem]`: an item whose `key` matches a saved one replaces it in place; other new items are appended in their order; saved items not in the import are kept. `replacing` is simply the new items.
+- [x] `RestaurantMenuSearch.search(_ query: String, in menus: [(name: String, identifier: String, items: [RestaurantMenuItem])], limit: Int) -> [RestaurantMenuSearch.Result]`: every word of the query must prefix-match a word of the restaurant name or the item name, case- and diacritic-insensitively, using the same word rules as `SearchText.matches`; "juniper burger" finds burgers at Juniper Lane Grill; an empty or whitespace query returns nothing. Results put item-name matches before matches that needed the restaurant name, then follow menu order, and stop at `limit`.
+- [x] `RestaurantMenuItem.itemID(menuIdentifier:)` returns `"<menuIdentifier>/<key>"`, and a helper splits an ID back into its two parts (the key may itself contain `/`).
+- [x] `RestaurantMenuItem.labelBasis` returns `.serving(ServingSize(name:grams:milliliters:kind: .serving))` with the name being `servingText` or, when there is none, the text "1 serving"; `RestaurantMenuItem.matchesLabel(basis:nutrients:)` is true when a food's basis weight and every nutrient the item has are equal within 0.01 (a nutrient the food has and the item lacks does not count as a difference).
+- [x] `cd Packages/HealthCore && swift test` passes with no new warnings; tests are in `Tests/HealthCoreTests/RestaurantMenuRulesTests.swift`.
 
 Use your internal Todo tool to track these and keep on track.
 

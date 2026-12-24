@@ -1,0 +1,287 @@
+[
+ {
+  "key": "lane classic burger|285 g",
+  "name": "Lane Classic Burger",
+  "section": "Burgers",
+  "servingText": "285 g",
+  "servingGrams": 285,
+  "nutrients": {
+   "energy": 640,
+   "totalFat": 36,
+   "saturatedFat": 13,
+   "transFat": 1.5,
+   "cholesterol": 105,
+   "sodium": 1030,
+   "totalCarbohydrate": 45,
+   "dietaryFiber": 3,
+   "totalSugars": 9,
+   "protein": 35
+  }
+ },
+ {
+  "key": "bacon cheddar burger|320 g",
+  "name": "Bacon Cheddar Burger",
+  "section": "Burgers",
+  "servingText": "320 g",
+  "servingGrams": 320,
+  "nutrients": {
+   "energy": 790,
+   "totalFat": 48,
+   "saturatedFat": 19,
+   "transFat": 2,
+   "cholesterol": 140,
+   "sodium": 1470,
+   "totalCarbohydrate": 46,
+   "dietaryFiber": 3,
+   "totalSugars": 9,
+   "protein": 44
+  }
+ },
+ {
+  "key": "mushroom swiss burger|330 g",
+  "name": "Mushroom Swiss Burger",
+  "section": "Burgers",
+  "servingText": "330 g",
+  "servingGrams": 330,
+  "nutrients": {
+   "energy": 740,
+   "totalFat": 43,
+   "saturatedFat": 16,
+   "transFat": 1.5,
+   "cholesterol": 120,
+   "sodium": 1180,
+   "totalCarbohydrate": 47,
+   "dietaryFiber": 3,
+   "totalSugars": 8,
+   "protein": 42
+  }
+ },
+ {
+  "key": "blackened blue burger|310 g",
+  "name": "Blackened Blue Burger",
+  "section": "Burgers",
+  "servingText": "310 g",
+  "servingGrams": 310,
+  "nutrients": {
+   "energy": 750,
+   "totalFat": 45,
+   "saturatedFat": 17,
+   "transFat": 1.5,
+   "cholesterol": 125,
+   "sodium": 1390,
+   "totalCarbohydrate": 46,
+   "dietaryFiber": 3,
+   "totalSugars": 10,
+   "protein": 40
+  }
+ },
+ {
+  "key": "double stack smash burger with pickled red onion and lane sauce|390 g",
+  "name": "Double Stack Smash Burger with Pickled Red Onion and Lane Sauce",
+  "section": "Burgers",
+  "servingText": "390 g",
+  "servingGrams": 390,
+  "nutrients": {
+   "energy": 990,
+   "totalFat": 62,
+   "saturatedFat": 25,
+   "transFat": 3,
+   "cholesterol": 185,
+   "sodium": 1720,
+   "totalCarbohydrate": 49,
+   "dietaryFiber": 3,
+   "totalSugars": 11,
+   "protein": 58
+  }
+ },
+ {
+  "key": "crispy chicken sandwich|300 g",
+  "name": "Crispy Chicken Sandwich",
+  "section": "Burgers",
+  "servingText": "300 g",
+  "servingGrams": 300,
+  "nutrients": {
+   "energy": 680,
+   "totalFat": 33,
+   "saturatedFat": 6,
+   "transFat": 0.2,
+   "cholesterol": 85,
+   "sodium": 1520,
+   "totalCarbohydrate": 62,
+   "dietaryFiber": 4,
+   "totalSugars": 8,
+   "protein": 34
+  }
+ },
+ {
+  "key": "grilled chicken club|295 g",
+  "name": "Grilled Chicken Club",
+  "section": "Burgers",
+  "servingText": "295 g",
+  "servingGrams": 295,
+  "nutrients": {
+   "energy": 600,
+   "totalFat": 27,
+   "saturatedFat": 8,
+   "transFat": 0.2,
+   "cholesterol": 115,
+   "sodium": 1340,
+   "totalCarbohydrate": 44,
+   "dietaryFiber": 3,
+   "totalSugars": 7,
+   "protein": 46
+  }
+ },
+ {
+  "key": "black bean veggie burger|280 g",
+  "name": "Black Bean Veggie Burger",
+  "section": "Burgers",
+  "servingText": "280 g",
+  "servingGrams": 280,
+  "nutrients": {
+   "energy": 550,
+   "totalFat": 24,
+   "saturatedFat": 7,
+   "transFat": 0,
+   "cholesterol": 20,
+   "sodium": 1110,
+   "totalCarbohydrate": 63,
+   "dietaryFiber": 10,
+   "totalSugars": 9,
+   "protein": 21
+  }
+ },
+ {
+  "key": "pulled pork sandwich|310 g",
+  "name": "Pulled Pork Sandwich",
+  "section": "Burgers",
+  "servingText": "310 g",
+  "servingGrams": 310,
+  "nutrients": {
+   "energy": 640,
+   "totalFat": 26,
+   "saturatedFat": 8,
+   "transFat": 0.2,
+   "cholesterol": 95,
+   "sodium": 1680,
+   "totalCarbohydrate": 66,
+   "dietaryFiber": 3,
+   "totalSugars": 24,
+   "protein": 36
+  }
+ },
+ {
+  "key": "sweet potato fries|150 g",
+  "name": "Sweet Potato Fries",
+  "section": "Burgers",
+  "servingText": "150 g",
+  "servingGrams": 150,
+  "nutrients": {
+   "energy": 370,
+   "totalFat": 18,
+   "saturatedFat": 2.5,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 410,
+   "totalCarbohydrate": 48,
+   "dietaryFiber": 6,
+   "totalSugars": 14,
+   "protein": 3
+  }
+ },
+ {
+  "key": "grilled sirloin 6 oz|170 g",
+  "name": "Grilled Sirloin 6 oz",
+  "section": "Mains",
+  "servingText": "170 g",
+  "servingGrams": 170,
+  "nutrients": {
+   "energy": 300,
+   "totalFat": 14,
+   "saturatedFat": 5,
+   "transFat": 0.6,
+   "cholesterol": 95,
+   "sodium": 560,
+   "totalCarbohydrate": 1,
+   "dietaryFiber": 0,
+   "totalSugars": 0,
+   "protein": 42
+  }
+ },
+ {
+  "key": "ribeye 12 oz|340 g",
+  "name": "Ribeye 12 oz",
+  "section": "Mains",
+  "servingText": "340 g",
+  "servingGrams": 340,
+  "nutrients": {
+   "energy": 800,
+   "totalFat": 58,
+   "saturatedFat": 24,
+   "transFat": 3,
+   "cholesterol": 200,
+   "sodium": 780,
+   "totalCarbohydrate": 1,
+   "dietaryFiber": 0,
+   "totalSugars": 0,
+   "protein": 68
+  }
+ },
+ {
+  "key": "maple glazed salmon|220 g",
+  "name": "Maple Glazed Salmon",
+  "section": "Mains",
+  "servingText": "220 g",
+  "servingGrams": 220,
+  "nutrients": {
+   "energy": 430,
+   "totalFat": 24,
+   "saturatedFat": 5,
+   "transFat": 1,
+   "cholesterol": 95,
+   "sodium": 620,
+   "totalCarbohydrate": 18,
+   "dietaryFiber": 0,
+   "totalSugars": 15,
+   "protein": 36
+  }
+ },
+ {
+  "key": "lemon herb chicken|240 g",
+  "name": "Lemon Herb Chicken",
+  "section": "Mains",
+  "servingText": "240 g",
+  "servingGrams": 240,
+  "nutrients": {
+   "energy": 380,
+   "totalFat": 16,
+   "saturatedFat": 4,
+   "transFat": 0.1,
+   "cholesterol": 135,
+   "sodium": 920,
+   "totalCarbohydrate": 6,
+   "dietaryFiber": 1,
+   "totalSugars": 2,
+   "protein": 52
+  }
+ },
+ {
+  "key": "baby back ribs half rack|380 g",
+  "name": "Baby Back Ribs Half Rack",
+  "section": "Mains",
+  "servingText": "380 g",
+  "servingGrams": 380,
+  "nutrients": {
+   "energy": 850,
+   "totalFat": 55,
+   "saturatedFat": 20,
+   "transFat": 1,
+   "cholesterol": 185,
+   "sodium": 1590,
+   "totalCarbohydrate": 42,
+   "dietaryFiber": 2,
+   "totalSugars": 34,
+   "protein": 46
+  }
+ }
+]

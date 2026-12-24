@@ -23,6 +23,7 @@ struct RestaurantMenuTypesTests {
         ("standard-en", MenuDocument.Kind.pdf, 60, 6, 3),
         ("reordered-fr", .pdf, 20, 3, 1),
         ("no-serving-allergens", .pdf, 20, 3, 1),
+        ("rotated-headers", .pdf, 15, 2, 2),
         ("item-single", .webPage, 1, 1, 1),
         ("item-lists", .webPage, 3, 3, 1),
         ("no-nutrition", .webPage, 0, 0, 1),
