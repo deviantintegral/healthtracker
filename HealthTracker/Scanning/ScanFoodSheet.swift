@@ -19,7 +19,8 @@ import VisionKit
 ///
 /// iOS scans the barcode with the live camera scanner and guides the user
 /// through the two photos: the sheet moves to the panel by itself once the
-/// front photo is set, and the camera opens by itself when it's allowed. The
+/// front photo is set. The camera for a photo opens only from Take Photo, so
+/// the step shows which photo it wants and offers Photos too (#416). The
 /// Mac reads the barcode from a camera or from a photo of the product
 /// (opened, dropped or pasted), and shows both photo slots at once.
 /// Dropped, pasted or initial photos are checked for a barcode first.
@@ -579,16 +580,9 @@ struct ScanFoodSheet: View {
     // MARK: Actions
 
     /// Moves on to the front and panel photos. Reading now, the scan starts
-    /// here, so the model is warm by Read Label. On iOS the camera opens for
-    /// the front photo when it may (`opensCamera` false when photos were just
-    /// added at the barcode step).
-    private func showPhotos(barcode: GTIN?, opensCamera: Bool = true) {
+    /// here, so the model is warm by Read Label.
+    private func showPhotos(barcode: GTIN?) {
         step = .photos(barcode)
-        #if os(iOS)
-        // The first shot straight away, unless the front is already here or
-        // photos came from the barcode step.
-        if opensCamera, photos.front == nil, Self.opensCameraByItself { cameraSlot = .front }
-        #endif
         if reads == .now, preparedScan == nil {
             let scan = LabelScanService.prepareScan()
             LabelScanService.update(scan, with: photos)
@@ -657,10 +651,7 @@ struct ScanFoodSheet: View {
             searchedForMatches = false
             step = .found(product)
         } else {
-            // A corrected barcode on the photo step stays there, with no
-            // camera opening over it.
-            let onPhotos = if case .photos = step { true } else { false }
-            showPhotos(barcode: gtin, opensCamera: !onPhotos)
+            showPhotos(barcode: gtin)
         }
     }
 
@@ -767,7 +758,7 @@ struct ScanFoodSheet: View {
             found(gtin)
         } else {
             noBarcodeFound = true
-            if onBarcode == nil { showPhotos(barcode: nil, opensCamera: false) }
+            if onBarcode == nil { showPhotos(barcode: nil) }
         }
     }
 
@@ -796,21 +787,13 @@ struct ScanFoodSheet: View {
         noBarcodeFound = true
         // Add Barcode stays here and says so.
         if onBarcode == nil {
-            showPhotos(barcode: nil, opensCamera: false)
+            showPhotos(barcode: nil)
             await addPhotos(images)
         }
     }
 
     #if os(iOS)
     // MARK: iOS photos
-
-    /// Whether the camera may open without being asked: access already
-    /// granted, a camera present, and not in UI tests, which tap Take Photo.
-    private static var opensCameraByItself: Bool {
-        AVCaptureDevice.authorizationStatus(for: .video) == .authorized
-            && UIImagePickerController.isSourceTypeAvailable(.camera)
-            && !LabelScanService.isStubbed
-    }
 
     @ViewBuilder
     private var photosContent: some View {
@@ -933,16 +916,13 @@ struct ScanFoodSheet: View {
         cameraSlot = nil
     }
 
-    /// Runs once the camera has finished closing.
+    /// Runs once the camera has finished closing (not before: the form must
+    /// not change under a presentation, issue #56).
     private func addCapturedPhoto() {
         guard let capturedPhoto, let slot = capturedSlot else { return }
         self.capturedPhoto = nil
         capturedSlot = nil
         photos[slot] = capturedPhoto
-        // The panel next, once this camera has closed (not before: the form
-        // must not change under a presentation, issue #56).
-        // Only on the photo step: Product Found's photos are optional.
-        if case .photos = step, slot == .front, photos.panel == nil, Self.opensCameraByItself { cameraSlot = .panel }
     }
     #else
     // MARK: Mac photos

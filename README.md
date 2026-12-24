@@ -436,7 +436,7 @@ The on-device model also suggests names for recipes made from a meal ([Recipes](
 
 **Requirements.** A device that supports Apple Intelligence (for example any iPhone 16 or an Apple silicon Mac), with Apple Intelligence turned on. Accuracy is measured on five products only: see the evaluation below.
 
-**The photo step.** On iPhone and iPad, once the front photo is set the step moves on to the panel by itself, showing the front in a Front row with Retake, and the camera opens by itself when access is already granted. Before a scan is read without Apple Intelligence, the sheet says why and that the photos will wait in To Review.
+**The photo step.** On iPhone and iPad, once the front photo is set the step moves on to the panel by itself, showing the front in a Front row with Retake. Each step says which photo it wants, with Take Photo and Choose from Photos…; the camera opens only when you tap Take Photo. Before a scan is read without Apple Intelligence, the sheet says why and that the photos will wait in To Review.
 
 **Where to scan from.** iOS: Scan Food in the Foods toolbar or in the Log's Add Food picker, then the camera or photo library for each shot. macOS: the same buttons, File > Scan Food… (⇧⌘O), dropping or pasting (⌘V) photos on the Foods list, or File > Import from iPhone or iPad (Continuity Camera). Dropped, pasted and imported photos are checked for a barcode first: a match is handled as at the barcode step in [Barcodes](#barcodes) (the photo that showed it isn't kept), and otherwise they fill the photo slots.
 
