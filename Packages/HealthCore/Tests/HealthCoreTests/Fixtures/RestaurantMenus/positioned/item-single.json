@@ -1,0 +1,201 @@
+{
+ "kind": "webPage",
+ "runs": [
+  {
+   "text": "Juniper Lane Grill Menu Item",
+   "page": 0,
+   "x": 40,
+   "y": 30,
+   "width": 182.0,
+   "height": 13
+  },
+  {
+   "text": "Juniper Chicken Club",
+   "page": 0,
+   "x": 40,
+   "y": 64,
+   "width": 100.0,
+   "height": 10
+  },
+  {
+   "text": "Serving Size",
+   "page": 0,
+   "x": 40,
+   "y": 82,
+   "width": 54.0,
+   "height": 9
+  },
+  {
+   "text": "285 g",
+   "page": 0,
+   "x": 240,
+   "y": 82,
+   "width": 22.5,
+   "height": 9
+  },
+  {
+   "text": "Calories",
+   "page": 0,
+   "x": 40,
+   "y": 95,
+   "width": 36.0,
+   "height": 9
+  },
+  {
+   "text": "640",
+   "page": 0,
+   "x": 240,
+   "y": 95,
+   "width": 13.5,
+   "height": 9
+  },
+  {
+   "text": "Fat",
+   "page": 0,
+   "x": 40,
+   "y": 108,
+   "width": 13.5,
+   "height": 9
+  },
+  {
+   "text": "31 g",
+   "page": 0,
+   "x": 240,
+   "y": 108,
+   "width": 18.0,
+   "height": 9
+  },
+  {
+   "text": "Saturated Fat",
+   "page": 0,
+   "x": 40,
+   "y": 121,
+   "width": 58.5,
+   "height": 9
+  },
+  {
+   "text": "8 g",
+   "page": 0,
+   "x": 240,
+   "y": 121,
+   "width": 13.5,
+   "height": 9
+  },
+  {
+   "text": "Trans Fat",
+   "page": 0,
+   "x": 40,
+   "y": 134,
+   "width": 40.5,
+   "height": 9
+  },
+  {
+   "text": "0.2 g",
+   "page": 0,
+   "x": 240,
+   "y": 134,
+   "width": 22.5,
+   "height": 9
+  },
+  {
+   "text": "Cholesterol",
+   "page": 0,
+   "x": 40,
+   "y": 147,
+   "width": 49.5,
+   "height": 9
+  },
+  {
+   "text": "105 mg",
+   "page": 0,
+   "x": 240,
+   "y": 147,
+   "width": 27.0,
+   "height": 9
+  },
+  {
+   "text": "Sodium",
+   "page": 0,
+   "x": 40,
+   "y": 160,
+   "width": 27.0,
+   "height": 9
+  },
+  {
+   "text": "1180 mg",
+   "page": 0,
+   "x": 240,
+   "y": 160,
+   "width": 31.5,
+   "height": 9
+  },
+  {
+   "text": "Carbohydrate",
+   "page": 0,
+   "x": 40,
+   "y": 173,
+   "width": 54.0,
+   "height": 9
+  },
+  {
+   "text": "49 g",
+   "page": 0,
+   "x": 240,
+   "y": 173,
+   "width": 18.0,
+   "height": 9
+  },
+  {
+   "text": "Fibre",
+   "page": 0,
+   "x": 40,
+   "y": 186,
+   "width": 22.5,
+   "height": 9
+  },
+  {
+   "text": "4 g",
+   "page": 0,
+   "x": 240,
+   "y": 186,
+   "width": 13.5,
+   "height": 9
+  },
+  {
+   "text": "Sugars",
+   "page": 0,
+   "x": 40,
+   "y": 199,
+   "width": 27.0,
+   "height": 9
+  },
+  {
+   "text": "7 g",
+   "page": 0,
+   "x": 240,
+   "y": 199,
+   "width": 13.5,
+   "height": 9
+  },
+  {
+   "text": "Protein",
+   "page": 0,
+   "x": 40,
+   "y": 212,
+   "width": 31.5,
+   "height": 9
+  },
+  {
+   "text": "41 g",
+   "page": 0,
+   "x": 240,
+   "y": 212,
+   "width": 18.0,
+   "height": 9
+  }
+ ],
+ "hints": {
+  "pageTitle": "Juniper Lane Grill Menu Item",
+  "host": "juniperlanegrill.example"
+ }
+}

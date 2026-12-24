@@ -1,0 +1,302 @@
+[
+ {
+  "key": "sunrise skillet|",
+  "name": "Sunrise Skillet",
+  "section": "Breakfast",
+  "nutrients": {
+   "energy": 690,
+   "totalFat": 41,
+   "transFat": 0.4,
+   "cholesterol": 410,
+   "sodium": 1620,
+   "totalCarbohydrate": 48,
+   "totalSugars": 4,
+   "protein": 32
+  }
+ },
+ {
+  "key": "two egg plate|",
+  "name": "Two Egg Plate",
+  "section": "Breakfast",
+  "nutrients": {
+   "energy": 470,
+   "totalFat": 26,
+   "transFat": 0.3,
+   "cholesterol": 385,
+   "sodium": 940,
+   "totalCarbohydrate": 39,
+   "totalSugars": 5,
+   "protein": 21
+  }
+ },
+ {
+  "key": "buttermilk pancakes|",
+  "name": "Buttermilk Pancakes",
+  "section": "Breakfast",
+  "nutrients": {
+   "energy": 530,
+   "totalFat": 14,
+   "transFat": 0.2,
+   "cholesterol": 80,
+   "sodium": 1010,
+   "totalCarbohydrate": 88,
+   "totalSugars": 19,
+   "protein": 14
+  }
+ },
+ {
+  "key": "belgian waffle with berries|",
+  "name": "Belgian Waffle with Berries",
+  "section": "Breakfast",
+  "nutrients": {
+   "energy": 550,
+   "totalFat": 22,
+   "transFat": 0.3,
+   "cholesterol": 110,
+   "sodium": 620,
+   "totalCarbohydrate": 76,
+   "totalSugars": 24,
+   "protein": 12
+  }
+ },
+ {
+  "key": "steel cut oats|",
+  "name": "Steel Cut Oats",
+  "section": "Breakfast",
+  "nutrients": {
+   "energy": 300,
+   "totalFat": 6,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 160,
+   "totalCarbohydrate": 52,
+   "totalSugars": 12,
+   "protein": 9
+  }
+ },
+ {
+  "key": "breakfast wrap|",
+  "name": "Breakfast Wrap",
+  "section": "Breakfast",
+  "nutrients": {
+   "energy": 620,
+   "totalFat": 33,
+   "transFat": 0.3,
+   "cholesterol": 350,
+   "sodium": 1390,
+   "totalCarbohydrate": 51,
+   "totalSugars": 3,
+   "protein": 29
+  }
+ },
+ {
+  "key": "avocado toast|",
+  "name": "Avocado Toast",
+  "section": "Breakfast",
+  "nutrients": {
+   "energy": 370,
+   "totalFat": 21,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 560,
+   "totalCarbohydrate": 36,
+   "totalSugars": 3,
+   "protein": 9
+  }
+ },
+ {
+  "key": "turkey club|",
+  "name": "Turkey Club",
+  "section": "Lunch",
+  "nutrients": {
+   "energy": 610,
+   "totalFat": 28,
+   "transFat": 0.3,
+   "cholesterol": 85,
+   "sodium": 1780,
+   "totalCarbohydrate": 52,
+   "totalSugars": 7,
+   "protein": 37
+  }
+ },
+ {
+  "key": "beef dip|",
+  "name": "Beef Dip",
+  "section": "Lunch",
+  "nutrients": {
+   "energy": 660,
+   "totalFat": 31,
+   "transFat": 1.4,
+   "cholesterol": 120,
+   "sodium": 2140,
+   "totalCarbohydrate": 49,
+   "totalSugars": 4,
+   "protein": 45
+  }
+ },
+ {
+  "key": "grilled cheese and tomato soup|",
+  "name": "Grilled Cheese and Tomato Soup",
+  "section": "Lunch",
+  "nutrients": {
+   "energy": 670,
+   "totalFat": 34,
+   "transFat": 1,
+   "cholesterol": 80,
+   "sodium": 2060,
+   "totalCarbohydrate": 68,
+   "totalSugars": 14,
+   "protein": 24
+  }
+ },
+ {
+  "key": "chicken quesadilla|",
+  "name": "Chicken Quesadilla",
+  "section": "Lunch",
+  "nutrients": {
+   "energy": 710,
+   "totalFat": 36,
+   "transFat": 0.8,
+   "cholesterol": 125,
+   "sodium": 1530,
+   "totalCarbohydrate": 55,
+   "totalSugars": 4,
+   "protein": 41
+  }
+ },
+ {
+  "key": "tuna melt|",
+  "name": "Tuna Melt",
+  "section": "Lunch",
+  "nutrients": {
+   "energy": 580,
+   "totalFat": 32,
+   "transFat": 0.5,
+   "cholesterol": 70,
+   "sodium": 1270,
+   "totalCarbohydrate": 41,
+   "totalSugars": 5,
+   "protein": 33
+  }
+ },
+ {
+  "key": "vegetable curry bowl|",
+  "name": "Vegetable Curry Bowl",
+  "section": "Lunch",
+  "nutrients": {
+   "energy": 540,
+   "totalFat": 19,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 1180,
+   "totalCarbohydrate": 79,
+   "totalSugars": 13,
+   "protein": 14
+  }
+ },
+ {
+  "key": "roast turkey dinner|",
+  "name": "Roast Turkey Dinner",
+  "section": "Dinner",
+  "nutrients": {
+   "energy": 690,
+   "totalFat": 24,
+   "transFat": 0.4,
+   "cholesterol": 140,
+   "sodium": 1810,
+   "totalCarbohydrate": 66,
+   "totalSugars": 16,
+   "protein": 52
+  }
+ },
+ {
+  "key": "liver and onions|",
+  "name": "Liver and Onions",
+  "section": "Dinner",
+  "nutrients": {
+   "energy": 520,
+   "totalFat": 22,
+   "transFat": 0.9,
+   "cholesterol": 520,
+   "sodium": 970,
+   "totalCarbohydrate": 41,
+   "totalSugars": 10,
+   "protein": 40
+  }
+ },
+ {
+  "key": "country fried steak|",
+  "name": "Country Fried Steak",
+  "section": "Dinner",
+  "nutrients": {
+   "energy": 830,
+   "totalFat": 46,
+   "transFat": 2,
+   "cholesterol": 110,
+   "sodium": 2320,
+   "totalCarbohydrate": 71,
+   "totalSugars": 5,
+   "protein": 33
+  }
+ },
+ {
+  "key": "baked haddock|",
+  "name": "Baked Haddock",
+  "section": "Dinner",
+  "nutrients": {
+   "energy": 340,
+   "totalFat": 12,
+   "transFat": 0.1,
+   "cholesterol": 105,
+   "sodium": 690,
+   "totalCarbohydrate": 23,
+   "totalSugars": 2,
+   "protein": 35
+  }
+ },
+ {
+  "key": "spaghetti and meatballs|",
+  "name": "Spaghetti and Meatballs",
+  "section": "Dinner",
+  "nutrients": {
+   "energy": 780,
+   "totalFat": 29,
+   "transFat": 1.1,
+   "cholesterol": 95,
+   "sodium": 1490,
+   "totalCarbohydrate": 92,
+   "totalSugars": 15,
+   "protein": 38
+  }
+ },
+ {
+  "key": "chicken pot pie|",
+  "name": "Chicken Pot Pie",
+  "section": "Dinner",
+  "nutrients": {
+   "energy": 760,
+   "totalFat": 44,
+   "transFat": 0.6,
+   "cholesterol": 90,
+   "sodium": 1350,
+   "totalCarbohydrate": 63,
+   "totalSugars": 7,
+   "protein": 28
+  }
+ },
+ {
+  "key": "rice pudding|",
+  "name": "Rice Pudding",
+  "section": "Dinner",
+  "nutrients": {
+   "energy": 280,
+   "totalFat": 7,
+   "transFat": 0.2,
+   "cholesterol": 45,
+   "sodium": 190,
+   "totalCarbohydrate": 48,
+   "totalSugars": 29,
+   "protein": 7
+  }
+ }
+]

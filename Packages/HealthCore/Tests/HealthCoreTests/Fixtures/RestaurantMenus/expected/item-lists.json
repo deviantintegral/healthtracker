@@ -1,0 +1,59 @@
+[
+ {
+  "key": "cedar plank salmon bowl|465 g",
+  "name": "Cedar Plank Salmon Bowl",
+  "section": "Cedar Plank Salmon Bowl",
+  "servingText": "465 g",
+  "servingGrams": 465,
+  "nutrients": {
+   "energy": 660,
+   "totalFat": 27,
+   "saturatedFat": 5,
+   "transFat": 0.1,
+   "cholesterol": 75,
+   "sodium": 910,
+   "totalCarbohydrate": 68,
+   "dietaryFiber": 6,
+   "totalSugars": 11,
+   "protein": 36
+  }
+ },
+ {
+  "key": "smokehouse poutine|390 g",
+  "name": "Smokehouse Poutine",
+  "section": "Smokehouse Poutine",
+  "servingText": "390 g",
+  "servingGrams": 390,
+  "nutrients": {
+   "energy": 830,
+   "totalFat": 46,
+   "saturatedFat": 17,
+   "transFat": 1.2,
+   "cholesterol": 90,
+   "sodium": 1840,
+   "totalCarbohydrate": 77,
+   "dietaryFiber": 6,
+   "totalSugars": 5,
+   "protein": 28
+  }
+ },
+ {
+  "key": "maple pecan square|95 g",
+  "name": "Maple Pecan Square",
+  "section": "Maple Pecan Square",
+  "servingText": "95 g",
+  "servingGrams": 95,
+  "nutrients": {
+   "energy": 390,
+   "totalFat": 21,
+   "saturatedFat": 8,
+   "transFat": 0.2,
+   "cholesterol": 35,
+   "sodium": 150,
+   "totalCarbohydrate": 47,
+   "dietaryFiber": 2,
+   "totalSugars": 31,
+   "protein": 4
+  }
+ }
+]

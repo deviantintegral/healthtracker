@@ -281,6 +281,64 @@ Found by the research on 2026-12-23. **Verify each link before relying on it**; 
 - Smitty's: `https://smittys.ca/wp-content/uploads/2025/11/Smittys-Nutritionals_Allergen-Disclaimer_National_Fall-Winter-2025-VDP11.10.25.pdf` (10 pages)
 - Pages to try: Swiss Chalet (`https://swisschalet.com/en/nutritional.html`), Harvey's (`https://www.harveys.ca/en/nutrition.html`), McDonald's Canada's nutrition calculator, A&W Canada's nutrition pages and Tim Hortons' menu pages.
 
+### Stage 1 Findings
+
+Run on 2026-12-24 as command-line programs on the two Mac VMs (`utm-mac-1` on macOS 27.3, `utm-mac-2` on macOS 27.3.1). Nothing was run on iOS.
+
+**PDFs.** All six links worked, no file is locked or encrypted, and PDFKit found text in every one.
+
+| File | Pages | Characters | Numbers line up in columns | Odd |
+| --- | --- | --- | --- | --- |
+| The Keg | 18 | 54,458 | Yes, by centre (15 columns) | Pages 1 and 10 are covers and the second half is French. Text is out of order within rows. Some cells are "N/A". A French footnote is letter-spaced ("To u tes l es"). |
+| Boston Pizza | 12 | 40,689 | Yes, by left edge (15 columns) | Rotated headers on two stacked lines, with split words ("CHOLES-" / "TEROL (mg)"). Page 1 has no table. The size ("STARTER SIZE") has its own column, and the dish name is only on its first row. |
+| Cactus Club | 6 | 9,112 | Yes, by centre (11 columns) | Rotated headers. Text runs down each column, not across rows. Sub-rows ("spicy yogurt") are right-aligned in the name column. Page 1 has no table. The page link redirects straight to the PDF. |
+| Quesada (French) | 6 | 9,975 | Yes, loosely (10 columns, centres vary by up to 7 pt) | Rotated headers and rotated section names down the left edge. Text runs down each column. A new table starts mid-page. |
+| Freshii | 11 | 10,240 | Yes, by centre (10 columns) | Pages 1 to 6 are allergen tables of "x" marks; nutrition is on pages 7 to 11. The double "ii" in names is the brand's spelling. |
+| Smitty's | 10 | 22,530 | Yes, by centre (7 columns) | Rotated headers, with units in a separate row below. Allergen columns ("x") are beside the nutrition columns. |
+
+The alignment was measured on one table page per file (page 7 for Freshii, page 2 for the others).
+
+PDFKit calls to use:
+
+- Best: split `PDFPage.string` into words, then call `PDFPage.selection(for: NSRange)` and `bounds(for: page)` for each word. For all 32,067 words in the six files, the selection's text matched the word and its box wasn't empty. Rotated words get a tall, narrow box in the right place.
+- Don't use `characterBounds(at:)`. Its index doesn't count the line breaks in `string`, so it drifts, and for rotated text it returns the box with x and y swapped.
+- Don't use `selectionsByLine()` for cells. It joins some neighbouring cells ("0 2200") and not others.
+- Never rely on the order of `string`. Group words into rows and columns by position. Match columns by centre or by left edge, because files differ.
+
+**Web pages.** Each page was loaded with nothing on screen, with a non-persistent store. Both routes gave the same result for each page tried with both. The user agent (WebKit's default or Safari's) made no difference.
+
+| Page | Route | Rendered | Nutrition text | What blocked it |
+| --- | --- | --- | --- | --- |
+| `https://swisschalet.com/en/nutritional.html` | both | Yes | Only in collapsed sections: 0 mentions of sodium in `innerText`, 203 after un-hiding them | Collapsed sections |
+| `https://www.harveys.ca/en/nutrition.html` | both | Yes | The same: 0, then 192 | Collapsed sections |
+| `https://web.aw.ca/en/our-menu/breakfast/bacon-egger` | both | Yes, by JavaScript (the served HTML is an empty shell) | Calories, fat and protein with positions; no sodium | Nothing |
+| `https://web.aw.ca/en/our-menu/breakfast` | `WKWebView` | Yes | None: a list of items | No nutrition on the page |
+| `https://www.mcdonalds.com/ca/en-ca/product/hamburger.html` | both | Yes | Calories, fat, carbohydrates, protein and sodium with positions. Each value appears twice or more (visible and screen-reader text). | Nothing |
+| `https://www.mcdonalds.com/ca/en-ca/product/big-mac.html` | both | A 404 page | None | Dead link (a guessed address) |
+| `https://www.mcdonalds.com/ca/en-ca/about-our-food/nutrition-calculator.html` | both | Yes | Labels with zeros | Needs choices |
+| `https://www.mcdonalds.com/ca/en-ca/full-menu.html` | `WKWebView` | Yes | None: a list of items | No nutrition on the page |
+| `https://www.timhortons.ca/menu` and `/menu/item-item_71699` | both; only `/menu` with the script below | Redirects to the store locator | None | Needs a store chosen |
+| `https://www.timhortons.ca/nutrition-and-allergens` | `WKWebView` | Yes | None: links to two PDFs | The values are in the PDFs (not opened) |
+| `https://www.timhortons.ca/nutrition-and-wellness` | `WKWebView` | A not-found page | None | Dead link (a guessed address) |
+
+Chosen web route: `WebPage`, because it renders JavaScript pages off screen and returns positioned text without a representable, with a hidden `WKWebView` kept as the fallback.
+
+- **Don't wait for `WebPage`'s `finished` event.** On `utm-mac-1` the sequence from `load` often stopped after `committed` and never ended, though `isLoading` was false and JavaScript returned the full page. It never happened in 21 loads on `utm-mac-2`; the cause is unknown. Run the sequence in its own task for errors, poll `isLoading` and the text length, and set a time limit. `WKWebView`'s `didFinish` arrived in all 30 loads on both VMs, so switch to it if polling proves unreliable.
+- **`requestAnimationFrame` never fires off screen** on either route (`document.visibilityState` is `hidden`), so a page that draws with it stays empty. A user script at document start that replaces it with `setTimeout` fixed the test page on both routes. None of the restaurant pages needed it.
+- **Collapsed sections need un-hiding** to read Swiss Chalet and Harvey's. Setting `display: block` on hidden elements that contain "sodium" gave every text a box. This isn't a click, but task 11 has to decide to do it.
+- `WebPage` laid pages out at 1024 × 768. The test `WKWebView` was 1280 × 1600, where nutrient lists wrapped into two side-by-side columns.
+- The restaurant sites that answered `curl` with 403 (Swiss Chalet, Harvey's, McDonald's) loaded normally in WebKit.
+
+### Decisions After Stage 1 (2026-12-24)
+
+Made by the coordinator from the findings above, without asking the user; the first is an assumption to confirm.
+
+- **Collapsed sections (assumption).** The page loader reads visible text first. Only when that holds no nutrition does it make a second pass that un-hides hidden elements containing nutrition words and reads again. This isn't a click or a choice, and without it Swiss Chalet and Harvey's yield nothing. Calculators and pages that need a choice stay out of scope.
+- **Rotated headers and unit rows.** Four of the six PDFs rotate their headers and one puts units in a row of their own, so the table reader handles both and a `rotated-headers` fixture is added. The other real-file features (a size column with the dish name only on its first row, right-aligned sub-rows, rotated section names) are left to the real-file evaluation (task 19).
+- **Short nutrient lists.** A single-food list needs three nutrient lines including energy, not four: A&W's item page shows only calories, fat and protein.
+- **Screen-reader duplicates.** Text clipped to a pixel for screen readers is left out, so McDonald's values aren't read twice.
+- **`WebPage` loading.** The loader polls instead of waiting for the `finished` event, and replaces `requestAnimationFrame` with a timer at document start.
+
 ### Out of Scope
 
 - Scanned (image-only) PDFs and photos of printed menus.
@@ -346,11 +404,11 @@ Tasks 14, 15, 16 and 17 all edit `FoodsView.swift`, so they are chained rather t
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Feasibility, types and the model reader
+### ✅ Phase 1: Feasibility, types and the model reader
 **Parallel Tasks:**
-- Task 01: Prove the PDF and web extractors on real files
-- Task 02: Menu types and synthetic fixtures
-- Task 09: On-device header suggestions
+- ✔️ Task 01: Prove the PDF and web extractors on real files
+- ✔️ Task 02: Menu types and synthetic fixtures
+- ✔️ Task 09: On-device header suggestions
 
 ### Phase 2: Reading rules
 **Parallel Tasks:**

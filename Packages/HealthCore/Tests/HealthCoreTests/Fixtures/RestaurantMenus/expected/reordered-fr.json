@@ -1,0 +1,382 @@
+[
+ {
+  "key": "œufs bénédictine classiques|310 g",
+  "name": "Œufs bénédictine classiques",
+  "section": "Déjeuners",
+  "servingText": "310 g",
+  "servingGrams": 310,
+  "nutrients": {
+   "energy": 610,
+   "totalFat": 39,
+   "saturatedFat": 15,
+   "transFat": 0.8,
+   "cholesterol": 425,
+   "sodium": 1460,
+   "protein": 27,
+   "totalCarbohydrate": 38,
+   "dietaryFiber": 2,
+   "totalSugars": 3
+  }
+ },
+ {
+  "key": "omelette aux champignons et fromage|290 g",
+  "name": "Omelette aux champignons et fromage",
+  "section": "Déjeuners",
+  "servingText": "290 g",
+  "servingGrams": 290,
+  "nutrients": {
+   "energy": 440,
+   "totalFat": 33,
+   "saturatedFat": 13,
+   "transFat": 0.6,
+   "cholesterol": 510,
+   "sodium": 890,
+   "protein": 29,
+   "totalCarbohydrate": 7,
+   "dietaryFiber": 1,
+   "totalSugars": 3
+  }
+ },
+ {
+  "key": "crêpes au sirop d’érable|260 g",
+  "name": "Crêpes au sirop d’érable",
+  "section": "Déjeuners",
+  "servingText": "260 g",
+  "servingGrams": 260,
+  "nutrients": {
+   "energy": 560,
+   "totalFat": 16,
+   "saturatedFat": 6,
+   "transFat": 0.3,
+   "cholesterol": 95,
+   "sodium": 720,
+   "protein": 13,
+   "totalCarbohydrate": 92,
+   "dietaryFiber": 3,
+   "totalSugars": 34
+  }
+ },
+ {
+  "key": "pain doré brioché aux bleuets|280 g",
+  "name": "Pain doré brioché aux bleuets",
+  "section": "Déjeuners",
+  "servingText": "280 g",
+  "servingGrams": 280,
+  "nutrients": {
+   "energy": 540,
+   "totalFat": 19,
+   "saturatedFat": 8,
+   "transFat": 0.4,
+   "cholesterol": 210,
+   "sodium": 540,
+   "protein": 15,
+   "totalCarbohydrate": 78,
+   "dietaryFiber": 3,
+   "totalSugars": 31
+  }
+ },
+ {
+  "key": "bol de gruau aux pommes|340 g",
+  "name": "Bol de gruau aux pommes",
+  "section": "Déjeuners",
+  "servingText": "340 g",
+  "servingGrams": 340,
+  "nutrients": {
+   "energy": 360,
+   "totalFat": 7,
+   "saturatedFat": 1.5,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 180,
+   "protein": 10,
+   "totalCarbohydrate": 64,
+   "dietaryFiber": 7,
+   "totalSugars": 24
+  }
+ },
+ {
+  "key": "assiette du bûcheron|480 g",
+  "name": "Assiette du bûcheron",
+  "section": "Déjeuners",
+  "servingText": "480 g",
+  "servingGrams": 480,
+  "nutrients": {
+   "energy": 950,
+   "totalFat": 54,
+   "saturatedFat": 18,
+   "transFat": 1,
+   "cholesterol": 590,
+   "sodium": 2130,
+   "protein": 46,
+   "totalCarbohydrate": 71,
+   "dietaryFiber": 5,
+   "totalSugars": 14
+  }
+ },
+ {
+  "key": "yogourt, granola et petits fruits|250 g",
+  "name": "Yogourt, granola et petits fruits",
+  "section": "Déjeuners",
+  "servingText": "250 g",
+  "servingGrams": 250,
+  "nutrients": {
+   "energy": 310,
+   "totalFat": 9,
+   "saturatedFat": 3,
+   "transFat": 0.1,
+   "cholesterol": 15,
+   "sodium": 110,
+   "protein": 12,
+   "totalCarbohydrate": 46,
+   "dietaryFiber": 4,
+   "totalSugars": 27
+  }
+ },
+ {
+  "key": "salade césar au poulet grillé|320 g",
+  "name": "Salade César au poulet grillé",
+  "section": "Salades et bols",
+  "servingText": "320 g",
+  "servingGrams": 320,
+  "nutrients": {
+   "energy": 470,
+   "totalFat": 27,
+   "saturatedFat": 6,
+   "transFat": 0.4,
+   "cholesterol": 105,
+   "sodium": 980,
+   "protein": 39,
+   "totalCarbohydrate": 18,
+   "dietaryFiber": 3,
+   "totalSugars": 2
+  }
+ },
+ {
+  "key": "salade de chèvre chaud|270 g",
+  "name": "Salade de chèvre chaud",
+  "section": "Salades et bols",
+  "servingText": "270 g",
+  "servingGrams": 270,
+  "nutrients": {
+   "energy": 350,
+   "totalFat": 24,
+   "saturatedFat": 9,
+   "transFat": 0.2,
+   "cholesterol": 30,
+   "sodium": 510,
+   "protein": 13,
+   "totalCarbohydrate": 21,
+   "dietaryFiber": 4,
+   "totalSugars": 12
+  }
+ },
+ {
+  "key": "bol de saumon et riz|430 g",
+  "name": "Bol de saumon et riz",
+  "section": "Salades et bols",
+  "servingText": "430 g",
+  "servingGrams": 430,
+  "nutrients": {
+   "energy": 610,
+   "totalFat": 22,
+   "saturatedFat": 4,
+   "transFat": 0.1,
+   "cholesterol": 60,
+   "sodium": 870,
+   "protein": 31,
+   "totalCarbohydrate": 72,
+   "dietaryFiber": 4,
+   "totalSugars": 9
+  }
+ },
+ {
+  "key": "bol végétarien au tofu|400 g",
+  "name": "Bol végétarien au tofu",
+  "section": "Salades et bols",
+  "servingText": "400 g",
+  "servingGrams": 400,
+  "nutrients": {
+   "energy": 490,
+   "totalFat": 18,
+   "saturatedFat": 2.5,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 760,
+   "protein": 22,
+   "totalCarbohydrate": 61,
+   "dietaryFiber": 9,
+   "totalSugars": 11
+  }
+ },
+ {
+  "key": "soupe à l’oignon gratinée|350 g",
+  "name": "Soupe à l’oignon gratinée",
+  "section": "Salades et bols",
+  "servingText": "350 g",
+  "servingGrams": 350,
+  "nutrients": {
+   "energy": 300,
+   "totalFat": 14,
+   "saturatedFat": 8,
+   "transFat": 0.5,
+   "cholesterol": 40,
+   "sodium": 1680,
+   "protein": 15,
+   "totalCarbohydrate": 29,
+   "dietaryFiber": 2,
+   "totalSugars": 9
+  }
+ },
+ {
+  "key": "potage du jour|250 g",
+  "name": "Potage du jour",
+  "section": "Salades et bols",
+  "servingText": "250 g",
+  "servingGrams": 250,
+  "nutrients": {
+   "energy": 150,
+   "totalFat": 5,
+   "saturatedFat": 2,
+   "transFat": 0.1,
+   "cholesterol": 10,
+   "sodium": 790,
+   "protein": 4,
+   "totalCarbohydrate": 21,
+   "dietaryFiber": 3,
+   "totalSugars": 6
+  }
+ },
+ {
+  "key": "sandwich au bœuf fumé|300 g",
+  "name": "Sandwich au bœuf fumé",
+  "section": "Sandwichs et plats",
+  "servingText": "300 g",
+  "servingGrams": 300,
+  "nutrients": {
+   "energy": 540,
+   "totalFat": 24,
+   "saturatedFat": 9,
+   "transFat": 1.2,
+   "cholesterol": 110,
+   "sodium": 1890,
+   "protein": 38,
+   "totalCarbohydrate": 42,
+   "dietaryFiber": 3,
+   "totalSugars": 4
+  }
+ },
+ {
+  "key": "burger de la maison|295 g",
+  "name": "Burger de la maison",
+  "section": "Sandwichs et plats",
+  "servingText": "295 g",
+  "servingGrams": 295,
+  "nutrients": {
+   "energy": 650,
+   "totalFat": 37,
+   "saturatedFat": 14,
+   "transFat": 1.6,
+   "cholesterol": 110,
+   "sodium": 1090,
+   "protein": 35,
+   "totalCarbohydrate": 44,
+   "dietaryFiber": 3,
+   "totalSugars": 8
+  }
+ },
+ {
+  "key": "poutine traditionnelle|420 g",
+  "name": "Poutine traditionnelle",
+  "section": "Sandwichs et plats",
+  "servingText": "420 g",
+  "servingGrams": 420,
+  "nutrients": {
+   "energy": 840,
+   "totalFat": 44,
+   "saturatedFat": 18,
+   "transFat": 1.8,
+   "cholesterol": 75,
+   "sodium": 2210,
+   "protein": 24,
+   "totalCarbohydrate": 86,
+   "dietaryFiber": 7,
+   "totalSugars": 4
+  }
+ },
+ {
+  "key": "pâtes à la bolognaise|450 g",
+  "name": "Pâtes à la bolognaise",
+  "section": "Sandwichs et plats",
+  "servingText": "450 g",
+  "servingGrams": 450,
+  "nutrients": {
+   "energy": 670,
+   "totalFat": 23,
+   "saturatedFat": 8,
+   "transFat": 0.7,
+   "cholesterol": 70,
+   "sodium": 1120,
+   "protein": 33,
+   "totalCarbohydrate": 82,
+   "dietaryFiber": 6,
+   "totalSugars": 11
+  }
+ },
+ {
+  "key": "truite aux amandes|230 g",
+  "name": "Truite aux amandes",
+  "section": "Sandwichs et plats",
+  "servingText": "230 g",
+  "servingGrams": 230,
+  "nutrients": {
+   "energy": 410,
+   "totalFat": 26,
+   "saturatedFat": 4.5,
+   "transFat": 0,
+   "cholesterol": 95,
+   "sodium": 430,
+   "protein": 37,
+   "totalCarbohydrate": 6,
+   "dietaryFiber": 2,
+   "totalSugars": 1
+  }
+ },
+ {
+  "key": "tarte au sucre|130 g",
+  "name": "Tarte au sucre",
+  "section": "Sandwichs et plats",
+  "servingText": "130 g",
+  "servingGrams": 130,
+  "nutrients": {
+   "energy": 450,
+   "totalFat": 19,
+   "saturatedFat": 9,
+   "transFat": 0.4,
+   "cholesterol": 55,
+   "sodium": 210,
+   "protein": 4,
+   "totalCarbohydrate": 66,
+   "dietaryFiber": 1,
+   "totalSugars": 47
+  }
+ },
+ {
+  "key": "mousse à l’érable|110 g",
+  "name": "Mousse à l’érable",
+  "section": "Sandwichs et plats",
+  "servingText": "110 g",
+  "servingGrams": 110,
+  "nutrients": {
+   "energy": 270,
+   "totalFat": 17,
+   "saturatedFat": 11,
+   "transFat": 0.6,
+   "cholesterol": 90,
+   "sodium": 60,
+   "protein": 3,
+   "totalCarbohydrate": 26,
+   "dietaryFiber": 0,
+   "totalSugars": 23
+  }
+ }
+]

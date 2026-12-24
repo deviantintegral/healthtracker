@@ -28,6 +28,8 @@ Swift (Foundation only) and Swift Testing.
 - [ ] Checks: every item runs through `LabelChecker` with a per-serving basis, and its flags are kept; two table checks are added: a row with fewer numeric cells than half its table's nutrient columns, and a nutrient cell that is neither a number nor an accepted blank. An item with no energy value is flagged.
 - [ ] `suggestedName` is the first non-empty of: the document title unless it is a file-like or generic title ("Nutrition", "Untitled", ends in ".pdf"), the file name without extension with separators turned into spaces and words such as "nutrition", "nutritional", "guide", "information", "menu" and years removed, the page title up to its first separator (" | ", " - ", " – "), then the host without "www." and its top-level domain, capitalised.
 - [ ] For every fixture, `MenuImportReader.read` of `positioned/<name>.json` gives items equal to `expected/<name>.json` (names, sections, serving, every nutrient within 0.01); the test iterates over all files in `expected/` so later fixtures are covered automatically. `cd Packages/HealthCore && swift test` passes with no new warnings.
+- [ ] Read the plan's "Stage 1 Findings" and "Decisions After Stage 1" first. The nutrient list rule is three or more nutrient lines including energy (this replaces "at least four lines" above); add a small hand-built test for a three-line list (calories, fat, protein).
+- [ ] Every fixture in `expected/`, including `rotated-headers` added by task 3, passes the fixture comparison. Pages with no table (covers, allergen-only pages) contribute nothing and don't make the read fail when another page has a table.
 
 Use your internal Todo tool to track these and keep on track.
 

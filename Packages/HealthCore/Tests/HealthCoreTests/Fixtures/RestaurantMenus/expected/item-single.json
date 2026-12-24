@@ -1,0 +1,21 @@
+[
+ {
+  "key": "juniper chicken club|285 g",
+  "name": "Juniper Chicken Club",
+  "section": "Juniper Chicken Club",
+  "servingText": "285 g",
+  "servingGrams": 285,
+  "nutrients": {
+   "energy": 640,
+   "totalFat": 31,
+   "saturatedFat": 8,
+   "transFat": 0.2,
+   "cholesterol": 105,
+   "sodium": 1180,
+   "totalCarbohydrate": 49,
+   "dietaryFiber": 4,
+   "totalSugars": 7,
+   "protein": 41
+  }
+ }
+]

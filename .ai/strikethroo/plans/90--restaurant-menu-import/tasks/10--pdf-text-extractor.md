@@ -25,6 +25,7 @@ Swift in the app target with PDFKit, tested in the app's unit test target on mac
 - [ ] The fixtures folder `Packages/HealthCore/Tests/HealthCoreTests/Fixtures/RestaurantMenus` is added to the `HealthTrackerTests` bundle as a folder resource in `project.yml`, and a helper in the test target loads a fixture by name.
 - [ ] `HealthTrackerTests/MenuPDFExtractorTests.swift`: for each of `standard-en`, `reordered-fr` and `no-serving-allergens`, extracting `pdfs/<name>.pdf` and reading it with `MenuImportReader.read` gives items equal to `expected/<name>.json`; a locked PDF and an image-only PDF made in the test with PDFKit and CoreGraphics give `.locked` and `.noText`; random bytes give `.notAPDF`.
 - [ ] Verification: `scripts/mac-vm/run.sh build` passes with no warnings and `scripts/mac-vm/run.sh macos --changed` runs the new unit tests green (exit 75: say so, and the PR's CI is the check).
+- [ ] Per the plan's "Stage 1 Findings": runs are words, made by splitting `PDFPage.string` and taking `selection(for:)` then `bounds(for:)` for each word; `characterBounds(at:)` and `selectionsByLine()` are not used; a rotated word keeps its tall, narrow box. The `rotated-headers` fixture PDF is included in the fixture test.
 
 Use your internal Todo tool to track these and keep on track.
 

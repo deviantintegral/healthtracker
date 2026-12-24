@@ -1,0 +1,1142 @@
+[
+ {
+  "key": "smoked gouda spinach dip|260 g",
+  "name": "Smoked Gouda Spinach Dip",
+  "section": "Starters",
+  "servingText": "260 g",
+  "servingGrams": 260,
+  "nutrients": {
+   "energy": 600,
+   "totalFat": 38,
+   "saturatedFat": 17,
+   "transFat": 1,
+   "cholesterol": 80,
+   "sodium": 1120,
+   "totalCarbohydrate": 46,
+   "dietaryFiber": 5,
+   "totalSugars": 4,
+   "protein": 18
+  }
+ },
+ {
+  "key": "crispy chicken tenders|185 g",
+  "name": "Crispy Chicken Tenders",
+  "section": "Starters",
+  "servingText": "185 g",
+  "servingGrams": 185,
+  "nutrients": {
+   "energy": 420,
+   "totalFat": 22,
+   "saturatedFat": 4,
+   "transFat": 0.2,
+   "cholesterol": 75,
+   "sodium": 1040,
+   "totalCarbohydrate": 27,
+   "dietaryFiber": 2,
+   "totalSugars": 1,
+   "protein": 29
+  }
+ },
+ {
+  "key": "honey mustard dip|45 g",
+  "name": "Honey Mustard Dip",
+  "section": "Starters",
+  "servingText": "45 g",
+  "servingGrams": 45,
+  "nutrients": {
+   "energy": 180,
+   "totalFat": 15,
+   "saturatedFat": 2.5,
+   "transFat": 0,
+   "cholesterol": 10,
+   "sodium": 260,
+   "totalCarbohydrate": 9,
+   "dietaryFiber": 0,
+   "totalSugars": 7,
+   "protein": 1
+  }
+ },
+ {
+  "key": "plum dip|45 g",
+  "name": "Plum Dip",
+  "section": "Starters",
+  "servingText": "45 g",
+  "servingGrams": 45,
+  "nutrients": {
+   "energy": 80,
+   "totalFat": 0,
+   "saturatedFat": 0,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 210,
+   "totalCarbohydrate": 20,
+   "dietaryFiber": 1,
+   "totalSugars": 16,
+   "protein": 0
+  }
+ },
+ {
+  "key": "smoky ranch dip|45 g",
+  "name": "Smoky Ranch Dip",
+  "section": "Starters",
+  "servingText": "45 g",
+  "servingGrams": 45,
+  "nutrients": {
+   "energy": 180,
+   "totalFat": 19,
+   "saturatedFat": 3,
+   "transFat": 0.5,
+   "cholesterol": 15,
+   "sodium": 370,
+   "totalCarbohydrate": 2,
+   "dietaryFiber": 0,
+   "totalSugars": 1,
+   "protein": 1
+  }
+ },
+ {
+  "key": "sriracha mayo|45 g",
+  "name": "Sriracha Mayo",
+  "section": "Starters",
+  "servingText": "45 g",
+  "servingGrams": 45,
+  "nutrients": {
+   "energy": 210,
+   "totalFat": 21,
+   "saturatedFat": 3,
+   "transFat": 1,
+   "cholesterol": 20,
+   "sodium": 340,
+   "totalCarbohydrate": 3,
+   "dietaryFiber": 0,
+   "totalSugars": 2,
+   "protein": 1
+  }
+ },
+ {
+  "key": "bruschetta flatbread|230 g",
+  "name": "Bruschetta Flatbread",
+  "section": "Starters",
+  "servingText": "230 g",
+  "servingGrams": 230,
+  "nutrients": {
+   "energy": 440,
+   "totalFat": 17,
+   "saturatedFat": 4.5,
+   "transFat": 0,
+   "cholesterol": 15,
+   "sodium": 890,
+   "totalCarbohydrate": 58,
+   "dietaryFiber": 4,
+   "totalSugars": 6,
+   "protein": 14
+  }
+ },
+ {
+  "key": "buffalo cauliflower bites|240 g",
+  "name": "Buffalo Cauliflower Bites",
+  "section": "Starters",
+  "servingText": "240 g",
+  "servingGrams": 240,
+  "nutrients": {
+   "energy": 360,
+   "totalFat": 21,
+   "saturatedFat": 3.5,
+   "transFat": 0.1,
+   "cholesterol": 5,
+   "sodium": 1610,
+   "totalCarbohydrate": 36,
+   "dietaryFiber": 5,
+   "totalSugars": 7,
+   "protein": 7
+  }
+ },
+ {
+  "key": "salt and pepper dry ribs|270 g",
+  "name": "Salt and Pepper Dry Ribs",
+  "section": "Starters",
+  "servingText": "270 g",
+  "servingGrams": 270,
+  "nutrients": {
+   "energy": 660,
+   "totalFat": 52,
+   "saturatedFat": 19,
+   "transFat": 0.5,
+   "cholesterol": 175,
+   "sodium": 1480,
+   "totalCarbohydrate": 8,
+   "dietaryFiber": 1,
+   "totalSugars": 0,
+   "protein": 41
+  }
+ },
+ {
+  "key": "loaded waffle fries with cheddar, bacon and green onion|410 g",
+  "name": "Loaded Waffle Fries with Cheddar, Bacon and Green Onion",
+  "section": "Starters",
+  "servingText": "410 g",
+  "servingGrams": 410,
+  "nutrients": {
+   "energy": 930,
+   "totalFat": 58,
+   "saturatedFat": 19,
+   "transFat": 1,
+   "cholesterol": 85,
+   "sodium": 1760,
+   "totalCarbohydrate": 74,
+   "dietaryFiber": 8,
+   "totalSugars": 4,
+   "protein": 27
+  }
+ },
+ {
+  "key": "juniper house salad|240 g",
+  "name": "Juniper House Salad",
+  "section": "Salads",
+  "servingText": "240 g",
+  "servingGrams": 240,
+  "nutrients": {
+   "energy": 240,
+   "totalFat": 16,
+   "saturatedFat": 2.5,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 310,
+   "totalCarbohydrate": 19,
+   "dietaryFiber": 5,
+   "totalSugars": 10,
+   "protein": 5
+  }
+ },
+ {
+  "key": "caesar salad|260 g",
+  "name": "Caesar Salad",
+  "section": "Salads",
+  "servingText": "260 g",
+  "servingGrams": 260,
+  "nutrients": {
+   "energy": 460,
+   "totalFat": 36,
+   "saturatedFat": 7,
+   "transFat": 0.3,
+   "cholesterol": 40,
+   "sodium": 870,
+   "totalCarbohydrate": 21,
+   "dietaryFiber": 4,
+   "totalSugars": 3,
+   "protein": 12
+  }
+ },
+ {
+  "key": "roasted beet and goat cheese salad|310 g",
+  "name": "Roasted Beet and Goat Cheese Salad",
+  "section": "Salads",
+  "servingText": "310 g",
+  "servingGrams": 310,
+  "nutrients": {
+   "energy": 410,
+   "totalFat": 27,
+   "saturatedFat": 8,
+   "transFat": 0.1,
+   "cholesterol": 20,
+   "sodium": 520,
+   "totalCarbohydrate": 31,
+   "dietaryFiber": 6,
+   "totalSugars": 21,
+   "protein": 11
+  }
+ },
+ {
+  "key": "thai peanut chicken salad|430 g",
+  "name": "Thai Peanut Chicken Salad",
+  "section": "Salads",
+  "servingText": "430 g",
+  "servingGrams": 430,
+  "nutrients": {
+   "energy": 660,
+   "totalFat": 34,
+   "saturatedFat": 6,
+   "transFat": 0,
+   "cholesterol": 85,
+   "sodium": 1290,
+   "totalCarbohydrate": 48,
+   "dietaryFiber": 7,
+   "totalSugars": 18,
+   "protein": 41
+  }
+ },
+ {
+  "key": "santa fe steak salad|470 g",
+  "name": "Santa Fe Steak Salad",
+  "section": "Salads",
+  "servingText": "470 g",
+  "servingGrams": 470,
+  "nutrients": {
+   "energy": 660,
+   "totalFat": 39,
+   "saturatedFat": 11,
+   "transFat": 0.8,
+   "cholesterol": 105,
+   "sodium": 1180,
+   "totalCarbohydrate": 34,
+   "dietaryFiber": 8,
+   "totalSugars": 9,
+   "protein": 43
+  }
+ },
+ {
+  "key": "kale and quinoa power bowl|380 g",
+  "name": "Kale and Quinoa Power Bowl",
+  "section": "Salads",
+  "servingText": "380 g",
+  "servingGrams": 380,
+  "nutrients": {
+   "energy": 530,
+   "totalFat": 25,
+   "saturatedFat": 3.5,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 640,
+   "totalCarbohydrate": 58,
+   "dietaryFiber": 11,
+   "totalSugars": 12,
+   "protein": 17
+  }
+ },
+ {
+  "key": "side caesar|120 g",
+  "name": "Side Caesar",
+  "section": "Salads",
+  "servingText": "120 g",
+  "servingGrams": 120,
+  "nutrients": {
+   "energy": 210,
+   "totalFat": 17,
+   "saturatedFat": 3.5,
+   "transFat": 0.1,
+   "cholesterol": 15,
+   "sodium": 390,
+   "totalCarbohydrate": 10,
+   "dietaryFiber": 2,
+   "totalSugars": 1,
+   "protein": 5
+  }
+ },
+ {
+  "key": "side garden greens|110 g",
+  "name": "Side Garden Greens",
+  "section": "Salads",
+  "servingText": "110 g",
+  "servingGrams": 110,
+  "nutrients": {
+   "energy": 120,
+   "totalFat": 9,
+   "saturatedFat": 1.5,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 170,
+   "totalCarbohydrate": 8,
+   "dietaryFiber": 2,
+   "totalSugars": 4,
+   "protein": 2
+  }
+ },
+ {
+  "key": "strawberry spinach salad|260 g",
+  "name": "Strawberry Spinach Salad",
+  "section": "Salads",
+  "servingText": "260 g",
+  "servingGrams": 260,
+  "nutrients": {
+   "energy": 340,
+   "totalFat": 22,
+   "saturatedFat": 4,
+   "transFat": 0,
+   "cholesterol": 10,
+   "sodium": 360,
+   "totalCarbohydrate": 27,
+   "dietaryFiber": 5,
+   "totalSugars": 18,
+   "protein": 8
+  }
+ },
+ {
+  "key": "chicken noodle soup|340 g",
+  "name": "Chicken Noodle Soup",
+  "section": "Salads",
+  "servingText": "340 g",
+  "servingGrams": 340,
+  "nutrients": {
+   "energy": 210,
+   "totalFat": 6,
+   "saturatedFat": 1.5,
+   "transFat": 0,
+   "cholesterol": 45,
+   "sodium": 1090,
+   "totalCarbohydrate": 22,
+   "dietaryFiber": 2,
+   "totalSugars": 3,
+   "protein": 17
+  }
+ },
+ {
+  "key": "lane classic burger|285 g",
+  "name": "Lane Classic Burger",
+  "section": "Burgers",
+  "servingText": "285 g",
+  "servingGrams": 285,
+  "nutrients": {
+   "energy": 640,
+   "totalFat": 36,
+   "saturatedFat": 13,
+   "transFat": 1.5,
+   "cholesterol": 105,
+   "sodium": 1030,
+   "totalCarbohydrate": 45,
+   "dietaryFiber": 3,
+   "totalSugars": 9,
+   "protein": 35
+  }
+ },
+ {
+  "key": "bacon cheddar burger|320 g",
+  "name": "Bacon Cheddar Burger",
+  "section": "Burgers",
+  "servingText": "320 g",
+  "servingGrams": 320,
+  "nutrients": {
+   "energy": 790,
+   "totalFat": 48,
+   "saturatedFat": 19,
+   "transFat": 2,
+   "cholesterol": 140,
+   "sodium": 1470,
+   "totalCarbohydrate": 46,
+   "dietaryFiber": 3,
+   "totalSugars": 9,
+   "protein": 44
+  }
+ },
+ {
+  "key": "mushroom swiss burger|330 g",
+  "name": "Mushroom Swiss Burger",
+  "section": "Burgers",
+  "servingText": "330 g",
+  "servingGrams": 330,
+  "nutrients": {
+   "energy": 740,
+   "totalFat": 43,
+   "saturatedFat": 16,
+   "transFat": 1.5,
+   "cholesterol": 120,
+   "sodium": 1180,
+   "totalCarbohydrate": 47,
+   "dietaryFiber": 3,
+   "totalSugars": 8,
+   "protein": 42
+  }
+ },
+ {
+  "key": "blackened blue burger|310 g",
+  "name": "Blackened Blue Burger",
+  "section": "Burgers",
+  "servingText": "310 g",
+  "servingGrams": 310,
+  "nutrients": {
+   "energy": 750,
+   "totalFat": 45,
+   "saturatedFat": 17,
+   "transFat": 1.5,
+   "cholesterol": 125,
+   "sodium": 1390,
+   "totalCarbohydrate": 46,
+   "dietaryFiber": 3,
+   "totalSugars": 10,
+   "protein": 40
+  }
+ },
+ {
+  "key": "double stack smash burger with pickled red onion and lane sauce|390 g",
+  "name": "Double Stack Smash Burger with Pickled Red Onion and Lane Sauce",
+  "section": "Burgers",
+  "servingText": "390 g",
+  "servingGrams": 390,
+  "nutrients": {
+   "energy": 990,
+   "totalFat": 62,
+   "saturatedFat": 25,
+   "transFat": 3,
+   "cholesterol": 185,
+   "sodium": 1720,
+   "totalCarbohydrate": 49,
+   "dietaryFiber": 3,
+   "totalSugars": 11,
+   "protein": 58
+  }
+ },
+ {
+  "key": "crispy chicken sandwich|300 g",
+  "name": "Crispy Chicken Sandwich",
+  "section": "Burgers",
+  "servingText": "300 g",
+  "servingGrams": 300,
+  "nutrients": {
+   "energy": 680,
+   "totalFat": 33,
+   "saturatedFat": 6,
+   "transFat": 0.2,
+   "cholesterol": 85,
+   "sodium": 1520,
+   "totalCarbohydrate": 62,
+   "dietaryFiber": 4,
+   "totalSugars": 8,
+   "protein": 34
+  }
+ },
+ {
+  "key": "grilled chicken club|295 g",
+  "name": "Grilled Chicken Club",
+  "section": "Burgers",
+  "servingText": "295 g",
+  "servingGrams": 295,
+  "nutrients": {
+   "energy": 600,
+   "totalFat": 27,
+   "saturatedFat": 8,
+   "transFat": 0.2,
+   "cholesterol": 115,
+   "sodium": 1340,
+   "totalCarbohydrate": 44,
+   "dietaryFiber": 3,
+   "totalSugars": 7,
+   "protein": 46
+  }
+ },
+ {
+  "key": "black bean veggie burger|280 g",
+  "name": "Black Bean Veggie Burger",
+  "section": "Burgers",
+  "servingText": "280 g",
+  "servingGrams": 280,
+  "nutrients": {
+   "energy": 550,
+   "totalFat": 24,
+   "saturatedFat": 7,
+   "transFat": 0,
+   "cholesterol": 20,
+   "sodium": 1110,
+   "totalCarbohydrate": 63,
+   "dietaryFiber": 10,
+   "totalSugars": 9,
+   "protein": 21
+  }
+ },
+ {
+  "key": "pulled pork sandwich|310 g",
+  "name": "Pulled Pork Sandwich",
+  "section": "Burgers",
+  "servingText": "310 g",
+  "servingGrams": 310,
+  "nutrients": {
+   "energy": 640,
+   "totalFat": 26,
+   "saturatedFat": 8,
+   "transFat": 0.2,
+   "cholesterol": 95,
+   "sodium": 1680,
+   "totalCarbohydrate": 66,
+   "dietaryFiber": 3,
+   "totalSugars": 24,
+   "protein": 36
+  }
+ },
+ {
+  "key": "sweet potato fries|150 g",
+  "name": "Sweet Potato Fries",
+  "section": "Burgers",
+  "servingText": "150 g",
+  "servingGrams": 150,
+  "nutrients": {
+   "energy": 370,
+   "totalFat": 18,
+   "saturatedFat": 2.5,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 410,
+   "totalCarbohydrate": 48,
+   "dietaryFiber": 6,
+   "totalSugars": 14,
+   "protein": 3
+  }
+ },
+ {
+  "key": "grilled sirloin 6 oz|170 g",
+  "name": "Grilled Sirloin 6 oz",
+  "section": "Mains",
+  "servingText": "170 g",
+  "servingGrams": 170,
+  "nutrients": {
+   "energy": 300,
+   "totalFat": 14,
+   "saturatedFat": 5,
+   "transFat": 0.6,
+   "cholesterol": 95,
+   "sodium": 560,
+   "totalCarbohydrate": 1,
+   "dietaryFiber": 0,
+   "totalSugars": 0,
+   "protein": 42
+  }
+ },
+ {
+  "key": "ribeye 12 oz|340 g",
+  "name": "Ribeye 12 oz",
+  "section": "Mains",
+  "servingText": "340 g",
+  "servingGrams": 340,
+  "nutrients": {
+   "energy": 800,
+   "totalFat": 58,
+   "saturatedFat": 24,
+   "transFat": 3,
+   "cholesterol": 200,
+   "sodium": 780,
+   "totalCarbohydrate": 1,
+   "dietaryFiber": 0,
+   "totalSugars": 0,
+   "protein": 68
+  }
+ },
+ {
+  "key": "maple glazed salmon|220 g",
+  "name": "Maple Glazed Salmon",
+  "section": "Mains",
+  "servingText": "220 g",
+  "servingGrams": 220,
+  "nutrients": {
+   "energy": 430,
+   "totalFat": 24,
+   "saturatedFat": 5,
+   "transFat": 1,
+   "cholesterol": 95,
+   "sodium": 620,
+   "totalCarbohydrate": 18,
+   "dietaryFiber": 0,
+   "totalSugars": 15,
+   "protein": 36
+  }
+ },
+ {
+  "key": "lemon herb chicken|240 g",
+  "name": "Lemon Herb Chicken",
+  "section": "Mains",
+  "servingText": "240 g",
+  "servingGrams": 240,
+  "nutrients": {
+   "energy": 380,
+   "totalFat": 16,
+   "saturatedFat": 4,
+   "transFat": 0.1,
+   "cholesterol": 135,
+   "sodium": 920,
+   "totalCarbohydrate": 6,
+   "dietaryFiber": 1,
+   "totalSugars": 2,
+   "protein": 52
+  }
+ },
+ {
+  "key": "baby back ribs half rack|380 g",
+  "name": "Baby Back Ribs Half Rack",
+  "section": "Mains",
+  "servingText": "380 g",
+  "servingGrams": 380,
+  "nutrients": {
+   "energy": 850,
+   "totalFat": 55,
+   "saturatedFat": 20,
+   "transFat": 1,
+   "cholesterol": 185,
+   "sodium": 1590,
+   "totalCarbohydrate": 42,
+   "dietaryFiber": 2,
+   "totalSugars": 34,
+   "protein": 46
+  }
+ },
+ {
+  "key": "fish and chips|430 g",
+  "name": "Fish and Chips",
+  "section": "Mains",
+  "servingText": "430 g",
+  "servingGrams": 430,
+  "nutrients": {
+   "energy": 880,
+   "totalFat": 46,
+   "saturatedFat": 5,
+   "transFat": 0.3,
+   "cholesterol": 70,
+   "sodium": 1240,
+   "totalCarbohydrate": 82,
+   "dietaryFiber": 7,
+   "totalSugars": 4,
+   "protein": 34
+  }
+ },
+ {
+  "key": "butter chicken rice bowl|520 g",
+  "name": "Butter Chicken Rice Bowl",
+  "section": "Mains",
+  "servingText": "520 g",
+  "servingGrams": 520,
+  "nutrients": {
+   "energy": 840,
+   "totalFat": 31,
+   "saturatedFat": 14,
+   "transFat": 0.8,
+   "cholesterol": 130,
+   "sodium": 1650,
+   "totalCarbohydrate": 96,
+   "dietaryFiber": 5,
+   "totalSugars": 12,
+   "protein": 44
+  }
+ },
+ {
+  "key": "shrimp linguine|460 g",
+  "name": "Shrimp Linguine",
+  "section": "Mains",
+  "servingText": "460 g",
+  "servingGrams": 460,
+  "nutrients": {
+   "energy": 760,
+   "totalFat": 33,
+   "saturatedFat": 15,
+   "transFat": 1,
+   "cholesterol": 230,
+   "sodium": 1380,
+   "totalCarbohydrate": 79,
+   "dietaryFiber": 5,
+   "totalSugars": 6,
+   "protein": 37
+  }
+ },
+ {
+  "key": "wild mushroom risotto|400 g",
+  "name": "Wild Mushroom Risotto",
+  "section": "Mains",
+  "servingText": "400 g",
+  "servingGrams": 400,
+  "nutrients": {
+   "energy": 630,
+   "totalFat": 29,
+   "saturatedFat": 14,
+   "transFat": 0.8,
+   "cholesterol": 60,
+   "sodium": 1290,
+   "totalCarbohydrate": 74,
+   "dietaryFiber": 4,
+   "totalSugars": 3,
+   "protein": 17
+  }
+ },
+ {
+  "key": "mac and cheese|440 g",
+  "name": "Mac and Cheese",
+  "section": "Mains",
+  "servingText": "440 g",
+  "servingGrams": 440,
+  "nutrients": {
+   "energy": 780,
+   "totalFat": 44,
+   "saturatedFat": 25,
+   "transFat": 1.5,
+   "cholesterol": 120,
+   "sodium": 1560,
+   "totalCarbohydrate": 68,
+   "dietaryFiber": 3,
+   "totalSugars": 9,
+   "protein": 29
+  }
+ },
+ {
+  "key": "skillet cookie|210 g",
+  "name": "Skillet Cookie",
+  "section": "Desserts",
+  "servingText": "210 g",
+  "servingGrams": 210,
+  "nutrients": {
+   "energy": 830,
+   "totalFat": 38,
+   "saturatedFat": 20,
+   "transFat": 0.8,
+   "cholesterol": 85,
+   "sodium": 430,
+   "totalCarbohydrate": 112,
+   "dietaryFiber": 4,
+   "totalSugars": 70,
+   "protein": 10
+  }
+ },
+ {
+  "key": "sticky toffee pudding|230 g",
+  "name": "Sticky Toffee Pudding",
+  "section": "Desserts",
+  "servingText": "230 g",
+  "servingGrams": 230,
+  "nutrients": {
+   "energy": 690,
+   "totalFat": 31,
+   "saturatedFat": 18,
+   "transFat": 1,
+   "cholesterol": 110,
+   "sodium": 510,
+   "totalCarbohydrate": 96,
+   "dietaryFiber": 2,
+   "totalSugars": 71,
+   "protein": 7
+  }
+ },
+ {
+  "key": "new york cheesecake|170 g",
+  "name": "New York Cheesecake",
+  "section": "Desserts",
+  "servingText": "170 g",
+  "servingGrams": 170,
+  "nutrients": {
+   "energy": 540,
+   "totalFat": 36,
+   "saturatedFat": 21,
+   "transFat": 1.5,
+   "cholesterol": 160,
+   "sodium": 390,
+   "totalCarbohydrate": 46,
+   "dietaryFiber": 1,
+   "totalSugars": 34,
+   "protein": 9
+  }
+ },
+ {
+  "key": "triple chocolate brownie|190 g",
+  "name": "Triple Chocolate Brownie",
+  "section": "Desserts",
+  "servingText": "190 g",
+  "servingGrams": 190,
+  "nutrients": {
+   "energy": 680,
+   "totalFat": 34,
+   "saturatedFat": 16,
+   "transFat": 0.3,
+   "cholesterol": 90,
+   "sodium": 320,
+   "totalCarbohydrate": 84,
+   "dietaryFiber": 5,
+   "totalSugars": 61,
+   "protein": 9
+  }
+ },
+ {
+  "key": "apple crumble|240 g",
+  "name": "Apple Crumble",
+  "section": "Desserts",
+  "servingText": "240 g",
+  "servingGrams": 240,
+  "nutrients": {
+   "energy": 490,
+   "totalFat": 18,
+   "saturatedFat": 9,
+   "transFat": 0.3,
+   "cholesterol": 40,
+   "sodium": 270,
+   "totalCarbohydrate": 79,
+   "dietaryFiber": 4,
+   "totalSugars": 49,
+   "protein": 4
+  }
+ },
+ {
+  "key": "vanilla bean gelato|120 g",
+  "name": "Vanilla Bean Gelato",
+  "section": "Desserts",
+  "servingText": "120 g",
+  "servingGrams": 120,
+  "nutrients": {
+   "energy": 220,
+   "totalFat": 9,
+   "saturatedFat": 6,
+   "transFat": 0.2,
+   "cholesterol": 35,
+   "sodium": 80,
+   "totalCarbohydrate": 29,
+   "dietaryFiber": 0,
+   "totalSugars": 26,
+   "protein": 5
+  }
+ },
+ {
+  "key": "lemon tart|140 g",
+  "name": "Lemon Tart",
+  "section": "Desserts",
+  "servingText": "140 g",
+  "servingGrams": 140,
+  "nutrients": {
+   "energy": 430,
+   "totalFat": 22,
+   "saturatedFat": 13,
+   "transFat": 0.7,
+   "cholesterol": 140,
+   "sodium": 210,
+   "totalCarbohydrate": 51,
+   "dietaryFiber": 1,
+   "totalSugars": 33,
+   "protein": 6
+  }
+ },
+ {
+  "key": "seasonal fruit cup|180 g",
+  "name": "Seasonal Fruit Cup",
+  "section": "Desserts",
+  "servingText": "180 g",
+  "servingGrams": 180,
+  "nutrients": {
+   "energy": 110,
+   "totalFat": 1,
+   "saturatedFat": 0,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 10,
+   "totalCarbohydrate": 24,
+   "dietaryFiber": 3,
+   "totalSugars": 19,
+   "protein": 2
+  }
+ },
+ {
+  "key": "peanut butter pie|160 g",
+  "name": "Peanut Butter Pie",
+  "section": "Desserts",
+  "servingText": "160 g",
+  "servingGrams": 160,
+  "nutrients": {
+   "energy": 600,
+   "totalFat": 39,
+   "saturatedFat": 17,
+   "transFat": 0.2,
+   "cholesterol": 45,
+   "sodium": 320,
+   "totalCarbohydrate": 49,
+   "dietaryFiber": 3,
+   "totalSugars": 34,
+   "protein": 12
+  }
+ },
+ {
+  "key": "warm cinnamon donuts|140 g",
+  "name": "Warm Cinnamon Donuts",
+  "section": "Desserts",
+  "servingText": "140 g",
+  "servingGrams": 140,
+  "nutrients": {
+   "energy": 520,
+   "totalFat": 24,
+   "saturatedFat": 11,
+   "transFat": 0.2,
+   "cholesterol": 35,
+   "sodium": 390,
+   "totalCarbohydrate": 68,
+   "dietaryFiber": 2,
+   "totalSugars": 28,
+   "protein": 7
+  }
+ },
+ {
+  "key": "house lemonade|355 g",
+  "name": "House Lemonade",
+  "section": "Drinks",
+  "servingText": "355 g",
+  "servingGrams": 355,
+  "nutrients": {
+   "energy": 150,
+   "totalFat": 0,
+   "saturatedFat": 0,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 30,
+   "totalCarbohydrate": 38,
+   "dietaryFiber": 0,
+   "totalSugars": 36,
+   "protein": 0
+  }
+ },
+ {
+  "key": "raspberry iced tea|355 g",
+  "name": "Raspberry Iced Tea",
+  "section": "Drinks",
+  "servingText": "355 g",
+  "servingGrams": 355,
+  "nutrients": {
+   "energy": 120,
+   "totalFat": 0,
+   "saturatedFat": 0,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 25,
+   "totalCarbohydrate": 31,
+   "dietaryFiber": 0,
+   "totalSugars": 30,
+   "protein": 0
+  }
+ },
+ {
+  "key": "strawberry milkshake|450 g",
+  "name": "Strawberry Milkshake",
+  "section": "Drinks",
+  "servingText": "450 g",
+  "servingGrams": 450,
+  "nutrients": {
+   "energy": 680,
+   "totalFat": 27,
+   "saturatedFat": 17,
+   "transFat": 1,
+   "cholesterol": 110,
+   "sodium": 330,
+   "totalCarbohydrate": 93,
+   "dietaryFiber": 1,
+   "totalSugars": 82,
+   "protein": 15
+  }
+ },
+ {
+  "key": "chocolate milkshake|450 g",
+  "name": "Chocolate Milkshake",
+  "section": "Drinks",
+  "servingText": "450 g",
+  "servingGrams": 450,
+  "nutrients": {
+   "energy": 740,
+   "totalFat": 30,
+   "saturatedFat": 19,
+   "transFat": 1,
+   "cholesterol": 115,
+   "sodium": 410,
+   "totalCarbohydrate": 101,
+   "dietaryFiber": 3,
+   "totalSugars": 88,
+   "protein": 16
+  }
+ },
+ {
+  "key": "mango smoothie|450 g",
+  "name": "Mango Smoothie",
+  "section": "Drinks",
+  "servingText": "450 g",
+  "servingGrams": 450,
+  "nutrients": {
+   "energy": 310,
+   "totalFat": 2,
+   "saturatedFat": 1,
+   "transFat": 0,
+   "cholesterol": 5,
+   "sodium": 90,
+   "totalCarbohydrate": 66,
+   "dietaryFiber": 3,
+   "totalSugars": 58,
+   "protein": 6
+  }
+ },
+ {
+  "key": "orange juice|300 g",
+  "name": "Orange Juice",
+  "section": "Drinks",
+  "servingText": "300 g",
+  "servingGrams": 300,
+  "nutrients": {
+   "energy": 140,
+   "totalFat": 0,
+   "saturatedFat": 0,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 10,
+   "totalCarbohydrate": 32,
+   "dietaryFiber": 1,
+   "totalSugars": 26,
+   "protein": 2
+  }
+ },
+ {
+  "key": "caffè latte|350 g",
+  "name": "Caffè Latte",
+  "section": "Drinks",
+  "servingText": "350 g",
+  "servingGrams": 350,
+  "nutrients": {
+   "energy": 170,
+   "totalFat": 7,
+   "saturatedFat": 4.5,
+   "transFat": 0.2,
+   "cholesterol": 30,
+   "sodium": 150,
+   "totalCarbohydrate": 16,
+   "dietaryFiber": 0,
+   "totalSugars": 15,
+   "protein": 10
+  }
+ },
+ {
+  "key": "hot chocolate|350 g",
+  "name": "Hot Chocolate",
+  "section": "Drinks",
+  "servingText": "350 g",
+  "servingGrams": 350,
+  "nutrients": {
+   "energy": 330,
+   "totalFat": 12,
+   "saturatedFat": 8,
+   "transFat": 0.3,
+   "cholesterol": 40,
+   "sodium": 220,
+   "totalCarbohydrate": 44,
+   "dietaryFiber": 2,
+   "totalSugars": 38,
+   "protein": 11
+  }
+ },
+ {
+  "key": "iced coffee|400 g",
+  "name": "Iced Coffee",
+  "section": "Drinks",
+  "servingText": "400 g",
+  "servingGrams": 400,
+  "nutrients": {
+   "energy": 120,
+   "totalFat": 4,
+   "saturatedFat": 2.5,
+   "transFat": 0,
+   "cholesterol": 15,
+   "sodium": 65,
+   "totalCarbohydrate": 18,
+   "dietaryFiber": 0,
+   "totalSugars": 17,
+   "protein": 3
+  }
+ },
+ {
+  "key": "sparkling apple cider|355 g",
+  "name": "Sparkling Apple Cider",
+  "section": "Drinks",
+  "servingText": "355 g",
+  "servingGrams": 355,
+  "nutrients": {
+   "energy": 150,
+   "totalFat": 0,
+   "saturatedFat": 0,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 20,
+   "totalCarbohydrate": 37,
+   "dietaryFiber": 0,
+   "totalSugars": 34,
+   "protein": 0
+  }
+ }
+]

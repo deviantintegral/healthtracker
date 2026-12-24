@@ -2,7 +2,7 @@
 id: 1
 group: "feasibility"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swift
@@ -19,10 +19,10 @@ Carry out the plan's Stage 1: confirm on a Mac VM, before anything is built on t
 Swift scripting on macOS (PDFKit, WebKit) and the project's Mac VM runner (`scripts/mac-vm/run.sh`, `docs/mac-vm.md`).
 
 ## Acceptance Criteria
-- [ ] A throwaway Swift script reads each of the six PDFs listed in the plan's Notes ("Real Files for the Evaluation") with PDFKit on a Mac VM and prints, per file: page count, whether the document is locked, characters of text, and for one table page the text lines with their bounds. The files are downloaded on the VM into a temporary folder outside the repository and are never committed.
-- [ ] A throwaway Swift program loads at least four of the chain pages listed in the plan's Notes off screen, once with WebKit's `WebPage` and once with a `WKWebView` that is in no window, waits for the page to settle, and prints for each route: whether the load finished, the length of `document.body.innerText`, how many text nodes have a non-empty bounding rectangle, and whether nutrition words (Calories, Fat, Sodium, Protein) appear.
-- [ ] The plan file gains a "### Stage 1 Findings" subsection under Notes with: a table of the six PDFs (pages, text found, do numbers line up in columns by x position, anything odd such as rotated headers or text out of reading order); a table of the pages tried (route, rendered or not, nutrition text found, what blocked it); the chosen web route (`WebPage`, or a hidden `WKWebView` through a representable) with the reason; and the PDFKit calls that gave the most usable positions.
-- [ ] Verification: `grep -n "Stage 1 Findings" .ai/strikethroo/plans/90--restaurant-menu-import/plan-90--restaurant-menu-import.md` prints the heading, and the section names the chosen route in one sentence starting "Chosen web route:".
+- [x] A throwaway Swift script reads each of the six PDFs listed in the plan's Notes ("Real Files for the Evaluation") with PDFKit on a Mac VM and prints, per file: page count, whether the document is locked, characters of text, and for one table page the text lines with their bounds. The files are downloaded on the VM into a temporary folder outside the repository and are never committed.
+- [x] A throwaway Swift program loads at least four of the chain pages listed in the plan's Notes off screen, once with WebKit's `WebPage` and once with a `WKWebView` that is in no window, waits for the page to settle, and prints for each route: whether the load finished, the length of `document.body.innerText`, how many text nodes have a non-empty bounding rectangle, and whether nutrition words (Calories, Fat, Sodium, Protein) appear.
+- [x] The plan file gains a "### Stage 1 Findings" subsection under Notes with: a table of the six PDFs (pages, text found, do numbers line up in columns by x position, anything odd such as rotated headers or text out of reading order); a table of the pages tried (route, rendered or not, nutrition text found, what blocked it); the chosen web route (`WebPage`, or a hidden `WKWebView` through a representable) with the reason; and the PDFKit calls that gave the most usable positions.
+- [x] Verification: `grep -n "Stage 1 Findings" .ai/strikethroo/plans/90--restaurant-menu-import/plan-90--restaurant-menu-import.md` prints the heading, and the section names the chosen route in one sentence starting "Chosen web route:".
 - [ ] If no real JavaScript page can be read by either route, the task ends with status `needs-clarification`, says so plainly in the findings and in its report, and changes nothing else: the plan requires stopping to tell the user.
 - [ ] If `run.sh` exits 75 (no VM available), nothing is retried in a loop: the findings say "Not run: no Mac VM was available", name `WebPage` as the provisional route with the hidden `WKWebView` as fallback to be settled by task 11's tests in CI, and the task completes.
 

@@ -2,7 +2,7 @@
 id: 9
 group: "scanning-model"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swift
@@ -19,13 +19,13 @@ Add the model task the user chose: for column headers the fixed rules don't reco
 Swift in `Packages/LabelScanning` with Apple's Foundation Models guided generation, following the package's existing reader pattern.
 
 ## Acceptance Criteria
-- [ ] `MenuHeaderQuestion` (`header: String`, `samples: [String]`, up to three cells from the column) and a `MenuHeaderReader` protocol (`suggestions(for: [MenuHeaderQuestion]) async throws -> [String: Nutrient]`, keyed by header; a header with no fitting nutrient is absent) are public in `Packages/LabelScanning`.
-- [ ] `ScanModel` gains an optional `menuHeaderReader`, wired to a Foundation Models implementation in `ScanModel.onDevice()` the way the recipe reader is; the implementation uses guided generation constrained to the `Nutrient` cases plus "none", sends only the headers and samples, and stays inside `PromptBudget`.
-- [ ] `MenuHeaderSuggester` (like `RecipeScanner`) is what the app calls: it returns `.suggestions([String: Nutrient])`, or `.unavailable(ScanUnavailableReason)` when `ModelTierSelector` reports no usable tier, and returns an empty result without calling the model when given no questions. A model error is returned as no suggestions, never thrown to the user as a failure of the import.
-- [ ] A stub reader for tests and for the app's stub mode maps "Roughage (g)" to `.dietaryFiber` and leaves "Smart Pts" out.
-- [ ] Package tests with the stub cover: suggestions are returned keyed by header; unknown headers are absent; no questions means no model call; an unavailable tier returns `.unavailable`; a throwing reader yields no suggestions.
-- [ ] An opt-in evaluation test, run only when `LABEL_SCANNING_EVALUATION=1`, asks the real model about a committed list of at least ten awkward headers with the expected nutrient or none (for example "Roughage (g)", "Salt (Na) mg", "Energy value", "Smart Pts", "Contains Nuts", "Glucides nets") and reports the score; it is skipped in CI.
-- [ ] Verification: `scripts/mac-vm/run.sh packages LabelScanning` passes (exit 75: say so and rely on CI); `grep -rn "URLSession\|import WebKit" Packages/LabelScanning/Sources` prints nothing.
+- [x] `MenuHeaderQuestion` (`header: String`, `samples: [String]`, up to three cells from the column) and a `MenuHeaderReader` protocol (`suggestions(for: [MenuHeaderQuestion]) async throws -> [String: Nutrient]`, keyed by header; a header with no fitting nutrient is absent) are public in `Packages/LabelScanning`.
+- [x] `ScanModel` gains an optional `menuHeaderReader`, wired to a Foundation Models implementation in `ScanModel.onDevice()` the way the recipe reader is; the implementation uses guided generation constrained to the `Nutrient` cases plus "none", sends only the headers and samples, and stays inside `PromptBudget`.
+- [x] `MenuHeaderSuggester` (like `RecipeScanner`) is what the app calls: it returns `.suggestions([String: Nutrient])`, or `.unavailable(ScanUnavailableReason)` when `ModelTierSelector` reports no usable tier, and returns an empty result without calling the model when given no questions. A model error is returned as no suggestions, never thrown to the user as a failure of the import.
+- [x] A stub reader for tests and for the app's stub mode maps "Roughage (g)" to `.dietaryFiber` and leaves "Smart Pts" out.
+- [x] Package tests with the stub cover: suggestions are returned keyed by header; unknown headers are absent; no questions means no model call; an unavailable tier returns `.unavailable`; a throwing reader yields no suggestions.
+- [x] An opt-in evaluation test, run only when `LABEL_SCANNING_EVALUATION=1`, asks the real model about a committed list of at least ten awkward headers with the expected nutrient or none (for example "Roughage (g)", "Salt (Na) mg", "Energy value", "Smart Pts", "Contains Nuts", "Glucides nets") and reports the score; it is skipped in CI.
+- [x] Verification: `scripts/mac-vm/run.sh packages LabelScanning` passes (exit 75: say so and rely on CI); `grep -rn "URLSession\|import WebKit" Packages/LabelScanning/Sources` prints nothing.
 
 Use your internal Todo tool to track these and keep on track.
 

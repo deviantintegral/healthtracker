@@ -1,0 +1,7441 @@
+{
+ "kind": "pdf",
+ "runs": [
+  {
+   "text": "Juniper Lane Grill Nutrition Guide",
+   "page": 0,
+   "x": 18,
+   "y": 30,
+   "width": 221.0,
+   "height": 13
+  },
+  {
+   "text": "Menu Item",
+   "page": 0,
+   "x": 18,
+   "y": 68,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "Serving",
+   "page": 0,
+   "x": 203.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "Size (g)",
+   "page": 0,
+   "x": 202.0,
+   "y": 68,
+   "width": 24.0,
+   "height": 6
+  },
+  {
+   "text": "Calories",
+   "page": 0,
+   "x": 233.5,
+   "y": 68,
+   "width": 24.0,
+   "height": 6
+  },
+  {
+   "text": "Fat",
+   "page": 0,
+   "x": 268.5,
+   "y": 60,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 268.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Saturated",
+   "page": 0,
+   "x": 287.5,
+   "y": 60,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "Fat (g)",
+   "page": 0,
+   "x": 290.5,
+   "y": 68,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "Trans",
+   "page": 0,
+   "x": 322.5,
+   "y": 60,
+   "width": 15.0,
+   "height": 6
+  },
+  {
+   "text": "Fat (g)",
+   "page": 0,
+   "x": 319.5,
+   "y": 68,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "CHOLES-",
+   "page": 0,
+   "x": 351.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "TEROL (mg)",
+   "page": 0,
+   "x": 347.0,
+   "y": 68,
+   "width": 30.0,
+   "height": 6
+  },
+  {
+   "text": "Sodium",
+   "page": 0,
+   "x": 386.0,
+   "y": 60,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "(mg)",
+   "page": 0,
+   "x": 389.0,
+   "y": 68,
+   "width": 12.0,
+   "height": 6
+  },
+  {
+   "text": "Carbohydrate",
+   "page": 0,
+   "x": 410.5,
+   "y": 60,
+   "width": 36.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 424.0,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Fibre",
+   "page": 0,
+   "x": 453.5,
+   "y": 60,
+   "width": 15.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 456.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Sugars",
+   "page": 0,
+   "x": 479.0,
+   "y": 60,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 483.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Protein",
+   "page": 0,
+   "x": 505.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 0,
+   "x": 511.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Vitamin A",
+   "page": 0,
+   "x": 532.5,
+   "y": 60,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "(% DV)",
+   "page": 0,
+   "x": 537.0,
+   "y": 68,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "Vitamin C",
+   "page": 0,
+   "x": 564.5,
+   "y": 60,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "(% DV)",
+   "page": 0,
+   "x": 569.0,
+   "y": 68,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "Starters",
+   "page": 0,
+   "x": 18,
+   "y": 86,
+   "width": 40.0,
+   "height": 10
+  },
+  {
+   "text": "Smoked Gouda Spinach Dip",
+   "page": 0,
+   "x": 18,
+   "y": 102,
+   "width": 84.0,
+   "height": 7
+  },
+  {
+   "text": "260",
+   "page": 0,
+   "x": 216.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "600",
+   "page": 0,
+   "x": 247.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "38",
+   "page": 0,
+   "x": 275.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 0,
+   "x": 307.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 336.5,
+   "y": 102,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "80",
+   "page": 0,
+   "x": 371.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1120",
+   "page": 0,
+   "x": 392.0,
+   "y": 102,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "46",
+   "page": 0,
+   "x": 438.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 0,
+   "x": 467.5,
+   "y": 102,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 495.5,
+   "y": 102,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 0,
+   "x": 520.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "35",
+   "page": 0,
+   "x": 552.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 0,
+   "x": 584.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Crispy Chicken Tenders",
+   "page": 0,
+   "x": 18,
+   "y": 115,
+   "width": 77.0,
+   "height": 7
+  },
+  {
+   "text": "185",
+   "page": 0,
+   "x": 216.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "420",
+   "page": 0,
+   "x": 247.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "22",
+   "page": 0,
+   "x": 275.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 310.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.2",
+   "page": 0,
+   "x": 329.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "75",
+   "page": 0,
+   "x": 371.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1040",
+   "page": 0,
+   "x": 392.0,
+   "y": 115,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "27",
+   "page": 0,
+   "x": 438.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 467.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 495.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "29",
+   "page": 0,
+   "x": 520.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 555.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 587.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Honey Mustard Dip",
+   "page": 0,
+   "x": 28,
+   "y": 128,
+   "width": 59.5,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 0,
+   "x": 220.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "180",
+   "page": 0,
+   "x": 247.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 0,
+   "x": 275.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2.5",
+   "page": 0,
+   "x": 303.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 336.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 0,
+   "x": 371.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "260",
+   "page": 0,
+   "x": 395.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 441.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 467.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 0,
+   "x": 495.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 523.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 555.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 587.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Plum Dip",
+   "page": 0,
+   "x": 28,
+   "y": 141,
+   "width": 28.0,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 0,
+   "x": 220.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "80",
+   "page": 0,
+   "x": 251.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 278.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 310.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 336.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 374.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "210",
+   "page": 0,
+   "x": 395.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 0,
+   "x": 438.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "<1",
+   "page": 0,
+   "x": 464.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 0,
+   "x": 492.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 523.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 555.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 587.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Smoky Ranch Dip",
+   "page": 0,
+   "x": 28,
+   "y": 154,
+   "width": 52.5,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 0,
+   "x": 220.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "180",
+   "page": 0,
+   "x": 247.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "19",
+   "page": 0,
+   "x": 275.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 310.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.5",
+   "page": 0,
+   "x": 329.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 0,
+   "x": 371.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "370",
+   "page": 0,
+   "x": 395.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 441.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 467.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 495.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 523.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 555.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 587.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Sriracha Mayo",
+   "page": 0,
+   "x": 28,
+   "y": 167,
+   "width": 45.5,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 0,
+   "x": 220.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "210",
+   "page": 0,
+   "x": 247.5,
+   "y": 167,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "21",
+   "page": 0,
+   "x": 275.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 310.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "<1",
+   "page": 0,
+   "x": 333.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 0,
+   "x": 371.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "340",
+   "page": 0,
+   "x": 395.5,
+   "y": 167,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 441.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 467.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 495.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 523.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 555.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 587.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Bruschetta Flatbread",
+   "page": 0,
+   "x": 18,
+   "y": 180,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "230",
+   "page": 0,
+   "x": 216.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "440",
+   "page": 0,
+   "x": 247.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 0,
+   "x": 275.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4.5",
+   "page": 0,
+   "x": 303.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 336.5,
+   "y": 180,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 0,
+   "x": 371.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "890",
+   "page": 0,
+   "x": 395.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "58",
+   "page": 0,
+   "x": 438.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 467.5,
+   "y": 180,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 495.5,
+   "y": 180,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "14",
+   "page": 0,
+   "x": 520.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 0,
+   "x": 552.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 0,
+   "x": 584.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Buffalo Cauliflower Bites",
+   "page": 0,
+   "x": 18,
+   "y": 193,
+   "width": 87.5,
+   "height": 7
+  },
+  {
+   "text": "240",
+   "page": 0,
+   "x": 216.5,
+   "y": 193,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "360",
+   "page": 0,
+   "x": 247.5,
+   "y": 193,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "21",
+   "page": 0,
+   "x": 275.0,
+   "y": 193,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3.5",
+   "page": 0,
+   "x": 303.5,
+   "y": 193,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0.1",
+   "page": 0,
+   "x": 329.5,
+   "y": 193,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 0,
+   "x": 374.5,
+   "y": 193,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1610",
+   "page": 0,
+   "x": 392.0,
+   "y": 193,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "36",
+   "page": 0,
+   "x": 438.0,
+   "y": 193,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 0,
+   "x": 467.5,
+   "y": 193,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 0,
+   "x": 495.5,
+   "y": 193,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 0,
+   "x": 523.5,
+   "y": 193,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 555.5,
+   "y": 193,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "60",
+   "page": 0,
+   "x": 584.0,
+   "y": 193,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Salt and Pepper Dry Ribs",
+   "page": 0,
+   "x": 18,
+   "y": 206,
+   "width": 84.0,
+   "height": 7
+  },
+  {
+   "text": "270",
+   "page": 0,
+   "x": 216.5,
+   "y": 206,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "660",
+   "page": 0,
+   "x": 247.5,
+   "y": 206,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "52",
+   "page": 0,
+   "x": 275.0,
+   "y": 206,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "19",
+   "page": 0,
+   "x": 307.0,
+   "y": 206,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.5",
+   "page": 0,
+   "x": 329.5,
+   "y": 206,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "175",
+   "page": 0,
+   "x": 367.5,
+   "y": 206,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1480",
+   "page": 0,
+   "x": 392.0,
+   "y": 206,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 441.5,
+   "y": 206,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 467.5,
+   "y": 206,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 495.5,
+   "y": 206,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "41",
+   "page": 0,
+   "x": 520.0,
+   "y": 206,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 555.5,
+   "y": 206,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 587.5,
+   "y": 206,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Loaded Waffle Fries with Cheddar, Bacon",
+   "page": 0,
+   "x": 18,
+   "y": 219,
+   "width": 136.5,
+   "height": 7
+  },
+  {
+   "text": "410",
+   "page": 0,
+   "x": 216.5,
+   "y": 219,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "930",
+   "page": 0,
+   "x": 247.5,
+   "y": 219,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "58",
+   "page": 0,
+   "x": 275.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "19",
+   "page": 0,
+   "x": 307.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 336.5,
+   "y": 219,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "85",
+   "page": 0,
+   "x": 371.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1760",
+   "page": 0,
+   "x": 392.0,
+   "y": 219,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "74",
+   "page": 0,
+   "x": 438.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 467.5,
+   "y": 219,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 495.5,
+   "y": 219,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "27",
+   "page": 0,
+   "x": 520.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 0,
+   "x": 552.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "25",
+   "page": 0,
+   "x": 584.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "and Green Onion",
+   "page": 0,
+   "x": 18,
+   "y": 227,
+   "width": 52.5,
+   "height": 7
+  },
+  {
+   "text": "Salads",
+   "page": 0,
+   "x": 18,
+   "y": 248,
+   "width": 30.0,
+   "height": 10
+  },
+  {
+   "text": "Juniper House Salad",
+   "page": 0,
+   "x": 18,
+   "y": 264,
+   "width": 66.5,
+   "height": 7
+  },
+  {
+   "text": "240",
+   "page": 0,
+   "x": 216.5,
+   "y": 264,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "240",
+   "page": 0,
+   "x": 247.5,
+   "y": 264,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 0,
+   "x": 275.0,
+   "y": 264,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2.5",
+   "page": 0,
+   "x": 303.5,
+   "y": 264,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 336.5,
+   "y": 264,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 374.5,
+   "y": 264,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "310",
+   "page": 0,
+   "x": 395.5,
+   "y": 264,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "19",
+   "page": 0,
+   "x": 438.0,
+   "y": 264,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 0,
+   "x": 467.5,
+   "y": 264,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 0,
+   "x": 492.0,
+   "y": 264,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 0,
+   "x": 523.5,
+   "y": 264,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "70",
+   "page": 0,
+   "x": 552.0,
+   "y": 264,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 0,
+   "x": 584.0,
+   "y": 264,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Caesar Salad",
+   "page": 0,
+   "x": 18,
+   "y": 277,
+   "width": 42.0,
+   "height": 7
+  },
+  {
+   "text": "260",
+   "page": 0,
+   "x": 216.5,
+   "y": 277,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "460",
+   "page": 0,
+   "x": 247.5,
+   "y": 277,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "36",
+   "page": 0,
+   "x": 275.0,
+   "y": 277,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 0,
+   "x": 310.5,
+   "y": 277,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.3",
+   "page": 0,
+   "x": 329.5,
+   "y": 277,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "40",
+   "page": 0,
+   "x": 371.0,
+   "y": 277,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "870",
+   "page": 0,
+   "x": 395.5,
+   "y": 277,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "21",
+   "page": 0,
+   "x": 438.0,
+   "y": 277,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 467.5,
+   "y": 277,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 495.5,
+   "y": 277,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 0,
+   "x": 520.0,
+   "y": 277,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "80",
+   "page": 0,
+   "x": 552.0,
+   "y": 277,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "40",
+   "page": 0,
+   "x": 584.0,
+   "y": 277,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Roasted Beet and Goat Cheese Salad",
+   "page": 0,
+   "x": 18,
+   "y": 290,
+   "width": 119.0,
+   "height": 7
+  },
+  {
+   "text": "310",
+   "page": 0,
+   "x": 216.5,
+   "y": 290,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "410",
+   "page": 0,
+   "x": 247.5,
+   "y": 290,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "27",
+   "page": 0,
+   "x": 275.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 310.5,
+   "y": 290,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.1",
+   "page": 0,
+   "x": 329.5,
+   "y": 290,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 0,
+   "x": 371.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "520",
+   "page": 0,
+   "x": 395.5,
+   "y": 290,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "31",
+   "page": 0,
+   "x": 438.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 467.5,
+   "y": 290,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "21",
+   "page": 0,
+   "x": 492.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 0,
+   "x": 520.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "40",
+   "page": 0,
+   "x": 552.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "30",
+   "page": 0,
+   "x": 584.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Thai Peanut Chicken Salad",
+   "page": 0,
+   "x": 18,
+   "y": 303,
+   "width": 87.5,
+   "height": 7
+  },
+  {
+   "text": "430",
+   "page": 0,
+   "x": 216.5,
+   "y": 303,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "660",
+   "page": 0,
+   "x": 247.5,
+   "y": 303,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 0,
+   "x": 275.0,
+   "y": 303,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 310.5,
+   "y": 303,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 336.5,
+   "y": 303,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "85",
+   "page": 0,
+   "x": 371.0,
+   "y": 303,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1290",
+   "page": 0,
+   "x": 392.0,
+   "y": 303,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "48",
+   "page": 0,
+   "x": 438.0,
+   "y": 303,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 0,
+   "x": 467.5,
+   "y": 303,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 0,
+   "x": 492.0,
+   "y": 303,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "41",
+   "page": 0,
+   "x": 520.0,
+   "y": 303,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "60",
+   "page": 0,
+   "x": 552.0,
+   "y": 303,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "55",
+   "page": 0,
+   "x": 584.0,
+   "y": 303,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Santa Fe Steak Salad",
+   "page": 0,
+   "x": 18,
+   "y": 316,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "470",
+   "page": 0,
+   "x": 216.5,
+   "y": 316,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "660",
+   "page": 0,
+   "x": 247.5,
+   "y": 316,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "39",
+   "page": 0,
+   "x": 275.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 0,
+   "x": 307.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.8",
+   "page": 0,
+   "x": 329.5,
+   "y": 316,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "105",
+   "page": 0,
+   "x": 367.5,
+   "y": 316,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1180",
+   "page": 0,
+   "x": 392.0,
+   "y": 316,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 0,
+   "x": 438.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 467.5,
+   "y": 316,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 495.5,
+   "y": 316,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "43",
+   "page": 0,
+   "x": 520.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "50",
+   "page": 0,
+   "x": 552.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "50",
+   "page": 0,
+   "x": 584.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Kale and Quinoa Power Bowl",
+   "page": 0,
+   "x": 18,
+   "y": 329,
+   "width": 91.0,
+   "height": 7
+  },
+  {
+   "text": "380",
+   "page": 0,
+   "x": 216.5,
+   "y": 329,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "530",
+   "page": 0,
+   "x": 247.5,
+   "y": 329,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "25",
+   "page": 0,
+   "x": 275.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3.5",
+   "page": 0,
+   "x": 303.5,
+   "y": 329,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 336.5,
+   "y": 329,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 374.5,
+   "y": 329,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "640",
+   "page": 0,
+   "x": 395.5,
+   "y": 329,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "58",
+   "page": 0,
+   "x": 438.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 0,
+   "x": 464.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 0,
+   "x": 492.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 0,
+   "x": 520.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "110",
+   "page": 0,
+   "x": 548.5,
+   "y": 329,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "90",
+   "page": 0,
+   "x": 584.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Side Caesar",
+   "page": 0,
+   "x": 18,
+   "y": 342,
+   "width": 38.5,
+   "height": 7
+  },
+  {
+   "text": "120",
+   "page": 0,
+   "x": 216.5,
+   "y": 342,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "210",
+   "page": 0,
+   "x": 247.5,
+   "y": 342,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 0,
+   "x": 275.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3.5",
+   "page": 0,
+   "x": 303.5,
+   "y": 342,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0.1",
+   "page": 0,
+   "x": 329.5,
+   "y": 342,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 0,
+   "x": 371.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "390",
+   "page": 0,
+   "x": 395.5,
+   "y": 342,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 0,
+   "x": 438.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 467.5,
+   "y": 342,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 0,
+   "x": 495.5,
+   "y": 342,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 0,
+   "x": 523.5,
+   "y": 342,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "35",
+   "page": 0,
+   "x": 552.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 0,
+   "x": 584.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Side Garden Greens",
+   "page": 0,
+   "x": 18,
+   "y": 355,
+   "width": 63.0,
+   "height": 7
+  },
+  {
+   "text": "110",
+   "page": 0,
+   "x": 216.5,
+   "y": 355,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "120",
+   "page": 0,
+   "x": 247.5,
+   "y": 355,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 0,
+   "x": 278.5,
+   "y": 355,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1.5",
+   "page": 0,
+   "x": 303.5,
+   "y": 355,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 336.5,
+   "y": 355,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 374.5,
+   "y": 355,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "170",
+   "page": 0,
+   "x": 395.5,
+   "y": 355,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 441.5,
+   "y": 355,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 467.5,
+   "y": 355,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 495.5,
+   "y": 355,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 523.5,
+   "y": 355,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "30",
+   "page": 0,
+   "x": 552.0,
+   "y": 355,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 0,
+   "x": 584.0,
+   "y": 355,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Strawberry Spinach Salad",
+   "page": 0,
+   "x": 18,
+   "y": 368,
+   "width": 84.0,
+   "height": 7
+  },
+  {
+   "text": "260",
+   "page": 0,
+   "x": 216.5,
+   "y": 368,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "340",
+   "page": 0,
+   "x": 247.5,
+   "y": 368,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "22",
+   "page": 0,
+   "x": 275.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 0,
+   "x": 310.5,
+   "y": 368,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 336.5,
+   "y": 368,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 0,
+   "x": 371.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "360",
+   "page": 0,
+   "x": 395.5,
+   "y": 368,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "27",
+   "page": 0,
+   "x": 438.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 0,
+   "x": 467.5,
+   "y": 368,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 0,
+   "x": 492.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 0,
+   "x": 523.5,
+   "y": 368,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "90",
+   "page": 0,
+   "x": 552.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "70",
+   "page": 0,
+   "x": 584.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Chicken Noodle Soup",
+   "page": 0,
+   "x": 18,
+   "y": 381,
+   "width": 66.5,
+   "height": 7
+  },
+  {
+   "text": "340",
+   "page": 0,
+   "x": 216.5,
+   "y": 381,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "210",
+   "page": 0,
+   "x": 247.5,
+   "y": 381,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 278.5,
+   "y": 381,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1.5",
+   "page": 0,
+   "x": 303.5,
+   "y": 381,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 0,
+   "x": 336.5,
+   "y": 381,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 0,
+   "x": 371.0,
+   "y": 381,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1090",
+   "page": 0,
+   "x": 392.0,
+   "y": 381,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "22",
+   "page": 0,
+   "x": 438.0,
+   "y": 381,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 0,
+   "x": 467.5,
+   "y": 381,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 0,
+   "x": 495.5,
+   "y": 381,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 0,
+   "x": 520.0,
+   "y": 381,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 0,
+   "x": 552.0,
+   "y": 381,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 0,
+   "x": 587.5,
+   "y": 381,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Juniper Lane Grill Nutrition Guide",
+   "page": 1,
+   "x": 18,
+   "y": 30,
+   "width": 221.0,
+   "height": 13
+  },
+  {
+   "text": "Menu Item",
+   "page": 1,
+   "x": 18,
+   "y": 68,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "Serving",
+   "page": 1,
+   "x": 203.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "Size (g)",
+   "page": 1,
+   "x": 202.0,
+   "y": 68,
+   "width": 24.0,
+   "height": 6
+  },
+  {
+   "text": "Calories",
+   "page": 1,
+   "x": 233.5,
+   "y": 68,
+   "width": 24.0,
+   "height": 6
+  },
+  {
+   "text": "Fat",
+   "page": 1,
+   "x": 268.5,
+   "y": 60,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 1,
+   "x": 268.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Saturated",
+   "page": 1,
+   "x": 287.5,
+   "y": 60,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "Fat (g)",
+   "page": 1,
+   "x": 290.5,
+   "y": 68,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "Trans",
+   "page": 1,
+   "x": 322.5,
+   "y": 60,
+   "width": 15.0,
+   "height": 6
+  },
+  {
+   "text": "Fat (g)",
+   "page": 1,
+   "x": 319.5,
+   "y": 68,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "CHOLES-",
+   "page": 1,
+   "x": 351.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "TEROL (mg)",
+   "page": 1,
+   "x": 347.0,
+   "y": 68,
+   "width": 30.0,
+   "height": 6
+  },
+  {
+   "text": "Sodium",
+   "page": 1,
+   "x": 386.0,
+   "y": 60,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "(mg)",
+   "page": 1,
+   "x": 389.0,
+   "y": 68,
+   "width": 12.0,
+   "height": 6
+  },
+  {
+   "text": "Carbohydrate",
+   "page": 1,
+   "x": 410.5,
+   "y": 60,
+   "width": 36.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 1,
+   "x": 424.0,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Fibre",
+   "page": 1,
+   "x": 453.5,
+   "y": 60,
+   "width": 15.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 1,
+   "x": 456.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Sugars",
+   "page": 1,
+   "x": 479.0,
+   "y": 60,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 1,
+   "x": 483.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Protein",
+   "page": 1,
+   "x": 505.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 1,
+   "x": 511.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Vitamin A",
+   "page": 1,
+   "x": 532.5,
+   "y": 60,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "(% DV)",
+   "page": 1,
+   "x": 537.0,
+   "y": 68,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "Vitamin C",
+   "page": 1,
+   "x": 564.5,
+   "y": 60,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "(% DV)",
+   "page": 1,
+   "x": 569.0,
+   "y": 68,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "Burgers",
+   "page": 1,
+   "x": 18,
+   "y": 86,
+   "width": 35.0,
+   "height": 10
+  },
+  {
+   "text": "Lane Classic Burger",
+   "page": 1,
+   "x": 18,
+   "y": 102,
+   "width": 66.5,
+   "height": 7
+  },
+  {
+   "text": "285",
+   "page": 1,
+   "x": 216.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "640",
+   "page": 1,
+   "x": 247.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "36",
+   "page": 1,
+   "x": 275.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "13",
+   "page": 1,
+   "x": 307.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1.5",
+   "page": 1,
+   "x": 329.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "105",
+   "page": 1,
+   "x": 367.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1030",
+   "page": 1,
+   "x": 392.0,
+   "y": 102,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 1,
+   "x": 438.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 467.5,
+   "y": 102,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 1,
+   "x": 495.5,
+   "y": 102,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "35",
+   "page": 1,
+   "x": 520.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 1,
+   "x": 552.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 1,
+   "x": 587.5,
+   "y": 102,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Bacon Cheddar Burger",
+   "page": 1,
+   "x": 18,
+   "y": 115,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "320",
+   "page": 1,
+   "x": 216.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "790",
+   "page": 1,
+   "x": 247.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "48",
+   "page": 1,
+   "x": 275.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "19",
+   "page": 1,
+   "x": 307.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 1,
+   "x": 336.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "140",
+   "page": 1,
+   "x": 367.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1470",
+   "page": 1,
+   "x": 392.0,
+   "y": 115,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "46",
+   "page": 1,
+   "x": 438.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 467.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 1,
+   "x": 495.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "44",
+   "page": 1,
+   "x": 520.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 1,
+   "x": 552.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 1,
+   "x": 587.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Mushroom Swiss Burger",
+   "page": 1,
+   "x": 18,
+   "y": 128,
+   "width": 73.5,
+   "height": 7
+  },
+  {
+   "text": "330",
+   "page": 1,
+   "x": 216.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "740",
+   "page": 1,
+   "x": 247.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "43",
+   "page": 1,
+   "x": 275.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 1,
+   "x": 307.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1.5",
+   "page": 1,
+   "x": 329.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "120",
+   "page": 1,
+   "x": 367.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1180",
+   "page": 1,
+   "x": 392.0,
+   "y": 128,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "47",
+   "page": 1,
+   "x": 438.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 467.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 1,
+   "x": 495.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "42",
+   "page": 1,
+   "x": 520.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 1,
+   "x": 552.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 1,
+   "x": 587.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Blackened Blue Burger",
+   "page": 1,
+   "x": 18,
+   "y": 141,
+   "width": 73.5,
+   "height": 7
+  },
+  {
+   "text": "310",
+   "page": 1,
+   "x": 216.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "750",
+   "page": 1,
+   "x": 247.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 1,
+   "x": 275.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 1,
+   "x": 307.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1.5",
+   "page": 1,
+   "x": 329.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "125",
+   "page": 1,
+   "x": 367.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1390",
+   "page": 1,
+   "x": 392.0,
+   "y": 141,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "46",
+   "page": 1,
+   "x": 438.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 467.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 1,
+   "x": 492.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "40",
+   "page": 1,
+   "x": 520.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 1,
+   "x": 552.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 587.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Double Stack Smash Burger with Pickled",
+   "page": 1,
+   "x": 18,
+   "y": 154,
+   "width": 133.0,
+   "height": 7
+  },
+  {
+   "text": "390",
+   "page": 1,
+   "x": 216.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "990",
+   "page": 1,
+   "x": 247.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "62",
+   "page": 1,
+   "x": 275.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "25",
+   "page": 1,
+   "x": 307.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 336.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "185",
+   "page": 1,
+   "x": 367.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1720",
+   "page": 1,
+   "x": 392.0,
+   "y": 154,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "49",
+   "page": 1,
+   "x": 438.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 467.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 1,
+   "x": 492.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "58",
+   "page": 1,
+   "x": 520.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 1,
+   "x": 552.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 587.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Red Onion and Lane Sauce",
+   "page": 1,
+   "x": 18,
+   "y": 162,
+   "width": 84.0,
+   "height": 7
+  },
+  {
+   "text": "Crispy Chicken Sandwich",
+   "page": 1,
+   "x": 18,
+   "y": 175,
+   "width": 80.5,
+   "height": 7
+  },
+  {
+   "text": "300",
+   "page": 1,
+   "x": 216.5,
+   "y": 175,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "680",
+   "page": 1,
+   "x": 247.5,
+   "y": 175,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "33",
+   "page": 1,
+   "x": 275.0,
+   "y": 175,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 310.5,
+   "y": 175,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.2",
+   "page": 1,
+   "x": 329.5,
+   "y": 175,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "85",
+   "page": 1,
+   "x": 371.0,
+   "y": 175,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1520",
+   "page": 1,
+   "x": 392.0,
+   "y": 175,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "62",
+   "page": 1,
+   "x": 438.0,
+   "y": 175,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 1,
+   "x": 467.5,
+   "y": 175,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 1,
+   "x": 495.5,
+   "y": 175,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 1,
+   "x": 520.0,
+   "y": 175,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 555.5,
+   "y": 175,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 1,
+   "x": 584.0,
+   "y": 175,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Grilled Chicken Club",
+   "page": 1,
+   "x": 18,
+   "y": 188,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "295",
+   "page": 1,
+   "x": 216.5,
+   "y": 188,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "600",
+   "page": 1,
+   "x": 247.5,
+   "y": 188,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "27",
+   "page": 1,
+   "x": 275.0,
+   "y": 188,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 1,
+   "x": 310.5,
+   "y": 188,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.2",
+   "page": 1,
+   "x": 329.5,
+   "y": 188,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "115",
+   "page": 1,
+   "x": 367.5,
+   "y": 188,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1340",
+   "page": 1,
+   "x": 392.0,
+   "y": 188,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "44",
+   "page": 1,
+   "x": 438.0,
+   "y": 188,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 467.5,
+   "y": 188,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 1,
+   "x": 495.5,
+   "y": 188,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "46",
+   "page": 1,
+   "x": 520.0,
+   "y": 188,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 1,
+   "x": 552.0,
+   "y": 188,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 1,
+   "x": 584.0,
+   "y": 188,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Black Bean Veggie Burger",
+   "page": 1,
+   "x": 18,
+   "y": 201,
+   "width": 84.0,
+   "height": 7
+  },
+  {
+   "text": "280",
+   "page": 1,
+   "x": 216.5,
+   "y": 201,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "550",
+   "page": 1,
+   "x": 247.5,
+   "y": 201,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 1,
+   "x": 275.0,
+   "y": 201,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 1,
+   "x": 310.5,
+   "y": 201,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 336.5,
+   "y": 201,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 1,
+   "x": 371.0,
+   "y": 201,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1110",
+   "page": 1,
+   "x": 392.0,
+   "y": 201,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "63",
+   "page": 1,
+   "x": 438.0,
+   "y": 201,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 1,
+   "x": 464.0,
+   "y": 201,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 1,
+   "x": 495.5,
+   "y": 201,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "21",
+   "page": 1,
+   "x": 520.0,
+   "y": 201,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 1,
+   "x": 552.0,
+   "y": 201,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 1,
+   "x": 584.0,
+   "y": 201,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Pulled Pork Sandwich",
+   "page": 1,
+   "x": 18,
+   "y": 214,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "310",
+   "page": 1,
+   "x": 216.5,
+   "y": 214,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "640",
+   "page": 1,
+   "x": 247.5,
+   "y": 214,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "26",
+   "page": 1,
+   "x": 275.0,
+   "y": 214,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 1,
+   "x": 310.5,
+   "y": 214,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.2",
+   "page": 1,
+   "x": 329.5,
+   "y": 214,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "95",
+   "page": 1,
+   "x": 371.0,
+   "y": 214,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1680",
+   "page": 1,
+   "x": 392.0,
+   "y": 214,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "66",
+   "page": 1,
+   "x": 438.0,
+   "y": 214,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 467.5,
+   "y": 214,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 1,
+   "x": 492.0,
+   "y": 214,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "36",
+   "page": 1,
+   "x": 520.0,
+   "y": 214,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 1,
+   "x": 555.5,
+   "y": 214,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 587.5,
+   "y": 214,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Sweet Potato Fries",
+   "page": 1,
+   "x": 18,
+   "y": 227,
+   "width": 63.0,
+   "height": 7
+  },
+  {
+   "text": "150",
+   "page": 1,
+   "x": 216.5,
+   "y": 227,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "370",
+   "page": 1,
+   "x": 247.5,
+   "y": 227,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 1,
+   "x": 275.0,
+   "y": 227,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2.5",
+   "page": 1,
+   "x": 303.5,
+   "y": 227,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 336.5,
+   "y": 227,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 374.5,
+   "y": 227,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "410",
+   "page": 1,
+   "x": 395.5,
+   "y": 227,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "48",
+   "page": 1,
+   "x": 438.0,
+   "y": 227,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 467.5,
+   "y": 227,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "14",
+   "page": 1,
+   "x": 492.0,
+   "y": 227,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 523.5,
+   "y": 227,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "160",
+   "page": 1,
+   "x": 548.5,
+   "y": 227,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "25",
+   "page": 1,
+   "x": 584.0,
+   "y": 227,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Mains",
+   "page": 1,
+   "x": 18,
+   "y": 248,
+   "width": 25.0,
+   "height": 10
+  },
+  {
+   "text": "Grilled Sirloin 6 oz",
+   "page": 1,
+   "x": 18,
+   "y": 264,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "170",
+   "page": 1,
+   "x": 216.5,
+   "y": 264,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "300",
+   "page": 1,
+   "x": 247.5,
+   "y": 264,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "14",
+   "page": 1,
+   "x": 275.0,
+   "y": 264,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 1,
+   "x": 310.5,
+   "y": 264,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.6",
+   "page": 1,
+   "x": 329.5,
+   "y": 264,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "95",
+   "page": 1,
+   "x": 371.0,
+   "y": 264,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "560",
+   "page": 1,
+   "x": 395.5,
+   "y": 264,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 1,
+   "x": 441.5,
+   "y": 264,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 467.5,
+   "y": 264,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 495.5,
+   "y": 264,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "42",
+   "page": 1,
+   "x": 520.0,
+   "y": 264,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 555.5,
+   "y": 264,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 587.5,
+   "y": 264,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Ribeye 12 oz",
+   "page": 1,
+   "x": 18,
+   "y": 277,
+   "width": 42.0,
+   "height": 7
+  },
+  {
+   "text": "340",
+   "page": 1,
+   "x": 216.5,
+   "y": 277,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "800",
+   "page": 1,
+   "x": 247.5,
+   "y": 277,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "58",
+   "page": 1,
+   "x": 275.0,
+   "y": 277,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 1,
+   "x": 307.0,
+   "y": 277,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 336.5,
+   "y": 277,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "200",
+   "page": 1,
+   "x": 367.5,
+   "y": 277,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "780",
+   "page": 1,
+   "x": 395.5,
+   "y": 277,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 1,
+   "x": 441.5,
+   "y": 277,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 467.5,
+   "y": 277,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 495.5,
+   "y": 277,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "68",
+   "page": 1,
+   "x": 520.0,
+   "y": 277,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 1,
+   "x": 555.5,
+   "y": 277,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 587.5,
+   "y": 277,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Maple Glazed Salmon",
+   "page": 1,
+   "x": 18,
+   "y": 290,
+   "width": 66.5,
+   "height": 7
+  },
+  {
+   "text": "220",
+   "page": 1,
+   "x": 216.5,
+   "y": 290,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "430",
+   "page": 1,
+   "x": 247.5,
+   "y": 290,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 1,
+   "x": 275.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 1,
+   "x": 310.5,
+   "y": 290,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "<1",
+   "page": 1,
+   "x": 333.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "95",
+   "page": 1,
+   "x": 371.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "620",
+   "page": 1,
+   "x": 395.5,
+   "y": 290,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 1,
+   "x": 438.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 467.5,
+   "y": 290,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 1,
+   "x": 492.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "36",
+   "page": 1,
+   "x": 520.0,
+   "y": 290,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 555.5,
+   "y": 290,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 1,
+   "x": 587.5,
+   "y": 290,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Lemon Herb Chicken",
+   "page": 1,
+   "x": 18,
+   "y": 303,
+   "width": 63.0,
+   "height": 7
+  },
+  {
+   "text": "240",
+   "page": 1,
+   "x": 216.5,
+   "y": 303,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "380",
+   "page": 1,
+   "x": 247.5,
+   "y": 303,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 1,
+   "x": 275.0,
+   "y": 303,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 1,
+   "x": 310.5,
+   "y": 303,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.1",
+   "page": 1,
+   "x": 329.5,
+   "y": 303,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "135",
+   "page": 1,
+   "x": 367.5,
+   "y": 303,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "920",
+   "page": 1,
+   "x": 395.5,
+   "y": 303,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 441.5,
+   "y": 303,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 1,
+   "x": 467.5,
+   "y": 303,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 1,
+   "x": 495.5,
+   "y": 303,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "52",
+   "page": 1,
+   "x": 520.0,
+   "y": 303,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 1,
+   "x": 555.5,
+   "y": 303,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 1,
+   "x": 584.0,
+   "y": 303,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Baby Back Ribs Half Rack",
+   "page": 1,
+   "x": 18,
+   "y": 316,
+   "width": 84.0,
+   "height": 7
+  },
+  {
+   "text": "380",
+   "page": 1,
+   "x": 216.5,
+   "y": 316,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "850",
+   "page": 1,
+   "x": 247.5,
+   "y": 316,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "55",
+   "page": 1,
+   "x": 275.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 1,
+   "x": 307.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 1,
+   "x": 336.5,
+   "y": 316,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "185",
+   "page": 1,
+   "x": 367.5,
+   "y": 316,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1590",
+   "page": 1,
+   "x": 392.0,
+   "y": 316,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "42",
+   "page": 1,
+   "x": 438.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 1,
+   "x": 467.5,
+   "y": 316,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 1,
+   "x": 492.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "46",
+   "page": 1,
+   "x": 520.0,
+   "y": 316,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 1,
+   "x": 555.5,
+   "y": 316,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 1,
+   "x": 587.5,
+   "y": 316,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Fish and Chips",
+   "page": 1,
+   "x": 18,
+   "y": 329,
+   "width": 49.0,
+   "height": 7
+  },
+  {
+   "text": "430",
+   "page": 1,
+   "x": 216.5,
+   "y": 329,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "880",
+   "page": 1,
+   "x": 247.5,
+   "y": 329,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "46",
+   "page": 1,
+   "x": 275.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 1,
+   "x": 310.5,
+   "y": 329,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.3",
+   "page": 1,
+   "x": 329.5,
+   "y": 329,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "70",
+   "page": 1,
+   "x": 371.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1240",
+   "page": 1,
+   "x": 392.0,
+   "y": 329,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "82",
+   "page": 1,
+   "x": 438.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 1,
+   "x": 467.5,
+   "y": 329,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 1,
+   "x": 495.5,
+   "y": 329,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 1,
+   "x": 520.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 1,
+   "x": 555.5,
+   "y": 329,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "30",
+   "page": 1,
+   "x": 584.0,
+   "y": 329,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Butter Chicken Rice Bowl",
+   "page": 1,
+   "x": 18,
+   "y": 342,
+   "width": 84.0,
+   "height": 7
+  },
+  {
+   "text": "520",
+   "page": 1,
+   "x": 216.5,
+   "y": 342,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "840",
+   "page": 1,
+   "x": 247.5,
+   "y": 342,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "31",
+   "page": 1,
+   "x": 275.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "14",
+   "page": 1,
+   "x": 307.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.8",
+   "page": 1,
+   "x": 329.5,
+   "y": 342,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "130",
+   "page": 1,
+   "x": 367.5,
+   "y": 342,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1650",
+   "page": 1,
+   "x": 392.0,
+   "y": 342,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "96",
+   "page": 1,
+   "x": 438.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 1,
+   "x": 467.5,
+   "y": 342,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 1,
+   "x": 492.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "44",
+   "page": 1,
+   "x": 520.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "35",
+   "page": 1,
+   "x": 552.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 1,
+   "x": 584.0,
+   "y": 342,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Shrimp Linguine",
+   "page": 1,
+   "x": 18,
+   "y": 355,
+   "width": 52.5,
+   "height": 7
+  },
+  {
+   "text": "460",
+   "page": 1,
+   "x": 216.5,
+   "y": 355,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "760",
+   "page": 1,
+   "x": 247.5,
+   "y": 355,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "33",
+   "page": 1,
+   "x": 275.0,
+   "y": 355,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 1,
+   "x": 307.0,
+   "y": 355,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 1,
+   "x": 336.5,
+   "y": 355,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "230",
+   "page": 1,
+   "x": 367.5,
+   "y": 355,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1380",
+   "page": 1,
+   "x": 392.0,
+   "y": 355,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "79",
+   "page": 1,
+   "x": 438.0,
+   "y": 355,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 1,
+   "x": 467.5,
+   "y": 355,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 1,
+   "x": 495.5,
+   "y": 355,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "37",
+   "page": 1,
+   "x": 520.0,
+   "y": 355,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "25",
+   "page": 1,
+   "x": 552.0,
+   "y": 355,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 1,
+   "x": 584.0,
+   "y": 355,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Wild Mushroom Risotto",
+   "page": 1,
+   "x": 18,
+   "y": 368,
+   "width": 73.5,
+   "height": 7
+  },
+  {
+   "text": "400",
+   "page": 1,
+   "x": 216.5,
+   "y": 368,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "630",
+   "page": 1,
+   "x": 247.5,
+   "y": 368,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "29",
+   "page": 1,
+   "x": 275.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "14",
+   "page": 1,
+   "x": 307.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.8",
+   "page": 1,
+   "x": 329.5,
+   "y": 368,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "60",
+   "page": 1,
+   "x": 371.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1290",
+   "page": 1,
+   "x": 392.0,
+   "y": 368,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "74",
+   "page": 1,
+   "x": 438.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 1,
+   "x": 467.5,
+   "y": 368,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 495.5,
+   "y": 368,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 1,
+   "x": 520.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 1,
+   "x": 552.0,
+   "y": 368,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 1,
+   "x": 587.5,
+   "y": 368,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Mac and Cheese",
+   "page": 1,
+   "x": 18,
+   "y": 381,
+   "width": 49.0,
+   "height": 7
+  },
+  {
+   "text": "440",
+   "page": 1,
+   "x": 216.5,
+   "y": 381,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "780",
+   "page": 1,
+   "x": 247.5,
+   "y": 381,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "44",
+   "page": 1,
+   "x": 275.0,
+   "y": 381,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "25",
+   "page": 1,
+   "x": 307.0,
+   "y": 381,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1.5",
+   "page": 1,
+   "x": 329.5,
+   "y": 381,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "120",
+   "page": 1,
+   "x": 367.5,
+   "y": 381,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "1560",
+   "page": 1,
+   "x": 392.0,
+   "y": 381,
+   "width": 14.0,
+   "height": 7
+  },
+  {
+   "text": "68",
+   "page": 1,
+   "x": 438.0,
+   "y": 381,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 1,
+   "x": 467.5,
+   "y": 381,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 1,
+   "x": 495.5,
+   "y": 381,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "29",
+   "page": 1,
+   "x": 520.0,
+   "y": 381,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "30",
+   "page": 1,
+   "x": 552.0,
+   "y": 381,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 1,
+   "x": 587.5,
+   "y": 381,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Juniper Lane Grill Nutrition Guide",
+   "page": 2,
+   "x": 18,
+   "y": 30,
+   "width": 221.0,
+   "height": 13
+  },
+  {
+   "text": "Menu Item",
+   "page": 2,
+   "x": 18,
+   "y": 68,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "Serving",
+   "page": 2,
+   "x": 203.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "Size (g)",
+   "page": 2,
+   "x": 202.0,
+   "y": 68,
+   "width": 24.0,
+   "height": 6
+  },
+  {
+   "text": "Calories",
+   "page": 2,
+   "x": 233.5,
+   "y": 68,
+   "width": 24.0,
+   "height": 6
+  },
+  {
+   "text": "Fat",
+   "page": 2,
+   "x": 268.5,
+   "y": 60,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 2,
+   "x": 268.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Saturated",
+   "page": 2,
+   "x": 287.5,
+   "y": 60,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "Fat (g)",
+   "page": 2,
+   "x": 290.5,
+   "y": 68,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "Trans",
+   "page": 2,
+   "x": 322.5,
+   "y": 60,
+   "width": 15.0,
+   "height": 6
+  },
+  {
+   "text": "Fat (g)",
+   "page": 2,
+   "x": 319.5,
+   "y": 68,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "CHOLES-",
+   "page": 2,
+   "x": 351.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "TEROL (mg)",
+   "page": 2,
+   "x": 347.0,
+   "y": 68,
+   "width": 30.0,
+   "height": 6
+  },
+  {
+   "text": "Sodium",
+   "page": 2,
+   "x": 386.0,
+   "y": 60,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "(mg)",
+   "page": 2,
+   "x": 389.0,
+   "y": 68,
+   "width": 12.0,
+   "height": 6
+  },
+  {
+   "text": "Carbohydrate",
+   "page": 2,
+   "x": 410.5,
+   "y": 60,
+   "width": 36.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 2,
+   "x": 424.0,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Fibre",
+   "page": 2,
+   "x": 453.5,
+   "y": 60,
+   "width": 15.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 2,
+   "x": 456.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Sugars",
+   "page": 2,
+   "x": 479.0,
+   "y": 60,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 2,
+   "x": 483.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Protein",
+   "page": 2,
+   "x": 505.5,
+   "y": 60,
+   "width": 21.0,
+   "height": 6
+  },
+  {
+   "text": "(g)",
+   "page": 2,
+   "x": 511.5,
+   "y": 68,
+   "width": 9.0,
+   "height": 6
+  },
+  {
+   "text": "Vitamin A",
+   "page": 2,
+   "x": 532.5,
+   "y": 60,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "(% DV)",
+   "page": 2,
+   "x": 537.0,
+   "y": 68,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "Vitamin C",
+   "page": 2,
+   "x": 564.5,
+   "y": 60,
+   "width": 27.0,
+   "height": 6
+  },
+  {
+   "text": "(% DV)",
+   "page": 2,
+   "x": 569.0,
+   "y": 68,
+   "width": 18.0,
+   "height": 6
+  },
+  {
+   "text": "Desserts",
+   "page": 2,
+   "x": 18,
+   "y": 86,
+   "width": 40.0,
+   "height": 10
+  },
+  {
+   "text": "Skillet Cookie",
+   "page": 2,
+   "x": 18,
+   "y": 102,
+   "width": 49.0,
+   "height": 7
+  },
+  {
+   "text": "210",
+   "page": 2,
+   "x": 216.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "830",
+   "page": 2,
+   "x": 247.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "38",
+   "page": 2,
+   "x": 275.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 2,
+   "x": 307.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.8",
+   "page": 2,
+   "x": 329.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "85",
+   "page": 2,
+   "x": 371.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "430",
+   "page": 2,
+   "x": 395.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "112",
+   "page": 2,
+   "x": 434.5,
+   "y": 102,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 2,
+   "x": 467.5,
+   "y": 102,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "70",
+   "page": 2,
+   "x": 492.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 2,
+   "x": 520.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 2,
+   "x": 552.0,
+   "y": 102,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 587.5,
+   "y": 102,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Sticky Toffee Pudding",
+   "page": 2,
+   "x": 18,
+   "y": 115,
+   "width": 73.5,
+   "height": 7
+  },
+  {
+   "text": "230",
+   "page": 2,
+   "x": 216.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "690",
+   "page": 2,
+   "x": 247.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "31",
+   "page": 2,
+   "x": 275.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 2,
+   "x": 307.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 2,
+   "x": 336.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "110",
+   "page": 2,
+   "x": 367.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "510",
+   "page": 2,
+   "x": 395.5,
+   "y": 115,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "96",
+   "page": 2,
+   "x": 438.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 467.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "71",
+   "page": 2,
+   "x": 492.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 2,
+   "x": 523.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 2,
+   "x": 552.0,
+   "y": 115,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 587.5,
+   "y": 115,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "New York Cheesecake",
+   "page": 2,
+   "x": 18,
+   "y": 128,
+   "width": 66.5,
+   "height": 7
+  },
+  {
+   "text": "170",
+   "page": 2,
+   "x": 216.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "540",
+   "page": 2,
+   "x": 247.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "36",
+   "page": 2,
+   "x": 275.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "21",
+   "page": 2,
+   "x": 307.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1.5",
+   "page": 2,
+   "x": 329.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "160",
+   "page": 2,
+   "x": 367.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "390",
+   "page": 2,
+   "x": 395.5,
+   "y": 128,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "46",
+   "page": 2,
+   "x": 438.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 2,
+   "x": 467.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 2,
+   "x": 492.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 2,
+   "x": 523.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "25",
+   "page": 2,
+   "x": 552.0,
+   "y": 128,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 587.5,
+   "y": 128,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Triple Chocolate Brownie",
+   "page": 2,
+   "x": 18,
+   "y": 141,
+   "width": 84.0,
+   "height": 7
+  },
+  {
+   "text": "190",
+   "page": 2,
+   "x": 216.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "680",
+   "page": 2,
+   "x": 247.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 2,
+   "x": 275.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 2,
+   "x": 307.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.3",
+   "page": 2,
+   "x": 329.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "90",
+   "page": 2,
+   "x": 371.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "320",
+   "page": 2,
+   "x": 395.5,
+   "y": 141,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "84",
+   "page": 2,
+   "x": 438.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 2,
+   "x": 467.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "61",
+   "page": 2,
+   "x": 492.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 2,
+   "x": 523.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 2,
+   "x": 552.0,
+   "y": 141,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 587.5,
+   "y": 141,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Apple Crumble",
+   "page": 2,
+   "x": 18,
+   "y": 154,
+   "width": 45.5,
+   "height": 7
+  },
+  {
+   "text": "240",
+   "page": 2,
+   "x": 216.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "490",
+   "page": 2,
+   "x": 247.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 2,
+   "x": 275.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 2,
+   "x": 310.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.3",
+   "page": 2,
+   "x": 329.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "40",
+   "page": 2,
+   "x": 371.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "270",
+   "page": 2,
+   "x": 395.5,
+   "y": 154,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "79",
+   "page": 2,
+   "x": 438.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 2,
+   "x": 467.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "49",
+   "page": 2,
+   "x": 492.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 2,
+   "x": 523.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 2,
+   "x": 552.0,
+   "y": 154,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 2,
+   "x": 587.5,
+   "y": 154,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Vanilla Bean Gelato",
+   "page": 2,
+   "x": 18,
+   "y": 167,
+   "width": 66.5,
+   "height": 7
+  },
+  {
+   "text": "120",
+   "page": 2,
+   "x": 216.5,
+   "y": 167,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "220",
+   "page": 2,
+   "x": 247.5,
+   "y": 167,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "9",
+   "page": 2,
+   "x": 278.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 2,
+   "x": 310.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.2",
+   "page": 2,
+   "x": 329.5,
+   "y": 167,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "35",
+   "page": 2,
+   "x": 371.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "80",
+   "page": 2,
+   "x": 399.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "29",
+   "page": 2,
+   "x": 438.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 467.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "26",
+   "page": 2,
+   "x": 492.0,
+   "y": 167,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 2,
+   "x": 523.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 2,
+   "x": 555.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 587.5,
+   "y": 167,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Lemon Tart",
+   "page": 2,
+   "x": 18,
+   "y": 180,
+   "width": 35.0,
+   "height": 7
+  },
+  {
+   "text": "140",
+   "page": 2,
+   "x": 216.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "430",
+   "page": 2,
+   "x": 247.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "22",
+   "page": 2,
+   "x": 275.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "13",
+   "page": 2,
+   "x": 307.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.7",
+   "page": 2,
+   "x": 329.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "140",
+   "page": 2,
+   "x": 367.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "210",
+   "page": 2,
+   "x": 395.5,
+   "y": 180,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "51",
+   "page": 2,
+   "x": 438.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 2,
+   "x": 467.5,
+   "y": 180,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "33",
+   "page": 2,
+   "x": 492.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 2,
+   "x": 523.5,
+   "y": 180,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 2,
+   "x": 552.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 2,
+   "x": 584.0,
+   "y": 180,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Seasonal Fruit Cup",
+   "page": 2,
+   "x": 18,
+   "y": 193,
+   "width": 63.0,
+   "height": 7
+  },
+  {
+   "text": "180",
+   "page": 2,
+   "x": 216.5,
+   "y": 193,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "110",
+   "page": 2,
+   "x": 247.5,
+   "y": 193,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "<1",
+   "page": 2,
+   "x": 275.0,
+   "y": 193,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 310.5,
+   "y": 193,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 336.5,
+   "y": 193,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 374.5,
+   "y": 193,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 2,
+   "x": 399.0,
+   "y": 193,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 2,
+   "x": 438.0,
+   "y": 193,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 2,
+   "x": 467.5,
+   "y": 193,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "19",
+   "page": 2,
+   "x": 492.0,
+   "y": 193,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 523.5,
+   "y": 193,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 2,
+   "x": 552.0,
+   "y": 193,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "110",
+   "page": 2,
+   "x": 580.5,
+   "y": 193,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "Peanut Butter Pie",
+   "page": 2,
+   "x": 18,
+   "y": 206,
+   "width": 59.5,
+   "height": 7
+  },
+  {
+   "text": "160",
+   "page": 2,
+   "x": 216.5,
+   "y": 206,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "600",
+   "page": 2,
+   "x": 247.5,
+   "y": 206,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "39",
+   "page": 2,
+   "x": 275.0,
+   "y": 206,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 2,
+   "x": 307.0,
+   "y": 206,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.2",
+   "page": 2,
+   "x": 329.5,
+   "y": 206,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "45",
+   "page": 2,
+   "x": 371.0,
+   "y": 206,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "320",
+   "page": 2,
+   "x": 395.5,
+   "y": 206,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "49",
+   "page": 2,
+   "x": 438.0,
+   "y": 206,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 2,
+   "x": 467.5,
+   "y": 206,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 2,
+   "x": 492.0,
+   "y": 206,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 2,
+   "x": 520.0,
+   "y": 206,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 2,
+   "x": 552.0,
+   "y": 206,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 587.5,
+   "y": 206,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Warm Cinnamon Donuts",
+   "page": 2,
+   "x": 18,
+   "y": 219,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "140",
+   "page": 2,
+   "x": 216.5,
+   "y": 219,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "520",
+   "page": 2,
+   "x": 247.5,
+   "y": 219,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "24",
+   "page": 2,
+   "x": 275.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 2,
+   "x": 307.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0.2",
+   "page": 2,
+   "x": 329.5,
+   "y": 219,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "35",
+   "page": 2,
+   "x": 371.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "390",
+   "page": 2,
+   "x": 395.5,
+   "y": 219,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "68",
+   "page": 2,
+   "x": 438.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 467.5,
+   "y": 219,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "28",
+   "page": 2,
+   "x": 492.0,
+   "y": 219,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 2,
+   "x": 523.5,
+   "y": 219,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 2,
+   "x": 555.5,
+   "y": 219,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 587.5,
+   "y": 219,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Drinks",
+   "page": 2,
+   "x": 18,
+   "y": 240,
+   "width": 30.0,
+   "height": 10
+  },
+  {
+   "text": "House Lemonade",
+   "page": 2,
+   "x": 18,
+   "y": 256,
+   "width": 49.0,
+   "height": 7
+  },
+  {
+   "text": "355",
+   "page": 2,
+   "x": 216.5,
+   "y": 256,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "150",
+   "page": 2,
+   "x": 247.5,
+   "y": 256,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 278.5,
+   "y": 256,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 310.5,
+   "y": 256,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 336.5,
+   "y": 256,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 374.5,
+   "y": 256,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "30",
+   "page": 2,
+   "x": 399.0,
+   "y": 256,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "38",
+   "page": 2,
+   "x": 438.0,
+   "y": 256,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 467.5,
+   "y": 256,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "36",
+   "page": 2,
+   "x": 492.0,
+   "y": 256,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 523.5,
+   "y": 256,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 555.5,
+   "y": 256,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "30",
+   "page": 2,
+   "x": 584.0,
+   "y": 256,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Raspberry Iced Tea",
+   "page": 2,
+   "x": 18,
+   "y": 269,
+   "width": 63.0,
+   "height": 7
+  },
+  {
+   "text": "355",
+   "page": 2,
+   "x": 216.5,
+   "y": 269,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "120",
+   "page": 2,
+   "x": 247.5,
+   "y": 269,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 278.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 310.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 336.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 374.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "25",
+   "page": 2,
+   "x": 399.0,
+   "y": 269,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "31",
+   "page": 2,
+   "x": 438.0,
+   "y": 269,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 467.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "30",
+   "page": 2,
+   "x": 492.0,
+   "y": 269,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 523.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 555.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 2,
+   "x": 587.5,
+   "y": 269,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Strawberry Milkshake",
+   "page": 2,
+   "x": 18,
+   "y": 282,
+   "width": 70.0,
+   "height": 7
+  },
+  {
+   "text": "450",
+   "page": 2,
+   "x": 216.5,
+   "y": 282,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "680",
+   "page": 2,
+   "x": 247.5,
+   "y": 282,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "27",
+   "page": 2,
+   "x": 275.0,
+   "y": 282,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 2,
+   "x": 307.0,
+   "y": 282,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 2,
+   "x": 336.5,
+   "y": 282,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "110",
+   "page": 2,
+   "x": 367.5,
+   "y": 282,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "330",
+   "page": 2,
+   "x": 395.5,
+   "y": 282,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "93",
+   "page": 2,
+   "x": 438.0,
+   "y": 282,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 2,
+   "x": 467.5,
+   "y": 282,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "82",
+   "page": 2,
+   "x": 492.0,
+   "y": 282,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 2,
+   "x": 520.0,
+   "y": 282,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "25",
+   "page": 2,
+   "x": 552.0,
+   "y": 282,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "40",
+   "page": 2,
+   "x": 584.0,
+   "y": 282,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Chocolate Milkshake",
+   "page": 2,
+   "x": 18,
+   "y": 295,
+   "width": 66.5,
+   "height": 7
+  },
+  {
+   "text": "450",
+   "page": 2,
+   "x": 216.5,
+   "y": 295,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "740",
+   "page": 2,
+   "x": 247.5,
+   "y": 295,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "30",
+   "page": 2,
+   "x": 275.0,
+   "y": 295,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "19",
+   "page": 2,
+   "x": 307.0,
+   "y": 295,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 2,
+   "x": 336.5,
+   "y": 295,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "115",
+   "page": 2,
+   "x": 367.5,
+   "y": 295,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "410",
+   "page": 2,
+   "x": 395.5,
+   "y": 295,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "101",
+   "page": 2,
+   "x": 434.5,
+   "y": 295,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 2,
+   "x": 467.5,
+   "y": 295,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "88",
+   "page": 2,
+   "x": 492.0,
+   "y": 295,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 2,
+   "x": 520.0,
+   "y": 295,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "25",
+   "page": 2,
+   "x": 552.0,
+   "y": 295,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 587.5,
+   "y": 295,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Mango Smoothie",
+   "page": 2,
+   "x": 18,
+   "y": 308,
+   "width": 49.0,
+   "height": 7
+  },
+  {
+   "text": "450",
+   "page": 2,
+   "x": 216.5,
+   "y": 308,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "310",
+   "page": 2,
+   "x": 247.5,
+   "y": 308,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 278.5,
+   "y": 308,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 2,
+   "x": 310.5,
+   "y": 308,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 336.5,
+   "y": 308,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "5",
+   "page": 2,
+   "x": 374.5,
+   "y": 308,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "90",
+   "page": 2,
+   "x": 399.0,
+   "y": 308,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "66",
+   "page": 2,
+   "x": 438.0,
+   "y": 308,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 2,
+   "x": 467.5,
+   "y": 308,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "58",
+   "page": 2,
+   "x": 492.0,
+   "y": 308,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "6",
+   "page": 2,
+   "x": 523.5,
+   "y": 308,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "35",
+   "page": 2,
+   "x": 552.0,
+   "y": 308,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "90",
+   "page": 2,
+   "x": 584.0,
+   "y": 308,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "Orange Juice",
+   "page": 2,
+   "x": 18,
+   "y": 321,
+   "width": 42.0,
+   "height": 7
+  },
+  {
+   "text": "300",
+   "page": 2,
+   "x": 216.5,
+   "y": 321,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "140",
+   "page": 2,
+   "x": 247.5,
+   "y": 321,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 278.5,
+   "y": 321,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 310.5,
+   "y": 321,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 336.5,
+   "y": 321,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 374.5,
+   "y": 321,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 2,
+   "x": 399.0,
+   "y": 321,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "32",
+   "page": 2,
+   "x": 438.0,
+   "y": 321,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "1",
+   "page": 2,
+   "x": 467.5,
+   "y": 321,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "26",
+   "page": 2,
+   "x": 492.0,
+   "y": 321,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 523.5,
+   "y": 321,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 2,
+   "x": 555.5,
+   "y": 321,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "130",
+   "page": 2,
+   "x": 580.5,
+   "y": 321,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "Caffè Latte",
+   "page": 2,
+   "x": 18,
+   "y": 334,
+   "width": 38.5,
+   "height": 7
+  },
+  {
+   "text": "350",
+   "page": 2,
+   "x": 216.5,
+   "y": 334,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "170",
+   "page": 2,
+   "x": 247.5,
+   "y": 334,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "7",
+   "page": 2,
+   "x": 278.5,
+   "y": 334,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4.5",
+   "page": 2,
+   "x": 303.5,
+   "y": 334,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0.2",
+   "page": 2,
+   "x": 329.5,
+   "y": 334,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "30",
+   "page": 2,
+   "x": 371.0,
+   "y": 334,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "150",
+   "page": 2,
+   "x": 395.5,
+   "y": 334,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "16",
+   "page": 2,
+   "x": 438.0,
+   "y": 334,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 467.5,
+   "y": 334,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 2,
+   "x": 492.0,
+   "y": 334,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "10",
+   "page": 2,
+   "x": 520.0,
+   "y": 334,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 2,
+   "x": 552.0,
+   "y": 334,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 587.5,
+   "y": 334,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Hot Chocolate",
+   "page": 2,
+   "x": 18,
+   "y": 347,
+   "width": 45.5,
+   "height": 7
+  },
+  {
+   "text": "350",
+   "page": 2,
+   "x": 216.5,
+   "y": 347,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "330",
+   "page": 2,
+   "x": 247.5,
+   "y": 347,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "12",
+   "page": 2,
+   "x": 275.0,
+   "y": 347,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "8",
+   "page": 2,
+   "x": 310.5,
+   "y": 347,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0.3",
+   "page": 2,
+   "x": 329.5,
+   "y": 347,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "40",
+   "page": 2,
+   "x": 371.0,
+   "y": 347,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "220",
+   "page": 2,
+   "x": 395.5,
+   "y": 347,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "44",
+   "page": 2,
+   "x": 438.0,
+   "y": 347,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 467.5,
+   "y": 347,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "38",
+   "page": 2,
+   "x": 492.0,
+   "y": 347,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "11",
+   "page": 2,
+   "x": 520.0,
+   "y": 347,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 2,
+   "x": 552.0,
+   "y": 347,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 587.5,
+   "y": 347,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Iced Coffee",
+   "page": 2,
+   "x": 18,
+   "y": 360,
+   "width": 38.5,
+   "height": 7
+  },
+  {
+   "text": "400",
+   "page": 2,
+   "x": 216.5,
+   "y": 360,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "120",
+   "page": 2,
+   "x": 247.5,
+   "y": 360,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 2,
+   "x": 278.5,
+   "y": 360,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2.5",
+   "page": 2,
+   "x": 303.5,
+   "y": 360,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 336.5,
+   "y": 360,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "15",
+   "page": 2,
+   "x": 371.0,
+   "y": 360,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "65",
+   "page": 2,
+   "x": 399.0,
+   "y": 360,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "18",
+   "page": 2,
+   "x": 438.0,
+   "y": 360,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 467.5,
+   "y": 360,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "17",
+   "page": 2,
+   "x": 492.0,
+   "y": 360,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "3",
+   "page": 2,
+   "x": 523.5,
+   "y": 360,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "4",
+   "page": 2,
+   "x": 555.5,
+   "y": 360,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 587.5,
+   "y": 360,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "Sparkling Apple Cider",
+   "page": 2,
+   "x": 18,
+   "y": 373,
+   "width": 73.5,
+   "height": 7
+  },
+  {
+   "text": "355",
+   "page": 2,
+   "x": 216.5,
+   "y": 373,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "150",
+   "page": 2,
+   "x": 247.5,
+   "y": 373,
+   "width": 10.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 278.5,
+   "y": 373,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 310.5,
+   "y": 373,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 336.5,
+   "y": 373,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 374.5,
+   "y": 373,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "20",
+   "page": 2,
+   "x": 399.0,
+   "y": 373,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "37",
+   "page": 2,
+   "x": 438.0,
+   "y": 373,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 467.5,
+   "y": 373,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "34",
+   "page": 2,
+   "x": 492.0,
+   "y": 373,
+   "width": 7.0,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 523.5,
+   "y": 373,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "0",
+   "page": 2,
+   "x": 555.5,
+   "y": 373,
+   "width": 3.5,
+   "height": 7
+  },
+  {
+   "text": "2",
+   "page": 2,
+   "x": 587.5,
+   "y": 373,
+   "width": 3.5,
+   "height": 7
+  }
+ ],
+ "hints": {
+  "documentTitle": "Juniper Lane Grill Nutrition Guide",
+  "fileName": "standard-en.pdf"
+ }
+}
