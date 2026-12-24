@@ -130,8 +130,27 @@ public enum DuplicateMatcher {
         for draft: FoodMatchDescription,
         among foods: [(id: ID, food: FoodMatchDescription)]
     ) -> [DuplicateCandidate<ID>] {
+        best(for: draft, among: foods) { _ in true }
+    }
+
+    /// The candidates New Food can say the user already has: only those with
+    /// the same name. "Butter" is a candidate for "Peanut Butter", which a
+    /// scan's review offers as possible, but it isn't the same food.
+    public static func alreadyHave<ID: Hashable & Sendable>(
+        _ draft: FoodMatchDescription,
+        among foods: [(id: ID, food: FoodMatchDescription)]
+    ) -> [DuplicateCandidate<ID>] {
+        // Before the limit, so foods with a similar name don't crowd it out.
+        best(for: draft, among: foods) { $0.name == .same }
+    }
+
+    private static func best<ID: Hashable & Sendable>(
+        for draft: FoodMatchDescription,
+        among foods: [(id: ID, food: FoodMatchDescription)],
+        where isIncluded: (DuplicateReasons) -> Bool
+    ) -> [DuplicateCandidate<ID>] {
         let scored = foods.enumerated().compactMap { index, entry -> (Int, DuplicateCandidate<ID>)? in
-            guard let candidate = match(draft, entry.food, id: entry.id) else { return nil }
+            guard let candidate = match(draft, entry.food, id: entry.id), isIncluded(candidate.reasons) else { return nil }
             return (index, candidate)
         }
         return scored
