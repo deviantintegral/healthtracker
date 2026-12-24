@@ -114,9 +114,10 @@ struct FoodForm: View {
                     Section {
                         textField("Name", text: $draft.name, prompt: "Required", field: .name, identifier: "food-name")
                         FlagNotes(flags: flags(for: .name), field: .name)
-                        // One row, so nothing above the fields further down
-                        // is inserted or removed as they're typed in, which
-                        // on the Mac takes their focus (issue #365).
+                        // One row, so the note adds and removes nothing in
+                        // the form as fields are typed in: a section of its
+                        // own took the focus on the Mac (issue #365), and a
+                        // new row has hung the iPad (`QuickCaloriesForm`).
                         VStack(alignment: .leading) {
                             textField("Brand", text: $draft.brand, prompt: "Optional", field: .brand, identifier: "food-brand")
                             if let showExisting {

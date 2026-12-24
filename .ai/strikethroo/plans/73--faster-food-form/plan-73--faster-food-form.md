@@ -248,7 +248,7 @@ Linux `swift test` for HealthCore; the Mac VMs (`scripts/mac-vm/run.sh`) and CI 
 
 - 2026-12-16: Refinement: recorded plan 70's use of the show action, the keyboard button identifiers, the "Field: message" wording for messages that already name their field, and the Energy caution in Edit Food; added the UI test duration and budget lines for the new class.
 - 2026-12-24: Checked against `origin/main` (80414ba) and adapted. Plans 68, 70, 72, 74 and 89 have shipped since the plan was written; 75, 76 and 81 haven't.
-  - **Nothing comes or goes as a form row while typing (correction from #399, issue #365).** On the Mac, a row or section inserted or removed above a focused field takes its focus, and the match search re-runs as nutrition is typed, below the row. Keeping an empty row mounted would leave a blank row with separators, so "You already have…" sits inside the Brand row, and the Energy caution inside the Energy row: only the row's height changes. More Nutrients only opens or closes when the user (or a chosen value to check) opens it, and its rows are below the always-shown fields. `FoodFormTests` has a macOS stage that types, pauses while each appears and goes, and types on, in Name, Brand and Energy.
+  - **Nothing comes or goes as a form row while typing (correction from #399, issue #365).** On the Mac, a section inserted or removed above a focused field takes its focus, and the match search re-runs as nutrition is typed, below it. Checked on a Mac VM with temporary changes: with the note in a section of its own, `FoodFormTests` fails ("food-name lost the keyboard focus: Plain Greek"); as a separate row in Name's section the test still passes, so the single row is a precaution (an inserted row has hung the iPad in `QuickCaloriesForm`), not a proven need. Keeping an empty row mounted would leave a blank row with separators, so "You already have…" sits inside the Brand row, and the Energy caution inside the Energy row: only the row's height changes. More Nutrients only opens or closes when the user (or a chosen value to check) opens it, and its rows are below the always-shown fields. `FoodFormTests` has a macOS stage that types, pauses while each appears and goes, and types on, in Name, Brand and Energy.
   - **Flag field names**: plan 74 already named the fields for "N values to check" (`LabelField.title` in `FoodForm.swift`), so flags reuse those names and HealthCore gets no second set. The basis is "Values Are", as the form's picker is, not "Serving". They are app strings, so Task 1's display-name test is dropped; `ScanFlowTests` still finds the flags.
   - **Values to check**: HealthCore's order for them now follows the form, with More Nutrients' fields last. Choosing one that's inside a closed More Nutrients opens it first.
   - **NumberField's opt-in** is only `showsDone: false`. The form's `.focused(_:equals:)` works from outside `NumberField`, as it already does in the weight, profile and quick calories editors, so no binding is passed in.
@@ -258,6 +258,8 @@ Linux `swift test` for HealthCore; the Mac VMs (`scripts/mac-vm/run.sh`) and CI 
   - **Other Serving Sizes** isn't changed beyond its Weight and Volume prompts, now "Optional" like the other number fields. Its fields stay out of the Next chain and keep their own Done.
   - **B22's evidence**: `ScanFlowTests` (plan 89) already photographs the scan review's flags at Accessibility L, so `FoodFormTests`' evidence test covers New Food, one flagged review and Check Label in one launch, on both seeds together.
   - **UI test map**: `FoodFormTests` leads the `foods` list and `FoodForm.swift`'s own line, but isn't in `scan`: its gate test scans nothing, and there it would only use up the cap of the classes that do.
+  - **More Nutrients on the Mac**: rows inside a Mac form's disclosure group are packed into one row with no dividers, and only the triangle opens it. There the rows follow the group as ordinary form rows, indented, and a click anywhere on its row opens it.
+  - **Long nutrient names**: a nutrient's name now takes the width it needs (it shared the row equally with the field, which cut "Polyunsaturated Fat" short) and wraps at accessibility sizes.
   - `LoggingFlowTests` used Return to close Name's keyboard; Return now goes on to Brand, so it presses Done.
   - Tasks were carried out by one agent in dependency order, at the coordinator's request, so the task routing step wasn't used.
 
@@ -279,23 +281,23 @@ graph TD
     004 --> 006[Task 06: Docs]
 ```
 
-### Phase 1: Rules and focus
+### ✅ Phase 1: Rules and focus
 **Parallel Tasks:**
-- Task 01: HealthCore food form rules
-- Task 02: Food form keyboard navigation, labelled rows and prompts
+- ✔️ Task 01: HealthCore food form rules
+- ✔️ Task 02: Food form keyboard navigation, labelled rows and prompts
 
-### Phase 2: Nutrition section
+### ✅ Phase 2: Nutrition section
 **Parallel Tasks:**
-- Task 03: More Nutrients, flag field names and the Energy caution (depends on: 01, 02)
+- ✔️ Task 03: More Nutrients, flag field names and the Energy caution (depends on: 01, 02)
 
-### Phase 3: Duplicate check
+### ✅ Phase 3: Duplicate check
 **Parallel Tasks:**
-- Task 04: Duplicate check in New Food with Show Food (depends on: 03)
+- ✔️ Task 04: Duplicate check in New Food with Show Food (depends on: 03)
 
-### Phase 4: Tests and docs
+### ✅ Phase 4: Tests and docs
 **Parallel Tasks:**
-- Task 05: FoodFormTests gate tests and accessibility-size evidence (depends on: 02, 03, 04)
-- Task 06: Document More Nutrients, Show Food and the new rules (depends on: 04)
+- ✔️ Task 05: FoodFormTests gate tests and accessibility-size evidence (depends on: 02, 03, 04)
+- ✔️ Task 06: Document More Nutrients, Show Food and the new rules (depends on: 04)
 
 ### Post-phase Actions
 
