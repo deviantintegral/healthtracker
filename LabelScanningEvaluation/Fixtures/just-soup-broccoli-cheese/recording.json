@@ -87,7 +87,7 @@
         "basis" : "Serving Size 1 cup (250 mL)",
         "brand" : "Los Proces",
         "name" : "Family Recipe Broccoli & Cheese",
-        "netQuantity" : "480 mL",
+        "netQuantity" : "480mL",
         "nutrients" : [
           {
             "amount" : "50",
@@ -101,37 +101,37 @@
           },
           {
             "amount" : "1.5",
-            "name" : "Saturated / saturés",
+            "name" : "Saturated",
             "unit" : "g"
           },
           {
             "amount" : "0",
-            "name" : "+ Trans / trans",
+            "name" : "Trans",
             "unit" : "g"
           },
           {
             "amount" : "6",
-            "name" : "Carbohydrate / Glucides",
+            "name" : "Carbohydrate",
             "unit" : "g"
           },
           {
             "amount" : "1",
-            "name" : "Fibre / Fibres",
+            "name" : "Fibre",
             "unit" : "g"
           },
           {
             "amount" : "1",
-            "name" : "Sugars / Sucnes",
+            "name" : "Sugars",
             "unit" : "g"
           },
           {
             "amount" : "2",
-            "name" : "Protein / Proteines",
+            "name" : "Protein",
             "unit" : "g"
           },
           {
             "amount" : "0",
-            "name" : "Cholesterol / Cholestérol",
+            "name" : "Cholesterol",
             "unit" : "mg"
           },
           {
@@ -151,7 +151,7 @@
           },
           {
             "amount" : "0",
-            "name" : "Iron / Fer",
+            "name" : "Iron",
             "unit" : "mg"
           }
         ],
@@ -249,7 +249,7 @@
         "basis" : "Serving Size 1 cup (250 mL)",
         "brand" : "Los Proces",
         "name" : "Family Recipe Broccoli & Cheese",
-        "netQuantity" : "480 mL",
+        "netQuantity" : "480mL",
         "nutrients" : [
           {
             "amount" : "50",
@@ -263,37 +263,37 @@
           },
           {
             "amount" : "1.5",
-            "name" : "Saturated / saturés",
+            "name" : "Saturated",
             "unit" : "g"
           },
           {
             "amount" : "0",
-            "name" : "+ Trans / trans",
+            "name" : "Trans",
             "unit" : "g"
           },
           {
             "amount" : "6",
-            "name" : "Carbohydrate / Glucides",
+            "name" : "Carbohydrate",
             "unit" : "g"
           },
           {
             "amount" : "1",
-            "name" : "Fibre / Fibres",
+            "name" : "Fibre",
             "unit" : "g"
           },
           {
             "amount" : "1",
-            "name" : "Sugars / Sucnes",
+            "name" : "Sugars",
             "unit" : "g"
           },
           {
             "amount" : "2",
-            "name" : "Protein / Proteines",
+            "name" : "Protein",
             "unit" : "g"
           },
           {
             "amount" : "0",
-            "name" : "Cholesterol / Cholestérol",
+            "name" : "Cholesterol",
             "unit" : "mg"
           },
           {
@@ -313,7 +313,7 @@
           },
           {
             "amount" : "0",
-            "name" : "Iron / Fer",
+            "name" : "Iron",
             "unit" : "mg"
           }
         ],
@@ -411,7 +411,7 @@
         "basis" : "Serving Size 1 cup (250 mL)",
         "brand" : "Los Proces",
         "name" : "Family Recipe Broccoli & Cheese",
-        "netQuantity" : "480 mL",
+        "netQuantity" : "480mL",
         "nutrients" : [
           {
             "amount" : "50",
@@ -425,37 +425,37 @@
           },
           {
             "amount" : "1.5",
-            "name" : "Saturated / saturés",
+            "name" : "Saturated",
             "unit" : "g"
           },
           {
             "amount" : "0",
-            "name" : "+ Trans / trans",
+            "name" : "Trans",
             "unit" : "g"
           },
           {
             "amount" : "6",
-            "name" : "Carbohydrate / Glucides",
+            "name" : "Carbohydrate",
             "unit" : "g"
           },
           {
             "amount" : "1",
-            "name" : "Fibre / Fibres",
+            "name" : "Fibre",
             "unit" : "g"
           },
           {
             "amount" : "1",
-            "name" : "Sugars / Sucnes",
+            "name" : "Sugars",
             "unit" : "g"
           },
           {
             "amount" : "2",
-            "name" : "Protein / Proteines",
+            "name" : "Protein",
             "unit" : "g"
           },
           {
             "amount" : "0",
-            "name" : "Cholesterol / Cholestérol",
+            "name" : "Cholesterol",
             "unit" : "mg"
           },
           {
@@ -475,7 +475,7 @@
           },
           {
             "amount" : "0",
-            "name" : "Iron / Fer",
+            "name" : "Iron",
             "unit" : "mg"
           }
         ],
