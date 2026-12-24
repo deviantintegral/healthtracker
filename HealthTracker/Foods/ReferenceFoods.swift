@@ -353,8 +353,11 @@ struct ReferenceFoodInspector: View {
 }
 
 /// What Food > Add to My Foods acts on in the focused window: the reference
-/// foods selected in Foods.
+/// foods, or the restaurant food, selected in Foods.
 struct ReferenceTarget {
+    /// A restaurant food is confirmed before it's added, so the command
+    /// gets an ellipsis.
+    var asksFirst = false
     let add: () -> Void
 }
 

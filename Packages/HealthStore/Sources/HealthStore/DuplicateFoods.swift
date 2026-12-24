@@ -111,9 +111,12 @@ extension Food {
     /// first, at most `DuplicateMatcher.maxCandidates`. The food list is
     /// small enough to score in memory. Recipes are never candidates: a
     /// label isn't a home recipe, and Update Existing would overwrite the
-    /// nutrition calculated from its ingredients.
-    public static func duplicateCandidates(for draft: FoodMatchDescription, in context: ModelContext) throws -> [DuplicateFood] {
-        let foods = try context.fetch(byName).filter { !$0.isRecipe }
+    /// nutrition calculated from its ingredients. `isIncluded` leaves out
+    /// other foods before the best are picked.
+    public static func duplicateCandidates(
+        for draft: FoodMatchDescription, in context: ModelContext, where isIncluded: (Food) -> Bool = { _ in true }
+    ) throws -> [DuplicateFood] {
+        let foods = try context.fetch(byName).filter { !$0.isRecipe && isIncluded($0) }
         let byID = Dictionary(foods.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
         let candidates = DuplicateMatcher.candidates(for: draft, among: foods.map { (id: $0.persistentModelID, food: $0.matchDescription) })
         return candidates.compactMap { candidate in

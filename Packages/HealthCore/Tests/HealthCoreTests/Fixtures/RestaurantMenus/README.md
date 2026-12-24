@@ -23,6 +23,7 @@ deterministic). Don't edit the generated files by hand.
 | `reordered-fr` | pdf | 20 | French headers, protein before carbohydrate, decimal commas, accents |
 | `no-serving-allergens` | pdf | 20 | No serving size or saturated fat; allergen marks (most cells empty); "Smart Pts", no nutrient; fibre under "Roughage (g)", which no rule should know |
 | `rotated-headers` | pdf | 15 | A cover page with no table; every header rotated 90 degrees, "CHOLES-" / "TEROL" and "Total" / "Carbohydrate" on two rotated lines; units in a row under the headers; numbers centred; one wrapped name; `<1` |
+| `sizes-under-dishes` | pdf | 12 | Two sections, one a page, each named level beside its rotated header; the units inside the rotated headers; names in capitals; a dish printed only beside its first size, with the sizes in a second column; one wrapped dish name; `<1`. Its HTML names every size in full. |
 | `item-single` | webPage | 1 | One `<dl>` nutrient list under a heading |
 | `item-lists` | webPage | 3 | Three two-column `<div>` lists, each under its own heading |
 | `no-nutrition` | webPage | 0 | An ordinary page with numbers but no nutrition values |
@@ -33,7 +34,7 @@ and for the web kind a plausible one-page layout. Run widths are estimated as
 0.5 x font size x character count, and a run's height is its font size: titles
 13, headings 10, rows 7 (lists 9), headers 6. A wrapped name's second line has
 no numbers and sits 8 below the first; rows are 13 apart. A rotated run (in
-`rotated-headers`) reads bottom to top, so its box is the font size wide and the
+`rotated-headers` and `sizes-under-dishes`) reads bottom to top, so its box is the font size wide and the
 text's length tall, and a header's second line is to the right of its first.
 
 ## Expected items

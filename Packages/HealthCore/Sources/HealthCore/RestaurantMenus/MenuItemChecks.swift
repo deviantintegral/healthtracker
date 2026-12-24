@@ -11,6 +11,8 @@ public enum MenuItemFlag: Hashable, Sendable {
     case fewValues
     /// A nutrient's cell that is neither a number nor a blank.
     case notANumber(Nutrient, text: String)
+    /// Another item has the same heading, name and serving, and other values.
+    case sameName
 
     /// A short English explanation for the import preview, with energy in
     /// the user's unit (`energyUnit`), formatted for `locale`.
@@ -24,6 +26,8 @@ public enum MenuItemFlag: Hashable, Sendable {
             "Most of this row’s nutrient values are missing."
         case .notANumber(let nutrient, let text):
             "The menu shows “\(text)” for \(nutrient.name), which isn’t a number."
+        case .sameName:
+            "Another food in this section has the same name but different values."
         }
     }
 }
@@ -64,9 +68,18 @@ enum MenuCell {
     /// The cell's number, as `LabelNumber` reads it ("<1" is 1), and the
     /// unit written after it. Nil for anything else.
     static func number(_ text: String) -> (value: Double, unit: MenuColumnUnit?)? {
+        // Most cells are plain digits, and parsing the rest is slow.
+        if let value = plainNumber(text) { return (value, nil) }
         let (number, unitText) = LabelNormalizer.splitAmount(text)
-        guard let value = LabelNumber.parse(number) else { return nil }
+        guard let value = plainNumber(number.trimmingCharacters(in: .whitespaces)) ?? LabelNumber.parse(number) else { return nil }
         if unitText.isEmpty { return (value, nil) }
         return MenuColumnMatcher.unit(forHeader: unitText).map { (value, $0) }
+    }
+    /// Digits with at most one point between them: "12", "0.5".
+    private static func plainNumber(_ text: String) -> Double? {
+        let parts = text.utf8.split(separator: UInt8(ascii: "."), omittingEmptySubsequences: false)
+        let digits = UInt8(ascii: "0")...UInt8(ascii: "9")
+        guard parts.count <= 2, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy(digits.contains) }) else { return nil }
+        return Double(text)
     }
 }

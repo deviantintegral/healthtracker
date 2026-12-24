@@ -232,6 +232,38 @@ FRENCH_PAGES = [
 ]
 
 
+# Sizes under their dish: (section, [(dish, [(size, values)])]). A dish is
+# printed only beside its first size.
+SIZE_PAGES = [
+    ("STARTERS", [
+        ("CORN FRITTERS", [
+            ("STARTER SIZE", "190 21 4 0.2 45 620 48 4 7 9"),
+            ("DOUBLE ORDER", "380 42 8 0.4 90 1240 96 8 14 18"),
+        ]),
+        ("BIRCH SMOKED WINGS", [
+            ("STARTER SIZE", "240 38 11 0.3 210 1310 6 1 2 44"),
+            ("DOUBLE ORDER", "480 76 22 0.6 420 2620 12 2 4 88"),
+        ]),
+        ("GARLIC RYE TOAST", [(None, "95 11 5 0.1 20 410 34 2 2 6")]),
+        ("LOADED BARLEY NACHOS", [
+            ("FULL SIZE", "620 71 29 1.4 140 2180 131 15 12 47"),
+            ("HALF SIZE", "310 36 15 0.7 70 1090 66 8 6 24"),
+        ]),
+    ]),
+    ("BOWLS + PLATES", [
+        ("HARVEST GRAIN BOWL WITH\nROASTED SQUASH", [
+            ("ENTRÉE SIZE", "460 19 3 0 0 740 78 12 14 16"),
+            ("SIDE SIZE", "230 10 1.5 0 0 370 39 6 7 8"),
+        ]),
+        ("CEDAR TROUT PLATE", [(None, "410 27 6 0.1 85 690 41 5 6 38")]),
+        ("LENTIL MEATBALLS", [
+            ("FULL ORDER", "520 24 7 0.1 35 1420 92 16 13 31"),
+            ("HALF ORDER", "260 12 3.5 <1 18 710 46 8 7 16"),
+        ]),
+    ]),
+]
+
+
 def allergen(name, values, points, marks):
     """values: fat trans chol sodium carb fibre sugar protein; marks: M, E, W."""
     fat, trans, chol, sodium, carb, fibre, sugar, protein = values.split()
@@ -390,6 +422,41 @@ def rotated_layout(columns, pages, title):
                     runs.append(run(line, MARGIN, y, BODY, index))
                 y += 13
             y += 8
+        assert y < PAGE_HEIGHT - MARGIN, f"page {index} overflows"
+    return runs
+
+
+def sizes_layout(columns, pages, title):
+    """A table per page: headers rotated with their units in them, the
+    section's name level beside them, and sizes in a column of their own."""
+    size_left = MARGIN + 125
+    name_width = PAGE_WIDTH - 2 * MARGIN - sum(c["width"] for c in columns)
+    runs = []
+    for index, (section, dishes) in enumerate(pages):
+        runs.append(run(title, MARGIN, 30, TITLE, index))
+        header_bottom = 130
+        runs.append(run(section, MARGIN, header_bottom - 30, HEADING, index))
+        left = MARGIN + name_width
+        for c in columns:
+            text = f"{' '.join(c['header'])} ({c['unit']})".upper().replace("- ", "")
+            runs.append(rotated_run(text, left + (c["width"] - HEADER) / 2,
+                                    header_bottom - 0.5 * HEADER * len(text), HEADER, index))
+            left += c["width"]
+        y = header_bottom + 12
+        for dish, sizes in dishes:
+            lines = dish.split("\n")
+            for number_of_size, (size, values) in enumerate(sizes):
+                if number_of_size == 0:
+                    for line, text in enumerate(lines):
+                        runs.append(run(text, MARGIN, y + 8 * line, BODY, index))
+                if size:
+                    runs.append(run(size, size_left, y, BODY, index))
+                left = MARGIN + name_width
+                for c in columns:
+                    value = values[c["key"]]
+                    runs.append(run(value, left + (c["width"] - 0.5 * BODY * len(value)) / 2, y, BODY, index))
+                    left += c["width"]
+                y += 13 + (8 * (len(lines) - 1) if number_of_size == 0 else 0)
         assert y < PAGE_HEIGHT - MARGIN, f"page {index} overflows"
     return runs
 
@@ -656,6 +723,22 @@ def rotated_fixture(name, columns, pages, title):
          document(title, "en", rotated_tables(columns, pages)), title)
 
 
+def sizes_fixture(name, columns, pages, title):
+    pages = [(section, [(dish, [(size, row(dish, values)["cells"]) for size, values in sizes])
+                        for dish, sizes in dishes]) for section, dishes in pages]
+    # The page names each size in full.
+    full = [[(section, [{"lines": [" ".join([dish.replace("\n", " ")] + ([size] if size else []))], "sub": False, "cells": cells}
+                        for dish, sizes in dishes for size, cells in sizes])] for section, dishes in pages]
+    rows = rows_of(full)
+    check(rows)
+    for (_, r), cells in zip(rows, [cells for _, dishes in pages for _, sizes in dishes for _, cells in sizes]):
+        cells.update(r["cells"])
+    nutrients = {c["key"]: c["nutrient"] for c in columns if c["nutrient"]}
+    items = [expected_item(r["lines"][0], section, r["cells"], nutrients) for section, r in rows]
+    emit(name, "pdf", sizes_layout(columns, pages, title), items,
+         document(title, "en", rotated_tables(columns, full)), title)
+
+
 def list_fixture(name, rows, title, markup):
     items = [(r["lines"][0], r) for r in rows]
     check(items)
@@ -691,6 +774,7 @@ def main():
     burgers, mains = STANDARD_PAGES[1]
     rotated_fixture("rotated-headers", ROTATED_COLUMNS, [[burgers, (mains[0], mains[1][:5])]],
                     f"{RESTAURANT} Nutrition Information")
+    sizes_fixture("sizes-under-dishes", ROTATED_COLUMNS, SIZE_PAGES, f"{RESTAURANT} Nutrition by Size")
     list_fixture("item-single", SINGLE_ITEMS, f"{RESTAURANT} Menu Item", definition_list)
     list_fixture("item-lists", LIST_ITEMS, f"{RESTAURANT} Features", div_rows)
     plain_fixture("no-nutrition", f"About {RESTAURANT}", [

@@ -98,6 +98,10 @@ struct FoodsView: View {
         favoritesOnly || !isSearching ? [] : restaurantResults.foods
     }
 
+    private var selectedRestaurantFoods: [RestaurantMenuSearch.Result] {
+        restaurantFoods.filter { selection.contains(.restaurant($0.id)) }
+    }
+
     /// To Review hides while searching or showing favourites.
     private var shownScans: [PendingScan] {
         favoritesOnly || isSearching ? [] : pendingScans
@@ -213,7 +217,7 @@ struct FoodsView: View {
             }
             RestaurantFoodsSection(results: restaurantFoods) { result in
                 RestaurantFoodRow(result: result, energyUnit: energyUnit)
-                    .accessibilityIdentifier("restaurant-row-\(result.item.name)")
+                    .accessibilityIdentifier("restaurant-row-\(result.rowIdentifier)")
                     .tag(FoodListItem.restaurant(result.id))
             }
             ReferenceFoodsSection(results: referenceFoods) { reference in
@@ -444,6 +448,13 @@ struct FoodsView: View {
                             self.sheet = .editFood(copy)
                         }
                     }
+                case .restaurantFood(let food):
+                    RestaurantFoodSheet(food: food) { use in
+                        finish(food, use)
+                    } onGone: {
+                        restaurantResults.removeMenu(food.result.menuIdentifier)
+                        self.sheet = nil
+                    }
                 }
             }
             // A tapped reminder waits for this sheet to close.
@@ -462,7 +473,8 @@ struct FoodsView: View {
             if let scan = scan(for: item) {
                 review(scan)
                 selection.removeAll()
-            } else if let result = restaurant(for: item) {
+            } else if !inspectorShown, let result = restaurant(for: item) {
+                // With the inspector open, it shows the food instead.
                 selection.removeAll()
                 choose(result)
             }
@@ -504,9 +516,7 @@ struct FoodsView: View {
         #endif
         .focusedSceneValue(\.quickLookPhoto, quickLookPhotoAction)
         .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
-        .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
-            _ = addToMyFoods(selectedReferences)
-        })
+        .focusedSceneValue(\.referenceTarget, addTarget)
         .onNewItem(.food, request: $newItem) { sheet = .new(FoodDraft()) }
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         .onNewItem(.importRecipe, request: $newItem) { sheet = .importRecipe }
@@ -640,7 +650,11 @@ struct FoodsView: View {
             Button("Show Details…") { showDetails(references[0]) }
                 .disabled(items.count != 1)
             Button("Add to My Foods", systemImage: "plus") { _ = addToMyFoods(references) }
-        } else if !items.contains(where: { restaurant(for: $0) != nil }) {
+        } else if let result = items.lazy.compactMap(restaurant(for:)).first {
+            Button("Add to My Foods…", systemImage: "plus") { choose(result) }
+                .disabled(items.count != 1)
+                .accessibilityIdentifier("restaurant-add")
+        } else {
             Button("Edit…") { sheet = chosen.first.map(FoodSheet.edit(_:)) }
                 .disabled(items.count != 1)
         }
@@ -690,12 +704,42 @@ struct FoodsView: View {
         }
     }
 
-    /// A restaurant food with a matching copy selects it. Others do nothing
-    /// until they can be confirmed (plan 90, task 16).
+    /// A restaurant food with a matching copy opens that food. Others are
+    /// confirmed first.
     private func choose(_ result: RestaurantMenuSearch.Result) {
-        if case .copied(let food) = result.status(in: modelContext) {
-            select(food)
+        switch result.start(in: modelContext) {
+        case .use(let food): sheet = .edit(food)
+        case .confirm(let food): sheet = .restaurantFood(food)
+        case .gone: restaurantResults.removeMenu(result.menuIdentifier)
         }
+    }
+
+    /// Does what the confirmation's user chose. A new food opens in its
+    /// editor, as a copied reference food does; one that was there already
+    /// is selected.
+    private func finish(_ confirmed: RestaurantFoodToConfirm, _ use: RestaurantFoodUse) {
+        guard let done = confirmed.apply(use, in: modelContext, undoManager: undoManager) else {
+            sheet = nil
+            return
+        }
+        switch use {
+        case .add, .addAsNew:
+            selection = [.food(done.food.persistentModelID)]
+            sheet = .edit(done.food)
+        case .update, .existing:
+            sheet = nil
+            select(done.food)
+            undoOffer = done.offer
+        }
+    }
+
+    /// Food > Add to My Foods: the selected reference foods, else the one
+    /// selected restaurant food.
+    private var addTarget: ReferenceTarget? {
+        let references = selectedReferences
+        if !references.isEmpty { return ReferenceTarget { _ = addToMyFoods(references) } }
+        guard sheet == nil, selection.count == 1, let result = selectedRestaurantFoods.first else { return nil }
+        return ReferenceTarget(asksFirst: true) { choose(result) }
     }
 
     /// Where the inspector is available, a reference food's details show
@@ -730,9 +774,10 @@ struct FoodsView: View {
     private var inspector: some View {
         let chosen = selectedFoods
         let references = selectedReferences
+        let restaurantFoods = selectedRestaurantFoods
         // Count what's shown: a reference food stays selected after the
         // search changes, and scans hide while searching.
-        let shownCount = chosen.count + references.count
+        let shownCount = chosen.count + references.count + restaurantFoods.count
             + shownScans.count(where: { selection.contains(.pendingScan($0.persistentModelID)) })
         if shownCount > 1 {
             InspectorMultipleSelection(count: shownCount)
@@ -742,6 +787,9 @@ struct FoodsView: View {
         } else if let reference = references.first {
             ReferenceFoodInspector(food: reference) { _ = addToMyFoods([reference]) }
                 .id(reference.id)
+        } else if let result = restaurantFoods.first {
+            RestaurantFoodInspector(result: result) { choose(result) }
+                .id(result.id)
         } else {
             InspectorEmptyState(hint: "Select a food to see its details.")
         }
@@ -937,6 +985,8 @@ private enum FoodSheet: Identifiable {
     case editRecipe(Food)
     case merge([Food])
     case reference(ReferenceFood)
+    /// A restaurant food to confirm before it's added.
+    case restaurantFood(RestaurantFoodToConfirm)
 
     /// The editor for `food`: the recipe editor for a recipe, otherwise the
     /// food form.
@@ -955,13 +1005,14 @@ private enum FoodSheet: Identifiable {
         case .reviewSharedRecipe(let shared): AnyHashable(shared.id)
         case .merge(let foods): AnyHashable(foods.map(\.persistentModelID))
         case .reference(let food): AnyHashable("reference-\(food.id)")
+        case .restaurantFood(let food): AnyHashable("restaurant-\(food.id)")
         }
     }
 
     /// The existing foods the sheet shows.
     var foods: [Food] {
         switch self {
-        case .new, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference: []
+        case .new, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference, .restaurantFood: []
         case .editFood(let food), .editRecipe(let food): [food]
         case .merge(let foods): foods
         }

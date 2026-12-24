@@ -21,7 +21,7 @@ struct MenuPageLoaderTests {
 
     // MARK: The fixture menus
 
-    @Test(arguments: ["standard-en", "reordered-fr", "no-serving-allergens", "rotated-headers", "item-single", "item-lists"])
+    @Test(arguments: ["standard-en", "reordered-fr", "no-serving-allergens", "rotated-headers", "sizes-under-dishes", "item-single", "item-lists"])
     func readsTheFixturePage(name: String) async throws {
         let document = try await fixture(name)
         let items = try MenuImportReader.read(document).items

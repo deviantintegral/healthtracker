@@ -95,8 +95,15 @@ struct MenuTableReaderTests {
         try expectMatchesExpected(table, "rotated-headers")
     }
 
+    @Test func sizesUnderTheirDish() throws {
+        let table = try onlyTable("sizes-under-dishes")
+        #expect(table.columns.map { short($0.role) } == Array(Self.standard.dropLast(2)))
+        #expect(headings(table) == ["STARTERS", "BOWLS + PLATES"])
+        try expectMatchesExpected(table, "sizes-under-dishes")
+    }
+
     /// PDFKit gives a run per word, in no useful order.
-    @Test(arguments: ["standard-en", "reordered-fr", "no-serving-allergens", "rotated-headers"])
+    @Test(arguments: ["standard-en", "reordered-fr", "no-serving-allergens", "rotated-headers", "sizes-under-dishes"])
     func wordRunsInAnyOrderReadTheSame(name: String) throws {
         var document = try fixture(name)
         let whole = MenuTableReader.tables(in: document)

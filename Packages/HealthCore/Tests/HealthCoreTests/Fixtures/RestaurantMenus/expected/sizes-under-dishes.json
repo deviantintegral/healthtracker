@@ -1,0 +1,230 @@
+[
+ {
+  "key": "corn fritters starter size|190 g",
+  "name": "CORN FRITTERS STARTER SIZE",
+  "section": "STARTERS",
+  "servingText": "190 g",
+  "servingGrams": 190,
+  "nutrients": {
+   "energy": 420,
+   "totalFat": 21,
+   "saturatedFat": 4,
+   "transFat": 0.2,
+   "cholesterol": 45,
+   "sodium": 620,
+   "totalCarbohydrate": 48,
+   "dietaryFiber": 4,
+   "totalSugars": 7,
+   "protein": 9
+  }
+ },
+ {
+  "key": "corn fritters double order|380 g",
+  "name": "CORN FRITTERS DOUBLE ORDER",
+  "section": "STARTERS",
+  "servingText": "380 g",
+  "servingGrams": 380,
+  "nutrients": {
+   "energy": 830,
+   "totalFat": 42,
+   "saturatedFat": 8,
+   "transFat": 0.4,
+   "cholesterol": 90,
+   "sodium": 1240,
+   "totalCarbohydrate": 96,
+   "dietaryFiber": 8,
+   "totalSugars": 14,
+   "protein": 18
+  }
+ },
+ {
+  "key": "birch smoked wings starter size|240 g",
+  "name": "BIRCH SMOKED WINGS STARTER SIZE",
+  "section": "STARTERS",
+  "servingText": "240 g",
+  "servingGrams": 240,
+  "nutrients": {
+   "energy": 540,
+   "totalFat": 38,
+   "saturatedFat": 11,
+   "transFat": 0.3,
+   "cholesterol": 210,
+   "sodium": 1310,
+   "totalCarbohydrate": 6,
+   "dietaryFiber": 1,
+   "totalSugars": 2,
+   "protein": 44
+  }
+ },
+ {
+  "key": "birch smoked wings double order|480 g",
+  "name": "BIRCH SMOKED WINGS DOUBLE ORDER",
+  "section": "STARTERS",
+  "servingText": "480 g",
+  "servingGrams": 480,
+  "nutrients": {
+   "energy": 1080,
+   "totalFat": 76,
+   "saturatedFat": 22,
+   "transFat": 0.6,
+   "cholesterol": 420,
+   "sodium": 2620,
+   "totalCarbohydrate": 12,
+   "dietaryFiber": 2,
+   "totalSugars": 4,
+   "protein": 88
+  }
+ },
+ {
+  "key": "garlic rye toast|95 g",
+  "name": "GARLIC RYE TOAST",
+  "section": "STARTERS",
+  "servingText": "95 g",
+  "servingGrams": 95,
+  "nutrients": {
+   "energy": 260,
+   "totalFat": 11,
+   "saturatedFat": 5,
+   "transFat": 0.1,
+   "cholesterol": 20,
+   "sodium": 410,
+   "totalCarbohydrate": 34,
+   "dietaryFiber": 2,
+   "totalSugars": 2,
+   "protein": 6
+  }
+ },
+ {
+  "key": "loaded barley nachos full size|620 g",
+  "name": "LOADED BARLEY NACHOS FULL SIZE",
+  "section": "STARTERS",
+  "servingText": "620 g",
+  "servingGrams": 620,
+  "nutrients": {
+   "energy": 1350,
+   "totalFat": 71,
+   "saturatedFat": 29,
+   "transFat": 1.4,
+   "cholesterol": 140,
+   "sodium": 2180,
+   "totalCarbohydrate": 131,
+   "dietaryFiber": 15,
+   "totalSugars": 12,
+   "protein": 47
+  }
+ },
+ {
+  "key": "loaded barley nachos half size|310 g",
+  "name": "LOADED BARLEY NACHOS HALF SIZE",
+  "section": "STARTERS",
+  "servingText": "310 g",
+  "servingGrams": 310,
+  "nutrients": {
+   "energy": 680,
+   "totalFat": 36,
+   "saturatedFat": 15,
+   "transFat": 0.7,
+   "cholesterol": 70,
+   "sodium": 1090,
+   "totalCarbohydrate": 66,
+   "dietaryFiber": 8,
+   "totalSugars": 6,
+   "protein": 24
+  }
+ },
+ {
+  "key": "harvest grain bowl with roasted squash entrée size|460 g",
+  "name": "HARVEST GRAIN BOWL WITH ROASTED SQUASH ENTRÉE SIZE",
+  "section": "BOWLS + PLATES",
+  "servingText": "460 g",
+  "servingGrams": 460,
+  "nutrients": {
+   "energy": 550,
+   "totalFat": 19,
+   "saturatedFat": 3,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 740,
+   "totalCarbohydrate": 78,
+   "dietaryFiber": 12,
+   "totalSugars": 14,
+   "protein": 16
+  }
+ },
+ {
+  "key": "harvest grain bowl with roasted squash side size|230 g",
+  "name": "HARVEST GRAIN BOWL WITH ROASTED SQUASH SIDE SIZE",
+  "section": "BOWLS + PLATES",
+  "servingText": "230 g",
+  "servingGrams": 230,
+  "nutrients": {
+   "energy": 280,
+   "totalFat": 10,
+   "saturatedFat": 1.5,
+   "transFat": 0,
+   "cholesterol": 0,
+   "sodium": 370,
+   "totalCarbohydrate": 39,
+   "dietaryFiber": 6,
+   "totalSugars": 7,
+   "protein": 8
+  }
+ },
+ {
+  "key": "cedar trout plate|410 g",
+  "name": "CEDAR TROUT PLATE",
+  "section": "BOWLS + PLATES",
+  "servingText": "410 g",
+  "servingGrams": 410,
+  "nutrients": {
+   "energy": 560,
+   "totalFat": 27,
+   "saturatedFat": 6,
+   "transFat": 0.1,
+   "cholesterol": 85,
+   "sodium": 690,
+   "totalCarbohydrate": 41,
+   "dietaryFiber": 5,
+   "totalSugars": 6,
+   "protein": 38
+  }
+ },
+ {
+  "key": "lentil meatballs full order|520 g",
+  "name": "LENTIL MEATBALLS FULL ORDER",
+  "section": "BOWLS + PLATES",
+  "servingText": "520 g",
+  "servingGrams": 520,
+  "nutrients": {
+   "energy": 710,
+   "totalFat": 24,
+   "saturatedFat": 7,
+   "transFat": 0.1,
+   "cholesterol": 35,
+   "sodium": 1420,
+   "totalCarbohydrate": 92,
+   "dietaryFiber": 16,
+   "totalSugars": 13,
+   "protein": 31
+  }
+ },
+ {
+  "key": "lentil meatballs half order|260 g",
+  "name": "LENTIL MEATBALLS HALF ORDER",
+  "section": "BOWLS + PLATES",
+  "servingText": "260 g",
+  "servingGrams": 260,
+  "nutrients": {
+   "energy": 360,
+   "totalFat": 12,
+   "saturatedFat": 3.5,
+   "transFat": 1,
+   "cholesterol": 18,
+   "sodium": 710,
+   "totalCarbohydrate": 46,
+   "dietaryFiber": 8,
+   "totalSugars": 7,
+   "protein": 16
+  }
+ }
+]

@@ -339,6 +339,51 @@ Made by the coordinator from the findings above, without asking the user; the fi
 - **Screen-reader duplicates.** Text clipped to a pixel for screen readers is left out, so McDonald's values aren't read twice.
 - **`WebPage` loading.** The loader polls instead of waiting for the `finished` event, and replaces `requestAnimationFrame` with a timer at document start.
 
+### Evaluation Results (2026-12-24)
+
+Run on a Mac VM with `MenuImportEvaluationTests` at commit `fc613c5` plus the uncommitted phase 6 changes. "Rows checked" compares ten rows with `pdftotext -layout`: the first and last food, others spread over the pages, and a sub-row where the file has them. A script also looked for every row's numbers, in order, in the same text.
+
+| PDF | Pages | Foods | Columns read | Not read | Flagged | Rows checked | All rows' numbers |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Boston Pizza | 12 | 376 | 12 | 0 | 8 | 10 of 10 (one name leaves out a printed remark) | 376 of 376 |
+| Cactus Club | 6 | 127 | 11 | 0 | 3 | 10 of 10 | 142 of 142 |
+| Freshii | 11 | 88 | 10 | 0 | 2 | 10 of 10 | 88 of 88 |
+| The Keg | 18 | 290 | 12 | Cholestérol | 26 | 5 of 10: the five French rows lack cholesterol, one of them sodium too | 347 of 351 |
+| Quesada | 6 | 157 | 9 | SEL (MG) | 31 | 10 of 10 | 160 of 160 |
+| Smitty's | 10 | 138 | 7 | 6 allergen columns | 4 | 10 of 10 | 139 of 139 |
+
+Foods are fewer than rows where a file repeats a row exactly within a section; repeats are read once. "Flagged" leaves out foods that only lack a serving weight.
+
+| Page | Result |
+| --- | --- |
+| Swiss Chalet, nutritional | 201 foods, 4 flagged. All 203 printed lists match (two are repeats) |
+| Harvey's, nutrition | 192 foods, 0 flagged. All 192 lists match |
+| A&W, Bacon & Egger | 1 food: calories, fat and protein, all the page shows |
+| A&W, breakfast | No nutrition: a list of items without values |
+| McDonald's, hamburger | 1 food, 13 nutrients |
+| McDonald's, nutrition calculator | No nutrition: needs items chosen |
+| McDonald's, full menu | No nutrition: a list of items without values |
+| Tim Hortons, menu | No nutrition: asks for a location |
+| Tim Hortons, nutrition and allergens | No nutrition: links to PDFs, which aren't followed |
+| Cactus Club, nutritional info | Leads to the PDF; same result as the file |
+| Direct links to the other five PDFs | Same result as the files |
+
+What earlier tasks asked to watch:
+
+- A&W prints the label, then the value. McDonald's prints a summary with values above labels, which is skipped, and a details list with label then value ("8g (11 % DV)"), which is read.
+- Cactus Club's first section heading was lost, inside the rotated header's band. It is now read.
+- The loader's table restyling made no difference: nine pages and one PDF link gave the same foods and values without it.
+- No site refused the separate PDF download (six links).
+- The un-hide pass reads Swiss Chalet and Harvey's.
+
+Known limits:
+
+- **The Keg, French half.** Its header gives cholesterol in grams, a misprint, so the column isn't read. Two pages print no Sodium header, so 42 foods lack sodium without a flag. Three rows on a page with overlapping text contain bits of a footnote; all three are flagged. (The fourth unmatched row has the page's date in an unread column.)
+- **Quesada.** "SEL (MG)" (salt) isn't assumed to be sodium. Section names turned up the page's edge aren't read, so foods are grouped by table only, and same-named foods in a table are flagged.
+- **Boston Pizza.** The GlutenWise foods stay under the section before them, Pizza Dips.
+- **Smitty's.** Four foods, such as Chicken Breast, are printed as 0 kcal and read that way, without a flag.
+- **Source errors** (energy that doesn't fit the macronutrients, sugars above carbohydrate) are read as printed and flagged.
+
 ### Out of Scope
 
 - Scanned (image-only) PDFs and photos of printed menus.
@@ -432,11 +477,11 @@ Tasks 14, 15, 16 and 17 all edit `FoodsView.swift`, so they are chained rather t
 - ✔️ Task 11: Web page loader with rendered text (depends on: 01, 04, 10)
 - ✔️ Task 15: Restaurant Foods in search (depends on: 07)
 
-### Phase 6: Import sheet, first use and evaluation
+### ✅ Phase 6: Import sheet, first use and evaluation
 **Parallel Tasks:**
-- Task 12: Import service and sheet (depends on: 04, 09, 10, 11, 13)
-- Task 16: First-use confirmation and logging a restaurant food (depends on: 15)
-- Task 19: Real-file evaluation (depends on: 11)
+- ✔️ Task 12: Import service and sheet (depends on: 04, 09, 10, 11, 13)
+- ✔️ Task 16: First-use confirmation and logging a restaurant food (depends on: 15)
+- ✔️ Task 19: Real-file evaluation (depends on: 11)
 
 ### Phase 7: Entry points
 **Parallel Tasks:**

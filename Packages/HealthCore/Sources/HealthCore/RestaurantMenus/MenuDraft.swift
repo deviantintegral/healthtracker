@@ -128,15 +128,21 @@ public struct MenuDraft: Sendable {
         var items: [RestaurantMenuItem] = []
         var flags: [String: [MenuItemFlag]] = [:]
         var keys: Set<String> = []
+        /// The items read so far, by the key they'd have alone.
+        var namesakes: [String: [RestaurantMenuItem]] = [:]
 
         func add(name: String, section: String?, values: [Value], isTableRow: Bool) {
             var item = Self.item(name: name, section: section, values: values)
             let base = item.key
+            let others = namesakes[base] ?? []
+            // A page can repeat the last rows of the one before.
+            if others.contains(where: { $0.section == section && $0.nutrients == item.nutrients }) { return }
             var count = 1
             while !keys.insert(item.key).inserted {
                 count += 1
                 item.key = "\(base)#\(count)"
             }
+            namesakes[base] = others + [item]
             let cells = values.compactMap { value in
                 if case .nutrient(let nutrient) = value.role { (nutrient: nutrient, text: value.text) } else { nil }
             }
@@ -163,6 +169,12 @@ public struct MenuDraft: Sendable {
             let values = list.fields.map { Value(role: $0.role, source: .rule, unit: $0.unit, text: $0.text) }
             // A list's item is named by its own heading.
             add(name: list.name, section: list.name, values: values, isTableRow: false)
+        }
+        // Nothing printed tells these apart.
+        for others in namesakes.values where others.count > 1 {
+            for (_, same) in Dictionary(grouping: others, by: \.section) where same.count > 1 {
+                for item in same { flags[item.key, default: []].insert(.sameName, at: 0) }
+            }
         }
         self.items = items
         self.flags = flags
@@ -199,7 +211,12 @@ public struct MenuDraft: Sendable {
             default: break
             }
         }
-        let size = LabelBasisParser.servingSize(text)
-        return (text, size?.grams, size?.milliliters)
+        // On a label "100 g" is a basis for comparison; on a menu it's a size.
+        return switch LabelBasisParser.parse(text) {
+        case .per100Grams: (text, 100, nil)
+        case .per100Milliliters: (text, nil, 100)
+        case .serving(let size): (text, size.grams, size.milliliters)
+        case nil: (text, nil, nil)
+        }
     }
 }

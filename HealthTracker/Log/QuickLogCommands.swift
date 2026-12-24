@@ -177,7 +177,7 @@ struct FoodCommands: Commands {
             }
             .keyboardShortcut("l", modifiers: [.command, .option])
             .disabled(favorites == nil)
-            Button("Add to My Foods") { reference?.add() }
+            Button(reference?.asksFirst == true ? "Add to My Foods…" : "Add to My Foods") { reference?.add() }
                 .keyboardShortcut("k", modifiers: [.command, .option])
                 .disabled(reference == nil)
             Divider()

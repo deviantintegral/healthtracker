@@ -23,7 +23,7 @@ enum MenuFixtures {
 }
 
 struct MenuPDFExtractorTests {
-    @Test(arguments: ["standard-en", "reordered-fr", "no-serving-allergens", "rotated-headers"])
+    @Test(arguments: ["standard-en", "reordered-fr", "no-serving-allergens", "rotated-headers", "sizes-under-dishes"])
     func readsTheFixtureMenu(name: String) throws {
         let document = try MenuPDFExtractor.document(from: MenuFixtures.pdf(name), fileName: "\(name).pdf")
         let items = try MenuImportReader.read(document).items
@@ -57,6 +57,15 @@ struct MenuPDFExtractorTests {
         #expect(first.y + first.height > 99 && first.y + first.height < 106)
         #expect(first.width > first.height)
         #expect(runs.map(\.x) == runs.map(\.x).sorted())
+    }
+
+    /// A page can hold text past its edge, left from cutting up a larger one.
+    @Test func leavesOutTextOutsideThePage() throws {
+        let data = rawPDF(
+            pageEntries: "/MediaBox [0 0 612 792] /CropBox [0 0 612 700]",
+            content: "BT /F1 12 Tf 72 720 Td (Stray) Tj 0 -120 Td (Smoked Paprika Chicken Skewers) Tj 0 -640 Td (Below) Tj ET")
+        let runs = try MenuPDFExtractor.document(from: data, fileName: nil).runs
+        #expect(runs.map(\.text) == ["Smoked", "Paprika", "Chicken", "Skewers"])
     }
 
     @Test func refusesWhatIsNotAPDF() {

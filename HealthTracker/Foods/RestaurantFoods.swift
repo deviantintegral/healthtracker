@@ -10,6 +10,11 @@ struct RestaurantResults: Equatable {
     var foods: [RestaurantMenuSearch.Result] = []
 
     func isCurrent(for text: String) -> Bool { query == text }
+
+    /// Drops the foods of a menu that has gone, ahead of the next search.
+    mutating func removeMenu(_ identifier: String) {
+        foods.removeAll { $0.menuIdentifier == identifier }
+    }
 }
 
 extension View {
@@ -91,15 +96,10 @@ private struct RestaurantFoodSearch: ViewModifier {
 }
 
 extension RestaurantMenuSearch.Result {
-    /// Whether the user's foods have a copy of this food; `nil` when its
-    /// menu has gone.
-    @MainActor
-    func status(in context: ModelContext) -> RestaurantFoodStore.Status? {
-        guard let menu = try? RestaurantMenuStore.menus(in: context).first(where: { $0.identifier == menuIdentifier }) else {
-            return nil
-        }
-        return RestaurantFoodStore.status(of: item, in: menu, context: context)
-    }
+    /// Ends a row's accessibility identifier: "Birch Diner-fries|219 g",
+    /// the restaurant and the item's key (`RestaurantMenuItem.makeKey`).
+    /// Two restaurants, or two sizes on one menu, can share a food's name.
+    var rowIdentifier: String { "\(menuName)-\(item.key)" }
 }
 
 /// The Restaurant Foods section shared by Foods and Add Food while

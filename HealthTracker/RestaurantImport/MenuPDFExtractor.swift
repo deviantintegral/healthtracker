@@ -70,13 +70,18 @@ enum MenuPDFExtractor {
         // The transform turns it as the page is shown, from the crop box's
         // own corner; then y is flipped to start at the top.
         let box = page.bounds(for: .cropBox)
-        let shownHeight = page.rotation.isMultiple(of: 180) ? box.height : box.width
+        let isUpright = page.rotation.isMultiple(of: 180)
+        let shownWidth = isUpright ? box.width : box.height
+        let shownHeight = isUpright ? box.height : box.width
+        let shownPage = CGRect(x: 0, y: 0, width: shownWidth, height: shownHeight)
         let transform = page.transform(for: .cropBox)
 
         return text.split(whereSeparator: \.isWhitespace).compactMap { word in
             let range = NSRange(word.startIndex..<word.endIndex, in: text)
             guard let bounds = page.selection(for: range)?.bounds(for: page), !bounds.isEmpty else { return nil }
             let shown = bounds.applying(transform)
+            // Text past the page's edge isn't shown, but is in its string.
+            guard shown.intersects(shownPage) else { return nil }
             return PositionedText(
                 text: String(word), page: index,
                 x: shown.minX, y: shownHeight - shown.maxY, width: shown.width, height: shown.height)

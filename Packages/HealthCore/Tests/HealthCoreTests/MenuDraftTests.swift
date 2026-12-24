@@ -103,7 +103,7 @@ struct MenuDraftTests {
         #expect(flags.contains(.fewValues))
         #expect(flags.filter { if case .notANumber = $0 { true } else { false } }
             == [.notANumber(.protein, text: "see")])
-        #expect(draft.flags[first.key] == nil)
+        #expect(draft.flags[first.key] == [.sameName])
         #expect(draft.items[2].nutrients[.energy] == 90)
         #expect(draft.items[3].servingText == "1 cup (300 mL)")
         #expect(draft.items[3].servingMilliliters == 300)

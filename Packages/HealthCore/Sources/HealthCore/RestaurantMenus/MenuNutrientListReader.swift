@@ -28,6 +28,9 @@ public enum MenuNutrientListReader {
         "valeur nutritive", "amount per serving", "daily value", "dv",
     ]
 
+    /// The daily value after an amount: "8g (11 % DV)".
+    private static var percentage: Regex<Substring> { /\s*\(\s*<?\s*\d[\d.,]*\s*%[^)]*\)\s*$/ }
+
     private struct List {
         var name: String?
         var fields: [MenuListItem.Field]
@@ -56,7 +59,8 @@ public enum MenuNutrientListReader {
                 var whole = cells[0]
                 for cell in cells.dropFirst() { whole.append(cell) }
                 guard !fields.isEmpty else {
-                    others.append(whole)
+                    // Values over or under their labels name nothing.
+                    if !cells.allSatisfy(isAmountOrLabel) { others.append(whole) }
                     continue
                 }
                 // Another food's list starts under a heading, or repeats a
@@ -79,7 +83,17 @@ public enum MenuNutrientListReader {
     }
 
     private static func isCaption(_ cell: MenuTableCell) -> Bool {
-        cell.isNumber || captions.contains(foldedWords(cell.text).joined(separator: " "))
+        let words = foldedWords(cell.text)
+        return cell.isNumber || captions.contains(words.joined(separator: " "))
+            || words.contains { ["nutrition", "nutritional", "nutritionnelle", "nutritionnelles"].contains($0) }
+    }
+
+    private static func isAmountOrLabel(_ cell: MenuTableCell) -> Bool {
+        if cell.isNumber { return true }
+        let label = cell.text.replacing(percentage, with: "")
+        guard foldedWords(label).count <= 3 else { return false }
+        if case .nutrient = MenuColumnMatcher.role(forHeader: label) { return true }
+        return false
     }
 
     private static func isHeading(_ cell: MenuTableCell, over lineHeight: Double) -> Bool {
@@ -117,13 +131,14 @@ public enum MenuNutrientListReader {
 
     private static func field(label: String, value: String) -> MenuListItem.Field? {
         let label = label.trimmingCharacters(in: CharacterSet(charactersIn: ": "))
+        let value = value.replacing(percentage, with: "")
         let words = foldedWords(label)
         // Longer text is a sentence that happens to name a nutrient.
         guard words.count <= 5 else { return nil }
         let role = MenuColumnMatcher.role(forHeader: label)
         switch role {
         case .nutrient:
-            guard MenuCell.isBlank(value) || MenuCell.number(value) != nil, !value.contains("%") else { return nil }
+            guard !value.isEmpty, MenuCell.isBlank(value) || MenuCell.number(value) != nil, !value.contains("%") else { return nil }
         case .servingSize:
             // "Servings per container" counts servings; it isn't a size.
             guard !words.contains("servings") else { return nil }

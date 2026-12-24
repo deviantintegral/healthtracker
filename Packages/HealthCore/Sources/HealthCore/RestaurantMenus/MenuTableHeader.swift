@@ -51,9 +51,11 @@ struct MenuTableHeader {
     private static func upright(in page: MenuTablePage, from start: Int) -> MenuTableHeader? {
         var block: [[MenuTableCell]] = []
         for line in page.lines[start...].prefix(3) {
-            let cells = MenuTablePage.cells(of: line)
-            // Data rows and units rows aren't part of a header.
-            guard cells.filter(\.isNumber).count < 2, !isUnitsRow(cells) else { break }
+            let cells = MenuTablePage.headerCells(of: line)
+            // Data rows and units rows aren't part of a header, and "Fat (11 %
+            // DV)" is a value's label.
+            guard cells.filter(\.isNumber).count < 2, !isUnitsRow(cells),
+                  !cells.contains(where: { $0.text.contains(/\d\s*%/) }) else { break }
             if let above = block.last {
                 let gap = cells.map(\.minY).min()! - above.map(\.maxY).max()!
                 guard gap <= 0.8 * min(cells.map(\.height).min()!, above.map(\.height).min()!) else { break }
@@ -67,10 +69,11 @@ struct MenuTableHeader {
             return nil
         }
         while block.count > 1, isHeading(block[block.count - 1], beside: block.dropLast()) { block.removeLast() }
-        guard !block.isEmpty else { return nil }
+        // Too little text for a header, which saves matching it.
+        guard block.map(\.count).reduce(0, +) >= minimumNutrientColumns else { return nil }
 
         let header = MenuTableHeader(
-            columns: stack(block),
+            columns: stack(block, lines: page.lines[start...]),
             top: block[0].map(\.minY).min()!,
             bottom: block[block.count - 1].map(\.maxY).max()!,
             lineHeight: median(block.flatMap { $0.map(\.height) }),
@@ -87,22 +90,48 @@ struct MenuTableHeader {
 
     /// Joins stacked lines into one cell per column, building up from the
     /// bottom line. A cell over several columns is a group title, not part of
-    /// any one column's header.
-    private static func stack(_ block: [[MenuTableCell]]) -> [MenuTableCell] {
+    /// any one column's header, or the headers of columns that nearly touch.
+    private static func stack(_ block: [[MenuTableCell]], lines: ArraySlice<[MenuTableCell]>) -> [MenuTableCell] {
         var columns = block[block.count - 1]
-        for line in block.dropLast().reversed() {
+        for (line, runs) in zip(block, lines).dropLast().reversed() {
             for cell in line {
                 let under = columns.indices.filter { columns[$0].overlapX(cell) > 0 }
+                    .sorted { columns[$0].minX < columns[$1].minX }
                 if under.isEmpty {
                     columns.append(cell)
-                } else if under.count == 1 {
-                    var joined = cell
-                    joined.append(columns[under[0]], rejoiningHyphen: true)
-                    columns[under[0]] = joined
+                    continue
+                }
+                let parts = under.count == 1 ? [cell] : split(cell, of: runs, over: under.map { columns[$0] })
+                for (index, part) in zip(under, parts) {
+                    var joined = part
+                    joined.append(columns[index], rejoiningHyphen: true)
+                    columns[index] = joined
                 }
             }
         }
         return columns
+    }
+
+    /// Splits a cell into one part per column under it, left to right, where
+    /// its words stand a little further apart than words do. Empty when it
+    /// can't be.
+    private static func split(
+        _ cell: MenuTableCell, of line: [MenuTableCell], over columns: [MenuTableCell]
+    ) -> [MenuTableCell] {
+        var parts: [MenuTableCell] = []
+        var last: MenuTableCell?
+        for run in line where run.minX >= cell.minX && run.maxX <= cell.maxX {
+            if let last, run.minX - last.maxX <= 0.35 * min(run.height, last.height) {
+                parts[parts.count - 1].append(run)
+            } else {
+                parts.append(run)
+            }
+            last = run
+        }
+        let isOneEach = parts.count == columns.count && parts.indices.allSatisfy { i in
+            columns.indices.allSatisfy { (parts[i].overlapX(columns[$0]) > 0) == ($0 == i) }
+        }
+        return isOneEach ? parts : []
     }
 
     // MARK: Rotated headers
@@ -111,10 +140,21 @@ struct MenuTableHeader {
     /// of one rotated line stack upwards, and a header's second line sits to
     /// the right of its first.
     private static func rotated(in page: MenuTablePage) -> [MenuTableHeader] {
+        // A header has turned text side by side. A lone name turned up the
+        // page's edge belongs to the rows it's beside.
+        var side: [MenuTableCell] = [], alone: [MenuTableCell] = []
+        for run in page.rotated {
+            let isPaired = page.rotated.contains { $0.overlapX(run) == 0 && min($0.maxY, run.maxY) > max($0.minY, run.minY) }
+            if isPaired { side.append(run) } else { alone.append(run) }
+        }
+        // More words of one of the header's lines, such as its unit.
+        side += alone.filter { run in
+            side.contains { $0.overlapX(run) > 0 && max($0.minY, run.minY) - min($0.maxY, run.maxY) <= 1.5 * run.width }
+        }
         // Runs that nearly touch vertically belong to one header band.
         var bands: [[MenuTableCell]] = []
         var bottom = -Double.infinity
-        for cell in page.rotated.sorted(by: { ($0.minY, $0.minX, $0.text) < ($1.minY, $1.minX, $1.text) }) {
+        for cell in side.sorted(by: { ($0.minY, $0.minX, $0.text) < ($1.minY, $1.minX, $1.text) }) {
             if cell.minY - bottom <= 1.5 * cell.width {
                 bands[bands.count - 1].append(cell)
             } else {
@@ -136,18 +176,19 @@ struct MenuTableHeader {
         var level: [MenuTableCell] = []
         var used: [Int] = []
         for (index, line) in page.lines.enumerated() {
-            let cells = MenuTablePage.cells(of: line)
-            let middle = cells[0].midY
-            guard middle > top, middle < bottom + thickness, !isUnitsRow(cells),
-                  cells.filter(\.isNumber).count < 2 else { continue }
-            used.append(index)
-            for cell in cells {
-                if band.contains(where: { $0.overlapX(cell) > 0.5 * cell.width && cell.width <= 1.5 * $0.width }) {
-                    words.append(cell)
-                } else {
-                    level.append(cell)
-                }
+            guard line.contains(where: { $0.midY > top && $0.midY < bottom }) else { continue }
+            // A unit or a short word of a rotated line. Those of close columns
+            // are level with one another, so they're told apart by run.
+            func isTurned(_ run: MenuTableCell) -> Bool {
+                !run.isValue && band.contains { $0.overlapX(run) > 0.5 * run.width && run.width <= 1.5 * $0.width }
             }
+            let turned = line.filter(isTurned)
+            let cells = MenuTablePage.headerCells(of: line.filter { !isTurned($0) })
+            let isLevel = !cells.isEmpty && !isUnitsRow(cells) && cells.filter(\.isNumber).count < 2
+            guard isLevel || !turned.isEmpty else { continue }
+            used.append(index)
+            words += turned
+            if isLevel { level += cells }
         }
 
         // Words into rotated lines.
@@ -188,16 +229,27 @@ struct MenuTableHeader {
     // MARK: Units
 
     static func isUnitsRow(_ cells: [MenuTableCell]) -> Bool {
-        let units = cells.filter { MenuColumnMatcher.isUnit($0.text) }.count
-        // The name column may have a label of its own beside the units.
-        return units >= 2 && cells.count - units <= 1
+        guard let first = cells.firstIndex(where: { MenuColumnMatcher.isUnit($0.text) }),
+              let last = cells.lastIndex(where: { MenuColumnMatcher.isUnit($0.text) }) else { return false }
+        // The name column may have a label of its own before the units, and a
+        // legend may follow them. Between them, other text is a header's.
+        return last > first && first <= 1 && last >= cells.count - 2
+            && cells[first...last].allSatisfy { MenuColumnMatcher.isUnit($0.text) }
     }
 
     /// Takes a row of units directly under the header as its columns' units.
     private func readingUnits(in page: MenuTablePage) -> MenuTableHeader {
-        guard let index = page.lines.indices.first(where: { page.lines[$0][0].midY > bottom }) else { return self }
-        let cells = MenuTablePage.cells(of: page.lines[index])
-        guard Self.isUnitsRow(cells), cells[0].minY - bottom <= 2 * cells[0].height else { return self }
+        // A label for the names' column can come between them.
+        let below = page.lines.indices.filter { page.lines[$0][0].midY > bottom }.prefix(2)
+        guard let index = below.first(where: { Self.isUnitsRow(MenuTablePage.headerCells(of: page.lines[$0])) }) else { return self }
+        let cells = MenuTablePage.headerCells(of: page.lines[index])
+        var end = bottom
+        for line in page.lines[below[below.startIndex]..<index] {
+            let label = MenuTablePage.cells(of: line)
+            guard label.count == 1, MenuColumnMatcher.role(forHeader: label[0].text) == .itemName else { return self }
+            end = label[0].maxY
+        }
+        guard cells[0].minY - end <= 2 * cells[0].height else { return self }
 
         var header = self
         for cell in cells where MenuColumnMatcher.isUnit(cell.text) {

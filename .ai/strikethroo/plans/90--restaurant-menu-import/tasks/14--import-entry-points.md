@@ -26,6 +26,8 @@ SwiftUI commands, sheets and drop handling on iOS and macOS, plus `Info.plist` d
 - [ ] On the Mac, a PDF file dropped on the Foods window opens the import sheet with that file, and an image dropped there still starts Scan Food as before.
 - [ ] Two windows: the command opens the sheet only in the frontmost window, and an opened PDF goes to one window.
 - [ ] Verification: `scripts/mac-vm/run.sh build` passes with no warnings (exit 75: say so); `plutil -lint` is not available on Linux, so check the plist with `python3 -c "import plistlib,sys; plistlib.load(open('HealthTracker/Info.plist','rb'))"` and confirm it prints nothing.
+- [ ] Layout defects earlier tasks saw in the new screens are fixed (this task is the first that can open them from the app): in the preview on the Mac, the "Apple Intelligence isn’t available…" footer is cut off after one line and an empty row shows under the food count; on iPhone the sheet's title is cut to "Import Re…" beside Save Restaurant, and "Check Nutrition" is cut off between Cancel and Add to My Foods in the Foods confirmation sheet. Fix each so the full text shows at the default text size on an iPhone and in the Mac sheet (for the titles, follow how other sheets in the app with a long title and a text button handle it), without changing any identifier.
+- [ ] The sheet's completion shows the `UndoOffer` it is given with `.undoBanner` on the window's undo manager (iOS), and after a save the Foods search's Restaurant Foods section finds the new menu's foods without reopening the screen.
 
 Use your internal Todo tool to track these and keep on track.
 

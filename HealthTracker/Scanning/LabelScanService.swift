@@ -150,17 +150,18 @@ enum LabelScanService {
         ScanLanguage(identifier: Bundle.main.preferredLocalizations.first { $0 != "Base" })
     }
 
-    /// The models label scanning and recipe import may use: the on-device
-    /// model, Private Cloud Compute first in builds with it, or canned
-    /// readers in stub mode.
-    static func scanModels() -> [ScanModel] {
-        if isStubbed {
+    /// The models label scanning, recipe import and menu import may use: the
+    /// on-device model, Private Cloud Compute first in builds with it, or
+    /// canned readers in stub mode.
+    static func scanModels(stubbed: Bool = isStubbed) -> [ScanModel] {
+        if stubbed {
             return [ScanModel(
                 tier: .onDevice,
                 availability: stubAvailability,
                 reader: StubLabelReader(),
                 recipeReader: RecipeImportSamples.StubRecipeReader(),
-                recipeNameSuggester: StubRecipeNameSuggester()
+                recipeNameSuggester: StubRecipeNameSuggester(),
+                menuHeaderReader: StubMenuHeaderReader()
             )]
         }
         var models = [ScanModel.onDevice()]

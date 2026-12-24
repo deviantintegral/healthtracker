@@ -110,6 +110,8 @@ struct EntryForm: View {
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
     @State private var restaurantResults = RestaurantResults()
+    /// A restaurant food being confirmed, then given an amount.
+    @State private var restaurantFood: RestaurantFoodToConfirm?
     @State private var sheet: EntryFormSheet?
     /// The Quick Calories form pushed over the list.
     @State private var quickCalories: QuickCaloriesStart?
@@ -212,6 +214,14 @@ struct EntryForm: View {
                         confirmTitle: "Log"
                     ) { amount in
                         add(reference, amount: amount)
+                    }
+                }
+                .navigationDestination(item: $restaurantFood) { food in
+                    RestaurantFoodLogSteps(food: food) { use, amount in
+                        log(amount: amount) { food.food(for: use, in: modelContext) }
+                    } onGone: {
+                        restaurantResults.removeMenu(food.result.menuIdentifier)
+                        restaurantFood = nil
                     }
                 }
                 .navigationDestination(item: $quickCalories) { start in
@@ -480,14 +490,16 @@ struct EntryForm: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("entry-restaurant-\(result.item.name)")
+        .accessibilityIdentifier("entry-restaurant-\(result.rowIdentifier)")
     }
 
     /// A restaurant food with a matching copy goes on to its amount. Others
-    /// do nothing until they can be confirmed (plan 90, task 16).
+    /// are confirmed first.
     private func choose(_ result: RestaurantMenuSearch.Result) {
-        if case .copied(let food) = result.status(in: modelContext) {
-            chosenFood = food
+        switch result.start(in: modelContext) {
+        case .use(let food): chosenFood = food
+        case .confirm(let food): restaurantFood = food
+        case .gone: restaurantResults.removeMenu(result.menuIdentifier)
         }
     }
 
@@ -524,15 +536,16 @@ struct EntryForm: View {
         log(amount: amount) { ReferenceFoodStore.food(for: reference, in: modelContext) }
     }
 
-    /// Logs `amount` of `food()` into the destination meal, in one undoable
-    /// edit, through `FoodEntry.log`. An empty meal is inserted along with
+    /// Logs `amount` of `food()` (`nil` when it has gone) into the
+    /// destination meal, in one undoable edit, through `FoodEntry.log`. An empty meal is inserted along with
     /// its first food, so one Undo removes the meal, the entry and any food
     /// copied for it. Then it's back to the list with "Logged Oats", or an
     /// alert if nothing was logged.
-    private func log(amount: EntryAmount, food: () -> Food) {
+    private func log(amount: EntryAmount, food: () -> Food?) {
         let entry = modelContext.edit(undoManager: undoManager) { () -> FoodEntry? in
-            try? FoodEntry.log(
-                food(),
+            guard let food = food() else { return nil }
+            return try? FoodEntry.log(
+                food,
                 amount: amount,
                 into: targetMeal,
                 orNewMealOf: target.type,
@@ -561,6 +574,7 @@ struct EntryForm: View {
         let logged = AddFoodLog(name: entry.name)
         chosenFood = nil
         chosenReference = nil
+        restaurantFood = nil
         searchText = ""
         #if os(iOS)
         // End the search too. On iPad an active search, even a cleared

@@ -168,7 +168,7 @@ struct RestaurantFoodStoreTests {
         #expect(try stored(FoodEntry.self).count == 1)
     }
 
-    @Test func theOldestOfSeveralSyncedCopiesWins() throws {
+    @Test func theOldestMatchingCopyOrElseTheNewestCopyWins() throws {
         // Two devices copied the same item before syncing.
         let newer = RestaurantFoodStore.addAsNew(steak, in: menu, context: context)
         newer.createdAt = Date(timeIntervalSince1970: 1_796_000_000)
@@ -177,11 +177,54 @@ struct RestaurantFoodStoreTests {
         try context.save()
 
         #expect(copied(steak) === older)
-        #expect(changed(newSteak) === older)
+        // None matches the newer menu: Update My Food changes the latest.
+        #expect(changed(newSteak) === newer)
 
         // A deleted copy is never returned, even before saving.
         context.delete(older)
         #expect(copied(steak) === newer)
+    }
+
+    @Test func updatingAndLoggingUndoInOneStep() throws {
+        let copy = RestaurantFoodStore.food(for: steak, in: menu, context: context)
+        copy.labelBasis = .serving(ServingSize(name: "1 steak", grams: 219, kind: .serving))
+        try replaceMenu(with: [newSteak])
+
+        // The amount is chosen before the update, against the label it will
+        // have, which keeps the user's serving name.
+        let basis = RestaurantFoodStore.updatedBasis(of: copy, from: newSteak)
+        #expect(basis == .serving(ServingSize(name: "1 steak", grams: 219, kind: .serving)))
+        let undoManager = try undoably {
+            RestaurantFoodStore.update(copy, from: newSteak)
+            try FoodEntry.log(
+                copy, amount: .servings(2, servingName: "1 steak"), into: nil, orNewMealOf: .dinner, at: .now, in: context)
+        }
+        #expect(copy.labelBasis == basis)
+        #expect(try stored(FoodEntry.self).first?.nutrients[.energy] == 720)
+
+        undoManager.undo()
+        #expect(copy.nutrients == NutrientValues(steak.nutrients))
+        #expect(try stored(FoodEntry.self).isEmpty)
+    }
+
+    @Test func onlyFoodsNotCopiedFromAMenuAreOfferedInstead() throws {
+        // Copies of the menu's other sizes don't take the user's own food's
+        // place among the few matches offered.
+        for grams in [100.0, 150, 250] {
+            let size = RestaurantMenuItem(
+                name: "Sirloin", servingText: "\(grams) g", servingGrams: grams, nutrients: [.energy: 390 * grams / 219])
+            RestaurantFoodStore.addAsNew(size, in: menu, context: context)
+        }
+        let own = Food(
+            name: "sirloin", brand: "Juniper Lane Grill",
+            labelBasis: .serving(ServingSize(name: "1 plate", kind: .serving)), nutrients: NutrientValues([.energy: 400]))
+        context.insert(own)
+        try context.save()
+
+        let matches = RestaurantFoodStore.existingFoods(like: steak, in: menu, context: context)
+        #expect(matches.map { $0.food.persistentModelID } == [own.persistentModelID])
+        // The name as edited decides, not the menu's.
+        #expect(RestaurantFoodStore.existingFoods(like: steak, in: menu, named: "Garden Salad", context: context).isEmpty)
     }
 
     @Test func copyingAndLoggingUndoInOneStep() throws {

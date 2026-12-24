@@ -4,12 +4,22 @@ import Foundation
 public enum MenuColumnUnit: String, Codable, Hashable, Sendable {
     case grams, milligrams, micrograms, kilocalories, kilojoules, milliliters, percent
 
+    init(_ unit: NutrientUnit) {
+        self = switch unit {
+        case .grams: .grams
+        case .milligrams: .milligrams
+        case .micrograms: .micrograms
+        case .kilocalories: .kilocalories
+        }
+    }
+
     /// `value`, stated in this unit, in `nutrient`'s own unit. Nil when the
     /// two can't be converted, such as a percentage or grams of energy.
     ///
     /// A column with no stated unit is already in the nutrient's own unit, so
     /// it needs no conversion.
     public func amount(_ value: Double, for nutrient: Nutrient) -> Double? {
+        if self == Self(nutrient.unit) { return value }
         if nutrient.unit == .kilocalories {
             return switch self {
             case .kilocalories: value
@@ -33,14 +43,15 @@ public enum MenuColumnMatcher {
     /// they're too ambiguous for `NutrientNameMatcher`.
     private static let abbreviations: [String: String] = [
         "sat": "saturated", "chol": "cholesterol", "carb": "carbohydrate", "carbo": "carbohydrate",
-        "prot": "protein", "cal": "calories", "cals": "calories",
+        "prot": "protein", "cal": "calories", "cals": "calories", "fib": "fiber",
+        "transfat": "trans fat", "satfat": "saturated fat",
     ]
 
     private static let servingWords: Set<String> = ["serving", "portion", "weight", "poids"]
 
     private static let itemNameHeaders: Set<[String]> = [
-        ["item"], ["items"], ["menu", "item"], ["menu", "items"], ["name"], ["aliment"], ["aliments"],
-        ["produit"], ["produits"],
+        ["item"], ["items"], ["item", "name"], ["menu", "item"], ["menu", "items"], ["name"], ["aliment"], ["aliments"],
+        ["produit"], ["produits"], ["product"], ["products"], ["food"], ["foods"], ["description"], ["plat"], ["plats"],
     ]
 
     /// `header` is the column's whole header: stacked lines already joined and
@@ -57,6 +68,13 @@ public enum MenuColumnMatcher {
         // French tables head total fat "Gras"; the label matcher knows only
         // the longer "matières grasses".
         if match == .unknown, words.contains("gras") { match = .nutrient(.totalFat) }
+        // A narrow column can break a word without a hyphen: "Cholestér ol".
+        if match == .unknown {
+            for (first, rest) in zip(words, words.dropFirst()) where first.count >= 5 && rest.count <= 3 {
+                match = NutrientNameMatcher.match(first + rest)
+                if match != .unknown { break }
+            }
+        }
 
         switch match {
         case .nutrient(let nutrient):
@@ -65,6 +83,9 @@ public enum MenuColumnMatcher {
             // International units can't be converted, and reading them as the
             // nutrient's own unit would be wrong many times over.
             if words.contains("iu") || words.contains("ui") { return .notUsed }
+            // No food holds grams of cholesterol, so the unit is a misprint and
+            // the values can't be trusted to be in either.
+            if nutrient == .cholesterol, unit(forHeader: header) == .grams { return .notUsed }
             return .nutrient(nutrient)
         case .salt, .ignored:
             return .notUsed

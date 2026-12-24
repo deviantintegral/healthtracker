@@ -2,7 +2,7 @@
 id: 16
 group: "restaurants-ui"
 dependencies: [15]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swiftui
@@ -19,16 +19,16 @@ Add the confirmation the user chose: the first time a restaurant food is used it
 SwiftUI flows on iOS and macOS, writing through HealthStore helpers inside one undoable edit.
 
 ## Acceptance Criteria
-- [ ] Choosing a Restaurant Foods row whose status is `.new` shows a confirmation in the layout a barcode match uses (the Product Found step from plan 74): the food's name in an editable field, the restaurant, the serving, every nutrient value, any check flags in words, and the menu's source and import date.
-- [ ] In Add Food the confirmation's action is Use This Food: it continues to the amount form, and logging there copies the food with `RestaurantFoodStore.food(for:...)` and logs it with `FoodEntry.log` inside one `modelContext.edit(undoManager:_:)`, so one Undo removes both. Add Food stays open after the log, as it does for other foods.
-- [ ] In Foods the same screen's action is Add to My Foods; what happens after adding (whether Edit Food opens) follows what a reference food does on `main` today.
-- [ ] A row whose status is `.copied` skips the confirmation: Add Food goes straight to the amount form for that food, and Foods opens that food.
-- [ ] A row whose status is `.changed` shows the confirmation with both sets of values where they differ and two actions: Update My Food (through `RestaurantFoodStore.update`, which uses `Food.replaceLabel`) and Add as New Food. Each is one undoable edit, wrapped with the log when in Add Food.
-- [ ] If a food with the same name and brand already exists without a menu link, the confirmation offers it as plan 74's Product Found does for a matching existing food (using `DuplicateMatcher`), and choosing it links nothing and uses that food.
-- [ ] Cancel at any step changes nothing. On iPhone the edit offers Undo in a banner where the codebase's rule requires it.
-- [ ] Verification: `scripts/mac-vm/run.sh build` passes with no warnings on macOS and iPhone, and `scripts/mac-vm/run.sh ios --changed` and `macos --changed` pass (exit 75: say so).
-- [ ] From what task 7 built (these take precedence where they differ): a copy the user has edited also reports `.changed`, so the confirmation's wording says the menu and the food in My Foods differ, never that the menu changed. When several copies exist and none matches, Update My Food updates the most recently created copy (change `RestaurantFoodStore.status` and its test accordingly), not the oldest.
-- [ ] From what task 15 built: the hook is each screen's `choose(_ result: RestaurantMenuSearch.Result)` in `EntryForm` and `FoodsView`; `result.status(in:)` returns nil when the menu is gone (then show nothing and refresh). In Foods, a Restaurant Foods row gets a context menu (Add to My Foods…) and, with the inspector open, a selected row shows the food's values and the same action instead of the empty state.
+- [x] Choosing a Restaurant Foods row whose status is `.new` shows a confirmation in the layout a barcode match uses (the Product Found step from plan 74): the food's name in an editable field, the restaurant, the serving, every nutrient value, any check flags in words, and the menu's source and import date.
+- [x] In Add Food the confirmation's action is Use This Food: it continues to the amount form, and logging there copies the food with `RestaurantFoodStore.food(for:...)` and logs it with `FoodEntry.log` inside one `modelContext.edit(undoManager:_:)`, so one Undo removes both. Add Food stays open after the log, as it does for other foods.
+- [x] In Foods the same screen's action is Add to My Foods; what happens after adding (whether Edit Food opens) follows what a reference food does on `main` today.
+- [x] A row whose status is `.copied` skips the confirmation: Add Food goes straight to the amount form for that food, and Foods opens that food.
+- [x] A row whose status is `.changed` shows the confirmation with both sets of values where they differ and two actions: Update My Food (through `RestaurantFoodStore.update`, which uses `Food.replaceLabel`) and Add as New Food. Each is one undoable edit, wrapped with the log when in Add Food.
+- [x] If a food with the same name and brand already exists without a menu link, the confirmation offers it as plan 74's Product Found does for a matching existing food (using `DuplicateMatcher`), and choosing it links nothing and uses that food.
+- [x] Cancel at any step changes nothing. On iPhone the edit offers Undo in a banner where the codebase's rule requires it.
+- [x] Verification: `scripts/mac-vm/run.sh build` passes with no warnings on macOS and iPhone, and `scripts/mac-vm/run.sh ios --changed` and `macos --changed` pass (exit 75: say so).
+- [x] From what task 7 built (these take precedence where they differ): a copy the user has edited also reports `.changed`, so the confirmation's wording says the menu and the food in My Foods differ, never that the menu changed. When several copies exist and none matches, Update My Food updates the most recently created copy (change `RestaurantFoodStore.status` and its test accordingly), not the oldest.
+- [x] From what task 15 built: the hook is each screen's `choose(_ result: RestaurantMenuSearch.Result)` in `EntryForm` and `FoodsView`; `result.status(in:)` returns nil when the menu is gone (then show nothing and refresh). In Foods, a Restaurant Foods row gets a context menu (Add to My Foods…) and, with the inspector open, a selected row shows the food's values and the same action instead of the empty state.
 
 Use your internal Todo tool to track these and keep on track.
 
