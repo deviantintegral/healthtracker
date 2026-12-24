@@ -306,10 +306,12 @@ free lane on any guest, in seconds (default 1800).
   `osascript` or other commands that ask for privacy approval on a guest:
   the approval prompt is one of these alerts.
 - **macOS UI tests fail at a menu click** ("timed out while waiting for menu
-  open notification", for example in `LoggingFlowTests`, `BarcodeTests`,
-  `ScanFlowTests` or `DuplicateFoodTests`): this is a known problem on both
-  guests, alone or beside other jobs, and the same tests pass on CI. Check the
-  test on CI before debugging app code. See issue #297.
+  open notification"): investigate it as a real failure. Early in December
+  2026 this always failed several tests on both guests that passed on CI, but
+  it hasn't been seen since the guests were restarted on 16 December (issue
+  #297). A restart is the likely cure, not a proven one. If the same tests
+  pass on CI, restart that guest (`ssh utm-mac-1 sudo shutdown -r now`) and
+  run them again.
 - **macOS UI tests fail "Not hittable" on one guest, even run alone** (for
   example on the Log's Meal Actions button): a screen recording permission
   dialog may be stuck on its screen. Check with
