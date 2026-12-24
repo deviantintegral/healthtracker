@@ -51,4 +51,6 @@ The evaluation scans every product 3 times with the real on-device model. It sco
 LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation
 ```
 
-The report is written to `LabelScanningEvaluation/latest-report.md` (not committed). Running it on an iPhone needs an app-hosted test target, which doesn't exist yet. Until someone runs it, scanning accuracy is **not measured**.
+The report is written to `LabelScanningEvaluation/latest-report.md` (not committed). Running it on an iPhone needs an app-hosted test target, which doesn't exist yet.
+
+**Measured accuracy.** On 2026-12-23 (macOS 27.3.1, 5 products, 3 scans each), 72 of 78 fields were right on every scan: every nutrient value and every basis and serving size. The 6 misses are names and brands (Dole's word order, one Doritos scan, Just Soup's name and brand, Old El Paso's name and brand); one of them is flagged. The model alone had 66 of 78 right: the check against the label's text corrected 6 nutrient values, each flagged. Two right values were flagged as not confirmed on every scan (Dole's Calories and Just Soup's sugars, where OCR misread the row). Five products are too few to say how other labels will do.

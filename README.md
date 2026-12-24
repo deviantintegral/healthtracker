@@ -390,7 +390,7 @@ The on-device model also suggests names for recipes made from a meal ([Recipes](
 
 **Viewing photos.** Show Photo (or Show Photos, when a food has two) in the Foods list's context menu opens a food's, a recipe's or a waiting scan's photos in Quick Look, front first. On the Mac, File > Quick Look Photo (⌘Y) and Space do the same for the selection. Clicking or tapping the photo in the Foods inspector opens it too.
 
-**Requirements.** A device that supports Apple Intelligence (for example any iPhone 16 or an Apple silicon Mac), with Apple Intelligence turned on. Until the evaluation below is run, accuracy is not measured.
+**Requirements.** A device that supports Apple Intelligence (for example any iPhone 16 or an Apple silicon Mac), with Apple Intelligence turned on. Accuracy is measured on five products only: see the evaluation below.
 
 **The photo step.** On iPhone and iPad, once the front photo is set the step moves on to the panel by itself, showing the front in a Front row with Retake, and the camera opens by itself when access is already granted. Before a scan is read without Apple Intelligence, the sheet says why and that the photos will wait in To Review.
 

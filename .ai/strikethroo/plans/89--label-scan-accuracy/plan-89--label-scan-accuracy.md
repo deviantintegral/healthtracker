@@ -39,6 +39,7 @@ The user answered these on 2026-12-22, one at a time, and then approved the scop
 | First run (2026-12-23): the name and brand check with exact words would flag right values on Doritos (OCR read "Dorites" and Cyrillic "ПАСНО") and WowButter ("WOW SUTTER"). Which check is built? | User (first run): a tolerant match. A word is on the package when the OCR text has it, has it within one letter (words of 5 or more letters), has it split in two, has it joined with its neighbours ("OLDELPASO" for "Old El Paso"), or has it in lookalike letters (Cyrillic or Greek for Latin). Rejected: exact words (4 false flags on the recordings) and dropping the check. |
 | First run (2026-12-23): are the fixtures' expected values confirmed? | User (first run): yes, for all five fixtures. `expected.json` is `verified`. |
 | Second run (2026-12-23, new instructions): brands fell from 3/5 to 2/5, and WowButter's name and one Doritos basis went wrong (69/78 against 72/78, both with the cross-check). What happens to the instructions? | User (second run): the plan's rule. The brand sentence is removed, the examples stay out, and the user runs a third time. If names are still worse than the first run, the original instructions are restored with the first run's recordings, and no fourth run is needed. Rejected: restoring both at once, and keeping both. |
+| Third run (2026-12-23, examples removed, original brand guide): names and brands were as bad as in the second run ("Wow Butter Simple", "Doritos, Cheesy", brand "Los Proces"), so the brand sentence wasn't the cause. What ships? | User (second run's answer, applied): the original instructions, with their examples, and the first run's recordings, which were made with those instructions. 72/78 fields right on every run. The name check flags an example word that leaks into another product's name. The remaining name and brand misses go to a new issue. |
 
 ## Executive Summary
 
@@ -275,6 +276,7 @@ Scan speed (#118), checks against the % Daily Value column, using bundled barcod
 - 2026-12-22: Tasks generated (12, in 10 phases). Corrected one sentence under Implementation Risks: the instruction changes are made after the first run, not before it, so that run measures today's instructions.
 - 2026-12-23: First run reviewed (PR #395). The misses match #175. Vision found a table on one panel of five, so the row reader uses recognised lines. The user chose the damaged-first-letter rule and the tolerant name and brand match, and confirmed the fixtures' expected values. Doritos' OCR difference between runs is Vision's (one line read "Dorites" or "Doritos"); no app code changed.
 - 2026-12-23: Second run reviewed (PR #395). Nutrients all right; names and brands worse than the first run. The user chose the plan's rule: the brand sentence was removed for a third run.
+- 2026-12-23: Third run reviewed (PR #395). Names were still worse without the examples, so the model's instructions are back to their text before the plan, and the recordings are the first run's. The plan's instruction changes did not ship; the "Model Instructions" section describes what was tried.
 
 ## Execution Blueprint
 

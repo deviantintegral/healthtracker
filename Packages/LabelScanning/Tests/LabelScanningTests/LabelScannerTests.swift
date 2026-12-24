@@ -233,18 +233,13 @@ struct ScanLanguageAndRepeatTests {
         #expect(french.contains("give each nutrient once, using the English name"))
     }
 
-    /// A product named in the model's text can leak into its answer (#175),
-    /// so neither the instructions nor the guides name a fixture's.
-    @Test func theModelsTextNamesNoFixtureProduct() throws {
+    /// The name's examples stay in the model's text: without them, names got
+    /// worse in plan 89's evaluation runs. Change them only with an
+    /// evaluation run before and after.
+    @Test func theNameKeepsItsExamples() throws {
         let schema = String(decoding: try JSONEncoder().encode(GeneratedLabel.generationSchema), as: UTF8.self)
-        // The schema carries the guides, so the search below covers them.
-        #expect(schema.contains("Brand name. If it is printed in two languages"))
-        let text = FoundationModelLabelReader<SystemLanguageModel>.instructions(for: .english) + schema
-        let brands = try Fixtures.products().compactMap { try ExpectedValues.load($0).brand }
-        #expect(!brands.isEmpty)
-        for brand in brands {
-            #expect(!text.localizedCaseInsensitiveContains(brand), "\(brand) is in the model's text")
-        }
+        #expect(schema.contains("Doritos Nacho Cheese"))
+        #expect(FoundationModelLabelReader<SystemLanguageModel>.instructions(for: .english).contains("Doritos Nacho Cheese"))
     }
 
     @Test func repeatScansListTheFieldsThatDiffered() async {
