@@ -41,6 +41,7 @@ struct FoodsView: View {
     /// The photos being shown full size in Quick Look.
     @State private var photoPreview: PhotoPreviewRequest?
     @State private var referenceResults = ReferenceResults()
+    @State private var restaurantResults = RestaurantResults()
     /// The Undo banner after a delete, dismiss or merge (iOS).
     @State private var undoOffer: UndoOffer?
     /// Foods (and scans) waiting for the in-use confirmation.
@@ -90,6 +91,12 @@ struct FoodsView: View {
     }
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
+
+    /// Restaurant foods matching the search, hidden by the favourites
+    /// filter as reference foods are.
+    private var restaurantFoods: [RestaurantMenuSearch.Result] {
+        favoritesOnly || !isSearching ? [] : restaurantResults.foods
+    }
 
     /// To Review hides while searching or showing favourites.
     private var shownScans: [PendingScan] {
@@ -178,6 +185,7 @@ struct FoodsView: View {
     private var shownRows: [FoodListItem] {
         shownScans.map { .pendingScan($0.persistentModelID) }
             + filteredFoods.map { .food($0.persistentModelID) }
+            + restaurantFoods.map { .restaurant($0.id) }
             + referenceFoods.map { .reference($0.id) }
     }
 
@@ -203,6 +211,11 @@ struct FoodsView: View {
             .onDelete { offsets in
                 requestDelete(offsets.map { filteredFoods[$0] })
             }
+            RestaurantFoodsSection(results: restaurantFoods) { result in
+                RestaurantFoodRow(result: result, energyUnit: energyUnit)
+                    .accessibilityIdentifier("restaurant-row-\(result.item.name)")
+                    .tag(FoodListItem.restaurant(result.id))
+            }
             ReferenceFoodsSection(results: referenceFoods) { reference in
                 ReferenceFoodRow(food: reference, energyUnit: energyUnit)
                     .accessibilityIdentifier("reference-row-\(reference.id)")
@@ -226,6 +239,7 @@ struct FoodsView: View {
             let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
             if !Task.isCancelled { referenceResults = results }
         }
+        .restaurantFoodSearch(searchText, copiesIn: foods, results: $restaurantResults)
         .photoPreview($photoPreview)
         #if os(macOS)
         // Space previews the selected item's photos, as in Finder. Quick
@@ -255,8 +269,9 @@ struct FoodsView: View {
                 }
             } else if isSearching {
                 // Wait for the reference search before saying nothing matched.
-                if filteredFoods.isEmpty && referenceFoods.isEmpty
-                    && (favoritesOnly || referenceResults.isCurrent(for: searchText)) {
+                if filteredFoods.isEmpty && restaurantFoods.isEmpty && referenceFoods.isEmpty
+                    && (favoritesOnly || referenceResults.isCurrent(for: searchText)
+                        && restaurantResults.isCurrent(for: searchText)) {
                     ContentUnavailableView.search(text: searchText)
                 }
             } else if favoritesOnly && filteredFoods.isEmpty {
@@ -443,10 +458,14 @@ struct FoodsView: View {
         // A tap selects where the list has no primary action, so a tapped
         // scan opens its review from the selection.
         .onChange(of: selection) { _, items in
-            guard usesInspector, !editMode.isEditing, items.count == 1,
-                  let item = items.first, let scan = scan(for: item) else { return }
-            review(scan)
-            selection.removeAll()
+            guard usesInspector, !editMode.isEditing, items.count == 1, let item = items.first else { return }
+            if let scan = scan(for: item) {
+                review(scan)
+                selection.removeAll()
+            } else if let result = restaurant(for: item) {
+                selection.removeAll()
+                choose(result)
+            }
         }
         #endif
         // A merge or deletion, in this window or another, removes foods:
@@ -617,13 +636,13 @@ struct FoodsView: View {
                 undoOffer = PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
                 selection.removeAll()
             }
-        } else if references.isEmpty {
-            Button("Edit…") { sheet = chosen.first.map(FoodSheet.edit(_:)) }
-                .disabled(items.count != 1)
-        } else {
+        } else if !references.isEmpty {
             Button("Show Details…") { showDetails(references[0]) }
                 .disabled(items.count != 1)
             Button("Add to My Foods", systemImage: "plus") { _ = addToMyFoods(references) }
+        } else if !items.contains(where: { restaurant(for: $0) != nil }) {
+            Button("Edit…") { sheet = chosen.first.map(FoodSheet.edit(_:)) }
+                .disabled(items.count != 1)
         }
         if !chosen.isEmpty {
             Button(Favorites.title(for: chosen), systemImage: Favorites.systemImage(for: chosen)) {
@@ -666,6 +685,16 @@ struct FoodsView: View {
             sheet = .edit(food)
         } else if let reference = reference(for: item) {
             showDetails(reference)
+        } else if let result = restaurant(for: item) {
+            choose(result)
+        }
+    }
+
+    /// A restaurant food with a matching copy selects it. Others do nothing
+    /// until they can be confirmed (plan 90, task 16).
+    private func choose(_ result: RestaurantMenuSearch.Result) {
+        if case .copied(let food) = result.status(in: modelContext) {
+            select(food)
         }
     }
 
@@ -761,6 +790,11 @@ struct FoodsView: View {
     private func reference(for item: FoodListItem) -> ReferenceFood? {
         guard case .reference(let id) = item else { return nil }
         return referenceFoods.first { $0.id == id }
+    }
+
+    private func restaurant(for item: FoodListItem) -> RestaurantMenuSearch.Result? {
+        guard case .restaurant(let id) = item else { return nil }
+        return restaurantFoods.first { $0.id == id }
     }
 
     /// Copies `references` as one undoable change and selects the copies,
@@ -934,11 +968,13 @@ private enum FoodSheet: Identifiable {
     }
 }
 
-/// A row in the Foods list: one of the user's foods, a reference food
-/// shown while searching, or a scan to review.
+/// A row in the Foods list: one of the user's foods, a restaurant or
+/// reference food shown while searching, or a scan to review.
 private enum FoodListItem: Hashable {
     case food(PersistentIdentifier)
     case reference(String)
+    /// A saved menu's food, by its item ID.
+    case restaurant(String)
     /// A scan in To Review.
     case pendingScan(PersistentIdentifier)
 }

@@ -109,6 +109,7 @@ struct EntryForm: View {
     @State private var chosenFood: Food?
     @State private var chosenReference: ReferenceFood?
     @State private var referenceResults = ReferenceResults()
+    @State private var restaurantResults = RestaurantResults()
     @State private var sheet: EntryFormSheet?
     /// The Quick Calories form pushed over the list.
     @State private var quickCalories: QuickCaloriesStart?
@@ -129,6 +130,10 @@ struct EntryForm: View {
 
     private var referenceFoods: [ReferenceFood] {
         isSearching ? referenceResults.foods : []
+    }
+
+    private var restaurantFoods: [RestaurantMenuSearch.Result] {
+        isSearching ? restaurantResults.foods : []
     }
 
     /// "Lunch · Today".
@@ -170,6 +175,7 @@ struct EntryForm: View {
                     let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
                     if !Task.isCancelled { referenceResults = results }
                 }
+                .restaurantFoodSearch(searchText, copiesIn: foods, results: $restaurantResults)
                 // Also decodes the catalogue now, so the first search is
                 // quicker.
                 .task {
@@ -293,6 +299,9 @@ struct EntryForm: View {
                         }
                     }
                 }
+                RestaurantFoodsSection(results: restaurantFoods) { result in
+                    restaurantRow(result)
+                }
                 if !referenceResults.isCurrent(for: searchText) {
                     HStack(spacing: 8) {
                         ProgressView()
@@ -354,7 +363,8 @@ struct EntryForm: View {
                 scanButton(identifier: "entry-empty-scan-food")
             }
         } else if isSearching && !foods.contains(where: { $0.matches(searchText) })
-                    && referenceFoods.isEmpty && referenceResults.isCurrent(for: searchText) {
+                    && referenceFoods.isEmpty && referenceResults.isCurrent(for: searchText)
+                    && restaurantFoods.isEmpty && restaurantResults.isCurrent(for: searchText) {
             // `ContentUnavailableView.search(text:)` with actions.
             ContentUnavailableView {
                 Label("No Results for “\(searchText.trimmed)”", systemImage: "magnifyingglass")
@@ -456,6 +466,28 @@ struct EntryForm: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("entry-reference-\(reference.id)")
             ReferenceFavoriteButton(food: reference)
+        }
+    }
+
+    private func restaurantRow(_ result: RestaurantMenuSearch.Result) -> some View {
+        Button {
+            choose(result)
+        } label: {
+            HStack {
+                RestaurantFoodRow(result: result, energyUnit: energyUnit)
+                Spacer()
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("entry-restaurant-\(result.item.name)")
+    }
+
+    /// A restaurant food with a matching copy goes on to its amount. Others
+    /// do nothing until they can be confirmed (plan 90, task 16).
+    private func choose(_ result: RestaurantMenuSearch.Result) {
+        if case .copied(let food) = result.status(in: modelContext) {
+            chosenFood = food
         }
     }
 

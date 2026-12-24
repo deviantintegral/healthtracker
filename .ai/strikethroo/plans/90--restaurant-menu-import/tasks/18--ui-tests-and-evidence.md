@@ -26,6 +26,7 @@ XCUITest on iOS and macOS following this project's gate/evidence conventions, an
 - [ ] The flow is also captured as numbered screenshots (import, preview, Save Restaurant, search, confirm, amount, logged, Undo) for the PR's recording.
 - [ ] `.github/scripts/ui-test-selection.sh` maps `HealthTracker/RestaurantImport/` and the new Foods files to `RestaurantMenuTests`; the class has lines in `.github/scripts/ui-test-budget.txt` and the durations table; `scripts/check-ui-test-map.sh` passes.
 - [ ] Verification: `scripts/mac-vm/run.sh ios --changed` and `scripts/mac-vm/run.sh macos --changed` pass, and `run.sh ios --evidence` (or the documented way to run one class's evidence tests) produces the screenshots (exit 75: say so and let CI run them). Each test stays inside the 5-minute allowance and the gate flow's parts within 180 s of iPhone time.
+- [ ] `unit_seconds` in `.github/scripts/ui-test-selection.sh` is raised to match the unit tests' measured time on the iPhone simulator now that the page loader's tests are in it (about 35 s when measured in phase 5; measure again), and `scripts/check-ui-test-map.sh` passes. The map entry `HealthTracker/RestaurantImport/ smoke` added in phase 4 is replaced with the classes that cover it.
 
 Use your internal Todo tool to track these and keep on track.
 

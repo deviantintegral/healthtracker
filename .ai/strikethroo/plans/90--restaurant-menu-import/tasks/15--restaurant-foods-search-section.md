@@ -2,7 +2,7 @@
 id: 15
 group: "restaurants-ui"
 dependencies: [7]
-status: "pending"
+status: "completed"
 created: 2026-12-24
 skills:
   - swiftui
@@ -19,12 +19,12 @@ Show saved menus' foods in food search: a Restaurant Foods section between My Fo
 SwiftUI lists and search on iOS and macOS, with search work kept off the main thread.
 
 ## Acceptance Criteria
-- [ ] `HealthTracker/Foods/RestaurantFoods.swift` holds a `RestaurantFoodsSection` (header "Restaurant Foods") and the search that feeds it: it loads saved menus' names, identifiers and items once, refreshes when a menu changes, and runs `RestaurantMenuSearch.search` in a detached task with the same debounce the reference search uses, so typing never blocks the main thread.
-- [ ] Add Food (`HealthTracker/Log/EntryForm.swift`) and Foods (`HealthTracker/Foods/FoodsView.swift`) show the section between My Foods and Reference Foods when the query has matches, and not at all when it has none or no menu is saved.
-- [ ] A row shows the food's name and a detail line with the restaurant and the energy in the user's unit (and the serving when there is one), in the style of the other rows' detail lines; VoiceOver reads it as one sentence.
-- [ ] Whether a menu food that is already copied into My Foods still shows under Restaurant Foods follows what Reference Foods do for a copied reference food; read that behaviour in `ReferenceFoods.swift` and match it.
-- [ ] Choosing a row calls a handler the screen provides; in this task the handler opens the first-use flow's placeholder: in Add Food it goes to the amount form for the copy when `RestaurantFoodStore.status` is `.copied`, and otherwise does nothing yet (task 16 adds the confirmation). The build has no unused-code warnings.
-- [ ] Verification: `scripts/mac-vm/run.sh build` passes with no warnings on macOS and iPhone (exit 75: say so).
+- [x] `HealthTracker/Foods/RestaurantFoods.swift` holds a `RestaurantFoodsSection` (header "Restaurant Foods") and the search that feeds it: it loads saved menus' names, identifiers and items once, refreshes when a menu changes, and runs `RestaurantMenuSearch.search` in a detached task with the same debounce the reference search uses, so typing never blocks the main thread.
+- [x] Add Food (`HealthTracker/Log/EntryForm.swift`) and Foods (`HealthTracker/Foods/FoodsView.swift`) show the section between My Foods and Reference Foods when the query has matches, and not at all when it has none or no menu is saved.
+- [x] A row shows the food's name and a detail line with the restaurant and the energy in the user's unit (and the serving when there is one), in the style of the other rows' detail lines; VoiceOver reads it as one sentence.
+- [x] Whether a menu food that is already copied into My Foods still shows under Restaurant Foods follows what Reference Foods do for a copied reference food; read that behaviour in `ReferenceFoods.swift` and match it.
+- [x] Choosing a row calls a handler the screen provides; in this task the handler opens the first-use flow's placeholder: in Add Food it goes to the amount form for the copy when `RestaurantFoodStore.status` is `.copied`, and otherwise does nothing yet (task 16 adds the confirmation). The build has no unused-code warnings.
+- [x] Verification: `scripts/mac-vm/run.sh build` passes with no warnings on macOS and iPhone (exit 75: say so).
 
 Use your internal Todo tool to track these and keep on track.
 

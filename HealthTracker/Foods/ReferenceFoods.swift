@@ -8,6 +8,9 @@ import SwiftUI
 /// is decoded on first use (a few megabytes of JSON), so the first search
 /// takes a moment and every later one is quick.
 enum ReferenceSearch {
+    /// The pause in typing before a search runs.
+    static let debounce = Duration.milliseconds(120)
+
     /// The catalogue, decoded in the background the first time.
     static func catalogue() async -> ReferenceCatalogue? {
         await Task.detached(priority: .userInitiated) { ReferenceCatalogue.bundled }.value
@@ -18,7 +21,7 @@ enum ReferenceSearch {
     static func results(for text: String, excluding copied: Set<String>) async -> ReferenceResults {
         guard !text.trimmed.isEmpty else { return ReferenceResults(query: text) }
         // Typing replaces this task; wait for a pause before searching.
-        try? await Task.sleep(for: .milliseconds(120))
+        try? await Task.sleep(for: debounce)
         guard !Task.isCancelled else { return ReferenceResults() }
         let region = Locale.current.region?.identifier
         let foods = await Task.detached(priority: .userInitiated) {

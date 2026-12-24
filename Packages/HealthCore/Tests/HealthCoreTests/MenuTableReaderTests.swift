@@ -141,6 +141,28 @@ struct MenuTableReaderTests {
     }
 
     /// A web page's table has its section heading above its header.
+    /// As on a web page, where a tall title and heading are spaced close to
+    /// the table for their size.
+    @Test(arguments: [2, 3])
+    func largeHeadingsOverATallHeader(headerLines: Int) throws {
+        let lines = [["Serving", "", "", "Total"], ["Size", "Calories", "Protein", "Carbohydrate"], ["(g)", "each", "(g)", "content"]]
+            .suffix(headerLines)
+        var runs = [run("Nutrition", x: 10, y: 0, height: 28), run("Burgers", x: 10, y: 46, height: 24)]
+        for (index, line) in lines.enumerated() {
+            runs += line.enumerated().filter { !$1.isEmpty }.map { run($1, x: 200 + 60 * Double($0), y: 80 + 13 * Double(index), height: 13) }
+        }
+        runs += ["Lane Classic Burger", "285", "640", "36", "35"].enumerated()
+            .map { run($1, x: $0 == 0 ? 16 : 140 + 60 * Double($0), y: 125, height: 13) }
+
+        let tables = MenuTableReader.tables(in: MenuDocument(kind: .webPage, runs: runs))
+        let table = try #require(tables.first)
+        #expect(tables.count == 1)
+        #expect(table.columns.last?.headerText == lines.map { $0[3] }.joined(separator: " "))
+        #expect(table.columns.last?.role == .nutrient(.totalCarbohydrate))
+        #expect(headings(table) == ["Burgers"])
+        #expect(items(table).map(\.cells) == [["285", "640", "36", "35"]])
+    }
+
     @Test func headingAboveARepeatedHeader() throws {
         var runs: [PositionedText] = []
         for (index, section) in ["Soups", "Sides"].enumerated() {

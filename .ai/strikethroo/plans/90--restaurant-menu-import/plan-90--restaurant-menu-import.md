@@ -427,10 +427,10 @@ Tasks 14, 15, 16 and 17 all edit `FoodsView.swift`, so they are chained rather t
 - ✔️ Task 10: PDF text extractor (depends on: 01, 04)
 - ✔️ Task 13: Import preview and saving the menu (depends on: 04, 05, 06)
 
-### Phase 5: Web loading and search
+### ✅ Phase 5: Web loading and search
 **Parallel Tasks:**
-- Task 11: Web page loader with rendered text (depends on: 01, 04, 10)
-- Task 15: Restaurant Foods in search (depends on: 07)
+- ✔️ Task 11: Web page loader with rendered text (depends on: 01, 04, 10)
+- ✔️ Task 15: Restaurant Foods in search (depends on: 07)
 
 ### Phase 6: Import sheet, first use and evaluation
 **Parallel Tasks:**

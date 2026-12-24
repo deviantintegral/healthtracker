@@ -60,11 +60,11 @@ struct MenuTableHeader {
             }
             block.append(cells)
         }
-        var first = start
-        // A section heading close above or below the header isn't part of it.
-        while block.count > 1, isHeading(block[0], beside: block.dropFirst()) {
-            block.removeFirst()
-            first += 1
+        // A heading close above or below the header isn't part of it. One above
+        // took a line the header may need, so the header is found from a line
+        // further down.
+        if block.count > 1, isHeading(block[0], beside: block.dropFirst()) || (block[0].count == 1 && block[1].count == 1) {
+            return nil
         }
         while block.count > 1, isHeading(block[block.count - 1], beside: block.dropLast()) { block.removeLast() }
         guard !block.isEmpty else { return nil }
@@ -74,7 +74,7 @@ struct MenuTableHeader {
             top: block[0].map(\.minY).min()!,
             bottom: block[block.count - 1].map(\.maxY).max()!,
             lineHeight: median(block.flatMap { $0.map(\.height) }),
-            lines: first..<(first + block.count))
+            lines: start..<(start + block.count))
         return header.nutrientColumns >= minimumNutrientColumns ? header : nil
     }
 
