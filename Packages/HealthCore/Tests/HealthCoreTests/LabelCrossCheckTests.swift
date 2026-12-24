@@ -72,7 +72,7 @@ struct LabelCrossCheckTests {
         #expect(reasons(draft, .totalFat) == [])
     }
 
-    @Test func kilojoulesInTheTextReplaceADifferentKilocalorieValue() {
+    @Test func kilojoulesInTheTextNeverReplaceCalories() {
         let same = build(scanned(Row(name: "Calories", amount: "250", unit: "")), "Energy 1046 kJ")
         #expect(reasons(same, .energy) == [])
         #expect(same.label.nutrients[.energy] == 250)
@@ -82,10 +82,25 @@ struct LabelCrossCheckTests {
         #expect(reasons(close, .energy) == [])
         #expect(close.label.nutrients[.energy] == 150)
 
+        // A label that prints both works each out from its own factors, so
+        // its kilojoules can be more than rounding away from its Calories.
+        let oil = build(scanned(Row(name: "Calories", amount: "824", unit: "")), "Energy 3389 kJ", "824 kcal")
+        #expect(reasons(oil, .energy) == [.unconfirmed])
+        #expect(oil.label.nutrients[.energy] == 824)
+
         let different = build(scanned(Row(name: "Calories", amount: "140", unit: "")), "Energy 630 kJ")
-        let stated = 630 / 4.184
-        #expect(reasons(different, .energy) == [.replacedFromText(read: 140, stated: stated)])
-        #expect(different.label.nutrients[.energy] == stated)
+        #expect(reasons(different, .energy) == [.unconfirmed])
+        #expect(different.label.nutrients[.energy] == 140)
+
+        // "1 046 kJ" isn't 1 Calorie or 11.
+        let split = build(scanned(Row(name: "Calories", amount: "250", unit: "")), "Énergie 1 046 kJ", "250 kcal")
+        #expect(reasons(split, .energy) == [])
+        #expect(split.label.nutrients[.energy] == 250)
+
+        // Kilojoules still fill Calories the model left out.
+        let filled = build(scanned(Row(name: "Protein", amount: "2", unit: "g")), "Energy 630 kJ")
+        #expect(reasons(filled, .energy) == [.filledFromText])
+        #expect(filled.label.nutrients[.energy] == 630 / 4.184)
 
         // Calories in the text are exact: 151 isn't 150.
         let exact = build(scanned(Row(name: "Calories", amount: "150", unit: "")), "Calories 151")

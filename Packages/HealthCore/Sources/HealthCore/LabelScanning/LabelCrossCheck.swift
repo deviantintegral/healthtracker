@@ -8,6 +8,9 @@ enum LabelCrossCheck {
 
     /// A label prints whole Calories and whole kilojoules, so a kilojoule
     /// row converts to a fraction of a Calorie off the printed Calories.
+    /// Within this the row confirms the model's Calories. It never replaces
+    /// them: a label that prints both works each out from its own factors,
+    /// so the two can differ by more, and the printed Calories are right.
     private static let kilojouleRounding = 1.0
 
     /// The merged values and the flags that say where they came from.
@@ -18,8 +21,8 @@ enum LabelCrossCheck {
         // The normaliser's rules, so there is one set of conversions.
         let rows = OCRNutrientRows.rows(in: panel)
         let text = LabelNormalizer.normalize(ScannedLabel(nutrients: rows)).nutrients
-        // Energy the text states only in kilojoules agrees with the model's
-        // Calories within the rounding, and the model's value is kept.
+        // Energy the text states only in kilojoules confirms the model's
+        // Calories within the rounding. Either way the model's value is kept.
         let energyInKilojoulesOnly = !rows.contains { row in
             NutrientNameMatcher.match(row.name) == .nutrient(.energy) && LabelUnit(row.unit) != .kilojoules
         }
@@ -35,7 +38,10 @@ enum LabelCrossCheck {
             var reason: LabelFlag.Reason?
             switch (text[nutrient], model[nutrient]) {
             case (let stated?, let read?):
-                if !confirmed.contains(nutrient) {
+                if confirmed.contains(nutrient) { break }
+                if nutrient == .energy, energyInKilojoulesOnly {
+                    reason = .unconfirmed
+                } else {
                     nutrients[nutrient] = stated
                     reason = .replacedFromText(read: read, stated: stated)
                 }

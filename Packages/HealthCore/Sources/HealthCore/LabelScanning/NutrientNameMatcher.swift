@@ -52,9 +52,14 @@ public enum NutrientNameMatcher {
     /// Words that can follow a name: "Sucres totaux", "Fibres alimentaires".
     private static let qualifiers: Set<String> = ["total", "totaux", "totale", "totales", "alimentaire", "alimentaires"]
 
+    /// Words that can come before a name: "Dietary Fiber", "of which sugars",
+    /// "dont sucres".
+    private static let leadIns: Set<String> = ["dietary", "of", "which", "dont"]
+
     /// Whether folded `words` end in a name of `match`, so that an amount
-    /// after them follows the name. "Lipides saturés" ends in one of saturated
-    /// fat's; "calcium enriched" doesn't end in any.
+    /// after them follows the name, with only its own words before it.
+    /// "Lipides saturés" ends in one of saturated fat's; "calcium enriched"
+    /// doesn't end in any, and "soluble fiber" starts with another row's word.
     static func ends(_ words: [String], inNameOf match: Match) -> Bool {
         var words = words[...]
         while let last = words.last, qualifiers.contains(last) { words.removeLast() }
@@ -65,11 +70,10 @@ public enum NutrientNameMatcher {
         case .nutrient(.addedSugars): .nutrient(.totalSugars)
         default: nil
         }
-        return phrases.contains { candidate, names in
-            (candidate == match || candidate == general) && names.contains { name in
-                let name = foldedWords(name)
-                return words.suffix(name.count).elementsEqual(name)
-            }
+        let names = phrases.filter { $0.0 == match || $0.0 == general }.flatMap(\.1).map(foldedWords)
+        let own = Set(names.joined()).union(qualifiers).union(leadIns)
+        return names.contains { name in
+            words.suffix(name.count).elementsEqual(name) && words.dropLast(name.count).allSatisfy(own.contains)
         }
     }
 

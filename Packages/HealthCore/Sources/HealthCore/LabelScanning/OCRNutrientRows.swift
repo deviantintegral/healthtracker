@@ -61,16 +61,13 @@ public enum OCRNutrientRows {
         texts.flatMap { $0.split(whereSeparator: \.isNewline).map(String.init) }
     }
 
-    /// Each cell's lines are read apart. An amount alone in another cell is a
-    /// second column, so the rows it could belong to aren't clear.
+    /// Each cell's lines are read apart. An amount alone on a line, in this
+    /// cell or another, is a second column, so the rows it could belong to
+    /// aren't clear.
     private static func scan(tableRow cells: [String]) -> [Candidate] {
-        let columns = cells.map { lines([$0]).flatMap(loneAmounts) }
-        return cells.enumerated().flatMap { index, cell in
-            lines([cell]).flatMap(scan).filter { candidate in
-                !columns.enumerated().contains { other, amounts in
-                    other != index && amounts.contains { key(candidate.key.nutrient, $0) == candidate.key }
-                }
-            }
+        let alone = cells.flatMap { lines([$0]).flatMap(loneAmounts) }
+        return cells.flatMap { lines([$0]).flatMap(scan) }.filter { candidate in
+            !alone.contains { key(candidate.key.nutrient, $0) == candidate.key }
         }
     }
 
@@ -93,6 +90,9 @@ public enum OCRNutrientRows {
             // unless the first one is the amount that doesn't fit.
             let fitting = segment.amounts.compactMap { amount in key(nutrient, amount).map { ($0, amount) } }
             guard let first = segment.amounts.first, key(nutrient, first) != nil else { return [] }
+            // A bare number before another amount can be a number split at
+            // its thousands ("1 046 kJ"), not Calories.
+            if first.unit.isEmpty, segment.amounts.count > 1 { return [] }
             return fitting.compactMap { key, amount in
                 guard fitting.filter({ $0.0 == key }).count == 1, let number = LabelNumber.parse(amount.number) else { return nil }
                 let grams = LabelUnit(amount.unit)?.grams
@@ -177,7 +177,9 @@ public enum OCRNutrientRows {
     }
 
     /// The nutrient (nil for salt) a segment's words name, and the name to
-    /// give the row. The words must end in the name, and name nothing else.
+    /// give the row. The words must name nothing else, and the ones next to
+    /// the amount (after a "/", the second language's) must be the name's
+    /// own: "Soluble Fiber" is a row under fibre, not fibre.
     private static func name(_ words: [String]) -> (String, Nutrient?)? {
         let text = words.joined(separator: " ").drop { !$0.isLetter }
         if NutrientNameMatcher.match(String(text)) == .unknown { return repairedName(words) }
@@ -185,7 +187,8 @@ public enum OCRNutrientRows {
         let parts = words.split { ["+", "&", "and", "et"].contains($0.lowercased()) }
         let matches = parts.map { NutrientNameMatcher.match($0.joined(separator: " ")) }.filter { $0 != .unknown }
         guard let match = matches.first, matches.allSatisfy({ $0 == match }),
-              NutrientNameMatcher.ends(foldedWords(String(text)), inNameOf: match)
+              let nearest = words.split(separator: "/").last,
+              NutrientNameMatcher.ends(foldedWords(nearest.joined(separator: " ")), inNameOf: match)
         else { return nil }
         switch match {
         case .nutrient(let nutrient): return (String(text), nutrient)

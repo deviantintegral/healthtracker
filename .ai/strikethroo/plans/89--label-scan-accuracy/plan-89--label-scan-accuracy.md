@@ -174,6 +174,7 @@ Each word of the name and of the brand is looked for in the OCR text of both pho
 - The `name` guide and `instructions(for:)` describe the everyday name (the product line people say first, then the variety or flavour, never only a flavour, only words printed on the package) without naming a real product. Plan 55's rules stay; only its examples go.
 - The `brand` guide gains one sentence: the brand is the maker's name or logo, not a slogan or claim printed on the package. No example names a real product.
 - These changes can't be tested on CI. The final run measures both against the first run. If brands aren't better, or any other field is worse, the brand sentence is removed and the user runs the evaluation a third time to confirm (Plan Clarifications).
+- **Outcome (2026-12-23):** neither change shipped. Names and brands were worse without the examples in the second and third runs, with and without the brand sentence, so the instructions and guides are back to their text before this plan (Plan Clarifications, second and third run). A LabelScanning test pins the examples, and the name check flags an example word that leaks into another product's name.
 
 ### Replay Test (HealthCore tests)
 
@@ -277,6 +278,7 @@ Scan speed (#118), checks against the % Daily Value column, using bundled barcod
 - 2026-12-23: First run reviewed (PR #395). The misses match #175. Vision found a table on one panel of five, so the row reader uses recognised lines. The user chose the damaged-first-letter rule and the tolerant name and brand match, and confirmed the fixtures' expected values. Doritos' OCR difference between runs is Vision's (one line read "Dorites" or "Doritos"); no app code changed.
 - 2026-12-23: Second run reviewed (PR #395). Nutrients all right; names and brands worse than the first run. The user chose the plan's rule: the brand sentence was removed for a third run.
 - 2026-12-23: Third run reviewed (PR #395). Names were still worse without the examples, so the model's instructions are back to their text before the plan, and the recordings are the first run's. The plan's instruction changes did not ship; the "Model Instructions" section describes what was tried.
+- 2026-12-23: After an independent review of the diff, the row reader got stricter, each with tests: a kilojoule-only row never replaces Calories (it confirms within 1 kcal, or fills a missing value); a bare number before another amount gives no energy row ("1 046 kJ"); only a nutrient's own words may come before its amount ("Soluble Fiber" and "Other Carbohydrate" are no longer read as fibre and carbohydrate); a lone amount in the same table cell counts as a second column. The replay test now fails when the text adds a value `expected.json` doesn't list.
 
 ## Execution Blueprint
 
@@ -337,9 +339,9 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 11: Documentation for the cross-check and the recordings (depends on: 8, 10)
 
-### Phase 10: Final Run
+### ✅ Phase 10: Final Run
 **Parallel Tasks:**
-- Task 12: Final run: measure, decide the brand sentence, and report (depends on: 11; needs the user's evaluation run, and their confirmations in the PR)
+- ✔️ Task 12: Final run: measure, decide the brand sentence, and report (depends on: 11; needs the user's evaluation run, and their confirmations in the PR)
 
 ### Post-phase Actions
 

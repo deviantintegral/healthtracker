@@ -103,6 +103,14 @@ struct LabelScanReplayTests {
                     }
                 }
 
+                // Scoring skips a nutrient `expected.json` doesn't list, so a
+                // value the photos' text adds for one is caught here.
+                let before = Set(alone[index]?.label.nutrients.knownNutrients ?? [])
+                for nutrient in drafts[index]?.label.nutrients.knownNutrients ?? []
+                where !before.contains(nutrient) && expected.nutrients[nutrient.rawValue] == nil {
+                    Issue.record("The photos’ text added a value the label doesn’t state. \(fixture), \(nutrient.rawValue), run \(index + 1)")
+                }
+
                 let right = results.filter(\.correct).count
                 let flagged = results.filter { !$0.correct && $0.flagged }.count
                 let unflagged = results.filter { !$0.correct && !$0.flagged }.count

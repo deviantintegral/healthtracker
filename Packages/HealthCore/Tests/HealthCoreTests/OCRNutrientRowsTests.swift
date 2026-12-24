@@ -83,6 +83,31 @@ struct OCRNutrientRowsTests {
         #expect(read(transcript) == [])
     }
 
+    @Test func aSecondAmountInTheSameCellIsASecondColumn() {
+        let table = RecognizedPage(tableRows: [["Fat 8 g\n12 g"], ["Sodium 10 mg\n20 mg", "1 %"], ["Protein 2 g\n4 %"]])
+        #expect(read(table) == ["Protein|2|g"])
+    }
+
+    /// "1 046 kJ" reads as "1" and "046 kJ", and a bare number is Calories.
+    @Test func aNumberSplitAtItsThousandsGivesNoEnergyRow() {
+        #expect(read("Energy 1 046 kJ / 250 kcal") == [])
+        #expect(read("Énergie 1 046 kJ") == [])
+        #expect(read("Energy 8 400 kJ / 2 000 kcal") == [])
+        #expect(read("Sodium 1 200 mg") == [])
+    }
+
+    /// A row under a nutrient ("Soluble Fiber") ends in its name, and isn't it.
+    @Test func aRowUnderANutrientIsNotThatNutrient() {
+        #expect(read("Soluble Fiber 2 g", "Other Carbohydrate 12 g", "Net Carbs 3 g") == [])
+        #expect(read("Omega-3 Polyunsaturated Fat 0.5 g", "Insoluble Fibre / Fibres insolubles 1 g") == [])
+        #expect(read("Other Carbohydrate / Autres glucides 12 g") == [])
+        // The name's own words, in either language, still count.
+        #expect(read("Dietary Fiber 4 g", "Total Carbohydrate 20 g", "Saturated Fat 1 g", "Lipides saturés 1 g")
+            == ["Dietary Fiber|4|g", "Total Carbohydrate|20|g", "Saturated Fat|1|g"])
+        #expect(read("of which sugars 5 g", "dont saturés 1 g") == ["of which sugars|5|g", "dont saturés|1|g"])
+        #expect(read("Colesterol / Cholestérol 0 mg") == ["Colesterol / Cholestérol|0|mg"])
+    }
+
     @Test func linesThatDisagreeGiveNoRow() {
         #expect(read("Sodium 170 mg", "Sodium 110 mg", "Fat 8 g") == ["Fat|8|g"])
         // The same amount twice, in one unit or another, is one row.
