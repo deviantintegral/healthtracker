@@ -52,22 +52,21 @@ final class WatchLink {
     }
 
     func start() {
+        // One stream, drained in order: WatchConnectivity delivers a queued
+        // log before its queued undo, and the undo finds nothing if it's
+        // handled first. A task for each wouldn't promise that order.
+        let (requests, incoming) = AsyncStream.makeStream(of: IncomingRequest.self)
+        Task { [weak self] in
+            for await request in requests {
+                self?.handle(request)
+            }
+        }
         let delegate = Delegate(
             stateDidChange: { [weak self] in
                 Task { @MainActor in self?.sendSnapshot() }
             },
-            didReceiveRequest: { [weak self] data, reply in
-                Task { @MainActor in
-                    guard let self else { return }
-                    let replyData = self.apply(requestData: data)
-                    var message: [String: Any] = [:]
-                    if let replyData { message[WatchMessageKey.reply] = replyData }
-                    // The fresh snapshot rides along, so the watch's totals
-                    // update with the check mark.
-                    if let snapshot = self.snapshotData() { message[WatchMessageKey.snapshot] = snapshot }
-                    reply?.send(message)
-                    self.sendSnapshot()
-                }
+            didReceiveRequest: { data, reply in
+                incoming.yield(IncomingRequest(data: data, reply: reply))
             },
             didReceiveSearch: { [weak self] data, reply in
                 Task { @MainActor in
@@ -202,6 +201,23 @@ final class WatchLink {
     }
 
     // MARK: Requests
+
+    /// A request on its way to the main actor, with its reply handler (`nil`
+    /// for a queued one, which wants no reply).
+    private struct IncomingRequest: Sendable {
+        let data: Data
+        let reply: Reply?
+    }
+
+    private func handle(_ request: IncomingRequest) {
+        var message: [String: Any] = [:]
+        if let replyData = apply(requestData: request.data) { message[WatchMessageKey.reply] = replyData }
+        // The fresh snapshot rides along, so the watch's totals update with
+        // the check mark.
+        if let snapshot = snapshotData() { message[WatchMessageKey.snapshot] = snapshot }
+        request.reply?.send(message)
+        sendSnapshot()
+    }
 
     /// Has HealthStore handle a request, keeps the ledger it returns and
     /// passes on its reply.
