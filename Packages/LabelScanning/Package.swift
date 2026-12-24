@@ -15,6 +15,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "LabelScanning", dependencies: ["HealthCore"]),
-        .testTarget(name: "LabelScanningTests", dependencies: ["LabelScanning"]),
+        .testTarget(name: "LabelScanningTests", dependencies: [
+            "LabelScanning",
+            .product(name: "LabelScanEvaluation", package: "HealthCore"),
+        ]),
     ]
 )

@@ -150,7 +150,7 @@ public struct ScanTiming: Sendable {
     /// as part of its model request.
     public var promptBudget: Duration?
     public var modelRequests: [ModelRequest] = []
-    /// HealthCore's normalisation and checks.
+    /// HealthCore's normalisation and checks, against the OCR text too.
     public var draft: Duration?
     /// From preparing the scan (Scan Label opening) to Read Label.
     public var beforeReadLabel: Duration = .zero
@@ -161,10 +161,17 @@ public struct ScanTiming: Sendable {
     public var model: Duration { modelRequests.reduce(.zero) { $0 + $1.duration } }
 }
 
-/// A scan's outcome and how long its stages took.
+/// A scan's outcome, how long its stages took, and what it was made from,
+/// for the evaluation.
 public struct ScanReport: Sendable {
     public var outcome: ScanOutcome
     public var timing: ScanTiming
+    /// The OCR text the models were given. Empty for a photo the scan has
+    /// none of, and when it stopped before the models.
+    public var frontText = RecognizedPage()
+    public var panelText = RecognizedPage()
+    /// The model's raw reading. Nil when there was none.
+    public var reading: ScannedLabel?
 }
 
 /// The scanning pipeline: OCR, model selection, the model, then
@@ -230,10 +237,12 @@ public struct LabelScanner: Sendable {
         let readLabelAt = clock.now
         let interval = signposts.begin("Read Label")
         var timing = ScanTiming(beforeReadLabel: readLabelAt - prepared.preparedAt)
-        func finish(_ outcome: ScanOutcome) -> ScanReport {
+        var frontText = RecognizedPage()
+        var panelText = RecognizedPage()
+        func finish(_ outcome: ScanOutcome, reading: ScannedLabel? = nil) -> ScanReport {
             timing.afterReadLabel = clock.now - readLabelAt
             signposts.end("Read Label", interval)
-            return ScanReport(outcome: outcome, timing: timing)
+            return ScanReport(outcome: outcome, timing: timing, frontText: frontText, panelText: panelText, reading: reading)
         }
 
         let (photos, early) = prepared.readLabel()
@@ -256,6 +265,9 @@ public struct LabelScanner: Sendable {
         // Cancelled work never reaches the model.
         guard !ready.cancelled, !Task.isCancelled else { return finish(.failed(ScanFailureReason.other.labelMessage)) }
 
+        frontText = ready.input.frontText
+        panelText = ready.input.panelText
+
         var lastError: (any Error)?
         for tier in tiers {
             guard let model = models.first(where: { $0.tier == tier }) else { continue }
@@ -273,10 +285,12 @@ public struct LabelScanner: Sendable {
 
                 let draftStart = clock.now
                 let draftInterval = signposts.begin("Draft")
-                let draft = LabelDraftBuilder.build(from: reading.scanned)
+                let draft = LabelDraftBuilder.build(
+                    from: reading.scanned, front: ready.input.frontText, panel: ready.input.panelText
+                )
                 signposts.end("Draft", draftInterval)
                 timing.draft = clock.now - draftStart
-                return finish(.draft(draft, tier: tier, strategy: reading.strategy))
+                return finish(.draft(draft, tier: tier, strategy: reading.strategy), reading: reading.scanned)
             } catch {
                 signposts.end("Model", modelInterval)
                 timing.modelRequests.append(.init(tier: tier, strategy: nil, duration: clock.now - start))

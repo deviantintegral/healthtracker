@@ -2,7 +2,8 @@ import CoreGraphics
 import Foundation
 import FoundationModels
 import HealthCore
-import LabelScanning
+import LabelScanEvaluation
+@testable import LabelScanning
 import Testing
 
 /// The pipeline with stubbed OCR and model, so it runs on CI, which has no
@@ -29,6 +30,25 @@ struct LabelScannerTests {
         struct QuotaReached: Error {}
         func read(_ input: LabelReaderInput) async throws -> LabelReading { throw QuotaReached() }
     }
+
+    /// Reads the front from an 8-pixel-wide photo and the panel from any
+    /// other: a name word ("Mango") is missing from the front's text, and the
+    /// panel's Fat row disagrees with `cannedLabel`'s.
+    struct DisagreeingPages: PageReading {
+        func read(_ image: CGImage) async throws -> RecognizedPage {
+            image.width == 8
+                ? RecognizedPage(transcript: "Dole Pineapple Passion Cocktail")
+                : RecognizedPage(transcript: "Nutrition Facts", tableRows: [["Fat / Lipides 8 g"]])
+        }
+    }
+
+    static let widePhoto: LabelPhoto = {
+        let context = CGContext(
+            data: nil, width: 16, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        return LabelPhoto(context.makeImage()!)
+    }()
 
     static let photo: LabelPhoto = {
         let context = CGContext(
@@ -66,6 +86,39 @@ struct LabelScannerTests {
         #expect(draft.label.basis == .serving(ServingSize(name: "can", milliliters: 340, kind: .serving)))
         #expect(draft.label.nutrients[.totalCarbohydrate] == 35)
         #expect(!draft.flags(for: .nutrient(.energy)).isEmpty)
+    }
+
+    @Test func theDraftIsCheckedAgainstThePhotosText() async {
+        let scanner = LabelScanner(
+            models: [ScanModel(tier: .onDevice, availability: .available, reader: ScanLanguageAndRepeatTests.LanguageReader())],
+            pageReader: DisagreeingPages()
+        )
+        guard case .draft(let draft, _, _) = await scanner.scan(front: Self.photo, panel: Self.widePhoto) else {
+            Issue.record("Expected a draft")
+            return
+        }
+        #expect(draft.label.nutrients[.totalFat] == 8)
+        #expect(draft.flags(for: .nutrient(.totalFat)).map(\.reason) == [.replacedFromText(read: 5, stated: 8)])
+        #expect(draft.label.name == "Pineapple Passion Mango Cocktail")
+        #expect(draft.flags(for: .name).map(\.reason) == [.notOnPackage(["Mango"])])
+        #expect(draft.flags(for: .brand).isEmpty)
+    }
+
+    @Test func theReportCarriesTheOCRTextAndTheRawReading() async {
+        let model = ScanModel(tier: .onDevice, availability: .available, reader: StubReader(label: Self.cannedLabel))
+        let prepared = LabelScanner(models: [model], pageReader: StubPages()).prepare()
+        prepared.update(front: nil, panel: Self.photo)
+        let report = await LabelScanner(models: [model], pageReader: StubPages()).scan(prepared: prepared)
+        #expect(report.frontText == RecognizedPage())
+        #expect(report.panelText == RecognizedPage(transcript: "Nutrition Facts", tableRows: [["Calories 150"]]))
+        #expect(report.reading == Self.cannedLabel)
+
+        let failing = LabelScanner(models: [ScanModel(tier: .onDevice, availability: .available, reader: FailingReader())], pageReader: StubPages())
+        let failed = failing.prepare()
+        failed.update(front: nil, panel: Self.photo)
+        let failure = await failing.scan(prepared: failed)
+        #expect(failure.panelText.transcript == "Nutrition Facts")
+        #expect(failure.reading == nil)
     }
 
     @Test func unavailableModelFallsBackWithAReason() async {
@@ -180,13 +233,23 @@ struct ScanLanguageAndRepeatTests {
         #expect(french.contains("give each nutrient once, using the English name"))
     }
 
+    /// The name's examples stay in the model's text: without them, names got
+    /// worse in plan 89's evaluation runs. Change them only with an
+    /// evaluation run before and after.
+    @Test func theNameKeepsItsExamples() throws {
+        let schema = String(decoding: try JSONEncoder().encode(GeneratedLabel.generationSchema), as: UTF8.self)
+        #expect(schema.contains("Doritos Nacho Cheese"))
+        #expect(FoundationModelLabelReader<SystemLanguageModel>.instructions(for: .english).contains("Doritos Nacho Cheese"))
+    }
+
     @Test func repeatScansListTheFieldsThatDiffered() async {
+        // The pages state no nutrient, which would fill the missing Calories.
         let scanner = LabelScanner(
             models: [ScanModel(tier: .onDevice, availability: .available, reader: VaryingReader())],
-            pageReader: LabelScannerTests.StubPages()
+            pageReader: VaryingPages(rows: false)
         )
         let scans = await RepeatScans.scan(
-            times: 3, scanner: scanner, pageReader: LabelScannerTests.StubPages(),
+            times: 3, scanner: scanner,
             front: LabelScannerTests.photo, panel: LabelScannerTests.photo
         )
         #expect(scans.runs.count == 3)
@@ -201,6 +264,61 @@ struct ScanLanguageAndRepeatTests {
         let report = scans.report.joined(separator: "\n")
         #expect(report.contains("Drafts identical: no."))
         #expect(report.contains("| name | Pineapple Passion Mango Cocktail | Cocktail ananas passion mangue | Pineapple Passion Mango Cocktail |"))
+    }
+
+    /// Reads "Sodium 170 mg" the first time and "Sodium 110 mg" after.
+    final class VaryingPages: PageReading, @unchecked Sendable {
+        private let lock = NSLock()
+        private var calls = 0
+        private let rows: Bool
+
+        init(rows: Bool = true) {
+            self.rows = rows
+        }
+
+        func read(_ image: CGImage) async throws -> RecognizedPage {
+            let call = lock.withLock {
+                calls += 1
+                return calls
+            }
+            return RecognizedPage(
+                transcript: "Nutrition Facts", tableRows: rows ? [["Sodium \(call == 1 ? 170 : 110) mg"]] : []
+            )
+        }
+    }
+
+    @Test func repeatScansAreRecordedAndWrongFieldsAttributed() async throws {
+        let model = ScanModel(tier: .onDevice, availability: .available, reader: VaryingReader())
+        let scans = await RepeatScans.scan(
+            times: 2, scanner: LabelScanner(models: [model], pageReader: VaryingPages()),
+            front: nil, panel: LabelScannerTests.photo
+        )
+        #expect(!scans.ocrIdentical)
+
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let recording = scans.recording(macOS: "27.0", language: .english)
+        try recording.save(to: folder)
+        #expect(try ScanRecording.load(folder) == recording)
+        #expect(recording.runs.map(\.strategy) == ["guidedWithImages", "guidedWithImages"])
+        #expect(recording.runs[0].reading == LabelScannerTests.cannedLabel)
+        #expect(recording.runs[0].panel.tableRows == [["Sodium 170 mg"]])
+
+        // Every run is scored: the second one has no Calories.
+        let expected = ExpectedValues(
+            status: .draft, name: "Pineapple Passion Mango Cocktail", brand: "Dole", basis: .serving,
+            servingMilliliters: 340, nutrients: ["energy": 150, "sodium": 170]
+        )
+        let score = FixtureScore(product: "stub", drafts: scans.runs.map(\.draft), expected: expected)
+        #expect(score.wrongFields.map(\.key) == ["name", "energy", "sodium"])
+        let report = (Attribution.report(score: score, recording: recording, expected: expected)
+            + [""] + recording.ocrDifferenceReport).joined(separator: "\n")
+        print(report)
+        // The first run's Sodium is filled from its text, so only the
+        // second's (misread as 110) is wrong.
+        #expect(report.contains("| sodium | 2 | model | Sodium 110 mg | none |"))
+        #expect(report.contains("| panel | table | Sodium 110 mg | 2 |"))
     }
 
     /// OCR and a model that take a fixed time.
@@ -224,7 +342,7 @@ struct ScanLanguageAndRepeatTests {
             pageReader: SlowPages()
         )
         let scans = await RepeatScans.scan(
-            times: 2, scanner: scanner, pageReader: LabelScannerTests.StubPages(),
+            times: 2, scanner: scanner,
             front: LabelScannerTests.photo, panel: LabelScannerTests.photo
         )
         for run in scans.runs {
@@ -260,7 +378,7 @@ struct ScanLanguageAndRepeatTests {
             pageReader: LabelScannerTests.StubPages()
         )
         let scans = await RepeatScans.scan(
-            times: 3, scanner: scanner, pageReader: LabelScannerTests.StubPages(),
+            times: 3, scanner: scanner,
             front: LabelScannerTests.photo, panel: LabelScannerTests.photo
         )
         #expect(scans.ocrIdentical)

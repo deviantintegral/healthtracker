@@ -11,6 +11,10 @@ let package = Package(
         // The bundled data files and their loaders. Only the iOS and macOS
         // app and HealthStore link it; the watch links HealthCore alone.
         .library(name: "HealthCoreReferenceData", targets: ["HealthCoreReferenceData"]),
+        // The label scanning evaluation's expected values, recordings and
+        // scoring, for HealthCore's and LabelScanning's tests only. The app
+        // and the watch never link it.
+        .library(name: "LabelScanEvaluation", targets: ["LabelScanEvaluation"]),
     ],
     targets: [
         // ReferenceFoods.json, Barcodes-CA.bin and Barcodes-US.bin are
@@ -27,8 +31,12 @@ let package = Package(
         // copies no data files.
         .target(name: "HealthCore"),
         .testTarget(
-            name: "HealthCoreTests", dependencies: ["HealthCore", "HealthCoreReferenceData"], resources: [.copy("Fixtures")]
+            name: "HealthCoreTests", dependencies: ["HealthCore", "HealthCoreReferenceData", "LabelScanEvaluation"],
+            resources: [.copy("Fixtures")]
         ),
+        // Shared by the replay test here and LabelScanning's evaluation.
+        // No resources, and not linked into the app.
+        .target(name: "LabelScanEvaluation", dependencies: ["HealthCore"]),
         // Reads the reference food sources (USDA FoodData Central, the
         // Canadian Nutrient File and CoFID) for the generator. Not linked
         // into the app.

@@ -47,7 +47,7 @@ RecipeSharingTests 45 3 85 3  # plan 80: the refused-file alert is a gate test (
 RecipeTests 210 3 290 3
 ReferenceFoodsTests 150 2 135 2
 ReminderTests - - 175 8  # iOS only
-ScanFlowTests 390 10 190 4
+ScanFlowTests 390 11 190 5
 # ScrollingTests: raised for its Foods, Edit Food and scan review stages
 # (89-103 s on a Mac VM iPhone, plus 15%), until a full run measures it.
 ScrollingTests 5 0 120 1

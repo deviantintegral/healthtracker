@@ -2,7 +2,7 @@
 id: 12
 group: "verification"
 dependencies: [11]
-status: "pending"
+status: "completed"
 created: 2026-12-22
 skills:
   - data-analysis
@@ -19,17 +19,17 @@ Get the user's final evaluation run, check it against the plan's success criteri
 data-analysis (comparing two runs' recordings and reports), technical-writing (the PR description and the fixtures README).
 
 ## Acceptance Criteria
-- [ ] The user has been asked to run `LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation` on the branch and to push the refreshed recordings with `latest-report.md`'s text (the report is not committed; it goes in the PR). This task waits for them.
-- [ ] Success Criterion 1 is checked field by field against task 4's recordings: no field that was right in every run is wrong in any run, and each of the six nutrient misses is right or flagged in every run. Every field that changed, in either direction, is listed.
-- [ ] Success Criterion 2: flag recall, flags by reason, and whether the Old El Paso name has no "Doritos" or is flagged.
-- [ ] Brand sentence: if brands are not better than in the first run, or any other field is worse, the sentence is removed from the `brand` guide, the user is asked for a third run, and its recordings replace the second's. Otherwise it stays. The PR says which happened and why.
-- [ ] If names got worse without their examples, the PR says so with each name before and after, and the user is asked whether to keep the change. Nothing is reverted without their answer.
-- [ ] If both reports don't name the same macOS version, the user is asked to run the evaluation on `main` too, and that run is the baseline.
-- [ ] The replay test's known-miss list matches the final recordings, and `cd Packages/HealthCore && swift test` passes.
-- [ ] `LabelScanningEvaluation/Fixtures/README.md` states the measured accuracy (date, macOS version, fields right, flags) in place of "scanning accuracy is **not measured**".
-- [ ] The PR description has: every run's report, the field-by-field comparison, the right values each flag reason flagged (for the user to judge noise), task 3's expected-values list for confirmation, the screenshots from task 10 (from CI's `ui-media` artifact, embedded as `POST_EXECUTION.md` "Pull Request UI Evidence" describes), and what is **unverified**.
-- [ ] Once the user confirms the expected values in the PR, every `expected.json` has `"status": "verified"` and no `note` saying it is a draft; the fixtures README no longer calls them drafts. Until they confirm, they stay `draft` and the PR says so.
-- [ ] Anything still wrong is listed in the PR and filed as a new issue; the PR body carries `Closes: #175`.
+- [x] The user has been asked to run `LABEL_SCANNING_EVALUATION=1 swift test --package-path Packages/LabelScanning --filter Evaluation` on the branch and to push the refreshed recordings with `latest-report.md`'s text (the report is not committed; it goes in the PR). This task waits for them.
+- [x] Success Criterion 1 is checked field by field against task 4's recordings: no field that was right in every run is wrong in any run, and each of the six nutrient misses is right or flagged in every run. Every field that changed, in either direction, is listed.
+- [x] Success Criterion 2: flag recall, flags by reason, and whether the Old El Paso name has no "Doritos" or is flagged.
+- [x] Brand sentence: if brands are not better than in the first run, or any other field is worse, the sentence is removed from the `brand` guide, the user is asked for a third run, and its recordings replace the second's. Otherwise it stays. The PR says which happened and why.
+- [x] If names got worse without their examples, the PR says so with each name before and after, and the user is asked whether to keep the change. Nothing is reverted without their answer.
+- [x] If both reports don't name the same macOS version, the user is asked to run the evaluation on `main` too, and that run is the baseline.
+- [x] The replay test's known-miss list matches the final recordings, and `cd Packages/HealthCore && swift test` passes.
+- [x] `LabelScanningEvaluation/Fixtures/README.md` states the measured accuracy (date, macOS version, fields right, flags) in place of "scanning accuracy is **not measured**".
+- [x] The PR description has: every run's report, the field-by-field comparison, the right values each flag reason flagged (for the user to judge noise), task 3's expected-values list for confirmation, the screenshots from task 10 (from CI's `ui-media` artifact, embedded as `POST_EXECUTION.md` "Pull Request UI Evidence" describes), and what is **unverified**.
+- [x] Once the user confirms the expected values in the PR, every `expected.json` has `"status": "verified"` and no `note` saying it is a draft; the fixtures README no longer calls them drafts. Until they confirm, they stay `draft` and the PR says so.
+- [x] Anything still wrong is listed in the PR and filed as a new issue; the PR body carries `Closes: #175`.
 
 Use your internal Todo tool to track these and keep on track.
 

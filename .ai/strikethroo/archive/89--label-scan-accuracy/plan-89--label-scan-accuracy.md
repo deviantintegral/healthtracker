@@ -35,6 +35,11 @@ The user answered these on 2026-12-22, one at a time, and then approved the scop
 | How do UI tests show the new flags? | Auto-resolved (refinement, approved) from `LabelScanService`: the stubbed `StubPageReader` returns no OCR text, so the cross-check doesn't run in today's UI tests and they don't change. A new launch argument gives the stub sample OCR text for the tests that show the new flags. |
 | What isn't cross-checked? | Auto-resolved (refinement, approved): a label with two amount columns (no row is clear, so the draft is built as today), and the basis and serving size (5 of 5 right in #175). Check Label shows the saved and scanned values side by side and no flags, so the new flags don't appear there; its scanned values come from the cross-checked draft. |
 | Does a change to a recording run the replay test in CI? | Auto-resolved (refinement) from `.github/workflows/ci.yml`: yes. Only `.md` files and the listed docs paths skip the `linux` job; `recording.json` and `expected.json` don't. |
+| First run (2026-12-23): OCR has a clear line as read for 3 of the 6 missed rows, 2 more with the first letter missing ("odium 170 mg", "alcium 50 mg") and 1 with it misread ("botassium 100 mg"). Does the stop rule apply, and what does the row reader accept? | User (first run): go on. A row name counts as a nutrient when it matches exactly one nutrient name of 6 or more letters once its first letter is added back or replaced. Rejected: a missing letter only (potassium would keep the model's wrong value, flagged as unconfirmed), and stopping. |
+| First run (2026-12-23): the name and brand check with exact words would flag right values on Doritos (OCR read "Dorites" and Cyrillic "ПАСНО") and WowButter ("WOW SUTTER"). Which check is built? | User (first run): a tolerant match. A word is on the package when the OCR text has it, has it within one letter (words of 5 or more letters), has it split in two, has it joined with its neighbours ("OLDELPASO" for "Old El Paso"), or has it in lookalike letters (Cyrillic or Greek for Latin). Rejected: exact words (4 false flags on the recordings) and dropping the check. |
+| First run (2026-12-23): are the fixtures' expected values confirmed? | User (first run): yes, for all five fixtures. `expected.json` is `verified`. |
+| Second run (2026-12-23, new instructions): brands fell from 3/5 to 2/5, and WowButter's name and one Doritos basis went wrong (69/78 against 72/78, both with the cross-check). What happens to the instructions? | User (second run): the plan's rule. The brand sentence is removed, the examples stay out, and the user runs a third time. If names are still worse than the first run, the original instructions are restored with the first run's recordings, and no fourth run is needed. Rejected: restoring both at once, and keeping both. |
+| Third run (2026-12-23, examples removed, original brand guide): names and brands were as bad as in the second run ("Wow Butter Simple", "Doritos, Cheesy", brand "Los Proces"), so the brand sentence wasn't the cause. What ships? | User (second run's answer, applied): the original instructions, with their examples, and the first run's recordings, which were made with those instructions. 72/78 fields right on every run. The name check flags an example word that leaks into another product's name. The remaining name and brand misses go to a new issue. |
 
 ## Executive Summary
 
@@ -137,7 +142,7 @@ The user runs the evaluation once on the branch, with only the recording changes
 
 **Objective**: get printed numbers right without trusting the model to copy them.
 
-HealthCore reads nutrient rows from the OCR text (table rows when Vision found a table, otherwise the transcript's lines) with the same name, number and unit rules as the normaliser. An OCR row counts only when it's clear: one nutrient name directly followed by one amount, in a unit that fits the nutrient (or none, for Calories). Percentages are ignored. A line naming two nutrients counts only when each name is directly followed by its own amount. Two lines that disagree about one nutrient count for nothing.
+HealthCore reads nutrient rows from the OCR text (the lines of the table's cells when Vision found a table, otherwise the recognised lines; the first run found a table on one panel of five, and the transcript joins some lines) with the same name, number and unit rules as the normaliser. An OCR row counts only when it's clear: one nutrient name directly followed by one amount, in a unit that fits the nutrient (or none, for Calories). Percentages are ignored. A line naming two nutrients counts only when each name is directly followed by its own amount. Two lines that disagree about one nutrient count for nothing. A row name with a damaged first letter ("odium", "botassium") counts when it matches exactly one nutrient name of 6 or more letters once the letter is added back or replaced (Plan Clarifications, first run).
 
 The draft is then built from both readings:
 
@@ -160,7 +165,7 @@ The draft is then built from both readings:
 
 **Objective**: catch a name or brand the model made up.
 
-Each word of the name and of the brand is looked for in the OCR text of both photos, ignoring case, accents and punctuation. A field with a word that isn't there is flagged, and the message names the word. The check never changes the name or brand. It's skipped when there's no OCR text to check against. It can't catch a wrong choice among printed words ("Family Recipe"); the instructions cover that.
+Each word of the name and of the brand is looked for in the OCR text of both photos, ignoring case, accents and punctuation. The match is tolerant, because OCR misreads large type (Plan Clarifications, first run): a word is there when the text has it, has it within one letter (words of 5 or more letters), has it split in two ("WOW SUTTER"), has it joined with its neighbours ("OLDELPASO"), or has it in lookalike letters. A field with a word that isn't there is flagged, and the message names the word. The check never changes the name or brand. It's skipped when there's no OCR text to check against. It can't catch a wrong choice among printed words ("Family Recipe"); the instructions cover that.
 
 ### Model Instructions (LabelScanning)
 
@@ -169,6 +174,7 @@ Each word of the name and of the brand is looked for in the OCR text of both pho
 - The `name` guide and `instructions(for:)` describe the everyday name (the product line people say first, then the variety or flavour, never only a flavour, only words printed on the package) without naming a real product. Plan 55's rules stay; only its examples go.
 - The `brand` guide gains one sentence: the brand is the maker's name or logo, not a slogan or claim printed on the package. No example names a real product.
 - These changes can't be tested on CI. The final run measures both against the first run. If brands aren't better, or any other field is worse, the brand sentence is removed and the user runs the evaluation a third time to confirm (Plan Clarifications).
+- **Outcome (2026-12-23):** neither change shipped. Names and brands were worse without the examples in the second and third runs, with and without the brand sentence, so the instructions and guides are back to their text before this plan (Plan Clarifications, second and third run). A LabelScanning test pins the examples, and the name check flags an example word that leaks into another product's name.
 
 ### Replay Test (HealthCore tests)
 
@@ -269,6 +275,10 @@ Scan speed (#118), checks against the % Daily Value column, using bundled barcod
 - 2026-12-22: Created from #175's report, interactively. The user chose the OCR cross-check with OCR's value winning and flagged, two evaluation runs in one plan, the name and brand changes, and verification of the expected values against the photos, and approved the scope with no backwards-compatibility work.
 - 2026-12-22: Refined interactively. The user set the unconfirmed-value flag rule (at least half of the model's other rows confirmed by OCR) and the third-run rule for the brand sentence. Approved fixes: every run is scored, the replay test fails on any wrong field outside the known misses, flags are counted by reason, shared scoring lives in an evaluation-support target, UI evidence uses sample OCR text behind a launch argument, the stop rule is exact (fewer than 4 of 6), and the limits (two-column labels, serving size, Check Label) are stated.
 - 2026-12-22: Tasks generated (12, in 10 phases). Corrected one sentence under Implementation Risks: the instruction changes are made after the first run, not before it, so that run measures today's instructions.
+- 2026-12-23: First run reviewed (PR #395). The misses match #175. Vision found a table on one panel of five, so the row reader uses recognised lines. The user chose the damaged-first-letter rule and the tolerant name and brand match, and confirmed the fixtures' expected values. Doritos' OCR difference between runs is Vision's (one line read "Dorites" or "Doritos"); no app code changed.
+- 2026-12-23: Second run reviewed (PR #395). Nutrients all right; names and brands worse than the first run. The user chose the plan's rule: the brand sentence was removed for a third run.
+- 2026-12-23: Third run reviewed (PR #395). Names were still worse without the examples, so the model's instructions are back to their text before the plan, and the recordings are the first run's. The plan's instruction changes did not ship; the "Model Instructions" section describes what was tried.
+- 2026-12-23: After an independent review of the diff, the row reader got stricter, each with tests: a kilojoule-only row never replaces Calories (it confirms within 1 kcal, or fills a missing value); a bare number before another amount gives no energy row ("1 046 kJ"); only a nutrient's own words may come before its amount ("Soluble Fiber" and "Other Carbohydrate" are no longer read as fibre and carbohydrate); a lone amount in the same table cell counts as a second column. The replay test now fails when the text adds a value `expected.json` doesn't list.
 
 ## Execution Blueprint
 
@@ -291,47 +301,47 @@ graph TD
     011 --> 012[Task 12: Final run and results, needs the user's run]
 ```
 
-### Phase 1: Evaluation Support and Expected Values
+### ✅ Phase 1: Evaluation Support and Expected Values
 **Parallel Tasks:**
-- Task 1: Evaluation support target in HealthCore
-- Task 3: Check the fixtures' expected values against the photos
+- ✔️ Task 1: Evaluation support target in HealthCore
+- ✔️ Task 3: Check the fixtures' expected values against the photos (no corrections)
 
-### Phase 2: Recordings in the Evaluation
+### ✅ Phase 2: Recordings in the Evaluation
 **Parallel Tasks:**
-- Task 2: Scan report, recordings and attribution in the evaluation (depends on: 1)
+- ✔️ Task 2: Scan report, recordings and attribution in the evaluation (depends on: 1)
 
-### Phase 3: First Run
+### ✅ Phase 3: First Run
 **Parallel Tasks:**
-- Task 4: First run: recordings and what they show (depends on: 2, 3; needs the user's evaluation run on their Apple Intelligence Mac)
+- ✔️ Task 4: First run: recordings and what they show (depends on: 2, 3; needs the user's evaluation run on their Apple Intelligence Mac)
 
-### Phase 4: OCR Rows
+### ✅ Phase 4: OCR Rows
 **Parallel Tasks:**
-- Task 5: Read clear nutrient rows from OCR text (depends on: 4)
+- ✔️ Task 5: Read clear nutrient rows from OCR text (depends on: 4)
 
-### Phase 5: Cross-Check
+### ✅ Phase 5: Cross-Check
 **Parallel Tasks:**
-- Task 6: Cross-check the model's nutrient rows against OCR, with flags (depends on: 5)
+- ✔️ Task 6: Cross-check the model's nutrient rows against OCR, with flags (depends on: 5)
 
-### Phase 6: Grounding
+### ✅ Phase 6: Grounding
 **Parallel Tasks:**
-- Task 7: Flag name and brand words that aren't on the package (depends on: 6)
+- ✔️ Task 7: Flag name and brand words that aren't on the package (depends on: 6)
 
-### Phase 7: Replay and Scanner
+### ✅ Phase 7: Replay and Scanner
 **Parallel Tasks:**
-- Task 8: Replay the recordings through HealthCore on Linux (depends on: 7)
-- Task 9: Cross-checked drafts and new instructions in the scanner (depends on: 7)
+- ✔️ Task 8: Replay the recordings through HealthCore on Linux (depends on: 7)
+- ✔️ Task 9: Cross-checked drafts and new instructions in the scanner (depends on: 7)
 
-### Phase 8: UI Evidence
+### ✅ Phase 8: UI Evidence
 **Parallel Tasks:**
-- Task 10: Show the new flags in the food form's review, with UI tests (depends on: 9)
+- ✔️ Task 10: Show the new flags in the food form's review, with UI tests (depends on: 9)
 
-### Phase 9: Documentation
+### ✅ Phase 9: Documentation
 **Parallel Tasks:**
-- Task 11: Documentation for the cross-check and the recordings (depends on: 8, 10)
+- ✔️ Task 11: Documentation for the cross-check and the recordings (depends on: 8, 10)
 
-### Phase 10: Final Run
+### ✅ Phase 10: Final Run
 **Parallel Tasks:**
-- Task 12: Final run: measure, decide the brand sentence, and report (depends on: 11; needs the user's evaluation run, and their confirmations in the PR)
+- ✔️ Task 12: Final run: measure, decide the brand sentence, and report (depends on: 11; needs the user's evaluation run, and their confirmations in the PR)
 
 ### Post-phase Actions
 
@@ -342,3 +352,31 @@ graph TD
 ### Execution Summary
 - Total Phases: 10
 - Total Tasks: 12
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-23
+
+### Results
+- A scan's nutrient values are checked against the rows the panel's OCR text states clearly, and its name and brand words against the photos' text (HealthCore, `LabelDraftBuilder.build(from:front:panel:)`). Corrections and doubts are flagged in the food form's review.
+- The evaluation writes each run to `recording.json`, attributes each miss to OCR, the model or the normaliser, and a HealthCore test replays the recordings on Linux.
+- Measured on 2026-12-23 (macOS 27.3.1, 5 products, 3 scans each): 72 of 78 fields right on every scan, against 66 of 78 for the model alone. Every nutrient value is right; all 18 corrections are flagged. All six nutrient misses from #175 are fixed.
+- The model's instructions are unchanged. The plan's two instruction changes were measured in the second and third runs, made names and brands worse, and were reverted with the user's agreement.
+- Success Criteria: 1, 3, 4 and 5 met. 2 met from the replay's output (flags on wrong values 3 of 16, by reason; the Old El Paso name is flagged), not from `latest-report.md`, which was never posted. 6 and 7 are checked by CI once the PR is ready; the screenshots were captured and viewed on a Mac VM.
+
+### Noteworthy Events
+- Three evaluation runs were needed, as the plan allowed. Second run (no name examples, brand sentence): 69/78. Third run (no name examples): 70/78. Both had "Wow Butter Simple" for WowButter Creamy and lower-case names; the first run's instructions and recordings ship.
+- Vision's OCR of the Doritos front varied between scans of the same photo ("Dorites" and "Doritos"), which changed the model's name for it. Noted on #175.
+- `latest-report.md` was not posted for any run, so timings were not compared.
+- Code review gate, verbatim: `{"kind":"skipped","reason":"no-reviewer-candidate","detail":"No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: this sign-in ends between 2026-12-29 and 2027-01-01 (in 5 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\nWarning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. The shell write was blocked because Claude Code needs your approval before a command can create files in this workspace. I didn't try another way around that, and nothing was written.\n\nThis is the command I ran:\n\n```bash\nprintf 'strikethroo-readiness:0aff494b-d918-4bd3-a030-e282e1ae247f\\n' > strikethroo-readiness.txt\n```\n\nTo finish this, you can do one of the following:\n- **Approve it:** tell me to retry, then accept the permission prompt.\n- **Change the permissions:** if this is an automated check with nobody to answer prompts, start the session in a permission mode that allows shell writes in the workspace.\n- **Run it yourself:** enter the command above from `/tmp/strikethroo-harness-probe-ng4TBy`. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH.","action":"continue","codeReview":"Failed; No reviewer performed a certified review. No harness passed the clean-session readiness check; review gate skipped. claude (current harness): Harness exited 0 but did not create the required readiness file with the expected content. stderr: Warning: this sign-in ends between 2026-12-29 and 2027-01-01 (in 5 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs. Warning: claude.ai MCP servers blocked by enterprise policy: claude.ai Claude Data, claude.ai Claude Docs, claude.ai Meetings, claude.ai Intuit QuickBooks, claude.ai Google Calendar, claude.ai Slack, claude.ai Zoho CRM, claude.ai Gmail stdout: I couldn't create `strikethroo-readiness.txt`. The shell write was blocked because Claude Code needs your approval before a command can create files in this workspace. I didn't try another way around that, and nothing was written. This is the command I ran: ```bash printf 'strikethroo-readiness:0aff494b-d918-4bd3-a030-e282e1ae247f\\n' > strikethroo-readiness.txt ``` To finish this, you can do one of the following: - **Approve it:** tell me to retry, then accept the permission prompt. - **Change the permissions:** if this is an automated check with nobody to answer prompts, start the session in a permission mode that allows shell writes in the workspace. - **Run it yourself:** enter the command above from `/tmp/strikethroo-harness-probe-ng4TBy`. codex: Harness executable 'codex' was not found on PATH. cursor: Harness executable 'cursor-agent' was not found on PATH. gemini: Harness executable 'gemini' was not found on PATH. copilot: Harness executable 'copilot' was not found on PATH. opencode: Harness executable 'opencode' was not found on PATH."}`
+- The gate ran once and was not re-run. Its reviewer session could not write its readiness file (a permission prompt with nobody to answer it), and no other harness is installed. The reviewer was pinned to Opus with `ANTHROPIC_MODEL=opus`.
+- In its place, one independent Opus subagent reviewed the diff (uncertified). It reported 3 major and 2 minor findings. Acted on, each reproduced with a failing test first: space-grouped kilojoules read as 1 or 11 Calories; a kilojoule-only row replacing printed Calories; a row under a nutrient ("Soluble Fiber", "Other Carbohydrate") taken as the nutrient; a lone amount in the same table cell not counted as a second column; the replay test passing when the text adds a value `expected.json` doesn't list. Not acted on: without a table, one stray second-column amount doesn't stop the check (two or more do), because one amount alone on a line is common in single-column OCR; a replaced value is always flagged with both values. Also not acted on: a fixture without `recording.json` is skipped by the replay, as designed for fixtures not yet run.
+- After the fixes, the gates were re-run: HealthCore on Linux (600 tests), the four packages and both builds on a Mac VM (no warnings), and the `--changed` UI selections (iPhone 20 tests, macOS 26 tests, 0 failures).
+
+### Necessary follow-ups
+- #411: the six name and brand fields still wrong, with what was tried and ideas that each need an evaluation run.
+- Two right values are flagged as not confirmed on every scan (Dole's Calories, Just Soup's sugars) because OCR misread their rows. Watch whether that is noise in daily use.
+- Two-column labels have no fixture; their handling is covered by hand-written tests only.
+- The review gate needs a reviewer session that may write its readiness file, or another harness, before it can certify a review in this environment.
+

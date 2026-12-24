@@ -52,6 +52,28 @@ public struct LabelFlag: Hashable, Sendable {
         case unmappedRow(String)
         /// The model said it wasn't sure.
         case modelUncertain
+        /// The label's text states another value than the model read; the
+        /// draft has the text's. In the nutrient's unit (`Nutrient.unit`).
+        case replacedFromText(read: Double, stated: Double)
+        /// The model read no value; the draft has the label's text's.
+        case filledFromText
+        /// The model's value has no clear row in the label's text, though
+        /// the text confirms others.
+        case unconfirmed
+        /// Words of the name or brand that the photos' text doesn't have,
+        /// as the field writes them (`PackageText`).
+        case notOnPackage([String])
+
+        /// The value was taken from the label's text, so the flag is
+        /// expected even when the value is right.
+        public var isCorrection: Bool {
+            switch self {
+            case .replacedFromText, .filledFromText: true
+            case .energyMismatch, .exceedsParent, .implausible, .missingServingWeight, .missing,
+                 .unmappedRow, .modelUncertain, .unconfirmed,
+                 .notOnPackage: false
+            }
+        }
     }
 
     public var field: LabelField
@@ -69,6 +91,11 @@ public struct LabelFlag: Hashable, Sendable {
             let value = energyUnit.value(fromKilocalories: kilocalories)
             return "\(value.formatted(.number.precision(.fractionLength(0)).locale(locale))) \(energyUnit.rawValue)"
         }
+        // In the field's unit, with the food form's decimal places.
+        func amount(_ value: Double) -> String {
+            guard case .nutrient(let nutrient) = field, nutrient != .energy else { return energy(value) }
+            return "\(value.formatted(.number.precision(.fractionLength(0...2)).locale(locale))) \(nutrient.unit.rawValue)"
+        }
         return switch reason {
         case .energyMismatch(let stated, let computed):
             "\(energy(stated)) doesn’t match the \(energy(computed)) its carbohydrate, protein and fat suggest."
@@ -84,7 +111,23 @@ public struct LabelFlag: Hashable, Sendable {
             "\"\(name)\" wasn’t recognised as a nutrient and was left out."
         case .modelUncertain:
             "The scan wasn’t sure about this value."
+        case .replacedFromText(let read, let stated):
+            "The label’s text says \(amount(stated)); the scan read \(amount(read))."
+        case .filledFromText:
+            "Read from the label’s text."
+        case .unconfirmed:
+            "The label’s text didn’t confirm this value."
+        case .notOnPackage(let words):
+            Self.notFound(words)
         }
+    }
+
+    private static func notFound(_ words: [String]) -> String {
+        let quoted = words.map { "“\($0)”" }
+        guard let last = quoted.last, quoted.count > 1 else {
+            return "\(quoted.first ?? "") wasn’t found in the photos’ text."
+        }
+        return "\(quoted.dropLast().joined(separator: ", ")) and \(last) weren’t found in the photos’ text."
     }
 }
 
@@ -136,14 +179,41 @@ public struct LabelDraft: Equatable, Codable, Sendable {
 
 /// Normalises a model's reading and checks it.
 public enum LabelDraftBuilder {
-    public static func build(from scanned: ScannedLabel) -> LabelDraft {
-        let label = LabelNormalizer.normalize(scanned)
-        return LabelDraft(label: label, flags: LabelChecker.check(label))
+    /// - Parameters:
+    ///   - scanned: the model's reading.
+    ///   - front: the front photo's OCR text. With it, words of the name and
+    ///     brand that neither photo's text has are flagged (`PackageText`).
+    ///   - panel: the panel photo's OCR text, to check the nutrient values
+    ///     against (`LabelCrossCheck`). Without it, or when it is empty, the
+    ///     nutrient values are the model's alone.
+    public static func build(
+        from scanned: ScannedLabel, front: RecognizedPage? = nil, panel: RecognizedPage? = nil
+    ) -> LabelDraft {
+        var label = LabelNormalizer.normalize(scanned)
+        var flags: [LabelFlag] = []
+        // `isEmpty` doesn't look at the lines, which the rows can come from.
+        if let panel, !panel.isEmpty || !panel.prominentLines.isEmpty {
+            (label.nutrients, flags) = LabelCrossCheck.check(label.nutrients, against: panel)
+        }
+        // The name and brand are printed on the front, so without its text
+        // there is nothing to judge them by. They are never changed.
+        if let front, !front.isEmpty || !front.prominentLines.isEmpty {
+            let text = PackageText([front] + (panel.map { [$0] } ?? []))
+            for (field, value) in [(LabelField.name, label.name), (.brand, label.brand ?? "")] {
+                let missing = text.missingWords(in: value)
+                if !missing.isEmpty {
+                    flags.append(LabelFlag(field: field, reason: .notOnPackage(missing)))
+                }
+            }
+        }
+        // The other checks judge the final values.
+        return LabelDraft(label: label, flags: flags + LabelChecker.check(label))
     }
 }
 
 /// Deterministic consistency and plausibility checks. They never change a
 /// value; they only point the user at fields worth checking.
+/// (`LabelCrossCheck`, which runs first, does change values.)
 public enum LabelChecker {
     /// Labels round each value, so sums may be off by this much.
     static let roundingGrams = 0.5

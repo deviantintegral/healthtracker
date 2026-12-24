@@ -209,6 +209,112 @@ final class ScanFlowTests: XCTestCase {
         #endif
     }
 
+    // MARK: Values checked against the label's text (plan 89)
+
+    /// The stubbed scanner with sample OCR text, which lacks the name's
+    /// "Passion", states 0 g of fat where the reading has 5 g, and adds the
+    /// potassium the reading lacks.
+    private static let labelTextArguments = ["-stub-label-scanner", "YES", "-stub-label-ocr-text", "YES"]
+
+    /// The review lists what the text contradicts or added, each field says
+    /// why, and fat shows the text's value. The text's fat also settles the
+    /// energy check the stub's misread otherwise fails.
+    @MainActor
+    func testStubbedScanFlagsWhatTheLabelTextContradicts() {
+        let app = launchApp(arguments: Self.labelTextArguments)
+        select(section: "foods", title: "Foods", in: app)
+        openScanFoodPhotos(in: app)
+        press("capture-use-sample", in: app)
+        openQueuedScan(in: app)
+
+        let keys = ["name", "brand", "totalFat", "potassium"]
+        for key in keys {
+            _ = element("values-to-check-\(key)", in: app)
+        }
+        // With all four listed, the count says there is nothing else.
+        XCTAssertEqual(displayedText("values-to-check", in: app), "4 values to check")
+
+        // In the form's order, so iOS only ever scrolls down.
+        for key in keys {
+            showFlag(key, in: app)
+            if key == "totalFat" {
+                XCTAssertEqual(element("food-totalFat", in: app).value as? String, "0", "Fat doesn't show the label text's value")
+            }
+        }
+    }
+
+    /// The same review's flags, in light and dark, and on iOS again with
+    /// larger text.
+    @MainActor
+    func testEvidenceLabelTextFlagsLightAndDark() {
+        let app = launchApp(arguments: Self.labelTextArguments + ["-ui-appearance", "light"])
+        select(section: "foods", title: "Foods", in: app)
+        openScanFoodPhotos(in: app)
+        press("capture-use-sample", in: app)
+        openQueuedScan(in: app)
+        attachFlagScreenshots("light", in: app)
+
+        // An open sheet on iOS keeps its colour scheme, so close the review
+        // (the scan stays in To Review) and open it again in dark.
+        #if os(macOS)
+        press(app.sheets.buttons["Cancel"].firstMatch)
+        #else
+        press(app.navigationBars["New Food"].buttons["Cancel"].firstMatch)
+        #endif
+        waitUntilGone("food-name", in: app)
+        setAppearance("dark", in: app)
+        openQueuedScan(in: app)
+        attachFlagScreenshots("dark", in: app)
+
+        #if os(iOS)
+        app.terminate()
+        let large = launchApp(arguments: Self.labelTextArguments + [
+            "-ui-appearance", "light", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
+        ])
+        select(section: "foods", title: "Foods", in: large)
+        openScanFoodPhotos(in: large)
+        press("capture-use-sample", in: large)
+        openQueuedScan(in: large)
+        attachFlagScreenshots("larger text", in: large)
+        #endif
+    }
+
+    /// The open review from its top, then at the fat and potassium flags.
+    @MainActor
+    private func attachFlagScreenshots(_ variant: String, in app: XCUIApplication) {
+        _ = element("values-to-check-potassium", in: app)
+        attachScreenshot(named: "Label text flags 1 Values to check, \(variant)", app: app)
+        showFlag("brand", in: app)
+        attachScreenshot(named: "Label text flags 2 Name and brand, \(variant)", app: app)
+        showFlag("totalFat", in: app)
+        attachScreenshot(named: "Label text flags 3 Fat, \(variant)", app: app)
+        showFlag("potassium", in: app)
+        attachScreenshot(named: "Label text flags 4 Potassium, \(variant)", app: app)
+    }
+
+    /// Brings `key`'s flag on screen: on macOS by choosing its row in the
+    /// values to check, on iOS by scrolling down to it (rows below the fold
+    /// aren't in the hierarchy, and the list of values scrolls away).
+    @MainActor
+    private func showFlag(_ key: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        let flag = app.descendants(matching: .any).matching(identifier: "flag-\(key)").firstMatch
+        #if os(macOS)
+        press("values-to-check-\(key)", in: app, file: file, line: line)
+        #else
+        scroll(to: flag, in: app)
+        // A flag is hittable while most of it is still below the screen's
+        // edge (larger text), so drag until all of it shows.
+        let bottom = app.windows.firstMatch.frame.maxY * 0.95
+        for _ in 0..<6 {
+            if flag.frame.maxY <= bottom { break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        XCTAssertLessThanOrEqual(flag.frame.maxY, bottom, "\(key)'s flag is below the screen", file: file, line: line)
+        #endif
+        XCTAssertTrue(flag.wait(for: \.isHittable, toEqual: true, timeout: 10), "\(key)'s flag isn't on screen", file: file, line: line)
+    }
+
     /// One launch with the quick-logging seed, in stages: a search that hides
     /// To Review is cleared when Scan Food queues a scan (Mac only), then the
     /// Favourites filter is turned off by it. The first stage's screenshots
