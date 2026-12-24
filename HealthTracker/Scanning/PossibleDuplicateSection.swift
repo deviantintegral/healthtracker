@@ -29,18 +29,12 @@ struct PossibleDuplicateSection: View {
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @State private var pendingUpdate: Food?
-    /// Every food in the store. Another window may merge or delete a match
-    /// while the review is open: this query re-renders the section then, and
-    /// `liveDuplicates` drops the match before its deleted model is read.
+    /// Every food in the store, to drop a match another window deleted or
+    /// merged (`live(among:)`).
     @Query private var foods: [Food]
 
-    private var liveDuplicates: [DuplicateFood] {
-        let ids = Set(foods.map(\.persistentModelID))
-        return duplicates.filter { !$0.food.isDeleted && ids.contains($0.food.persistentModelID) }
-    }
-
     var body: some View {
-        let live = liveDuplicates
+        let live = duplicates.live(among: foods)
         #if os(macOS)
         // Kept, empty, when nothing matches. The search runs again as the
         // name, brand and nutrition are typed, and on the Mac a section that
@@ -101,6 +95,16 @@ struct PossibleDuplicateSection: View {
     }
 }
 
+extension [DuplicateFood] {
+    /// The matches still in the store. Another window may merge or delete
+    /// one while a form shows it: a view with a `@Query` of `foods` renders
+    /// again then, and this drops the match before its deleted model is read.
+    func live(among foods: [Food]) -> [DuplicateFood] {
+        let ids = Set(foods.map(\.persistentModelID))
+        return filter { !$0.food.isDeleted && ids.contains($0.food.persistentModelID) }
+    }
+}
+
 /// One likely duplicate: what it is, why it matched, and what to do. Also
 /// the scan's Product Found step, which offers Use Existing only (no
 /// `update`) under its own identifier.
@@ -113,7 +117,17 @@ struct DuplicateRow: View {
     let use: () -> Void
     var update: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var food: Food { duplicate.food }
+
+    /// Side by side, or one above the other at accessibility sizes, where
+    /// Update Existing was cut off at the row's edge.
+    private var buttonLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 16))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -139,7 +153,7 @@ struct DuplicateRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("duplicate-row-\(food.name)")
 
-            HStack(spacing: 16) {
+            buttonLayout {
                 Button("Use Existing", systemImage: "checkmark.circle", action: use)
                     .accessibilityLabel(Text("Use Existing: \(food.name)"))
                     .accessibilityIdentifier(useIdentifier ?? "duplicate-use-\(food.name)")

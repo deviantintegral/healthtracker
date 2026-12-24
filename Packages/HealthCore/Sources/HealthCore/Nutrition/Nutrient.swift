@@ -9,7 +9,8 @@ public enum NutrientUnit: String, Codable, Sendable {
 /// The nutrients on a standard nutrition label, in label order.
 ///
 /// Raw values are stable storage keys: never rename one. Add a nutrient by
-/// adding a case; stored data needs no schema change.
+/// adding a case; stored data needs no schema change. The food form's layout
+/// is in `FoodFormNutrients`.
 public enum Nutrient: String, CaseIterable, Codable, Sendable, Identifiable {
     case energy
     case totalFat

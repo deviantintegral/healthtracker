@@ -247,6 +247,22 @@ Linux `swift test` for HealthCore; the Mac VMs (`scripts/mac-vm/run.sh`) and CI 
 ### Change Log
 
 - 2026-12-16: Refinement: recorded plan 70's use of the show action, the keyboard button identifiers, the "Field: message" wording for messages that already name their field, and the Energy caution in Edit Food; added the UI test duration and budget lines for the new class.
+- 2026-12-24: Checked against `origin/main` (80414ba) and adapted. Plans 68, 70, 72, 74 and 89 have shipped since the plan was written; 75, 76 and 81 haven't.
+  - **Nothing comes or goes as a form row while typing (correction from #399, issue #365).** On the Mac, a section inserted or removed above a focused field takes its focus, and the match search re-runs as nutrition is typed, below it. Checked on a Mac VM with temporary changes: with the note in a section of its own, `FoodFormTests` fails ("food-name lost the keyboard focus: Plain Greek"); as a separate row in Name's section the test still passes, so the single row is a precaution (an inserted row has hung the iPad in `QuickCaloriesForm`), not a proven need. Keeping an empty row mounted would leave a blank row with separators, so "You already have…" sits inside the Brand row, and the Energy caution inside the Energy row: only the row's height changes. More Nutrients only opens or closes when the user (or a chosen value to check) opens it, and its rows are below the always-shown fields. `FoodFormTests` has a macOS stage that types, pauses while each appears and goes, and types on, in Name, Brand and Energy.
+  - **Flag field names**: plan 74 already named the fields for "N values to check" (`LabelField.title` in `FoodForm.swift`), so flags reuse those names and HealthCore gets no second set. The basis is "Values Are", as the form's picker is, not "Serving". They are app strings, so Task 1's display-name test is dropped; `ScanFlowTests` still finds the flags.
+  - **Values to check**: HealthCore's order for them now follows the form, with More Nutrients' fields last. Choosing one that's inside a closed More Nutrients opens it first.
+  - **NumberField's opt-in** is only `showsDone: false`. The form's `.focused(_:equals:)` works from outside `NumberField`, as it already does in the weight, profile and quick calories editors, so no binding is passed in.
+  - **Duplicate behaviour** stays as the existing `duplicateActions` for a scan's review plus a separate `showExisting` action for New Food, rather than one enum: a review does more with `duplicateActions` than list duplicates (barcode editing, sources), and its two call sites don't change. No name typed means no words to match, so there's no separate check for an empty name.
+  - **Show Food and plan 72's guard**: the guard only intercepts Cancel and the swipe, so `FoodsView` closing the sheet (`sheet = nil`) already bypasses it. Nothing was added.
+  - **Plan 70's New Food from Add Food** now exists and also uses `NewFoodSheet`. As the plan says, only Foods passes a show action, so Add Food doesn't look for duplicates yet.
+  - **Other Serving Sizes** isn't changed beyond its Weight and Volume prompts, now "Optional" like the other number fields. Its fields stay out of the Next chain and keep their own Done.
+  - **B22's evidence**: `ScanFlowTests` (plan 89) already photographs the scan review's flags at Accessibility L, so `FoodFormTests`' evidence test covers New Food, one flagged review and Check Label in one launch, on both seeds together.
+  - **UI test map**: `FoodFormTests` leads the `foods` list and `FoodForm.swift`'s own line, but isn't in `scan`: its gate test scans nothing, and there it would only use up the cap of the classes that do.
+  - **More Nutrients on the Mac**: rows inside a Mac form's disclosure group are packed into one row with no dividers, and only the triangle opens it. There the rows follow the group as ordinary form rows, indented, and a click anywhere on its row opens it.
+  - **Long nutrient names**: a nutrient's name now takes the width it needs (it shared the row equally with the field, which cut "Polyunsaturated Fat" short) and wraps at accessibility sizes.
+  - **Possible Duplicate at accessibility sizes**: the new scan review evidence showed "Update Existing" cut off at the row's edge, so its two buttons are now one above the other there.
+  - `LoggingFlowTests` used Return to close Name's keyboard; Return now goes on to Brand, so it presses Done.
+  - Tasks were carried out by one agent in dependency order, at the coordinator's request, so the task routing step wasn't used.
 
 ## Execution Blueprint
 
@@ -266,23 +282,23 @@ graph TD
     004 --> 006[Task 06: Docs]
 ```
 
-### Phase 1: Rules and focus
+### ✅ Phase 1: Rules and focus
 **Parallel Tasks:**
-- Task 01: HealthCore food form rules
-- Task 02: Food form keyboard navigation, labelled rows and prompts
+- ✔️ Task 01: HealthCore food form rules
+- ✔️ Task 02: Food form keyboard navigation, labelled rows and prompts
 
-### Phase 2: Nutrition section
+### ✅ Phase 2: Nutrition section
 **Parallel Tasks:**
-- Task 03: More Nutrients, flag field names and the Energy caution (depends on: 01, 02)
+- ✔️ Task 03: More Nutrients, flag field names and the Energy caution (depends on: 01, 02)
 
-### Phase 3: Duplicate check
+### ✅ Phase 3: Duplicate check
 **Parallel Tasks:**
-- Task 04: Duplicate check in New Food with Show Food (depends on: 03)
+- ✔️ Task 04: Duplicate check in New Food with Show Food (depends on: 03)
 
-### Phase 4: Tests and docs
+### ✅ Phase 4: Tests and docs
 **Parallel Tasks:**
-- Task 05: FoodFormTests gate tests and accessibility-size evidence (depends on: 02, 03, 04)
-- Task 06: Document More Nutrients, Show Food and the new rules (depends on: 04)
+- ✔️ Task 05: FoodFormTests gate tests and accessibility-size evidence (depends on: 02, 03, 04)
+- ✔️ Task 06: Document More Nutrients, Show Food and the new rules (depends on: 04)
 
 ### Post-phase Actions
 
@@ -291,3 +307,38 @@ Open the PR as a draft, run the Mac VM jobs (`packages`, `build`, `ios --changed
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully, after fixes from an independent review
+**Completed Date**: 2026-12-24
+
+### Results
+
+The food form always shows 13 nutrients and keeps the other six under More Nutrients. On iPhone and iPad, Return and a keyboard bar (Previous, Next, Done) go from field to field. Every field keeps its label, empty number fields say "Optional" or nothing, a scan's flags name their field, and an empty Energy says what it costs. New Food from Foods says when you already have a food with that name, and Show Food goes to it without saving. The Change Log lists where this differs from the plan.
+
+Checked on the Mac VMs: `packages`, `build` (no warnings), `ios --changed` and `macos --changed`, plus the classes the time cap deferred that use this form (`ScanFlowTests`, `DuplicateFoodTests`, `BarcodeTests`, `ScrollingTests`, `ReferenceFoodsTests`). After the review's fixes and merging `main`, `packages`, `build`, both `--changed` runs, `ScanFlowTests` and `DuplicateFoodTests` on both platforms, and `FoodFormTests` on iPad all passed again. HealthCore's 671 tests pass on Linux.
+
+### Code Review
+
+Failed: the gate was skipped, with no certified review. The coordinator arranged an independent review of the pull request instead (below).
+
+### Noteworthy Events
+
+- The review gate ran once, with `ANTHROPIC_MODEL=opus`. Its result, shortened here to leave out account details: `kind` "skipped", `reason` "no-reviewer-candidate", `action` "continue". The claude harness exited 0 but didn't write the readiness file, because the write needed an approval nobody could give, and no other harness is installed. There were no findings to act on.
+- **The independent review** of pull request 422 (2026-12-24) said to fix these first:
+  1. *Notes hid most of its text on iPhone and iPad.* A vertical text field in a `LabeledContent` row doesn't grow there. On iOS the label is now above the field, which shows every line. `FoodFormTests` checks the field's height with a long note, in New Food and Edit Food.
+  2. *"You already have…" was false for similar names* ("Butter" for "Peanut Butter"). It now needs the same name (`DuplicateMatcher.alreadyHave`, tested on Linux). A scan's Possible Duplicate still offers similar names.
+  3. *`FoodFormTests` failed on iPad*, where New Food can be in the toolbar's More menu. It looks there now, and the class is in the iPad job's list.
+  4. *Show Food selects the food but doesn't scroll the list to it.* Left for plan 75, by the coordinator's decision.
+  5. *This file held account details* from the gate's raw output. They're replaced by the summary above.
+- **A regression the PR's own test selection would have deferred.** Choosing Fat or Energy under "values to check" stopped scrolling to it on the Mac. `ScanFlowTests`, which the 450-second cap defers for a change to `FoodForm.swift`, caught it when run by hand. The cause was a scroll identifier on a `Group` with an `if` in it; one plain container per nutrient row fixed it.
+- **What takes the focus on the Mac**, measured with temporary changes: the "You already have…" note in a section of its own failed the new focus stage ("food-name lost the keyboard focus: Plain Greek"). As a row of its own in Name's section it passed.
+- A click on a disclosure group's label does nothing in a Mac form, and rows inside the group are packed together. The form works around both.
+
+### Necessary follow-ups
+
+- Add Food's New Food (plan 70) could look for a food you already have too, and go on to its amount. It needs a decision on what the button does there.
+- `FoodFormTests`' duration and budget lines come from single Mac VM runs. Replace them after a full run on `main`.
+- Show Food could scroll the Foods list to the food it selects (plan 75).
+- Not verifiable here: the feel of the keyboard on a real iPhone, a hardware keyboard on an iPad, and VoiceOver's reading order.

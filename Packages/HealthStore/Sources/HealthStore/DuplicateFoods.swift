@@ -116,9 +116,23 @@ extension Food {
     public static func duplicateCandidates(
         for draft: FoodMatchDescription, in context: ModelContext, where isIncluded: (Food) -> Bool = { _ in true }
     ) throws -> [DuplicateFood] {
+        try matches(in: context, where: isIncluded) { DuplicateMatcher.candidates(for: draft, among: $0) }
+    }
+
+    /// The foods New Food can say the user already has, best first: the
+    /// candidates with the draft's name (`DuplicateMatcher.alreadyHave`).
+    public static func alreadyHave(_ draft: FoodMatchDescription, in context: ModelContext) throws -> [DuplicateFood] {
+        try matches(in: context) { DuplicateMatcher.alreadyHave(draft, among: $0) }
+    }
+
+    private static func matches(
+        in context: ModelContext,
+        where isIncluded: (Food) -> Bool = { _ in true },
+        using matcher: ([(id: PersistentIdentifier, food: FoodMatchDescription)]) -> [DuplicateCandidate<PersistentIdentifier>]
+    ) throws -> [DuplicateFood] {
         let foods = try context.fetch(byName).filter { !$0.isRecipe && isIncluded($0) }
         let byID = Dictionary(foods.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
-        let candidates = DuplicateMatcher.candidates(for: draft, among: foods.map { (id: $0.persistentModelID, food: $0.matchDescription) })
+        let candidates = matcher(foods.map { (id: $0.persistentModelID, food: $0.matchDescription) })
         return candidates.compactMap { candidate in
             byID[candidate.id].map { DuplicateFood(food: $0, score: candidate.score, reasons: candidate.reasons) }
         }

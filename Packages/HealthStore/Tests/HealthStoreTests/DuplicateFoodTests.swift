@@ -68,6 +68,23 @@ struct DuplicateFoodTests {
         #expect(found.first?.reasons.brand == .notCompared)
     }
 
+    /// New Food's "You already have…" needs the same name, and never offers
+    /// a recipe.
+    @Test func alreadyHaveFindsTheSameNameOnly() throws {
+        let recipe = Food(name: "Peanut Butter")
+        recipe.recipeServings = 4
+        for food in [Food(name: "Butter"), recipe] { context.insert(food) }
+        try context.save()
+
+        let draft = FoodMatchDescription(name: "peanut butter", labelBasis: .per100Grams, nutrients: NutrientValues())
+        #expect(try Food.duplicateCandidates(for: draft, in: context).map(\.food.name) == ["Butter"])
+        #expect(try Food.alreadyHave(draft, in: context).isEmpty)
+
+        context.insert(Food(name: "Peanut Butter", brand: "Kraft"))
+        try context.save()
+        #expect(try Food.alreadyHave(draft, in: context).map(\.food.brand) == ["Kraft"])
+    }
+
     /// A food with the scan's barcode comes first, whatever its name; a
     /// recipe with it is never a candidate.
     @Test func aFoodWithTheDraftsBarcodeComesFirstAndARecipeNever() throws {
