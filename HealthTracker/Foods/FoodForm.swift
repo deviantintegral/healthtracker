@@ -528,23 +528,19 @@ struct FoodForm: View {
 
     @ViewBuilder
     private func nutrientRows(_ nutrient: Nutrient) -> some View {
-        Group {
-            if nutrient == .energy {
-                // One row: the caution comes and goes as Energy is typed (see
-                // the Brand row).
-                VStack(alignment: .leading) {
-                    nutrientField(nutrient)
-                    if draft.nutrients[.energy] == nil {
-                        Text("Without energy, this food adds nothing to your calories.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("food-energy-caution")
-                    }
-                }
-            } else {
-                nutrientField(nutrient)
+        VStack(alignment: .leading) {
+            nutrientField(nutrient)
+            // In Energy's own row: it comes and goes as Energy is typed (see
+            // the Brand row).
+            if nutrient == .energy, draft.nutrients[.energy] == nil {
+                Text("Without energy, this food adds nothing to your calories.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("food-energy-caution")
             }
         }
+        // Not on a `Group` with an `if` in it: on the Mac, the values to
+        // check then didn't scroll to the row.
         .id(FoodFormField.label(.nutrient(nutrient)))
         FlagNotes(flags: flags(for: .nutrient(nutrient)), field: .nutrient(nutrient))
     }
