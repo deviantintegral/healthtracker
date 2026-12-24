@@ -13,9 +13,12 @@ struct FoodForm: View {
     let flags: [LabelFlag]
     let photos: ScanPhotos?
     let notice: ScanNotice?
-    /// Only the scan review checks for duplicates; New Food and Edit Food
-    /// pass `nil`.
+    /// Set in a scan's review only, which offers more than Show Food for a
+    /// food the user already has (see `showExisting`).
     let duplicateActions: DuplicateActions?
+    /// New Food's Show Food: closes the form and shows a food the user
+    /// already has. The form looks for one only with this set.
+    let showExisting: ((Food) -> Void)?
     let onSave: (FoodDraft) -> Void
     /// Whether the form opens with unsaved work in it (Add Food's scan
     /// review), so Cancel asks even before an edit.
@@ -39,6 +42,9 @@ struct FoodForm: View {
     @State private var photoRequest: PhotoPreviewRequest?
     @State private var duplicates: [DuplicateFood] = []
     @State private var searchedForDuplicates = false
+    /// Read from HealthCore's rule when the form opens, then the user's.
+    @State private var moreNutrientsShown: Bool
+    @FocusState private var focus: FoodFormField?
     /// Add Barcode…'s sheet, presented from outside the form (issue #56).
     @State private var barcodeSheetShown = false
     /// Enter Barcode or Edit Barcode is open.
@@ -48,6 +54,7 @@ struct FoodForm: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
@@ -59,6 +66,7 @@ struct FoodForm: View {
         photos: ScanPhotos? = nil,
         notice: ScanNotice? = nil,
         duplicateActions: DuplicateActions? = nil,
+        showExisting: ((Food) -> Void)? = nil,
         startsDirty: Bool = false,
         discardTitle: String = String(localized: "Discard this new food?"),
         discardMessage: String? = nil,
@@ -70,6 +78,7 @@ struct FoodForm: View {
         self.photos = photos
         self.notice = notice
         self.duplicateActions = duplicateActions
+        self.showExisting = showExisting
         self.startsDirty = startsDirty
         self.discardTitle = discardTitle
         self.discardMessage = discardMessage
@@ -77,6 +86,7 @@ struct FoodForm: View {
         self.onSave = onSave
         _draft = State(initialValue: draft)
         _initialDraft = State(initialValue: draft)
+        _moreNutrientsShown = State(initialValue: FoodFormNutrients.opensMore(values: draft.nutrients, flags: flags))
         // Show the photos straight away when the form has to be filled in
         // from them.
         _photosShown = State(initialValue: notice != nil && photos?.isEmpty == false)
@@ -88,9 +98,7 @@ struct FoodForm: View {
                 Form {
                     // Absent unless a scan's checks flagged something.
                     if !flaggedFields.isEmpty {
-                        ValuesToCheckSection(fields: flaggedFields) { field in
-                            withAnimation { proxy.scrollTo(field, anchor: .center) }
-                        }
+                        ValuesToCheckSection(fields: flaggedFields) { show($0, with: proxy) }
                     }
 
                     // Always in a scan's review: the section decides what
@@ -104,14 +112,19 @@ struct FoodForm: View {
                     }
 
                     Section {
-                        TextField("Name", text: $draft.name)
-                            .accessibilityIdentifier("food-name")
-                            .id(LabelField.name)
+                        textField("Name", text: $draft.name, prompt: "Required", field: .name, identifier: "food-name")
                         FlagNotes(flags: flags(for: .name), field: .name)
-                        TextField("Brand", text: $draft.brand)
-                            .id(LabelField.brand)
+                        // One row, so nothing above the fields further down
+                        // is inserted or removed as they're typed in, which
+                        // on the Mac takes their focus (issue #365).
+                        VStack(alignment: .leading) {
+                            textField("Brand", text: $draft.brand, prompt: "Optional", field: .brand, identifier: "food-brand")
+                            if let showExisting {
+                                ExistingFoodNote(duplicates: duplicates, show: showExisting)
+                            }
+                        }
                         FlagNotes(flags: flags(for: .brand), field: .brand)
-                        TextField("Notes", text: $draft.notes, axis: .vertical)
+                        textField("Notes", text: $draft.notes, prompt: "Optional", axis: .vertical, field: .notes, identifier: "food-notes")
                         Toggle("Favourite", isOn: $draft.isFavorite)
                             .accessibilityIdentifier("food-form-favorite")
                     }
@@ -149,13 +162,12 @@ struct FoodForm: View {
                         Picker("Values Are", selection: $draft.basisKind) {
                             ForEach(FoodDraft.BasisKind.allCases) { Text($0.title).tag($0) }
                         }
-                        .id(LabelField.basis)
+                        .id(FoodFormField.label(.basis))
                         FlagNotes(flags: flags(for: .basis), field: .basis)
                         if draft.basisKind == .serving {
-                            TextField("Serving Name", text: $draft.servingName)
-                            amountField("Serving Weight", value: $draft.servingGrams, unit: "g", identifier: "food-serving-grams")
-                                .id(LabelField.servingWeight)
-                            amountField("Serving Volume", value: $draft.servingMilliliters, unit: "ml")
+                            textField("Serving Name", text: $draft.servingName, prompt: "1 cup (250 ml)", field: .servingName, identifier: "food-serving-name")
+                            numberField("Serving Weight", value: $draft.servingGrams, unit: "g", field: .label(.servingWeight), identifier: "food-serving-grams")
+                            numberField("Serving Volume", value: $draft.servingMilliliters, unit: "ml", field: .servingVolume, identifier: "food-serving-milliliters")
                             FlagNotes(flags: flags(for: .servingWeight), field: .servingWeight)
                         }
                     } header: {
@@ -177,16 +189,19 @@ struct FoodForm: View {
                         }
                         #endif
                         FlagNotes(flags: flags(for: .nutrients), field: .nutrients)
-                            .id(LabelField.nutrients)
-                        ForEach(Nutrient.allCases) { nutrient in
-                            nutrientField(nutrient)
-                                .id(LabelField.nutrient(nutrient))
-                            FlagNotes(flags: flags(for: .nutrient(nutrient)), field: .nutrient(nutrient))
-                        }
+                            .id(FoodFormField.label(.nutrients))
+                        ForEach(FoodFormNutrients.alwaysShown) { nutrientRows($0) }
+                        moreNutrients
                     }
                 }
                 .formStyle(.grouped)
-                .numberFieldForm()
+                #if os(iOS)
+                // Return, on a keyboard that has one. The Mac keeps Return
+                // for Save, and moves between fields with Tab.
+                .onSubmit { moveFocus(by: 1, with: proxy) }
+                .toolbar { keyboardBar(with: proxy) }
+                #endif
+                .numberFieldForm(barShown: focus != nil)
                 // ScrollingTests finds the form's list by this, under the sheet's
                 // bar: its rows load lazily, so no row identifies it once scrolled.
                 .accessibilityIdentifier("food-form")
@@ -223,9 +238,9 @@ struct FoodForm: View {
             .photoPreview($photoRequest)
             // The Photos toolbar button sets `photosShown`; see `observes(_:)`.
             .observes(photosShown)
-            // Correcting a misread name, brand or value can surface or hide
-            // a match, so search again as the draft changes.
-            .task(id: duplicateActions == nil ? nil : draft) {
+            // The name, brand or a value can surface or hide a match, so
+            // search again as the draft changes.
+            .task(id: checksForDuplicates ? draft : nil) {
                 await findDuplicates()
             }
         }
@@ -287,9 +302,11 @@ struct FoodForm: View {
         }
     }
 
+    private var checksForDuplicates: Bool { duplicateActions != nil || showExisting != nil }
+
     private func findDuplicates() async {
-        guard duplicateActions != nil else { return }
-        // Search straight away for the scanned draft, then wait for typing
+        guard checksForDuplicates else { return }
+        // Search straight away for the draft the form opens with, then wait for typing
         // to pause. A newer draft cancels this task.
         if searchedForDuplicates {
             try? await Task.sleep(for: .milliseconds(300))
@@ -304,6 +321,67 @@ struct FoodForm: View {
         // Serving Weight is only in the form for a label per serving.
         flags.flaggedFields.filter { $0 != .servingWeight || draft.basisKind == .serving }
     }
+
+    /// Scrolls to a flagged field, opening More Nutrients if it's in there.
+    private func show(_ field: LabelField, with proxy: ScrollViewProxy) {
+        if case .nutrient(let nutrient) = field, !nutrient.isAlwaysShownInFoodForm {
+            moreNutrientsShown = true
+        }
+        // On the next turn of the run loop, once More Nutrients has its rows.
+        Task { @MainActor in
+            withAnimation { proxy.scrollTo(FoodFormField.label(field), anchor: .center) }
+        }
+    }
+
+    #if os(iOS)
+    /// The fields the keyboard moves through: the ones on screen, in order.
+    /// Other Serving Sizes isn't among them; its fields keep their own Done.
+    private var focusOrder: [FoodFormField] {
+        var fields: [FoodFormField] = [.name, .brand, .notes]
+        if draft.basisKind == .serving {
+            fields += [.servingName, .label(.servingWeight), .servingVolume]
+        }
+        fields += FoodFormNutrients.alwaysShown.map { .label(.nutrient($0)) }
+        if moreNutrientsShown {
+            fields += FoodFormNutrients.more.map { .label(.nutrient($0)) }
+        }
+        return fields
+    }
+
+    /// The field `offset` places after the focused one, if there is one.
+    private func field(offsetBy offset: Int) -> FoodFormField? {
+        let order = focusOrder
+        guard let index = focus.flatMap(order.firstIndex(of:)), order.indices.contains(index + offset) else { return nil }
+        return order[index + offset]
+    }
+
+    private func moveFocus(by offset: Int, with proxy: ScrollViewProxy) {
+        guard let next = field(offsetBy: offset) else { return }
+        // The form makes its rows as they come near the screen, and a row
+        // it hasn't made can't take the focus.
+        proxy.scrollTo(next)
+        focus = next
+    }
+
+    /// Previous, Next and Done above the keyboard, while one of the fields
+    /// they move through has the focus.
+    @ToolbarContentBuilder
+    private func keyboardBar(with proxy: ScrollViewProxy) -> some ToolbarContent {
+        if focus != nil {
+            ToolbarItemGroup(placement: .keyboard) {
+                Button("Previous Field", systemImage: "chevron.up") { moveFocus(by: -1, with: proxy) }
+                    .disabled(field(offsetBy: -1) == nil)
+                    .accessibilityIdentifier("keyboard-previous")
+                Button("Next Field", systemImage: "chevron.down") { moveFocus(by: 1, with: proxy) }
+                    .disabled(field(offsetBy: 1) == nil)
+                    .accessibilityIdentifier("keyboard-next")
+                Spacer()
+                Button("Done") { focus = nil }
+                    .accessibilityIdentifier("keyboard-done")
+            }
+        }
+    }
+    #endif
 
     private func flags(for field: LabelField) -> [LabelFlag] {
         flags.filter { $0.field == field }
@@ -360,14 +438,114 @@ struct FoodForm: View {
         )
     }
 
-    private func amountField(_ label: LocalizedStringKey, value: Binding<Double?>, unit: String, identifier: String = "") -> some View {
+    /// A labelled text row, so a filled field still says what it is.
+    private func textField(
+        _ label: LocalizedStringKey, text: Binding<String>, prompt: LocalizedStringKey, axis: Axis = .horizontal,
+        field: FoodFormField, identifier: String
+    ) -> some View {
+        LabeledContent(label) {
+            TextField(label, text: text, prompt: Text(prompt), axis: axis)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .submitLabel(axis == .horizontal ? .next : .return)
+                .focused($focus, equals: field)
+                .accessibilityIdentifier(identifier)
+        }
+        .id(field)
+    }
+
+    /// A number row the keyboard bar reaches.
+    private func numberField(
+        _ label: LocalizedStringKey, value: Binding<Double?>, unit: String, field: FoodFormField, identifier: String
+    ) -> some View {
         LabeledContent(label) {
             HStack {
-                NumberField(title: label, value: value)
+                NumberField(title: label, value: value, prompt: Text("Optional"), showsDone: false)
+                    .focused($focus, equals: field)
                     .accessibilityIdentifier(identifier)
                 Text(unit).foregroundStyle(.secondary)
             }
         }
+        .id(field)
+    }
+
+    /// A number in Other Serving Sizes.
+    private func amountField(_ label: LocalizedStringKey, value: Binding<Double?>, unit: String) -> some View {
+        LabeledContent(label) {
+            HStack {
+                NumberField(title: label, value: value, prompt: Text("Optional"))
+                Text(unit).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// The nutrients few labels have, closed unless one of them has a value.
+    @ViewBuilder
+    private var moreNutrients: some View {
+        #if os(macOS)
+        // The rows follow the group: inside it, a Mac form packs them into
+        // one row with no dividers.
+        DisclosureGroup(isExpanded: $moreNutrientsShown) {
+            EmptyView()
+        } label: {
+            // Only the small triangle opens a group on the Mac; the rest of
+            // the row should too.
+            moreNutrientsLabel
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture { moreNutrientsShown.toggle() }
+        }
+        if moreNutrientsShown {
+            ForEach(FoodFormNutrients.more) { nutrientRows($0) }
+        }
+        #else
+        DisclosureGroup(isExpanded: $moreNutrientsShown) {
+            ForEach(FoodFormNutrients.more) { nutrientRows($0) }
+        } label: {
+            moreNutrientsLabel
+        }
+        #endif
+    }
+
+    /// Carries the identifier: the group's would replace its rows'.
+    private var moreNutrientsLabel: some View {
+        Text("More Nutrients")
+            .accessibilityIdentifier("food-more-nutrients")
+    }
+
+    /// How far a nutrient's name is indented: under the nutrient it's part
+    /// of, or under More Nutrients, where that one isn't above it. An iOS
+    /// group indents its own rows.
+    private func indent(of nutrient: Nutrient) -> CGFloat {
+        if nutrient.isAlwaysShownInFoodForm { return CGFloat(nutrient.labelIndent) * 12 }
+        #if os(macOS)
+        return 12
+        #else
+        return 0
+        #endif
+    }
+
+    @ViewBuilder
+    private func nutrientRows(_ nutrient: Nutrient) -> some View {
+        Group {
+            if nutrient == .energy {
+                // One row: the caution comes and goes as Energy is typed (see
+                // the Brand row).
+                VStack(alignment: .leading) {
+                    nutrientField(nutrient)
+                    if draft.nutrients[.energy] == nil {
+                        Text("Without energy, this food adds nothing to your calories.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("food-energy-caution")
+                    }
+                }
+            } else {
+                nutrientField(nutrient)
+            }
+        }
+        .id(FoodFormField.label(.nutrient(nutrient)))
+        FlagNotes(flags: flags(for: .nutrient(nutrient)), field: .nutrient(nutrient))
     }
 
     private func nutrientField(_ nutrient: Nutrient) -> some View {
@@ -384,13 +562,70 @@ struct FoodForm: View {
         )
         return LabeledContent {
             HStack {
-                NumberField(title: LocalizedStringKey(nutrient.name), value: binding)
+                NumberField(title: LocalizedStringKey(nutrient.name), value: binding, prompt: Text(verbatim: ""), showsDone: false)
+                    .focused($focus, equals: .label(.nutrient(nutrient)))
                     .accessibilityIdentifier("food-\(nutrient.rawValue)")
                 Text(unit).foregroundStyle(.secondary)
             }
         } label: {
             Text(nutrient.name)
-                .padding(.leading, CGFloat(nutrient.labelIndent) * 12)
+                .padding(.leading, indent(of: nutrient))
+                // The field gets what's left of the row. Sharing it equally
+                // cut "Polyunsaturated Fat" short. At accessibility sizes the
+                // field is under the label, which wraps.
+                .fixedSize(horizontal: !dynamicTypeSize.isAccessibilitySize, vertical: false)
+        }
+    }
+}
+
+/// A row of the food form: where the keyboard's focus is, and what the form
+/// scrolls to.
+private enum FoodFormField: Hashable {
+    /// A field a scan can flag.
+    case label(LabelField)
+    case notes
+    case servingName
+    case servingVolume
+
+    static let name = Self.label(.name)
+    static let brand = Self.label(.brand)
+}
+
+/// "You already have …", in New Food: the best match among the user's foods,
+/// with a button that shows it. Nothing when none matches.
+private struct ExistingFoodNote: View {
+    let duplicates: [DuplicateFood]
+    let show: (Food) -> Void
+
+    /// Every food in the store, to drop a match another window deleted or
+    /// merged (`live(among:)`).
+    @Query private var foods: [Food]
+
+    var body: some View {
+        if let food = duplicates.live(among: foods).first?.food {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(message(for: food))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("new-food-duplicate")
+                Button("Show Food") { show(food) }
+                    #if os(macOS)
+                    // Borderless is grey there, like the message above it.
+                    .buttonStyle(.link)
+                    #else
+                    .buttonStyle(.borderless)
+                    #endif
+                    .accessibilityLabel(Text("Show Food: \(food.name)"))
+                    .accessibilityIdentifier("duplicate-show-\(food.name)")
+            }
+            .font(.callout)
+        }
+    }
+
+    private func message(for food: Food) -> LocalizedStringKey {
+        if let brand = food.brand {
+            "You already have \(food.name) (\(brand))."
+        } else {
+            "You already have \(food.name)."
         }
     }
 }
@@ -500,14 +735,14 @@ private struct ValuesToCheckSection: View {
 
 private extension LabelField {
     /// The name the form shows for this field.
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
-        case .name: "Name"
-        case .brand: "Brand"
-        case .basis: "Values Are"
-        case .servingWeight: "Serving Weight"
-        case .nutrients: "Nutrition"
-        case .nutrient(let nutrient): LocalizedStringKey(nutrient.name)
+        case .name: String(localized: "Name")
+        case .brand: String(localized: "Brand")
+        case .basis: String(localized: "Values Are")
+        case .servingWeight: String(localized: "Serving Weight")
+        case .nutrients: String(localized: "Nutrition")
+        case .nutrient(let nutrient): String(localized: String.LocalizationValue(nutrient.name))
         }
     }
 }
@@ -542,7 +777,8 @@ private struct ScanPhotosRow: View {
     }
 }
 
-/// Explains why a field was flagged, under the field.
+/// Explains why a field was flagged, under the field and naming it: "Brand:
+/// The scan wasn’t sure about this value."
 private struct FlagNotes: View {
     let flags: [LabelFlag]
     let field: LabelField
@@ -554,7 +790,7 @@ private struct FlagNotes: View {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(flags, id: \.self) { flag in
                     Label {
-                        Text(flag.message(energyUnit: energyUnit))
+                        Text(message(of: flag))
                     } icon: {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
@@ -564,9 +800,13 @@ private struct FlagNotes: View {
             .font(.callout)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(Text("Check this value: \(flags.map { $0.message(energyUnit: energyUnit) }.joined(separator: " "))"))
+            .accessibilityLabel(Text("Check this value: \(flags.map(message(of:)).joined(separator: " "))"))
             .accessibilityIdentifier("flag-\(field.key)")
         }
+    }
+
+    private func message(of flag: LabelFlag) -> String {
+        String(localized: "\(field.title): \(flag.message(energyUnit: energyUnit))")
     }
 }
 

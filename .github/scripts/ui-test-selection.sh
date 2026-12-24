@@ -234,7 +234,7 @@ WelcomeTests/testEvidenceWhatsNew
 scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests MealRecipeTests"
 health="HealthUITests BackupUITests DeveloperSettingsUITests"
 log="LoggingFlowTests QuickLoggingTests EmptyMealsTests LogDayTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests LogDragTests QuickCaloriesTests"
-foods="FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests"
+foods="FoodFormTests FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests"
 recipes="RecipeTests MealRecipeTests RecipeImportTests FoodsWeightInspectorTests"
 
 # Changed path to gate classes (see the header). First match wins.
@@ -295,7 +295,7 @@ HealthTracker/Inspector/ core
 HealthTracker/Settings/ICloudSyncSection.swift SettingsTests BackupUITests
 HealthTracker/Settings/ core
 HealthTracker/Log/ $log
-HealthTracker/Foods/FoodForm.swift ScrollingTests $foods
+HealthTracker/Foods/FoodForm.swift FoodFormTests ScrollingTests $foods
 HealthTracker/Foods/ $foods
 HealthTracker/Today/ core
 HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests WeightGoalTests TrendsTests ReminderTests UndoTests

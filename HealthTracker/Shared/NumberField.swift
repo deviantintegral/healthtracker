@@ -18,6 +18,9 @@ struct NumberField: View {
     var maximumFractionDigits = 2
     /// The placeholder; the title when `nil`.
     var prompt: Text?
+    /// Whether the field puts Done above the keypad. A form with its own
+    /// keyboard bar (the food form) turns it off.
+    var showsDone = true
 
     @State private var text = ""
     /// What `typed` kept of a refused edit, for `onChange(of: text)` to show.
@@ -50,7 +53,7 @@ struct NumberField: View {
             .toolbar {
                 // Only the focused field adds the button, or every number
                 // field on the screen would add one.
-                if isFocused {
+                if isFocused, showsDone {
                     ToolbarItemGroup(placement: .keyboard) {
                         Spacer()
                         Button("Done") { isFocused = false }
@@ -157,10 +160,12 @@ extension View {
     /// the focused row clear of, so a field low on the form ended up behind
     /// it. While a number field is focused, the form's bottom safe
     /// area grows by the bar's height, so the row scrolls clear of it.
+    /// `barShown` is for a form with a keyboard bar of its own, which text
+    /// fields show too.
     @ViewBuilder
-    func numberFieldForm() -> some View {
+    func numberFieldForm(barShown: Bool = false) -> some View {
         #if os(iOS)
-        safeAreaPadding(.bottom, NumberFieldFocus.shared.isFocused ? 56 : 0)
+        safeAreaPadding(.bottom, barShown || NumberFieldFocus.shared.isFocused ? 56 : 0)
         #else
         self
         #endif

@@ -338,7 +338,10 @@ struct FoodsView: View {
             Group {
                 switch sheet {
                 case .new(let draft):
-                    NewFoodSheet(draft: draft)
+                    NewFoodSheet(draft: draft, showExisting: { food in
+                        self.sheet = nil
+                        select(food)
+                    })
                 case .editFood(let food):
                     FoodForm(
                         title: String(localized: "Edit Food"),
@@ -951,12 +954,15 @@ struct NewFoodSheet: View {
     var windowUndoManager: UndoManager?
     /// Called with the saved food (Add Food goes on to its amount).
     var onSaved: (Food) -> Void = { _ in }
+    /// Closes the sheet and shows a food the user already has, for the
+    /// form's Show Food. Without it the form doesn't look for one.
+    var showExisting: ((Food) -> Void)?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var environmentUndoManager
 
     var body: some View {
-        FoodForm(title: String(localized: "New Food"), draft: draft) { draft in
+        FoodForm(title: String(localized: "New Food"), draft: draft, showExisting: showExisting) { draft in
             let undoManager = windowUndoManager ?? environmentUndoManager
             // A plain new food is inserted directly: no recipe contains it
             // yet.

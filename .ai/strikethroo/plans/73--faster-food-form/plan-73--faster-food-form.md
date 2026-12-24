@@ -247,6 +247,19 @@ Linux `swift test` for HealthCore; the Mac VMs (`scripts/mac-vm/run.sh`) and CI 
 ### Change Log
 
 - 2026-12-16: Refinement: recorded plan 70's use of the show action, the keyboard button identifiers, the "Field: message" wording for messages that already name their field, and the Energy caution in Edit Food; added the UI test duration and budget lines for the new class.
+- 2026-12-24: Checked against `origin/main` (80414ba) and adapted. Plans 68, 70, 72, 74 and 89 have shipped since the plan was written; 75, 76 and 81 haven't.
+  - **Nothing comes or goes as a form row while typing (correction from #399, issue #365).** On the Mac, a row or section inserted or removed above a focused field takes its focus, and the match search re-runs as nutrition is typed, below the row. Keeping an empty row mounted would leave a blank row with separators, so "You already have…" sits inside the Brand row, and the Energy caution inside the Energy row: only the row's height changes. More Nutrients only opens or closes when the user (or a chosen value to check) opens it, and its rows are below the always-shown fields. `FoodFormTests` has a macOS stage that types, pauses while each appears and goes, and types on, in Name, Brand and Energy.
+  - **Flag field names**: plan 74 already named the fields for "N values to check" (`LabelField.title` in `FoodForm.swift`), so flags reuse those names and HealthCore gets no second set. The basis is "Values Are", as the form's picker is, not "Serving". They are app strings, so Task 1's display-name test is dropped; `ScanFlowTests` still finds the flags.
+  - **Values to check**: HealthCore's order for them now follows the form, with More Nutrients' fields last. Choosing one that's inside a closed More Nutrients opens it first.
+  - **NumberField's opt-in** is only `showsDone: false`. The form's `.focused(_:equals:)` works from outside `NumberField`, as it already does in the weight, profile and quick calories editors, so no binding is passed in.
+  - **Duplicate behaviour** stays as the existing `duplicateActions` for a scan's review plus a separate `showExisting` action for New Food, rather than one enum: a review does more with `duplicateActions` than list duplicates (barcode editing, sources), and its two call sites don't change. No name typed means no words to match, so there's no separate check for an empty name.
+  - **Show Food and plan 72's guard**: the guard only intercepts Cancel and the swipe, so `FoodsView` closing the sheet (`sheet = nil`) already bypasses it. Nothing was added.
+  - **Plan 70's New Food from Add Food** now exists and also uses `NewFoodSheet`. As the plan says, only Foods passes a show action, so Add Food doesn't look for duplicates yet.
+  - **Other Serving Sizes** isn't changed beyond its Weight and Volume prompts, now "Optional" like the other number fields. Its fields stay out of the Next chain and keep their own Done.
+  - **B22's evidence**: `ScanFlowTests` (plan 89) already photographs the scan review's flags at Accessibility L, so `FoodFormTests`' evidence test covers New Food, one flagged review and Check Label in one launch, on both seeds together.
+  - **UI test map**: `FoodFormTests` leads the `foods` list and `FoodForm.swift`'s own line, but isn't in `scan`: its gate test scans nothing, and there it would only use up the cap of the classes that do.
+  - `LoggingFlowTests` used Return to close Name's keyboard; Return now goes on to Brand, so it presses Done.
+  - Tasks were carried out by one agent in dependency order, at the coordinator's request, so the task routing step wasn't used.
 
 ## Execution Blueprint
 

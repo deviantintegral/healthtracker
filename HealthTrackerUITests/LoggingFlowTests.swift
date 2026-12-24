@@ -42,9 +42,10 @@ final class LoggingFlowTests: XCTestCase {
         #if os(macOS)
         type("Test Oats", into: "food-name", in: app)
         #else
-        // Return closes the keyboard, then the form scrolls to Energy: the
+        // Done closes the keyboard, then the form scrolls to Energy: the
         // form loads its rows lazily, and Energy is below the first screen.
-        type("Test Oats\n", into: "food-name", in: app)
+        type("Test Oats", into: "food-name", in: app)
+        press("keyboard-done", in: app)
         scroll(
             to: app.descendants(matching: .any).matching(identifier: "food-energy").firstMatch,
             in: app.collectionViews.matching(identifier: "food-form").firstMatch

@@ -29,18 +29,12 @@ struct PossibleDuplicateSection: View {
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @State private var pendingUpdate: Food?
-    /// Every food in the store. Another window may merge or delete a match
-    /// while the review is open: this query re-renders the section then, and
-    /// `liveDuplicates` drops the match before its deleted model is read.
+    /// Every food in the store, to drop a match another window deleted or
+    /// merged (`live(among:)`).
     @Query private var foods: [Food]
 
-    private var liveDuplicates: [DuplicateFood] {
-        let ids = Set(foods.map(\.persistentModelID))
-        return duplicates.filter { !$0.food.isDeleted && ids.contains($0.food.persistentModelID) }
-    }
-
     var body: some View {
-        let live = liveDuplicates
+        let live = duplicates.live(among: foods)
         #if os(macOS)
         // Kept, empty, when nothing matches. The search runs again as the
         // name, brand and nutrition are typed, and on the Mac a section that
@@ -98,6 +92,16 @@ struct PossibleDuplicateSection: View {
         actions.replacesPhoto
             ? String(localized: "Replaces the nutrition and photo of \(food.name). Its name stays the same, and past logged foods don’t change.")
             : String(localized: "Replaces the nutrition of \(food.name). Its name and photo stay the same, and past logged foods don’t change.")
+    }
+}
+
+extension [DuplicateFood] {
+    /// The matches still in the store. Another window may merge or delete
+    /// one while a form shows it: a view with a `@Query` of `foods` renders
+    /// again then, and this drops the match before its deleted model is read.
+    func live(among foods: [Food]) -> [DuplicateFood] {
+        let ids = Set(foods.map(\.persistentModelID))
+        return filter { !$0.food.isDeleted && ids.contains($0.food.persistentModelID) }
     }
 }
 
