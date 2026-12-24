@@ -1,13 +1,17 @@
 import Foundation
 import HealthCore
+import os
 import SwiftData
+
+private let logger = Logger(subsystem: "ca.furrypaws.healthtracker", category: "Watch")
 
 // The iPhone's side of the Apple Watch app, without WatchConnectivity: the
 // snapshot the watch shows, and logging what the watch asks for. The rules
-// live in HealthCore (`WatchSnapshot`, `WatchFoodList`, `WatchLogRequest`);
-// logging reuses Siri's helpers (`SpokenLogTarget`, `FoodEntry.log`,
-// `WeightEntry.log`). Like the other helpers, nothing here saves: the
-// caller wraps `apply` in `ModelContext.edit(undoManager:_:)`.
+// live in HealthCore (`WatchSnapshot`, `WatchFoodList`, `WatchLogRequest`,
+// `WatchRequestLedger`); logging reuses Siri's helpers (`SpokenLogTarget`,
+// `FoodEntry.log`, `WeightEntry.log`). Like the other helpers,
+// `WatchLogRequest.apply` doesn't save: `WatchRequestHandler`, which the
+// app calls, wraps it in `ModelContext.edit(undoManager:_:)`.
 
 /// Builds the watch's snapshot. Not an extension of `WatchSnapshot`, whose
 /// nested `Food` would hide the model.
@@ -110,6 +114,100 @@ public enum WatchSnapshotStore {
             amount = food.suggestedAmount
         }
         return WatchFoodCandidate(id: identifier(food.persistentModelID), name: food.name, brand: food.brand, amount: amount)
+    }
+}
+
+/// Handles the requests the watch sends, from their encoded form to the
+/// reply. The app's `WatchLink` only carries the data in and out and keeps
+/// the ledger.
+@MainActor
+public enum WatchRequestHandler {
+    /// Applies the request in `data` unless `ledger` says it was applied
+    /// before, saves it, and returns the reply for the watch with the ledger
+    /// to keep. The caller stores that ledger before it answers, so a request
+    /// sent again (or an undo) finds it.
+    ///
+    /// - A request applied before is answered as logged and changes nothing.
+    /// - An undo looks up what its log made (`WatchRequestLedger.undoLookup`).
+    ///   One of a log that failed, or that made no entries, succeeds with
+    ///   nothing to delete; one of a log the ledger doesn't know fails with
+    ///   `undoNotFound`.
+    /// - A save that fails is rolled back and answered with `notSaved`. The
+    ///   ledger keeps that outcome (the watch's snapshot carries it), but not
+    ///   the request as applied, nor any entries, so it can be sent again.
+    /// - Data that can't be read changes nothing, and the reply names no
+    ///   request.
+    ///
+    /// `identifier` turns a string from the snapshot back into a model's
+    /// identifier (`nil` if it can't be read).
+    public static func handle(
+        _ data: Data,
+        ledger: WatchRequestLedger,
+        identifier: (String) -> PersistentIdentifier?,
+        timeZone: TimeZone = .current,
+        in context: ModelContext
+    ) -> (reply: WatchLogReply, ledger: WatchRequestLedger) {
+        let request: WatchLogRequest
+        do {
+            request = try WatchLogRequest.decode(data)
+        } catch WatchMessageError.unsupportedVersion {
+            return (WatchLogReply(requestID: nil, failure: .unsupportedVersion), ledger)
+        } catch {
+            return (WatchLogReply(requestID: nil, failure: .notSaved), ledger)
+        }
+        if ledger.contains(request.id) {
+            // A retry of a request that got through: logged already.
+            return (WatchLogReply(requestID: request.id, failure: nil), ledger)
+        }
+
+        var foodID: PersistentIdentifier?
+        var weightID: PersistentIdentifier?
+        var entryIDs: [UUID] = []
+        var failure: WatchLogFailure?
+        var needsEdit = true
+        switch request.payload {
+        case .food(let id, _): foodID = identifier(id)
+        case .updateWeight(let id, _): weightID = identifier(id)
+        case .weight, .quickCalories: break
+        case .undoFood(let requestID):
+            switch ledger.undoLookup(for: requestID) {
+            case .unknown:
+                failure = .undoNotFound
+                needsEdit = false
+            case .nothingToDelete:
+                // The request logged nothing (it failed): nothing to take
+                // back.
+                needsEdit = false
+            case .entries(let syncIDs):
+                entryIDs = syncIDs
+            }
+        }
+        var loggedEntryIDs: [UUID] = []
+        if needsEdit {
+            // No undo manager: like Siri, the watch isn't one of the windows
+            // whose Edit > Undo would reach it.
+            let result = context.edit(undoManager: nil) {
+                request.apply(food: foodID, weight: weightID, entries: entryIDs, timeZone: timeZone, in: context)
+            }
+            failure = result.failure
+            loggedEntryIDs = result.loggedEntryIDs
+        }
+        // `edit` saves without reporting an error. Save again to see one, so
+        // a request that didn't reach the store is neither reported as done
+        // nor recorded as applied.
+        if context.hasChanges {
+            do {
+                try context.save()
+            } catch {
+                logger.error("Couldn’t save a watch request: \(error.localizedDescription, privacy: .public)")
+                context.rollback()
+                failure = .notSaved
+            }
+        }
+        // Entries are kept for an undo only if the log was saved.
+        var ledger = ledger
+        ledger.record(request.id, failure: failure, entries: failure == nil ? loggedEntryIDs : [])
+        return (WatchLogReply(requestID: request.id, failure: failure), ledger)
     }
 }
 
