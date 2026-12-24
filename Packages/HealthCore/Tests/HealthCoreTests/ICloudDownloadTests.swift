@@ -129,10 +129,12 @@ struct ICloudDownloadTests {
         #expect(inventory.counts == ["CD_Food": 1, "CD_Meal": 2])
     }
 
-    @Test func theNoteSaysOfflineFirstAndSlowAfterAMinute() {
-        #expect(ICloudCheckNote.note(isOffline: false, waited: 59) == nil)
+    @Test func theNoteSaysAMinuteThenSlowAndOfflineWins() {
+        #expect(ICloudCheckNote.note(isOffline: false, waited: 0) == .firstMinute)
+        #expect(ICloudCheckNote.note(isOffline: false, waited: 59) == .firstMinute)
         #expect(ICloudCheckNote.note(isOffline: false, waited: 60) == .slow)
         #expect(ICloudCheckNote.note(isOffline: true, waited: 0) == .offline)
+        #expect(ICloudCheckNote.note(isOffline: true, waited: 60) == .offline)
         #expect(ICloudDownload.askInterval(at: 59) < ICloudDownload.askInterval(at: 60))
     }
 }

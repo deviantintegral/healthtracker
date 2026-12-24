@@ -54,7 +54,7 @@ final class ICloudArrival {
 
     var downloadFinished: Bool { download.isFinished }
     var downloadStalled: Bool { download.hasStalled }
-    var note: ICloudCheckNote? {
+    var note: ICloudCheckNote {
         ICloudCheckNote.note(isOffline: isOffline, waited: script == .slow ? .infinity : now)
     }
 
