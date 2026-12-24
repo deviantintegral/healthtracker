@@ -132,8 +132,11 @@ public struct LabelFlag: Hashable, Sendable {
 }
 
 extension LabelField {
+    private static let nutrientOrder = FoodFormNutrients.alwaysShown + FoodFormNutrients.more
+
     /// Position in the review form: name, brand, basis, serving weight, the
-    /// nutrition table, then nutrients in `Nutrient` order.
+    /// nutrition table, then nutrients as the form lays them out
+    /// (`FoodFormNutrients`).
     fileprivate var formOrder: Int {
         switch self {
         case .name: -5
@@ -141,7 +144,7 @@ extension LabelField {
         case .basis: -3
         case .servingWeight: -2
         case .nutrients: -1
-        case .nutrient(let nutrient): Nutrient.allCases.firstIndex(of: nutrient) ?? Nutrient.allCases.count
+        case .nutrient(let nutrient): Self.nutrientOrder.firstIndex(of: nutrient) ?? Self.nutrientOrder.count
         }
     }
 }
