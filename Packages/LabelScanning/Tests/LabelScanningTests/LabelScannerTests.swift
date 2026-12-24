@@ -237,7 +237,8 @@ struct ScanLanguageAndRepeatTests {
     /// so neither the instructions nor the guides name a fixture's.
     @Test func theModelsTextNamesNoFixtureProduct() throws {
         let schema = String(decoding: try JSONEncoder().encode(GeneratedLabel.generationSchema), as: UTF8.self)
-        #expect(schema.contains("not a slogan or claim printed on the package"))
+        // The schema carries the guides, so the search below covers them.
+        #expect(schema.contains("Brand name. If it is printed in two languages"))
         let text = FoundationModelLabelReader<SystemLanguageModel>.instructions(for: .english) + schema
         let brands = try Fixtures.products().compactMap { try ExpectedValues.load($0).brand }
         #expect(!brands.isEmpty)

@@ -10,7 +10,7 @@ import Synchronization
 struct GeneratedLabel {
     @Guide(description: "What a shopper would call the product, in the language the instructions name, using only words printed on the package: the product line people say first, then the variety or flavour, never only a flavour. Include the brand when it is the product line; never add a manufacturer printed apart from it. Empty if not visible.")
     var name: String
-    @Guide(description: "Brand name. The brand is the maker’s name or logo, not a slogan or claim printed on the package. If it is printed in two languages, the form in the language the instructions name. Empty if not visible.")
+    @Guide(description: "Brand name. If it is printed in two languages, the form in the language the instructions name. Empty if not visible.")
     var brand: String
     @Guide(description: "Net quantity of the package as printed, for example \"1 kg\" or \"340 mL\". Empty if not visible.")
     var netQuantity: String
