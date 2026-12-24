@@ -260,6 +260,7 @@ Linux `swift test` for HealthCore; the Mac VMs (`scripts/mac-vm/run.sh`) and CI 
   - **UI test map**: `FoodFormTests` leads the `foods` list and `FoodForm.swift`'s own line, but isn't in `scan`: its gate test scans nothing, and there it would only use up the cap of the classes that do.
   - **More Nutrients on the Mac**: rows inside a Mac form's disclosure group are packed into one row with no dividers, and only the triangle opens it. There the rows follow the group as ordinary form rows, indented, and a click anywhere on its row opens it.
   - **Long nutrient names**: a nutrient's name now takes the width it needs (it shared the row equally with the field, which cut "Polyunsaturated Fat" short) and wraps at accessibility sizes.
+  - **Possible Duplicate at accessibility sizes**: the new scan review evidence showed "Update Existing" cut off at the row's edge, so its two buttons are now one above the other there.
   - `LoggingFlowTests` used Return to close Name's keyboard; Return now goes on to Brand, so it presses Done.
   - Tasks were carried out by one agent in dependency order, at the coordinator's request, so the task routing step wasn't used.
 

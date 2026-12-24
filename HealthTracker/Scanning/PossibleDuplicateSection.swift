@@ -117,7 +117,17 @@ struct DuplicateRow: View {
     let use: () -> Void
     var update: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     private var food: Food { duplicate.food }
+
+    /// Side by side, or one above the other at accessibility sizes, where
+    /// Update Existing was cut off at the row's edge.
+    private var buttonLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 16))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -143,7 +153,7 @@ struct DuplicateRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("duplicate-row-\(food.name)")
 
-            HStack(spacing: 16) {
+            buttonLayout {
                 Button("Use Existing", systemImage: "checkmark.circle", action: use)
                     .accessibilityLabel(Text("Use Existing: \(food.name)"))
                     .accessibilityIdentifier(useIdentifier ?? "duplicate-use-\(food.name)")
