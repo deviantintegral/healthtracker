@@ -177,6 +177,13 @@ final class BarcodeTests: XCTestCase {
         let footer = "If you saved it from the product data, check its values against the label."
         let footerText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", footer, footer)).firstMatch
         XCTAssertTrue(footerText.waitToExist(timeout: 10), "the Barcode section doesn't leave open where the values came from")
+        #if os(iOS)
+        // All of it shows, not only its first line (issue #417). The label
+        // holds the full text either way, so check the height: one line is
+        // about 30 pt with its padding, two are about 46.
+        waitUntilSettled(footerText)
+        XCTAssertGreaterThan(footerText.frame.height, 40, "the Barcode section's footer is cut to one line")
+        #endif
         attachScreenshot(named: "Barcode 16 Edit Food with an added barcode", app: app)
         press("food-save", in: app)
         waitUntilGone("food-save", in: app)

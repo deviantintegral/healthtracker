@@ -590,6 +590,9 @@ struct FoodsView: View {
     /// The context menu for the clicked or selected rows.
     @ViewBuilder
     private func menu(_ items: Set<FoodListItem>) -> some View {
+        // An item for several rows acts on those still selected when it's
+        // chosen (`SelectionMenuTarget`).
+        let target = SelectionMenuTarget(items, selection: $selection)
         let chosen = items.compactMap(food(for:))
         let references = items.compactMap(reference(for:))
         let scans = items.compactMap(scan(for:))
@@ -597,10 +600,14 @@ struct FoodsView: View {
             Button("Review…") { review(scans.first) }
                 .disabled(scans.count != 1 || !PendingScanStatus(scans[0]).canReview)
             Button("Rescan", systemImage: "arrow.clockwise") {
-                for scan in scans { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
+                for scan in target.current.compactMap(scan(for:)) {
+                    PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager)
+                }
             }
             .disabled(!scans.allSatisfy { PendingScanStatus($0).canRescan })
             Button("Dismiss", role: .destructive) {
+                let scans = target.current.compactMap(scan(for:))
+                guard !scans.isEmpty else { return }
                 undoOffer = PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
                 selection.removeAll()
             }
@@ -610,14 +617,21 @@ struct FoodsView: View {
         } else {
             Button("Show Details…") { showDetails(references[0]) }
                 .disabled(items.count != 1)
-            Button("Add to My Foods", systemImage: "plus") { _ = addToMyFoods(references) }
+            Button("Add to My Foods", systemImage: "plus") {
+                let references = target.current.compactMap(reference(for:))
+                if !references.isEmpty { _ = addToMyFoods(references) }
+            }
         }
         if !chosen.isEmpty {
             Button(Favorites.title(for: chosen), systemImage: Favorites.systemImage(for: chosen)) {
-                Favorites.toggle(chosen, in: modelContext, undoManager: undoManager)
+                let foods = target.current.compactMap(food(for:))
+                if Favorites.keepsTitle(foods, titledFor: chosen) {
+                    Favorites.toggle(foods, in: modelContext, undoManager: undoManager)
+                }
             }
         } else if !references.isEmpty {
             Button("Add to Favourites", systemImage: "star") {
+                let references = target.current.compactMap(reference(for:))
                 ReferenceFoodActions.favorite(references, in: modelContext, undoManager: undoManager)
             }
         }
@@ -634,11 +648,14 @@ struct FoodsView: View {
             ShareRecipeButton(recipe: recipe)
         }
         if chosen.count >= 2 {
-            Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(chosen) }
+            Button("Merge Foods…", systemImage: "arrow.triangle.merge") { merge(target.current.compactMap(food(for:))) }
                 .accessibilityIdentifier("merge-foods")
         }
         if !chosen.isEmpty {
-            Button("Delete", role: .destructive) { requestDelete(chosen) }
+            Button("Delete", role: .destructive) {
+                let foods = target.current.compactMap(food(for:))
+                if !foods.isEmpty { requestDelete(foods) }
+            }
         }
     }
 

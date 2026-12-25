@@ -944,14 +944,14 @@ private struct LogActions {
     let present: (LogSheet) -> Void
     /// Opens a selectable row for editing in the inspector.
     let inspect: (LogSelection) -> Void
-    let logAgain: ([FoodEntry]) -> Void
+    var logAgain: ([FoodEntry]) -> Void
     let logMealAgain: (Meal) -> Void
     /// Adds the entries' foods to Favourites, or removes them.
-    let favorite: ([FoodEntry]) -> Void
+    var favorite: ([FoodEntry]) -> Void
     let copyMeal: (Meal) -> Void
-    let copy: ([FoodEntry]) -> Void
+    var copy: ([FoodEntry]) -> Void
     /// Marks foods as cut; Paste moves them.
-    let cut: ([FoodEntry]) -> Void
+    var cut: ([FoodEntry]) -> Void
     /// Pastes the clipboard into a meal.
     let paste: (LogMeal) -> Void
     /// Dragged foods (their entry IDs) dropped on a meal; `true` asks for
@@ -969,10 +969,39 @@ private struct LogActions {
     /// Recipe…).
     let saveAsRecipe: (Meal, [FoodEntry]) -> Void
     /// Move To: moves foods into one of the day's meals.
-    let move: ([FoodEntry], LogMeal.ID) -> Void
-    let delete: ([FoodEntry]) -> Void
+    var move: ([FoodEntry], LogMeal.ID) -> Void
+    var delete: ([FoodEntry]) -> Void
     /// Delete Meal…: asks, then deletes the meal and its foods.
     let confirmDeleteMeal: (Meal) -> Void
+
+    /// These actions for a context menu's items: an action on foods takes
+    /// those of them `current` returns when it's chosen (the ones still
+    /// selected, `SelectionMenuTarget`), and does nothing when none are.
+    @MainActor
+    func acting(on current: @escaping ([FoodEntry]) -> [FoodEntry]) -> LogActions {
+        func limited(_ action: @escaping ([FoodEntry]) -> Void) -> ([FoodEntry]) -> Void {
+            { entries in
+                let now = current(entries)
+                if !now.isEmpty { action(now) }
+            }
+        }
+        var actions = self
+        actions.logAgain = limited(logAgain)
+        actions.favorite = { [favorite] entries in
+            let now = current(entries)
+            // Only what the item's title says, which was written for
+            // `entries`.
+            if Favorites.keepsTitle(LogView.foods(of: now), titledFor: LogView.foods(of: entries)) { favorite(now) }
+        }
+        actions.copy = limited(copy)
+        actions.cut = limited(cut)
+        actions.delete = limited(delete)
+        actions.move = { [move] entries, meal in
+            let now = current(entries)
+            if !now.isEmpty { move(now, meal) }
+        }
+        return actions
+    }
 }
 
 /// The foods Save as Recipe… uses for a Log selection: a whole meal when
@@ -1262,18 +1291,28 @@ private struct DayMealsList: View {
         }
     }
 
-    /// The context menu for the clicked or selected rows.
+    /// The context menu for the clicked or selected rows. Its items act on
+    /// those of them still selected when chosen (`SelectionMenuTarget`).
     @ViewBuilder
     private func menu(_ items: Set<LogSelection>) -> some View {
+        let target = SelectionMenuTarget(items, selection: $selection)
         let chosen = entries(for: items)
         let recipe = MealRecipeSelection(meals: savedMeals(for: items), entries: chosen)
+        let actions = self.actions.acting { entries in
+            let rows = target.current
+            return entries.filter { rows.contains(.entry($0.persistentModelID)) }
+        }
+        let currentRecipe = {
+            let rows = target.current
+            return MealRecipeSelection(meals: savedMeals(for: rows), entries: entries(for: rows))
+        }
         if !chosen.isEmpty {
             EditEntryButton(entry: chosen[0], actions: actions)
                 .disabled(items.count != 1)
             Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain(chosen) }
                 .accessibilityIdentifier("entry-log-again")
             FavoriteEntriesButton(entries: chosen, actions: actions)
-            saveAsRecipeButton(recipe)
+            saveAsRecipeButton(recipe, current: currentRecipe)
             Divider()
             MoveToMenu(entries: chosen, meals: meals, actions: actions)
             EntryClipboardItems(entries: chosen, target: pasteTarget(for: chosen), actions: actions)
@@ -1289,15 +1328,17 @@ private struct DayMealsList: View {
             // Disabled for headers of several meals; absent for an empty
             // meal, which has no foods.
             if !recipe.isNothing {
-                saveAsRecipeButton(recipe)
+                saveAsRecipeButton(recipe, current: currentRecipe)
             }
         }
     }
 
     /// Save as Recipe… for the chosen rows; disabled when they span meals.
-    private func saveAsRecipeButton(_ recipe: MealRecipeSelection) -> some View {
+    /// `current` gives the foods of the rows still selected when it's
+    /// chosen.
+    private func saveAsRecipeButton(_ recipe: MealRecipeSelection, current: @escaping () -> MealRecipeSelection) -> some View {
         Button("Save as Recipe…", systemImage: "fork.knife") {
-            if case .foods(let meal, let foods) = recipe { actions.saveAsRecipe(meal, foods) }
+            if case .foods(let meal, let foods) = current() { actions.saveAsRecipe(meal, foods) }
         }
         .disabled(!recipe.isAvailable)
         .accessibilityIdentifier("log-save-as-recipe")
