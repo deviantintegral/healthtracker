@@ -179,6 +179,10 @@ final class InspectorTests: XCTestCase {
         chooseFavourite("Add to Favourites", on: salad, in: app)
         chooseFavourite("Remove from Favourites", on: salad, in: app)
 
+        XCTContext.runActivity(named: "A quick right-click acts on the food left selected") { _ in
+            checkQuickRightClick(in: app)
+        }
+
         // ⌃⌘I hides it; selecting doesn't bring it back.
         app.typeKey("i", modifierFlags: [.command, .control])
         XCTAssertTrue(waitUntilGone("inspector-multiple", in: app), "⌃⌘I didn't hide the inspector")
@@ -431,6 +435,72 @@ final class InspectorTests: XCTestCase {
         XCTAssertTrue(item.waitToDisappear(timeout: 10), "The menu didn't close")
         #endif
     }
+
+    #if os(macOS)
+    /// Issue #425, with both foods selected: a click on the yogurt selects
+    /// it alone only once the double-click interval has passed, so a
+    /// right-click before then opens the menu for both. Its Delete must
+    /// delete only the yogurt, the one food selected by the time it's
+    /// chosen. Leaves both selected again.
+    ///
+    /// XCTest waits about that interval after a click, so not every
+    /// right-click is early enough. This tries three times, and checks
+    /// nothing when none is (`SelectionMenuTargetTests` always runs).
+    @MainActor
+    private func checkQuickRightClick(in app: XCUIApplication) {
+        // The elements, not coordinates: a coordinate is looked up again
+        // for each click, which makes the right-click later.
+        let saladRow = element("entry-row-\(salad)", in: app)
+        let yogurtRow = element("entry-row-\(yogurt)", in: app)
+        var openedForBoth = false
+        var tries = 0
+        while !openedForBoth, tries < 3 {
+            tries += 1
+            _ = element("inspector-multiple", in: app)
+            yogurtRow.click()
+            yogurtRow.rightClick()
+            // Disabled when the menu opened for more than one food.
+            guard let edit = menuItem("Edit Amount…", in: app) else { return XCTFail("Edit Amount… missing from the menu") }
+            openedForBoth = !edit.isEnabled
+            if !openedForBoth {
+                // Too late: the menu is the yogurt's. Select both again.
+                app.typeKey(.escape, modifierFlags: [])
+                XCUIElement.perform(withKeyModifiers: .command) {
+                    saladRow.click()
+                }
+            }
+        }
+        guard openedForBoth else {
+            return XCTContext.runActivity(named: "No right-click was early enough: issue #425 not checked") { _ in }
+        }
+        // Under the open menu, the click's selection arrives.
+        _ = element("inspector-amount", in: app)
+        guard let delete = menuItem("Delete", in: app) else { return XCTFail("Delete missing from the menu") }
+        press(delete)
+        XCTAssertTrue(waitUntilGone("entry-row-\(yogurt)", in: app), "Delete didn't delete the selected food")
+        XCTAssertTrue(exists("entry-row-\(salad)", in: app), "Delete also deleted a food that was no longer selected")
+        // Back to both foods, selected.
+        app.typeKey("z", modifierFlags: .command)
+        press("entry-row-\(yogurt)", in: app)
+        XCUIElement.perform(withKeyModifiers: .command) {
+            saladRow.click()
+        }
+        _ = element("inspector-multiple", in: app)
+    }
+
+    /// The item titled `title` in the open context menu. The Mac's closed
+    /// menu bar menus have items with the same titles.
+    @MainActor
+    private func menuItem(_ title: String, in app: XCUIApplication) -> XCUIElement? {
+        let query = app.menuItems.matching(NSPredicate(format: "title == %@", title))
+        let deadline = Date.now.addingTimeInterval(10)
+        var item: XCUIElement?
+        repeat {
+            item = query.allElementsBoundByIndex.first { $0.isHittable }
+        } while item == nil && Date.now < deadline
+        return item
+    }
+    #endif
 
     @MainActor
     private func exists(_ identifier: String, in app: XCUIApplication) -> Bool {

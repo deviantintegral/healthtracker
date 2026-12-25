@@ -174,12 +174,15 @@ struct WeightView: View {
 
     @ViewBuilder
     private func menu(_ ids: Set<PersistentIdentifier>) -> some View {
+        // Delete acts on the weights still selected when it's chosen
+        // (`SelectionMenuTarget`).
+        let target = SelectionMenuTarget(ids, selection: $selection)
         let editable = editableWeights(ids)
         // Only Health weights selected: no menu, as they're read-only.
         if ids.isEmpty || !editable.isEmpty {
             Button("Edit…") { if let weight = editable.first { edit(weight) } }
                 .disabled(ids.count != 1 || editable.count != 1)
-            Button("Delete", role: .destructive) { delete(editable) }
+            Button("Delete", role: .destructive) { delete(editableWeights(target.current)) }
         }
     }
 
