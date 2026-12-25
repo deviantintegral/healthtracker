@@ -135,8 +135,9 @@ final class LoggingFlowTests: XCTestCase {
     }
 
     /// With New Food open and a name typed, the commands that would replace
-    /// the form are disabled and their shortcuts do nothing (issue #436).
-    /// New Window stays on. Once the form closes, they work again.
+    /// the form do nothing, by shortcut or from the menu (issue #436). They
+    /// stay enabled: disabling them sometimes left them off after the form
+    /// closed. Once it closes, they work again.
     @MainActor
     private func openFormStaysWhenMenuCommandsAreUsed(in app: XCUIApplication) {
         app.typeKey("n", modifierFlags: [.command, .control])
@@ -145,15 +146,15 @@ final class LoggingFlowTests: XCTestCase {
         app.typeKey("n", modifierFlags: .command)
         app.typeKey("1", modifierFlags: .command)
         app.typeKey("e", modifierFlags: [.command, .option])
-        // Opening the menu also gives a form that wrongly opened time to
-        // take this one's place.
-        app.menuBars.menuBarItems["File"].click()
+        let fileMenu = app.menuBars.menuBarItems["File"]
+        fileMenu.click()
         let newMeal = app.menuBars.menuItems["New Meal"]
         XCTAssertTrue(newMeal.waitToExist(timeout: 10), "File > New Meal missing")
-        for title in ["New Meal", "Log Weight…", "Export Backup…"] {
-            XCTAssertFalse(app.menuBars.menuItems[title].isEnabled, "File > \(title) is on while a form is open")
-        }
-        XCTAssertTrue(app.menuBars.menuItems["New Window"].isEnabled, "File > New Window is off while a form is open")
+        newMeal.click()
+        // Opening the menu again gives a form that wrongly opened time to
+        // take this one's place.
+        fileMenu.click()
+        XCTAssertTrue(app.menuBars.menuItems["New Window"].waitToExist(timeout: 10), "File > New Window missing")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertEqual(element("food-name", in: app).stringValue, "Kept Name", "The open form lost its text")
 

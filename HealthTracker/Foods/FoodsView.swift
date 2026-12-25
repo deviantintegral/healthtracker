@@ -464,11 +464,11 @@ struct FoodsView: View {
                 self.sheet = nil
             }
         }
-        .focusedSceneValue(\.reviewScan, sheet == nil ? firstReviewableScan.map { scan in ReviewScanAction { review(scan) } } : nil)
+        .focusedSceneValue(\.reviewScan, firstReviewableScan.map { scan in ReviewScanAction { review(scan) } })
         .focusedSceneValue(\.rescanScans, rescannable.isEmpty ? nil : RescanScansAction {
             for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
         })
-        .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
+        .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 ? MergeFoodsAction { merge(selectedFoods) } : nil)
         #if os(macOS)
         .focusedSceneValue(\.shareableRecipe, shareableRecipe)
         #endif
@@ -759,7 +759,7 @@ struct FoodsView: View {
     /// File > Quick Look Photo for the one selected item with a photo, while
     /// no sheet is shown. It stays equal while the selection does.
     private var quickLookPhotoAction: QuickLookPhotoAction? {
-        guard sheet == nil, selection.count == 1, let item = selection.first,
+        guard selection.count == 1, let item = selection.first,
               previewRequest(for: item) != nil else { return nil }
         return QuickLookPhotoAction(id: item) { photoPreview = previewRequest(for: item) }
     }

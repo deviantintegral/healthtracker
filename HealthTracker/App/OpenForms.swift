@@ -1,10 +1,13 @@
 import Observation
 import SwiftUI
+#if os(macOS)
+import AppKit
+#endif
 
 /// The forms open as sheets in one window (New Meal, Add Food, Edit Food,
 /// Log Weight and so on), with the window's other sheets and backup
-/// messages. While there is one, menu commands that would replace it are
-/// disabled (issue #436), and a tapped reminder waits until it has closed
+/// messages. While there is one, menu commands that would replace it do
+/// nothing (issue #436), and a tapped reminder waits until it has closed
 /// (issue #310). `RootView` puts one in each window's environment; the
 /// Mac's Settings window has none.
 @Observable
@@ -14,10 +17,30 @@ final class OpenForms {
 }
 
 extension FocusedValues {
-    /// Whether the focused window shows a form (`OpenForms`). A command that
-    /// opens a sheet there or changes what is behind it is disabled then.
-    /// `nil` in a window without `RootView`, such as Settings on the Mac.
-    @Entry var showsForm: Bool?
+    /// The focused window's open forms, for `ifNoFormIsOpen`. `nil` in a
+    /// window without `RootView`, such as Settings on the Mac.
+    @Entry var openForms: OpenForms?
+}
+
+extension OpenForms? {
+    /// Runs a menu command's action, unless the focused window shows a form.
+    /// Then it does nothing, and the Mac beeps. For commands that open a
+    /// sheet, or change what is behind one.
+    ///
+    /// It asks when the command is chosen, instead of disabling the command
+    /// while a form is open. On macOS, SwiftUI sometimes dropped the menu
+    /// update when a form closed: every value was right again, but the
+    /// commands stayed disabled until something else changed the menu.
+    @MainActor
+    func ifNoFormIsOpen(_ action: () -> Void) {
+        if let self, self.count > 0 {
+            #if os(macOS)
+            NSSound.beep()
+            #endif
+        } else {
+            action()
+        }
+    }
 }
 
 extension View {
