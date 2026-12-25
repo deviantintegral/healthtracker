@@ -547,9 +547,9 @@ final class BarcodeTests: XCTestCase {
         attachScreenshot(named: "Barcode 14 US product found", app: app)
         press("barcode-save", in: app)
 
-        let row = element("food-row-\(usCheerios)", in: app)
+        _ = element("food-row-\(usCheerios)", in: app)
         attachScreenshot(named: "Barcode 15 US food saved", app: app)
-        open(row)
+        openForEditing(usCheerios, in: app)
         #if os(macOS)
         let sourceRow = element("food-barcode-source", in: app)
         reveal(sourceRow)
@@ -736,11 +736,9 @@ final class BarcodeTests: XCTestCase {
         press("barcode-use-sample", in: app)
         // The sheet closes at once, on the food it found.
         waitUntilGone("barcode-use-sample", in: app)
-        #if os(macOS)
-        // The food is selected, so its inspector shows. (iPhone pushes the
-        // food's detail instead.)
-        _ = element("inspector-food-edit", in: app)
-        #endif
+        // Its details show: in the inspector, or pushed on iPhone.
+        XCTAssertEqual(displayedText("inspector-title", in: app), peanutButter)
+        closeFoodDetail(in: app)
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "food-row-\(peanutButter)").count, 1, "the scan added the food again")
     }
 
@@ -814,7 +812,7 @@ final class BarcodeTests: XCTestCase {
         attachScreenshot(named: "Scan Food photo barcode in the review", app: app)
         press("food-save", in: app)
 
-        open(element("food-row-\(juice)", in: app))
+        openForEditing(juice, in: app)
         XCTAssertTrue(digits(of: barcodeRow(in: app)).contains("6200000017"), "the saved food lost the barcode")
     }
 

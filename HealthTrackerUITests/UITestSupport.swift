@@ -199,6 +199,45 @@ extension XCTestCase {
         press(identifier, in: app, file: file, line: line)
     }
 
+    /// Chooses New Food (`add-food`), New Recipe (`add-recipe`) or a recipe
+    /// import from Foods: in the toolbar's + menu on iOS. The Mac has a
+    /// toolbar button for the first two, and no caller for the imports.
+    func pressFoodsAddItem(_ identifier: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(iOS)
+        press("foods-add-menu", in: app, file: file, line: line)
+        let item = app.buttons.matching(identifier: identifier).firstMatch
+        XCTAssertTrue(item.waitToExist(timeout: 10), "\(identifier) missing from Foods' + menu", file: file, line: line)
+        waitUntilSettled(item)
+        press(item)
+        #else
+        press(identifier, in: app, file: file, line: line)
+        #endif
+    }
+
+    /// Shows only favourites in Foods, or all foods: the filter menu on
+    /// iOS, the star button on the Mac, which starts on all foods.
+    func filterFoods(favourites: Bool, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        press("foods-favorites-filter", in: app, file: file, line: line)
+        #if os(iOS)
+        let title = favourites ? "Favourites" : "All Foods"
+        let item = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        XCTAssertTrue(item.waitToExist(timeout: 10), "\(title) missing from the filter menu", file: file, line: line)
+        waitUntilSettled(item)
+        press(item)
+        #endif
+    }
+
+    /// Goes back from a food's details to the Foods list where they're
+    /// pushed (iPhone). Nothing to do where the inspector shows them.
+    func closeFoodDetail(in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        #if os(iOS)
+        guard UIDevice.current.userInterfaceIdiom != .pad else { return }
+        let edit = element("food-detail-edit", in: app, file: file, line: line)
+        press(app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch)
+        XCTAssertTrue(edit.waitToDisappear(timeout: 10), "Back didn't close the food's details", file: file, line: line)
+        #endif
+    }
+
     /// Opens Today's or the Log's + menu and chooses `item`:
     /// `log-add-food` (Add Food to the meal for the current hour),
     /// `log-quick-calories` (Quick Calories…) or `add-meal` (New Meal…).

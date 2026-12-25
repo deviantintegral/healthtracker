@@ -92,7 +92,7 @@ final class FoodFormTests: XCTestCase {
     #endif
 
     /// New Food points out the yogurt, and Show Food closes the form without
-    /// asking or saving, and selects it.
+    /// asking or saving, and shows its details.
     @MainActor
     private func showFoodGoesToTheFoodYouHave(in app: XCUIApplication) {
         openNewFood(in: app)
@@ -104,13 +104,12 @@ final class FoodFormTests: XCTestCase {
         attachScreenshot(named: "Food form 2 You already have this food", app: app)
         press("duplicate-show-\(yogurt)", in: app)
         XCTAssertTrue(found("food-name", in: app).waitToDisappear(timeout: 10), "Show Food didn't close New Food")
-        let row = element("food-row-\(yogurt)", in: app)
-        XCTAssertTrue(row.exists)
-        XCTAssertFalse(found("food-row-Greek yogurt plain", in: app).exists, "Show Food saved a new food")
-        #if os(macOS)
+        // Its details: in the inspector, or pushed on iPhone.
         XCTAssertEqual(displayedText("inspector-title", in: app), yogurt)
-        #endif
         attachScreenshot(named: "Food form 3 After Show Food", app: app)
+        closeFoodDetail(in: app)
+        XCTAssertTrue(element("food-row-\(yogurt)", in: app).isHittable, "The food's row isn't in the list after Show Food")
+        XCTAssertFalse(found("food-row-Greek yogurt plain", in: app).exists, "Show Food saved a new food")
     }
 
     /// From Name, Return and Next reach every field in order, and Next stops
@@ -272,10 +271,9 @@ final class FoodFormTests: XCTestCase {
 
     // MARK: Helpers
 
-    /// On iPad, New Food can be in the toolbar's More menu.
     @MainActor
     private func openNewFood(in app: XCUIApplication) {
-        pressToolbarButton("add-food", label: "New Food", in: app)
+        pressFoodsAddItem("add-food", in: app)
     }
 
     /// A long note shows in full: its field is several lines tall, and

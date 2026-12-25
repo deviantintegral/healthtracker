@@ -34,8 +34,11 @@ struct FoodsView: View {
     @State private var searchText = ""
     /// Whether the search field is open (iOS), so a queued scan can close it.
     @State private var searchPresented = false
-    /// A just-queued scan to scroll to, once the list has its row.
-    @State private var revealedScan: PersistentIdentifier?
+    /// The number of Reference Foods, for the search scope row.
+    @State private var catalogueSize: Int?
+    /// A row to scroll to, once the list shows it: a just-queued scan, or
+    /// the food a sheet ended with.
+    @State private var revealedRow: FoodListItem?
     @State private var selection = Set<FoodListItem>()
     @State private var sheet: FoodSheet?
     /// The photos being shown full size in Quick Look.
@@ -49,6 +52,12 @@ struct FoodsView: View {
     #if os(iOS)
     /// Edit mode gives the list multiple selection on iPhone and iPad.
     @State private var editMode = EditMode.inactive
+    /// The food whose details are pushed over the list, where there's no
+    /// inspector (iPhone, compact iPad).
+    @State private var detailFood: Food?
+    /// The Undo banner over those details after Log…. Not `undoOffer`: the
+    /// list's banner is covered there, and clears its offer when it goes.
+    @State private var detailUndoOffer: UndoOffer?
     #endif
 
     private var filteredFoods: [Food] {
@@ -91,6 +100,36 @@ struct FoodsView: View {
 
     private var isSearching: Bool { !searchText.trimmed.isEmpty }
 
+    /// Whether the list starts with the row saying what a search covers: on
+    /// iOS, while the search is open and still empty. A Mac search field
+    /// has no such state, and its prompt says it.
+    private var showsSearchScope: Bool {
+        #if os(iOS)
+        searchPresented && !isSearching && !favoritesOnly
+        #else
+        false
+        #endif
+    }
+
+    /// What the menu commands act on: the food whose details are pushed,
+    /// over a list that may still have a selection, or else the selection.
+    private var commandSelection: Set<FoodListItem> {
+        #if os(iOS)
+        if let detailFood { return [.food(detailFood.persistentModelID)] }
+        #endif
+        return selection
+    }
+
+    /// The user's foods among `commandSelection`.
+    private var commandFoods: [Food] {
+        foods.filter { commandSelection.contains(.food($0.persistentModelID)) }
+    }
+
+    /// The one food Food > Log… acts on.
+    private var loggableFood: Food? {
+        sheet == nil && commandSelection.count == 1 ? commandFoods.first : nil
+    }
+
     /// To Review hides while searching or showing favourites.
     private var shownScans: [PendingScan] {
         favoritesOnly || isSearching ? [] : pendingScans
@@ -114,6 +153,7 @@ struct FoodsView: View {
         }
     }
 
+    #if os(macOS)
     /// Shows only favourites, or all foods again.
     private var favoritesFilter: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
@@ -125,12 +165,47 @@ struct FoodsView: View {
             .accessibilityIdentifier("foods-favorites-filter")
         }
     }
+    #else
+    /// Shows only favourites, or all foods again. A menu rather than the
+    /// Mac's star, which among icons looks like "favourite this".
+    private var filterMenu: some View {
+        Menu {
+            Picker("Filter", selection: $favoritesOnly) {
+                Label("All Foods", systemImage: AppSection.foods.systemImage).tag(false)
+                Label("Favourites", systemImage: "star").tag(true)
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            Label("Filter", systemImage: favoritesOnly ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+        }
+        .accessibilityValue(favoritesOnly ? "Favourites" : "All Foods")
+        .accessibilityIdentifier("foods-favorites-filter")
+    }
+
+    /// Every way to add a food or recipe but Scan Food, which has its own
+    /// button. New kinds of import go at the end.
+    private var addMenu: some View {
+        Menu("Add", systemImage: "plus") {
+            Button("New Food", systemImage: AppSection.foods.systemImage) { sheet = .new(FoodDraft()) }
+                .accessibilityIdentifier("add-food")
+            Button("New Recipe", systemImage: "frying.pan") { sheet = .newRecipe }
+                .accessibilityIdentifier("add-recipe")
+            Divider()
+            Button("Import Recipe From a Link or Photos…", systemImage: "link") { sheet = .importRecipe }
+                .accessibilityIdentifier("import-recipe-link-or-photos")
+            Button("Import Recipe File…", systemImage: "doc.zipper") { chooseRecipeFile() }
+                .accessibilityIdentifier("import-recipe-file")
+        }
+        .accessibilityIdentifier("foods-add-menu")
+    }
+    #endif
 
     private var foodList: some View {
         ScrollViewReader { proxy in
             list
-                .onChange(of: shownScans.map(\.persistentModelID)) { scrollToRevealedScan(with: proxy) }
-                .onChange(of: revealedScan) { scrollToRevealedScan(with: proxy) }
+                .onChange(of: shownRows) { scrollToRevealedRow(with: proxy) }
+                .onChange(of: revealedRow) { scrollToRevealedRow(with: proxy) }
         }
         .undoBanner($undoOffer, undoManager: undoManager)
         // On the list, not a row: a dialog presented from a row breaks the
@@ -150,15 +225,20 @@ struct FoodsView: View {
         }
     }
 
-    /// Scrolls to the queued scan once the list shows it, then forgets it.
-    private func scrollToRevealedScan(with proxy: ScrollViewProxy) {
-        guard let id = revealedScan, shownScans.contains(where: { $0.persistentModelID == id }) else { return }
-        revealedScan = nil
+    /// Scrolls to the revealed row once the list shows it, then forgets it.
+    private func scrollToRevealedRow(with proxy: ScrollViewProxy) {
+        guard let row = revealedRow, shownRows.contains(row) else { return }
+        revealedRow = nil
         // On the next turn of the run loop: when a search or filter has just
-        // cleared, To Review is added in this same update and its row isn't
-        // laid out yet, so scrolling now could do nothing.
+        // cleared, the row is added in this same update and isn't laid out
+        // yet, so scrolling now could do nothing.
         Task { @MainActor in
-            withAnimation { proxy.scrollTo(FoodListItem.pendingScan(id), anchor: .top) }
+            withAnimation {
+                switch row {
+                case .food(let id): proxy.scrollTo(id)
+                case .pendingScan, .reference: proxy.scrollTo(row, anchor: .top)
+                }
+            }
         }
     }
 
@@ -168,10 +248,18 @@ struct FoodsView: View {
     private func reveal(_ id: PersistentIdentifier) {
         if isSearching || favoritesOnly {
             searchText = ""
-            searchPresented = false
             favoritesOnly = false
         }
-        revealedScan = id
+        showList()
+        revealedRow = .pendingScan(id)
+    }
+
+    /// Back to the list, from a search or a food's details.
+    private func showList() {
+        searchPresented = false
+        #if os(iOS)
+        detailFood = nil
+        #endif
     }
 
     /// The list's rows, top to bottom.
@@ -181,8 +269,35 @@ struct FoodsView: View {
             + referenceFoods.map { .reference($0.id) }
     }
 
+    /// The user's own foods, those matching while searching.
+    private var foodRows: some View {
+        ForEach(filteredFoods) { food in
+            FoodRow(food: food, energyUnit: energyUnit)
+                .tag(FoodListItem.food(food.persistentModelID))
+                .swipeActions(edge: .leading) {
+                    Button(Favorites.title(for: [food]), systemImage: Favorites.systemImage(for: [food])) {
+                        Favorites.toggle([food], in: modelContext, undoManager: undoManager)
+                    }
+                    .tint(.yellow)
+                }
+        }
+        .onDelete { offsets in
+            requestDelete(offsets.map { filteredFoods[$0] })
+        }
+    }
+
     private var list: some View {
         List(selection: $selection) {
+            if showsSearchScope {
+                Section {
+                    FoodSearchScopeFooter(catalogueSize: catalogueSize, identifier: "foods-search-scope")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
+                        .selectionDisabled()
+                        .task { catalogueSize = await FoodSearchScope.catalogueSize() }
+                }
+            }
             PendingScansSection(scans: shownScans) { scans in
                 undoOffer = PendingScanActions.dismiss(scans, in: modelContext, undoManager: undoManager)
             } row: { scan in
@@ -190,18 +305,12 @@ struct FoodsView: View {
                     .id(FoodListItem.pendingScan(scan.persistentModelID))
                     .tag(FoodListItem.pendingScan(scan.persistentModelID))
             }
-            ForEach(filteredFoods) { food in
-                FoodRow(food: food, energyUnit: energyUnit)
-                    .tag(FoodListItem.food(food.persistentModelID))
-                    .swipeActions(edge: .leading) {
-                        Button(Favorites.title(for: [food]), systemImage: Favorites.systemImage(for: [food])) {
-                            Favorites.toggle([food], in: modelContext, undoManager: undoManager)
-                        }
-                        .tint(.yellow)
-                    }
-            }
-            .onDelete { offsets in
-                requestDelete(offsets.map { filteredFoods[$0] })
+            if isSearching {
+                if !filteredFoods.isEmpty {
+                    MyFoodsSection { foodRows }
+                }
+            } else {
+                foodRows
             }
             ReferenceFoodsSection(results: referenceFoods) { reference in
                 ReferenceFoodRow(food: reference, energyUnit: energyUnit)
@@ -215,7 +324,9 @@ struct FoodsView: View {
                     }
             }
         }
-        .measuresInsertedRows(shownRows)
+        // A search also moves the user's foods into a section, which
+        // inserts their rows again even when the same ones show.
+        .measuresInsertedRows([AnyHashable(isSearching), AnyHashable(shownRows)])
         // One modifier whether or not there's a primary action, so the list
         // keeps its identity (and scroll position) when edit mode or the
         // inspector's availability changes it.
@@ -247,11 +358,16 @@ struct FoodsView: View {
         #endif
         .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: FoodSearchScope.prompt)
         .overlay {
-            if foods.isEmpty && pendingScans.isEmpty && !isSearching {
+            if foods.isEmpty && pendingScans.isEmpty && !isSearching && !showsSearchScope {
                 ContentUnavailableView {
                     Label("No Foods", systemImage: AppSection.foods.systemImage)
                 } description: {
                     Text("Add a food from its nutrition label, then build recipes from your foods. Searching also finds Reference Foods, such as apples or flour.")
+                } actions: {
+                    Button("Scan Food", systemImage: "barcode.viewfinder") { sheet = .scan(images: []) }
+                        .accessibilityIdentifier("foods-empty-scan-food")
+                    Button("New Food", systemImage: "plus") { sheet = .new(FoodDraft()) }
+                        .accessibilityIdentifier("foods-empty-new-food")
                 }
             } else if isSearching {
                 // Wait for the reference search before saying nothing matched.
@@ -270,15 +386,7 @@ struct FoodsView: View {
         }
         .navigationTitle(AppSection.foods.title)
         .toolbar {
-            // The favourites filter is its own group, apart from the add
-            // buttons, which share its placement. On the Mac it comes after
-            // them. On iPhone and iPad it comes first: when the toolbar has
-            // no room, iOS moves the last items into More, so Import Recipe
-            // and New Recipe go there first and the filter stays visible.
-            #if os(iOS)
-            favoritesFilter
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-            #endif
+            #if os(macOS)
             ToolbarItem(placement: .primaryAction) {
                 Button("New Food", systemImage: "plus") { sheet = .new(FoodDraft()) }
                     .accessibilityIdentifier("add-food")
@@ -294,9 +402,6 @@ struct FoodsView: View {
                     .accessibilityIdentifier("add-recipe")
             }
             ToolbarItem(placement: .primaryAction) {
-                // A plain menu rather than one with a primary action: when the
-                // toolbar overflows (iPhone), a primary action is lost in the
-                // More menu's submenu.
                 Menu("Import Recipe", systemImage: "square.and.arrow.down") {
                     Button("From a Link or Photos…", systemImage: "link") { sheet = .importRecipe }
                         .accessibilityIdentifier("import-recipe-link-or-photos")
@@ -306,13 +411,25 @@ struct FoodsView: View {
                 .help("Import a Recipe from a Link, Photos or a Shared File")
                 .accessibilityIdentifier("import-recipe")
             }
-            #if os(macOS)
+            // The favourites filter is its own group, apart from the add
+            // buttons, which share its placement.
             ToolbarSpacer(.fixed, placement: .primaryAction)
             favoritesFilter
             #else
+            // Two buttons at the trailing edge, so nothing moves into More
+            // on iPhone. The leading edge has what changes the list.
+            ToolbarItem(placement: .primaryAction) {
+                Button("Scan Food", systemImage: "barcode.viewfinder") { sheet = .scan(images: []) }
+                    .screenTip(FoodsTip.init)
+                    .accessibilityIdentifier("scan-food")
+            }
+            ToolbarItem(placement: .primaryAction) { addMenu }
             ToolbarItem(placement: .topBarLeading) {
                 EditButton()
                     .accessibilityIdentifier("foods-edit")
+            }
+            if !editMode.isEditing {
+                ToolbarItem(placement: .topBarLeading) { filterMenu }
             }
             ToolbarItem(placement: .bottomBar) {
                 if editMode.isEditing {
@@ -328,6 +445,14 @@ struct FoodsView: View {
         .environment(\.editMode, $editMode)
         // The bottom bar replaces the tab bar while editing, as in Photos.
         .toolbar(editMode.isEditing ? .hidden : .automatic, for: .tabBar)
+        .navigationDestination(item: $detailFood) { food in
+            FoodDetailScreen(food: food) {
+                sheet = .edit(food)
+            } onLog: {
+                sheet = .log(food)
+            }
+            .undoBanner($detailUndoOffer, undoManager: undoManager)
+        }
         #endif
         // Applied before the sheet: a sheet inside the inspector may not
         // present on macOS.
@@ -340,10 +465,15 @@ struct FoodsView: View {
                 case .new(let draft):
                     NewFoodSheet(draft: draft, showExisting: { food in
                         self.sheet = nil
-                        select(food)
+                        show(food)
                     })
                 case .editFood(let food), .editRecipe(let food):
                     EditFoodSheet(food: food, undoManager: undoManager)
+                case .log(let food):
+                    LogFoodSheet(food: food, undoManager: undoManager) { offer in
+                        self.sheet = nil
+                        offerUndo(offer)
+                    }
                 case .newRecipe:
                     RecipeEditor(recipe: nil, undoManager: undoManager)
                 case .importRecipe:
@@ -365,12 +495,10 @@ struct FoodsView: View {
                             self.sheet = nil
                             select(food)
                         },
-                        // The user's own food a barcode found. Plan 75's
-                        // read-only detail will open here on compact width;
-                        // until then it is selected, as `onChoose` does.
+                        // The user's own food a barcode found.
                         onFindExisting: { food in
                             self.sheet = nil
-                            select(food)
+                            show(food)
                         },
                         onQueue: { id in
                             // Close the sheet here too, as the other scan
@@ -390,7 +518,7 @@ struct FoodsView: View {
                         undoOffer = offer
                     } onDismissScan: { offer in
                         self.sheet = nil
-                        undoOffer = offer
+                        offerUndo(offer)
                     }
                 case .merge(let foods):
                     MergeFoodsSheet(foods: foods) { plan in
@@ -409,10 +537,8 @@ struct FoodsView: View {
                     }
                 case .reference(let reference):
                     ReferenceFoodDetail(food: reference) {
-                        // Opens the new copy in its editor.
-                        if let copy = addToMyFoods([reference]).first {
-                            self.sheet = .editFood(copy)
-                        }
+                        self.sheet = nil
+                        _ = addToMyFoods([reference])
                     }
                 }
             }
@@ -422,24 +548,41 @@ struct FoodsView: View {
         // A recipe file's panel and message too: `RootView` waits for them.
         .countsAsOpenForm(while: sheet != nil || recipeFileFailure != nil || recipeFileImporterShown || choosingAnotherRecipeFile)
         // A selection made where the inspector was available would otherwise
-        // stay behind the compact list.
+        // stay behind the compact list. The other way, the inspector takes
+        // over from pushed details.
         .onChange(of: usesInspector) { _, available in
             if !available { selection.removeAll() }
+            #if os(iOS)
+            if available, let food = detailFood {
+                detailFood = nil
+                selection = [.food(food.persistentModelID)]
+            }
+            #endif
         }
         #if os(iOS)
         // A tap selects where the list has no primary action, so a tapped
-        // scan opens its review from the selection.
-        .onChange(of: selection) { _, items in
-            guard usesInspector, !editMode.isEditing, items.count == 1,
-                  let item = items.first, let scan = scan(for: item) else { return }
-            review(scan)
-            selection.removeAll()
+        // scan opens its review from the selection, and a food its details,
+        // in the inspector. So does a food selected for the user, such as
+        // the one a merge kept.
+        .onChange(of: selection) { previous, items in
+            guard usesInspector, !editMode.isEditing, items.count == 1, let item = items.first else { return }
+            if let scan = scan(for: item) {
+                review(scan)
+                selection.removeAll()
+            } else if case .food = item, !previous.contains(item) {
+                inspectorShown = true
+            }
+        }
+        // Tapping the selected row again changes nothing, so hiding the
+        // inspector deselects it: the next tap opens its details again.
+        .onChange(of: inspectorShown) { _, shown in
+            if !shown, usesInspector, !editMode.isEditing, selection.count == 1 { selection.removeAll() }
         }
         #endif
         // A merge or deletion, in this window or another, removes foods:
-        // drop them from the selection, and close Merge Foods if it lists
-        // one. An editor stays open with what was typed; its Save says the
-        // food was deleted.
+        // drop them from the selection, and close Merge Foods, Log… or
+        // pushed details that show one. An editor stays open with what was
+        // typed; its Save says the food was deleted.
         .onChange(of: foods.map(\.persistentModelID)) { _, ids in
             let live = Set(ids)
             selection = selection.filter { item in
@@ -449,6 +592,11 @@ struct FoodsView: View {
             if let sheet, !sheet.foods.allSatisfy({ !$0.isDeleted && live.contains($0.persistentModelID) }) {
                 self.sheet = nil
             }
+            #if os(iOS)
+            if let detailFood, detailFood.isDeleted || !live.contains(detailFood.persistentModelID) {
+                self.detailFood = nil
+            }
+            #endif
         }
         // The same for scans dismissed or reviewed in another window. A scan
         // that comes back (undo, redo, a restore) is run again if it's this
@@ -468,15 +616,24 @@ struct FoodsView: View {
         .focusedSceneValue(\.rescanScans, rescannable.isEmpty ? nil : RescanScansAction {
             for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
         })
-        .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
+        .focusedSceneValue(\.logFood, loggableFood.map { food in LogFoodAction(id: food.persistentModelID) { sheet = .log(food) } })
+        .focusedSceneValue(\.mergeFoods, commandFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(commandFoods) } : nil)
         #if os(macOS)
         .focusedSceneValue(\.shareableRecipe, shareableRecipe)
         #endif
         .focusedSceneValue(\.quickLookPhoto, quickLookPhotoAction)
-        .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
+        .focusedFavoriteTarget(commandFoods, context: modelContext, undoManager: undoManager)
         .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
             _ = addToMyFoods(selectedReferences)
         })
+        #if os(iOS)
+        // `onNewItem` doesn't run while pushed details cover the list, so a
+        // request (a keyboard shortcut) closes them first. The list also
+        // shows what comes of it, such as a queued scan.
+        .onChange(of: newItem) { _, item in
+            if item?.section == .foods { detailFood = nil }
+        }
+        #endif
         .onNewItem(.food, request: $newItem) { sheet = .new(FoodDraft()) }
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         .onNewItem(.importRecipe, request: $newItem) { sheet = .importRecipe }
@@ -486,10 +643,10 @@ struct FoodsView: View {
         // the name is filled in, nothing is estimated.
         .onAppear(perform: receiveNewFoodName)
         .onChange(of: newFoodName) { receiveNewFoodName() }
-        // The toolbar buttons (New Food, Scan Food, New
-        // Recipe, Import Recipe, Merge) set
-        // `sheet`, and Import Recipe File… sets `recipeFileImporterShown`;
-        // see `observes(_:)`.
+        // The toolbar buttons and menus (New Food, Scan Food, New Recipe,
+        // Import Recipe, Merge, a pushed food's Edit) set `sheet`, and
+        // Import Recipe File… sets `recipeFileImporterShown`; see
+        // `observes(_:)`.
         .observes(sheet == nil)
     }
 
@@ -621,6 +778,10 @@ struct FoodsView: View {
         } else if references.isEmpty {
             Button("Edit…") { sheet = chosen.first.map(FoodSheet.edit(_:)) }
                 .disabled(items.count != 1)
+            if items.count == 1, let food = chosen.first {
+                Button("Log…") { sheet = .log(food) }
+                    .accessibilityIdentifier("log-food")
+            }
         } else {
             Button("Show Details…") { showDetails(references[0]) }
                 .disabled(items.count != 1)
@@ -666,15 +827,20 @@ struct FoodsView: View {
         }
     }
 
-    /// Double-click or Return (and a tap where the list has a primary
-    /// action): a food opens its editor, a scan its review, and a
-    /// reference food its details.
+    /// Double-click or Return on the Mac, and a tap where there's no
+    /// inspector: a scan opens its review and a reference food its details.
+    /// A food opens its details on iOS and, as Finder opens a file, its
+    /// editor on the Mac, where the inspector shows the details.
     private func openItem(_ items: Set<FoodListItem>) {
         guard items.count == 1, let item = items.first else { return }
         if let scan = scan(for: item) {
             review(scan)
         } else if let food = food(for: item) {
+            #if os(iOS)
+            detailFood = food
+            #else
             sheet = .edit(food)
+            #endif
         } else if let reference = reference(for: item) {
             showDetails(reference)
         }
@@ -719,7 +885,7 @@ struct FoodsView: View {
         if shownCount > 1 {
             InspectorMultipleSelection(count: shownCount)
         } else if let food = chosen.first {
-            FoodInspector(food: food) { sheet = .edit(food) }
+            FoodDetail(food: food, onEdit: { sheet = .edit(food) }, onLog: { sheet = .log(food) })
                 .id(food.persistentModelID)
         } else if let reference = references.first {
             ReferenceFoodInspector(food: reference) { _ = addToMyFoods([reference]) }
@@ -759,7 +925,7 @@ struct FoodsView: View {
     /// File > Quick Look Photo for the one selected item with a photo, while
     /// no sheet is shown. It stays equal while the selection does.
     private var quickLookPhotoAction: QuickLookPhotoAction? {
-        guard sheet == nil, selection.count == 1, let item = selection.first,
+        guard sheet == nil, commandSelection.count == 1, let item = commandSelection.first,
               previewRequest(for: item) != nil else { return nil }
         return QuickLookPhotoAction(id: item) { photoPreview = previewRequest(for: item) }
     }
@@ -787,16 +953,45 @@ struct FoodsView: View {
         sheet = .merge(foods)
     }
 
-    /// Selects the food a scan or merge ended with, leaving edit mode.
+    /// Selects the food a scan or merge ended with and scrolls to its row,
+    /// leaving the search and edit mode.
     private func select(_ food: Food) {
         searchText = ""
         if !food.isFavorite {
             favoritesOnly = false
         }
+        showList()
         selection = [.food(food.persistentModelID)]
+        revealedRow = .food(food.persistentModelID)
         #if os(iOS)
         editMode = .inactive
         #endif
+    }
+
+    /// Shows a food the user already has, when New Food or a barcode found
+    /// it: its row, and its details in the inspector or, without one, pushed.
+    private func show(_ food: Food) {
+        select(food)
+        if usesInspector {
+            inspectorShown = true
+        } else {
+            #if os(iOS)
+            selection.removeAll()
+            detailFood = food
+            #endif
+        }
+    }
+
+    /// Offers Undo on the pushed details if there are any, else on the
+    /// list.
+    private func offerUndo(_ offer: UndoOffer?) {
+        #if os(iOS)
+        if detailFood != nil {
+            detailUndoOffer = offer
+            return
+        }
+        #endif
+        undoOffer = offer
     }
 
     /// Edit mode's bottom-bar Merge button, with the selected count.
@@ -903,6 +1098,8 @@ private struct PendingFoodDeletion: Identifiable {
 private enum FoodSheet: Identifiable {
     case new(FoodDraft)
     case editFood(Food)
+    /// Log… for one food or recipe.
+    case log(Food)
     /// Scan Food, with any photos already chosen (dropped, pasted or
     /// imported).
     case scan(images: [CGImage])
@@ -925,6 +1122,7 @@ private enum FoodSheet: Identifiable {
         switch self {
         case .new(let draft): AnyHashable("new-\(draft.name)")
         case .editFood(let food), .editRecipe(let food): AnyHashable(food.persistentModelID)
+        case .log(let food): AnyHashable([AnyHashable("log"), AnyHashable(food.persistentModelID)])
         case .scan: AnyHashable("scan")
         case .reviewScan(let scan): AnyHashable(scan.persistentModelID)
         case .newRecipe: AnyHashable("newRecipe")
@@ -939,6 +1137,7 @@ private enum FoodSheet: Identifiable {
     var foods: [Food] {
         switch self {
         case .new, .editFood, .editRecipe, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference: []
+        case .log(let food): [food]
         case .merge(let foods): foods
         }
     }
@@ -1045,28 +1244,26 @@ private struct FoodRow: View {
     private var details: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(food.name)
-            HStack(spacing: 4) {
-                if food.isRecipe {
-                    // The summary says "Recipe", so the icon isn't read out.
-                    Image(systemName: "fork.knife")
-                        .accessibilityHidden(true)
-                }
-                if let brand = food.brand {
-                    Text(brand)
-                    Text(verbatim: "·")
-                }
-                Text(food.energySummary(in: energyUnit))
-                if food.isRecipe, let rating = RecipeRating.normalized(food.rating) {
-                    Text(verbatim: "· ★ \(rating)")
-                        .accessibilityLabel("Rated \(rating) of 5")
-                }
-            }
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            subtitle
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             StaleIngredientsWarning(recipe: food)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("food-row-\(food.name)")
+    }
+
+    /// "Oikos · 110 kcal per ⅔ cup", or for a recipe its icon, summary and
+    /// rating. One text, so it wraps as a sentence.
+    private var subtitle: some View {
+        let parts = [food.brand, food.energySummary(in: energyUnit)].compactMap(\.self)
+        let summary = parts.joined(separator: " · ")
+        let rating = food.isRecipe ? RecipeRating.normalized(food.rating) : nil
+        let shown = [summary, rating.map { "★ \($0)" }].compactMap(\.self).joined(separator: " · ")
+        let spoken = [summary, rating.map { String(localized: "Rated \($0) of 5") }].compactMap(\.self).joined(separator: " · ")
+        // The summary says "Recipe", so the icon isn't read out.
+        return (food.isRecipe ? Text("\(Image(systemName: "fork.knife")) \(shown)") : Text(verbatim: shown))
+            .accessibilityLabel(spoken)
     }
 }
 
