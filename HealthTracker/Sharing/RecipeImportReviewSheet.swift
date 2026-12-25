@@ -75,6 +75,9 @@ struct RecipeImportReviewSheet: View {
     let shared: SharedRecipeImport
     /// Called after a successful import, with the new recipe.
     let imported: (Food) -> Void
+    /// Called with the user's own recipe of the same name, to open it
+    /// instead of importing. Nothing has been written.
+    let openExisting: (Food) -> Void
     /// The window's undo manager. A sheet's own is another window's on the
     /// Mac, which Edit > Undo in the main window doesn't reach.
     private let windowUndoManager: UndoManager?
@@ -85,12 +88,16 @@ struct RecipeImportReviewSheet: View {
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     /// File ids of the foods whose suggested match the user chose.
     @State private var chosen = Set<String>()
+    /// The shared recipe's name as it will be saved.
+    @State private var name: String
     @State private var failure: String?
 
-    init(shared: SharedRecipeImport, undoManager: UndoManager? = nil, imported: @escaping (Food) -> Void) {
+    init(shared: SharedRecipeImport, undoManager: UndoManager? = nil, imported: @escaping (Food) -> Void, openExisting: @escaping (Food) -> Void) {
         self.shared = shared
         self.windowUndoManager = undoManager
         self.imported = imported
+        self.openExisting = openExisting
+        _name = State(initialValue: shared.plan.suggestedName)
     }
 
     private var undoManager: UndoManager? { windowUndoManager ?? sheetUndoManager }
@@ -121,12 +128,13 @@ struct RecipeImportReviewSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Import") { importRecipe() }
                         .keyboardShortcut(.defaultAction)
+                        .disabled(name.trimmed.isEmpty)
                         .accessibilityIdentifier("import-recipe-confirm")
                 }
             }
         }
         // The file is still there, so an untouched review closes at once.
-        .guardsUnsavedChanges(!chosen.isEmpty, title: String(localized: "Discard this import?"))
+        .guardsUnsavedChanges(!chosen.isEmpty || name != plan.suggestedName, title: String(localized: "Discard this import?"))
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 520)
         #endif
@@ -151,22 +159,29 @@ struct RecipeImportReviewSheet: View {
                 if let thumbnail = root?.thumbnail {
                     FoodThumbnail(data: thumbnail, name: root?.name ?? "", label: "Recipe photo", identifierPrefix: "import-recipe-photo")
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(root?.name ?? "")
-                        .font(.headline)
-                        .accessibilityIdentifier("import-recipe-name")
-                    if let servings = root?.recipeServings {
-                        Text("Makes \(servings.formatted()) servings")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("import-recipe-servings")
-                    }
-                }
+                TextField("Name", text: $name)
+                    .accessibilityIdentifier("import-recipe-name")
             }
-            .accessibilityElement(children: .combine)
-            // The combined element takes its own identifier: otherwise it
-            // is the children's, joined.
-            .accessibilityIdentifier("import-recipe-summary")
+            if let servings = root?.recipeServings {
+                Text(servings == 1 ? String(localized: "Makes 1 serving") : String(localized: "Makes \(servings.formatted()) servings"))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("import-recipe-servings")
+            }
+            if let existing = plan.root?.existing, let fileName = plan.root?.name {
+                Text("You already have a recipe named \(fileName).")
+                    .accessibilityIdentifier("import-recipe-name-in-use")
+                Button("Open Your Recipe") { openExisting(existing) }
+                    .accessibilityHint("Closes this review without importing")
+                    .accessibilityIdentifier("import-recipe-open-existing")
+            }
+        } footer: {
+            if name.trimmed.isEmpty {
+                Text("Give the recipe a name.")
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("import-recipe-needs-name")
+            } else if plan.root?.existing != nil {
+                Text("Importing adds a new recipe and leaves yours as it is.")
+            }
         }
     }
 
@@ -205,11 +220,13 @@ struct RecipeImportReviewSheet: View {
         Section {
             ForEach(plan.recipes) { recipe in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(recipe.name)
+                    // The shared recipe by the name it will have.
+                    Text(recipe.id == plan.root?.id && !name.trimmed.isEmpty ? name.trimmed : recipe.name)
                     Text("New recipe")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    if recipe.nameInUse {
+                    // The shared recipe's is above, with its name.
+                    if recipe.nameInUse, recipe.id != plan.root?.id {
                         Text("You already have a recipe named \(recipe.name).")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -248,7 +265,7 @@ struct RecipeImportReviewSheet: View {
 
     private func importRecipe() {
         do {
-            let recipe = try RecipeShareImporter.importRecipe(plan, usingSuggestions: chosen, in: modelContext, undoManager: undoManager)
+            let recipe = try RecipeShareImporter.importRecipe(plan, usingSuggestions: chosen, name: name, in: modelContext, undoManager: undoManager)
             undoManager?.setActionName(String(localized: "Import Recipe"))
             dismiss()
             imported(recipe)
