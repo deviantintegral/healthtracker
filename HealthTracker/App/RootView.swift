@@ -153,11 +153,11 @@ struct RootView: View {
     /// from `body`, which is too long to type-check with these.
     private var contentWithCommands: some View {
         content
-            // Withheld while a form is open, which each would replace.
-            .focusedSceneValue(\.selectedSection, showsForm ? nil : $selection)
-            .focusedSceneValue(\.newItem, showsForm ? nil : $newItem)
-            .focusedSceneValue(\.dataAction, showsForm ? nil : $dataAction)
-            .focusedSceneValue(\.showsForm, showsForm)
+            // The same whether or not a form is open: see `ifNoFormIsOpen`.
+            .focusedSceneValue(\.selectedSection, $selection)
+            .focusedSceneValue(\.newItem, $newItem)
+            .focusedSceneValue(\.dataAction, $dataAction)
+            .focusedSceneValue(\.openForms, openForms)
             // An opened backup waits for its turn (`presentNext`).
             .backupFlow(
                 request: $dataAction,
