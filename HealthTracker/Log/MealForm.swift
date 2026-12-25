@@ -29,6 +29,7 @@ struct MealForm: View {
     @State private var mealType: MealType
     @State private var note: String
     @State private var typeChosen: Bool
+    @State private var mealDeleted = false
     @FocusState private var focus: MealField?
 
     /// A new, unsaved meal on `day`: now if it's today, otherwise noon.
@@ -88,6 +89,7 @@ struct MealForm: View {
                 }
             }
         }
+        .deletedItemAlert(.meal, isPresented: $mealDeleted)
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 240)
         #endif
@@ -114,6 +116,10 @@ struct MealForm: View {
         let note = note.trimmed.isEmpty ? nil : note.trimmed
         switch mode {
         case .saved(let meal):
+            guard let meal = modelContext.liveModel(of: meal) else {
+                mealDeleted = true
+                return
+            }
             modelContext.edit(undoManager: undoManager) {
                 // Bumps the entries' Health sync versions, since Health
                 // stores the meal time on each entry's samples.

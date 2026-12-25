@@ -270,6 +270,8 @@ struct QuickCaloriesForm: View {
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     @State private var draft: QuickCaloriesDraft
     @State private var logFailed = false
+    /// Save failed because the entry was deleted meanwhile.
+    @State private var entryDeleted = false
 
     private var value: QuickCalories? { draft.quickCalories(energyUnit: energyUnit) }
 
@@ -297,6 +299,7 @@ struct QuickCaloriesForm: View {
         } message: {
             Text("Try again.")
         }
+        .deletedItemAlert(.loggedFood, isPresented: $entryDeleted)
     }
 
     private var confirmTitle: LocalizedStringKey {
@@ -322,8 +325,8 @@ struct QuickCaloriesForm: View {
     }
 
     private func save(_ value: QuickCalories, to entry: FoodEntry) {
-        guard !entry.isDeleted, entry.modelContext != nil else {
-            dismiss()
+        guard let entry = modelContext.liveModel(of: entry) else {
+            entryDeleted = true
             return
         }
         // The form shows the entry as stored, so only a different value is

@@ -435,7 +435,9 @@ struct FoodsView: View {
         }
         #endif
         // A merge or deletion, in this window or another, removes foods:
-        // drop them from the selection, and close a sheet that shows one.
+        // drop them from the selection, and close Merge Foods if it lists
+        // one. An editor stays open with what was typed; its Save says the
+        // food was deleted.
         .onChange(of: foods.map(\.persistentModelID)) { _, ids in
             let live = Set(ids)
             selection = selection.filter { item in
@@ -926,11 +928,10 @@ private enum FoodSheet: Identifiable {
         }
     }
 
-    /// The existing foods the sheet shows.
+    /// The existing foods the sheet can't stay open without.
     var foods: [Food] {
         switch self {
-        case .new, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference: []
-        case .editFood(let food), .editRecipe(let food): [food]
+        case .new, .editFood, .editRecipe, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference: []
         case .merge(let foods): foods
         }
     }
@@ -996,6 +997,9 @@ struct EditFoodSheet: View {
                 discardTitle: String(localized: "Discard your changes to this food?"),
                 addsBarcodeTo: food.persistentModelID
             ) { draft in
+                // The form has checked that the food is still there; undo
+                // may have re-created it.
+                guard let food = modelContext.liveModel(of: food) else { return }
                 // Recipes containing the food are recalculated, and a
                 // barcode added in the form is kept, in the same undoable
                 // change.
