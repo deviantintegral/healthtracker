@@ -139,7 +139,7 @@ final class LoggingFlowTests: XCTestCase {
     /// New Window stays on. Once the form closes, they work again.
     @MainActor
     private func openFormStaysWhenMenuCommandsAreUsed(in app: XCUIApplication) {
-        chooseFromFileMenu("New Food", in: app)
+        app.typeKey("n", modifierFlags: [.command, .control])
         type("Kept Name", into: "food-name", in: app)
 
         app.typeKey("n", modifierFlags: .command)
@@ -165,14 +165,6 @@ final class LoggingFlowTests: XCTestCase {
         _ = element("meal-save", in: app)
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "New Meal didn't close")
-    }
-
-    @MainActor
-    private func chooseFromFileMenu(_ title: String, in app: XCUIApplication) {
-        app.menuBars.menuBarItems["File"].click()
-        let item = app.menuBars.menuItems[title]
-        XCTAssertTrue(item.waitToExist(timeout: 10), "File > \(title) missing")
-        item.click()
     }
     #endif
 
