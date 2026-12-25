@@ -53,6 +53,8 @@ struct RootView: View {
     /// What `presentNext` last let present, until its form is on screen.
     /// Nothing else may present in between, or one would replace the other.
     @State private var turn: Turn?
+    /// Counts the turns, so `dropStaleTurn` drops only the one it checked.
+    @State private var turnNumber = 0
     private enum Turn { case backup, other }
     /// An opened recipe file waiting for this window's form to close:
     /// showing Foods would close the form with its section.
@@ -171,11 +173,34 @@ struct RootView: View {
     /// rest keep waiting, and the next goes when that form closes. Each has
     /// to open something `OpenForms` counts, which ends its turn.
     private func presentNext() {
-        guard !showsForm, turn == nil, newItem == nil else { return }
+        guard !showsForm, newItem == nil else { return }
+        guard turn == nil else {
+            dropStaleTurn()
+            return
+        }
         if waitingBackup != nil {
+            turnNumber += 1
             turn = .backup
         } else if showWaitingRecipe() || openTappedReminder() || claimSiriRequest() || claimWelcome() {
+            turnNumber += 1
             turn = .other
+        }
+    }
+
+    /// Something asked to present while an earlier turn had opened nothing.
+    /// Usually its form is about to appear, a few updates later. If there is
+    /// still none after a second, none is coming: the turn ends, so nothing
+    /// waits for ever. In the background no form appears, so the check waits
+    /// for the window to be frontmost again, which calls `presentNext`.
+    private func dropStaleTurn() {
+        let checked = turnNumber
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard turnNumber == checked, turn != nil, isFrontmost, !showsForm, newItem == nil,
+                  openedRecipe == nil, newFoodName == nil, !welcomeShown, !whatsNewShown
+            else { return }
+            turn = nil
+            presentNext()
         }
     }
 
