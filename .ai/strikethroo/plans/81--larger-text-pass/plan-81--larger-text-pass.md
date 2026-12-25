@@ -289,7 +289,7 @@ Every row of "Phase 1 Results" that wasn't OK, after the fixes. Looked at on a M
 | Add Food's rows break inside words | Fixed: the + and star are under the text. |
 | Reference food rows and source tag | Fixed: the tag, then the energy, in a shape that holds two lines. |
 | Amount's Unit is cut | Fixed: a menu whose label wraps. |
-| To Review status squeezed | Fixed: the photo and the triangle are above the text. |
+| To Review status squeezed | Fixed: the photo is above the text. The triangle stays beside the status: above it, "3 differences to check" was cut. |
 | Check the photo, field flags, Enter Barcode… | Fixed: the icon is above the text. Add, Edit and Remove Barcode, and the note for a barcode another food has, match. |
 | Food details: a sub-nutrient's value isn't indented | Fixed, on Today and the inspectors too (one shared row). |
 | Edit Food's brand and the scan review's name are cut | Not changed: waiting for the user (below). |

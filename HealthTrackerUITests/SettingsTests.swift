@@ -216,6 +216,10 @@ final class SettingsTests: XCTestCase {
             in: element("settings-form", in: app)
         )
         attachSettingsScreenshot(named: "iCloud Sync Copy Details at the largest text size", app: app)
+        for identifier in ["data-export-backup", "data-fresh-start"] {
+            scroll(to: app.descendants(matching: .any).matching(identifier: identifier).firstMatch, in: element("settings-form", in: app))
+            attachSettingsScreenshot(named: "Backup rows \(identifier) at the largest text size", app: app)
+        }
     }
     #endif
 
