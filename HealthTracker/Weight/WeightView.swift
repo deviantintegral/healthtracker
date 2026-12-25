@@ -107,7 +107,7 @@ struct WeightView: View {
                 #endif
                 }
             }
-            // A tapped reminder waits for this sheet to close.
+            // Menu commands and a tapped reminder wait for it to close.
             .countsAsOpenForm()
         }
         .onNewItem(.weight, request: $newItem) { sheet = .new }
