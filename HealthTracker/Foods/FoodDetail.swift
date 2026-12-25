@@ -51,6 +51,11 @@ struct FoodDetail: View {
                 details
                 LabeledContent("Logged", value: food.loggedDescription)
                     .accessibilityIdentifier("inspector-food-logged")
+                    // A new row for each value, as for the amount form's
+                    // Energy: on macOS the row's accessibility value
+                    // sometimes kept "Never logged" after Log…, though the
+                    // screen showed "Logged once".
+                    .id(food.loggedDescription)
                 if food.isRecipe {
                     StaleIngredientsWarning(recipe: food)
                 }
