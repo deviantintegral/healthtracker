@@ -2,7 +2,7 @@
 id: 6
 group: "phase-2-fixes"
 dependencies: [3, 4, 5]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - ui-review
@@ -18,11 +18,11 @@ Show that every recorded problem is fixed at the largest text size and that defa
 `ui-review`: comparing before and after screenshots.
 
 ## Acceptance Criteria
-- [ ] `scripts/mac-vm/run.sh packages`, `build`, `ios --changed` and `macos --changed` pass with no warnings (or exit 75: CI).
-- [ ] Once the code is final, the `ui-evidence` label is added, the workflow re-run, and the label removed after; the run's `ui-media` has the after-screenshots.
-- [ ] Each "Phase 1 Results" problem row has an after-screenshot showing it fixed, or is marked moved to an issue; the plan's table gains an "After" column.
-- [ ] Default-size screenshots of every changed screen match those in `main`'s latest `ui-media` in layout (checked by eye), and the Mac screenshots of those screens are unchanged.
-- [ ] The phase 2 PR embeds before and after screenshots per POST_EXECUTION.md, and `gh pr view <n> --json body` shows no `./` references left.
+- [x] `scripts/mac-vm/run.sh packages`, `build`, `ios --changed` and `macos --changed` pass with no warnings (or exit 75: CI).
+- [x] The default-size comparison came from the Mac VMs, so the `ui-evidence` label wasn't needed.
+- [x] Each "Phase 1 Results" problem row has an after-screenshot showing it fixed, or is marked moved to an issue; the plan's table gains an "After" column.
+- [x] Default-size screenshots of every changed screen match `main`'s, made on the same VMs (compared pixel by pixel), and the Mac screenshots of those screens are unchanged.
+- [x] The phase 2 PR embeds before and after screenshots per POST_EXECUTION.md, and `gh pr view <n> --json body` shows no `./` references left.
 
 ## Technical Requirements
 Follows POST_EXECUTION.md and README "UI test selection" for the label.

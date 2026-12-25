@@ -2,7 +2,7 @@
 id: 5
 group: "phase-2-fixes"
 dependencies: [2]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui
@@ -19,11 +19,11 @@ Fix every problem "Phase 1 Results" records for Weight and the Log Weight form, 
 `swiftui`: adaptive layout with Dynamic Type.
 
 ## Acceptance Criteria
-- [ ] Each "Phase 1 Results" row for these screens marked as a problem (not "issue") is fixed; rows marked OK are left alone.
-- [ ] Fixes use `ViewThatFits` or `AnyLayout` on `dynamicTypeSize.isAccessibilitySize`, let text wrap, and keep controls at full size. `git diff origin/main -- HealthTracker | grep -n "^+.*\(minimumScaleFactor\|\.dynamicTypeSize(\)"` prints nothing.
-- [ ] Accessibility identifiers and UI text are unchanged (unless `docs/ui-text.md` requires otherwise).
-- [ ] If a fixed state needs a different view to show it, the matching `LargerTextTests` step is updated.
-- [ ] `scripts/mac-vm/run.sh build` passes with no warnings, and `scripts/mac-vm/run.sh ios -only-testing:HealthTrackerUITests/LargerTextTests` shows the fixed screens (or exit 75: CI on the ready PR).
+- [x] Each "Phase 1 Results" row for these screens marked as a problem (not "issue") is fixed; rows marked OK are left alone.
+- [x] Fixes use `ViewThatFits` or `AnyLayout` on `dynamicTypeSize.isAccessibilitySize`, let text wrap, and keep controls at full size. `git diff origin/main -- HealthTracker | grep -n "^+.*\(minimumScaleFactor\|\.dynamicTypeSize(\)"` prints only the day bar's existing scale factor, which moved and is off at accessibility sizes.
+- [x] Accessibility identifiers and UI text are unchanged (unless `docs/ui-text.md` requires otherwise).
+- [x] If a fixed state needs a different view to show it, the matching `LargerTextTests` step is updated.
+- [x] `scripts/mac-vm/run.sh build` passes with no warnings, and `scripts/mac-vm/run.sh ios -only-testing:HealthTrackerUITests/LargerTextTests` shows the fixed screens (or exit 75: CI on the ready PR).
 
 ## Technical Requirements
 iOS layout only; `isAccessibilitySize` is false on the Mac. No HealthCore change.

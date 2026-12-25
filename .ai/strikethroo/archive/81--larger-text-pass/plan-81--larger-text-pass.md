@@ -305,7 +305,7 @@ Every row of "Phase 1 Results" that wasn't OK, after the fixes. Looked at on a M
 
 **Found while fixing, and fixed:** Trends' weight card with a goal printed "Goal Weight" over the plot, and "Goal Weight 75.0 kg" under it broke over two columns. A chosen day's values were cut at two lines.
 
-**Default size and Mac:** see the pull request for the comparison with `main`.
+**Default size and Mac:** compared with `main`'s screenshots, made on the same Mac VMs. On the iPhone they are pixel for pixel the same, apart from clock times, dates, the commit hash in About and a tiny difference in the Log's toolbar that can't be seen. On the Mac (56 screenshots) they differ only in times, dates, the commit hash, the cursor and focus, and the Log's list sitting 2.5 points lower in one run: `main` itself produces both positions.
 
 **Open for the user**
 
@@ -335,23 +335,23 @@ graph TD
 
 No cycles.
 
-### Phase 1: Evidence tests
+### ✅ Phase 1: Evidence tests
 **Parallel Tasks:**
-- Task 01: Larger-text evidence tests and the C24 fix
+- ✔️ Task 01: Larger-text evidence tests and the C24 fix
 
-### Phase 2: Phase 1 results
+### ✅ Phase 2: Phase 1 results
 **Parallel Tasks:**
-- Task 02: Record phase 1 results and open the phase 1 PR (depends on: 01)
+- ✔️ Task 02: Record phase 1 results and open the phase 1 PR (depends on: 01)
 
-### Phase 3: Layout fixes
+### ✅ Phase 3: Layout fixes
 **Parallel Tasks:**
-- Task 03: Larger-text fixes: Log, Add Food and amount (depends on: 02)
-- Task 04: Larger-text fixes: Foods, food form, scan review and Check Label (depends on: 02)
-- Task 05: Larger-text fixes: Weight, Trends and Settings (depends on: 02)
+- ✔️ Task 03: Larger-text fixes: Log, Add Food and amount (depends on: 02)
+- ✔️ Task 04: Larger-text fixes: Foods, food form, scan review and Check Label (depends on: 02)
+- ✔️ Task 05: Larger-text fixes: Weight, Trends and Settings (depends on: 02)
 
-### Phase 4: Phase 2 evidence
+### ✅ Phase 4: Phase 2 evidence
 **Parallel Tasks:**
-- Task 06: Phase 2 evidence and checks (depends on: 03, 04, 05)
+- ✔️ Task 06: Phase 2 evidence and checks (depends on: 03, 04, 05)
 
 ### Post-phase Actions
 After phase 2: merge PR 1, then refine tasks 3–5 before phase 3. After phase 4: the phase 2 PR, then archive the plan.
@@ -359,3 +359,33 @@ After phase 2: merge PR 1, then refine tasks 3–5 before phase 3. After phase 4
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-25
+
+### Results
+
+- Phase 1 (evidence tests, no app change) merged first. Phase 2 fixes the layouts its screenshots showed break: see "Phase 2 Results" for each one.
+- `HealthTracker/Shared/LargerTextLayout.swift` holds the shared layouts: a row that stacks, a title with a value, and an icon above its text. They apply only at accessibility text sizes.
+- `LargerTextTests` also photographs Trends with a goal and with a day chosen, and `SettingsTests` the Backup rows.
+
+### Code Review
+
+Gate: skipped (no-reviewer-candidate). It doesn't certify this change. A separate agent (Opus) reviewed the diff read-only and found no crash, data loss, or change to the VoiceOver order, the default size or the Mac.
+
+- Fixed from it: the spacing of Trends' "≥" marks, the year on monthly labels, and icons beside Add Barcode and the note for a barcode another food has.
+- Tried and put back: the warning triangle above To Review's status, which cut the status.
+- Left: an open calendar may close if the text size changes to or from an accessibility size while it's open.
+
+### Noteworthy Events
+
+- Icons above the titles in Settings pushed Backup & Restore off the screen, so the icons go at these sizes instead.
+- `testEvidenceLog` failed once: a tap on Previous Day straight after the tab change did nothing. The cause isn't proven. The test now waits a second, and passed in the next run.
+- The default-size comparison came from the Mac VMs, so the `ui-evidence` label wasn't needed.
+
+### Necessary follow-ups
+
+- The user's three decisions in "Open for the user".
+- Not looked at: a real iPhone, VoiceOver by ear, iPhones 375 points wide ("Yesterday" may hyphenate), the iPad, and the recipe editor, Quick Calories, the welcome and the camera at these sizes.
