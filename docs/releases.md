@@ -14,7 +14,7 @@ A release pull request changes only `CHANGELOG.md`, `.release-please-manifest.js
 
 `CHANGELOG.md` is bundled into the app, and the What's New sheet reads it. There is nothing else to maintain, and the app makes no network request for it.
 
-That makes a pull request title user-facing text. Word a `feat`, `fix` or `perf` title for the people using the app:
+That makes a pull request title user-facing text. Word a `feat`, `fix` or `perf` title for the people using the app. These examples are made up to show the difference, and aren't from the changelog:
 
 | Instead of | Write |
 | --- | --- |

@@ -26,7 +26,7 @@ CSV is for reading only. You can't restore from it, and it doesn't hold goals, *
 
 ## Restore from a backup
 
-Restoring **replaces the app's data** with the backup's: foods, meals, goals, and the weights you entered in HealthTracker.
+Restoring **replaces the app's data** with the backup's: foods, meals, goals, your profile, scans waiting in *To Review*, and the weights you entered in HealthTracker.
 
 1. Choose *File* > *Restore from Backup…* on the Mac, or *Settings* > *Backup & Restore* on iPhone and iPad. Opening a `.htbackup` file from the Finder or Files starts the same way.
 2. Read the confirmation. It shows what the backup holds, and how many records it will skip because they are missing something required.
@@ -46,7 +46,7 @@ To go back, choose *File* > *Restore Previous Data…*, or the *Undo Last Restor
 
 ## Start over with Fresh Start
 
-*Fresh Start…* empties the app: every food, recipe, meal, logged food, weight you entered, calorie goal and day of *Active Energy*. You find it in the *File* menu on the Mac and at the end of *Settings* > *Backup & Restore*.
+*Fresh Start…* empties the app: every food, recipe, meal, logged food, weight you entered, calorie goal and day of *Active Energy*, along with your weight goal, your profile and any scans waiting in *To Review*. You find it in the *File* menu on the Mac and at the end of *Settings* > *Backup & Restore*.
 
 It takes a safety copy first, as a restore does, so *Restore Previous Data* brings everything back. If the copy can't be saved, nothing is erased.
 

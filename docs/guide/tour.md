@@ -14,7 +14,7 @@ HealthTracker has five sections, and they are the same on iPhone, iPad and Mac. 
 
 On iPhone the sections are tabs. On iPad they are a sidebar. *Settings* is the button at the leading edge of the bar on *Today*.
 
-On the Mac the sections are a sidebar in each window. *View* has a command for each (⌘1 to ⌘5), and *Settings* is its own window (⌘,). You can open several windows, and each one comes back as you left it.
+On the Mac the sections are a sidebar in each window. *View* has a command for each (⌘1 to ⌘5), and *Settings* is its own window (⌘,). You can open several windows. Each one remembers its section and whether its sidebar and inspector are showing.
 
 ## The inspector on the Mac and iPad
 

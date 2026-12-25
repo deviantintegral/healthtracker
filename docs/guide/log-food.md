@@ -99,7 +99,7 @@ Swipe it, or choose *Delete from Log* at the end of the *Edit Amount* sheet. The
 
 ### Empty meals
 
-Each day shows an empty Breakfast, Lunch, Dinner and Snack for the types you haven't logged yet. An empty meal isn't saved. It is saved together with its first food, as one undo step.
+Each day shows an empty Breakfast, Lunch, Dinner and Snack for the types you haven't logged yet. An empty meal isn't saved. It is saved together with its first food, as one undo step. A saved meal stays when you delete its last food, and still counts as that type logged.
 
 A meal saved today gets the minute its first food was added. On other days it gets its type's usual time: Breakfast 8:00, Lunch 12:00, Snack 15:00 and Dinner 18:00. Meals are listed by time, whatever their type, so a 3 pm snack shows above a 6 pm dinner.
 
@@ -136,7 +136,7 @@ The menu titles say what they will act on: "Copy 2 Foods", "Paste into Lunch". W
 
 Each logged food keeps a copy of the food's name and nutrition from the moment you logged it. Editing or deleting the food later doesn't change your history.
 
-*Log Again*, *Paste* and Option-drag make a new entry, so they use the food's current label. If the food was deleted since, or the old amount no longer fits its label, they reuse the old entry's copy instead. Moving a food keeps the entry and its logged time.
+*Log Again*, *Paste* after *Copy*, and Option-drag make a new entry, so they use the food's current label. If the food was deleted since, or the old amount no longer fits its label, they reuse the old entry's copy instead. Moving a food, which includes *Paste* after *Cut*, keeps the entry and its logged time.
 
 ## Related
 

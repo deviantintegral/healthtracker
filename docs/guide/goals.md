@@ -14,7 +14,7 @@ Every figure the weight goal gives you is an estimate. HealthTracker uses about 
 - *Food* is what you have logged today.
 - *Active Energy* is what Apple Health says you burned by moving. It shows only when there is activity data. See [Connect Apple Health](apple-health.md).
 
-*Today* shows *Calories Remaining* and *Active Energy* at the top in large type. Once you pass the goal, it shows *Calories Over*. The bar under it compares the food you ate with the day's budget, which is the goal plus *Active Energy*.
+The day's budget is your goal plus *Active Energy*. *Today* shows *Calories Remaining* and *Active Energy* at the top in large type. Once you eat more than the budget, it shows *Calories Over*. The bar under it compares the food you ate with the budget.
 
 Below are the *Calories* section, which shows the same sum line by line, then today's log, then the day's *Nutrients*. Today's log is the Log's own view of today, with the same editing. See [Log food](log-food.md).
 
@@ -24,7 +24,7 @@ A nutrient total marked "≥" is incomplete: some of the day's foods don't state
 
 ## Set a daily calorie goal
 
-1. Open *Settings* > *My Goals*. The *Daily Goal* row on *Today* opens it directly.
+1. Open *Settings* > *My Goals*. On iPhone, the *Daily Goal* row on *Today* opens it directly. Where *Today* has an inspector (the Mac and a wide iPad), use *Change Goal* in the inspector.
 2. Type the goal into the *Daily Goal* field.
 
 There is no *Save* button. The field saves when you leave it, close *Settings*, or press Return on the Mac. An empty or unchanged value saves nothing.
@@ -46,7 +46,7 @@ To remove the goal, choose *Clear Weight Goal*. *Target Date* and *Birth Date* a
 
 ### When the target date is out of reach
 
-HealthTracker never recommends a daily goal of zero or less. When a target date would need one, it gives no number: "You can’t reach 70.0 kg by Jan 16, 2027 by eating less. Choose a later target date." It then offers the earliest later date that works, as one tap.
+HealthTracker never recommends a daily goal of zero or less. When a target date would need one, it gives no number: "You can’t reach 70.0 kg by Jan 16, 2027 by eating less. Choose a later target date." It then offers a later date that works, as one tap. When no date within 2 years works, it says only that you can't reach the weight with a daily goal above zero.
 
 ### Warnings
 
@@ -55,19 +55,21 @@ A warning appears beside the *Daily Goal* field and the recommendation when:
 - the goal is below 1,200 kcal a day, or 1,500 when your profile's sex is male;
 - the goal would change your weight faster than 1% of your body weight a week.
 
-A warning says why the number is a concern. It never stops you saving or using a goal. When a later target date would clear a recommendation's warnings, the app offers the earliest such date: "Change Target Date to May 30". That changes only the date. *Use This Goal* is still your choice.
+A warning says why the number is a concern. It never stops you saving or using a goal. When a later target date would clear a recommendation's warnings, the app offers the earliest such date within 2 years: "Change Target Date to May 30". That changes only the date. *Use This Goal* is still your choice.
 
 ## Fill in your profile
 
-*Profile*, in *Settings* > *My Goals*, holds your birth date, sex and height. The app uses them only to estimate your maintenance calories before it has enough history. Enter them, or on iPhone and iPad choose *Fill from Apple Health*.
+*Profile*, in *Settings* > *My Goals*, holds your birth date, sex and height. The app uses them to estimate your maintenance calories before it has enough history, and your sex sets the level of the low-goal warning. Enter them, or on iPhone and iPad choose *Fill from Apple Health*.
 
 ## See your progress
 
-Progress shows in four places: *Settings* > *My Goals*, *Trends* (a dashed goal line on the weight chart, and a progress line), *Weight* (a progress header) and the Apple Watch's *Weight* screen. They all use the same wording:
+Progress shows in four places: *Settings* > *My Goals*, *Trends* (a dashed goal line on the weight chart, and a progress line), *Weight* (a progress header) and the Apple Watch's *Weight* screen. *Trends* words it like this:
 
 - "Trend 79.6 kg · 2.4 kg to go · by Mar 12" with a target date.
 - "Trend 79.6 kg · 2.4 kg to go · Projected Mar 12" without one.
 - "Goal Reached · Trend 75.2 kg" once your trend weight is within 0.5 kg of the goal weight.
+
+The other places say the same thing more briefly: the *Weight* header leaves out the trend weight, and *My Goals* writes a sentence ("2.4 kg to go from your trend weight of 79.6 kg").
 
 Progress is measured from your trend weight, not your latest weigh-in. See [Weight and Trends](weight-and-trends.md#how-the-trend-weight-is-calculated).
 

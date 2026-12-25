@@ -16,7 +16,7 @@ Other ways in:
 
 ### Weights from Apple Health are read-only
 
-A weight that came from another source in Apple Health shows where it came from ("From …") and can't be edited or deleted in HealthTracker. Apple Health only lets an app delete what it saved itself. Change or delete such a weight in the Health app, and it leaves HealthTracker at the next sync.
+A weight that came from another source in Apple Health shows where it came from ("From …") and can't be edited or deleted in HealthTracker. Apple Health only lets an app delete what it saved itself. Delete such a weight in the Health app, and it leaves HealthTracker at the next sync.
 
 ## Read the Weight header
 

@@ -6,7 +6,7 @@ HealthTracker introduces itself three ways: a welcome the first time it opens, o
 
 The first time HealthTracker opens on a device, a welcome sheet appears. It starts with an introduction, a note on privacy and the medical disclaimer. The privacy note is short because the facts are: your data stays on your devices, and in your own iCloud account when sync is on. There are no accounts and no servers.
 
-Then come optional steps. Each shows where you are ("Step 2 of 3"), and *Skip Setup* closes the welcome at any point.
+Then come optional steps. Each shows where you are ("Step 2 of 3"), and *Skip Setup* closes the welcome at any point except while Apple Health is connecting.
 
 | Step | What it asks |
 | --- | --- |
@@ -15,9 +15,9 @@ Then come optional steps. Each shows where you are ("Step 2 of 3"), and *Skip Se
 | *Profile* | *Current Weight*, filled in with your latest weigh-in, then birth date, sex and height. A weight you change is logged as a weigh-in. |
 | *Weight Goal* | A *Goal Weight* and *Target Date*, with the recommended daily goal and *Use This Goal* right under them, or the *Daily Goal* field for a goal without a target date. |
 
-A number you type is saved when you leave its field, so *Continue*, *Back* and *Done* keep it. *Skip Setup* would lose a number you haven't left yet, so it asks first: "Are you sure you want to skip setup?" Anything saved before that stays.
+A number you type is saved when you leave its field, so *Continue*, *Back* and *Done* keep it. *Skip Setup* would lose a number you haven't left yet, so it asks first: "Are you sure you want to skip setup?" *Skip* on the last page asks the same. Anything saved before that stays.
 
-Everything the welcome asks can be changed later in *Settings*.
+Everything the welcome asks can be changed later in *Settings*, except your current weight. That is saved as a weigh-in, so you change it in *Weight*.
 
 On a second device with iCloud sync on, the app waits for your data instead of showing the welcome. See [iCloud sync](icloud.md#set-up-another-device).
 

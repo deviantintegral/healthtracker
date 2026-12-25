@@ -1,6 +1,6 @@
 # Reminders
 
-On iPhone and iPad, HealthTracker can remind you once a day to log each meal and your weight. All reminders are off until you turn them on.
+On iPhone and iPad, HealthTracker can remind you once a day to log breakfast, lunch, dinner and your weight. All reminders are off until you turn them on.
 
 ## Turn on a reminder
 

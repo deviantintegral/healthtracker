@@ -37,7 +37,7 @@ We recommend adding a photo of the nutrition panel and choosing *Save and Check 
 - *Enter Barcode…*, at the barcode step, takes the digits printed under the barcode.
 - *Edit Barcode…*, on *Product Found* and in a scan's review, corrects a misread one.
 
-The app checks the digits first and refuses a wrong length or check digit, with the reason. Then it looks the barcode up as if you had scanned it. A saved food's barcode can't be changed.
+The app checks the digits first and refuses a wrong length or check digit, with the reason. In *Scan Food* it then looks the barcode up as if you had scanned it. In a scan's review it only matches the barcode against your own foods (*Possible Duplicate*): the values read from the label are never replaced by a product's. A saved food's barcode can't be changed.
 
 ## Photograph the label
 
@@ -62,7 +62,7 @@ On iPhone, *Compare with Photos* opens the photos in Quick Look. Saving keeps bo
 
 ### Where the draft waits
 
-- **From *Foods*,** *Read Label* doesn't make you wait. The scan goes to *To Review* at the top of *Foods*, shows "Reading the label…", and is read in the background. Scan the next item straight away. Open a finished scan with *Review Scan*.
+- **From *Foods*,** *Read Label* doesn't make you wait. The scan goes to *To Review* at the top of *Foods*, shows "Reading the label…", and is read in the background. Scan the next item straight away. Open a finished scan from *To Review*: *Review…* in its menu, or *Food* > *Review Scan…* (⇧⌘R) on the Mac.
 - **From Add Food,** the label is read right away, because you are about to log the food. You go from the review to the amount.
 
 The *Foods* tab (or sidebar row on the Mac) shows a badge with the number of scans that need you. Scans are read one at a time, on the device that took the photos, while the app is open. Your other devices show "Scanning on another device".
@@ -88,7 +88,7 @@ Matching ignores case, accents and word order, doesn't mind a missing brand, and
 
 "Check the photo" marks any change of more than 20%, because a change that big is more often a misread than a wrong entry. Then choose:
 
-- *Apply Scanned Label* to take the values the scan read. Values the scan didn't read are kept.
+- *Apply Scanned Label* to take the values the scan read and add the label's new serving sizes. Values the scan didn't read are kept. It isn't offered when the saved values can't be converted to the label's serving, because that serving has no weight or volume.
 - *Keep Saved Values* to drop the check.
 
 Both can be undone, and neither changes what you already logged.
@@ -96,7 +96,7 @@ Both can be undone, and neither changes what you already logged.
 ## Scan on the Mac
 
 - **Barcode.** *Scan with Camera…* reads the barcode live from the built-in camera, a USB camera or a nearby iPhone, and closes on the first valid one. You can also choose, drop or paste a photo that shows the barcode.
-- **Photos.** The photo step has a *Front* slot and a *Nutrition Panel* slot, each with *Choose File…*, *Choose from Photos…* and *Take Photo…*. Photos you drop or paste fill the empty slot. When two arrive together, the Mac guesses which is the panel, and *Swap* fixes a wrong guess.
+- **Photos.** The photo step has a *Front* slot and a *Nutrition Panel* slot, each with *Choose File…*, *Choose from Photos…* and *Take Photo…*. Photos you drop or paste fill the empty slot. When two arrive together, the Mac guesses which is the panel, and *Swap Front and Panel* fixes a wrong guess.
 - **Cameras.** *Take Photo…* shows a live preview and a menu of every camera the Mac can see, including an iPhone used with Continuity Camera. The first time, macOS asks for camera access.
 - **Without opening the sheet.** Drop or paste (⌘V) photos on the *Foods* list, or choose *File* > *Import from iPhone or iPad*.
 

@@ -26,7 +26,7 @@ The amount is the one you logged last time, in the unit you used. To log a diffe
 
 Search looks through your own foods and recipes on the iPhone, not the Reference Foods. When the iPhone isn't nearby, search filters the listed foods instead, and says so.
 
-A food you have never logged isn't listed or found, because the watch has no amount to log it with.
+A food you have never logged isn't listed or found, because the watch has no amount to log it with. Neither is a food whose last amount no longer fits its label.
 
 ## Log quick calories
 
@@ -66,7 +66,7 @@ You can still log. The watch says "Sent, will log when your iPhone is nearby", a
 
 - **No new foods and no editing foods** on the watch.
 - **Whole servings only** for quick calories, up to 100, and whole numbers below 10,000 kcal a serving.
-- **Up to 20 recent foods** in the picker, and up to 30 foods across the day on *Today*.
+- **Up to 20 foods** in the picker (favourites first, then recent ones), and up to 30 foods across the day on *Today*.
 - **The complication can lag.** watchOS allows about 50 complication updates a day. After midnight the complication keeps the previous day's numbers until the iPhone sends new ones.
 - **No watch undo in the app's Undo.** What the watch logs doesn't join a window's undo history. Use the watch's *Undo*, or delete it on the iPhone.
 - **iPhone only.** The watch doesn't pair with an iPad or a Mac.
