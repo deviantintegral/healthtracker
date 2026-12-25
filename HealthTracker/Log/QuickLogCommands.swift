@@ -172,7 +172,7 @@ struct FoodCommands: Commands {
             // the system Services' shortcuts (issue #52).
             Button("Log…") { logFood?.perform() }
                 .keyboardShortcut("l", modifiers: .command)
-                .disabled(logFood == nil)
+                .disabled(logFood == nil || showsForm == true)
             // ⌥⇧⌘R: next to Review Scan… (⇧⌘R) and Rescan (⌥⌘R).
             Button("Save Meal as Recipe…") { log?.saveAsRecipe?() }
                 .keyboardShortcut("r", modifiers: [.command, .option, .shift])
