@@ -37,6 +37,13 @@ final class Onboarding {
     /// The notes an update shows once; empty when there are none or they
     /// were closed. Set at launch only: the running version can't change.
     private(set) var whatsNew: [ReleaseNotes] = []
+    /// The line under the iCloud check's title. It keeps its last value once
+    /// the check ends, so it doesn't change while the sheet closes.
+    private(set) var iCloudNote = ICloudCheckNote.firstMinute
+    /// Whether the open whole welcome should offer the user's data from
+    /// iCloud, which arrived meanwhile. `useSyncedData` and
+    /// `keepSettingUp` answer it.
+    private(set) var offersSyncedData = false
     /// Whether a window shows What's New now.
     private(set) var isWhatsNewVisible = false
 
@@ -45,8 +52,12 @@ final class Onboarding {
     @ObservationIgnored private let version: String?
     /// Reads the app's release notes, only when an update may show them.
     @ObservationIgnored private let releases: () -> [ReleaseNotes]
-    /// Watches iCloud while `launch` is `checkingICloud`; `nil` otherwise.
+    /// Watches iCloud during the check, and during the whole welcome that
+    /// follows it; `nil` otherwise.
     @ObservationIgnored private var arrival: ICloudArrival?
+    @ObservationIgnored private var health: () -> (available: Bool, connected: Bool) = { (false, false) }
+    /// The units' iCloud mirror, which waits during that welcome too.
+    @ObservationIgnored var preferenceMirror: PreferenceMirror?
 
     /// Whether screen tips are on.
     var tipsOn: Bool { OnboardingRules.tipsOn(settings) }
@@ -101,7 +112,8 @@ final class Onboarding {
     /// Decides what this launch shows, and requests the welcome if that is
     /// anything. Call it once, before any window opens. While the answer is
     /// to check iCloud, every change `arrival` (`nil` without iCloud) reports
-    /// decides again. `health` is whether Apple Health is available and
+    /// decides again; then, while the whole welcome is open, whether to offer
+    /// the data that arrived. `health` is whether Apple Health is available and
     /// connected.
     func decideLaunch(
         watching arrival: ICloudArrival?,
@@ -109,8 +121,10 @@ final class Onboarding {
     ) {
         decideWhatsNew()
         self.arrival = arrival
-        arrival?.onChange = { [weak self] in self?.decide(health()) }
-        decide(health())
+        self.health = health
+        arrival?.healthConnected = { health().connected }
+        arrival?.onChange = { [weak self] in self?.decide() }
+        decide()
     }
 
     /// Finds the notes this launch shows. With none to show, the version
@@ -144,17 +158,53 @@ final class Onboarding {
         recordNotesSeen()
     }
 
-    private func decide(_ health: (available: Bool, connected: Bool)) {
-        launch = OnboardingRules.launch(settings, facts: WelcomeLaunchFacts(
+    private var facts: WelcomeLaunchFacts {
+        let health = health()
+        return WelcomeLaunchFacts(
             syncs: arrival != nil,
             account: arrival?.account ?? .unavailable,
-            importFinished: arrival?.importFinished ?? false,
+            downloadFinished: arrival?.downloadFinished ?? false,
+            downloadStalled: arrival?.downloadStalled ?? false,
             hasUserData: arrival?.hasUserData ?? false,
-            stoppedWaiting: arrival?.stoppedWaiting ?? false,
+            hadUserDataBefore: arrival?.hadUserDataBefore ?? false,
+            setUpNow: arrival?.setUpNow ?? false,
             healthAvailable: health.available,
-            healthConnected: health.connected))
-        welcomeRequested = launch != .none && !isWelcomeVisible
-        guard launch != .checkingICloud else { return }
+            healthConnected: health.connected)
+    }
+
+    private func decide() {
+        // iCloud reports every few seconds, so only real changes are set:
+        // setting a value redraws the views that read it.
+        guard launch != .full else {
+            // It stays until it's answered: iCloud's counts change again as
+            // this device uploads what the welcome wrote.
+            if !offersSyncedData, OnboardingRules.offersSyncedData(facts) { offersSyncedData = true }
+            return
+        }
+        if let note = arrival?.note, iCloudNote != note { iCloudNote = note }
+        let next = OnboardingRules.launch(settings, facts: facts)
+        if next == .checkingICloud, !settings.iCloudCheckStarted {
+            var started = settings
+            started.iCloudCheckStarted = true
+            update(started)
+        }
+        guard next != launch || next == .none else { return }
+        launch = next
+        welcomeRequested = next != .none && !isWelcomeVisible
+        switch next {
+        case .checkingICloud:
+            break
+        case .full where arrival != nil:
+            // Data may still arrive, so what the welcome writes stays apart.
+            arrival?.setupBegan()
+            preferenceMirror?.hold()
+        case .full, .appleHealthOnly, .none:
+            finishLaunch()
+        }
+    }
+
+    /// The launch's page is final.
+    private func finishLaunch() {
         stopWatching()
         if launch == .none, !settings.welcomeSeen {
             // Another device set the app up: nothing to show, now or later.
@@ -163,21 +213,50 @@ final class Onboarding {
         }
     }
 
+    /// Stops following iCloud. What the welcome wrote on this device, if
+    /// anything, is the user's from now on and syncs as usual.
     private func stopWatching() {
-        arrival?.stop()
-        arrival = nil
+        offersSyncedData = false
+        guard let arrival else { return }
+        self.arrival = nil
+        arrival.stop()
+        arrival.hold?.end()
+        preferenceMirror?.release(keepingLocal: true)
     }
 
-    #if os(iOS)
-    /// The iCloud check's time limit counts only while the app is active.
+    /// The offer's Use iCloud Data: deletes what the welcome wrote on this
+    /// device, so the other device's data is all there is, and leaves the
+    /// welcome, or only its Apple Health page. It can't be undone, so the
+    /// caller also clears the window's undo of what was typed.
+    func useSyncedData() {
+        guard offersSyncedData, let arrival, let context = arrival.container?.mainContext else { return }
+        // If the store can't be read, nothing is deleted and setup goes on.
+        guard (try? context.edit(undoManager: nil, { try arrival.hold?.discard(in: context) })) != nil else { return }
+        preferenceMirror?.release(keepingLocal: false)
+        launch = OnboardingRules.launchWithUserData(facts)
+        finishLaunch()
+    }
+
+    /// The offer's Continue Setup: what's typed wins, being the newest. It
+    /// isn't offered again.
+    func keepSettingUp() {
+        stopWatching()
+    }
+
+    /// The app is in the foreground. iCloud is asked, and the check's clock
+    /// runs, only then. The Mac app always counts as in the foreground.
     func sceneDidBecomeActive() {
-        arrival?.startTimeLimit()
+        arrival?.resume()
     }
 
     func sceneDidEnterBackground() {
-        arrival?.stopTimeLimit()
+        arrival?.pause()
     }
-    #endif
+
+    /// The iCloud check is on screen.
+    func checkDidAppear() {
+        arrival?.checkDidAppear()
+    }
 
     /// The iCloud check's Set Up Now.
     func setUpNow() {
@@ -213,6 +292,7 @@ final class Onboarding {
         }
         // Whoever just set up the app has no use for what changed in it.
         recordNotesSeen()
+        stopWatching()
         launch = .none
     }
 
@@ -230,9 +310,9 @@ final class Onboarding {
     /// Show Welcome and Tips Again: tips on and new, and the whole welcome
     /// requested. It never checks iCloud, and ends a check that is showing.
     func showWelcomeAndTipsAgain() {
-        stopWatching()
         update(OnboardingRules.shownAgain(settings))
         launch = .full
+        stopWatching()
         // Already open (Help while the welcome shows): no second request,
         // which would reopen it after it closes.
         welcomeRequested = !isWelcomeVisible

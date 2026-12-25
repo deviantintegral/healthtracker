@@ -99,7 +99,7 @@ public enum LabelNormalizer {
     }
 
     /// Splits "0.2 g" or "4g" into its number and unit.
-    private static func splitAmount(_ amount: String) -> (number: String, unit: String) {
+    static func splitAmount(_ amount: String) -> (number: String, unit: String) {
         guard let index = amount.firstIndex(where: { $0.isLetter || $0 == "%" || $0 == "µ" || $0 == "μ" }) else {
             return (amount, "")
         }

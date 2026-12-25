@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The About pane: version and build, whether iCloud sync is on, the food data
-/// credits, What's New, Show Tips, Show Welcome and Tips Again and the medical
-/// disclaimer.
+/// The About pane: version and build, the food data credits, What's New, Show
+/// Tips, Show Welcome and Tips Again and the medical disclaimer.
 struct AboutSettingsView: View {
     #if os(macOS)
     @Environment(\.openWindow) private var openWindow
@@ -15,10 +14,6 @@ struct AboutSettingsView: View {
             Section {
                 LabeledContent("Version", value: Bundle.main.displayVersion)
                     .accessibilityIdentifier("settings-version")
-                #if !HEALTHTRACKER_CLOUDKIT
-                LabeledContent("iCloud Sync", value: "Off")
-                    .accessibilityIdentifier("settings-icloud-off")
-                #endif
                 #if os(iOS)
                 NavigationLink("What’s New") {
                     WhatsNewView()

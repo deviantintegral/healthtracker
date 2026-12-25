@@ -8,6 +8,10 @@ import Synchronization
 /// what a shopper would call the product (#119).
 @Generable(description: "The product and nutrition facts read from a food package")
 struct GeneratedLabel {
+    // The examples stay. Without them (plan 89's second and third evaluation
+    // runs) names got worse: "Wow Butter Simple" for WowButter Creamy,
+    // "Doritos, Cheesy", and lower-case names. An example can leak into
+    // another product's name (#175); HealthCore's name check flags that.
     @Guide(description: "What a shopper would call the product, in the language the instructions name, using only words printed on the package: the product line people say first, then the variety or flavour, never only a flavour, for example \"Doritos Nacho Cheese\" or \"Cheerios Honey Nut\". Include the brand when it is the product line; never add a manufacturer printed apart from it. Empty if not visible.")
     var name: String
     @Guide(description: "Brand name. If it is printed in two languages, the form in the language the instructions name. Empty if not visible.")

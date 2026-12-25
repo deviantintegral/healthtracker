@@ -48,4 +48,41 @@ public enum NutrientNameMatcher {
         }
         return .unknown
     }
+
+    /// Words that can follow a name: "Sucres totaux", "Fibres alimentaires".
+    private static let qualifiers: Set<String> = ["total", "totaux", "totale", "totales", "alimentaire", "alimentaires"]
+
+    /// Words that can come before a name: "Dietary Fiber", "of which sugars",
+    /// "dont sucres".
+    private static let leadIns: Set<String> = ["dietary", "of", "which", "dont"]
+
+    /// Whether folded `words` end in a name of `match`, so that an amount
+    /// after them follows the name, with only its own words before it.
+    /// "Lipides saturés" ends in one of saturated fat's; "calcium enriched"
+    /// doesn't end in any, and "soluble fiber" starts with another row's word.
+    static func ends(_ words: [String], inNameOf match: Match) -> Bool {
+        var words = words[...]
+        while let last = words.last, qualifiers.contains(last) { words.removeLast() }
+        // A specific nutrient's name can end in the general one: "Trans Fat".
+        let general: Match? = switch match {
+        case .nutrient(.saturatedFat), .nutrient(.transFat), .nutrient(.polyunsaturatedFat), .nutrient(.monounsaturatedFat):
+            .nutrient(.totalFat)
+        case .nutrient(.addedSugars): .nutrient(.totalSugars)
+        default: nil
+        }
+        let names = phrases.filter { $0.0 == match || $0.0 == general }.flatMap(\.1).map(foldedWords)
+        let own = Set(names.joined()).union(qualifiers).union(leadIns)
+        return names.contains { name in
+            words.suffix(name.count).elementsEqual(name) && words.dropLast(name.count).allSatisfy(own.contains)
+        }
+    }
+
+    /// Each nutrient's one-word names long enough to recognise when OCR has
+    /// damaged one letter.
+    static var longNames: [(Nutrient, String)] {
+        phrases.flatMap { match, names -> [(Nutrient, String)] in
+            guard case .nutrient(let nutrient) = match else { return [] }
+            return names.filter { $0.count >= 6 && !$0.contains(" ") }.map { (nutrient, $0) }
+        }
+    }
 }

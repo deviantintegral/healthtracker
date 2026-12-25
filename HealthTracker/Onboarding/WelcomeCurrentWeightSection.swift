@@ -8,7 +8,7 @@ import SwiftUI
 /// page before) and its date and source below it. Like the other fields it
 /// saves when it loses focus, on Return and when the page closes. What a
 /// save does is `OnboardingRules.currentWeightAction`: an unchanged prefill
-/// logs nothing, a new value logs one weigh-in with `WeightEntry.log`, and
+/// logs nothing, a new value logs one weigh-in with `logFromWelcome`, and
 /// typing again on the same visit corrects that weigh-in with
 /// `update(kilograms:)` rather than adding a second. A Health-origin weight
 /// is never edited. Each write is one undoable edit named "Log Weight".
@@ -125,7 +125,7 @@ struct WelcomeCurrentWeightSection: View {
             guard let typed else { return }
             let kilograms = weightUnit.kilograms(from: typed)
             let entry = modelContext.edit(undoManager: undoManager) {
-                WeightEntry.log(kilograms: kilograms, in: modelContext)
+                WeightEntry.logFromWelcome(kilograms: kilograms, in: modelContext)
             }
             loggedSyncID = entry.syncID
         case .correct:

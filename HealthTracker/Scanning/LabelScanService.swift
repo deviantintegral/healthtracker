@@ -320,8 +320,27 @@ private struct StubRecipeNameSuggester: RecipeNameSuggester {
     }
 }
 
+/// No text, unless `-stub-label-ocr-text YES` (with `-stub-label-scanner
+/// YES`) is passed: then both photos read as `samplePage`, so the draft is
+/// checked against it.
 private struct StubPageReader: PageReading {
-    func read(_ image: CGImage) async throws -> RecognizedPage { RecognizedPage() }
+    static let textKey = "stub-label-ocr-text"
+
+    /// One page for both photos (the reader can't tell them apart): the
+    /// front's lines, without the name's "Passion", and the Dole can's table,
+    /// which differs from `StubLabelReader`'s reading in two rows (fat, and
+    /// potassium, which the reading lacks).
+    private static let samplePage = RecognizedPage(
+        prominentLines: ["Dole", "Pineapple Mango Cocktail"],
+        tableRows: [
+            ["Calories 150"], ["Fat / Lipides 0 g"], ["Carbohydrate / Glucides 35 g"], ["Sugars / Sucres 33 g"],
+            ["Protein / Protéines 0.3 g"], ["Sodium 10 mg"], ["Potassium 75 mg"],
+        ]
+    )
+
+    func read(_ image: CGImage) async throws -> RecognizedPage {
+        UserDefaults.standard.bool(forKey: Self.textKey) ? Self.samplePage : RecognizedPage()
+    }
 }
 
 extension FoodDraft {

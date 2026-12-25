@@ -27,7 +27,7 @@ public enum PendingScanResult: Codable, Equatable, Sendable {
 
 extension LabelFlag: Codable {
     private enum CodingKeys: String, CodingKey {
-        case field, reason, stated, computed, parent, row
+        case field, reason, stated, computed, parent, row, read, words
     }
 
     public init(from decoder: any Decoder) throws {
@@ -53,6 +53,14 @@ extension LabelFlag: Codable {
         case "missingServingWeight": reason = .missingServingWeight
         case "missing": reason = .missing
         case "unmappedRow": reason = .unmappedRow(try container.decode(String.self, forKey: .row))
+        case "replacedFromText":
+            reason = .replacedFromText(
+                read: try container.decode(Double.self, forKey: .read),
+                stated: try container.decode(Double.self, forKey: .stated)
+            )
+        case "filledFromText": reason = .filledFromText
+        case "unconfirmed": reason = .unconfirmed
+        case "notOnPackage": reason = .notOnPackage(try container.decode([String].self, forKey: .words))
         default: reason = .modelUncertain
         }
         self.init(field: field, reason: reason)
@@ -76,6 +84,15 @@ extension LabelFlag: Codable {
             try container.encode("unmappedRow", forKey: .reason)
             try container.encode(row, forKey: .row)
         case .modelUncertain: try container.encode("modelUncertain", forKey: .reason)
+        case .replacedFromText(let read, let stated):
+            try container.encode("replacedFromText", forKey: .reason)
+            try container.encode(read, forKey: .read)
+            try container.encode(stated, forKey: .stated)
+        case .filledFromText: try container.encode("filledFromText", forKey: .reason)
+        case .unconfirmed: try container.encode("unconfirmed", forKey: .reason)
+        case .notOnPackage(let words):
+            try container.encode("notOnPackage", forKey: .reason)
+            try container.encode(words, forKey: .words)
         }
     }
 }

@@ -1,0 +1,531 @@
+{
+  "language" : "en",
+  "macOS" : "Version 27.3.1 (Build 26C91)",
+  "runs" : [
+    {
+      "front" : {
+        "prominentLines" : [
+          "WOW SUTTER®",
+          "Simple",
+          "0.5g",
+          "5:82 09",
+          "CRÉMEUX",
+          "TOASTED SOY SPREAD / TARTINADE DE FEVES DE SOLA GRILES",
+          "CREAMY",
+          "1 kg",
+          "PRÉSENTATE",
+          "Selection",
+          "SUGGESTIN",
+          "OMEGA-3",
+          "per/par 16g"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "WOW SUTTER®\n0.5g\nOMEGA-3\nper/par 16g\nCREAMY\nCRÉMEUX\nSimple\nSelection\nSUGGESTIN\nPRÉSENTATE\n1 kg\nTOASTED SOY SPREAD / TARTINADE DE FEVES DE SOLA GRILES\n5:82 09"
+      },
+      "panel" : {
+        "prominentLines" : [
+          "gédients: Soja grillé entier Canadien - Huile de soja pressé •",
+          "gredients. Canadian whole toasted soy • Pressed soy oil",
+          "Care sugar • Modified palm oil (sustainable) • Sea salt",
+          "SANS DES INSTALLATIONS ENTIREMENT EXEMPTES D'RACHIDES ET DE NOIX",
+          "aze de canne • Huile de palme modifice (durable)",
+          "COLE CANADA PARTR O INGREDIENTS CANADIENS ET IMPORTES.",
+          "A 10% PEANUT FREE AND TREE NUT FREE FACILITY",
+          "CANCA FROM DOMESTIC AND IMPORTED INGREDIENTS.",
+          "POIS, STAFFA, ONTARIO, CANADA NOK 1YO",
+          "• Sel de mer",
+          "Polyunsaturated / polyinsaturés 4 g",
+          "Monounsaturated / monoinsaturés 2 g",
+          "Valeur Nutritive",
+          "Carbohydrate / Glucides 4 g",
+          "Omega-3 / oméga-3 0.5 g",
+          "Omega-6 / oméga-6 3.5 g",
+          "Cholesterol / Cholestérol 0 mg",
+          "Nutrition Facts",
+          "-5%ou moing cest peu, 16% ou plus cest beaucoup",
+          "par 1 c. à soupe (16 g)",
+          "Saturated / saturés 1.5 g",
+          "•5% or less is a little, 15% or more is a lot",
+          "Protein / Protéines 4 g",
+          "% valeur quotidienne*",
+          "Total Fat / Lipides 8g",
+          "Sugars / Sucres 2 g",
+          "+ Trans / trans 0 g",
+          "Calories 100",
+          "Per 1 tbsp (16 g)",
+          "Fibre / Fibres 1 g",
+          "Potassium 175 mg",
+          "salt",
+          "Iron / Fer 0.75 mg",
+          "% Daily Value*",
+          "Sodium 50 mg",
+          "Calcium 20 mg",
+          "8 %",
+          "10 %",
+          "4%",
+          "4 %",
+          "2%",
+          "2 %",
+          "2 %",
+          "4 %"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "A 10% PEANUT FREE AND TREE NUT FREE FACILITY\nSANS DES INSTALLATIONS ENTIREMENT EXEMPTES D'RACHIDES ET DE NOIX gredients. Canadian whole toasted soy • Pressed soy oil Care sugar • Modified palm oil (sustainable) • Sea salt gédients: Soja grillé entier Canadien - Huile de soja pressé •\nsalt\naze de canne • Huile de palme modifice (durable)\n• Sel de mer\nCANCA FROM DOMESTIC AND IMPORTED INGREDIENTS.\nCOLE CANADA PARTR O INGREDIENTS CANADIENS ET IMPORTES.\nPOIS, STAFFA, ONTARIO, CANADA NOK 1YO\nNutrition Facts\nValeur Nutritive\nPer 1 tbsp (16 g)\npar 1 c. à soupe (16 g)\nCalories 100\nTotal Fat / Lipides 8g\nSaturated / saturés 1.5 g\n% Daily Value* % valeur quotidienne*\n10 %\n8 %\n+ Trans / trans 0 g\nPolyunsaturated / polyinsaturés 4 g\nOmega-6 / oméga-6 3.5 g\nOmega-3 / oméga-3 0.5 g\nMonounsaturated / monoinsaturés 2 g\nCarbohydrate / Glucides 4 g\nFibre / Fibres 1 g\nSugars / Sucres 2 g\n4%\n2%\nProtein / Protéines 4 g\nCholesterol / Cholestérol 0 mg\nSodium 50 mg\nPotassium 175 mg\nCalcium 20 mg\nIron / Fer 0.75 mg\n2 %\n4 %\n2 %\n4 %\n•5% or less is a little, 15% or more is a lot\n-5%ou moing cest peu, 16% ou plus cest beaucoup"
+      },
+      "reading" : {
+        "basis" : "Per 1 tbsp (16 g)",
+        "brand" : "Wowbutter",
+        "name" : "Wowbutter Creamy",
+        "netQuantity" : "1 kg",
+        "nutrients" : [
+          {
+            "amount" : "100",
+            "name" : "Calories",
+            "unit" : ""
+          },
+          {
+            "amount" : "8",
+            "name" : "Total Fat",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1.5",
+            "name" : "Saturated",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Trans",
+            "unit" : "g"
+          },
+          {
+            "amount" : "4",
+            "name" : "Polyunsaturated",
+            "unit" : "g"
+          },
+          {
+            "amount" : "3.5",
+            "name" : "Omega-6",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0.5",
+            "name" : "Omega-3",
+            "unit" : "g"
+          },
+          {
+            "amount" : "2",
+            "name" : "Monounsaturated",
+            "unit" : "g"
+          },
+          {
+            "amount" : "4",
+            "name" : "Carbohydrate",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1",
+            "name" : "Fibre",
+            "unit" : "g"
+          },
+          {
+            "amount" : "2",
+            "name" : "Sugars",
+            "unit" : "g"
+          },
+          {
+            "amount" : "4",
+            "name" : "Protein",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Cholesterol",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "50",
+            "name" : "Sodium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "175",
+            "name" : "Potassium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "20",
+            "name" : "Calcium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "0.75",
+            "name" : "Iron",
+            "unit" : "mg"
+          }
+        ],
+        "otherServings" : [
+
+        ],
+        "uncertainFields" : [
+
+        ]
+      },
+      "strategy" : "guidedWithImages"
+    },
+    {
+      "front" : {
+        "prominentLines" : [
+          "WOW SUTTER®",
+          "Simple",
+          "0.5g",
+          "5:82 09",
+          "CRÉMEUX",
+          "TOASTED SOY SPREAD / TARTINADE DE FEVES DE SOLA GRILES",
+          "CREAMY",
+          "1 kg",
+          "PRÉSENTATE",
+          "Selection",
+          "SUGGESTIN",
+          "OMEGA-3",
+          "per/par 16g"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "WOW SUTTER®\n0.5g\nOMEGA-3\nper/par 16g\nCREAMY\nCRÉMEUX\nSimple\nSelection\nSUGGESTIN\nPRÉSENTATE\n1 kg\nTOASTED SOY SPREAD / TARTINADE DE FEVES DE SOLA GRILES\n5:82 09"
+      },
+      "panel" : {
+        "prominentLines" : [
+          "gédients: Soja grillé entier Canadien - Huile de soja pressé •",
+          "gredients. Canadian whole toasted soy • Pressed soy oil",
+          "Care sugar • Modified palm oil (sustainable) • Sea salt",
+          "SANS DES INSTALLATIONS ENTIREMENT EXEMPTES D'RACHIDES ET DE NOIX",
+          "aze de canne • Huile de palme modifice (durable)",
+          "COLE CANADA PARTR O INGREDIENTS CANADIENS ET IMPORTES.",
+          "A 10% PEANUT FREE AND TREE NUT FREE FACILITY",
+          "CANCA FROM DOMESTIC AND IMPORTED INGREDIENTS.",
+          "POIS, STAFFA, ONTARIO, CANADA NOK 1YO",
+          "• Sel de mer",
+          "Polyunsaturated / polyinsaturés 4 g",
+          "Monounsaturated / monoinsaturés 2 g",
+          "Valeur Nutritive",
+          "Carbohydrate / Glucides 4 g",
+          "Omega-3 / oméga-3 0.5 g",
+          "Omega-6 / oméga-6 3.5 g",
+          "Cholesterol / Cholestérol 0 mg",
+          "Nutrition Facts",
+          "-5%ou moing cest peu, 16% ou plus cest beaucoup",
+          "par 1 c. à soupe (16 g)",
+          "Saturated / saturés 1.5 g",
+          "•5% or less is a little, 15% or more is a lot",
+          "Protein / Protéines 4 g",
+          "% valeur quotidienne*",
+          "Total Fat / Lipides 8g",
+          "Sugars / Sucres 2 g",
+          "+ Trans / trans 0 g",
+          "Calories 100",
+          "Per 1 tbsp (16 g)",
+          "Fibre / Fibres 1 g",
+          "Potassium 175 mg",
+          "salt",
+          "Iron / Fer 0.75 mg",
+          "% Daily Value*",
+          "Sodium 50 mg",
+          "Calcium 20 mg",
+          "8 %",
+          "10 %",
+          "4%",
+          "4 %",
+          "2%",
+          "2 %",
+          "2 %",
+          "4 %"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "A 10% PEANUT FREE AND TREE NUT FREE FACILITY\nSANS DES INSTALLATIONS ENTIREMENT EXEMPTES D'RACHIDES ET DE NOIX gredients. Canadian whole toasted soy • Pressed soy oil Care sugar • Modified palm oil (sustainable) • Sea salt gédients: Soja grillé entier Canadien - Huile de soja pressé •\nsalt\naze de canne • Huile de palme modifice (durable)\n• Sel de mer\nCANCA FROM DOMESTIC AND IMPORTED INGREDIENTS.\nCOLE CANADA PARTR O INGREDIENTS CANADIENS ET IMPORTES.\nPOIS, STAFFA, ONTARIO, CANADA NOK 1YO\nNutrition Facts\nValeur Nutritive\nPer 1 tbsp (16 g)\npar 1 c. à soupe (16 g)\nCalories 100\nTotal Fat / Lipides 8g\nSaturated / saturés 1.5 g\n% Daily Value* % valeur quotidienne*\n10 %\n8 %\n+ Trans / trans 0 g\nPolyunsaturated / polyinsaturés 4 g\nOmega-6 / oméga-6 3.5 g\nOmega-3 / oméga-3 0.5 g\nMonounsaturated / monoinsaturés 2 g\nCarbohydrate / Glucides 4 g\nFibre / Fibres 1 g\nSugars / Sucres 2 g\n4%\n2%\nProtein / Protéines 4 g\nCholesterol / Cholestérol 0 mg\nSodium 50 mg\nPotassium 175 mg\nCalcium 20 mg\nIron / Fer 0.75 mg\n2 %\n4 %\n2 %\n4 %\n•5% or less is a little, 15% or more is a lot\n-5%ou moing cest peu, 16% ou plus cest beaucoup"
+      },
+      "reading" : {
+        "basis" : "Per 1 tbsp (16 g)",
+        "brand" : "Wowbutter",
+        "name" : "Wowbutter Creamy",
+        "netQuantity" : "1 kg",
+        "nutrients" : [
+          {
+            "amount" : "100",
+            "name" : "Calories",
+            "unit" : ""
+          },
+          {
+            "amount" : "8",
+            "name" : "Total Fat",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1.5",
+            "name" : "Saturated",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Trans",
+            "unit" : "g"
+          },
+          {
+            "amount" : "4",
+            "name" : "Polyunsaturated",
+            "unit" : "g"
+          },
+          {
+            "amount" : "3.5",
+            "name" : "Omega-6",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0.5",
+            "name" : "Omega-3",
+            "unit" : "g"
+          },
+          {
+            "amount" : "2",
+            "name" : "Monounsaturated",
+            "unit" : "g"
+          },
+          {
+            "amount" : "4",
+            "name" : "Carbohydrate",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1",
+            "name" : "Fibre",
+            "unit" : "g"
+          },
+          {
+            "amount" : "2",
+            "name" : "Sugars",
+            "unit" : "g"
+          },
+          {
+            "amount" : "4",
+            "name" : "Protein",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Cholesterol",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "50",
+            "name" : "Sodium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "175",
+            "name" : "Potassium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "20",
+            "name" : "Calcium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "0.75",
+            "name" : "Iron",
+            "unit" : "mg"
+          }
+        ],
+        "otherServings" : [
+
+        ],
+        "uncertainFields" : [
+
+        ]
+      },
+      "strategy" : "guidedWithImages"
+    },
+    {
+      "front" : {
+        "prominentLines" : [
+          "WOW SUTTER®",
+          "Simple",
+          "0.5g",
+          "5:82 09",
+          "CRÉMEUX",
+          "TOASTED SOY SPREAD / TARTINADE DE FEVES DE SOLA GRILES",
+          "CREAMY",
+          "1 kg",
+          "PRÉSENTATE",
+          "Selection",
+          "SUGGESTIN",
+          "OMEGA-3",
+          "per/par 16g"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "WOW SUTTER®\n0.5g\nOMEGA-3\nper/par 16g\nCREAMY\nCRÉMEUX\nSimple\nSelection\nSUGGESTIN\nPRÉSENTATE\n1 kg\nTOASTED SOY SPREAD / TARTINADE DE FEVES DE SOLA GRILES\n5:82 09"
+      },
+      "panel" : {
+        "prominentLines" : [
+          "gédients: Soja grillé entier Canadien - Huile de soja pressé •",
+          "gredients. Canadian whole toasted soy • Pressed soy oil",
+          "Care sugar • Modified palm oil (sustainable) • Sea salt",
+          "SANS DES INSTALLATIONS ENTIREMENT EXEMPTES D'RACHIDES ET DE NOIX",
+          "aze de canne • Huile de palme modifice (durable)",
+          "COLE CANADA PARTR O INGREDIENTS CANADIENS ET IMPORTES.",
+          "A 10% PEANUT FREE AND TREE NUT FREE FACILITY",
+          "CANCA FROM DOMESTIC AND IMPORTED INGREDIENTS.",
+          "POIS, STAFFA, ONTARIO, CANADA NOK 1YO",
+          "• Sel de mer",
+          "Polyunsaturated / polyinsaturés 4 g",
+          "Monounsaturated / monoinsaturés 2 g",
+          "Valeur Nutritive",
+          "Carbohydrate / Glucides 4 g",
+          "Omega-3 / oméga-3 0.5 g",
+          "Omega-6 / oméga-6 3.5 g",
+          "Cholesterol / Cholestérol 0 mg",
+          "Nutrition Facts",
+          "-5%ou moing cest peu, 16% ou plus cest beaucoup",
+          "par 1 c. à soupe (16 g)",
+          "Saturated / saturés 1.5 g",
+          "•5% or less is a little, 15% or more is a lot",
+          "Protein / Protéines 4 g",
+          "% valeur quotidienne*",
+          "Total Fat / Lipides 8g",
+          "Sugars / Sucres 2 g",
+          "+ Trans / trans 0 g",
+          "Calories 100",
+          "Per 1 tbsp (16 g)",
+          "Fibre / Fibres 1 g",
+          "Potassium 175 mg",
+          "salt",
+          "Iron / Fer 0.75 mg",
+          "% Daily Value*",
+          "Sodium 50 mg",
+          "Calcium 20 mg",
+          "8 %",
+          "10 %",
+          "4%",
+          "4 %",
+          "2%",
+          "2 %",
+          "2 %",
+          "4 %"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "A 10% PEANUT FREE AND TREE NUT FREE FACILITY\nSANS DES INSTALLATIONS ENTIREMENT EXEMPTES D'RACHIDES ET DE NOIX gredients. Canadian whole toasted soy • Pressed soy oil Care sugar • Modified palm oil (sustainable) • Sea salt gédients: Soja grillé entier Canadien - Huile de soja pressé •\nsalt\naze de canne • Huile de palme modifice (durable)\n• Sel de mer\nCANCA FROM DOMESTIC AND IMPORTED INGREDIENTS.\nCOLE CANADA PARTR O INGREDIENTS CANADIENS ET IMPORTES.\nPOIS, STAFFA, ONTARIO, CANADA NOK 1YO\nNutrition Facts\nValeur Nutritive\nPer 1 tbsp (16 g)\npar 1 c. à soupe (16 g)\nCalories 100\nTotal Fat / Lipides 8g\nSaturated / saturés 1.5 g\n% Daily Value* % valeur quotidienne*\n10 %\n8 %\n+ Trans / trans 0 g\nPolyunsaturated / polyinsaturés 4 g\nOmega-6 / oméga-6 3.5 g\nOmega-3 / oméga-3 0.5 g\nMonounsaturated / monoinsaturés 2 g\nCarbohydrate / Glucides 4 g\nFibre / Fibres 1 g\nSugars / Sucres 2 g\n4%\n2%\nProtein / Protéines 4 g\nCholesterol / Cholestérol 0 mg\nSodium 50 mg\nPotassium 175 mg\nCalcium 20 mg\nIron / Fer 0.75 mg\n2 %\n4 %\n2 %\n4 %\n•5% or less is a little, 15% or more is a lot\n-5%ou moing cest peu, 16% ou plus cest beaucoup"
+      },
+      "reading" : {
+        "basis" : "Per 1 tbsp (16 g)",
+        "brand" : "Wowbutter",
+        "name" : "Wowbutter Creamy",
+        "netQuantity" : "1 kg",
+        "nutrients" : [
+          {
+            "amount" : "100",
+            "name" : "Calories",
+            "unit" : ""
+          },
+          {
+            "amount" : "8",
+            "name" : "Total Fat",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1.5",
+            "name" : "Saturated",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Trans",
+            "unit" : "g"
+          },
+          {
+            "amount" : "4",
+            "name" : "Polyunsaturated",
+            "unit" : "g"
+          },
+          {
+            "amount" : "3.5",
+            "name" : "Omega-6",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0.5",
+            "name" : "Omega-3",
+            "unit" : "g"
+          },
+          {
+            "amount" : "2",
+            "name" : "Monounsaturated",
+            "unit" : "g"
+          },
+          {
+            "amount" : "4",
+            "name" : "Carbohydrate",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1",
+            "name" : "Fibre",
+            "unit" : "g"
+          },
+          {
+            "amount" : "2",
+            "name" : "Sugars",
+            "unit" : "g"
+          },
+          {
+            "amount" : "4",
+            "name" : "Protein",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Cholesterol",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "50",
+            "name" : "Sodium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "175",
+            "name" : "Potassium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "20",
+            "name" : "Calcium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "0.75",
+            "name" : "Iron",
+            "unit" : "mg"
+          }
+        ],
+        "otherServings" : [
+
+        ],
+        "uncertainFields" : [
+
+        ]
+      },
+      "strategy" : "guidedWithImages"
+    }
+  ]
+}

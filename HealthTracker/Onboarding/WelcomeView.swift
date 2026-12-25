@@ -40,6 +40,9 @@ struct WelcomeView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
     @State private var isConnecting = false
+    #else
+    private let isConnecting = false
+    @Environment(\.undoManager) private var undoManager
     #endif
 
     @State private var path: [WelcomeStep] = []
@@ -56,6 +59,8 @@ struct WelcomeView: View {
     @State private var unsavedFields = UnsavedFields()
     /// Set while Skip asks: what skipping would lose.
     @State private var skipConfirmation: WelcomeSkipConfirmation?
+    /// Whether the offer of the data from iCloud is on screen.
+    @State private var syncedDataOffered = false
 
     // What the snapshot compares, read live.
     @Query(sort: [SortDescriptor(\UserProfile.updatedAt, order: .reverse), SortDescriptor(\UserProfile.createdAt)])
@@ -114,10 +119,47 @@ struct WelcomeView: View {
             case .goals: Text("Any changes to your goals will be lost.")
             }
         }
+        // The user's data arrived from another device while they were setting
+        // up. It waits for Skip's question and for Apple Health.
+        .alert("Use Your Data from iCloud?", isPresented: $syncedDataOffered) {
+            Button("Use iCloud Data", role: .destructive, action: useSyncedData)
+                .accessibilityIdentifier("welcome-use-icloud-data")
+            Button("Continue Setup", role: .cancel) {
+                onboarding?.keepSettingUp()
+                unsavedFields.release()
+            }
+            .accessibilityIdentifier("welcome-continue-setup")
+        } message: {
+            Text("Your data from another device has arrived. If you use it, anything you entered here is deleted. If you continue setup, the profile and goals you enter here replace the ones from that device.")
+        }
+        .task(id: canOfferSyncedData) {
+            guard canOfferSyncedData else { return }
+            // Lets Skip's question finish closing first.
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, canOfferSyncedData else { return }
+            // As for Skip: the question can take focus from a field, which
+            // would save its value.
+            unsavedFields.hold()
+            syncedDataOffered = true
+        }
         // Skip Setup is a toolbar button that sets `skipConfirmation`; see
         // `observes(_:)` (issue #34).
         .observes(skipConfirmation)
         .accessibilityIdentifier("welcome-sheet")
+    }
+
+    private var canOfferSyncedData: Bool {
+        onboarding?.offersSyncedData == true && skipConfirmation == nil && !isConnecting
+    }
+
+    /// Leaves the welcome to the other device's data. Undo of what was typed
+    /// here goes too: there's nothing left for it to change.
+    private func useSyncedData() {
+        unsavedFields.discard()
+        undoManager?.removeAllActions()
+        onboarding?.useSyncedData()
+        // The Apple Health page, if it's still to come, is the root.
+        path = []
     }
 
     private var onlyAppleHealth: Bool { onboarding?.launch == .appleHealthOnly }

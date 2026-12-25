@@ -97,6 +97,13 @@ enum PreferenceKey {
     /// The welcome and screen tips (`OnboardingSettings` as JSON). Device-local:
     /// never mirrored to iCloud and never in a backup.
     static let onboarding = "onboarding"
+    /// What an unfinished first welcome wrote (`SetupHold.Records` as JSON).
+    /// Device-local, like `onboarding`.
+    static let welcomeRecords = "welcomeRecords"
+    /// The last iCloud upload, download and problem (`ICloudSyncRecord` as
+    /// JSON). About this device only: never mirrored to iCloud and never in
+    /// a backup.
+    static let iCloudSync = "iCloudSync"
 
     /// UI tests start from the locale defaults, with every reminder off.
     static func resetForUITesting() {
@@ -104,6 +111,7 @@ enum PreferenceKey {
         UserDefaults.standard.removeObject(forKey: energyUnit)
         UserDefaults.standard.removeObject(forKey: reminderSettings)
         UserDefaults.standard.removeObject(forKey: onboarding)
+        UserDefaults.standard.removeObject(forKey: welcomeRecords)
     }
 }
 

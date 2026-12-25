@@ -1,0 +1,477 @@
+{
+  "language" : "en",
+  "macOS" : "Version 27.3.1 (Build 26C91)",
+  "runs" : [
+    {
+      "front" : {
+        "prominentLines" : [
+          "LOS PROCET",
+          "15",
+          "Family Recipe",
+          "BROCOLI ET FROMAGE",
+          "Gunten-Free",
+          "EN FOQUE D",
+          "CF",
+          "SOUP SOUPE",
+          "BROCCOLI & CHEESE",
+          "Sans Gluten",
+          "Recette Familiale",
+          "CRÈME DE",
+          "CANADA",
+          "JUST JUSTE RE",
+          "INGRÉDIENS",
+          "GREDIENT",
+          "480mL",
+          "GLUTEN FREE",
+          "REAM"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "Family Recipe\nRecette Familiale\nGREDIENT\n15\nINGRÉDIENS\nGunten-Free\nREAM\nBROCCOLI & CHEESE\nCANADA\nEN FOQUE D\nCRÈME DE BROCOLI ET FROMAGE\nSans Gluten\nJUST JUSTE RE\nSOUP SOUPE\nCF\nGLUTEN FREE\nLOS PROCET\n480mL"
+      },
+      "panel" : {
+        "prominentLines" : [
+          "verga de suena, consume wihin 3 dayz.",
+          "àa et leir suz. Natural separation occert.",
+          "e le sas de sécurté est endomesago.",
+          "det bere Date Just look up on this jar.",
+          "75185 04226",
+          "sale di tutti de regarder co pol.",
+          "zedrhe sudodrinon muded'ai naril sride latiana fontient:U",
+          "ler mol ame i salety button is popped",
+          "lacœne dode de sodium, phosphate de sodium, carraghénine), celeri, fromage chesda.",
+          "er dans les 3 jours.",
+          "no es caste, celer, ig on, pate de tomates), brocol, pomes de terre repar",
+          "Senostene culture bactérisona rellulosa natamvcinel, amidon de mas, hale",
+          "DI",
+          "N",
+          "con naturelle de produ",
+          "ele atania, Constarch, Olive ol, Sea salt, Cultured dextrose, Onion proder, Ganik",
+          "actura, coo",
+          ", atesa dese (pasteurized milk, modified milk ingredients, lipase, micro enyme,",
+          "1 Caly Valer",
+          "ver, xava, cares, celery, onion, tomato paste), Broccoli, Potatoes, 18% Can",
+          "ahr and Contains: Milk",
+          "Nutrition Facts",
+          "an dan, sudun phosphate, carrageenan), Celery, Cheddar cheese (milk, mod",
+          "Valeur nutritive",
+          "a lot / *5% ou moins c'est peu, 15% ou plus",
+          "Sugers / Sucnes 1 g",
+          "Cholesterol / Cholestérol 0 mg",
+          "Serving Size 1 cup (250 mL)",
+          "Portion 1 tasse (250 ml)",
+          "an at lateial culture, calcium chiloride, microbial enzyme, colour (annatto), ce",
+          "Carbohydrate / Glucides 6 g",
+          "1 xe quot",
+          "Fibre / Fibres 1 g",
+          "Sodium 250 mg",
+          "Calcium 50 mg",
+          "Satureted / saturés 1.5 g",
+          "Potassium 125 mg",
+          "Fat / Lipides 2.5 g",
+          "Calories 50",
+          "Protein / Proteines 2 g",
+          "12%",
+          "Iron / Fer 0 mg",
+          "*5% or less is a little, 15% or more is",
+          "+ Trans / trans 0 g",
+          "c'est beacoup."
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "Nutrition Facts\nValeur nutritive\nServing Size 1 cup (250 mL)\nPortion 1 tasse (250 ml)\nCalories 50\n1 xe quot\n1 Caly Valer\nFat / Lipides 2.5 g\nSatureted / saturés 1.5 g\n+ Trans / trans 0 g\nCarbohydrate / Glucides 6 g\nFibre / Fibres 1 g\nSugers / Sucnes 1 g\nProtein / Proteines 2 g\nCholesterol / Cholestérol 0 mg\nSodium 250 mg\n12%\nPotassium 125 mg\nCalcium 50 mg\nIron / Fer 0 mg\n*5% or less is a little, 15% or more is a lot / *5% ou moins c'est peu, 15% ou plus c'est beacoup.\nver, xava, cares, celery, onion, tomato paste), Broccoli, Potatoes, 18% Can\nan dan, sudun phosphate, carrageenan), Celery, Cheddar cheese (milk, mod an at lateial culture, calcium chiloride, microbial enzyme, colour (annatto), ce\n, atesa dese (pasteurized milk, modified milk ingredients, lipase, micro enyme,\nele atania, Constarch, Olive ol, Sea salt, Cultured dextrose, Onion proder, Ganik ahr and Contains: Milk\nno es caste, celer, ig on, pate de tomates), brocol, pomes de terre repar\nlacœne dode de sodium, phosphate de sodium, carraghénine), celeri, fromage chesda.\nSenostene culture bactérisona rellulosa natamvcinel, amidon de mas, hale\nzedrhe sudodrinon muded'ai naril sride latiana fontient:U\nàa et leir suz. Natural separation occert.\nler mol ame i salety button is popped\ndet bere Date Just look up on this jar.\nverga de suena, consume wihin 3 dayz.\ncon naturelle de produ\ne le sas de sécurté est endomesago.\nactura, coo\nsale di tutti de regarder co pol.\ner dans les 3 jours.\n75185 04226\nDI\nN"
+      },
+      "reading" : {
+        "basis" : "Serving Size 1 cup (250 mL)",
+        "brand" : "Family Recipe",
+        "name" : "Family Recipe Broccoli & Cheese",
+        "netQuantity" : "480mL",
+        "nutrients" : [
+          {
+            "amount" : "2.5",
+            "name" : "Fat",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1.5",
+            "name" : "Saturated / saturés",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Trans / trans",
+            "unit" : "g"
+          },
+          {
+            "amount" : "6",
+            "name" : "Carbohydrate / Glucides",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1",
+            "name" : "Fibre / Fibres",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1",
+            "name" : "Sugars / Sucnes",
+            "unit" : "g"
+          },
+          {
+            "amount" : "2",
+            "name" : "Protein / Proteines",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Cholesterol / Cholestérol",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "250",
+            "name" : "Sodium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "125",
+            "name" : "Potassium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "50",
+            "name" : "Calcium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "0",
+            "name" : "Iron / Fer",
+            "unit" : "mg"
+          }
+        ],
+        "otherServings" : [
+
+        ],
+        "uncertainFields" : [
+
+        ]
+      },
+      "strategy" : "guidedWithImages"
+    },
+    {
+      "front" : {
+        "prominentLines" : [
+          "LOS PROCET",
+          "15",
+          "Family Recipe",
+          "BROCOLI ET FROMAGE",
+          "Gunten-Free",
+          "EN FOQUE D",
+          "CF",
+          "SOUP SOUPE",
+          "BROCCOLI & CHEESE",
+          "Sans Gluten",
+          "Recette Familiale",
+          "CRÈME DE",
+          "CANADA",
+          "JUST JUSTE RE",
+          "INGRÉDIENS",
+          "GREDIENT",
+          "480mL",
+          "GLUTEN FREE",
+          "REAM"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "Family Recipe\nRecette Familiale\nGREDIENT\n15\nINGRÉDIENS\nGunten-Free\nREAM\nBROCCOLI & CHEESE\nCANADA\nEN FOQUE D\nCRÈME DE BROCOLI ET FROMAGE\nSans Gluten\nJUST JUSTE RE\nSOUP SOUPE\nCF\nGLUTEN FREE\nLOS PROCET\n480mL"
+      },
+      "panel" : {
+        "prominentLines" : [
+          "verga de suena, consume wihin 3 dayz.",
+          "àa et leir suz. Natural separation occert.",
+          "e le sas de sécurté est endomesago.",
+          "det bere Date Just look up on this jar.",
+          "75185 04226",
+          "sale di tutti de regarder co pol.",
+          "zedrhe sudodrinon muded'ai naril sride latiana fontient:U",
+          "ler mol ame i salety button is popped",
+          "lacœne dode de sodium, phosphate de sodium, carraghénine), celeri, fromage chesda.",
+          "er dans les 3 jours.",
+          "no es caste, celer, ig on, pate de tomates), brocol, pomes de terre repar",
+          "Senostene culture bactérisona rellulosa natamvcinel, amidon de mas, hale",
+          "DI",
+          "N",
+          "con naturelle de produ",
+          "ele atania, Constarch, Olive ol, Sea salt, Cultured dextrose, Onion proder, Ganik",
+          "actura, coo",
+          ", atesa dese (pasteurized milk, modified milk ingredients, lipase, micro enyme,",
+          "1 Caly Valer",
+          "ver, xava, cares, celery, onion, tomato paste), Broccoli, Potatoes, 18% Can",
+          "ahr and Contains: Milk",
+          "Nutrition Facts",
+          "an dan, sudun phosphate, carrageenan), Celery, Cheddar cheese (milk, mod",
+          "Valeur nutritive",
+          "a lot / *5% ou moins c'est peu, 15% ou plus",
+          "Sugers / Sucnes 1 g",
+          "Cholesterol / Cholestérol 0 mg",
+          "Serving Size 1 cup (250 mL)",
+          "Portion 1 tasse (250 ml)",
+          "an at lateial culture, calcium chiloride, microbial enzyme, colour (annatto), ce",
+          "Carbohydrate / Glucides 6 g",
+          "1 xe quot",
+          "Fibre / Fibres 1 g",
+          "Sodium 250 mg",
+          "Calcium 50 mg",
+          "Satureted / saturés 1.5 g",
+          "Potassium 125 mg",
+          "Fat / Lipides 2.5 g",
+          "Calories 50",
+          "Protein / Proteines 2 g",
+          "12%",
+          "Iron / Fer 0 mg",
+          "*5% or less is a little, 15% or more is",
+          "+ Trans / trans 0 g",
+          "c'est beacoup."
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "Nutrition Facts\nValeur nutritive\nServing Size 1 cup (250 mL)\nPortion 1 tasse (250 ml)\nCalories 50\n1 xe quot\n1 Caly Valer\nFat / Lipides 2.5 g\nSatureted / saturés 1.5 g\n+ Trans / trans 0 g\nCarbohydrate / Glucides 6 g\nFibre / Fibres 1 g\nSugers / Sucnes 1 g\nProtein / Proteines 2 g\nCholesterol / Cholestérol 0 mg\nSodium 250 mg\n12%\nPotassium 125 mg\nCalcium 50 mg\nIron / Fer 0 mg\n*5% or less is a little, 15% or more is a lot / *5% ou moins c'est peu, 15% ou plus c'est beacoup.\nver, xava, cares, celery, onion, tomato paste), Broccoli, Potatoes, 18% Can\nan dan, sudun phosphate, carrageenan), Celery, Cheddar cheese (milk, mod an at lateial culture, calcium chiloride, microbial enzyme, colour (annatto), ce\n, atesa dese (pasteurized milk, modified milk ingredients, lipase, micro enyme,\nele atania, Constarch, Olive ol, Sea salt, Cultured dextrose, Onion proder, Ganik ahr and Contains: Milk\nno es caste, celer, ig on, pate de tomates), brocol, pomes de terre repar\nlacœne dode de sodium, phosphate de sodium, carraghénine), celeri, fromage chesda.\nSenostene culture bactérisona rellulosa natamvcinel, amidon de mas, hale\nzedrhe sudodrinon muded'ai naril sride latiana fontient:U\nàa et leir suz. Natural separation occert.\nler mol ame i salety button is popped\ndet bere Date Just look up on this jar.\nverga de suena, consume wihin 3 dayz.\ncon naturelle de produ\ne le sas de sécurté est endomesago.\nactura, coo\nsale di tutti de regarder co pol.\ner dans les 3 jours.\n75185 04226\nDI\nN"
+      },
+      "reading" : {
+        "basis" : "Serving Size 1 cup (250 mL)",
+        "brand" : "Family Recipe",
+        "name" : "Family Recipe Broccoli & Cheese",
+        "netQuantity" : "480mL",
+        "nutrients" : [
+          {
+            "amount" : "2.5",
+            "name" : "Fat",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1.5",
+            "name" : "Saturated / saturés",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Trans / trans",
+            "unit" : "g"
+          },
+          {
+            "amount" : "6",
+            "name" : "Carbohydrate / Glucides",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1",
+            "name" : "Fibre / Fibres",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1",
+            "name" : "Sugars / Sucnes",
+            "unit" : "g"
+          },
+          {
+            "amount" : "2",
+            "name" : "Protein / Proteines",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Cholesterol / Cholestérol",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "250",
+            "name" : "Sodium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "125",
+            "name" : "Potassium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "50",
+            "name" : "Calcium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "0",
+            "name" : "Iron / Fer",
+            "unit" : "mg"
+          }
+        ],
+        "otherServings" : [
+
+        ],
+        "uncertainFields" : [
+
+        ]
+      },
+      "strategy" : "guidedWithImages"
+    },
+    {
+      "front" : {
+        "prominentLines" : [
+          "LOS PROCET",
+          "15",
+          "Family Recipe",
+          "BROCOLI ET FROMAGE",
+          "Gunten-Free",
+          "EN FOQUE D",
+          "CF",
+          "SOUP SOUPE",
+          "BROCCOLI & CHEESE",
+          "Sans Gluten",
+          "Recette Familiale",
+          "CRÈME DE",
+          "CANADA",
+          "JUST JUSTE RE",
+          "INGRÉDIENS",
+          "GREDIENT",
+          "480mL",
+          "GLUTEN FREE",
+          "REAM"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "Family Recipe\nRecette Familiale\nGREDIENT\n15\nINGRÉDIENS\nGunten-Free\nREAM\nBROCCOLI & CHEESE\nCANADA\nEN FOQUE D\nCRÈME DE BROCOLI ET FROMAGE\nSans Gluten\nJUST JUSTE RE\nSOUP SOUPE\nCF\nGLUTEN FREE\nLOS PROCET\n480mL"
+      },
+      "panel" : {
+        "prominentLines" : [
+          "verga de suena, consume wihin 3 dayz.",
+          "àa et leir suz. Natural separation occert.",
+          "e le sas de sécurté est endomesago.",
+          "det bere Date Just look up on this jar.",
+          "75185 04226",
+          "sale di tutti de regarder co pol.",
+          "zedrhe sudodrinon muded'ai naril sride latiana fontient:U",
+          "ler mol ame i salety button is popped",
+          "lacœne dode de sodium, phosphate de sodium, carraghénine), celeri, fromage chesda.",
+          "er dans les 3 jours.",
+          "no es caste, celer, ig on, pate de tomates), brocol, pomes de terre repar",
+          "Senostene culture bactérisona rellulosa natamvcinel, amidon de mas, hale",
+          "DI",
+          "N",
+          "con naturelle de produ",
+          "ele atania, Constarch, Olive ol, Sea salt, Cultured dextrose, Onion proder, Ganik",
+          "actura, coo",
+          ", atesa dese (pasteurized milk, modified milk ingredients, lipase, micro enyme,",
+          "1 Caly Valer",
+          "ver, xava, cares, celery, onion, tomato paste), Broccoli, Potatoes, 18% Can",
+          "ahr and Contains: Milk",
+          "Nutrition Facts",
+          "an dan, sudun phosphate, carrageenan), Celery, Cheddar cheese (milk, mod",
+          "Valeur nutritive",
+          "a lot / *5% ou moins c'est peu, 15% ou plus",
+          "Sugers / Sucnes 1 g",
+          "Cholesterol / Cholestérol 0 mg",
+          "Serving Size 1 cup (250 mL)",
+          "Portion 1 tasse (250 ml)",
+          "an at lateial culture, calcium chiloride, microbial enzyme, colour (annatto), ce",
+          "Carbohydrate / Glucides 6 g",
+          "1 xe quot",
+          "Fibre / Fibres 1 g",
+          "Sodium 250 mg",
+          "Calcium 50 mg",
+          "Satureted / saturés 1.5 g",
+          "Potassium 125 mg",
+          "Fat / Lipides 2.5 g",
+          "Calories 50",
+          "Protein / Proteines 2 g",
+          "12%",
+          "Iron / Fer 0 mg",
+          "*5% or less is a little, 15% or more is",
+          "+ Trans / trans 0 g",
+          "c'est beacoup."
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "Nutrition Facts\nValeur nutritive\nServing Size 1 cup (250 mL)\nPortion 1 tasse (250 ml)\nCalories 50\n1 xe quot\n1 Caly Valer\nFat / Lipides 2.5 g\nSatureted / saturés 1.5 g\n+ Trans / trans 0 g\nCarbohydrate / Glucides 6 g\nFibre / Fibres 1 g\nSugers / Sucnes 1 g\nProtein / Proteines 2 g\nCholesterol / Cholestérol 0 mg\nSodium 250 mg\n12%\nPotassium 125 mg\nCalcium 50 mg\nIron / Fer 0 mg\n*5% or less is a little, 15% or more is a lot / *5% ou moins c'est peu, 15% ou plus c'est beacoup.\nver, xava, cares, celery, onion, tomato paste), Broccoli, Potatoes, 18% Can\nan dan, sudun phosphate, carrageenan), Celery, Cheddar cheese (milk, mod an at lateial culture, calcium chiloride, microbial enzyme, colour (annatto), ce\n, atesa dese (pasteurized milk, modified milk ingredients, lipase, micro enyme,\nele atania, Constarch, Olive ol, Sea salt, Cultured dextrose, Onion proder, Ganik ahr and Contains: Milk\nno es caste, celer, ig on, pate de tomates), brocol, pomes de terre repar\nlacœne dode de sodium, phosphate de sodium, carraghénine), celeri, fromage chesda.\nSenostene culture bactérisona rellulosa natamvcinel, amidon de mas, hale\nzedrhe sudodrinon muded'ai naril sride latiana fontient:U\nàa et leir suz. Natural separation occert.\nler mol ame i salety button is popped\ndet bere Date Just look up on this jar.\nverga de suena, consume wihin 3 dayz.\ncon naturelle de produ\ne le sas de sécurté est endomesago.\nactura, coo\nsale di tutti de regarder co pol.\ner dans les 3 jours.\n75185 04226\nDI\nN"
+      },
+      "reading" : {
+        "basis" : "Serving Size 1 cup (250 mL)",
+        "brand" : "Family Recipe",
+        "name" : "Family Recipe Broccoli & Cheese",
+        "netQuantity" : "480mL",
+        "nutrients" : [
+          {
+            "amount" : "2.5",
+            "name" : "Fat",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1.5",
+            "name" : "Saturated / saturés",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Trans / trans",
+            "unit" : "g"
+          },
+          {
+            "amount" : "6",
+            "name" : "Carbohydrate / Glucides",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1",
+            "name" : "Fibre / Fibres",
+            "unit" : "g"
+          },
+          {
+            "amount" : "1",
+            "name" : "Sugars / Sucnes",
+            "unit" : "g"
+          },
+          {
+            "amount" : "2",
+            "name" : "Protein / Proteines",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0",
+            "name" : "Cholesterol / Cholestérol",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "250",
+            "name" : "Sodium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "125",
+            "name" : "Potassium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "50",
+            "name" : "Calcium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "0",
+            "name" : "Iron / Fer",
+            "unit" : "mg"
+          }
+        ],
+        "otherServings" : [
+
+        ],
+        "uncertainFields" : [
+
+        ]
+      },
+      "strategy" : "guidedWithImages"
+    }
+  ]
+}

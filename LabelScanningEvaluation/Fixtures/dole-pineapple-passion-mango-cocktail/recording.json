@@ -1,0 +1,513 @@
+{
+  "language" : "en",
+  "macOS" : "Version 27.3.1 (Build 26C91)",
+  "runs" : [
+    {
+      "front" : {
+        "prominentLines" : [
+          "pre",
+          "SOURCE DE VITAMINE C",
+          "cocktail",
+          "AN EXCELLENT SOURCE",
+          "UNE EXCELLENTE",
+          "PINEAPPLE PASSION MANCO",
+          "ANANAS GRENADILLE MAND",
+          "FAIT AVEC DE VRAISUUS DE FRUITS",
+          "MADE WITH REAL FRUIT JUICE",
+          "OF VITAMIN C",
+          "Hearth Canada / Sarti",
+          "High la / E"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "PINEAPPLE PASSION MANCO\nANANAS GRENADILLE MAND\nHigh la / E\npre\nHearth Canada / Sarti\ncocktail\nMADE WITH REAL FRUIT JUICE FAIT AVEC DE VRAISUUS DE FRUITS\nAN EXCELLENT SOURCE\nOF VITAMIN C\nUNE EXCELLENTE\nSOURCE DE VITAMINE C"
+      },
+      "panel" : {
+        "prominentLines" : [
+          "RENSEIGNEMENTS AUX CONSOMMATEURS: 1-800-433-2852.",
+          "CONSCHÉ LA OU LA LOI LE PRESCRIT",
+          "DOLE®- DOLE FOOD COMPANY, INC. USED UNDER LICENCE.",
+          "Nutrition Facts",
+          "UTUSÉE SOUS LICENCE C CONSUMER INFORMATION/",
+          "Valeur nutritive",
+          "*5 % ou moins c'est peu, 15 % ou plus c'est beaucour",
+          "par canette (340 mL)",
+          "ARICO CANADA ULC, MISSESSAUBA, ON LE DE 1",
+          "*5% or less is a little, 15% or more ls a lot",
+          "trans, fibres, cholestérol et calcium.",
+          "Source négligeable de lipides saturés, lipides",
+          "Per can (340 mL)",
+          "Not a significant source of saturated fat, trans",
+          "fat, fibre, cholesterol, or calcium.",
+          "from conce",
+          "Calorie s 150",
+          "Iron / Fer 0.1 mg",
+          "concerta",
+          "Potassium 75 mg",
+          "Carbohydrate / Glucides 35 g",
+          "benzole",
+          "Sugars / Sucres 33 g",
+          "Vitamin C / Vitamine C 82 mg",
+          "passiona",
+          "Protein / Protéines 0.3 g",
+          "2 %",
+          "1 %",
+          "purée, Ch",
+          "Fat / Lipides 0 g",
+          "Tartrat /",
+          "% Daily Value*",
+          "Sodium 10 mg",
+          "Ingrédien",
+          "91 %",
+          "ingredi",
+          "citique, s",
+          "% Va",
+          "0 %",
+          "33 %",
+          "1 %",
+          "jus de tái",
+          "concerte",
+          "sur quotidienne*",
+          "Puré a de n"
+        ],
+        "tableRows" : [
+          [
+            "Per can (340 mL)\npar canette (340 mL)"
+          ],
+          [
+            "Calorie s 150",
+            "% Daily Value*\n% Va sur quotidienne*"
+          ],
+          [
+            "Fat / Lipides 0 g",
+            "0 %"
+          ],
+          [
+            "",
+            "Carbohydrate / Glucides 35 g\nSugars / Sucres 33 g\n33 %"
+          ],
+          [
+            "",
+            "Protein / Protéines 0.3 g"
+          ],
+          [
+            "Sodium 10 mg",
+            "1 %"
+          ],
+          [
+            "Potassium 75 mg",
+            "2 %"
+          ],
+          [
+            "Iron / Fer 0.1 mg",
+            "1 %"
+          ],
+          [
+            "",
+            "Vitamin C / Vitamine C 82 mg\n91 %"
+          ]
+        ],
+        "transcript" : "Per can (340 mL)\npar canette (340 mL)\nCalorie s 150\n% Daily Value*\n% Va sur quotidienne*\nFat / Lipides 0 g\n0 %\n\nCarbohydrate / Glucides 35 g\nSugars / Sucres 33 g\n33 %\n\nProtein / Protéines 0.3 g\nSodium 10 mg\n1 %\nPotassium 75 mg\n2 %\nIron / Fer 0.1 mg\n1 %\n\nVitamin C / Vitamine C 82 mg\n91 %\nNutrition Facts\nValeur nutritive\ningredi\nfrom conce\nconcerta\npassiona\npurée, Ch\nbenzole\nIngrédien\njus de tái\nconcerte\nPuré a de n\ncitique, s\nTartrat /\nNot a significant source of saturated fat, trans fat, fibre, cholesterol, or calcium.\nSource négligeable de lipides saturés, lipides trans, fibres, cholestérol et calcium.\n*5% or less is a little, 15% or more ls a lot\n*5 % ou moins c'est peu, 15 % ou plus c'est beaucour\nARICO CANADA ULC, MISSESSAUBA, ON LE DE 1\nDOLE®- DOLE FOOD COMPANY, INC. USED UNDER LICENCE.\nUTUSÉE SOUS LICENCE C CONSUMER INFORMATION/ RENSEIGNEMENTS AUX CONSOMMATEURS: 1-800-433-2852.\nCONSCHÉ LA OU LA LOI LE PRESCRIT"
+      },
+      "reading" : {
+        "basis" : "Per can (340 mL)",
+        "brand" : "Dole",
+        "name" : "Dole cocktail Pineapple Passion Mango",
+        "netQuantity" : "340 mL",
+        "nutrients" : [
+          {
+            "amount" : "150",
+            "name" : "Calories",
+            "unit" : ""
+          },
+          {
+            "amount" : "0",
+            "name" : "Fat",
+            "unit" : "g"
+          },
+          {
+            "amount" : "35",
+            "name" : "Carbohydrate",
+            "unit" : "g"
+          },
+          {
+            "amount" : "33",
+            "name" : "Sugars",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0.3",
+            "name" : "Protein",
+            "unit" : "g"
+          },
+          {
+            "amount" : "10",
+            "name" : "Sodium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "75",
+            "name" : "Potassium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "0.1",
+            "name" : "Iron",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "82",
+            "name" : "Vitamin C",
+            "unit" : "mg"
+          }
+        ],
+        "otherServings" : [
+
+        ],
+        "uncertainFields" : [
+
+        ]
+      },
+      "strategy" : "guidedWithImages"
+    },
+    {
+      "front" : {
+        "prominentLines" : [
+          "pre",
+          "SOURCE DE VITAMINE C",
+          "cocktail",
+          "AN EXCELLENT SOURCE",
+          "UNE EXCELLENTE",
+          "PINEAPPLE PASSION MANCO",
+          "ANANAS GRENADILLE MAND",
+          "FAIT AVEC DE VRAISUUS DE FRUITS",
+          "MADE WITH REAL FRUIT JUICE",
+          "OF VITAMIN C",
+          "Hearth Canada / Sarti",
+          "High la / E"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "PINEAPPLE PASSION MANCO\nANANAS GRENADILLE MAND\nHigh la / E\npre\nHearth Canada / Sarti\ncocktail\nMADE WITH REAL FRUIT JUICE FAIT AVEC DE VRAISUUS DE FRUITS\nAN EXCELLENT SOURCE\nOF VITAMIN C\nUNE EXCELLENTE\nSOURCE DE VITAMINE C"
+      },
+      "panel" : {
+        "prominentLines" : [
+          "RENSEIGNEMENTS AUX CONSOMMATEURS: 1-800-433-2852.",
+          "CONSCHÉ LA OU LA LOI LE PRESCRIT",
+          "DOLE®- DOLE FOOD COMPANY, INC. USED UNDER LICENCE.",
+          "Nutrition Facts",
+          "UTUSÉE SOUS LICENCE C CONSUMER INFORMATION/",
+          "Valeur nutritive",
+          "*5 % ou moins c'est peu, 15 % ou plus c'est beaucour",
+          "par canette (340 mL)",
+          "ARICO CANADA ULC, MISSESSAUBA, ON LE DE 1",
+          "*5% or less is a little, 15% or more ls a lot",
+          "trans, fibres, cholestérol et calcium.",
+          "Source négligeable de lipides saturés, lipides",
+          "Per can (340 mL)",
+          "Not a significant source of saturated fat, trans",
+          "fat, fibre, cholesterol, or calcium.",
+          "from conce",
+          "Calorie s 150",
+          "Iron / Fer 0.1 mg",
+          "concerta",
+          "Potassium 75 mg",
+          "Carbohydrate / Glucides 35 g",
+          "benzole",
+          "Sugars / Sucres 33 g",
+          "Vitamin C / Vitamine C 82 mg",
+          "passiona",
+          "Protein / Protéines 0.3 g",
+          "2 %",
+          "1 %",
+          "purée, Ch",
+          "Fat / Lipides 0 g",
+          "Tartrat /",
+          "% Daily Value*",
+          "Sodium 10 mg",
+          "Ingrédien",
+          "91 %",
+          "ingredi",
+          "citique, s",
+          "% Va",
+          "0 %",
+          "33 %",
+          "1 %",
+          "jus de tái",
+          "concerte",
+          "sur quotidienne*",
+          "Puré a de n"
+        ],
+        "tableRows" : [
+          [
+            "Per can (340 mL)\npar canette (340 mL)"
+          ],
+          [
+            "Calorie s 150",
+            "% Daily Value*\n% Va sur quotidienne*"
+          ],
+          [
+            "Fat / Lipides 0 g",
+            "0 %"
+          ],
+          [
+            "",
+            "Carbohydrate / Glucides 35 g\nSugars / Sucres 33 g\n33 %"
+          ],
+          [
+            "",
+            "Protein / Protéines 0.3 g"
+          ],
+          [
+            "Sodium 10 mg",
+            "1 %"
+          ],
+          [
+            "Potassium 75 mg",
+            "2 %"
+          ],
+          [
+            "Iron / Fer 0.1 mg",
+            "1 %"
+          ],
+          [
+            "",
+            "Vitamin C / Vitamine C 82 mg\n91 %"
+          ]
+        ],
+        "transcript" : "Per can (340 mL)\npar canette (340 mL)\nCalorie s 150\n% Daily Value*\n% Va sur quotidienne*\nFat / Lipides 0 g\n0 %\n\nCarbohydrate / Glucides 35 g\nSugars / Sucres 33 g\n33 %\n\nProtein / Protéines 0.3 g\nSodium 10 mg\n1 %\nPotassium 75 mg\n2 %\nIron / Fer 0.1 mg\n1 %\n\nVitamin C / Vitamine C 82 mg\n91 %\nNutrition Facts\nValeur nutritive\ningredi\nfrom conce\nconcerta\npassiona\npurée, Ch\nbenzole\nIngrédien\njus de tái\nconcerte\nPuré a de n\ncitique, s\nTartrat /\nNot a significant source of saturated fat, trans fat, fibre, cholesterol, or calcium.\nSource négligeable de lipides saturés, lipides trans, fibres, cholestérol et calcium.\n*5% or less is a little, 15% or more ls a lot\n*5 % ou moins c'est peu, 15 % ou plus c'est beaucour\nARICO CANADA ULC, MISSESSAUBA, ON LE DE 1\nDOLE®- DOLE FOOD COMPANY, INC. USED UNDER LICENCE.\nUTUSÉE SOUS LICENCE C CONSUMER INFORMATION/ RENSEIGNEMENTS AUX CONSOMMATEURS: 1-800-433-2852.\nCONSCHÉ LA OU LA LOI LE PRESCRIT"
+      },
+      "reading" : {
+        "basis" : "Per can (340 mL)",
+        "brand" : "Dole",
+        "name" : "Dole cocktail Pineapple Passion Mango",
+        "netQuantity" : "340 mL",
+        "nutrients" : [
+          {
+            "amount" : "150",
+            "name" : "Calories",
+            "unit" : ""
+          },
+          {
+            "amount" : "0",
+            "name" : "Fat",
+            "unit" : "g"
+          },
+          {
+            "amount" : "35",
+            "name" : "Carbohydrate",
+            "unit" : "g"
+          },
+          {
+            "amount" : "33",
+            "name" : "Sugars",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0.3",
+            "name" : "Protein",
+            "unit" : "g"
+          },
+          {
+            "amount" : "10",
+            "name" : "Sodium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "75",
+            "name" : "Potassium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "0.1",
+            "name" : "Iron",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "82",
+            "name" : "Vitamin C",
+            "unit" : "mg"
+          }
+        ],
+        "otherServings" : [
+
+        ],
+        "uncertainFields" : [
+
+        ]
+      },
+      "strategy" : "guidedWithImages"
+    },
+    {
+      "front" : {
+        "prominentLines" : [
+          "pre",
+          "SOURCE DE VITAMINE C",
+          "cocktail",
+          "AN EXCELLENT SOURCE",
+          "UNE EXCELLENTE",
+          "PINEAPPLE PASSION MANCO",
+          "ANANAS GRENADILLE MAND",
+          "FAIT AVEC DE VRAISUUS DE FRUITS",
+          "MADE WITH REAL FRUIT JUICE",
+          "OF VITAMIN C",
+          "Hearth Canada / Sarti",
+          "High la / E"
+        ],
+        "tableRows" : [
+
+        ],
+        "transcript" : "PINEAPPLE PASSION MANCO\nANANAS GRENADILLE MAND\nHigh la / E\npre\nHearth Canada / Sarti\ncocktail\nMADE WITH REAL FRUIT JUICE FAIT AVEC DE VRAISUUS DE FRUITS\nAN EXCELLENT SOURCE\nOF VITAMIN C\nUNE EXCELLENTE\nSOURCE DE VITAMINE C"
+      },
+      "panel" : {
+        "prominentLines" : [
+          "RENSEIGNEMENTS AUX CONSOMMATEURS: 1-800-433-2852.",
+          "CONSCHÉ LA OU LA LOI LE PRESCRIT",
+          "DOLE®- DOLE FOOD COMPANY, INC. USED UNDER LICENCE.",
+          "Nutrition Facts",
+          "UTUSÉE SOUS LICENCE C CONSUMER INFORMATION/",
+          "Valeur nutritive",
+          "*5 % ou moins c'est peu, 15 % ou plus c'est beaucour",
+          "par canette (340 mL)",
+          "ARICO CANADA ULC, MISSESSAUBA, ON LE DE 1",
+          "*5% or less is a little, 15% or more ls a lot",
+          "trans, fibres, cholestérol et calcium.",
+          "Source négligeable de lipides saturés, lipides",
+          "Per can (340 mL)",
+          "Not a significant source of saturated fat, trans",
+          "fat, fibre, cholesterol, or calcium.",
+          "from conce",
+          "Calorie s 150",
+          "Iron / Fer 0.1 mg",
+          "concerta",
+          "Potassium 75 mg",
+          "Carbohydrate / Glucides 35 g",
+          "benzole",
+          "Sugars / Sucres 33 g",
+          "Vitamin C / Vitamine C 82 mg",
+          "passiona",
+          "Protein / Protéines 0.3 g",
+          "2 %",
+          "1 %",
+          "purée, Ch",
+          "Fat / Lipides 0 g",
+          "Tartrat /",
+          "% Daily Value*",
+          "Sodium 10 mg",
+          "Ingrédien",
+          "91 %",
+          "ingredi",
+          "citique, s",
+          "% Va",
+          "0 %",
+          "33 %",
+          "1 %",
+          "jus de tái",
+          "concerte",
+          "sur quotidienne*",
+          "Puré a de n"
+        ],
+        "tableRows" : [
+          [
+            "Per can (340 mL)\npar canette (340 mL)"
+          ],
+          [
+            "Calorie s 150",
+            "% Daily Value*\n% Va sur quotidienne*"
+          ],
+          [
+            "Fat / Lipides 0 g",
+            "0 %"
+          ],
+          [
+            "",
+            "Carbohydrate / Glucides 35 g\nSugars / Sucres 33 g\n33 %"
+          ],
+          [
+            "",
+            "Protein / Protéines 0.3 g"
+          ],
+          [
+            "Sodium 10 mg",
+            "1 %"
+          ],
+          [
+            "Potassium 75 mg",
+            "2 %"
+          ],
+          [
+            "Iron / Fer 0.1 mg",
+            "1 %"
+          ],
+          [
+            "",
+            "Vitamin C / Vitamine C 82 mg\n91 %"
+          ]
+        ],
+        "transcript" : "Per can (340 mL)\npar canette (340 mL)\nCalorie s 150\n% Daily Value*\n% Va sur quotidienne*\nFat / Lipides 0 g\n0 %\n\nCarbohydrate / Glucides 35 g\nSugars / Sucres 33 g\n33 %\n\nProtein / Protéines 0.3 g\nSodium 10 mg\n1 %\nPotassium 75 mg\n2 %\nIron / Fer 0.1 mg\n1 %\n\nVitamin C / Vitamine C 82 mg\n91 %\nNutrition Facts\nValeur nutritive\ningredi\nfrom conce\nconcerta\npassiona\npurée, Ch\nbenzole\nIngrédien\njus de tái\nconcerte\nPuré a de n\ncitique, s\nTartrat /\nNot a significant source of saturated fat, trans fat, fibre, cholesterol, or calcium.\nSource négligeable de lipides saturés, lipides trans, fibres, cholestérol et calcium.\n*5% or less is a little, 15% or more ls a lot\n*5 % ou moins c'est peu, 15 % ou plus c'est beaucour\nARICO CANADA ULC, MISSESSAUBA, ON LE DE 1\nDOLE®- DOLE FOOD COMPANY, INC. USED UNDER LICENCE.\nUTUSÉE SOUS LICENCE C CONSUMER INFORMATION/ RENSEIGNEMENTS AUX CONSOMMATEURS: 1-800-433-2852.\nCONSCHÉ LA OU LA LOI LE PRESCRIT"
+      },
+      "reading" : {
+        "basis" : "Per can (340 mL)",
+        "brand" : "Dole",
+        "name" : "Dole cocktail Pineapple Passion Mango",
+        "netQuantity" : "340 mL",
+        "nutrients" : [
+          {
+            "amount" : "150",
+            "name" : "Calories",
+            "unit" : ""
+          },
+          {
+            "amount" : "0",
+            "name" : "Fat",
+            "unit" : "g"
+          },
+          {
+            "amount" : "35",
+            "name" : "Carbohydrate",
+            "unit" : "g"
+          },
+          {
+            "amount" : "33",
+            "name" : "Sugars",
+            "unit" : "g"
+          },
+          {
+            "amount" : "0.3",
+            "name" : "Protein",
+            "unit" : "g"
+          },
+          {
+            "amount" : "10",
+            "name" : "Sodium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "75",
+            "name" : "Potassium",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "0.1",
+            "name" : "Iron",
+            "unit" : "mg"
+          },
+          {
+            "amount" : "82",
+            "name" : "Vitamin C",
+            "unit" : "mg"
+          }
+        ],
+        "otherServings" : [
+
+        ],
+        "uncertainFields" : [
+
+        ]
+      },
+      "strategy" : "guidedWithImages"
+    }
+  ]
+}

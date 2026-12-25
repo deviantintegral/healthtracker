@@ -449,4 +449,226 @@ struct WatchLoggingTests {
         #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 1)
         #expect(try foodTombstones().count == 1)
     }
+
+    // MARK: Handling requests
+
+    /// Hands `request` to the iPhone's handler as the app does: encoded, and
+    /// keeping the ledger it returns. "food" and "weight" are the
+    /// identifiers of the models passed.
+    private func handle(
+        _ request: WatchLogRequest,
+        food: Food? = nil,
+        weight: WeightEntry? = nil,
+        ledger: inout WatchRequestLedger,
+        in other: ModelContext? = nil
+    ) throws -> WatchLogReply {
+        let ids = ["food": food?.persistentModelID, "weight": weight?.persistentModelID].compactMapValues { $0 }
+        let handled = WatchRequestHandler.handle(
+            try request.encoded(), ledger: ledger, identifier: { ids[$0] }, timeZone: toronto, in: other ?? context
+        )
+        ledger = handled.ledger
+        return handled.reply
+    }
+
+    private var foodRequest: WatchLogRequest {
+        request(.food(id: "food", amount: .servings(1, servingName: serving)))
+    }
+
+    @Test func aRepeatedRequestLogsOnce() throws {
+        let toast = food("Toast")
+        try context.save()
+        var ledger = WatchRequestLedger()
+        let log = foodRequest
+
+        #expect(try handle(log, food: toast, ledger: &ledger) == WatchLogReply(requestID: log.id, failure: nil))
+        #expect(!context.hasChanges)
+        let entry = try #require(try context.fetch(FetchDescriptor<FoodEntry>()).first)
+        #expect(ledger == WatchRequestLedger(
+            ids: [log.id],
+            outcomes: [WatchLogOutcome(requestID: log.id, failure: nil)],
+            loggedEntries: [.init(requestID: log.id, syncIDs: [entry.syncID])]
+        ))
+
+        // A queued copy of the message that got through.
+        let before = ledger
+        #expect(try handle(log, food: toast, ledger: &ledger) == WatchLogReply(requestID: log.id, failure: nil))
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 1)
+        #expect(ledger == before)
+
+        // The same food tapped again is another request.
+        _ = try handle(foodRequest, food: toast, ledger: &ledger)
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 2)
+    }
+
+    @Test func aFailedRequestIsAppliedWhenSentAgain() throws {
+        let toast = food("Toast")
+        try context.save()
+        var ledger = WatchRequestLedger()
+        let log = foodRequest
+
+        // The identifier can't be read.
+        #expect(try handle(log, ledger: &ledger) == WatchLogReply(requestID: log.id, failure: .foodNotFound))
+        #expect(ledger == WatchRequestLedger(outcomes: [WatchLogOutcome(requestID: log.id, failure: .foodNotFound)]))
+
+        #expect(try handle(log, food: toast, ledger: &ledger).failure == nil)
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 1)
+        #expect(ledger.contains(log.id))
+        #expect(ledger.outcomes == [WatchLogOutcome(requestID: log.id, failure: nil)])
+    }
+
+    @Test func anUndoBeforeItsLogFails() throws {
+        let toast = food("Toast")
+        try context.save()
+        var ledger = WatchRequestLedger()
+        let log = foodRequest
+        let undo = request(.undoFood(requestID: log.id))
+
+        #expect(try handle(undo, ledger: &ledger) == WatchLogReply(requestID: undo.id, failure: .undoNotFound))
+        #expect(ledger == WatchRequestLedger(outcomes: [WatchLogOutcome(requestID: undo.id, failure: .undoNotFound)]))
+
+        // The log still goes in when it arrives, and the undo then works if
+        // it's sent again.
+        #expect(try handle(log, food: toast, ledger: &ledger).failure == nil)
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 1)
+        #expect(try handle(undo, ledger: &ledger).failure == nil)
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
+    }
+
+    @Test func anUndoOfAFailedLogSucceedsAndChangesNothing() throws {
+        let toastIDs = try logFromWatch(food("Toast"))
+        var ledger = WatchRequestLedger()
+        let log = foodRequest
+        #expect(try handle(log, ledger: &ledger).failure == .foodNotFound)
+        let undo = request(.undoFood(requestID: log.id))
+
+        #expect(try handle(undo, ledger: &ledger) == WatchLogReply(requestID: undo.id, failure: nil))
+        #expect(ledger.ids == [undo.id])
+        #expect(ledger.loggedEntries.isEmpty)
+        #expect(try context.fetch(FetchDescriptor<FoodEntry>()).map(\.syncID) == toastIDs)
+        #expect(try foodTombstones().isEmpty)
+    }
+
+    @Test func anUndoTwiceDeletesOnce() throws {
+        let toast = food("Toast")
+        try context.save()
+        var ledger = WatchRequestLedger()
+        let kept = foodRequest
+        let log = foodRequest
+        _ = try handle(kept, food: toast, ledger: &ledger)
+        _ = try handle(log, food: toast, ledger: &ledger)
+        let undo = request(.undoFood(requestID: log.id))
+
+        // The same request twice, then a second undo of the same log.
+        for undo in [undo, undo, request(.undoFood(requestID: log.id))] {
+            #expect(try handle(undo, ledger: &ledger) == WatchLogReply(requestID: undo.id, failure: nil))
+            #expect(!context.hasChanges)
+            let remaining = try context.fetch(FetchDescriptor<FoodEntry>()).map(\.syncID)
+            #expect(ledger.undoLookup(for: kept.id) == .entries(remaining))
+            #expect(try foodTombstones().count == 1)
+        }
+
+        // A late copy of the undone log doesn't bring it back.
+        #expect(try handle(log, food: toast, ledger: &ledger).failure == nil)
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 1)
+    }
+
+    @Test func quickCaloriesAreLoggedOnceAndUndone() throws {
+        var ledger = WatchRequestLedger()
+        let log = request(.quickCalories(quick))
+
+        for _ in 1...2 {
+            #expect(try handle(log, ledger: &ledger) == WatchLogReply(requestID: log.id, failure: nil))
+        }
+        let entries = try context.fetch(FetchDescriptor<FoodEntry>())
+        #expect(entries.map(\.quickCalories) == [quick])
+        #expect(ledger.undoLookup(for: log.id) == .entries(entries.map(\.syncID)))
+
+        #expect(try handle(request(.undoFood(requestID: log.id)), ledger: &ledger).failure == nil)
+        #expect(!context.hasChanges)
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 0)
+        #expect(try foodTombstones().count == 1)
+    }
+
+    @Test func weightsAreHandledOnceAndHaveNoEntriesToUndo() throws {
+        var ledger = WatchRequestLedger()
+        let log = request(.weight(kilograms: 82.4))
+        for _ in 1...2 {
+            #expect(try handle(log, ledger: &ledger) == WatchLogReply(requestID: log.id, failure: nil))
+        }
+        let weight = try #require(try context.fetch(FetchDescriptor<WeightEntry>()).first)
+        #expect(try context.fetchCount(FetchDescriptor<WeightEntry>()) == 1)
+
+        // An edit finds the weight by its identifier.
+        #expect(try handle(request(.updateWeight(id: "weight", kilograms: 81.9)), weight: weight, ledger: &ledger).failure == nil)
+        #expect(weight.kilograms == 81.9)
+        #expect(!context.hasChanges)
+        #expect(try handle(request(.updateWeight(id: "weight", kilograms: 80)), ledger: &ledger).failure == .weightNotFound)
+        #expect(ledger.loggedEntries.isEmpty)
+
+        // An undo naming a weight's request deletes nothing.
+        #expect(try handle(request(.undoFood(requestID: log.id)), ledger: &ledger).failure == nil)
+        #expect(try context.fetchCount(FetchDescriptor<WeightEntry>()) == 1)
+    }
+
+    @Test func aRequestThatCantBeReadChangesNothing() throws {
+        let ledger = WatchRequestLedger(ids: [UUID()])
+        var newer = request(.quickCalories(quick))
+        newer.formatVersion = WatchLogRequest.currentFormatVersion + 1
+        for (data, failure) in [(Data("garbage".utf8), WatchLogFailure.notSaved), (Data(), .notSaved), (try newer.encoded(), .unsupportedVersion)] {
+            let handled = WatchRequestHandler.handle(data, ledger: ledger, identifier: { _ in nil }, timeZone: toronto, in: context)
+            #expect(handled.reply == WatchLogReply(requestID: nil, failure: failure))
+            #expect(handled.ledger == ledger)
+        }
+        #expect(!context.hasChanges)
+        #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
+    }
+
+    @Test func aFailedSaveIsRolledBackAndNotRecordedAsApplied() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "WatchLoggingTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        var ledger = WatchRequestLedger()
+        let saved = request(.quickCalories(quick))
+        #expect(try handle(saved, ledger: &ledger, in: ModelContext(HealthStoreContainer.make(.local(url: url)))).failure == nil)
+        let before = ledger
+
+        // The same store, opened read-only: every save throws.
+        let readOnly = ModelContext(try ModelContainer(
+            for: HealthStoreContainer.schema,
+            configurations: [
+                ModelConfiguration(schema: HealthStoreContainer.mainSchema, url: url, allowsSave: false, cloudKitDatabase: .none),
+                ModelConfiguration(
+                    HealthStoreContainer.syncStateConfigurationName,
+                    schema: HealthStoreContainer.syncStateSchema,
+                    url: HealthStoreContainer.syncStateURL(besides: url),
+                    allowsSave: false,
+                    cloudKitDatabase: .none
+                ),
+            ]
+        ))
+        let lost = request(.quickCalories(quick))
+        let lostUndo = request(.undoFood(requestID: saved.id))
+        for failing in [lost, lostUndo] {
+            #expect(try handle(failing, ledger: &ledger, in: readOnly) == WatchLogReply(requestID: failing.id, failure: .notSaved))
+            #expect(!readOnly.hasChanges)
+            #expect(try readOnly.fetch(FetchDescriptor<FoodEntry>()).map(\.quickCalories) == [quick])
+            #expect(try readOnly.fetchCount(FetchDescriptor<Meal>()) == 1)
+            #expect(try readOnly.fetchCount(FetchDescriptor<PendingHealthDeletion>()) == 0)
+            // Only the outcome is kept, for the watch's snapshot.
+            #expect(ledger.outcomes.last == WatchLogOutcome(requestID: failing.id, failure: .notSaved))
+            #expect(ledger.ids == before.ids)
+            #expect(ledger.loggedEntries == before.loggedEntries)
+        }
+
+        // Both go through when they're sent again and the store can save.
+        let writable = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        #expect(try handle(lost, ledger: &ledger, in: writable).failure == nil)
+        #expect(try writable.fetchCount(FetchDescriptor<FoodEntry>()) == 2)
+        #expect(try handle(lostUndo, ledger: &ledger, in: writable).failure == nil)
+        let remaining = try writable.fetch(FetchDescriptor<FoodEntry>()).map(\.syncID)
+        #expect(ledger.undoLookup(for: lost.id) == .entries(remaining))
+    }
 }

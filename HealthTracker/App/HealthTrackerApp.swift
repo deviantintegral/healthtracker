@@ -17,6 +17,8 @@ struct HealthTrackerApp: App {
     private let spotlightIndexer: SpotlightIndexer
     /// The welcome and screen tips state, shared by every window.
     private let onboarding: Onboarding
+    /// Settings > Backup & Restore > iCloud Sync, shared by every window.
+    private let iCloudSync: ICloudSyncMonitor
     /// Syncs the unit preferences through iCloud. iCloud builds only.
     private let preferenceMirror: PreferenceMirror?
 
@@ -64,7 +66,8 @@ struct HealthTrackerApp: App {
             }
             #endif
         }
-        onboarding = Onboarding.make()
+        let onboarding = Onboarding.make()
+        self.onboarding = onboarding
         // Tips use TipKit's default datastore, which stays on the device. UI
         // tests configure it only when they ask for tips (`-show-tips YES`),
         // so no popover appears in any other test. Those launches get a new,
@@ -89,9 +92,13 @@ struct HealthTrackerApp: App {
         // iCloud key-value storage needs the iCloud entitlement, which only
         // iCloud builds have. UI tests never touch iCloud.
         preferenceMirror = AppStore.isCloudKitBuild && !isUITesting ? PreferenceMirror.startShared() : nil
+        onboarding.preferenceMirror = preferenceMirror
         #if DEBUG && HEALTHTRACKER_CLOUDKIT
         AppStore.initializeCloudKitSchemaIfRequested()
         #endif
+        // Before the container, whose setup can fail straight away, and after
+        // the schema tool, which sets up a store of its own.
+        iCloudSync = ICloudSyncMonitor.make()
         // On a first launch of an iCloud build, watches for another device's
         // data. Before the container, which starts the import.
         let iCloudArrival = ICloudArrival.make(for: onboarding.settings)
@@ -124,7 +131,7 @@ struct HealthTrackerApp: App {
         watchLink?.start()
         #endif
         // Last: the store is seeded, and Apple Health's state is known.
-        iCloudArrival?.use(container)
+        iCloudArrival?.use(container, checkStarted: onboarding.settings.iCloudCheckStarted)
         #if os(iOS)
         onboarding.decideLaunch(watching: iCloudArrival) { [healthSync] in
             (healthSync.isAvailable, healthSync.isConnected)
@@ -139,6 +146,7 @@ struct HealthTrackerApp: App {
             RootView()
                 .uiTestColorScheme()
                 .environment(onboarding)
+                .environment(iCloudSync)
                 #if os(iOS)
                 .environment(healthSync)
                 .environment(reminders)
@@ -214,6 +222,7 @@ struct HealthTrackerApp: App {
                 .environment(settingsSelection)
                 .uiTestColorScheme()
                 .environment(onboarding)
+                .environment(iCloudSync)
         }
         .modelContainer(container)
 

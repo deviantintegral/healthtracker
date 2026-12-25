@@ -171,6 +171,12 @@ final class BarcodeTests: XCTestCase {
         let row = barcodeRow(in: app)
         XCTAssertFalse(digits(of: row).isEmpty, "the Barcode row shows no code")
         _ = element("food-barcode-remove", in: app)
+        // The bundled data has this barcode too, but the values were typed:
+        // the form credits the source without saying they came from it.
+        _ = element("food-barcode-source", in: app)
+        let footer = "If you saved it from the product data, check its values against the label."
+        let footerText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", footer, footer)).firstMatch
+        XCTAssertTrue(footerText.waitToExist(timeout: 10), "the Barcode section doesn't leave open where the values came from")
         attachScreenshot(named: "Barcode 16 Edit Food with an added barcode", app: app)
         press("food-save", in: app)
         waitUntilGone("food-save", in: app)
@@ -518,8 +524,8 @@ final class BarcodeTests: XCTestCase {
     }
 
     /// A US device: Fruity Cheerios, which both bundled files have, comes
-    /// from FoodData Central Branded Foods, and the saved food's Source row
-    /// says so. The screenshots are the US hit flow, in order.
+    /// from FoodData Central Branded Foods, and the saved food's Listed In
+    /// row says so. The screenshots are the US hit flow, in order.
     @MainActor
     func testUSBarcodeComesFromFoodDataCentral() {
         let app = launchApp(arguments: stub(region: "US") + [cheeriosArgument, cheeriosCode])
@@ -545,10 +551,10 @@ final class BarcodeTests: XCTestCase {
         _ = sourceRow.waitToExist(timeout: 2)
         scroll(to: sourceRow, in: app, maxDrags: 10)
         #endif
-        XCTAssertTrue(sourceRow.waitToExist(timeout: 10), "no Source row")
+        XCTAssertTrue(sourceRow.waitToExist(timeout: 10), "no Listed In row")
         let text = "\(sourceRow.label) \(sourceRow.value ?? "")"
-        XCTAssertTrue(text.contains("FoodData Central Branded Foods"), "Source row reads “\(text)”")
-        attachScreenshot(named: "Barcode 17 US food Source row", app: app)
+        XCTAssertTrue(text.contains("FoodData Central Branded Foods"), "Listed In row reads “\(text)”")
+        attachScreenshot(named: "Barcode 17 US food Listed In row", app: app)
     }
 
     #if os(iOS)

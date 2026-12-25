@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.4.0](https://github.com/deviantintegral/healthtracker/compare/healthtracker-v0.3.0...healthtracker-v0.4.0) (2026-12-23)
+
+
+### Features
+
+* **settings:** show iCloud sync status ([#407](https://github.com/deviantintegral/healthtracker/issues/407)) ([e9be030](https://github.com/deviantintegral/healthtracker/commit/e9be03007f08a162de26e4880c25ab5229d7401c))
+
+
+### Bug Fixes
+
+* **onboarding:** wait until iCloud has finished downloading ([#408](https://github.com/deviantintegral/healthtracker/issues/408)) ([ecfb073](https://github.com/deviantintegral/healthtracker/commit/ecfb073034de7324ede52439a2588b7a978c624a))
+
+## [0.3.0](https://github.com/deviantintegral/healthtracker/compare/healthtracker-v0.2.0...healthtracker-v0.3.0) (2026-12-23)
+
+
+### Features
+
+* **watch:** log quick calories from the Apple Watch ([#393](https://github.com/deviantintegral/healthtracker/issues/393)) ([1b93901](https://github.com/deviantintegral/healthtracker/commit/1b93901dad112175aeef8a567e74a19bee060859))
+
+
+### Bug Fixes
+
+* **foods:** keep Mac focus when a possible duplicate changes ([#399](https://github.com/deviantintegral/healthtracker/issues/399)) ([a42b84a](https://github.com/deviantintegral/healthtracker/commit/a42b84a87a12eb0eb36bb4ba0929f06fba5fcf1d))
+* **foods:** stop a new row being covered by the next on Mac ([#401](https://github.com/deviantintegral/healthtracker/issues/401)) ([667a709](https://github.com/deviantintegral/healthtracker/commit/667a7093850d6d7e1b5b77134b6a556d453eb8b9))
+* **onboarding:** ask before Skip loses a typed goal ([#404](https://github.com/deviantintegral/healthtracker/issues/404)) ([61236f5](https://github.com/deviantintegral/healthtracker/commit/61236f549519511a157d7c75276174e3676969db))
+* **recipes:** match ingredient headings with a curly apostrophe ([#398](https://github.com/deviantintegral/healthtracker/issues/398)) ([194800f](https://github.com/deviantintegral/healthtracker/commit/194800ff00f6d3401a18f057359959a46a44b81a))
+* **scanning:** keep only the barcode from a barcode photo ([#389](https://github.com/deviantintegral/healthtracker/issues/389)) ([cbd77f4](https://github.com/deviantintegral/healthtracker/commit/cbd77f4fccbbe41b4268b0d4ee4f46385a44b49c))
+* **test:** stop the scrolling test swiping its sheet away ([#402](https://github.com/deviantintegral/healthtracker/issues/402)) ([48aed3e](https://github.com/deviantintegral/healthtracker/commit/48aed3eea738f85170c7ba81ba2b3bad0eb6d5ca))
+* **watch:** name the energy unit on the Today gauge ([#400](https://github.com/deviantintegral/healthtracker/issues/400)) ([83be8ab](https://github.com/deviantintegral/healthtracker/commit/83be8abb91e11a1a4e7dfb7a209ccc8816824b55))
+* **weight:** show the first weight in full on the Mac ([#403](https://github.com/deviantintegral/healthtracker/issues/403)) ([9ce8f4a](https://github.com/deviantintegral/healthtracker/commit/9ce8f4a6f37124d2482053c7ce845c329562876d))
+
 ## [0.2.0](https://github.com/deviantintegral/healthtracker/compare/healthtracker-v0.1.0...healthtracker-v0.2.0) (2026-12-22)
 
 

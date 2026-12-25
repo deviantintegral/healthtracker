@@ -192,13 +192,15 @@ quarantine_lines() {
 # The iPad job takes screenshots of iPad-relevant screens: quick logging,
 # the backup flow's export, restore and result, Trends, duplicates,
 # recipes, Siri's prefilled New Food, reference foods, empty meals and
-# reminders, and Quick Calories (the inspector's quick fields). An entry
+# reminders, Quick Calories (the inspector's quick fields), and the food
+# form (its keyboard bar and the toolbar's More menu). An entry
 # is a class or Class/test.
 ipad_list="
 QuickLoggingTests
 BackupUITests/testExportRestoreAndRestorePreviousData
 TrendsTests
 DuplicateFoodTests
+FoodFormTests
 RecipeTests
 RecipeImportTests
 MealRecipeTests
@@ -234,7 +236,7 @@ WelcomeTests/testEvidenceWhatsNew
 scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests MealRecipeTests"
 health="HealthUITests BackupUITests DeveloperSettingsUITests"
 log="LoggingFlowTests QuickLoggingTests EmptyMealsTests LogDayTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests LogDragTests QuickCaloriesTests"
-foods="FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests"
+foods="FoodFormTests FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests"
 recipes="RecipeTests MealRecipeTests RecipeImportTests FoodsWeightInspectorTests"
 
 # Changed path to gate classes (see the header). First match wins.
@@ -283,6 +285,8 @@ HealthTracker/App/UITestSeed+Trends.swift TrendsTests FoodsWeightInspectorTests
 HealthTracker/App/UITestSeed+Barcodes.swift BarcodeTests
 HealthTracker/App/UITestSeed+WeightGoal.swift WeightGoalTests
 HealthTracker/App/SampleDishPhoto.swift $recipes
+HealthTracker/App/ICloudEvents.swift SettingsTests
+HealthTracker/App/ICloudSyncMonitor.swift SettingsTests
 HealthTracker/App/ core
 HealthTracker/Shared/ActionBanner.swift UndoTests AddFoodTests QuickLoggingTests WeightGoalTests
 HealthTracker/Shared/UndoBanner.swift UndoTests AddFoodTests WeightGoalTests
@@ -290,9 +294,10 @@ HealthTracker/Shared/UnsavedChanges.swift UndoTests ScanFlowTests RecipeImportTe
 HealthTracker/Shared/ core
 HealthTracker/Sections/ core
 HealthTracker/Inspector/ core
+HealthTracker/Settings/ICloudSyncSection.swift SettingsTests BackupUITests
 HealthTracker/Settings/ core
 HealthTracker/Log/ $log
-HealthTracker/Foods/FoodForm.swift ScrollingTests $foods
+HealthTracker/Foods/FoodForm.swift FoodFormTests ScrollingTests $foods
 HealthTracker/Foods/ $foods
 HealthTracker/Today/ core
 HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests WeightGoalTests TrendsTests ReminderTests UndoTests
