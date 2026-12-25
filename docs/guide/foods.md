@@ -4,16 +4,16 @@
 
 ## Add a food of your own
 
-- **Type it in.** Choose *New Food* in *Foods* and enter the label's values as printed. The form always shows the nutrients most labels print, and keeps the rest under *More Nutrients*.
+- **Type it in.** Choose *New Food* in *Foods* (in its + menu on iPhone and iPad, and *File* > *New Food*, ⌃⌘N, on the Mac) and enter the label's values as printed. The form always shows the nutrients most labels print, and keeps the rest under *More Nutrients*.
 - **Scan it.** Choose *Scan Food* to read a barcode or photograph the label. See [Scan a food](scan-food.md).
 - **Copy a Reference Food.** See [Use a Reference Food](#use-a-reference-food).
 - **Build a recipe.** See [Recipes](recipes.md).
 
-While you type a new food's name, the form looks for a food with the same name. If it finds one, "You already have…" appears under *Brand*. *Show Food* closes the form without saving and selects that food.
+While you type a new food's name, the form looks for a food with the same name. If it finds one, "You already have…" appears under *Brand*. *Show Food* closes the form without saving, scrolls to that food and shows its details.
 
 ## Find a food
 
-Searching in *Foods*, Add Food or Add Ingredient looks through *My Foods* and the Reference Foods together. Results come in two sections, *My Foods* first.
+Searching in *Foods*, Add Food or Add Ingredient looks through *My Foods* and the Reference Foods together. In *Foods* and Add Food the search field says "Search All Foods". Results come in two sections, *My Foods* first. On iPhone and iPad, *Foods* also says what a search covers before you type.
 
 - **My Foods** are listed closest name first, so "milk" finds Milk, then Milk, 2%, then Oat Milk. In Add Food, favourites and the foods you logged most recently come next.
 - **Reference Foods** show up to 50 matches, best first. Each is tagged with its source: Canada, USDA Foundation, USDA SR Legacy, USDA Survey or UK. Your region's source comes first among equal matches.
@@ -21,6 +21,14 @@ Searching in *Foods*, Add Food or Add Ingredient looks through *My Foods* and th
 A search shows "Searching Reference Foods…" until those results are in.
 
 To see only your starred foods, filter *Foods* to favourites.
+
+### See a food's details
+
+On iPhone, tap a food or recipe to open its details: its servings and nutrients, a recipe's photo, ingredients, method and source, a food's notes, or a Reference Food's portions. *Edit* at the top opens its editor.
+
+On the Mac and iPad, the inspector shows the same details for the selected food, with *Edit…* for its editor. On iPad, a tap also shows the inspector if it was hidden.
+
+*Log…* in the details logs the food to today without leaving *Foods*. See [Log from Foods](log-food.md#log-from-foods).
 
 ### How Reference Food results are ordered
 

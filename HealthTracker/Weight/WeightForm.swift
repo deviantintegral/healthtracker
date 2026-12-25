@@ -17,6 +17,7 @@ struct WeightForm: View {
     /// The latest weight, the field's placeholder for a new weight.
     @State private var placeholder: String?
     @FocusState private var valueFocused: Bool
+    @State private var weightDeleted = false
 
     init(weight: WeightEntry? = nil) {
         self.weight = weight
@@ -56,6 +57,7 @@ struct WeightForm: View {
                 }
             }
         }
+        .deletedItemAlert(.weight, isPresented: $weightDeleted)
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 240)
         #endif
@@ -83,12 +85,17 @@ struct WeightForm: View {
         guard let value, value > 0 else { return }
         let kilograms = unit.kilograms(from: value)
         let note = note.trimmed.isEmpty ? nil : note.trimmed
+        let existing = weight.flatMap { modelContext.liveModel(of: $0) }
+        guard weight == nil || existing != nil else {
+            weightDeleted = true
+            return
+        }
         modelContext.edit(undoManager: undoManager) {
-            if let weight {
+            if let existing {
                 // Bumps the Health sync version, so Health gets the edit.
                 // Health-origin weights never reach this form; `update`
                 // refuses them anyway.
-                try? weight.update(kilograms: kilograms, timestamp: timestamp, note: .some(note))
+                try? existing.update(kilograms: kilograms, timestamp: timestamp, note: .some(note))
             } else {
                 modelContext.insert(WeightEntry(timestamp: timestamp, kilograms: kilograms, note: note))
             }

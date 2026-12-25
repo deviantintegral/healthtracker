@@ -4,7 +4,7 @@
 
 ## Log a weight
 
-Choose *Log Weight* in the *Weight* toolbar, or *File* > *Log Weight…* on the Mac. Enter the weight and, if you like, a note.
+Choose *Log Weight* in the *Weight* toolbar, or *File* > *Log Weight…* (⌃⌘W) on the Mac. Enter the weight and, if you like, a note.
 
 To change a weight you entered, open it and edit it. On the Mac and iPad, select it and use the inspector.
 

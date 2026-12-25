@@ -1,7 +1,8 @@
 import SwiftUI
 
 extension FocusedValues {
-    /// The focused window's selected section. Lets menu commands act on the
+    /// The focused window's selected section, withheld while it shows a form
+    /// (`OpenForms`), which switching would close. Lets menu commands act on the
     /// active window; later plans add their own focused values the same way.
     @Entry var selectedSection: Binding<AppSection>?
 }

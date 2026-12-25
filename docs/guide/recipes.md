@@ -4,7 +4,7 @@ A recipe is a dish built from foods you already have. HealthTracker works out it
 
 ## Build a recipe
 
-1. Choose *New Recipe* in the *Foods* toolbar, or *File* > *New Recipe* (⇧⌘N) on the Mac.
+1. Choose *New Recipe* in the *Foods* toolbar (in its + menu on iPhone and iPad), or *File* > *New Recipe* (⇧⌘N) on the Mac.
 2. Give it a name and say how many servings it makes.
 3. Add each ingredient: a food and an amount, from a searchable picker.
 4. Optionally, enter the cooked weight, so you can also log the recipe in grams.
@@ -12,7 +12,7 @@ A recipe is a dish built from foods you already have. HealthTracker works out it
 
 A summary shows the nutrition per serving as you go. A recipe's nutrition comes from its ingredients, so you can't type it in.
 
-In *Foods*, a recipe has a fork-and-knife marker: "Recipe · 4 servings · 350 kcal per serving".
+In *Foods*, a recipe has a fork-and-knife marker: "Recipe · 4 servings · 350 kcal per serving". Opening it shows its details, with the ingredients, method and source. *Edit* opens the recipe editor, and so does a double-click on the Mac.
 
 ### Start from a meal you logged
 
@@ -43,7 +43,7 @@ If one ingredient doesn't list a nutrient that the others do, the recipe's total
 
 ## Import a recipe
 
-Start from a recipe web page or from photos of one, instead of adding each ingredient by hand. Choose *Import Recipe* > *From a Link or Photos…* in the *Foods* toolbar, or *File* > *Import Recipe…* (⌥⇧⌘N) on the Mac.
+Start from a recipe web page or from photos of one, instead of adding each ingredient by hand. On iPhone and iPad, choose *Import Recipe From a Link or Photos…* in the *Foods* toolbar's + menu. On the Mac, choose *Import Recipe* > *From a Link or Photos…* in the toolbar, or *File* > *Import Recipe…* (⌥⇧⌘N).
 
 - **From a link.** Paste the page's link. The app downloads that one page itself, over https. There is no server, account or fee in between.
 - **From photos.** Take or choose photos of a cookbook's ingredients and method pages, in order. The photos are read on your device and never kept.
@@ -66,7 +66,7 @@ The matching is strict on purpose. A wrong guess would put wrong numbers in your
 
 ## Share a recipe
 
-*Share…* sends one recipe as a `.htrecipe` file by AirDrop, Messages, Mail or Files. You find it in the recipe editor, in a recipe's context menu in *Foods*, and under *File* > *Share Recipe…* on the Mac.
+*Share…* sends one recipe as a `.htrecipe` file by AirDrop, Messages, Mail or Files. You find it in the recipe editor, in a recipe's context menu in *Foods*, in its details on iPhone, and under *File* > *Share Recipe…* on the Mac.
 
 The file holds the recipe with its servings, cooked weight, method, source link and photo, every recipe nested in it, and every food its ingredients use, with their nutrition and barcodes. It leaves out what is yours: notes, favourites, ratings, dates, and the photos of plain foods.
 
@@ -74,7 +74,7 @@ A recipe with an ingredient that needs its amount checked can't be shared until 
 
 ### Open a shared recipe
 
-Open the file from Files or the Finder, or choose *File* > *Import Recipe File…* (⌘O) or *Foods* > *Import Recipe* > *Import Recipe File…*. A review sheet shows the recipe and its nutrition before anything is saved.
+Open the file from Files or the Finder, or choose *Import Recipe File…*: under *File* (⌘O) or the toolbar's *Import Recipe* menu on the Mac, and in the *Foods* toolbar's + menu on iPhone and iPad. A review sheet shows the recipe and its nutrition before anything is saved.
 
 Your own foods are reused, never overwritten:
 

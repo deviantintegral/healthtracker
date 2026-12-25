@@ -199,13 +199,14 @@ struct MergeFoodsAction {
 /// Edit > Merge Foods… (⇧⌘M) for the focused window's selected foods.
 struct MergeFoodsCommands: Commands {
     @FocusedValue(\.mergeFoods) private var mergeFoods
+    @FocusedValue(\.showsForm) private var showsForm
 
     var body: some Commands {
         CommandGroup(after: .pasteboard) {
             Divider()
             Button("Merge Foods…") { mergeFoods?.perform() }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
-                .disabled(mergeFoods == nil)
+                .disabled(mergeFoods == nil || showsForm == true)
         }
     }
 }

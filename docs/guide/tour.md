@@ -14,14 +14,14 @@ HealthTracker has five sections, and they are the same on iPhone, iPad and Mac. 
 
 On iPhone the sections are tabs. On iPad they are a sidebar. *Settings* is the button at the leading edge of the bar on *Today*.
 
-On the Mac the sections are a sidebar in each window. *View* has a command for each (⌘1 to ⌘5), and *Settings* is its own window (⌘,). You can open several windows. Each one remembers its section and whether its sidebar and inspector are showing.
+On the Mac the sections are a sidebar in each window. *View* has a command for each (⌘1 to ⌘5), *File* has *New Food* (⌃⌘N) and *Log Weight…* (⌃⌘W), and *Settings* is its own window (⌘,). You can open several windows. Each one remembers its section and whether its sidebar and inspector are showing.
 
 ## The inspector on the Mac and iPad
 
 On the Mac, and on iPad when the window is wide enough, each section has an inspector column on the right. Show or hide it with *View* > *Show Inspector* (⌃⌘I) or the toolbar button. It does on those devices what a sheet does on iPhone:
 
 - **Log:** edit the selected food's meal, date and amount, or the selected meal's time, type and note. Each change is one undo step.
-- **Foods:** see the selected food's details: a recipe's photo and ingredients, or a Reference Food's nutrients. *Edit…* opens its editor.
+- **Foods:** see the selected food's details: its servings and nutrients, a recipe's photo, ingredients, method and source, a food's notes, or a Reference Food's portions. *Log…* logs it to today, and *Edit…* opens its editor. On iPhone, tapping a food opens the same details.
 - **Weight:** edit the selected weight. A weight from Apple Health is read-only.
 - **Today:** select a row or a figure to see where its number came from: the foods behind a nutrient, the sum behind *Calories Remaining*, the source of *Active Energy*, and since when the *Daily Goal* applies. Select a food or meal in today's log to edit it, as in the Log.
 - **Trends:** see a day's calories, nutrients and weight, or a week's or month's averages.

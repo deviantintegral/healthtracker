@@ -46,6 +46,14 @@ While the search field is empty, Add Food shows *Favourites* (foods you starred)
 
 Every food row shows the amount it would log and its energy: "175 g · 146 kcal". Rows in *Favourites* and *Recent* also have a log button that logs that amount at once. Tap the row itself to change the amount first.
 
+### Log from Foods
+
+*Log…* logs a food or recipe to today without leaving *Foods*. You find it in the food's details (the inspector on the Mac and iPad), in its context menu and, on the Mac, under *Food* > *Log…* (⌘L) with one food selected.
+
+It asks for an amount, starting where Add Food would, and a meal, starting with the one for the current hour. The food goes into today's latest meal of that type, or a new one, as one undo step. iPhone and iPad offer *Undo*.
+
+To log to another day, use the Log.
+
 ### Log Again
 
 - *Log Again Today* on a logged food adds it to today's meal of the same type, and creates that meal if there isn't one.
@@ -128,6 +136,7 @@ Select logged foods or a meal's header in the Log, then:
 | *Edit* > *Paste* | ⌘V | The selection's meal. It is disabled with nothing selected or a selection across meals. |
 | *Food* > *Log Again Today* | ⌘D | The selected foods |
 | *Food* > *Log Meal Again Today* | ⇧⌘D | The selected meal |
+| *Food* > *Log…* | ⌘L | The food selected in *Foods* |
 | *Food* > *Add to Favourites* | ⌥⌘L | The selected food, in the Log or in *Foods* |
 
 The menu titles say what they will act on: "Copy 2 Foods", "Paste into Lunch". While you are typing in a field or a sheet is open, ⌘C, ⌘X and ⌘V edit text as usual.

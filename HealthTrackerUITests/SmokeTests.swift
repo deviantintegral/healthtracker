@@ -7,7 +7,7 @@ final class SmokeTests: XCTestCase {
     private let sections: [(id: String, title: String, marker: String)] = [
         ("today", "Today", "today-remaining-no-goal"),
         ("log", "Log", "log-add-menu"),
-        ("foods", "Foods", "add-food"),
+        ("foods", "Foods", "scan-food"),
         ("weight", "Weight", "add-weight"),
         ("trends", "Trends", "trends-range"),
     ]

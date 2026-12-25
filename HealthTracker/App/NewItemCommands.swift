@@ -47,7 +47,8 @@ extension View {
 }
 
 extension FocusedValues {
-    /// Set by the focused window; a command sets it to open that item's form.
+    /// Set by the focused window while it shows no form (`OpenForms`); a
+    /// command sets it to open that item's form.
     @Entry var newItem: Binding<NewItem?>?
     /// Set while the focused window shows the Log, or on the Mac Today, with
     /// no sheet open: File > Add Food to ‹Meal›….
@@ -66,10 +67,11 @@ struct LogAddFoodAction {
 /// Recipe… ⌥⇧⌘N. Import Recipe File… takes ⌘O, as Open does elsewhere,
 /// since the app has no documents to open. Scan Food… takes ⇧⌘O. Add Food
 /// to ‹Meal›… takes ⇧⌘A and acts only on a window showing the Log or,
-/// on the Mac, Today.
+/// on the Mac, Today. New Food takes ⌃⌘N and Log Weight… ⌃⌘W.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @FocusedValue(\.logAddFood) private var addFood
+    @FocusedValue(\.showsForm) private var showsForm
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
@@ -81,8 +83,9 @@ struct NewItemCommands: Commands {
                 addFood?.perform()
             }
             .keyboardShortcut("a", modifiers: [.command, .shift])
-            .disabled(addFood == nil)
+            .disabled(addFood == nil || showsForm == true)
             Button("New Food") { newItem?.wrappedValue = .food }
+                .keyboardShortcut("n", modifiers: [.command, .control])
                 .disabled(newItem == nil)
             Button("Scan Food…") { newItem?.wrappedValue = .scanFood }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
@@ -97,6 +100,7 @@ struct NewItemCommands: Commands {
                 .keyboardShortcut("o", modifiers: .command)
                 .disabled(newItem == nil)
             Button("Log Weight…") { newItem?.wrappedValue = .weight }
+                .keyboardShortcut("w", modifiers: [.command, .control])
                 .disabled(newItem == nil)
             Divider()
             Button("New Window") { openWindow(id: HealthTrackerApp.mainWindowID) }

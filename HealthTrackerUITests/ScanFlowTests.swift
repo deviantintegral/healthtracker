@@ -331,7 +331,7 @@ final class ScanFlowTests: XCTestCase {
         XCTContext.runActivity(named: "testQueuedScanTurnsOffAFavouritesFilterThatHidesToReview") { _ in
             // Favourites only hides To Review, so Scan Label turns it off to
             // show the queued scan.
-            pressToolbarButton("foods-favorites-filter", label: "Favourites", in: app)
+            filterFoods(favourites: true, in: app)
             openScanFoodPhotos(in: app)
             press("capture-use-sample", in: app)
             _ = element("pending-scans-header", in: app)

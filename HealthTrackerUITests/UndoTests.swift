@@ -100,13 +100,13 @@ final class UndoTests: XCTestCase {
         select(section: "foods", title: "Foods", in: app)
 
         // Untouched: Cancel closes at once.
-        pressToolbarButton("add-food", label: "New Food", in: app)
+        pressFoodsAddItem("add-food", in: app)
         _ = element("food-name", in: app)
         press(app.navigationBars["New Food"].buttons["Cancel"].firstMatch)
         XCTAssertTrue(waitUntilGone("food-name", in: app), "An untouched New Food didn't close")
 
         // Typed in: the sheet springs back, and Cancel asks.
-        pressToolbarButton("add-food", label: "New Food", in: app)
+        pressFoodsAddItem("add-food", in: app)
         type("Test pasta", into: "food-name", in: app)
         app.navigationBars["New Food"].swipeDown(velocity: .fast)
         XCTAssertFalse(
@@ -122,11 +122,11 @@ final class UndoTests: XCTestCase {
         XCTAssertFalse(exists("food-row-Test pasta", in: app), "Discard Changes saved the food")
 
         // The recipe editor: untouched closes, typed in asks.
-        pressToolbarButton("add-recipe", label: "New Recipe", in: app)
+        pressFoodsAddItem("add-recipe", in: app)
         _ = element("recipe-name", in: app)
         press(app.navigationBars["New Recipe"].buttons["Cancel"].firstMatch)
         XCTAssertTrue(waitUntilGone("recipe-name", in: app), "An untouched New Recipe didn't close")
-        pressToolbarButton("add-recipe", label: "New Recipe", in: app)
+        pressFoodsAddItem("add-recipe", in: app)
         type("Test stew", into: "recipe-name", in: app)
         press(app.navigationBars["New Recipe"].buttons["Cancel"].firstMatch)
         press("discard-changes", in: app)
@@ -160,12 +160,104 @@ final class UndoTests: XCTestCase {
 
         // Cancel in New Food with a name typed asks. (Not Escape: in a
         // focused text field, AppKit's Escape first offers completions.)
-        pressToolbarButton("add-food", label: "New Food", in: app)
+        pressFoodsAddItem("add-food", in: app)
         type("Test pasta", into: "food-name", in: app)
         press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
         press("discard-changes", in: app)
         XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "Discard Changes didn't close New Food")
         XCTAssertFalse(exists("food-row-Test pasta", in: app), "Discard Changes saved the food")
+
+        XCTContext.runActivity(named: "savingAFoodDeletedInAnotherWindowSaysSo") { _ in
+            savingAFoodDeletedInAnotherWindowSaysSo(in: app)
+        }
+    }
+
+    /// Issue #426: a food deleted in a second window while its editor is
+    /// open here. The editor stays, with what was typed, and Save says the
+    /// food was deleted. Once the second window undoes the deletion, Save
+    /// saves. The same for a recipe, left with Cancel.
+    @MainActor
+    private func savingAFoodDeletedInAnotherWindowSaysSo(in app: XCUIApplication) {
+        element("food-row-\(anotherUnused)", in: app).doubleClick()
+        appendText(" kept", to: "food-name", in: app)
+        deleteInNewWindow(anotherUnused, in: app)
+        app.typeKey("`", modifierFlags: .command)
+        press("food-save", in: app)
+        acknowledgeAlert("This Food Was Deleted", in: app)
+        XCTAssertEqual(element("food-name", in: app).value as? String, "\(anotherUnused) kept", "The alert lost the text")
+
+        // Undo in the second window, then close it.
+        app.typeKey("`", modifierFlags: .command)
+        app.typeKey("z", modifierFlags: .command)
+        _ = element("food-row-\(anotherUnused)", in: app)
+        app.typeKey("w", modifierFlags: .command)
+        press("food-save", in: app)
+        XCTAssertTrue(waitUntilGone("food-name", in: app), "Save didn't close Edit Food after the undo")
+        _ = element("food-row-\(anotherUnused) kept", in: app)
+
+        let soup = "Tomato lentil soup"
+        element("food-row-\(soup)", in: app).doubleClick()
+        appendText(" kept", to: "recipe-name", in: app)
+        deleteInNewWindow(soup, in: app)
+        app.typeKey("w", modifierFlags: .command)
+        press("recipe-save", in: app)
+        attachScreenshot(named: "Recipe deleted in another window", app: app)
+        acknowledgeAlert("This Recipe Was Deleted", in: app)
+        XCTAssertEqual(element("recipe-name", in: app).value as? String, "\(soup) kept", "The alert lost the text")
+        press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
+        press("discard-changes", in: app)
+        XCTAssertTrue(waitUntilGone("recipe-name", in: app), "Cancel didn't close Edit Recipe")
+    }
+
+    /// Types `text` at the end of a field.
+    @MainActor
+    private func appendText(_ text: String, to identifier: String, in app: XCUIApplication) {
+        press(identifier, in: app)
+        app.typeKey(.rightArrow, modifierFlags: .command)
+        app.typeText(text)
+    }
+
+    /// Opens a second window and deletes the food named `name` in its
+    /// Foods. Leaves that window in front.
+    @MainActor
+    private func deleteInNewWindow(_ name: String, in app: XCUIApplication) {
+        app.typeKey("n", modifierFlags: [.command, .option])
+        // It opens on Today, in front of the window showing Foods.
+        _ = element("today-food", in: app)
+        hittable("section-foods", in: app).click()
+        hittable("food-row-\(name)", in: app).rightClick()
+        let delete = visibleMenuItem(startingWith: "Delete", in: app)
+        XCTAssertTrue(delete.exists, "No Delete in \(name)'s menu")
+        delete.click()
+        // A food in use asks first.
+        let confirm = app.descendants(matching: .any).matching(identifier: "confirm-delete-food").firstMatch
+        if confirm.waitToExist(timeout: 3) { press(confirm) }
+        XCTAssertTrue(waitForCount(0, of: "food-row-\(name)", in: app), "\(name) wasn't deleted")
+    }
+
+    /// The element with `identifier` in the front window: the window behind
+    /// has one too, covered by it.
+    @MainActor
+    private func hittable(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let query = app.descendants(matching: .any).matching(identifier: identifier)
+        let deadline = Date.now.addingTimeInterval(40)
+        repeat {
+            if let found = query.allElementsBoundByIndex.first(where: { $0.isHittable }) { return found }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        } while Date.now < deadline
+        XCTFail("No \(identifier) in the front window")
+        return query.firstMatch
+    }
+
+    /// Checks the alert with `title` is shown, and closes it with OK.
+    @MainActor
+    private func acknowledgeAlert(_ title: String, in app: XCUIApplication) {
+        let text = app.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@", title, title)).firstMatch
+        XCTAssertTrue(text.waitToExist(timeout: 10), "No “\(title)” alert")
+        let message = NSPredicate(format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "Your changes can’t be saved.", "Your changes can’t be saved.")
+        XCTAssertTrue(app.staticTexts.matching(message).firstMatch.waitToExist(timeout: 5), "The alert doesn't say the changes can't be saved")
+        press(app.buttons["OK"].firstMatch)
+        XCTAssertTrue(text.waitToDisappear(timeout: 10), "OK didn't close the alert")
     }
     #endif
 
@@ -193,7 +285,7 @@ final class UndoTests: XCTestCase {
             attachScreenshot(named: "Undo 2 Food in use, \(appearance)", app: app)
             cancelDialog(confirm, in: app)
 
-            pressToolbarButton("add-food", label: "New Food", in: app)
+            pressFoodsAddItem("add-food", in: app)
             type("Test pasta", into: "food-name", in: app)
             #if os(iOS)
             press(app.navigationBars["New Food"].buttons["Cancel"].firstMatch)
