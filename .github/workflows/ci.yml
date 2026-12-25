@@ -5,7 +5,7 @@ name: CI
 #
 # The nightly schedule and a manual run (workflow_dispatch) test everything:
 # every evidence test on macOS and iPhone, and the full iPad set. They are
-# the only runs that test evidence tests a PR didn't change (README "CI").
+# the only runs that test evidence tests a PR didn't change (docs/ui-tests.md).
 # 04:00 UTC was the quietest hour for the macOS runners.
 #
 # A second schedule runs every 4 hours (the nightly slot excluded): every
@@ -355,7 +355,7 @@ jobs:
           fi
 
       # The iPhone tests run as one job or as two shards on two runners
-      # (README "UI test shards"): the script says how many, from the
+      # (docs/ui-tests.md, "Shards"): the script says how many, from the
       # estimated test time. A run too small to be worth a second runner
       # gets no second job at all, so no runner starts for it.
       #

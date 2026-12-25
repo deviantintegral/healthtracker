@@ -7,7 +7,7 @@ import Testing
 
 /// The mapping between the app's catalogue and HealthKit. Real HealthKit
 /// reads and writes need an authorized device and are checked by hand (see
-/// the README's on-device checklist).
+/// the on-device checklist in docs/health-sync.md).
 struct HealthKitGatewayMappingTests {
     @Test func everyCatalogueIdentifierIsAHealthKitType() throws {
         for type in HealthDataType.shareTypes {
