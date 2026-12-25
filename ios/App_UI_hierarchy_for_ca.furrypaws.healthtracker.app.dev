@@ -1,0 +1,415 @@
+Application, 0x1077b6800, pid: 7164, label: 'HealthTracker Dev' <App element pid: 7164>
+  Window (Main), 0x1077b70c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4349916000.3>
+    Other, 0x1077b6f80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4380025344.4>
+    Other, 0x1077b5040, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4380085376.5>
+      Other, 0x1077b7840, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4380086656.6>
+        Other, 0x1077b7d40, {{-402.0, -874.0}, {1206.0, 2622.0}} <AX element pid: 7164, elementOrHash.elementID: 4669821952.547>
+        Other, 0x1077b6440, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4469818624.7>
+          Other, 0x1077b6300, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4615104992.8>
+            Other, 0x1077b7ac0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4380017152.9>
+              Other, 0x1077b7480, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4381253120.11>
+                Other, 0x1077b5e00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4380934656.199>
+                  Other, 0x1077b5b80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4469826304.200>
+                    Other, 0x1077b5180, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4662658944.201>
+                      Other, 0x1077b4dc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4662659264.202>
+                        Other, 0x1077b61c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4381052416.203>
+                          NavigationBar, 0x1077b75c0, {{0.0, 62.0}, {402.0, 160.0}}, identifier: 'Foods' <AX element pid: 7164, elementOrHash.elementID: 4609676544.204>
+                            Button, 0x1077b48c0, {{20.0, 66.0}, {54.3, 36.0}}, identifier: 'foods-edit', label: 'Edit' <AX element pid: 7164, elementOrHash.elementID: 4611566208.213>
+                            Button, 0x1077b57c0, {{94.3, 66.0}, {36.0, 36.0}}, identifier: 'foods-favorites-filter', label: 'Filter' <AX element pid: 7164, elementOrHash.elementID: 4622457728.214>
+                            Button, 0x1077b6080, {{288.3, 66.0}, {40.3, 36.0}}, identifier: 'scan-food', label: 'Scan Food' <AX element pid: 7164, elementOrHash.elementID: 4622459008.215>
+                            Button, 0x1077b6580, {{344.7, 66.0}, {37.3, 36.0}}, identifier: 'foods-add-menu', label: 'Add' <AX element pid: 7164, elementOrHash.elementID: 4622452608.216>
+                            StaticText, 0x1077b6e40, {{16.0, 119.7}, {97.0, 40.7}}, label: 'Foods' <AX element pid: 7164, elementOrHash.elementID: 4380978688.217>
+                            SearchField, 0x1077b52c0, {{16.0, 168.0}, {370.0, 44.0}}, label: 'Search All Foods', placeholderValue: 'Search All Foods' <AX element pid: 7164, elementOrHash.elementID: 4662838784.218>
+                              Image, 0x1077b5a40, {{28.0, 180.0}, {20.7, 19.3}}, identifier: 'magnifyingglass', label: 'Search' <AX element pid: 7164, elementOrHash.elementID: 4622472192.219>
+                          Other, 0x1077b6940, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4613846144.205>
+                            Other, 0x1077b4c80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4380847104.207>
+                              Other, 0x1077b6bc0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4610496512.210>
+                                Other, 0x1077b7980, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4662657344.211>
+                                  CollectionView, 0x1077b7200, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4380154880.212>
+                                    Other, 0x10367d2c0, {{-16.0, -1526.0}, {434.0, 4479.3}} <AX element pid: 7164, elementOrHash.elementID: 4670358784.220>
+                                    Other, 0x10367f840, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4613845248.221>
+                                      Other, 0x10367f980, {{0.0, 0.0}, {402.0, 156.0}} <AX element pid: 7164, elementOrHash.elementID: 4669808512.243>
+                                      Other, 0x10367fac0, {{0.0, 538.0}, {402.0, 203.0}} <AX element pid: 7164, elementOrHash.elementID: 4669808960.244>
+                                    Other, 0x10367fc00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4613844800.222>
+                                      Other, 0x10367d180, {{0.0, 538.0}, {402.0, 203.0}} <AX element pid: 7164, elementOrHash.elementID: 4670365824.245>
+                                    Cell, 0x10647e440, {{16.0, 222.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4663018752.223>
+                                      Other, 0x10647dcc0, {{16.0, 222.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4622446464.246>
+                                        Other, 0x10647ed00, {{16.0, 222.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4613843904.267>
+                                      Other, 0x10647fc00, {{16.0, 222.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4379984320.247>
+                                        Other, 0x10647e080, {{16.0, 222.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662841856.268>
+                                          Other, 0x10647ebc0, {{16.0, 222.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4624512928.287>
+                                            StaticText, 0x10647d180, {{16.0, 222.0}, {370.0, 70.3}}, identifier: 'food-row-Baked salmon with potatoes', label: 'Baked salmon with potatoes, 700 kcal per 1 plate (400 g)' <AX element pid: 7164, elementOrHash.elementID: 4624512288.297>
+                                              StaticText, 0x10647d400, {{36.0, 237.0}, {214.3, 20.3}}, label: 'Baked salmon with potatoes' <AX element pid: 7164, elementOrHash.elementID: 4624512128.307>
+                                              StaticText, 0x10647e940, {{36.0, 259.3}, {189.0, 18.0}}, label: '700 kcal per 1 plate (400 g)' <AX element pid: 7164, elementOrHash.elementID: 4624511968.308>
+                                    Cell, 0x10647ef80, {{16.0, 292.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4663020032.224>
+                                      Other, 0x10647f340, {{16.0, 292.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669816832.248>
+                                        Other, 0x10647d2c0, {{16.0, 292.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669800896.269>
+                                      Other, 0x10647df40, {{16.0, 292.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669800448.249>
+                                        Other, 0x10647d540, {{16.0, 292.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662843392.270>
+                                          Other, 0x10647db80, {{16.0, 292.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4624513568.288>
+                                            StaticText, 0x10647ea80, {{16.0, 292.3}, {370.0, 70.3}}, identifier: 'food-row-Chicken and rice bowl', label: 'Chicken and rice bowl, 650 kcal per 1 bowl (450 g)' <AX element pid: 7164, elementOrHash.elementID: 4624513408.298>
+                                              StaticText, 0x10647cb40, {{36.0, 307.3}, {167.0, 20.3}}, label: 'Chicken and rice bowl' <AX element pid: 7164, elementOrHash.elementID: 4624513248.309>
+                                              StaticText, 0x10647e6c0, {{36.0, 329.7}, {188.3, 18.0}}, label: '650 kcal per 1 bowl (450 g)' <AX element pid: 7164, elementOrHash.elementID: 4624513088.310>
+                                    Other, 0x10647f980, {{36.0, 291.3}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4670359424.225>
+                                    Cell, 0x10647f200, {{16.0, 362.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4663021312.226>
+                                      Other, 0x10647e800, {{16.0, 362.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669818752.250>
+                                        Other, 0x10647d040, {{16.0, 362.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669801792.271>
+                                      Other, 0x10647f5c0, {{16.0, 362.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669801344.251>
+                                        Other, 0x10647f480, {{16.0, 362.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662844928.272>
+                                          Other, 0x10647e580, {{16.0, 362.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4624514528.289>
+                                            StaticText, 0x10647f0c0, {{16.0, 362.7}, {370.0, 70.3}}, identifier: 'food-row-Chicken Caesar Salad', label: 'Chicken Caesar Salad, 470 kcal per 1 bowl (310 g)' <AX element pid: 7164, elementOrHash.elementID: 4624514368.299>
+                                              StaticText, 0x10647fe80, {{36.0, 377.7}, {165.7, 20.3}}, label: 'Chicken Caesar Salad' <AX element pid: 7164, elementOrHash.elementID: 4624514208.311>
+                                              StaticText, 0x10647c640, {{36.0, 400.0}, {184.7, 18.0}}, label: '470 kcal per 1 bowl (310 g)' <AX element pid: 7164, elementOrHash.elementID: 4624514048.312>
+                                    Other, 0x10647f840, {{36.0, 361.7}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4670360064.227>
+                                    Cell, 0x10647e300, {{16.0, 433.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4663022592.228>
+                                      Other, 0x10647cdc0, {{16.0, 433.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669820672.252>
+                                        Other, 0x10647de00, {{16.0, 433.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669802688.273>
+                                      Other, 0x10647ee40, {{16.0, 433.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669802240.253>
+                                        Other, 0x10647da40, {{16.0, 433.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662846464.274>
+                                          Other, 0x10647fac0, {{16.0, 433.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662657664.290>
+                                            StaticText, 0x10647e1c0, {{16.0, 433.0}, {370.0, 70.3}}, identifier: 'food-row-Chili powder', label: 'Chili powder, 8 kcal per 1 tsp (2.7 g)' <AX element pid: 7164, elementOrHash.elementID: 4624514848.300>
+                                              StaticText, 0x10647fd40, {{36.0, 448.0}, {94.3, 20.3}}, label: 'Chili powder' <AX element pid: 7164, elementOrHash.elementID: 4624513888.313>
+                                              StaticText, 0x10fde1f40, {{36.0, 470.3}, {152.3, 18.0}}, label: '8 kcal per 1 tsp (2.7 g)' <AX element pid: 7164, elementOrHash.elementID: 4624512768.314>
+                                    Other, 0x10fde0f00, {{36.0, 432.0}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4670360704.229>
+                                    Cell, 0x10fde0140, {{16.0, 503.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4663023872.230>
+                                      Other, 0x10fde2a80, {{16.0, 503.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669822592.254>
+                                        Other, 0x10fde0dc0, {{16.0, 503.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669803584.275>
+                                      Other, 0x10fde12c0, {{16.0, 503.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669803136.255>
+                                        Other, 0x10fde1400, {{16.0, 503.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662848000.276>
+                                          Other, 0x10fde0c80, {{16.0, 503.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662660864.291>
+                                            StaticText, 0x10fde3c00, {{16.0, 503.3}, {370.0, 70.3}}, identifier: 'food-row-Crushed tomatoes', label: 'Crushed tomatoes, 50 kcal per ½ cup (125 g)' <AX element pid: 7164, elementOrHash.elementID: 4662660704.301>
+                                              StaticText, 0x10fde3200, {{36.0, 518.3}, {140.7, 20.3}}, label: 'Crushed tomatoes' <AX element pid: 7164, elementOrHash.elementID: 4662659584.315>
+                                              StaticText, 0x10fde2800, {{36.0, 540.7}, {174.3, 18.0}}, label: '50 kcal per ½ cup (125 g)' <AX element pid: 7164, elementOrHash.elementID: 4662658304.316>
+                                    Other, 0x10fde3980, {{36.0, 502.3}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4670361344.231>
+                                    Cell, 0x10fde3d40, {{16.0, 573.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4663025152.232>
+                                      Other, 0x10fde08c0, {{16.0, 573.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669824512.256>
+                                        Other, 0x10fde3700, {{16.0, 573.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669804480.277>
+                                      Other, 0x10fde1b80, {{16.0, 573.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669804032.257>
+                                        Other, 0x10fde0b40, {{16.0, 573.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662849536.278>
+                                          Other, 0x10fde17c0, {{16.0, 573.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662663744.292>
+                                            StaticText, 0x10fde1180, {{16.0, 573.7}, {370.0, 70.3}}, identifier: 'food-row-Greek Yogurt', label: 'Greek Yogurt, 146 kcal per ¾ cup (175 g)' <AX element pid: 7164, elementOrHash.elementID: 4662663584.302>
+                                              StaticText, 0x10fde35c0, {{36.0, 588.7}, {100.3, 20.3}}, label: 'Greek Yogurt' <AX element pid: 7164, elementOrHash.elementID: 4662663424.317>
+                                              StaticText, 0x10fde2080, {{36.0, 611.0}, {182.0, 18.0}}, label: '146 kcal per ¾ cup (175 g)' <AX element pid: 7164, elementOrHash.elementID: 4662663264.318>
+                                    Other, 0x10fde03c0, {{36.0, 572.7}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4670361984.233>
+                                    Cell, 0x10fde1cc0, {{16.0, 644.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4663026432.234>
+                                      Other, 0x10fde3e80, {{16.0, 644.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669826432.258>
+                                        Other, 0x10fde0a00, {{16.0, 644.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669805376.279>
+                                      Other, 0x10fde3ac0, {{16.0, 644.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669804928.259>
+                                        Other, 0x10fde3480, {{16.0, 644.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662851072.280>
+                                          Other, 0x10fde3840, {{16.0, 644.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662665664.293>
+                                            StaticText, 0x10fde2f80, {{16.0, 644.0}, {370.0, 70.3}}, identifier: 'food-row-Greek yogurt with berries', label: 'Greek yogurt with berries, 150 kcal per 1 cup (200 g)' <AX element pid: 7164, elementOrHash.elementID: 4662665504.303>
+                                              StaticText, 0x10fde1680, {{36.0, 659.0}, {193.0, 20.3}}, label: 'Greek yogurt with berries' <AX element pid: 7164, elementOrHash.elementID: 4662665344.319>
+                                              StaticText, 0x10fde2e40, {{36.0, 681.3}, {178.7, 18.0}}, label: '150 kcal per 1 cup (200 g)' <AX element pid: 7164, elementOrHash.elementID: 4662665184.320>
+                                    Other, 0x10fde3340, {{36.0, 643.0}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4670362624.235>
+                                    Cell, 0x10fde2300, {{16.0, 714.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4663027712.236>
+                                      Other, 0x10fde1e00, {{16.0, 714.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669828352.260>
+                                        Other, 0x10fde1900, {{16.0, 714.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669806272.281>
+                                      Other, 0x10fde21c0, {{16.0, 714.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669805824.261>
+                                        Other, 0x10fde2d00, {{16.0, 714.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4614485504.282>
+                                          Other, 0x10fde2580, {{16.0, 714.3}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662666784.294>
+                                            StaticText, 0x10fde0640, {{16.0, 714.3}, {370.0, 70.3}}, identifier: 'food-row-Lentils, cooked', label: 'Lentils, cooked, 230 kcal per 1 cup (200 g)' <AX element pid: 7164, elementOrHash.elementID: 4662666624.304>
+                                              StaticText, 0x10fde0280, {{36.0, 729.3}, {114.7, 20.3}}, label: 'Lentils, cooked' <AX element pid: 7164, elementOrHash.elementID: 4662666464.321>
+                                              StaticText, 0x10fde0000, {{36.0, 751.7}, {180.7, 18.0}}, label: '230 kcal per 1 cup (200 g)' <AX element pid: 7164, elementOrHash.elementID: 4662666304.322>
+                                    Other, 0x10fde2940, {{36.0, 713.3}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4670363264.237>
+                                    Cell, 0x10fde30c0, {{16.0, 784.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4663028992.238>
+                                      Other, 0x10fde1040, {{16.0, 784.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669830272.262>
+                                        Other, 0x10fde1a40, {{16.0, 784.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669807168.283>
+                                      Other, 0x10fde2bc0, {{16.0, 784.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669806720.263>
+                                        Other, 0x10fde2440, {{16.0, 784.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4670308352.284>
+                                          Other, 0x10fde26c0, {{16.0, 784.7}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662670464.295>
+                                            StaticText, 0x106fc4000, {{16.0, 784.7}, {370.0, 70.3}}, identifier: 'food-row-Olive oil', label: 'Olive oil, 120 kcal per 1 tbsp (14 g)' <AX element pid: 7164, elementOrHash.elementID: 4662669824.305>
+                                              StaticText, 0x106fc4140, {{36.0, 799.7}, {59.7, 20.3}}, label: 'Olive oil' <AX element pid: 7164, elementOrHash.elementID: 4662669664.323>
+                                              StaticText, 0x106fc4280, {{36.0, 822.0}, {172.3, 18.0}}, label: '120 kcal per 1 tbsp (14 g)' <AX element pid: 7164, elementOrHash.elementID: 4662668864.324>
+                                    Other, 0x106fc43c0, {{36.0, 783.7}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4670363904.239>
+                                    Cell, 0x106fc4500, {{16.0, 855.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4663030272.240>
+                                      Other, 0x106fc4640, {{16.0, 855.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669832192.264>
+                                        Other, 0x106fc4780, {{16.0, 855.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669808064.285>
+                                      Other, 0x106fc48c0, {{16.0, 855.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4669807616.265>
+                                        Other, 0x106fc4a00, {{16.0, 855.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4670309888.286>
+                                          Other, 0x106fc4b40, {{16.0, 855.0}, {370.0, 70.3}} <AX element pid: 7164, elementOrHash.elementID: 4662671744.296>
+                                            StaticText, 0x106fc4c80, {{16.0, 855.0}, {370.0, 70.3}}, identifier: 'food-row-Rolled oats with milk', label: 'Rolled oats with milk, 450 kcal per 1 bowl (300 g)' <AX element pid: 7164, elementOrHash.elementID: 4662661184.306>
+                                              StaticText, 0x106fc4dc0, {{36.0, 870.0}, {155.3, 20.3}}, label: 'Rolled oats with milk' <AX element pid: 7164, elementOrHash.elementID: 4662670784.325>
+                                              StaticText, 0x106fc4f00, {{36.0, 892.3}, {188.3, 18.0}}, label: '450 kcal per 1 bowl (300 g)' <AX element pid: 7164, elementOrHash.elementID: 4662670624.326>
+                                    Other, 0x106fc5040, {{36.0, 854.0}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4670364544.241>
+                                    Other, 0x106fc5180, {{369.0, 170.0}, {30.0, 328.0}}, label: 'Vertical scroll bar, 4 pages', value: 0% <AX element pid: 7164, elementOrHash.elementID: 4380753920.242>
+                                      Other, 0x106fc52c0, {{396.0, 173.0}, {3.0, 178.0}} <AX element pid: 7164, elementOrHash.elementID: 4600979328.266>
+                                    Other, 0x106fc5400, {{369.0, 170.0}, {30.0, 328.0}}, label: 'Vertical scroll bar, 4 pages', value: 0% <AX element pid: 7164, elementOrHash.elementID: 4380753920.242>
+                                      Other, 0x106fc5540, {{396.0, 173.0}, {3.0, 178.0}} <AX element pid: 7164, elementOrHash.elementID: 4600979328.266>
+                          Toolbar, 0x106fc5680, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 7164, elementOrHash.elementID: 4381056512.206>
+                            Other, 0x106fc57c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4622445184.209>
+              Other, 0x106fc5900, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4470098944.12>
+                Other, 0x106fc5a40, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 7164, elementOrHash.elementID: 4380024320.14>
+                  Other, 0x106fc5b80, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4379991488.16>
+                    TabBar, 0x106fc5cc0, {{0.0, 791.0}, {402.0, 83.0}}, label: 'Tab Bar' <AX element pid: 7164, elementOrHash.elementID: 4381039360.19>
+                      Other, 0x106fc5e00, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 7164, elementOrHash.elementID: 4380018176.20>
+                        Other, 0x106fc5f40, {{21.0, 791.0}, {77.0, 54.0}} <AX element pid: 7164, elementOrHash.elementID: 4381200896.21>
+                        Other, 0x106fc6080, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 7164, elementOrHash.elementID: 4379986560.22>
+                          Button, 0x106fc61c0, {{25.0, 795.0}, {77.0, 54.0}}, identifier: 'sun.max', label: 'Today' <AX element pid: 7164, elementOrHash.elementID: 4470099968.25>
+                            Image, 0x106fc6300, {{49.0, 800.0}, {29.0, 29.3}}, identifier: 'sun.max.fill', label: 'brightness higher' <AX element pid: 7164, elementOrHash.elementID: 4381254400.48>
+                          Button, 0x106fc6440, {{93.8, 795.0}, {77.0, 54.0}}, identifier: 'list.bullet.rectangle', label: 'Log' <AX element pid: 7164, elementOrHash.elementID: 4470102016.26>
+                            Image, 0x106fc6580, {{115.8, 802.3}, {33.0, 25.0}}, identifier: 'list.bullet.rectangle.fill', label: 'Bulleted list in a rectangle, filled' <AX element pid: 7164, elementOrHash.elementID: 4381016704.49>
+                          Button, 0x106fc66c0, {{162.5, 795.0}, {77.0, 54.0}}, identifier: 'fork.knife', label: 'Foods', Selected <AX element pid: 7164, elementOrHash.elementID: 4470104064.27>
+                            Image, 0x106fc6800, {{190.2, 798.7}, {21.7, 30.7}}, identifier: 'fork.knife', label: 'Food' <AX element pid: 7164, elementOrHash.elementID: 4381226752.50>
+                          Button, 0x106fc6940, {{231.2, 795.0}, {77.0, 54.0}}, identifier: 'figure.arms.open', label: 'Weight' <AX element pid: 7164, elementOrHash.elementID: 4470106112.28>
+                            Image, 0x106fc6a80, {{259.2, 800.0}, {21.0, 29.3}}, identifier: 'figure.arms.open', label: 'Figure with arms open' <AX element pid: 7164, elementOrHash.elementID: 4597760640.51>
+                          Button, 0x106fc6bc0, {{300.0, 795.0}, {77.0, 54.0}}, identifier: 'chart.xyaxis.line', label: 'Trends' <AX element pid: 7164, elementOrHash.elementID: 4470108160.29>
+                            Image, 0x106fc6d00, {{323.3, 802.0}, {30.7, 25.7}}, identifier: 'chart.xyaxis.line', label: 'XY axis with a trend line' <AX element pid: 7164, elementOrHash.elementID: 4597761920.52>
+                        Other, 0x106fc6e40, {{21.0, 791.0}, {360.0, 62.0}} <AX element pid: 7164, elementOrHash.elementID: 4379987008.23>
+                        Other, 0x106fc6f80, {{162.5, 795.0}, {77.0, 54.0}} <AX element pid: 7164, elementOrHash.elementID: 4380960768.24>
+                          Other, 0x106fc70c0, {{162.5, 795.0}, {77.0, 54.0}} <AX element pid: 7164, elementOrHash.elementID: 4379987904.40>
+                            Other, 0x106fc7200, {{162.5, 795.0}, {77.0, 54.0}} <AX element pid: 7164, elementOrHash.elementID: 4380019200.53>
+                            Other, 0x106fc7340, {{162.5, 795.0}, {77.0, 54.0}} <AX element pid: 7164, elementOrHash.elementID: 4380021248.54>
+                              Other, 0x106fc7480, {{162.5, 795.0}, {77.0, 54.0}} <AX element pid: 7164, elementOrHash.elementID: 4379988800.57>
+                                Other, 0x106fc75c0, {{162.5, 795.0}, {77.0, 54.0}} <AX element pid: 7164, elementOrHash.elementID: 4379989248.60>
+                                  Other, 0x106fc7700, {{162.5, 795.0}, {77.0, 54.0}} <AX element pid: 7164, elementOrHash.elementID: 4379989696.63>
+                                Other, 0x106fc7840, {{162.5, 795.0}, {77.0, 54.0}} <AX element pid: 7164, elementOrHash.elementID: 4380021760.61>
+                              Other, 0x106fc7980, {{162.5, 795.0}, {77.0, 54.0}} <AX element pid: 7164, elementOrHash.elementID: 4379988352.58>
+                  Other, 0x106fc7ac0, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 7164, elementOrHash.elementID: 4380024832.17>
+                    Other, 0x106fc7c00, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 7164, elementOrHash.elementID: 4597990912.31>
+                      Other, 0x106fc7d40, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 7164, elementOrHash.elementID: 4381201408.33>
+                        Other, 0x106fc7e80, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 7164, elementOrHash.elementID: 4381201920.35>
+                          Other, 0x10fd80000, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 7164, elementOrHash.elementID: 4597763200.41>
+                            Other, 0x10fd80140, {{0.0, 791.0}, {402.0, 83.0}} <AX element pid: 7164, elementOrHash.elementID: 4379997760.55>
+            Other, 0x10fd80280, {{200.7, 279.7}, {1.0, 1.0}}, identifier: 'ui-appearance-light' <AX element pid: 7164, elementOrHash.elementID: 4615101312.10>
+    Other, 0x10fd803c0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4669820032.544>
+      Other, 0x10fd80500, {{-402.0, -874.0}, {1206.0, 2622.0}} <AX element pid: 7164, elementOrHash.elementID: 4669825152.545>
+      Other, 0x10fd80640, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4670366464.546>
+        Other, 0x10fd80780, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4380446208.548>
+          Other, 0x10fd808c0, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4671918080.549>
+            Other, 0x10fd80a00, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4672206592.550>
+              Other, 0x10fd80b40, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4380765184.551>
+                NavigationBar, 0x10fd80c80, {{0.0, 78.0}, {402.0, 106.0}}, identifier: 'New Food' <AX element pid: 7164, elementOrHash.elementID: 4663401984.552>
+                  Other, 0x10fd80dc0, {{20.0, 82.0}, {78.0, 36.0}} <AX element pid: 7164, elementOrHash.elementID: 4676928768.555>
+                    Other, 0x10fd80f00, {{20.0, 82.0}, {78.0, 36.0}} <AX element pid: 7164, elementOrHash.elementID: 4672205952.560>
+                      Button, 0x10fd81040, {{20.0, 82.0}, {78.0, 36.0}}, label: 'Cancel' <AX element pid: 7164, elementOrHash.elementID: 4672205792.563>
+                  Other, 0x10fd81180, {{319.7, 82.0}, {62.3, 36.0}} <AX element pid: 7164, elementOrHash.elementID: 4625910272.556>
+                    Other, 0x10fd812c0, {{319.7, 82.0}, {62.3, 36.0}} <AX element pid: 7164, elementOrHash.elementID: 4672206752.561>
+                      Button, 0x10fd81400, {{319.7, 82.0}, {62.3, 36.0}}, identifier: 'food-save', label: 'Save' <AX element pid: 7164, elementOrHash.elementID: 4672208192.564>
+                  StaticText, 0x10fd81540, {{16.0, 135.7}, {157.3, 40.7}}, label: 'New Food' <AX element pid: 7164, elementOrHash.elementID: 4380769792.557>
+                Other, 0x10fd81680, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4675305920.553>
+                  Other, 0x10fd817c0, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4380446720.558>
+                    Other, 0x10fd81900, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4671919104.562>
+                      Other, 0x10fd81a40, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4672207712.565>
+                        CollectionView, 0x10fd81b80, {{0.0, 62.0}, {402.0, 812.0}}, identifier: 'food-form' <AX element pid: 7164, elementOrHash.elementID: 4674387968.566>
+                          Other, 0x10fd81cc0, {{-16.0, -1440.0}, {434.0, 1874.0}} <AX element pid: 7164, elementOrHash.elementID: 4673753472.567>
+                          Other, 0x10fd81e00, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4675316672.568>
+                            Other, 0x10fd81f40, {{0.0, 62.0}, {402.0, 110.0}} <AX element pid: 7164, elementOrHash.elementID: 4677400576.594>
+                          Other, 0x10fd82080, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4675317120.569>
+                          Cell, 0x10fd821c0, {{16.0, 184.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4676930048.570>
+                            Other, 0x10fd82300, {{16.0, 184.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672111232.595>
+                              Other, 0x10fd82440, {{16.0, 184.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4669815232.624>
+                            Other, 0x10fd82580, {{16.0, 184.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4669815680.596>
+                              Other, 0x10fd826c0, {{16.0, 184.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4670322176.625>
+                                Other, 0x10fd82800, {{16.0, 184.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672205152.647>
+                                  TextField, 0x10fd82940, {{36.0, 199.0}, {330.0, 22.0}}, identifier: 'food-name', label: 'Name', placeholderValue: 'Required', value: Test pasta, Keyboard Focused <AX element pid: 7164, elementOrHash.elementID: 4676931328.661>
+                                  StaticText, 0x10fd82a80, {{36.0, 200.0}, {45.0, 20.3}}, label: 'Name' <AX element pid: 7164, elementOrHash.elementID: 4672204992.662>
+                          Cell, 0x10fd82bc0, {{16.0, 236.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4676932608.571>
+                            Other, 0x10fd82d00, {{16.0, 236.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672124672.597>
+                              Other, 0x10fd82e40, {{16.0, 236.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4669812544.626>
+                            Other, 0x10fd82f80, {{16.0, 236.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4669813440.598>
+                              Other, 0x10fd830c0, {{16.0, 236.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4670314496.627>
+                                Other, 0x10fd83200, {{16.0, 236.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672205472.648>
+                                  TextField, 0x10fd83340, {{36.0, 251.0}, {330.0, 22.0}}, identifier: 'food-brand', label: 'Brand', placeholderValue: 'Optional' <AX element pid: 7164, elementOrHash.elementID: 4676933888.663>
+                                  StaticText, 0x10fd83480, {{36.0, 252.0}, {45.3, 20.3}}, label: 'Brand' <AX element pid: 7164, elementOrHash.elementID: 4672207552.664>
+                          Other, 0x10fd835c0, {{36.0, 235.0}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4677943296.572>
+                          Cell, 0x10fd83700, {{16.0, 288.0}, {370.0, 76.3}} <AX element pid: 7164, elementOrHash.elementID: 4676935168.573>
+                            Other, 0x10fd83840, {{16.0, 288.0}, {370.0, 76.3}} <AX element pid: 7164, elementOrHash.elementID: 4672113792.599>
+                              Other, 0x10fd83980, {{16.0, 288.0}, {370.0, 76.3}} <AX element pid: 7164, elementOrHash.elementID: 4672229312.628>
+                            Other, 0x10fd83ac0, {{16.0, 288.0}, {370.0, 76.3}} <AX element pid: 7164, elementOrHash.elementID: 4672236032.600>
+                              Other, 0x10fd83c00, {{16.0, 288.0}, {370.0, 76.3}} <AX element pid: 7164, elementOrHash.elementID: 4670317568.629>
+                                Other, 0x10fd83d40, {{16.0, 288.0}, {370.0, 76.3}} <AX element pid: 7164, elementOrHash.elementID: 4672207872.649>
+                                  StaticText, 0x10fd83e80, {{36.0, 303.0}, {45.3, 20.3}}, label: 'Notes' <AX element pid: 7164, elementOrHash.elementID: 4672208672.665>
+                                  TextField, 0x10fd84000, {{36.0, 327.3}, {330.0, 22.0}}, identifier: 'food-notes', placeholderValue: 'Optional' <AX element pid: 7164, elementOrHash.elementID: 4674391552.666>
+                                    Other, 0x10fd84140, {{36.0, 335.3}, {330.0, 11.0}}, label: 'Horizontal scroll bar, 1 page', value: 0% <AX element pid: 7164, elementOrHash.elementID: 4380538368.684>
+                                      Other, 0x10fd84280, {{39.0, 343.3}, {324.0, 3.0}} <AX element pid: 7164, elementOrHash.elementID: 4677396096.688>
+                          Other, 0x10fd843c0, {{36.0, 287.0}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4677943936.574>
+                          Cell, 0x10fd84500, {{16.0, 364.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4676936448.575>
+                            Other, 0x10fd84640, {{16.0, 364.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4673759872.601>
+                              Other, 0x10fd84780, {{16.0, 364.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672232448.630>
+                            Other, 0x10fd848c0, {{16.0, 364.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672229760.602>
+                              Other, 0x10fd84a00, {{16.0, 364.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4670320640.631>
+                                Other, 0x10fd84b40, {{16.0, 364.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672203712.650>
+                                  Switch, 0x10fd84c80, {{16.0, 364.3}, {370.0, 52.0}}, identifier: 'food-form-favorite', label: 'Favourite', value: 0 <AX element pid: 7164, elementOrHash.elementID: 4672203552.667>
+                                    StaticText, 0x10fd84dc0, {{36.0, 380.2}, {69.7, 20.3}}, label: 'Favourite' <AX element pid: 7164, elementOrHash.elementID: 4672208512.685>
+                                    Switch, 0x10fd84f00, {{305.0, 376.3}, {63.0, 28.0}}, value: 0 <AX element pid: 7164, elementOrHash.elementID: 4673757312.686>
+                          Other, 0x10fd85040, {{36.0, 363.3}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4677944576.576>
+                          Other, 0x10fd85180, {{-16.0, 434.0}, {434.0, 294.0}} <AX element pid: 7164, elementOrHash.elementID: 4677945216.577>
+                          Cell, 0x10fd852c0, {{16.0, 434.0}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4674709504.578>
+                            Other, 0x10fd85400, {{16.0, 434.0}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4675332736.603>
+                            Other, 0x10fd85540, {{16.0, 434.0}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4677390272.604>
+                              Other, 0x10fd85680, {{16.0, 434.0}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4676689408.632>
+                                Other, 0x10fd857c0, {{16.0, 434.0}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4672192512.651>
+                                  StaticText, 0x10fd85900, {{16.0, 434.0}, {370.0, 40.3}}, label: 'Label' <AX element pid: 7164, elementOrHash.elementID: 4672195392.668>
+                          Cell, 0x10fd85a40, {{16.0, 474.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4676937728.579>
+                            Other, 0x10fd85b80, {{16.0, 474.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4673758592.605>
+                              Other, 0x10fd85cc0, {{16.0, 474.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672232000.633>
+                            Other, 0x10fd85e00, {{16.0, 474.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672237824.606>
+                              Other, 0x10fd85f40, {{16.0, 474.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4670316032.634>
+                                Other, 0x10fd86080, {{16.0, 474.0}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672196992.652>
+                                  Button, 0x10fd861c0, {{36.0, 483.0}, {330.0, 34.3}}, label: 'Values Are, Per Serving' <AX element pid: 7164, elementOrHash.elementID: 4616167296.669>
+                                    StaticText, 0x10fd86300, {{262.0, 490.0}, {87.7, 20.3}}, label: 'Per Serving' <AX element pid: 7164, elementOrHash.elementID: 4380680192.687>
+                                  StaticText, 0x10fd86440, {{36.0, 489.8}, {81.0, 20.3}}, label: 'Values Are' <AX element pid: 7164, elementOrHash.elementID: 4672197632.670>
+                          Cell, 0x10fd86580, {{16.0, 526.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4676939008.580>
+                            Other, 0x10fd866c0, {{16.0, 526.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4673764352.607>
+                              Other, 0x10fd86800, {{16.0, 526.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672240960.635>
+                            Other, 0x10fd86940, {{16.0, 526.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672239168.608>
+                              Other, 0x10fd86a80, {{16.0, 526.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4670312960.636>
+                                Other, 0x10fd86bc0, {{16.0, 526.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672194592.653>
+                                  TextField, 0x10fd86d00, {{36.0, 541.3}, {330.0, 22.0}}, identifier: 'food-serving-name', label: 'Serving Name', placeholderValue: '1 cup (250 ml)', value: 1 serving <AX element pid: 7164, elementOrHash.elementID: 4676940288.671>
+                                  StaticText, 0x10fd86e40, {{36.0, 542.3}, {107.0, 20.3}}, label: 'Serving Name' <AX element pid: 7164, elementOrHash.elementID: 4672197792.672>
+                          Other, 0x10fd86f80, {{36.0, 525.0}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4677945856.581>
+                          Cell, 0x10fd870c0, {{16.0, 578.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4676941568.582>
+                            Other, 0x10fd87200, {{16.0, 578.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4673762432.609>
+                              Other, 0x10fd87340, {{16.0, 578.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672226176.637>
+                            Other, 0x10fd87480, {{16.0, 578.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672233344.610>
+                              Other, 0x10fd875c0, {{16.0, 578.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4676681728.638>
+                                Other, 0x10fd87700, {{16.0, 578.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672194752.654>
+                                  StaticText, 0x10fd87840, {{36.0, 594.2}, {115.7, 20.3}}, label: 'Serving Weight' <AX element pid: 7164, elementOrHash.elementID: 4672193152.673>
+                                  TextField, 0x10fd87980, {{159.7, 593.3}, {188.3, 22.0}}, identifier: 'food-serving-grams', label: 'Serving Weight', placeholderValue: 'Optional' <AX element pid: 7164, elementOrHash.elementID: 4674699264.674>
+                                  StaticText, 0x10fd87ac0, {{356.0, 594.2}, {10.0, 20.3}}, label: 'Serving Weight, g' <AX element pid: 7164, elementOrHash.elementID: 4672195872.675>
+                          Other, 0x10fd87c00, {{36.0, 577.3}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4677946496.583>
+                          Cell, 0x10fd87d40, {{16.0, 630.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4674700544.584>
+                            Other, 0x10fd87e80, {{16.0, 630.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4675322496.611>
+                              Other, 0x10fde8000, {{16.0, 630.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672232896.639>
+                            Other, 0x10fde8140, {{16.0, 630.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672226624.612>
+                              Other, 0x10fde8280, {{16.0, 630.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4676683264.640>
+                                Other, 0x10fde83c0, {{16.0, 630.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672196672.655>
+                                  StaticText, 0x10fde8500, {{36.0, 646.2}, {119.0, 20.3}}, label: 'Serving Volume' <AX element pid: 7164, elementOrHash.elementID: 4672194272.676>
+                                  TextField, 0x10fde8640, {{163.0, 645.3}, {176.7, 22.0}}, identifier: 'food-serving-milliliters', label: 'Serving Volume', placeholderValue: 'Optional' <AX element pid: 7164, elementOrHash.elementID: 4674701824.677>
+                                  StaticText, 0x10fde8780, {{347.7, 646.2}, {18.3, 20.3}}, label: 'Serving Volume, ml' <AX element pid: 7164, elementOrHash.elementID: 4672197312.678>
+                          Other, 0x10fde88c0, {{36.0, 629.3}, {330.0, 1.0}} <AX element pid: 7164, elementOrHash.elementID: 4677947136.585>
+                          Cell, 0x10fde8a00, {{16.0, 682.3}, {370.0, 45.7}} <AX element pid: 7164, elementOrHash.elementID: 4674710784.586>
+                            Other, 0x10fde8b40, {{16.0, 682.3}, {370.0, 45.7}} <AX element pid: 7164, elementOrHash.elementID: 4675335296.613>
+                            Other, 0x10fde8c80, {{16.0, 682.3}, {370.0, 45.7}} <AX element pid: 7164, elementOrHash.elementID: 4677390720.614>
+                              Other, 0x10fde8dc0, {{16.0, 682.3}, {370.0, 45.7}} <AX element pid: 7164, elementOrHash.elementID: 4676690944.641>
+                                Other, 0x10fde8f00, {{16.0, 682.3}, {370.0, 45.7}} <AX element pid: 7164, elementOrHash.elementID: 4672193472.656>
+                                  StaticText, 0x10fde9040, {{16.0, 682.3}, {370.0, 45.7}}, label: 'Enter values exactly as the label states them. Add the serving weight to log this food in grams.' <AX element pid: 7164, elementOrHash.elementID: 4672195072.679>
+                          Other, 0x10fde9180, {{-16.0, 727.7}, {434.0, 138.0}} <AX element pid: 7164, elementOrHash.elementID: 4677947776.587>
+                          Cell, 0x10fde92c0, {{16.0, 727.7}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4674712064.588>
+                            Other, 0x10fde9400, {{16.0, 727.7}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4675335936.615>
+                            Other, 0x10fde9540, {{16.0, 727.7}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4677391168.616>
+                              Other, 0x10fde9680, {{16.0, 727.7}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4676692480.642>
+                                Other, 0x10fde97c0, {{16.0, 727.7}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4672196192.657>
+                                  StaticText, 0x10fde9900, {{16.0, 727.7}, {370.0, 40.3}}, label: 'Other Serving Sizes' <AX element pid: 7164, elementOrHash.elementID: 4672195552.680>
+                          Cell, 0x10fde9a40, {{16.0, 768.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4674703104.589>
+                            Other, 0x10fde9b80, {{16.0, 768.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4675324416.617>
+                              Other, 0x10fde9cc0, {{16.0, 768.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4677386240.643>
+                            Other, 0x10fde9e00, {{16.0, 768.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672236928.618>
+                              Other, 0x10fde9f40, {{16.0, 768.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4676684800.644>
+                                Other, 0x10fdea080, {{16.0, 768.3}, {370.0, 52.0}} <AX element pid: 7164, elementOrHash.elementID: 4672192672.658>
+                                  Button, 0x10fdea1c0, {{16.0, 768.3}, {370.0, 52.0}}, identifier: 'food-add-serving-size', label: 'Add Serving Size' <AX element pid: 7164, elementOrHash.elementID: 4672193792.681>
+                          Cell, 0x10fdea300, {{16.0, 820.3}, {370.0, 45.7}} <AX element pid: 7164, elementOrHash.elementID: 4674713344.590>
+                            Other, 0x10fdea440, {{16.0, 820.3}, {370.0, 45.7}} <AX element pid: 7164, elementOrHash.elementID: 4675336576.619>
+                            Other, 0x10fdea580, {{16.0, 820.3}, {370.0, 45.7}} <AX element pid: 7164, elementOrHash.elementID: 4677391616.620>
+                              Other, 0x10fdea6c0, {{16.0, 820.3}, {370.0, 45.7}} <AX element pid: 7164, elementOrHash.elementID: 4676694016.645>
+                                Other, 0x10fdea800, {{16.0, 820.3}, {370.0, 45.7}} <AX element pid: 7164, elementOrHash.elementID: 4672193952.659>
+                                  StaticText, 0x10fdea940, {{16.0, 820.3}, {370.0, 45.7}}, label: 'For example “1 cup” weighing 80 g. Per-100 ml foods need the volume.' <AX element pid: 7164, elementOrHash.elementID: 4672193632.682>
+                          Other, 0x10fdeaa80, {{-16.0, 865.7}, {434.0, 2451.0}} <AX element pid: 7164, elementOrHash.elementID: 4677948416.591>
+                          Cell, 0x10fdeabc0, {{16.0, 865.7}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4677910528.592>
+                            Other, 0x10fdead00, {{16.0, 865.7}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4675337216.621>
+                            Other, 0x10fdeae40, {{16.0, 865.7}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4677392064.622>
+                              Other, 0x10fdeaf80, {{16.0, 865.7}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4676695552.646>
+                                Other, 0x10fdeb0c0, {{16.0, 865.7}, {370.0, 40.3}} <AX element pid: 7164, elementOrHash.elementID: 4672192992.660>
+                                  StaticText, 0x10fdeb200, {{16.0, 865.7}, {370.0, 40.3}}, label: 'Nutrition per 1 serving' <AX element pid: 7164, elementOrHash.elementID: 4672200192.683>
+                          Other, 0x10fdeb340, {{369.0, 132.0}, {30.0, 310.0}}, label: 'Vertical scroll bar, 6 pages', value: 0% <AX element pid: 7164, elementOrHash.elementID: 4380461568.593>
+                            Other, 0x10fdeb480, {{396.0, 135.0}, {3.0, 119.7}} <AX element pid: 7164, elementOrHash.elementID: 4669814336.623>
+                          Other, 0x10fdeb5c0, {{369.0, 132.0}, {30.0, 310.0}}, label: 'Vertical scroll bar, 6 pages', value: 0% <AX element pid: 7164, elementOrHash.elementID: 4380461568.593>
+                            Other, 0x10fdeb700, {{396.0, 135.0}, {3.0, 119.7}} <AX element pid: 7164, elementOrHash.elementID: 4669814336.623>
+                Toolbar, 0x10fdeb840, {{0.0, 62.0}, {402.0, 812.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 7164, elementOrHash.elementID: 4380764672.554>
+                  Other, 0x10fdeb980, {{0.0, 62.0}, {402.0, 812.0}} <AX element pid: 7164, elementOrHash.elementID: 4669827712.559>
+  Window, 0x10fdebac0, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4625911552.328>
+    Other, 0x10fdebc00, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4380726784.331>
+      Other, 0x10fdebd40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4380727808.333>
+      Other, 0x10fdebe80, {{0.0, 498.0}, {402.0, 376.0}} <AX element pid: 7164, elementOrHash.elementID: 4380727296.694>
+        Other, 0x10fe0c000, {{0.0, 498.0}, {402.0, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4380502528.696>
+          Other, 0x10fe0c140, {{0.0, 498.0}, {402.0, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4688564224.702>
+            Other, 0x10fe0c280, {{0.0, 498.0}, {402.0, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4707347872.708>
+              Toolbar, 0x10fe0c3c0, {{0.0, 498.0}, {402.0, 48.0}}, identifier: 'Toolbar', label: 'Toolbar' <AX element pid: 7164, elementOrHash.elementID: 4706096768.714>
+                Other, 0x10fe0c500, {{0.0, 498.0}, {402.0, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4380433920.718>
+                  Other, 0x10fe0c640, {{16.0, 498.0}, {370.0, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4707647488.758>
+                    Other, 0x10fe0c780, {{16.0, 498.0}, {370.0, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4707647936.760>
+                      Other, 0x10fe0c8c0, {{16.0, 498.0}, {0.0, 0.0}} <AX element pid: 7164, elementOrHash.elementID: 4707648384.762>
+                        Other, 0x10fe0ca00, {{16.0, 498.0}, {104.0, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4380421120.764>
+                          Other, 0x10fe0cb40, {{16.0, 498.0}, {50.0, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4707648832.769>
+                            Other, 0x10fe0cc80, {{21.0, 503.0}, {40.0, 38.0}} <AX element pid: 7164, elementOrHash.elementID: 4706028544.772>
+                              Other, 0x10fe0cdc0, {{21.0, 503.0}, {40.0, 38.0}} <AX element pid: 7164, elementOrHash.elementID: 4380419072.775>
+                                Button, 0x10fe0cf00, {{21.0, 503.0}, {40.0, 38.0}}, identifier: 'keyboard-previous', label: 'Previous Field', Disabled <AX element pid: 7164, elementOrHash.elementID: 4676954112.778>
+                          Other, 0x10fe0d040, {{70.0, 498.0}, {50.0, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4707649280.770>
+                            Other, 0x10fe0d180, {{75.0, 503.0}, {40.0, 38.0}} <AX element pid: 7164, elementOrHash.elementID: 4706029312.773>
+                              Other, 0x10fe0d2c0, {{75.0, 503.0}, {40.0, 38.0}} <AX element pid: 7164, elementOrHash.elementID: 4380419584.776>
+                                Button, 0x10fe0d400, {{75.0, 503.0}, {40.0, 38.0}}, identifier: 'keyboard-next', label: 'Next Field' <AX element pid: 7164, elementOrHash.elementID: 4676957952.779>
+                        Other, 0x10fe0d540, {{312.7, 498.0}, {73.3, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4380422144.765>
+                          Other, 0x10fe0d680, {{312.7, 498.0}, {73.3, 48.0}} <AX element pid: 7164, elementOrHash.elementID: 4707649728.771>
+                            Other, 0x10fe0d7c0, {{317.7, 504.0}, {63.3, 36.0}} <AX element pid: 7164, elementOrHash.elementID: 4706030080.774>
+                              Other, 0x10fe0d900, {{317.7, 504.0}, {63.3, 36.0}} <AX element pid: 7164, elementOrHash.elementID: 4380420096.777>
+                                Other, 0x10fe0da40, {{317.7, 504.0}, {63.3, 36.0}} <AX element pid: 7164, elementOrHash.elementID: 4677924608.780>
+                                  Other, 0x10fe0db80, {{317.7, 504.0}, {63.3, 36.0}} <AX element pid: 7164, elementOrHash.elementID: 4707346272.781>
+                                    Button, 0x10fe0dcc0, {{317.7, 504.0}, {63.3, 36.0}}, identifier: 'keyboard-done', label: 'Done' <AX element pid: 7164, elementOrHash.elementID: 4707347712.782>
+        Other, 0x10fe0de00, {{0.0, 546.0}, {402.0, 328.0}}, identifier: 'inputView' <AX element pid: 7164, elementOrHash.elementID: 4380435968.697>
+  Window, 0x10fe0df40, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4687200256.692>
+    Other, 0x10fe0e080, {{0.0, 0.0}, {402.0, 874.0}} <AX element pid: 7164, elementOrHash.elementID: 4380435456.693>
+      Other, 0x10fe0e1c0, {{0.0, 546.0}, {402.0, 328.0}} <AX element pid: 7164, elementOrHash.elementID: 4706048576.695>
+        Other, 0x10fe0e300, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'SystemInputAssistantView' <AX element pid: 7164, elementOrHash.elementID: 4675302912.698>
+          Other, 0x10fe0e440, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 7164, elementOrHash.elementID: 4687664384.703>
+            Other, 0x10fe0e580, {{0.0, 546.0}, {402.0, 44.0}}, identifier: 'CenterPageView' <AX element pid: 7164, elementOrHash.elementID: 4676954752.709>
+              Other, 0x10fe0e6c0, {{0.0, -54.0}, {402.0, 1244.0}} <AX element pid: 7164, elementOrHash.elementID: 4687664832.715>
+                ScrollView, 0x10fe0e800, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 7164, elementOrHash.elementID: 4676628992.719>
+              Other, 0x10fe0e940, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 7164, elementOrHash.elementID: 4687666176.716>
+                Other, 0x10fe0ea80, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 7164, elementOrHash.elementID: 4380733952.720>
+                  Other, 0x10fe0ebc0, {{0.0, 546.0}, {402.0, 44.0}}, label: 'Typing Predictions' <AX element pid: 7164, elementOrHash.elementID: 4676956672.759>
+                    Other, 0x10fe0ed00, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 7164, elementOrHash.elementID: 4380723712.761>
+                      Other, 0x10fe0ee40, {{0.0, 546.0}, {402.0, 44.0}} <AX element pid: 7164, elementOrHash.elementID: 4687667072.763>
+                        Button, 0x10fe0ef80, {{0.0, 546.0}, {134.0, 44.0}}, label: 'I' <AX element pid: 7164, elementOrHash.elementID: 4689049856.766>
+                        Button, 0x10fe0f0c0, {{134.0, 546.0}, {134.0, 44.0}}, label: 'The' <AX element pid: 7164, elementOrHash.elementID: 4689050624.767>
+                        Button, 0x10fe0f200, {{268.0, 546.0}, {134.0, 44.0}}, label: 'I’m' <AX element pid: 7164, elementOrHash.elementID: 4706025472.768>
+        Other, 0x10fe0f340, {{0.0, 546.0}, {402.0, 329.0}} <AX element pid: 7164, elementOrHash.elementID: 4706051264.699>
+          Other, 0x10fe0f480, {{0.0, 546.0}, {402.0, 329.0}} <AX element pid: 7164, elementOrHash.elementID: 4706027776.704>
+            Other, 0x10fe0f5c0, {{0.0, 546.0}, {402.0, 329.0}} <AX element pid: 7164, elementOrHash.elementID: 4706094208.710>
+        Other, 0x10fe0f700, {{0.0, 590.0}, {402.0, 226.0}} <AX element pid: 7164, elementOrHash.elementID: 4380950016.700>
+          Keyboard, 0x10fe0f840, {{0.0, 590.0}, {402.0, 226.0}} <AX element pid: 7164, elementOrHash.elementID: 4663404288.705>
+            Other, 0x10fe0f980, {{0.0, 590.0}, {402.0, 226.0}} <AX element pid: 7164, elementOrHash.elementID: 4671917056.711>
+              Other, 0x10fe0fac0, {{0.0, 590.0}, {402.0, 226.0}}, identifier: 'UIKeyboardLayoutStar Preview' <AX element pid: 7164, elementOrHash.elementID: 4469726208.717>
+                Key, 0x10fe0fc00, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left' <AX element pid: 7164, elementOrHash.elementID: 4470251168.721>
+                Key, 0x10fe0fd40, {{4.7, 597.0}, {39.3, 54.0}}, label: 'Q' <AX element pid: 7164, elementOrHash.elementID: 4470252608.722>
+                Key, 0x10fe0fe80, {{44.0, 597.0}, {39.7, 54.0}}, label: 'W' <AX element pid: 7164, elementOrHash.elementID: 4470252688.723>
+                Key, 0x10fe10000, {{83.7, 597.0}, {39.3, 54.0}}, label: 'E' <AX element pid: 7164, elementOrHash.elementID: 4470252368.724>
+                Key, 0x10fe10140, {{123.0, 597.0}, {39.7, 54.0}}, label: 'R' <AX element pid: 7164, elementOrHash.elementID: 4687705776.725>
+                Key, 0x10fe10280, {{162.7, 597.0}, {39.3, 54.0}}, label: 'T' <AX element pid: 7164, elementOrHash.elementID: 4689077472.726>
+                Key, 0x10fe103c0, {{202.0, 597.0}, {39.7, 54.0}}, label: 'Y' <AX element pid: 7164, elementOrHash.elementID: 4689076912.727>
+                Key, 0x10fe10500, {{241.7, 597.0}, {39.3, 54.0}}, label: 'U' <AX element pid: 7164, elementOrHash.elementID: 4689076512.728>
+                Key, 0x10fe10640, {{281.0, 597.0}, {39.7, 54.0}}, label: 'I' <AX element pid: 7164, elementOrHash.elementID: 4689074672.729>
+                Key, 0x10fe10780, {{320.7, 597.0}, {39.3, 54.0}}, label: 'O' <AX element pid: 7164, elementOrHash.elementID: 4689076032.730>
+                Key, 0x10fe108c0, {{360.0, 597.0}, {39.7, 54.0}}, label: 'P' <AX element pid: 7164, elementOrHash.elementID: 4689074432.731>
+                Key, 0x10fe10a00, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right' <AX element pid: 7164, elementOrHash.elementID: 4689076352.732>
+                Key, 0x10fe10b40, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left' <AX element pid: 7164, elementOrHash.elementID: 4689076432.733>
+                Key, 0x10fe10c80, {{24.3, 651.0}, {39.3, 54.0}}, label: 'A' <AX element pid: 7164, elementOrHash.elementID: 4689075632.734>
+                Key, 0x10fe10dc0, {{63.7, 651.0}, {39.7, 54.0}}, label: 'S' <AX element pid: 7164, elementOrHash.elementID: 4689077952.735>
+                Key, 0x10fe10f00, {{103.3, 651.0}, {39.3, 54.0}}, label: 'D' <AX element pid: 7164, elementOrHash.elementID: 4689077392.736>
+                Key, 0x10fe11040, {{142.7, 651.0}, {39.7, 54.0}}, label: 'F' <AX element pid: 7164, elementOrHash.elementID: 4689077632.737>
+                Key, 0x10fe11180, {{182.3, 651.0}, {39.3, 54.0}}, label: 'G' <AX element pid: 7164, elementOrHash.elementID: 4689077872.738>
+                Key, 0x10fe112c0, {{221.7, 651.0}, {39.7, 54.0}}, label: 'H' <AX element pid: 7164, elementOrHash.elementID: 4689077712.739>
+                Key, 0x10fe11400, {{261.3, 651.0}, {39.3, 54.0}}, label: 'J' <AX element pid: 7164, elementOrHash.elementID: 4689077792.740>
+                Key, 0x10fe11540, {{300.7, 651.0}, {39.7, 54.0}}, label: 'K' <AX element pid: 7164, elementOrHash.elementID: 4689078032.741>
+                Key, 0x10fe11680, {{340.3, 651.0}, {39.3, 54.0}}, label: 'L' <AX element pid: 7164, elementOrHash.elementID: 4689078512.742>
+                Key, 0x10fe117c0, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right' <AX element pid: 7164, elementOrHash.elementID: 4689078112.743>
+                Button, 0x10fe11900, {{4.7, 705.0}, {51.3, 54.0}}, identifier: 'shift', label: 'shift', Selected <AX element pid: 7164, elementOrHash.elementID: 4689078192.744>
+                Key, 0x10fe11a40, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Left' <AX element pid: 7164, elementOrHash.elementID: 4689078272.745>
+                Key, 0x10fe11b80, {{63.7, 705.0}, {39.7, 54.0}}, label: 'Z' <AX element pid: 7164, elementOrHash.elementID: 4689078352.746>
+                Key, 0x10fe11cc0, {{103.3, 705.0}, {39.3, 54.0}}, label: 'X' <AX element pid: 7164, elementOrHash.elementID: 4689078592.747>
+                Key, 0x10fe11e00, {{142.7, 705.0}, {39.7, 54.0}}, label: 'C' <AX element pid: 7164, elementOrHash.elementID: 4689078672.748>
+                Key, 0x10fe11f40, {{182.3, 705.0}, {39.3, 54.0}}, label: 'V' <AX element pid: 7164, elementOrHash.elementID: 4689078832.749>
+                Key, 0x10fe12080, {{221.7, 705.0}, {39.7, 54.0}}, label: 'B' <AX element pid: 7164, elementOrHash.elementID: 4689079392.750>
+                Key, 0x10fe121c0, {{261.3, 705.0}, {39.3, 54.0}}, label: 'N' <AX element pid: 7164, elementOrHash.elementID: 4689078992.751>
+                Key, 0x10fe12300, {{300.7, 705.0}, {39.7, 54.0}}, label: 'M' <AX element pid: 7164, elementOrHash.elementID: 4689079072.752>
+                Key, 0x10fe12440, {{0.0, 590.0}, {0.0, 0.0}}, label: 'Padding-Right' <AX element pid: 7164, elementOrHash.elementID: 4689079312.753>
+                Key, 0x10fe12580, {{348.0, 705.0}, {51.7, 54.0}}, identifier: 'delete', label: 'delete' <AX element pid: 7164, elementOrHash.elementID: 4689079152.754>
+                Key, 0x10fe126c0, {{4.7, 759.0}, {98.7, 54.0}}, identifier: 'more', label: 'numbers' <AX element pid: 7164, elementOrHash.elementID: 4689079232.755>
+                Key, 0x10fe12800, {{103.3, 759.0}, {197.3, 54.0}}, identifier: 'space', label: 'space' <AX element pid: 7164, elementOrHash.elementID: 4689079952.756>
+                Button, 0x10fe12940, {{300.7, 759.0}, {99.0, 54.0}}, identifier: 'Next:', label: 'next' <AX element pid: 7164, elementOrHash.elementID: 4689079552.757>
+        Other, 0x10fe12a80, {{0.0, 590.0}, {402.0, 284.0}} <AX element pid: 7164, elementOrHash.elementID: 4380850176.701>
+          Button, 0x10fe12bc0, {{8.5, 805.7}, {68.1, 68.7}}, label: 'Emoji' <AX element pid: 7164, elementOrHash.elementID: 4689086208.706>
+            StaticText, 0x10fe12d00, {{8.5, 805.7}, {0.0, 0.0}} <AX element pid: 7164, elementOrHash.elementID: 4380444672.712>
+          Button, 0x10fe12e40, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate' <AX element pid: 7164, elementOrHash.elementID: 4689087104.707>
+            StaticText, 0x10fe12f80, {{325.4, 805.4}, {0.0, 0.0}} <AX element pid: 7164, elementOrHash.elementID: 4380496896.713>
+          Button, 0x10fe130c0, {{325.4, 805.4}, {68.1, 68.7}}, identifier: 'dictation', label: 'Dictate' <AX element pid: 7164, elementOrHash.elementID: 4689087104.707>
+            StaticText, 0x10fe13200, {{325.4, 805.4}, {0.0, 0.0}} <AX element pid: 7164, elementOrHash.elementID: 4380496896.713>

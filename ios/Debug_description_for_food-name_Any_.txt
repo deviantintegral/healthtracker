@@ -1,0 +1,5 @@
+Query chain:
+ →Find: Target Application 'ca.furrypaws.healthtracker.app.dev'
+  ↪︎Find: Descendants matching type Any
+    ↪︎Find: Elements matching predicate '"food-name" IN identifiers'
+      ↪︎Find: First Match
