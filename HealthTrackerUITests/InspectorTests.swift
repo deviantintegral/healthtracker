@@ -33,8 +33,8 @@ final class InspectorTests: XCTestCase {
     }
 
     @MainActor
-    private func launch(appearance: String) -> XCUIApplication {
-        launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", appearance])
+    private func launch(appearance: String, adding arguments: [String] = []) -> XCUIApplication {
+        launchApp(arguments: ["-seed-empty-meals", "YES", "-ui-appearance", appearance] + arguments)
     }
 
     #if os(macOS)
@@ -162,14 +162,22 @@ final class InspectorTests: XCTestCase {
         attachScreenshot(named: "11 Foods with the inspector open", app: app)
         select(section: "log", title: "Log", in: app)
 
-        // ⌘-click adds to the selection.
+        // One of the two foods is a favourite before both are selected.
         press("entry-row-\(yogurt)", in: app)
+        chooseFavourite("Add to Favourites", on: yogurt, in: app)
+
+        // ⌘-click adds to the selection.
         let saladRow = element("entry-row-\(salad)", in: app)
         XCUIElement.perform(withKeyModifiers: .command) {
             saladRow.click()
         }
         _ = element("inspector-multiple", in: app)
         attachScreenshot(named: "11 Several selected", app: app)
+
+        // Add to Favourites adds the salad and keeps the yogurt, rather than
+        // swapping them.
+        chooseFavourite("Add to Favourites", on: salad, in: app)
+        chooseFavourite("Remove from Favourites", on: salad, in: app)
 
         // ⌃⌘I hides it; selecting doesn't bring it back.
         app.typeKey("i", modifierFlags: [.command, .control])
@@ -214,6 +222,10 @@ final class InspectorTests: XCTestCase {
         XCTAssertFalse(exists("inspector-amount", in: app), "Selecting opened the hidden inspector")
         attachScreenshot(named: "12 Inspector hidden", app: app)
 
+        // The menu favourites the food (issue #308).
+        chooseFavourite("Add to Favourites", on: yogurt, in: app)
+        chooseFavourite("Remove from Favourites", on: yogurt, in: app)
+
         // Edit Amount… opens it, not a sheet.
         element("entry-row-\(yogurt)", in: app).press(forDuration: 1)
         let edit = app.buttons["Edit Amount…"].firstMatch
@@ -245,28 +257,180 @@ final class InspectorTests: XCTestCase {
     }
 
     #if os(iOS)
-    /// iPhone has no inspector: an entry opens the Edit Amount sheet and
-    /// Edit Meal… its sheet, as before.
+    /// iPhone has no inspector: an entry opens the Edit Amount sheet, which
+    /// also favourites, edits and deletes (issue #308), and Edit Meal… its
+    /// sheet, as before. `-seed-recipes` adds a recipe, Tomato lentil soup
+    /// (3 servings, 150 kcal each), logged for yesterday's dinner.
     @MainActor
     func testPhoneKeepsTheSheets() throws {
         try XCTSkipIf(hasInspector, "iPad uses the inspector")
-        let app = launch(appearance: "light")
+        let app = launch(appearance: "light", adding: ["-seed-recipes", "YES"])
         select(section: "log", title: "Log", in: app)
         XCTAssertFalse(exists("toggle-inspector", in: app), "iPhone shows the inspector button")
 
         press("entry-row-\(salad)", in: app)
         _ = element("entry-save", in: app)
-        press(app.buttons["Cancel"].firstMatch)
+
+        XCTContext.runActivity(named: "Favourite the food from the sheet") { _ in
+            // Its food isn't a favourite yet; the button follows the change.
+            let favourite = editorButton("entry-editor-favorite", in: app)
+            XCTAssertEqual(favourite.label, "Add to Favourites")
+            press(favourite)
+            XCTAssertTrue(favourite.wait(for: \.label, toEqual: "Remove from Favourites", timeout: 10), "The food wasn't favourited")
+            attachScreenshot(named: "Phone Edit Amount with its actions", app: app)
+        }
+
+        XCTContext.runActivity(named: "Edit the food from the sheet, with an unsaved amount") { _ in
+            setAmount("2", in: app)
+            press("keyboard-done", in: app)
+
+            // The food's editor opens over the sheet, and Save closes back
+            // to it.
+            press(editorButton("entry-editor-edit-food", in: app))
+            XCTAssertEqual(element("food-name", in: app).value as? String, salad)
+            let energy = foodEnergy(in: app)
+            XCTAssertEqual(energy.stringValue, "470")
+            setAmount("500", identifier: "food-energy", in: app)
+            XCTAssertTrue(energy.wait(for: \.stringValue, toEqual: "500", timeout: 10), "The energy reads \(energy.stringValue ?? "nothing")")
+            press("food-save", in: app)
+            XCTAssertTrue(waitUntilGone("food-name", in: app), "Save didn't close Edit Food")
+
+            // The typed amount is still there, and counts with the label the
+            // food was logged with: 2 × 470.
+            let amount = app.descendants(matching: .any).matching(identifier: "entry-amount").firstMatch
+            scroll(to: amount, in: app, direction: .up)
+            XCTAssertEqual(amount.stringValue, "2")
+            XCTAssertTrue(waitForText("940 kcal", in: "amount-energy", app: app), "Editing the food changed the logged one")
+
+            // The food itself has the new value. Cancel closes back too.
+            press(editorButton("entry-editor-edit-food", in: app))
+            XCTAssertEqual(foodEnergy(in: app).stringValue, "500")
+            press(app.navigationBars["Edit Food"].buttons["Cancel"].firstMatch)
+            XCTAssertTrue(waitUntilGone("food-form", in: app), "Edit Food didn't close")
+
+            press("entry-save", in: app)
+            XCTAssertTrue(waitUntilGone("entry-save", in: app), "Save didn't close the sheet")
+            XCTAssertTrue(waitForText("940 kcal", in: "entry-row-\(salad)", app: app), "The amount wasn't saved")
+        }
+
+        XCTContext.runActivity(named: "Delete from the sheet, then Undo") { _ in
+            press("entry-row-\(salad)", in: app)
+            press(editorButton("entry-editor-delete", in: app))
+            XCTAssertTrue(waitUntilGone("entry-save", in: app), "Delete from Log didn't close the sheet")
+            XCTAssertTrue(waitForText("Deleted \(salad)", in: "log-deleted", app: app), "No Deleted banner")
+            XCTAssertTrue(waitUntilGone("entry-row-\(salad)", in: app), "The food wasn't deleted")
+            press("log-deleted-undo", in: app)
+            XCTAssertTrue(waitForText("940 kcal", in: "entry-row-\(salad)", app: app), "Undo didn't restore the food as it was")
+        }
 
         press("meal-actions-Breakfast", in: app)
         let edit = app.buttons["Edit Meal…"].firstMatch
         XCTAssertTrue(edit.waitToExist(timeout: 10), "Edit Meal… missing")
         press(edit)
         _ = element("meal-save", in: app)
+        press(app.buttons["Cancel"].firstMatch)
+        XCTAssertTrue(waitUntilGone("meal-save", in: app), "Edit Meal didn't close")
+
+        XCTContext.runActivity(named: "Edit a recipe from the sheet") { _ in
+            let soup = "Tomato lentil soup"
+            press(app.buttons["Previous Day"].firstMatch)
+            press("entry-row-\(soup)", in: app)
+            let editRecipe = editorButton("entry-editor-edit-food", in: app)
+            XCTAssertEqual(editRecipe.label, "Edit Recipe…")
+            press(editRecipe)
+            XCTAssertEqual(element("recipe-name", in: app).value as? String, soup)
+            let servings = recipeServings(in: app)
+            XCTAssertEqual(servings.stringValue, "3")
+            setAmount("2", identifier: "recipe-servings", in: app)
+            XCTAssertTrue(servings.wait(for: \.stringValue, toEqual: "2", timeout: 10), "The servings read \(servings.stringValue ?? "nothing")")
+            press("recipe-save", in: app)
+            XCTAssertTrue(waitUntilGone("recipe-save", in: app), "Save didn't close Edit Recipe")
+
+            // A serving is now 225 kcal; the one logged stays 150.
+            XCTAssertTrue(waitForText("150 kcal", in: "amount-energy", app: app), "Editing the recipe changed the logged one")
+            press(editorButton("entry-editor-edit-food", in: app))
+            XCTAssertEqual(recipeServings(in: app).stringValue, "2", "The recipe wasn't saved")
+            press(app.navigationBars["Edit Recipe"].buttons["Cancel"].firstMatch)
+            XCTAssertTrue(waitUntilGone("recipe-save", in: app), "Edit Recipe didn't close")
+        }
+    }
+
+    /// The end of iPhone's Edit Amount sheet and a logged food's context
+    /// menu, in light and dark mode, for the PR's evidence.
+    @MainActor
+    func testEvidencePhoneFoodActions() throws {
+        try XCTSkipIf(hasInspector, "iPad uses the inspector")
+        let app = launch(appearance: "light")
+        select(section: "log", title: "Log", in: app)
+        for appearance in ["light", "dark"] {
+            setAppearance(appearance, in: app)
+            let name = appearance == "dark" ? "Dark" : "Light"
+            press("entry-row-\(salad)", in: app)
+            _ = editorButton("entry-editor-delete", in: app)
+            attachScreenshot(named: "\(name) phone Edit Amount actions", app: app)
+            press(app.buttons["Cancel"].firstMatch)
+            XCTAssertTrue(waitUntilGone("entry-save", in: app), "The sheet didn't close")
+
+            element("entry-row-\(salad)", in: app).press(forDuration: 1)
+            let item = app.buttons["Add to Favourites"].firstMatch
+            XCTAssertTrue(item.waitToExist(timeout: 10), "Add to Favourites missing")
+            attachFullScreenshot(named: "\(name) phone food menu with Favourites")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+            XCTAssertTrue(item.waitToDisappear(timeout: 10), "The menu didn't close")
+        }
     }
     #endif
 
     // MARK: Helpers
+
+    #if os(iOS)
+    /// One of the Edit Amount sheet's action rows, scrolled into view.
+    @MainActor
+    private func editorButton(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let button = app.buttons.matching(identifier: identifier).firstMatch
+        scroll(to: button, in: app)
+        XCTAssertTrue(button.waitToExist(timeout: 10), "\(identifier) missing")
+        return button
+    }
+
+    /// Edit Food's Energy field, scrolled into view.
+    @MainActor
+    private func foodEnergy(in app: XCUIApplication) -> XCUIElement {
+        let field = app.descendants(matching: .any).matching(identifier: "food-energy").firstMatch
+        // From the margin: a drag in Notes scrolls the field.
+        return scroll(to: field, in: element("food-form", in: app), x: 0.02)
+    }
+
+    /// Edit Recipe's Servings field, scrolled into view.
+    @MainActor
+    private func recipeServings(in app: XCUIApplication) -> XCUIElement {
+        let field = app.descendants(matching: .any).matching(identifier: "recipe-servings").firstMatch
+        return scroll(to: field, in: element("recipe-form", in: app), x: 0.02)
+    }
+    #endif
+
+    /// Chooses `title` (Add to or Remove from Favourites) in the context
+    /// menu of `food`'s row.
+    @MainActor
+    private func chooseFavourite(_ title: String, on food: String, in app: XCUIApplication) {
+        openContextMenu(of: element("entry-row-\(food)", in: app))
+        #if os(macOS)
+        // The Food menu, closed, has an item with the same title.
+        let query = app.menuItems.matching(NSPredicate(format: "title == %@", title))
+        let deadline = Date.now.addingTimeInterval(10)
+        var item: XCUIElement?
+        repeat {
+            item = query.allElementsBoundByIndex.first { $0.isHittable }
+        } while item == nil && Date.now < deadline
+        guard let item else { return XCTFail("\(title) missing from \(food)'s menu") }
+        press(item)
+        #else
+        let item = app.buttons[title].firstMatch
+        XCTAssertTrue(item.waitToExist(timeout: 10), "\(title) missing from \(food)'s menu")
+        press(item)
+        XCTAssertTrue(item.waitToDisappear(timeout: 10), "The menu didn't close")
+        #endif
+    }
 
     @MainActor
     private func exists(_ identifier: String, in app: XCUIApplication) -> Bool {

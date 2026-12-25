@@ -210,6 +210,8 @@ struct QuickCaloriesForm: View {
     private let undoManager: UndoManager?
     /// Called with the entry after it's logged, before the form dismisses.
     private let onLogged: (FoodEntry) -> Void
+    /// Delete from Log, in edit mode only.
+    private let onDelete: (() -> Void)?
 
     /// Where the meal's values come from when it has to be made: read once
     /// (the presenter re-creates this view, and a meal deleted meanwhile has
@@ -235,6 +237,7 @@ struct QuickCaloriesForm: View {
     ) {
         mode = .add(destination)
         self.undoManager = undoManager
+        onDelete = nil
         self.onLogged = onLogged
         self.loggedMeal = loggedMeal
         _draft = State(initialValue: QuickCaloriesDraft(name: prefilledName ?? ""))
@@ -249,9 +252,11 @@ struct QuickCaloriesForm: View {
     }
 
     /// Edits `entry`, a quick calories entry (`entry.isQuickCalories`).
-    init(entry: FoodEntry, undoManager: UndoManager?) {
+    /// `onDelete` closes the form, then deletes the entry.
+    init(entry: FoodEntry, undoManager: UndoManager?, onDelete: @escaping () -> Void) {
         mode = .edit(entry)
         self.undoManager = undoManager
+        self.onDelete = onDelete
         onLogged = { _ in }
         loggedMeal = nil
         _draft = State(initialValue: entry.quickCalories.map { QuickCaloriesDraft($0, energyUnit: .current) } ?? QuickCaloriesDraft())
@@ -271,6 +276,9 @@ struct QuickCaloriesForm: View {
     var body: some View {
         Form {
             QuickCaloriesFields(draft: $draft)
+            if let onDelete {
+                DeleteFromLogSection(action: onDelete)
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("Quick Calories")
@@ -379,12 +387,15 @@ struct QuickCaloriesForm: View {
 /// `QuickCaloriesForm` in edit mode, in its own sheet, with Cancel.
 struct QuickCaloriesEditSheet: View {
     let entry: FoodEntry
+    /// Closes the sheet, then deletes the entry.
+    let onDelete: () -> Void
+
     @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            QuickCaloriesForm(entry: entry, undoManager: undoManager)
+            QuickCaloriesForm(entry: entry, undoManager: undoManager, onDelete: onDelete)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }

@@ -89,6 +89,9 @@ final class QuickLoggingTests: XCTestCase {
         // Log Again on one of today's entries adds a second copy to its meal.
         logEntryAgain("Banana", app: app)
         XCTAssertTrue(waitForCount(2, of: "entry-row-Banana", in: app), "second Banana not added")
+        // The food's favourite, from its entry's context menu and back.
+        entryAction("Banana", item: "Add to Favourites", app: app)
+        entryAction("Banana", item: "Remove from Favourites", app: app)
         // Today's meals can't be logged again as a whole.
         XCTAssertFalse(mealMenuHas("Breakfast", item: "Log Meal Again Today", app: app))
         attachScreenshot(named: "06 Today with a second banana", app: app)
