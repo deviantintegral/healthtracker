@@ -1,9 +1,13 @@
 import XCTest
+#if os(iOS)
+import UIKit
+#endif
 
 /// Restaurant menu import with the stubbed pipeline (`-stub-label-scanner`):
 /// any link reads the sample menu of Juniper Lane Grill (14 foods, with one
 /// column to guess and one food to check), a `.pdf` link reads it as a PDF, a
-/// `no-menu` link has no nutrition, and `-open-menu sample` opens the sample
+/// `specials` link has the burger and one food the menu lacks, a `no-menu`
+/// link has no nutrition, and `-open-menu sample` opens the sample
 /// PDF at launch the way Finder or Files would. `-seed-restaurant-menu YES`
 /// saves the menu, so the evidence tests don't import first.
 ///
@@ -13,6 +17,8 @@ final class RestaurantMenuTests: XCTestCase {
     private let restaurant = "Juniper Lane Grill"
     private let burger = "Lane Smash Burger"
     private let chowder = "Charred Corn Chowder"
+    /// The food only a `specials` link has, by the start of its key.
+    private let special = "smoked trout potato cakes"
     private let renamed = "Juniper Lane Bistro"
 
     private static let stubArguments = ["-stub-label-scanner", "YES", "-ui-appearance", "light", "-ui-animations", "NO"]
@@ -25,9 +31,9 @@ final class RestaurantMenuTests: XCTestCase {
     // MARK: Gate
 
     /// One launch: the opened PDF's preview (and a column's role changed
-    /// there), a link with no menu, a PDF link saved, the page link added to
-    /// the same restaurant, a restaurant food logged, logged again from My
-    /// Foods and undone, and the Restaurants list.
+    /// there), a link with no menu, a PDF link saved, a page of specials
+    /// added to the same restaurant, a restaurant food logged, logged again
+    /// from My Foods and undone, the Restaurants list, and the menu replaced.
     @MainActor
     func testImportLogAndManageARestaurantMenu() {
         let app = launchApp(arguments: Self.stubArguments + ["-ui-test-backups", "YES", "-open-menu", "sample"])
@@ -38,7 +44,7 @@ final class RestaurantMenuTests: XCTestCase {
         XCTContext.runActivity(named: "A link with no menu says so, and a PDF link saves the restaurant") { _ in
             saveFromPDFLink(in: app)
         }
-        XCTContext.runActivity(named: "The page link matches the saved restaurant and adds to its menu") { _ in
+        XCTContext.runActivity(named: "A page of specials matches the saved restaurant and is added to its menu") { _ in
             addFromPageLink(in: app)
         }
         XCTContext.runActivity(named: "A restaurant food is confirmed and logged") { _ in
@@ -47,8 +53,14 @@ final class RestaurantMenuTests: XCTestCase {
         XCTContext.runActivity(named: "The same food goes straight to the amount, and its log is undone") { _ in
             logAgainAndUndo(in: app)
         }
-        XCTContext.runActivity(named: "The restaurant is browsed, renamed, deleted and brought back") { _ in
-            manageRestaurant(in: app)
+        XCTContext.runActivity(named: "The restaurant has its saved foods and the added one") { _ in
+            browseRestaurant(in: app)
+        }
+        XCTContext.runActivity(named: "A newer menu replaces the foods it doesn't have") { _ in
+            replaceMenu(in: app)
+        }
+        XCTContext.runActivity(named: "The restaurant is renamed, deleted and brought back") { _ in
+            renameAndDelete(in: app)
         }
     }
 
@@ -91,7 +103,8 @@ final class RestaurantMenuTests: XCTestCase {
     @MainActor
     private func addFromPageLink(in app: XCUIApplication) {
         openImport(in: app)
-        importLink("example.com/nutrition", in: app)
+        // Two foods, one of them on the menu: its 14 become 15.
+        importLink("example.com/specials", in: app)
         _ = element("restaurant-preview-already-saved", in: app)
         capture("Restaurant 04 Already saved", in: app)
         press("restaurant-preview-add", in: app)
@@ -145,7 +158,7 @@ final class RestaurantMenuTests: XCTestCase {
     }
 
     @MainActor
-    private func manageRestaurant(in app: XCUIApplication) {
+    private func browseRestaurant(in app: XCUIApplication) {
         select(section: "foods", title: "Foods", in: app)
         press("foods-restaurants", in: app)
         _ = element("saved-restaurant-\(restaurant)", in: app)
@@ -155,7 +168,9 @@ final class RestaurantMenuTests: XCTestCase {
         app.typeKey("r", modifierFlags: [.command, .control])
         #endif
         let saved = element("saved-restaurant-\(restaurant)", in: app)
-        XCTAssertTrue(saved[showing: "14 foods"], "The menu doesn't have its 14 foods")
+        XCTAssertTrue(
+            saved.wait(for: \.[showing: "15 foods"], toEqual: true, timeout: 10),
+            "Add to Menu didn't keep the 14 foods and add one")
         capture("Restaurant 10 Restaurants", in: app)
         open(saved)
 
@@ -173,6 +188,62 @@ final class RestaurantMenuTests: XCTestCase {
         #endif
         closed("food-name", in: app)
 
+        let added = scrolled(to: "saved-menu-food-\(special)|", in: app)
+        #if os(iOS)
+        // iPhone's tab bar floats over the end of the list.
+        let tabBar = app.tabBars.firstMatch
+        if tabBar.exists, added.frame.maxY > tabBar.frame.minY {
+            let list = app.collectionViews.firstMatch
+            list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(
+                forDuration: 0.05, thenDragTo: list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                withVelocity: .slow, thenHoldForDuration: 0.2)
+            waitUntilSettled(added)
+        }
+        #else
+        waitUntilSettled(added)
+        #endif
+        capture("Restaurant 12 Added food", in: app)
+    }
+
+    /// Import Newer Menu… from the open menu, answered with Replace Menu.
+    @MainActor
+    private func replaceMenu(in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey("o", modifierFlags: [.command, .control])
+        #else
+        press("restaurant-actions", in: app)
+        press("restaurant-import-newer", in: app)
+        #endif
+        importLink("example.com/nutrition", in: app)
+        press("restaurant-preview-replace", in: app)
+        XCTAssertTrue(
+            shows("Its 15 foods are replaced with the 14 in this import.", in: app), "Replace didn't ask with both counts")
+        capture("Restaurant 13 Replace", in: app)
+        press(app.buttons.matching(NSPredicate(
+            format: "identifier == %@ OR label == %@", "restaurant-preview-replace-confirm", "Replace Menu")).firstMatch)
+        closed("restaurant-preview", in: app)
+
+        let added = prefixed("saved-menu-food-\(special)|", in: app)
+        XCTAssertTrue(added.waitToDisappear(timeout: 10), "Replace kept a food the newer menu doesn't have")
+        // The end of the list is still on screen, so the food isn't only
+        // scrolled away.
+        XCTAssertTrue(
+            prefixed("saved-menu-food-oat and pear crumble|", in: app).waitToExist(timeout: 10), "Replace lost the menu's last food")
+        #if os(iOS)
+        _ = element("undo-banner", in: app)
+        waitForBannerAnimation()
+        #endif
+        capture("Restaurant 14 Replaced", in: app)
+        #if os(macOS)
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(added.waitToExist(timeout: 10), "Undo didn't bring the replaced food back")
+        app.typeKey("z", modifierFlags: [.command, .shift])
+        XCTAssertTrue(added.waitToDisappear(timeout: 10), "Redo didn't replace the menu again")
+        #endif
+    }
+
+    @MainActor
+    private func renameAndDelete(in app: XCUIApplication) {
         rename(to: renamed, in: app)
         XCTAssertTrue(titled(renamed, in: app), "The restaurant wasn't renamed")
         #if os(macOS)
@@ -191,7 +262,7 @@ final class RestaurantMenuTests: XCTestCase {
         app.typeKey("z", modifierFlags: .command)
         #else
         _ = element("undo-banner", in: app)
-        capture("Restaurant 12 Deleted", in: app)
+        capture("Restaurant 15 Deleted", in: app)
         press("undo-banner-undo", in: app)
         #endif
         XCTAssertTrue(
@@ -266,7 +337,7 @@ final class RestaurantMenuTests: XCTestCase {
             _ = element("restaurant-foods-header", in: app)
             XCTAssertTrue(element("reference-foods-header", in: app).exists)
             capture("Restaurant Foods search, \(appearance)", in: app)
-            endSearch(in: app)
+            endFoodsSearch(in: app)
             openAddMenu(in: app)
             #if os(macOS)
             attach(app.menuBars.menuBarItems["File"].menus.firstMatch.screenshot(), named: "Restaurant File menu, \(appearance)")
@@ -469,9 +540,12 @@ final class RestaurantMenuTests: XCTestCase {
         #else
         XCTAssertTrue(target.waitToExist(timeout: 10), "not found")
         // `reveal` leaves a row that is wholly below the sheet, so scroll
-        // the sheet's form to it, or the window's list.
+        // the sheet's form to it, or the list that holds it (scrolling the
+        // window itself moves nothing).
         let sheet = app.sheets.firstMatch
-        let container = sheet.exists ? sheet.scrollViews.firstMatch : app.windows.firstMatch
+        let container = sheet.exists
+            ? sheet.scrollViews.firstMatch
+            : app.scrollViews.containing(.any, identifier: target.identifier).firstMatch
         for _ in 0..<30 {
             let visible = container.frame
             if target.frame.minY >= visible.minY && target.frame.maxY <= visible.maxY { break }
@@ -599,7 +673,29 @@ final class RestaurantMenuTests: XCTestCase {
         #endif
         let confirm = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "restaurant-delete-confirm", "Delete Restaurant")).firstMatch
         XCTAssertTrue(confirm.waitToExist(timeout: 10), "Delete didn't ask first")
+        XCTAssertTrue(shows("and its 14 foods?", in: app), "The replaced menu doesn't have the newer one's 14 foods")
         press(confirm)
+    }
+
+    /// Ends Foods' search. On iPad an open search hides the toolbar's other
+    /// buttons and has no close button: clearing it closes it.
+    @MainActor
+    private func endFoodsSearch(in app: XCUIApplication) {
+        #if os(iOS)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            press(app.searchFields.firstMatch.buttons["Clear text"].firstMatch)
+            XCTAssertTrue(app.searchFields.firstMatch.waitToDisappear(timeout: 10), "Clearing the search didn't close it")
+            return
+        }
+        #endif
+        endSearch(in: app)
+    }
+
+    /// Whether a text containing `text` appears.
+    @MainActor
+    private func shows(_ text: String, in app: XCUIApplication) -> Bool {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text))
+            .firstMatch.waitToExist(timeout: 10)
     }
 
     /// Whether the open screen's title is `title`.

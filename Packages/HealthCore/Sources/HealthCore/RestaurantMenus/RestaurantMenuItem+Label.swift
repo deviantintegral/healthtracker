@@ -8,14 +8,6 @@ extension RestaurantMenuItem {
         "\(menuIdentifier)/\(key)"
     }
 
-    /// The parts of an `itemID`, split at its first "/" (a key may contain
-    /// more, a menu identifier none). Nil when either part is missing.
-    public static func splitItemID(_ id: String) -> (menuIdentifier: String, key: String)? {
-        let parts = id.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false)
-        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
-        return (String(parts[0]), String(parts[1]))
-    }
-
     /// Values per one serving, named as printed.
     public var labelBasis: LabelBasis {
         let printed = servingText.flatMap { $0.isEmpty ? nil : $0 }

@@ -28,8 +28,15 @@ public enum MenuNutrientListReader {
         "valeur nutritive", "amount per serving", "daily value", "dv",
     ]
 
-    /// The daily value after an amount: "8g (11 % DV)".
-    private static var percentage: Regex<Substring> { /\s*\(\s*<?\s*\d[\d.,]*\s*%[^)]*\)\s*$/ }
+    /// The daily value after an amount: "8g (11 % DV)", "29 g 40%".
+    private static var percentage: Regex<Substring> {
+        /\s*(?:\(\s*<?\s*\d[\d.,]*\s*%[^)]*\)|<?\s*\d[\d.,]*\s*%\D*)\s*$/
+    }
+
+    private static func withoutPercentage(_ text: String) -> String {
+        // Matching is slow, and most text has none.
+        text.contains("%") ? text.replacing(percentage, with: "") : text
+    }
 
     private struct List {
         var name: String?
@@ -90,7 +97,7 @@ public enum MenuNutrientListReader {
 
     private static func isAmountOrLabel(_ cell: MenuTableCell) -> Bool {
         if cell.isNumber { return true }
-        let label = cell.text.replacing(percentage, with: "")
+        let label = withoutPercentage(cell.text)
         guard foldedWords(label).count <= 3 else { return false }
         if case .nutrient = MenuColumnMatcher.role(forHeader: label) { return true }
         return false
@@ -109,36 +116,64 @@ public enum MenuNutrientListReader {
         return above.text
     }
 
-    /// The names and values a line pairs.
-    private static func fields(in cells: [MenuTableCell]) -> [MenuListItem.Field] {
+    /// The names and values a line pairs. A line that begins with a value has
+    /// each value before its name.
+    private static func fields(in line: [MenuTableCell]) -> [MenuListItem.Field] {
+        // A daily value in a cell of its own is neither.
+        let cells = line.filter { !withoutPercentage($0.text).isEmpty }
+        var valuesFirst = cells.first?.isNumber == true
         var fields: [MenuListItem.Field] = []
         var index = 0
         while index < cells.count {
+            // After one large value and its name, a list with names first.
+            if valuesFirst, isPairs(cells[index...]) { valuesFirst = false }
             let text = cells[index].text
             // "Calories 640" or "Fat: 31 g" in one cell, else the name's cell
-            // and the value's after it.
-            if let match = text.wholeMatch(of: /(.*?[^\d\s<.,:])\s*:?\s+(<?\s*\d[\d.,]*\s*(?:g|mg|mcg|µg|kcal|kJ|cal|mL)?)/),
-               let field = field(label: String(match.1), value: String(match.2)) {
+            // and the value's beside it.
+            if let field = field(inOneCell: text) {
                 fields.append(field)
-            } else if index + 1 < cells.count, let field = field(label: text, value: cells[index + 1].text) {
-                fields.append(field)
-                index += 1
+            } else if index + 1 < cells.count, !valuesFirst || cells[index].isNumber {
+                let next = cells[index + 1].text
+                if let field = valuesFirst ? field(label: next, value: text) : field(label: text, value: next) {
+                    fields.append(field)
+                    index += 1
+                }
             }
             index += 1
         }
         return fields
     }
 
+    /// Whether cells are names each followed by a value.
+    private static func isPairs(_ cells: ArraySlice<MenuTableCell>) -> Bool {
+        cells.count.isMultiple(of: 2) && cells.enumerated().allSatisfy { $1.isValue == !$0.isMultiple(of: 2) }
+    }
+
+    private static func field(inOneCell text: String) -> MenuListItem.Field? {
+        // The name, then an amount, or two of them, which are flagged.
+        let pair = #/
+            (.*?[^\d\s<.,:]) \s*:?\s+
+            (
+                <?\s*\d[\d.,]*\s*(?:g|mg|mcg|µg|kcal|kJ|cal|mL)?
+                (?:\s*[\/⁄]\s*\d[\d.,]*\s*(?:g|mg|mcg|µg|kcal|kJ|cal|mL)?)?
+            )
+            /#
+        guard let match = withoutPercentage(text).wholeMatch(of: pair) else { return nil }
+        return field(label: String(match.1), value: String(match.2))
+    }
+
     private static func field(label: String, value: String) -> MenuListItem.Field? {
         let label = label.trimmingCharacters(in: CharacterSet(charactersIn: ": "))
-        let value = value.replacing(percentage, with: "")
+        let value = withoutPercentage(value)
         let words = foldedWords(label)
         // Longer text is a sentence that happens to name a nutrient.
         guard words.count <= 5 else { return nil }
         let role = MenuColumnMatcher.role(forHeader: label)
         switch role {
         case .nutrient:
-            guard !value.isEmpty, MenuCell.isBlank(value) || MenuCell.number(value) != nil, !value.contains("%") else { return nil }
+            // A name with a number in it has its own value, or isn't one.
+            guard !label.contains(where: \.isNumber), !value.isEmpty, !value.contains("%"),
+                  MenuCell.isBlank(value) || MenuCell.number(value) != nil || MenuCell.isTwoNumbers(value) else { return nil }
         case .servingSize:
             // "Servings per container" counts servings; it isn't a size.
             guard !words.contains("servings") else { return nil }

@@ -161,6 +161,8 @@ enum MenuPageLoader {
             html = RestaurantImportSamples.pageWithoutMenuHTML
         } else if link.contains("single") {
             html = RestaurantImportSamples.singleFoodHTML
+        } else if link.contains("specials") {
+            html = RestaurantImportSamples.specialsHTML
         } else if URL(string: link)?.pathExtension.lowercased() == "pdf" {
             do {
                 return try await MenuPDFExtractor.extract(from: RestaurantImportSamples.menuPDF(), fileName: "sample-menu.pdf")

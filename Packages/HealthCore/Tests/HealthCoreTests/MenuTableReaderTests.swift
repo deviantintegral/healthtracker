@@ -21,10 +21,37 @@ struct MenuTableReaderTests {
         ("Vitamin A (% DV)", .percentDailyValue), ("% Daily Value", .percentDailyValue),
         ("Calcium % VQ", .percentDailyValue), ("Iron (%)", .percentDailyValue),
         ("Menu Item", .itemName), ("Smart Pts", .notUsed), ("Roughage (g)", .notUsed),
+        ("Weight Watchers Points", .notUsed), ("SmartPoints per Serving", .notUsed), ("Calcium DV", .percentDailyValue),
         ("Contains Egg", .notUsed), ("", .notUsed), ("Calories from Fat", .notUsed), ("Vitamin D (IU)", .notUsed),
     ])
     func otherHeaders(header: String, role: MenuColumnRole) {
         #expect(MenuColumnMatcher.role(forHeader: header) == role)
+    }
+
+    /// A quantity close to a nutrient's, or two nutrients in one column.
+    @Test(arguments: [
+        "Net Carbs (g)", "Net Carbohydrate", "Carbs, net (g)", "Glucides nets (g)", "Digestible Carbohydrate (g)",
+        "Sugar Alcohol (g)", "Sugar Alcohols", "Polyols (g)", "Polyalcools (g)", "Alcools de sucre (g)", "Sugars, added (g)",
+        "Saturated + Trans Fat (g)", "Saturated and Trans Fat", "Total Fat (g) / Sat Fat (g)", "Total Fat Sat Fat (g)",
+        "Saturés + trans (g)", "Lipides / Saturés (g)", "Carbs / Fibre (g)", "Fat Calories", "Salt / Sodium (mg)",
+    ])
+    func headersOfOtherQuantitiesAreRefused(header: String) {
+        #expect(MenuColumnMatcher.role(forHeader: header) == .notUsed)
+    }
+
+    /// Two languages, a group's title or a nutrient's family aren't a second
+    /// nutrient.
+    @Test(arguments: [
+        ("Fat / Lipides (g)", Nutrient.totalFat), ("Saturated / Saturés (g)", .saturatedFat),
+        ("Saturated Fat / Lipides saturés (g)", .saturatedFat), ("Fat, Saturated (g)", .saturatedFat),
+        ("Fat Saturated Fat (g)", .saturatedFat), ("Lipides saturés", .saturatedFat), ("Gras trans (g)", .transFat),
+        ("Total Carbohydrate", .totalCarbohydrate), ("Carbohydrate / Glucides (g)", .totalCarbohydrate),
+        ("Total Sugars (g)", .totalSugars), ("of which sugars (g)", .totalSugars),
+        ("Carbohydrate of which sugars (g)", .totalSugars), ("Added Sugars (g)", .addedSugars),
+        ("Sucres ajoutés (g)", .addedSugars), ("Energy kJ / kcal", .energy), ("Calories / Énergie (kcal)", .energy),
+    ])
+    func headersNamingOneNutrientTwice(header: String, nutrient: Nutrient) {
+        #expect(MenuColumnMatcher.role(forHeader: header) == .nutrient(nutrient))
     }
 
     @Test func statedUnitsConvert() {
@@ -55,8 +82,6 @@ struct MenuTableReaderTests {
         #expect(table.columns[5].unit == .milligrams)
         #expect(headings(table) == ["Starters", "Salads", "Burgers", "Mains", "Desserts", "Drinks"])
         #expect(items(table).count == 60)
-        #expect(items(table).filter(\.indented).map(\.name)
-            == ["Honey Mustard Dip", "Plum Dip", "Smoky Ranch Dip", "Sriracha Mayo"])
         #expect(items(table).first { $0.name == "Plum Dip" }?.cells[8] == "<1")
         try expectMatchesExpected(table, "standard-en")
     }
@@ -226,7 +251,6 @@ struct MenuTableReaderTests {
         var name: String
         var section: String?
         var cells: [String?]
-        var indented: Bool
     }
 
     private func items(_ table: MenuRawTable) -> [Item] {
@@ -236,8 +260,8 @@ struct MenuTableReaderTests {
             case .heading(let text):
                 section = text
                 return nil
-            case .item(let name, let cells, let indented):
-                return Item(name: name, section: section, cells: cells, indented: indented)
+            case .item(let name, let cells):
+                return Item(name: name, section: section, cells: cells)
             }
         }
     }

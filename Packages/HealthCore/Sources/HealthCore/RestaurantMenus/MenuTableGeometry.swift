@@ -7,6 +7,8 @@ struct MenuTableCell {
     /// Kept, because every rule asks and reading one is slow.
     private(set) var isNumber: Bool
     var minX, maxX, minY, maxY: Double
+    /// Whether this is a column's header under a title several share.
+    private(set) var isUnderTitle = false
 
     init(_ run: PositionedText) {
         text = run.text.trimmingCharacters(in: .whitespaces)
@@ -46,12 +48,23 @@ struct MenuTableCell {
         maxY = max(maxY, other.maxY)
     }
 
+    /// Puts a title printed over several columns before this header's text.
+    /// The box stays the column's own.
+    mutating func put(under title: MenuTableCell) {
+        text = title.text + " " + text
+        isUnderTitle = true
+        isNumber = false
+    }
+
     private static func isNumber(_ text: String) -> Bool {
         // Settles most text without the slow parsing in `MenuCell`.
         guard let first = text.first, first.isNumber || "<.,".contains(first), text.count <= 40 else { return false }
+        // Two sizes in one cell are a value of their column, though not one
+        // that can be read.
+        if MenuCell.isTwoNumbers(text) { return true }
         let (number, unit) = LabelNormalizer.splitAmount(text)
         guard unit.isEmpty || MenuColumnMatcher.isUnit(unit) else { return false }
-        return MenuCell.number(number) != nil
+        return MenuCell.number(number) != nil || LabelNumber.parse(number) != nil
     }
 
     /// Text that stands in for a number a menu doesn't give.

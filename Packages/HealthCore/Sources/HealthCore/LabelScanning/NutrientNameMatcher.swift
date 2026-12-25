@@ -39,14 +39,35 @@ public enum NutrientNameMatcher {
         (.nutrient(.energy), ["calories", "calorie", "energy", "energie"]),
     ]
 
+    /// `phrases` as `foldedWords` gives them, folded once: folding is slow.
+    private static let foldedPhrases = phrases.map { ($0.0, $0.1.map(foldedWords)) }
+
     public static func match(_ name: String) -> Match {
         let words = foldedWords(name)
-        for (match, candidates) in phrases {
-            for candidate in candidates where contains(words, phrase: foldedWords(candidate)) {
+        for (match, candidates) in foldedPhrases {
+            for candidate in candidates where contains(words, phrase: candidate) {
                 return match
             }
         }
         return .unknown
+    }
+
+    /// Every different thing folded `words` name. A word belongs to the first
+    /// name that has it, so "saturated fat" also names fat, but "added
+    /// sugars" doesn't name sugars again.
+    static func matches(in words: [String]) -> [Match] {
+        var words = words
+        var found: [Match] = []
+        for (match, candidates) in foldedPhrases {
+            for phrase in candidates {
+                while let start = words.indices.first(where: { words[$0...].starts(with: phrase) }) {
+                    // Keeps the words around it apart.
+                    words.replaceSubrange(start..<(start + phrase.count), with: [""])
+                    if !found.contains(match) { found.append(match) }
+                }
+            }
+        }
+        return found
     }
 
     /// Words that can follow a name: "Sucres totaux", "Fibres alimentaires".

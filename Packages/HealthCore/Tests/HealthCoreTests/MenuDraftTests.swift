@@ -110,6 +110,97 @@ struct MenuDraftTests {
         #expect(draft.items[4].servingText == nil)
     }
 
+    /// Two sizes, or kilocalories and kilojoules, aren't one number. A row of
+    /// them is still a food.
+    @Test(arguments: ["300/600", "300 / 600", "300⁄600"])
+    func aCellWithTwoNumbersGivesNoValue(cell: String) throws {
+        var runs = header(["Calories", "Fat (g)", "Protein (g)"])
+        runs += row("Soup", [cell, "8", "3"], y: 20) + row("Stew", [cell, "4/8", "3/6"], y: 33)
+        let draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+        #expect(draft.items.map(\.name) == ["Soup", "Stew"])
+        #expect(draft.items.map(\.nutrients) == [[.totalFat: 8, .protein: 3], [:]])
+        #expect(draft.flags["soup|"]?.contains(.notANumber(.energy, text: cell)) == true)
+        #expect(draft.flags["stew|"]?.contains(.notANumber(.protein, text: "3/6")) == true)
+    }
+
+    /// A percentage, or a unit the nutrient isn't measured in.
+    @Test func cellsInAnotherMeasureAreFlagged() throws {
+        var runs = header(["Calories", "Fat (g)", "Sodium (mg)", "Protein (g)"])
+        runs += row("Soup", ["200", "12%", "31 mL", "3"], y: 20) + row("Stew", ["300", "12%", "31 mL", "5%"], y: 33)
+        let draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+        #expect(draft.items.map(\.nutrients) == [[.energy: 200, .protein: 3], [.energy: 300]])
+        let soup = draft.flags["soup|"] ?? [], stew = draft.flags["stew|"] ?? []
+        #expect(soup.contains(.notANumber(.totalFat, text: "12%")))
+        #expect(soup.contains(.notANumber(.sodium, text: "31 mL")))
+        #expect(!soup.contains(.fewValues))
+        #expect(stew.contains(.fewValues))
+        #expect(MenuItemFlag.notANumber(.sodium, text: "31 mL").message(energyUnit: .kilocalories)
+            == "The menu shows “31 mL” for Sodium, which can’t be read as an amount.")
+    }
+
+    /// Unknown headers may be suggested a nutrient; those a rule refuses may
+    /// not, but the user can still choose one.
+    @Test func refusedColumnsAreNeverSuggested() throws {
+        let refused = [
+            "Vitamin D (IU)", "Salt (g)", "Cholesterol (g)", "Calories from Fat", "Net Carbs (g)", "Saturated + Trans Fat (g)",
+            "Weight Watchers Points",
+        ]
+        var runs = header(["Calories", "Fat (g)", "Protein (g)", "Roughage (g)"] + refused)
+        runs += row("Soup", (1...11).map(String.init), y: 20)
+        var draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+        #expect(draft.tables[0].columns.map(\.headerText).suffix(7) == refused[...])
+        #expect(draft.tables[0].columns.suffix(8).allSatisfy { $0.role == .notUsed })
+        #expect(draft.unrecognisedHeaders.map(\.headerText) == ["Roughage (g)"])
+
+        let before = draft.items
+        for header in refused { draft.applySuggestion(.sodium, forHeader: header) }
+        #expect(draft.items == before)
+        draft.setRole(.nutrient(.sodium), table: 0, column: 5)
+        #expect(draft.items[0].nutrients[.sodium] == 6000)
+    }
+
+    /// A table needs three nutrient columns. One a rule refuses still names
+    /// a nutrient.
+    @Test func refusedColumnsStillMakeATable() throws {
+        let runs = header(["Calories", "Fat (g)", "Net Carbs (g)"]) + row("Soup", ["200", "8", "12"], y: 20)
+        let draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+        #expect(draft.items.map(\.nutrients) == [[.energy: 200, .totalFat: 8]])
+    }
+
+    /// Same-named foods of different sections are told apart by the section,
+    /// whatever their order, and within one by order.
+    @Test func repeatedNamesAreKeyedByTheirSection() throws {
+        func keys(_ foods: [(section: String?, energy: String)]) throws -> [String: Double] {
+            var runs = header(["Calories", "Fat (g)", "Protein (g)"])
+            for (index, food) in foods.enumerated() {
+                let y = 20 + 40 * Double(index)
+                if let section = food.section { runs.append(run(section, x: 0, y: y, height: 10)) }
+                runs += row("Fries", [food.energy, "8", "3"], y: y + 16)
+            }
+            let items = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs)).items
+            #expect(items.count == foods.count)
+            return try Dictionary(items.map { ($0.key, try #require($0.nutrients[.energy])) }, uniquingKeysWith: { _, _ in
+                Issue.record("Two foods share a key")
+                return 0
+            })
+        }
+        let kids = (section: String?.some("Kids  Menu"), energy: "200"), sides = (section: String?.some("Sides"), energy: "400")
+        let menu = try keys([kids, sides])
+        #expect(menu["fries|"] == nil)
+        #expect(try keys([sides, kids]) == menu)
+        #expect(try keys([(section: "KIDS MENU", energy: "200"), sides]) == menu)
+        #expect(try keys([sides]) == ["fries|": 400])
+
+        // Two in one section: the other section's key doesn't change.
+        let three = try keys([kids, sides, (section: "Sides", energy: "500")])
+        #expect(three.count == 3)
+        #expect(menu.allSatisfy { three[$0.key] == $0.value })
+        // Names with a key's own separators in them.
+        let marked = [("Sides", "1"), ("Sides", "2"), ("Sides#2", "3"), ("Sides|#2", "4"), ("Sides|", "5")]
+            .map { (section: String?.some($0.0), energy: $0.1) }
+        #expect(try keys(marked) == keys([marked[4], marked[3], marked[2], marked[0], marked[1]]))
+    }
+
     @Test func labelChecksAreKept() throws {
         var runs = header(["Calories", "Fat (g)", "Carbs (g)", "Protein (g)"])
         runs += row("Toast", ["900", "1", "20", "3"], y: 20)
@@ -149,6 +240,52 @@ struct MenuDraftTests {
             short.runs.removeAll { $0.text == lines[dropped].0 }
             #expect(throws: MenuReadError.noNutritionFound) { try MenuImportReader.read(short) }
         }
+    }
+
+    /// Each value printed before its label, in one line or several.
+    @Test func listOfValuesBeforeTheirLabels() throws {
+        let cells = ["540", "Calories", "29 g", "Fat", "40%", "45 g", "Carbs", "22 g", "Protein"]
+        let oneLine = cells.enumerated().map { run($1, x: 80 * Double($0), y: 24) }
+        let lines = cells.filter { $0 != "40%" }.enumerated().map { run($1, x: 80 * Double($0 % 2), y: 24 + 13 * Double($0 / 2)) }
+        for runs in [oneLine, lines] {
+            let document = MenuDocument(kind: .webPage, runs: [run("Bacon Egger", x: 0, y: 0, height: 14)] + runs)
+            let item = try #require(try MenuImportReader.read(document).items.first)
+            #expect(item.name == "Bacon Egger")
+            #expect(item.nutrients == [.energy: 540, .totalFat: 29, .totalCarbohydrate: 45, .protein: 22])
+        }
+    }
+
+    /// One large value and its label, beside a list with labels first.
+    @Test func aValueBesideAListWithLabelsFirst() throws {
+        let cells = ["540", "Calories", "Fat", "29 g", "Protein", "22 g"]
+        let runs = [run("Bacon Egger", x: 0, y: 0, height: 14)] + cells.enumerated().map { run($1, x: 80 * Double($0), y: 24) }
+        let item = try #require(try MenuImportReader.read(MenuDocument(kind: .webPage, runs: runs)).items.first)
+        #expect(item.nutrients == [.energy: 540, .totalFat: 29, .protein: 22])
+    }
+
+    /// The daily value after an amount, with or without brackets, in the
+    /// amount's cell or its own.
+    @Test(arguments: ["40%", "(40%)", "40 % DV", "<1%"])
+    func listAmountsBeforeAPercentage(percentage: String) throws {
+        var runs = [run("Bacon Egger", x: 0, y: 0, height: 14), run("Calories 540", x: 0, y: 24)]
+        runs += [run("Fat 29 g \(percentage)", x: 0, y: 37)]
+        runs += [run("Carbs", x: 0, y: 50), run("45 g \(percentage)", x: 100, y: 50)]
+        runs += [run("Protein", x: 0, y: 63), run("22 g", x: 100, y: 63), run(percentage, x: 200, y: 63)]
+        let item = try #require(try MenuImportReader.read(MenuDocument(kind: .webPage, runs: runs)).items.first)
+        #expect(item.nutrients == [.energy: 540, .totalFat: 29, .totalCarbohydrate: 45, .protein: 22])
+    }
+
+    /// A list's value for two sizes is flagged, as a table's is.
+    @Test func listValuesWithTwoNumbersAreFlagged() throws {
+        let lines = [("Calories", "540"), ("Fat", "29 g"), ("Carbs", "45 g"), ("Protein", "22/44")]
+        var runs = [run("Bacon Egger", x: 0, y: 0, height: 14), run("Sodium 600/900 mg", x: 0, y: 76)]
+        for (index, line) in lines.enumerated() {
+            runs += [run(line.0, x: 0, y: 24 + 13 * Double(index)), run(line.1, x: 200, y: 24 + 13 * Double(index))]
+        }
+        let draft = try MenuImportReader.read(MenuDocument(kind: .webPage, runs: runs))
+        #expect(draft.items.map(\.nutrients) == [[.energy: 540, .totalFat: 29, .totalCarbohydrate: 45]])
+        #expect(draft.flags["bacon egger|"]?.contains(.notANumber(.protein, text: "22/44")) == true)
+        #expect(draft.flags["bacon egger|"]?.contains(.notANumber(.sodium, text: "600/900 mg")) == true)
     }
 
     @Test(arguments: [

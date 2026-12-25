@@ -596,6 +596,7 @@ struct FoodsView: View {
         .onAppear(perform: receiveOpenedMenu)
         .onChange(of: openedMenu) { receiveOpenedMenu() }
         .onChange(of: sheet == nil) { receiveOpenedMenu() }
+        .onChange(of: restaurantsBusy) { receiveOpenedMenu() }
         .onChange(of: recipeFileFailure == nil) {
             chooseAnotherRecipeFileIfAsked()
             receiveOpenedRecipe()
@@ -687,9 +688,10 @@ struct FoodsView: View {
     }
 
     /// Shows the import for the PDF waiting in `openedMenu` once nothing
-    /// else is up; a recipe file waiting too goes first.
+    /// else is up, here or on the Restaurants screens; a recipe file waiting
+    /// too goes first.
     private func receiveOpenedMenu() {
-        guard let url = openedMenu, openedRecipe == nil, sheet == nil, recipeFileFailure == nil else { return }
+        guard let url = openedMenu, openedRecipe == nil, sheet == nil, !restaurantsBusy, recipeFileFailure == nil else { return }
         openedMenu = nil
         OpenedFiles.retain(url)
         sheet = .importMenu(reading: .file(url))

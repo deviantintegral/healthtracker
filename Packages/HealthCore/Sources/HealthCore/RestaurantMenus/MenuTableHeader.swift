@@ -4,7 +4,7 @@ import Foundation
 struct MenuTableHeader {
     var columns: [MenuTableCell]
     var units: [MenuColumnUnit?]
-    var roles: [MenuColumnRole]
+    var readings: [MenuColumnMatcher.Reading]
     var top: Double
     var bottom: Double
     /// The height of one line of the header's text.
@@ -12,8 +12,10 @@ struct MenuTableHeader {
     /// The upright lines it uses, including a units row.
     var lines: Range<Int>
 
+    /// Refused ones and those under a percent-daily-value title count:
+    /// they're a nutrition table's all the same.
     var nutrientColumns: Int {
-        roles.filter { if case .nutrient = $0 { true } else { false } }.count
+        zip(columns, readings).count { $0.isUnderTitle || $1.namesNutrient }
     }
 
     /// A table is one only with at least this many nutrient columns, so prose
@@ -23,7 +25,7 @@ struct MenuTableHeader {
     private init(columns: [MenuTableCell], top: Double, bottom: Double, lineHeight: Double, lines: Range<Int>) {
         self.columns = columns.sorted { ($0.minX, $0.text) < ($1.minX, $1.text) }
         self.units = self.columns.map { MenuColumnMatcher.unit(forHeader: $0.text) }
-        self.roles = self.columns.map { MenuColumnMatcher.role(forHeader: $0.text) }
+        self.readings = self.columns.map { MenuColumnMatcher.reading(forHeader: $0.text) }
         self.top = top
         self.bottom = bottom
         self.lineHeight = lineHeight
@@ -72,12 +74,15 @@ struct MenuTableHeader {
         // Too little text for a header, which saves matching it.
         guard block.map(\.count).reduce(0, +) >= minimumNutrientColumns else { return nil }
 
+        var columns = stack(block, lines: page.lines[start...])
+        var top = block[0].map(\.minY).min()!
+        let isTitled = putUnderTitles(above: &top, in: page, columns: &columns)
         let header = MenuTableHeader(
-            columns: stack(block, lines: page.lines[start...]),
-            top: block[0].map(\.minY).min()!,
+            columns: columns,
+            top: top,
             bottom: block[block.count - 1].map(\.maxY).max()!,
             lineHeight: median(block.flatMap { $0.map(\.height) }),
-            lines: start..<(start + block.count))
+            lines: (isTitled ? start - 1 : start)..<(start + block.count))
         return header.nutrientColumns >= minimumNutrientColumns ? header : nil
     }
 
@@ -95,6 +100,7 @@ struct MenuTableHeader {
         var columns = block[block.count - 1]
         for (line, runs) in zip(block, lines).dropLast().reversed() {
             for cell in line {
+                if putUnder(cell, of: line, columns: &columns) { continue }
                 let under = columns.indices.filter { columns[$0].overlapX(cell) > 0 }
                     .sorted { columns[$0].minX < columns[$1].minX }
                 if under.isEmpty {
@@ -132,6 +138,65 @@ struct MenuTableHeader {
             columns.indices.allSatisfy { (parts[i].overlapX(columns[$0]) > 0) == ($0 == i) }
         }
         return isOneEach ? parts : []
+    }
+
+    // MARK: Percent daily value titles
+
+    /// Nutrients whose bare numbers are often percentages.
+    private static let vitaminsAndMinerals: Set<Nutrient> = [
+        .vitaminA, .vitaminC, .vitaminD, .calcium, .iron, .potassium,
+    ]
+
+    /// Puts a percent-daily-value title before the header of every column
+    /// it's over, so that none of their percentages is read as an amount.
+    /// False when `title` isn't one, or is over fewer columns than `minimum`.
+    /// - Parameters:
+    ///   - line: the line the title is on.
+    ///   - minimum: 2 where a title over one column is joined to its header
+    ///     as any other text is.
+    private static func putUnder(
+        _ title: MenuTableCell, of line: [MenuTableCell], columns: inout [MenuTableCell], minimum: Int = 2
+    ) -> Bool {
+        guard MenuColumnMatcher.isPercentTitle(title.text) else { return false }
+        let order = columns.indices.sorted { columns[$0].minX < columns[$1].minX }
+        let over = order.indices.filter { columns[order[$0]].overlapX(title) > 0 }
+        // A title centred over an even number of columns can be over none.
+        let middle = order.count { columns[$0].midX < title.midX }
+        var first = over.first ?? middle
+        var end = over.last.map { $0 + 1 } ?? middle
+
+        // The title is often narrower than the columns it's for. Beside them,
+        // a vitamin or mineral with no unit and no title of its own can't be
+        // told from one of them.
+        func isUnder(_ position: Int) -> Bool {
+            guard order.indices.contains(position) else { return false }
+            let column = columns[order[position]]
+            guard case .nutrient(let nutrient) = MenuColumnMatcher.role(forHeader: column.text) else { return false }
+            return vitaminsAndMinerals.contains(nutrient) && MenuColumnMatcher.unit(forHeader: column.text) == nil
+                && !line.contains { $0.overlapX(column) > 0 }
+        }
+        while isUnder(first - 1) { first -= 1 }
+        while isUnder(end) { end += 1 }
+        // Energy has no daily value, so text over it as well is a note.
+        guard end - first >= (over.isEmpty ? 1 : minimum),
+              !order[first..<end].contains(where: { MenuColumnMatcher.role(forHeader: columns[$0].text) == .nutrient(.energy) })
+        else { return false }
+        for position in first..<end { columns[order[position]].put(under: title) }
+        return true
+    }
+
+    /// Finds such titles on the line above a header, which can be further off
+    /// than a header's own lines are, and moves `top` up to them.
+    private static func putUnderTitles(
+        above top: inout Double, in page: MenuTablePage, columns: inout [MenuTableCell]
+    ) -> Bool {
+        guard let line = page.lines.last(where: { $0.map(\.maxY).max()! <= top }) else { return false }
+        let cells = MenuTablePage.headerCells(of: line)
+        guard cells.filter(\.isNumber).count < 2, top - cells.map(\.maxY).max()! <= 2 * cells[0].height else { return false }
+        var isTitled = false
+        for cell in cells where putUnder(cell, of: cells, columns: &columns, minimum: 1) { isTitled = true }
+        if isTitled { top = cells.map(\.minY).min()! }
+        return isTitled
     }
 
     // MARK: Rotated headers
@@ -213,6 +278,10 @@ struct MenuTableHeader {
             }
         }
         for cell in level {
+            if putUnder(cell, of: level, columns: &columns) {
+                top = min(top, cell.minY)
+                continue
+            }
             if let index = columns.indices.first(where: { columns[$0].overlapX(cell) > 0 }) {
                 columns[index].append(cell)
             } else {
@@ -221,6 +290,7 @@ struct MenuTableHeader {
             top = min(top, cell.minY)
         }
 
+        _ = putUnderTitles(above: &top, in: page, columns: &columns)
         let range = (used.first ?? 0)..<(used.last.map { $0 + 1 } ?? 0)
         let header = MenuTableHeader(columns: columns, top: top, bottom: bottom, lineHeight: thickness, lines: range)
         return header.nutrientColumns >= minimumNutrientColumns ? header : nil
@@ -257,7 +327,7 @@ struct MenuTableHeader {
             guard let column = distances.min(by: { $0.0 < $1.0 })?.1 else { continue }
             let text = header.columns[column].text + " " + cell.text
             header.units[column] = MenuColumnMatcher.unit(forHeader: text)
-            header.roles[column] = MenuColumnMatcher.role(forHeader: text)
+            header.readings[column] = MenuColumnMatcher.reading(forHeader: text)
         }
         header.bottom = cells.map(\.maxY).max()!
         header.lines = (lines.isEmpty ? index : lines.lowerBound)..<(index + 1)

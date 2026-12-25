@@ -17,6 +17,12 @@ public struct MenuDraft: Sendable {
         public fileprivate(set) var roleSource: RoleSource
         /// The unit the column states; nil means the nutrient's own.
         public let unit: MenuColumnUnit?
+        /// Whether a rule decided the column can't be used, such as salt. Only
+        /// the user may choose a nutrient for it.
+        public let isRefused: Bool
+
+        /// Whether no rule knows the header and nobody has chosen a role.
+        fileprivate var isUnrecognised: Bool { role == .notUsed && roleSource == .rule && !isRefused }
     }
 
     public struct Table: Hashable, Sendable {
@@ -47,7 +53,9 @@ public struct MenuDraft: Sendable {
         self.tables = tables.map { table in
             Table(
                 columns: table.columns.map {
-                    Column(headerText: $0.headerText, role: $0.role, roleSource: .rule, unit: $0.unit)
+                    Column(
+                        headerText: $0.headerText, role: $0.role, roleSource: .rule, unit: $0.unit,
+                        isRefused: $0.isRefused)
                 },
                 rows: table.rows)
         }
@@ -55,17 +63,17 @@ public struct MenuDraft: Sendable {
         readItems()
     }
 
-    /// The columns no rule named whose cells are mostly numbers, once per
-    /// header.
+    /// The columns no rule knows whose cells are mostly numbers, once per
+    /// header. Those a rule refuses aren't among them.
     public var unrecognisedHeaders: [UnrecognisedHeader] {
         var headers: [String] = []
         var cells: [String: [String]] = [:]
         for table in tables {
             for (index, column) in table.columns.enumerated()
-            where column.role == .notUsed && column.roleSource == .rule && !column.headerText.isEmpty {
+            where column.isUnrecognised && !column.headerText.isEmpty {
                 if cells[column.headerText] == nil { headers.append(column.headerText) }
                 cells[column.headerText, default: []] += table.rows.compactMap { row in
-                    guard case .item(_, let values, _) = row, let text = values[index], !MenuCell.isBlank(text)
+                    guard case .item(_, let values) = row, let text = values[index], !MenuCell.isBlank(text)
                     else { return nil }
                     return text
                 }
@@ -88,13 +96,13 @@ public struct MenuDraft: Sendable {
     }
 
     /// Takes a model's guess for every column headed `header` that no rule
-    /// named and the user hasn't set. A nil guess changes nothing.
+    /// knows and the user hasn't set. A nil guess changes nothing.
     public mutating func applySuggestion(_ nutrient: Nutrient?, forHeader header: String) {
         guard let nutrient else { return }
         for table in tables.indices {
             for column in tables[table].columns.indices {
                 let current = tables[table].columns[column]
-                if current.headerText == header, current.role == .notUsed, current.roleSource == .rule {
+                if current.headerText == header, current.isUnrecognised {
                     tables[table].columns[column].role = .nutrient(nutrient)
                     tables[table].columns[column].roleSource = .modelGuess
                 }
@@ -125,30 +133,27 @@ public struct MenuDraft: Sendable {
     }
 
     private mutating func readItems() {
+        /// Each with the key it would have alone.
         var items: [RestaurantMenuItem] = []
-        var flags: [String: [MenuItemFlag]] = [:]
-        var keys: Set<String> = []
-        /// The items read so far, by the key they'd have alone.
-        var namesakes: [String: [RestaurantMenuItem]] = [:]
+        var found: [[MenuItemFlag]] = []
+        /// Where the items read so far are, by that key.
+        var namesakes: [String: [Int]] = [:]
 
         func add(name: String, section: String?, values: [Value], isTableRow: Bool) {
-            var item = Self.item(name: name, section: section, values: values)
-            let base = item.key
-            let others = namesakes[base] ?? []
+            let item = Self.item(name: name, section: section, values: values)
+            let others = namesakes[item.key] ?? []
             // A page can repeat the last rows of the one before.
-            if others.contains(where: { $0.section == section && $0.nutrients == item.nutrients }) { return }
-            var count = 1
-            while !keys.insert(item.key).inserted {
-                count += 1
-                item.key = "\(base)#\(count)"
-            }
-            namesakes[base] = others + [item]
+            if others.contains(where: { items[$0].section == section && items[$0].nutrients == item.nutrients }) { return }
+            namesakes[item.key] = others + [items.count]
             let cells = values.compactMap { value in
-                if case .nutrient(let nutrient) = value.role { (nutrient: nutrient, text: value.text) } else { nil }
+                if case .nutrient(let nutrient) = value.role {
+                    (nutrient: nutrient, text: value.text, unit: value.unit)
+                } else {
+                    nil
+                }
             }
-            let found = MenuItemChecks.flags(for: item, cells: cells, isTableRow: isTableRow)
-            if !found.isEmpty { flags[item.key] = found }
             items.append(item)
+            found.append(MenuItemChecks.flags(for: item, cells: cells, isTableRow: isTableRow))
         }
 
         var section: String?
@@ -157,7 +162,7 @@ public struct MenuDraft: Sendable {
                 switch row {
                 case .heading(let text):
                     section = text
-                case .item(let name, let cells, _):
+                case .item(let name, let cells):
                     let values = zip(table.columns, cells).map { column, text in
                         Value(role: column.role, source: column.roleSource, unit: column.unit, text: text)
                     }
@@ -172,12 +177,13 @@ public struct MenuDraft: Sendable {
         }
         // Nothing printed tells these apart.
         for others in namesakes.values where others.count > 1 {
-            for (_, same) in Dictionary(grouping: others, by: \.section) where same.count > 1 {
-                for item in same { flags[item.key, default: []].insert(.sameName, at: 0) }
+            for (_, same) in Dictionary(grouping: others, by: { items[$0].section }) where same.count > 1 {
+                for index in same { found[index].insert(.sameName, at: 0) }
             }
         }
+        for (index, key) in RestaurantMenuItem.distinctKeys(for: items).enumerated() { items[index].key = key }
         self.items = items
-        self.flags = flags
+        flags = Dictionary(uniqueKeysWithValues: zip(items.map(\.key), found).filter { !$1.isEmpty })
     }
 
     private static func item(name: String, section: String?, values: [Value]) -> RestaurantMenuItem {
@@ -185,12 +191,8 @@ public struct MenuDraft: Sendable {
         // `sorted` is stable, so the leftmost of equals comes first.
         for value in values.sorted(by: { $0.precedence < $1.precedence }) {
             guard case .nutrient(let nutrient) = value.role, nutrients[nutrient] == nil,
-                  let read = value.text.flatMap(MenuCell.number) else { continue }
-            if let unit = read.unit ?? value.unit {
-                nutrients[nutrient] = unit.amount(read.value, for: nutrient)
-            } else {
-                nutrients[nutrient] = read.value
-            }
+                  let text = value.text else { continue }
+            nutrients[nutrient] = MenuCell.amount(text, of: nutrient, unit: value.unit)
         }
         let serving = values.first { $0.role == .servingSize && $0.source == .user }
             ?? values.first { $0.role == .servingSize }

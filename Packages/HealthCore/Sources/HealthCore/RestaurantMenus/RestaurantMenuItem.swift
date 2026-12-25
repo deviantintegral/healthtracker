@@ -3,7 +3,8 @@ import Foundation
 /// One item of a restaurant's menu, with the values the restaurant states for
 /// its serving.
 public struct RestaurantMenuItem: Hashable, Sendable {
-    /// Identifies the item within its menu; see `makeKey(name:servingText:)`.
+    /// Identifies the item within its menu; see `makeKey(name:servingText:)`
+    /// and, for a name a menu repeats, `distinctKeys(for:)`.
     public var key: String
     public var name: String
     /// The heading the item is listed under.
@@ -39,13 +40,41 @@ public struct RestaurantMenuItem: Hashable, Sendable {
     /// whitespace collapsed to one space, joined with "|". Composed Unicode,
     /// so a stored key matches whichever form the source used.
     public static func makeKey(name: String, servingText: String?) -> String {
-        [name, servingText ?? ""]
-            .map { part in
-                part.lowercased().precomposedStringWithCanonicalMapping
-                    .split(whereSeparator: \.isWhitespace)
-                    .joined(separator: " ")
+        [name, servingText ?? ""].map(normalized).joined(separator: "|")
+    }
+
+    private static func normalized(_ text: String) -> String {
+        text.lowercased().precomposedStringWithCanonicalMapping
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+    }
+
+    /// One menu's keys, for `items` whose own are still `makeKey`'s.
+    ///
+    /// A name and serving printed once keep that key. Repeated in different
+    /// sections, each gets its section too ("fries|  sides"), so that no key
+    /// depends on the sections' order and importing one section can't replace
+    /// another's food. Repeated within a section, or with no sections, the
+    /// second and later get their number ("fries|#2").
+    ///
+    /// The section goes last, after two spaces, which no normalised text
+    /// contains, so whatever a section is called its key is no other's.
+    static func distinctKeys(for items: [RestaurantMenuItem]) -> [String] {
+        func section(_ item: RestaurantMenuItem) -> String { normalized(item.section ?? "") }
+        let groups = Dictionary(grouping: items, by: \.key)
+        let inSeveralSections = groups.mapValues { Set($0.map(section)).count > 1 }
+        var taken = Set(groups.filter { $0.value.count == 1 }.keys)
+        return items.map { item in
+            guard groups[item.key, default: []].count > 1 else { return item.key }
+            let ending = inSeveralSections[item.key] == true ? "  " + section(item) : ""
+            var key = item.key + ending
+            var count = 1
+            while !taken.insert(key).inserted {
+                count += 1
+                key = "\(item.key)#\(count)\(ending)"
             }
-            .joined(separator: "|")
+            return key
+        }
     }
 }
 

@@ -47,6 +47,10 @@ private struct AnswersRestaurantRequests: ViewModifier {
             .onChange(of: requests.openedRecipe) { leaveIfIdle() }
             .onChange(of: requests.openedMenu) { leaveIfIdle() }
             .onChange(of: requests.newFoodName) { leaveIfIdle() }
+            // A PDF opened while a sheet or question was up here waited.
+            .onChange(of: requests.isBusy) {
+                if requests.openedMenu != nil { leaveIfIdle() }
+            }
     }
 
     private func leaveIfIdle() {

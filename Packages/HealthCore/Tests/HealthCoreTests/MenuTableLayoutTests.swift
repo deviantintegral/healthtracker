@@ -147,6 +147,94 @@ struct MenuTableLayoutTests {
         #expect(items(try onlyTable(runs)).map(\.section) == ["DINNER MENU", "MAINS", "MAINS"])
     }
 
+    /// A percent-daily-value title over several columns: as wide as they are,
+    /// or centred over them and narrower, and close or a line's height above.
+    @Test(arguments: ["% Daily Value", "% DV", "Percent Daily Value", "% valeur quotidienne", "% VQ"], [10.0, 20.0])
+    func percentTitleOverSeveralColumns(title: String, above: Double) throws {
+        let names = ["Calories", "Fat (g)", "Protein (g)", "Calcium", "Iron", "Vitamin A"]
+        for width in [4 * Double(title.count), 170] {
+            var runs = header(names, y: 30) + row("Soup", ["200", "8", "3", "10", "15", "20"], y: 50)
+            runs.append(PositionedText(text: title, x: 394 - width / 2, y: 30 - above, width: width, height: 8))
+            let draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+            #expect(draft.tables[0].columns.suffix(3).map(\.role) == .init(repeating: .percentDailyValue, count: 3))
+            #expect(draft.items.map(\.nutrients) == [[.energy: 200, .totalFat: 8, .protein: 3]])
+            #expect(draft.items.map(\.section) == [nil])
+        }
+    }
+
+    /// The title is no reason to leave out a column with a unit of its own
+    /// beside those it's over.
+    @Test func percentTitleBesideAmounts() throws {
+        var runs = header(["Calories", "Fat (g)", "Protein (g)", "Potassium (mg)", "Calcium", "Iron"], y: 10)
+        runs += [run("% Daily Value", x: 420, y: 0)] + row("Soup", ["200", "8", "3", "300", "10", "15"], y: 30)
+        let draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+        #expect(draft.items.map(\.nutrients) == [[.energy: 200, .totalFat: 8, .protein: 3, .potassium: 300]])
+    }
+
+    /// Columns under a title still count as a nutrition table's.
+    @Test(arguments: [10.0, 20.0])
+    func percentTitleInASmallTable(above: Double) throws {
+        var runs = header(["Calories", "Fat (g)", "Calcium", "Iron"], y: 30) + row("Soup", ["200", "8", "10", "15"], y: 50)
+        runs += [run("% DV", x: 286, y: 30 - above)]
+        let draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+        #expect(draft.items.map(\.nutrients) == [[.energy: 200, .totalFat: 8]])
+    }
+
+    /// A title well above the one column it's over.
+    @Test func percentTitleOverOneColumn() throws {
+        var runs = header(["Calories", "Fat (g)", "Protein (g)", "Calcium"], y: 20) + row("Soup", ["200", "8", "3", "10"], y: 40)
+        runs += [run("% DV", x: 314, y: 0)]
+        let draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+        #expect(draft.items.map(\.nutrients) == [[.energy: 200, .totalFat: 8, .protein: 3]])
+    }
+
+    /// A note across the whole table is no title.
+    @Test(arguments: [10.0, 20.0])
+    func percentNoteOverTheTable(above: Double) throws {
+        var runs = header(["Calories", "Fat (g)", "Protein (g)", "Calcium (mg)"], y: 30)
+        runs += [run("The % Daily Value (DV) tells you how much a serving adds to a daily diet", x: 90, y: 30 - above)]
+        runs += row("Soup", ["200", "8", "3", "10"], y: 50)
+        let draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+        #expect(draft.items.map(\.nutrients) == [[.energy: 200, .totalFat: 8, .protein: 3, .calcium: 10]])
+    }
+
+    /// Level over turned headers.
+    @Test func percentTitleOverTurnedHeaders() throws {
+        let names = ["CALORIES", "PROTEIN", "SODIUM", "CALCIUM", "IRON"]
+        var runs = names.enumerated().map { turned($1, x: 200 + 40 * Double($0), bottom: 60) }
+        runs += [run("% DAILY VALUE", x: 318, y: 16)]
+        runs += row("Soup", ["200", "3", "600", "10", "15"], y: 70, columns: [198, 242, 278, 320, 360])
+        let draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+        #expect(draft.items.map(\.nutrients) == [[.energy: 200, .protein: 3, .sodium: 600]])
+    }
+
+    /// Columns no rule names, or that a rule refuses, hold the same only
+    /// under the same header. A page without a header goes on.
+    @Test(arguments: [
+        ("Roughage (g)", "Caffeine (mg)", 2), ("Roughage (g)", "Roughage (mg)", 2), ("Salt (g)", "Vitamin D (IU)", 2),
+        ("Roughagé (g)", "ROUGH AGE (G)", 1), ("Roughage (g)", nil, 1),
+    ])
+    func unnamedColumnsMergeOnlyUnderTheSameHeader(first: String, second: String?, count: Int) throws {
+        let known = ["Calories", "Fat (g)", "Protein (g)"]
+        var runs = header(known + [first], y: 0) + row("Soup", ["200", "8", "3", "4"], y: 20)
+        if let second { runs += header(known + [second], y: 0, page: 1) }
+        runs += row("Cocoa", ["150", "6", "2", "30"], y: 20, page: 1)
+        var draft = try MenuImportReader.read(MenuDocument(kind: .pdf, runs: runs))
+        #expect(draft.tables.count == count)
+        draft.setRole(.nutrient(.dietaryFiber), table: 0, column: 3)
+        #expect(draft.items.map(\.name) == ["Soup", "Cocoa"])
+        #expect((draft.items[1].nutrients[.dietaryFiber] != nil) == (count == 1))
+    }
+
+    /// Headers run together on a page with overlapping text name several
+    /// nutrients. That column isn't the foods' names, whatever is in it.
+    @Test func refusedColumnsNeverHoldTheNames() {
+        var runs = [run("Fat Calories Portion", x: 0, y: 0)] + header(["Trans Fat (g)", "Sodium (mg)", "Protein (g)"], y: 0)
+        runs += row("Lentil Soup 381 350", ["1", "600", "9"], y: 20) + row("Bean Stew 353 420", ["0", "720", "7"], y: 33)
+        let tables = MenuTableReader.tables(in: MenuDocument(kind: .pdf, runs: runs))
+        #expect(tables.flatMap { items($0) }.isEmpty)
+    }
+
     /// Labels under their values, with percentages, are a page about one
     /// food, not a table's header.
     @Test func labelsWithPercentagesAreNotAHeader() {
@@ -443,7 +531,7 @@ struct MenuTableLayoutTests {
             case .heading(let text):
                 section = text
                 return nil
-            case .item(let name, let cells, _):
+            case .item(let name, let cells):
                 return (name, section, cells)
             }
         }

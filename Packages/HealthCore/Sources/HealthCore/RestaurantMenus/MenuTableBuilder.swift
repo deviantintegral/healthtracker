@@ -31,8 +31,6 @@ struct MenuTableBuilder {
         var line: MenuTableCell
         /// The page the row is on, counted from the first.
         var page: Int
-
-        var minX: Double { (name.first ?? wraps[0]).minX }
     }
 
     private enum Entry {
@@ -78,7 +76,6 @@ struct MenuTableBuilder {
                 if case .item(let item) = entry { item } else { nil }
             }
             guard !items.isEmpty else { return nil }
-            let usual = Self.mostCommon(items.map(\.minX))
             // Pages can set the names' column differently.
             let sizes = Dictionary(grouping: items, by: \.page).compactMapValues(Self.sizeColumn)
             /// The dish whose sizes are being listed.
@@ -90,8 +87,7 @@ struct MenuTableBuilder {
                     return .heading(cell.text)
                 case .item(let item):
                     return .item(
-                        name: Self.name(of: item, sizes: sizes[item.page], dish: &dish), cells: item.cells,
-                        indented: item.minX - usual > 0.5 * item.line.height)
+                        name: Self.name(of: item, sizes: sizes[item.page], dish: &dish), cells: item.cells)
                 }
             }
             return MenuRawTable(columns: table.columns, rows: rows)
@@ -195,9 +191,10 @@ struct MenuTableBuilder {
         var first = 0
         while first < header.columns.count - 1 {
             let column = header.columns[first]
-            if header.roles[first] == .itemName {
+            if header.readings[first].role == .itemName {
                 first += 1
-            } else if header.roles[first] == .notUsed, holdsNames(column, in: page.lines[min(index, page.lines.count)...]) {
+            } else if header.readings[first].role == .notUsed, !header.readings[first].isRefused,
+                      holdsNames(column, in: page.lines[min(index, page.lines.count)...]) {
                 first += 1
             } else {
                 break
@@ -207,7 +204,7 @@ struct MenuTableBuilder {
         // section's name, often on several lines. Repeated on the next page, it
         // says nothing new.
         var name: MenuTableCell?
-        if first > 0, header.roles[0] != .itemName, Self.isTitle(header.columns[0].text, upTo: 120), header.columns[0].text != title {
+        if first > 0, header.readings[0].role != .itemName, Self.isTitle(header.columns[0].text, upTo: 120), header.columns[0].text != title {
             name = header.columns[0]
         }
         title = first > 0 ? header.columns[0].text : nil
@@ -225,7 +222,8 @@ struct MenuTableBuilder {
         let read = columns.indices.map { i in
             MenuRawTable.Column(
                 headerText: columns[i].text, xRange: edges[i]...edges[i + 1],
-                role: header.roles[first + i], unit: header.units[first + i])
+                role: header.readings[first + i].role, unit: header.units[first + i],
+                isRefused: header.readings[first + i].isRefused)
         }
         if continues(read, centers: columns.map(\.midX)) { return }
         layout = Layout(edges: edges)
@@ -248,8 +246,18 @@ struct MenuTableBuilder {
 
     /// Whether two columns' cells mean the same: the same role, and units
     /// that agree. A unit only one of them states has to be the nutrient's.
+    /// Of columns that aren't used, only the header says what they hold, and
+    /// the user may still choose a nutrient for them.
     private static func holdTheSame(_ first: MenuRawTable.Column, _ second: MenuRawTable.Column) -> Bool {
         guard first.role == second.role else { return false }
+        if first.role == .notUsed {
+            func name(_ column: MenuRawTable.Column) -> String {
+                let words = foldedWords(column.headerText)
+                // A symbol has no words. A narrow column can break one word.
+                return words.isEmpty ? column.headerText : words.joined()
+            }
+            return name(first) == name(second) && first.unit == second.unit
+        }
         guard first.unit != second.unit else { return true }
         return switch first.role {
         case .nutrient(let nutrient):

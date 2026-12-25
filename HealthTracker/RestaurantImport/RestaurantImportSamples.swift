@@ -70,7 +70,18 @@ enum RestaurantImportSamples {
     // MARK: - Pages
 
     /// The page for most links: a table for each section.
-    static var menuHTML: String {
+    static var menuHTML: String { menuPage(of: sections) }
+
+    /// The page for a link with `specials` in it: a food the menu has, with
+    /// the same values, and one it doesn't.
+    static var specialsHTML: String {
+        menuPage(of: [
+            Section(title: "Mains", foods: [["Lane Smash Burger", "290", "680", "38", "15", "120", "1090", "46", "3", "9", "38"]]),
+            Section(title: "Specials", foods: [["Smoked Trout Potato Cakes", "240", "430", "22", "5", "70", "870", "36", "4", "4", "21"]]),
+        ])
+    }
+
+    private static func menuPage(of sections: [Section]) -> String {
         let headings = header.map { "<th>\($0.joined(separator: "<br>"))</th>" }.joined()
         let tables = sections.map { section in
             let rows = section.foods.map { "<tr>" + $0.map { "<td>\($0)</td>" }.joined() + "</tr>" }.joined(separator: "\n")

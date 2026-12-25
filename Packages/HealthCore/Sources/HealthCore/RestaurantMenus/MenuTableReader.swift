@@ -13,12 +13,19 @@ public struct MenuRawTable: Codable, Hashable, Sendable {
         /// The unit the header or the units row states; nil means the
         /// nutrient's own unit.
         public var unit: MenuColumnUnit?
+        /// Whether a rule decided the column can't be used, such as salt,
+        /// rather than none knowing its header.
+        public var isRefused: Bool
 
-        public init(headerText: String, xRange: ClosedRange<Double>, role: MenuColumnRole, unit: MenuColumnUnit? = nil) {
+        public init(
+            headerText: String, xRange: ClosedRange<Double>, role: MenuColumnRole, unit: MenuColumnUnit? = nil,
+            isRefused: Bool = false
+        ) {
             self.headerText = headerText
             self.xRange = xRange
             self.role = role
             self.unit = unit
+            self.isRefused = isRefused
         }
     }
 
@@ -26,9 +33,8 @@ public struct MenuRawTable: Codable, Hashable, Sendable {
         /// A section heading, for the items after it.
         case heading(String)
         /// `cells` has one entry per column, nil where the menu prints
-        /// nothing. `indented` marks a name set in from the others, such as a
-        /// dip under its dish.
-        case item(name: String, cells: [String?], indented: Bool)
+        /// nothing.
+        case item(name: String, cells: [String?])
     }
 
     public var columns: [Column]

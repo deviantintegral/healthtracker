@@ -34,6 +34,9 @@ struct RestaurantImportPreviewColumnRow: View {
                 Label("Guess", systemImage: "sparkles")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    // One element: on iPad the icon was its own, "Sparkle".
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Guess")
                     .accessibilityIdentifier("restaurant-preview-guess-\(table)-\(index)")
             }
         }
