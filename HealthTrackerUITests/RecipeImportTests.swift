@@ -395,17 +395,16 @@ final class RecipeImportTests: XCTestCase {
 
     /// Closes a confirmation dialog without answering it: Escape on macOS;
     /// on iOS, where a dialog shows as a popover with no Cancel button, a
-    /// tap on the half of the screen the popover isn't in (clear of the
-    /// status bar, which ignores taps).
+    /// tap on the empty end of the import sheet's bar. The tap can go
+    /// through to what is under it, which in the middle of the iPad's sheet
+    /// is Choose Files….
     @MainActor
     private func closeDialogWithoutAnswering(in app: XCUIApplication) {
         #if os(macOS)
         app.typeKey(.escape, modifierFlags: [])
         #else
-        let popover = app.popovers.firstMatch
-        XCTAssertTrue(popover.waitToExist(timeout: 5), "No popover to close")
-        let inTopHalf = popover.frame.midY < app.windows.firstMatch.frame.midY
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: inTopHalf ? 0.7 : 0.15)).tap()
+        XCTAssertTrue(app.popovers.firstMatch.waitToExist(timeout: 5), "No popover to close")
+        app.navigationBars["Import Recipe"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         #endif
     }
 }
