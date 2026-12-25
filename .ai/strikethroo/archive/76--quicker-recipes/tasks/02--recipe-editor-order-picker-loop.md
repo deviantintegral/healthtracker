@@ -2,7 +2,7 @@
 id: 2
 group: "recipe-editor"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui
@@ -20,13 +20,13 @@ Make the recipe editor quicker (finding B14): section order, a new recipe at 1 s
 SwiftUI (iOS and macOS sheets, NavigationStack paths) and XCUITest.
 
 ## Acceptance Criteria
-- [ ] Order: import notice (imports), Name/Servings/Cooked Weight, Needs a Food (imports), Ingredients, Nutrition per Serving, Photo and Rating, Method, Source, on both platforms.
-- [ ] Servings starts at 1 only when `recipe`, `imported` and `start` are all `nil`.
-- [ ] `canSave` comes from `RecipeSaveCheck`. The missing-servings sentence ("Enter how many servings this recipe makes.", id `recipe-needs-servings`) is the Servings section's footer; a missing name footer shows once an ingredient exists; an invalid cooked weight shows in place; the Nutrition section no longer carries the servings hint. Disabled Save's `accessibilityHint` is the first reason's sentence.
-- [ ] After a new ingredient's amount, the editor returns to the picker (`path.removeLast()`); the picker has Done (back to the editor), clears its search after an add, and checkmarks foods already in the recipe (reference foods by reference ID). Resolve and edit-amount routes still return to the editor.
-- [ ] Picker rows show the brand under the name when present.
-- [ ] RecipeTests, MealRecipeTests and RecipeImportTests helpers updated; a gate test asserts the order, the default 1, the servings footer when cleared, and two ingredients added through one picker visit with Done, on iOS and macOS. An evidence test (`testEvidence…`, one launch, `setAppearance(_:in:)`) screenshots the new recipe, the servings footer state and the picker with checkmarks and a brand (Cheerios), plus the editor at an accessibility text size.
-- [ ] `scripts/mac-vm/run.sh build` is warning-free and `run.sh ios --changed` / `macos --changed` pass (or exit 75: then CI).
+- [x] Order: import notice (imports), Name/Servings/Cooked Weight, Needs a Food (imports), Ingredients, Nutrition per Serving, Photo and Rating, Method, Source, on both platforms.
+- [x] Servings starts at 1 only when `recipe`, `imported` and `start` are all `nil`.
+- [x] `canSave` comes from `RecipeSaveCheck`. The missing-servings sentence ("Enter how many servings this recipe makes.", id `recipe-needs-servings`) is the Servings section's footer; a missing name footer shows once an ingredient exists; an invalid cooked weight shows in place; the Nutrition section no longer carries the servings hint. Disabled Save's `accessibilityHint` is the first reason's sentence.
+- [x] After a new ingredient's amount, the editor returns to the picker (`path.removeLast()`); the picker has Done (back to the editor), clears its search after an add, and checkmarks foods already in the recipe (reference foods by reference ID). Resolve and edit-amount routes still return to the editor.
+- [x] Picker rows show the brand under the name when present.
+- [x] RecipeTests, MealRecipeTests and RecipeImportTests helpers updated; a gate test asserts the order, the default 1, the servings footer when cleared, and two ingredients added through one picker visit with Done, on iOS and macOS. An evidence test (`testEvidence…`, one launch, `setAppearance(_:in:)`) screenshots the new recipe, the servings footer state and the picker with checkmarks and a brand (Cheerios), plus the editor at an accessibility text size.
+- [x] `scripts/mac-vm/run.sh build` is warning-free and `run.sh ios --changed` / `macos --changed` pass (or exit 75: then CI).
 
 Use your internal Todo tool to track these and keep on track.
 

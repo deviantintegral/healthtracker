@@ -217,6 +217,21 @@ Land after plan 67, so the suggestions use its ranking in the screenshots; the c
 - 2026-12-16 (refinement): recorded the method notice, deleted-food suggestions, loop safety, the picker's Done on macOS, a taken name typed in the review, and the default serving's effect on plan 72's discard check; tied suggestions to live foods in Imported lines.
 - Does this plan need to update documentation or AGENTS.md? Yes: README "Recipes" and the CLAUDE.md Recipes bullet, as listed above. There is no AGENTS.md.
 
+### Change Log
+
+- 2026-12-16: Created from the UX review's findings B14 to B16.
+- 2026-12-24 (execution): Checked against today's code. Plans 67, 68, 72 and 73 have shipped, 75 hasn't. Plan 72's discard question compares the form with how it opened, so the default serving doesn't count as a change. `EditFoodSheet` (#405) hosts the recipe editor too. Merged #431, #432 and #433 while in progress, with #433's rules for editors whose model was deleted.
+- 2026-12-24 (execution): Decided these gaps with the plan's intent:
+  - A line moves to the method only when no word in it may be an amount. One with an amount the parser doesn't read ("Juice of a lemon", "Scant cup sugar", "Small onion, diced") stays under Needs a Food, so its nutrition isn't lost.
+  - For a suggestion, the user's own "Lentils, cooked" counts as an exact name for "lentils", as a reference food's does. Otherwise "Lentils, flour" from the reference foods came first.
+  - A suggestion whose amount is still to be entered reads "Use Garlic, raw…", by the ellipsis rule in `docs/ui-text.md`.
+  - `RecipeSaveCheck` leaves out "no ingredients" while lines still need a food: resolving them adds the ingredients.
+  - The picker's Done is the confirmation button on iOS. On macOS it's in the Cancel position, as in Add Food, so Escape presses it and Return in the search field doesn't. The picker for one imported line has no Done, because it goes back by itself.
+  - The picker shows the brand before the energy on the same line ("General Mills · 100 kcal…"), as Foods' rows do, not on a line of its own.
+  - Remove All shows only with two or more lines, and its question is presented outside the form (issue #56).
+  - The import, not the editor, adds the "Also: …" line to the method, with the lines as written.
+  - Open Your Recipe shows the recipe's details, as plan 75's Show Food does (`FoodsView.show`): pushed on iPhone, in the inspector on the Mac and iPad. It opened the editor until plan 75 (#442) was merged into this branch. It closes the review without asking, even if the name was edited.
+
 ## Execution Blueprint
 
 **Validation Gates:**
@@ -235,22 +250,22 @@ graph TD
     004 --> 005
 ```
 
-### Phase 1: HealthCore rules
+### ✅ Phase 1: HealthCore rules
 **Parallel Tasks:**
-- Task 1: HealthCore rules for quicker recipes
+- ✔️ Task 1: HealthCore rules for quicker recipes
 
-### Phase 2: Editor and shared review
+### ✅ Phase 2: Editor and shared review
 **Parallel Tasks:**
-- Task 2: Recipe editor: name first, one serving, reasons in view, picker loop (depends on: 1)
-- Task 4: Shared recipe review: editable name and Open Your Recipe (depends on: 1)
+- ✔️ Task 2: Recipe editor: name first, one serving, reasons in view, picker loop (depends on: 1)
+- ✔️ Task 4: Shared recipe review: editable name and Open Your Recipe (depends on: 1)
 
-### Phase 3: Imported lines
+### ✅ Phase 3: Imported lines
 **Parallel Tasks:**
-- Task 3: Imported lines: one-tap suggestions, Remove All, no-amount lines to Method (depends on: 1, 2)
+- ✔️ Task 3: Imported lines: one-tap suggestions, Remove All, no-amount lines to Method (depends on: 1, 2)
 
-### Phase 4: Documentation
+### ✅ Phase 4: Documentation
 **Parallel Tasks:**
-- Task 5: Document quicker recipes (depends on: 2, 3, 4)
+- ✔️ Task 5: Document quicker recipes (depends on: 2, 3, 4)
 
 ### Post-phase Actions
 
@@ -259,3 +274,34 @@ After the last phase, run Self Validation, add the `ui-evidence` label and re-ru
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 5
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-25
+
+### Results
+
+The recipe editor opens on the name with 1 serving, says why Save is off, and keeps the ingredient picker open until Done. An imported line that needs a food offers a suggested one, Remove All clears the rest after asking, and lines with no amount go to the end of the method. A shared recipe's review has a name field and Open Your Recipe. The rules are in HealthCore (`RecipeSaveCheck`, `IngredientMatcher.suggestion` and `hasNoAmount`, `RecipeNames`). The docs are updated: `docs/guide/recipes.md`, `docs/ui-text.md` and `AGENTS.md` (which #429 split from README and CLAUDE.md). The PR (#437) lists what was tested and what wasn't.
+
+### Code Review
+
+- Review gate: skipped, `no-reviewer-candidate`. No certified review was made.
+- Instead, one independent Opus agent reviewed the diff with the plan. That review is uncertified. It found one medium and five low problems, all acted on:
+  - Lines with an amount the parser doesn't read ("Scant cup sugar") moved to the method. They now stay under Needs a Food.
+  - A suggestion whose food was deleted meanwhile did nothing when pressed. It now opens the picker.
+  - Choose Food's VoiceOver label now starts with the button's visible words.
+  - The form's order is checked for every section, and a suggestion without an amount has a gate test.
+  - README named a button wrongly.
+- Left as is: undo of a shared import is UI-tested only on macOS, because the iPhone and iPad have no undo control for an import. HealthStore's tests cover the undo.
+
+### Noteworthy Events
+
+- With the bundled foods, "lentils" first suggested "Lentils, flour" instead of the user's own "Lentils, cooked". The UI test found it; the rule and a HealthCore test now cover it.
+- `UndoTests.testDiscardChangesInTheFoodFormAndRecipeEditor` fails on the iPhone VM, in its food form part, which this plan doesn't change. It is known to fail there on `main` too.
+- `MealRecipeTests.testTypedNameIsKept` failed once on the iPhone VM: its Previous Day tap was lost, so the Log stayed on today. It never reached the recipe editor, and it passed in the next two runs.
+
+### Necessary follow-ups
+
+- On the Mac, clicking into Servings doesn't select its number, so typing over the new default of 1 takes a double-click or Tab. Save as Recipe already worked this way.
+- Suggestions from the reference foods can be poor guesses ("1 cup water" suggests a flavoured water). The button names the food, so nothing is added unseen.

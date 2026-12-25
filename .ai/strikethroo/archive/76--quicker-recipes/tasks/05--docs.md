@@ -2,7 +2,7 @@
 id: 5
 group: "docs"
 dependencies: [2, 3, 4]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - technical-writing
@@ -18,9 +18,9 @@ Update README "Recipes" and the CLAUDE.md Recipes bullet for plan 76, and confir
 Technical writing.
 
 ## Acceptance Criteria
-- [ ] README "Recipes" says imported lines offer a suggested food, lines without an amount go to the method, and a shared recipe you already have can be opened instead of imported (renamed import otherwise).
-- [ ] CLAUDE.md's Recipes bullet adds that the suggestion rule lives in `IngredientMatcher.suggestion` and Save's reasons in `RecipeSaveCheck`, so views don't re-derive them.
-- [ ] `.github/scripts/ui-test-selection.sh --check` reports no unmapped path for the plan's changed files.
+- [x] README "Recipes" says imported lines offer a suggested food, lines without an amount go to the method, and a shared recipe you already have can be opened instead of imported (renamed import otherwise).
+- [x] CLAUDE.md's Recipes bullet adds that the suggestion rule lives in `IngredientMatcher.suggestion` and Save's reasons in `RecipeSaveCheck`, so views don't re-derive them.
+- [x] `.github/scripts/ui-test-selection.sh --check` reports no unmapped path for the plan's changed files.
 
 Use your internal Todo tool to track these and keep on track.
 

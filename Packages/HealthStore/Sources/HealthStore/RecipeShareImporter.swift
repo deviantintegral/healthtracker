@@ -45,9 +45,12 @@ public struct RecipeImportPlan {
         /// The recipe's `id` in the file.
         public let id: String
         public let name: String
-        /// The user already has a recipe with this name (ignoring case and
-        /// surrounding spaces). The import still adds a new recipe.
-        public let nameInUse: Bool
+        /// The user's oldest recipe with this name (`RecipeNames`), for the
+        /// review to open instead. The import still adds a new recipe.
+        public let existing: Food?
+
+        /// Whether the user already has a recipe with this name.
+        public var nameInUse: Bool { existing != nil }
     }
 
     /// The decoded file.
@@ -57,6 +60,12 @@ public struct RecipeImportPlan {
     /// Every recipe, the shared one included, in the order they are saved:
     /// each after the recipes it contains, the shared recipe last.
     public let recipes: [PlannedRecipe]
+    /// A name for the shared recipe that no recipe of the user's has: the
+    /// file's, or the next free one ("Lentil soup 2").
+    public let suggestedName: String
+
+    /// The shared recipe, which is saved last.
+    public var root: PlannedRecipe? { recipes.last }
 
     /// The shared recipe's nutrition as it will be imported: with the
     /// labels of exact matches, and of the suggestions in `chosen` (file
@@ -115,15 +124,19 @@ public enum RecipeShareImporter {
             let (decided, label) = outcome(for: record, amounts: recipe.amounts(usingFood: id), in: context, catalogue: catalogue)
             return RecipeImportPlan.PlannedFood(id: id, name: record.name ?? "", brand: record.brand, outcome: decided, matchLabel: label)
         }
-        let existingNames = Set(((try? context.fetch(FetchDescriptor<Food>(predicate: #Predicate { $0.recipeServings != nil }))) ?? [])
-            .filter { !$0.isDeleted }
-            .map { comparableName($0.name) })
+        let existing = ((try? context.fetch(FetchDescriptor<Food>(
+            predicate: #Predicate { $0.recipeServings != nil }, sortBy: [SortDescriptor(\.createdAt)]
+        ))) ?? []).filter { !$0.isDeleted }
+        let oldestByName = Dictionary(existing.map { (RecipeNames.comparable($0.name), $0) }, uniquingKeysWith: { oldest, _ in oldest })
         let recipes = recipe.importOrder.compactMap { id -> RecipeImportPlan.PlannedRecipe? in
             guard let record = recipe.food(id: id) else { return nil }
             let name = record.name ?? ""
-            return RecipeImportPlan.PlannedRecipe(id: id, name: name, nameInUse: existingNames.contains(comparableName(name)))
+            return RecipeImportPlan.PlannedRecipe(id: id, name: name, existing: oldestByName[RecipeNames.comparable(name)])
         }
-        return RecipeImportPlan(recipe: recipe, foods: foods, recipes: recipes)
+        return RecipeImportPlan(
+            recipe: recipe, foods: foods, recipes: recipes,
+            suggestedName: RecipeNames.nextFree(recipe.root?.name ?? "", existing: existing.map(\.name))
+        )
     }
 
     /// Writes the plan: the user's matched foods (suggestions only if their
@@ -132,6 +145,8 @@ public enum RecipeShareImporter {
     /// removes it all; the app names it "Import Recipe" (HealthStore sets
     /// no action names). Returns the shared recipe.
     ///
+    /// - Parameter name: the shared recipe's name, or `nil` for the file's.
+    ///   The recipes it contains keep theirs.
     /// - Throws: `RecipeSaveError` if a recipe can't be saved, for example
     ///   because a matched food's label changed since the plan was made.
     ///   Nothing is kept then. It also throws if the context's pending
@@ -140,6 +155,7 @@ public enum RecipeShareImporter {
     public static func importRecipe(
         _ plan: RecipeImportPlan,
         usingSuggestions chosen: Set<String>,
+        name: String? = nil,
         in context: ModelContext,
         undoManager: UndoManager?
     ) throws -> Food {
@@ -148,7 +164,7 @@ public enum RecipeShareImporter {
         try context.save()
         return try context.edit(undoManager: undoManager) {
             do {
-                return try write(plan, usingSuggestions: chosen, in: context)
+                return try write(plan, usingSuggestions: chosen, name: name, in: context)
             } catch {
                 // `edit` keeps a failed body's changes for autosave; drop
                 // them, so a half-imported recipe is never stored.
@@ -197,13 +213,9 @@ public enum RecipeShareImporter {
         SharedRecipe.Label(basis: food.labelBasis, servingSizes: food.servingSizes, nutrients: food.nutrients, incomplete: food.incompleteNutrients)
     }
 
-    private static func comparableName(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-    }
-
     // MARK: Importing
 
-    private static func write(_ plan: RecipeImportPlan, usingSuggestions chosen: Set<String>, in context: ModelContext) throws -> Food {
+    private static func write(_ plan: RecipeImportPlan, usingSuggestions chosen: Set<String>, name: String?, in context: ModelContext) throws -> Food {
         let recipe = plan.recipe
         var resolved: [String: Food] = [:]
         for planned in plan.foods {
@@ -224,7 +236,7 @@ public enum RecipeShareImporter {
             }
             let saved = try RecipeStore.save(
                 nil,
-                name: record.name ?? "",
+                name: (id == recipe.recipeID ? name : nil) ?? record.name ?? "",
                 servings: record.recipeServings,
                 cookedWeightGrams: record.recipeCookedWeightGrams,
                 photo: record.thumbnail,

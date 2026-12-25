@@ -220,15 +220,48 @@ struct RecipeShareImporterTests {
         }
     }
 
-    @Test func aRecipeWithAnExistingNameIsNoted() throws {
+    /// A recipe already in the recipient's store, `age` days old.
+    @discardableResult
+    private func existingRecipe(_ name: String, age: Double) throws -> Food {
         let rice = Food(name: "Rice", labelBasis: .serving(ServingSize(name: "1 cup", grams: 150)), nutrients: NutrientValues([.energy: 200]))
         context.insert(rice)
-        try RecipeStore.save(
-            nil, name: " sauce ", servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil,
+        let recipe = try RecipeStore.save(
+            nil, name: name, servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil,
             ingredients: [RecipeIngredientDraft(food: rice, amount: .servings(1, servingName: "1 cup"))], in: context
         )
+        recipe.createdAt = Date(timeIntervalSinceNow: -age * 24 * 60 * 60)
         try context.save()
-        #expect(plan().recipes.map(\.nameInUse) == [true, false])
+        return recipe
+    }
+
+    @Test func aRecipeWithAnExistingNameIsNoted() throws {
+        try existingRecipe("Sauce", age: 1)
+        let oldest = try existingRecipe(" sauce ", age: 3)
+        try existingRecipe("SAUCE", age: 2)
+        let plan = plan()
+        #expect(plan.recipes.map(\.nameInUse) == [true, false])
+        #expect(plan.recipes.first?.existing?.persistentModelID == oldest.persistentModelID)
+        // Only the shared recipe can be renamed, and its name is free.
+        #expect(plan.root?.name == "Dish")
+        #expect(plan.suggestedName == "Dish")
+    }
+
+    @Test func anImportUnderAnotherNameLeavesTheExistingRecipeAlone() throws {
+        let existing = try existingRecipe("dish", age: 1)
+        let plan = plan()
+        #expect(plan.root?.existing?.persistentModelID == existing.persistentModelID)
+        #expect(plan.suggestedName == "Dish 2")
+
+        undoManager.beginUndoGrouping()
+        let imported = try RecipeShareImporter.importRecipe(plan, usingSuggestions: [], name: "Dish 2", in: context, undoManager: undoManager)
+        undoManager.endUndoGrouping()
+        #expect(imported.persistentModelID != existing.persistentModelID)
+        let recipes = try storedFoods().filter(\.isRecipe)
+        #expect(Set(recipes.map(\.name)) == ["dish", "Dish 2", "Sauce"])
+        #expect(recipes.first { $0.name == "dish" }?.nutrients[.energy] == 200)
+
+        undoManager.undo()
+        #expect(try storedFoods().filter(\.isRecipe).map(\.name) == ["dish"])
     }
 
     @Test func undoRemovesEverythingTheImportAdded() throws {

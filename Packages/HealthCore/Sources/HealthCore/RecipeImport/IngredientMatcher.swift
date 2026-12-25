@@ -40,6 +40,20 @@ public enum IngredientMatch<ID: Hashable & Sendable>: Hashable, Sendable {
     case unresolved
 }
 
+/// The food a line the matcher left for the user is most likely about, for
+/// a one-tap button. Never applied without the user's tap.
+public struct IngredientSuggestion<ID: Hashable & Sendable>: Hashable, Sendable {
+    public var id: ID
+    /// The line's amount, or `nil` when it has none or it doesn't fit the
+    /// food: the user then enters it.
+    public var amount: EntryAmount?
+
+    public init(id: ID, amount: EntryAmount?) {
+        self.id = id
+        self.amount = amount
+    }
+}
+
 public enum IngredientMatcher {
     /// Words that describe how much or how an ingredient is prepared, not
     /// which food it is. They are dropped when the whole phrase matches no
@@ -63,8 +77,8 @@ public enum IngredientMatcher {
 
         var exact = candidates.filter { isExact(phrase, $0) }
         if exact.isEmpty {
-            let stripped = phrase.filter { !descriptors.contains($0) }
-            if !stripped.isEmpty, stripped != phrase {
+            let stripped = foodWords(phrase)
+            if stripped != phrase {
                 exact = candidates.filter { isExact(stripped, $0) }
             }
         }
@@ -75,6 +89,62 @@ public enum IngredientMatcher {
         else { return .unresolved }
         return .resolved(food.id, amount)
     }
+
+    /// The best candidate for a line `match` left unresolved, or `nil` when
+    /// no candidate's name has all of the line's food words. Exact names
+    /// come first (as written, then without descriptors), then names that
+    /// contain the food words ("Garlic powder" for "garlic"). Among equals
+    /// the lower rank wins, then the candidates' own order.
+    ///
+    /// Unlike in `match`, the user's own "Lentils, cooked" is an exact name
+    /// for "lentils", as a reference food's is: otherwise "Lentils, flour"
+    /// from the reference foods would come before it.
+    ///
+    /// - Parameter candidates: as for `match`.
+    public static func suggestion<ID>(for line: ParsedIngredientLine, candidates: [IngredientCandidate<ID>]) -> IngredientSuggestion<ID>? {
+        let phrase = phraseWords(line.food)
+        guard !phrase.isEmpty else { return nil }
+        let stripped = foodWords(phrase)
+
+        func tier(_ candidate: IngredientCandidate<ID>) -> Int? {
+            var candidate = candidate
+            for (order, words) in [phrase, stripped].enumerated() {
+                candidate.isReference = false
+                if isExact(words, candidate) { return order }
+                candidate.isReference = true
+                if isExact(words, candidate) { return order }
+            }
+            return Set(stripped).isSubset(of: phraseWords(candidate.name)) ? 2 : nil
+        }
+        let best = candidates.enumerated()
+            .compactMap { index, candidate in tier(candidate).map { (order: ($0, candidate.rank, index), candidate: candidate) } }
+            .min { $0.order < $1.order }?.candidate
+        return best.map { food in
+            IngredientSuggestion(id: food.id, amount: amount(for: line, basis: food.basis, servingSizes: food.servingSizes))
+        }
+    }
+
+    /// Whether a line says nothing measurable ("Salt and pepper, to taste",
+    /// "Oil for frying"), so an import keeps it in the method instead of
+    /// asking for its food.
+    ///
+    /// Only when that is certain. A line that has an amount the parser
+    /// didn't read ("Juice of a lemon", "Butter, 100 g", "Half an onion",
+    /// "Small onion, diced", "Scant cup sugar") still needs a food: moving
+    /// it would leave its nutrition out of the recipe. So a word that may
+    /// be an amount, anywhere in the line, keeps it in the ingredients.
+    public static func hasNoAmount(_ line: ParsedIngredientLine) -> Bool {
+        guard line.quantity == nil else { return false }
+        return !SpokenText.words(line.text).contains { word in
+            amountWords.contains(word) || word.contains(where: \.isNumber)
+                || SpokenText.number(word) != nil || IngredientUnit.canonical(word) != nil
+        }
+    }
+
+    /// Words that count or size something without a number or a unit.
+    private static let amountWords: Set<String> = [
+        "a", "an", "half", "third", "quarter", "dozen", "couple", "few", "several", "small", "medium", "large",
+    ]
 
     /// The line's amount for one food, or `nil` when it doesn't fit: grams
     /// and ounces against a weight, millilitres and spoons against a
@@ -133,9 +203,13 @@ public enum IngredientMatcher {
     /// starting search: the food words, singular, without descriptors
     /// ("large eggs" gives "egg").
     public static func searchQuery(for line: ParsedIngredientLine) -> String {
-        let words = phraseWords(line.food)
-        let stripped = words.filter { !descriptors.contains($0) }
-        return (stripped.isEmpty ? words : stripped).joined(separator: " ")
+        foodWords(phraseWords(line.food)).joined(separator: " ")
+    }
+
+    /// `phrase` without descriptors, or all of it when it has nothing else.
+    private static func foodWords(_ phrase: [String]) -> [String] {
+        let stripped = phrase.filter { !descriptors.contains($0) }
+        return stripped.isEmpty ? phrase : stripped
     }
 
     private static func phraseWords(_ text: String) -> [String] {

@@ -100,6 +100,8 @@ A `FoodEntry` with no Food and `isQuickCalories` (SchemaV14) holds a typed name 
 
 - Recipe maths (sums, per-serving values, incomplete nutrients) and graph rules (loop check, candidates, recalculation order) live in HealthCore (`RecipeCalculator`, `RecipeGraph`).
 - Write recipes, and save or delete any `Food`, only through HealthStore's `RecipeStore` (`save`, `foodDidChange` in the same edit as a Food change, `delete`), so recipes containing the food are recalculated in one undoable change.
+- Why a recipe can't be saved yet, in the order the editor explains it, is HealthCore's `RecipeSaveCheck`. Whether two recipe names are the same, and the next free one, is `RecipeNames`.
+- The food an imported line suggests is `IngredientMatcher.suggestion`. It is only ever offered (*Use …*), never added without a press, and is separate from `match`, which resolves a line by itself. Lines with no amount (`IngredientMatcher.hasNoAmount`) go to the end of the method.
 - **Shared recipe files** ([`docs/guide/recipes.md`](docs/guide/recipes.md#share-a-recipe), [`docs/backup-format.md`](docs/backup-format.md#shared-recipe-files)) are built and read only through HealthCore's `SharedRecipe` and `SharedRecipeCodec` and HealthStore's `RecipeShareExporter` and `RecipeShareImporter`.
   - A new `HealthBackup.Food` or `RecipeIngredient` field must be listed as shared or private in `RecipeShareExporterTests.everyBackupFoodAndIngredientFieldIsSharedOrPrivate`, which fails until you do. `RecipeShareExporter.shared` strips the private ones.
   - An import reuses a user's food only through `ReferenceFoodStore`, the barcode lookup, or the user's own choice of a suggestion. Recipes are always added new.

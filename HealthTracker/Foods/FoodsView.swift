@@ -482,6 +482,8 @@ struct FoodsView: View {
                     RecipeImportReviewSheet(shared: shared, undoManager: undoManager) { recipe in
                         self.sheet = nil
                         select(recipe)
+                    } openExisting: { recipe in
+                        openOwnRecipe(recipe)
                     }
                 case .scan(let images):
                     // Scan Food. Photos are read in the background: the sheet
@@ -846,6 +848,15 @@ struct FoodsView: View {
         }
     }
 
+    /// Closes a shared recipe's review and shows the recipe the user already
+    /// has. One deleted since the review opened (another window, or iCloud)
+    /// can't be shown.
+    private func openOwnRecipe(_ recipe: Food) {
+        sheet = nil
+        guard let recipe = modelContext.liveModel(of: recipe) else { return }
+        show(recipe)
+    }
+
     /// Where the inspector is available, a reference food's details show
     /// there; otherwise they open in a sheet.
     private func showDetails(_ reference: ReferenceFood) {
@@ -968,8 +979,8 @@ struct FoodsView: View {
         #endif
     }
 
-    /// Shows a food the user already has, when New Food or a barcode found
-    /// it: its row, and its details in the inspector or, without one, pushed.
+    /// Shows a food the user already has, when New Food, a barcode or a
+    /// shared recipe's review found it: its row, and its details in the inspector or, without one, pushed.
     private func show(_ food: Food) {
         select(food)
         if usesInspector {

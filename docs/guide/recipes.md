@@ -5,12 +5,12 @@ A recipe is a dish built from foods you already have. HealthTracker works out it
 ## Build a recipe
 
 1. Choose *New Recipe* in the *Foods* toolbar (in its + menu on iPhone and iPad), or *File* > *New Recipe* (⇧⌘N) on the Mac.
-2. Give it a name and say how many servings it makes.
-3. Add each ingredient: a food and an amount, from a searchable picker.
+2. Give it a name and say how many servings it makes. *Servings* starts at 1.
+3. Choose *Add Ingredient*, then a food and its amount. The picker stays open so you can add the next one, with a checkmark on the foods already in the recipe. Choose *Done* when you have them all.
 4. Optionally, enter the cooked weight, so you can also log the recipe in grams.
 5. Choose *Save*.
 
-A summary shows the nutrition per serving as you go. A recipe's nutrition comes from its ingredients, so you can't type it in.
+A summary shows the nutrition per serving as you go. While *Save* is off, the editor says what is missing. A recipe's nutrition comes from its ingredients, so you can't type it in.
 
 In *Foods*, a recipe has a fork-and-knife marker: "Recipe · 4 servings · 350 kcal per serving". Opening it shows its details, with the ingredients, method and source. *Edit* opens the recipe editor, and so does a double-click on the Mac.
 
@@ -54,7 +54,13 @@ The recipe editor opens filled in with the name, servings, ingredients, method a
 
 The app matches an ingredient line to one of your foods or a Reference Food only when there is a single exact match whose serving sizes fit the amount. A matched ingredient shows the line it came from.
 
-Other lines wait under *Needs a Food*. For each, choose a food from the picker or remove the line. *Save* stays off until every line has a food.
+Other lines wait under *Needs a Food*, and *Save* stays off until none are left. For each line, do one of these:
+
+- Use the food the app suggests, if there is one. *Use Lentils, cooked* adds it with the line's amount. A name that ends in "…" asks you for the amount first. Check the name: a suggestion can be a poor guess, so nothing is added until you choose it.
+- Choose a food from the picker.
+- Remove the line. *Remove All* removes every line still waiting, after asking.
+
+A line with no amount, such as "Salt and pepper, to taste", goes to the end of the method instead, and the note at the top of the editor says so.
 
 The matching is strict on purpose. A wrong guess would put wrong numbers in your log, and a volume fits a food only through that food's own measured size, never a guessed density. Cups and spoons are read as metric: 250, 15 and 5 ml.
 
@@ -83,7 +89,9 @@ Your own foods are reused, never overwritten:
 - A food that looks like one of yours is used only if you choose it.
 - Anything else is added as a new food.
 
-The recipe is always added as a new recipe, even when you have one with the same name. The whole import is one undo step.
+The recipe is always added as a new recipe, under a name you can change in the review. If you already have a recipe with that name, the review suggests the next free one ("Chili 2"). To look at yours instead, choose *Open Your Recipe*, which imports nothing.
+
+The whole import is one undo step.
 
 ## How it works
 

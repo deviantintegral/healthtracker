@@ -26,14 +26,54 @@ enum ImportedIngredientRow {
 }
 
 /// An ingredient line the import couldn't match safely. The user chooses
-/// its food in the picker, starting from `searchQuery`, and the parsed
-/// amount pre-fills the amount when it fits the chosen food.
+/// its food: `suggestion` in one tap, or another in the picker, starting
+/// from `searchQuery`. The parsed amount pre-fills the amount when it fits
+/// the chosen food.
 struct UnmatchedIngredient: Identifiable {
     let id = UUID()
     /// The line as written.
     var text: String
     var parsed: ParsedIngredientLine
     var searchQuery: String
+    /// The food the line is most likely about. Never used without the
+    /// user's tap.
+    var suggestion: Suggestion?
+
+    /// A suggested food (`IngredientMatcher.suggestion`), with the line's
+    /// amount when it fits the food.
+    enum Suggestion {
+        case food(Food, EntryAmount?)
+        /// Copied into the user's foods when the recipe is saved.
+        case reference(ReferenceFood, EntryAmount?)
+    }
+
+    /// The suggestion, unless its food was deleted since the import.
+    var usableSuggestion: Suggestion? {
+        if case .food(let food, _) = suggestion, food.modelContext == nil || food.isDeleted { return nil }
+        return suggestion
+    }
+}
+
+extension UnmatchedIngredient.Suggestion {
+    /// "Use Lentils, cooked", or "Use Garlic, raw…" when the amount is
+    /// still to be entered.
+    var title: String {
+        let name = switch self {
+        case .food(let food, _): food.name
+        case .reference(let reference, _): reference.name
+        }
+        return amountText == nil ? String(localized: "Use \(name)…") : String(localized: "Use \(name)")
+    }
+
+    /// The line's amount for the food: "2 cloves · 6 g".
+    var amountText: String? {
+        switch self {
+        case .food(let food, let amount):
+            amount?.displayText(basis: food.labelBasis, sizes: food.servingSizes)
+        case .reference(let reference, let amount):
+            amount?.displayText(basis: reference.labelBasis, sizes: reference.portions)
+        }
+    }
 }
 
 /// What the editor says about an import, above the form.
@@ -140,8 +180,19 @@ enum RecipeImportService {
 
     // MARK: Matching
 
+    /// One ingredient line matched off the main actor.
+    private struct MatchedLine: Sendable {
+        let line: ImportedRecipe.Line
+        let parsed: ParsedIngredientLine
+        let match: IngredientMatch<CandidateID>
+        /// Only for a line the matcher left for the user.
+        let suggestion: IngredientSuggestion<CandidateID>?
+    }
+
     /// Matches every ingredient line and writes the editor's notice.
-    /// Section headers and lines without food words are dropped.
+    /// Section headers and lines without food words are dropped. Lines with
+    /// no amount ("Salt and pepper, to taste") go to the end of the method:
+    /// they add nothing to count, so they shouldn't hold up Save.
     static func makeImport(_ draft: RecipeImport.Draft, in context: ModelContext) async -> RecipeImport {
         let recipe = draft.recipe
         let foods = (try? RecipeStore.candidates(for: nil, in: context)) ?? []
@@ -154,15 +205,16 @@ enum RecipeImportService {
         }
         let copied = ReferenceSearch.copiedIDs(foods)
         let region = Locale.current.region?.identifier
-        let lines = recipe.ingredients
+        let parsed = recipe.ingredients.compactMap { line in IngredientLineParser.parse(line.text).map { (line: line, parsed: $0) } }
+        let unmeasured = parsed.filter { IngredientMatcher.hasNoAmount($0.parsed) }.map(\.line.text)
+        let lines = parsed.filter { !IngredientMatcher.hasNoAmount($0.parsed) }
 
         // Reference searches run off the main thread: the catalogue is a few
         // megabytes of JSON, decoded on first use.
         let matches = await Task.detached(priority: .userInitiated) {
             let catalogue = ReferenceCatalogue.bundled
             let ranking = ReferenceSource.ranking(forRegion: region)
-            return lines.compactMap { line -> (line: ImportedRecipe.Line, parsed: ParsedIngredientLine, match: IngredientMatch<CandidateID>)? in
-                guard let parsed = IngredientLineParser.parse(line.text) else { return nil }
+            return lines.map { line, parsed -> MatchedLine in
                 let query = IngredientMatcher.searchQuery(for: parsed)
                 let references = (catalogue?.search(query, region: region, limit: 20, excluding: copied) ?? []).map { food in
                     IngredientCandidate(
@@ -170,14 +222,25 @@ enum RecipeImportService {
                         rank: (ranking.firstIndex(of: food.source) ?? ranking.count) + 1, isReference: true
                     )
                 }
-                return (line, parsed, IngredientMatcher.match(parsed, isUncertain: line.isUncertain, candidates: own + references))
+                let candidates = own + references
+                let match = IngredientMatcher.match(parsed, isUncertain: line.isUncertain, candidates: candidates)
+                return MatchedLine(
+                    line: line, parsed: parsed, match: match,
+                    suggestion: match == .unresolved ? IngredientMatcher.suggestion(for: parsed, candidates: candidates) : nil
+                )
             }
         }.value
 
         let catalogue = await ReferenceSearch.catalogue()
         let rows = matches.map { item -> ImportedIngredientRow in
+            let suggestion: UnmatchedIngredient.Suggestion? = switch item.suggestion?.id {
+            case .food(let foodID): byID[foodID].map { .food($0, item.suggestion?.amount) }
+            case .reference(let referenceID): catalogue?.food(id: referenceID).map { .reference($0, item.suggestion?.amount) }
+            case nil: nil
+            }
             let unmatched = ImportedIngredientRow.unmatched(UnmatchedIngredient(
-                text: item.line.text, parsed: item.parsed, searchQuery: IngredientMatcher.searchQuery(for: item.parsed)
+                text: item.line.text, parsed: item.parsed, searchQuery: IngredientMatcher.searchQuery(for: item.parsed),
+                suggestion: suggestion
             ))
             guard case .resolved(let id, let amount) = item.match else { return unmatched }
             switch id {
@@ -192,16 +255,24 @@ enum RecipeImportService {
         return RecipeImport(
             name: recipe.name,
             servings: recipe.servings,
-            method: recipe.method,
+            method: method(recipe.method, adding: unmeasured),
             sourceLink: recipe.sourceLink,
             rows: rows,
-            notice: notice(for: recipe, status: draft.status, rows: rows)
+            notice: notice(for: recipe, status: draft.status, rows: rows, unmeasured: unmeasured)
         )
+    }
+
+    /// The method with the lines that have no amount as its last paragraph,
+    /// as written: "Also: Salt and pepper, to taste; Oil for frying".
+    private static func method(_ method: String?, adding unmeasured: [String]) -> String? {
+        guard !unmeasured.isEmpty else { return method }
+        let also = String(localized: "Also: \(unmeasured.joined(separator: "; "))")
+        return [method?.nilIfEmpty, also].compactMap(\.self).joined(separator: "\n\n")
     }
 
     // MARK: Notice
 
-    static func notice(for recipe: ImportedRecipe, status: ModelStatus, rows: [ImportedIngredientRow]) -> RecipeImportNotice {
+    static func notice(for recipe: ImportedRecipe, status: ModelStatus, rows: [ImportedIngredientRow], unmeasured: [String]) -> RecipeImportNotice {
         var messages: [String] = []
         var canOpenSettings = false
         switch recipe.source {
@@ -237,6 +308,11 @@ enum RecipeImportService {
             messages.append(String(localized: "1 line needs a food. Choose one, or remove the line."))
         } else if unmatched > 1 {
             messages.append(String(localized: "\(unmatched) lines need a food. Choose one for each, or remove the line."))
+        }
+        if unmeasured.count > 1 {
+            messages.append(String(localized: "\(unmeasured.count) lines have no amount, so they’re at the end of Method instead of in the ingredients."))
+        } else if let line = unmeasured.first {
+            messages.append(String(localized: "“\(line)” has no amount, so it’s at the end of Method instead of in the ingredients."))
         }
         if recipe.yieldIsRange, let servings = recipe.servings {
             messages.append(String(localized: "The recipe says “\(recipe.yield)”, so servings is set to \(servings.formatted()). Change it if you make more."))

@@ -2,7 +2,7 @@
 id: 1
 group: "healthcore-rules"
 dependencies: []
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swift
@@ -19,11 +19,11 @@ Add the four Foundation-only rules plan 76's views draw, with Linux tests: `Reci
 Swift (HealthCore, no Apple-only frameworks) and Swift Testing.
 
 ## Acceptance Criteria
-- [ ] `RecipeSaveCheck` returns the reasons Save is blocked in the plan's fixed order (name, servings, cooked weight, ingredients, unmatched lines, can't-convert amounts, link, photo loading) and `canSave`; no user-facing text.
-- [ ] `IngredientMatcher.suggestion` returns the best candidate (exact match tier, then names containing every food word; lower `rank`, then given order) with the line's amount when it fits, `nil` amount otherwise, and `nil` when no candidate shares a food word. Works for uncertain lines.
-- [ ] A named function says a parsed line has no amount ("Salt and pepper, to taste" and "Oil for frying": yes; "1 onion": no).
-- [ ] `RecipeNames.nextFree` returns the name when free, else "<name> 2", "<name> 3"…, comparing case-insensitively and ignoring surrounding spaces.
-- [ ] `cd Packages/HealthCore && swift test` passes on Linux, with the new tests running.
+- [x] `RecipeSaveCheck` returns the reasons Save is blocked in the plan's fixed order (name, servings, cooked weight, ingredients, unmatched lines, can't-convert amounts, link, photo loading) and `canSave`; no user-facing text.
+- [x] `IngredientMatcher.suggestion` returns the best candidate (exact match tier, then names containing every food word; lower `rank`, then given order) with the line's amount when it fits, `nil` amount otherwise, and `nil` when no candidate shares a food word. Works for uncertain lines.
+- [x] A named function says a parsed line has no amount ("Salt and pepper, to taste" and "Oil for frying": yes; "1 onion": no).
+- [x] `RecipeNames.nextFree` returns the name when free, else "<name> 2", "<name> 3"…, comparing case-insensitively and ignoring surrounding spaces.
+- [x] `cd Packages/HealthCore && swift test` passes on Linux, with the new tests running.
 
 Use your internal Todo tool to track these and keep on track.
 

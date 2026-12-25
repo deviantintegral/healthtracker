@@ -80,65 +80,98 @@ struct RecipeImportNoticeSection: View {
     }
 }
 
-/// Imported lines that still need a food. Each opens the ingredient
-/// picker, and can be removed.
+/// Imported lines that still need a food. Each offers its suggested food in
+/// one tap, the ingredient picker, and Remove.
 struct UnmatchedIngredientsSection: View {
     let items: [UnmatchedIngredient]
+    let use: (UnmatchedIngredient) -> Void
     let choose: (UUID) -> Void
     let remove: (UUID) -> Void
+    /// Asks before removing every line.
+    let removeAll: () -> Void
 
     var body: some View {
         Section {
             ForEach(items) { item in
-                HStack {
-                    Button {
-                        choose(item.id)
-                    } label: {
-                        HStack {
-                            Label {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.text)
-                                    Text("Choose a food")
-                                        .font(.subheadline)
-                                        .foregroundStyle(.secondary)
-                                }
-                            } icon: {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundStyle(.orange)
-                            }
-                            Spacer()
+                row(item)
+                    .contextMenu {
+                        if let suggestion = item.usableSuggestion {
+                            Button(suggestion.title, systemImage: "checkmark") { use(item) }
                         }
-                        .contentShape(Rectangle())
+                        Button("Choose Food…", systemImage: "magnifyingglass") { choose(item.id) }
+                        Divider()
+                        Button("Remove", systemImage: "trash", role: .destructive) { remove(item.id) }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("\(item.text). Needs a food."))
-                    .accessibilityHint("Chooses the food for this line")
-                    .accessibilityIdentifier("recipe-unmatched-\(item.text)")
-                    Button(role: .destructive) {
-                        remove(item.id)
-                    } label: {
-                        Label("Remove", systemImage: "minus.circle")
-                            .labelStyle(.iconOnly)
-                            .minimumHitTarget()
-                    }
-                    .buttonStyle(.borderless)
-                        .accessibilityLabel(Text("Remove \(item.text)"))
-                        .accessibilityIdentifier("recipe-unmatched-remove-\(item.text)")
-                }
-                .contextMenu {
-                    Button("Choose Food…", systemImage: "magnifyingglass") { choose(item.id) }
-                    Divider()
-                    Button("Remove", systemImage: "trash", role: .destructive) { remove(item.id) }
-                }
             }
             .onDelete { offsets in
                 for id in offsets.map({ items[$0].id }) { remove(id) }
             }
         } header: {
-            Text("Needs a Food")
+            HStack {
+                Text("Needs a Food")
+                // One line has its own Remove.
+                if items.count > 1 {
+                    Spacer()
+                    Button("Remove All", action: removeAll)
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Remove all lines that need a food")
+                        .accessibilityIdentifier("recipe-unmatched-remove-all")
+                }
+            }
         } footer: {
-            Text("Choose a food for each line, or remove it. You can save once every line has a food.")
+            Text("Use the suggested food, choose another, or remove the line. You can save once every line has a food.")
                 .accessibilityIdentifier("recipe-unmatched-footer")
+        }
+    }
+
+    private func row(_ item: UnmatchedIngredient) -> some View {
+        HStack {
+            Label {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(item.text)
+                        .accessibilityLabel(Text("\(item.text). Needs a food."))
+                    if let suggestion = item.usableSuggestion {
+                        Button {
+                            use(item)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(suggestion.title)
+                                if let amount = suggestion.amountText {
+                                    // Not `.secondary`, which would dim the
+                                    // button's own style: grey on the Mac.
+                                    Text(amount)
+                                        .font(.subheadline)
+                                        .foregroundStyle(Color.secondary)
+                                }
+                            }
+                            .multilineTextAlignment(.leading)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityHint(suggestion.amountText == nil ? String(localized: "Asks for the amount") : String(localized: "Adds this ingredient"))
+                        .accessibilityIdentifier("recipe-unmatched-use-\(item.text)")
+                    }
+                    Button("Choose Food…") { choose(item.id) }
+                        .accessibilityLabel(Text("Choose Food for \(item.text)"))
+                        .accessibilityIdentifier("recipe-unmatched-\(item.text)")
+                }
+                // Each button takes only its own taps, not the row's.
+                .buttonStyle(.borderless)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .accessibilityHidden(true)
+            }
+            Spacer()
+            Button(role: .destructive) {
+                remove(item.id)
+            } label: {
+                Label("Remove", systemImage: "minus.circle")
+                    .labelStyle(.iconOnly)
+                    .minimumHitTarget()
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(Text("Remove \(item.text)"))
+            .accessibilityIdentifier("recipe-unmatched-remove-\(item.text)")
         }
     }
 }

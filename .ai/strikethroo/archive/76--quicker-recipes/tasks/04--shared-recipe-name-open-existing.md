@@ -2,7 +2,7 @@
 id: 4
 group: "recipe-sharing"
 dependencies: [1]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftdata
@@ -20,13 +20,13 @@ When importing a shared recipe the user already has by name, offer to open their
 SwiftData (HealthStore) and SwiftUI.
 
 ## Acceptance Criteria
-- [ ] `RecipeImportPlan.PlannedRecipe` carries the user's oldest live recipe with the same comparable name (`nameInUse` derived from it).
-- [ ] `RecipeShareImporter.importRecipe(_:usingSuggestions:name:in:undoManager:)` saves the root recipe with the given name through `RecipeStore.save` (`nil` keeps the file's); still one undoable edit, always a new recipe.
-- [ ] HealthStore tests: the plan finds the oldest same-named recipe (case and spaces ignored); importing with a name override saves that name and leaves the existing recipe untouched. `swift test --package-path Packages/HealthStore` passes (via `run.sh packages`).
-- [ ] `RecipeImportReviewSheet`: labelled name field pre-filled with `RecipeNames.nextFree` against the user's recipe names; Import disabled while blank; when the file's name is in use, "You already have a recipe named X." with Open Your Recipe (id `import-recipe-open-existing`), which dismisses without importing and calls a new `openExisting` callback.
-- [ ] `FoodsView` handles `openExisting` by closing the sheet and opening the recipe as a row tap does (selected), on iOS and macOS.
-- [ ] RecipeSharingTests gate test (iOS and macOS): import a file whose recipe exists, Open Your Recipe opens it and Foods still has one; import again with the pre-filled "… 2" name, it appears, Undo removes it. Evidence test screenshots the review with a name in use, light and dark in one launch.
-- [ ] `run.sh build` warning-free; `run.sh ios --changed` / `macos --changed` pass (or exit 75: then CI).
+- [x] `RecipeImportPlan.PlannedRecipe` carries the user's oldest live recipe with the same comparable name (`nameInUse` derived from it).
+- [x] `RecipeShareImporter.importRecipe(_:usingSuggestions:name:in:undoManager:)` saves the root recipe with the given name through `RecipeStore.save` (`nil` keeps the file's); still one undoable edit, always a new recipe.
+- [x] HealthStore tests: the plan finds the oldest same-named recipe (case and spaces ignored); importing with a name override saves that name and leaves the existing recipe untouched. `swift test --package-path Packages/HealthStore` passes (via `run.sh packages`).
+- [x] `RecipeImportReviewSheet`: labelled name field pre-filled with `RecipeNames.nextFree` against the user's recipe names; Import disabled while blank; when the file's name is in use, "You already have a recipe named X." with Open Your Recipe (id `import-recipe-open-existing`), which dismisses without importing and calls a new `openExisting` callback.
+- [x] `FoodsView` handles `openExisting` by closing the sheet and opening the recipe as a row tap does (selected), on iOS and macOS.
+- [x] RecipeSharingTests gate test (iOS and macOS): import a file whose recipe exists, Open Your Recipe opens it and Foods still has one; import again with the pre-filled "… 2" name, it appears, Undo removes it. Evidence test screenshots the review with a name in use, light and dark in one launch.
+- [x] `run.sh build` warning-free; `run.sh ios --changed` / `macos --changed` pass (or exit 75: then CI).
 
 Use your internal Todo tool to track these and keep on track.
 

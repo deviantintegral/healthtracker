@@ -2,7 +2,7 @@
 id: 3
 group: "recipe-import"
 dependencies: [1, 2]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui
@@ -19,13 +19,13 @@ Make resolving an imported recipe's unmatched lines quick (finding B15) while un
 SwiftUI and XCUITest.
 
 ## Acceptance Criteria
-- [ ] `RecipeImportService.makeImport` stores each unmatched line's `IngredientMatcher.suggestion` (the user's `Food` or a `ReferenceFood`, plus amount if it fits) on `UnmatchedIngredient`.
-- [ ] Lines with no amount leave the rows; the editor appends them to the end of Method as one localised line; the notice gains one sentence (singular and plural forms) and the unmatched count covers only the remaining lines. "No method was found" still keys on the import's own method.
-- [ ] Each unmatched row shows "Use <food>" (with the amount when known; id `recipe-unmatched-use-<text>`), Choose Food… and Remove. With an amount, Use resolves the line in one tap (`review.resolve`); without, it opens the resolve amount route. A user-food suggestion shows only while that food is live.
-- [ ] The section header has Remove All (id `recipe-unmatched-remove-all`), confirming "Remove N lines that need a food?" with "Remove Lines". Footer text updated.
-- [ ] Save stays disabled while any line is unmatched.
-- [ ] RecipeImportTests gate test (iOS and macOS): the to-taste line is in Method and not in Needs a Food; a suggestion's one tap adds the ingredient; Remove All with confirmation clears the rest; Save then enabled. Evidence test screenshots the suggestions, the confirmation and Method, light and dark in one launch, and the unmatched section at an accessibility text size.
-- [ ] `run.sh build` warning-free; `run.sh ios --changed` / `macos --changed` pass (or exit 75: then CI).
+- [x] `RecipeImportService.makeImport` stores each unmatched line's `IngredientMatcher.suggestion` (the user's `Food` or a `ReferenceFood`, plus amount if it fits) on `UnmatchedIngredient`.
+- [x] Lines with no amount leave the rows; the editor appends them to the end of Method as one localised line; the notice gains one sentence (singular and plural forms) and the unmatched count covers only the remaining lines. "No method was found" still keys on the import's own method.
+- [x] Each unmatched row shows "Use <food>" (with the amount when known; id `recipe-unmatched-use-<text>`), Choose Food… and Remove. With an amount, Use resolves the line in one tap (`review.resolve`); without, it opens the resolve amount route. A user-food suggestion shows only while that food is live.
+- [x] The section header has Remove All (id `recipe-unmatched-remove-all`), confirming "Remove N lines that need a food?" with "Remove Lines". Footer text updated.
+- [x] Save stays disabled while any line is unmatched.
+- [x] RecipeImportTests gate test (iOS and macOS): the to-taste line is in Method and not in Needs a Food; a suggestion's one tap adds the ingredient; Remove All with confirmation clears the rest; Save then enabled. Evidence test screenshots the suggestions, the confirmation and Method, light and dark in one launch, and the unmatched section at an accessibility text size.
+- [x] `run.sh build` warning-free; `run.sh ios --changed` / `macos --changed` pass (or exit 75: then CI).
 
 Use your internal Todo tool to track these and keep on track.
 
