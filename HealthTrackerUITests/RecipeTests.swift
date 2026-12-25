@@ -663,7 +663,13 @@ final class RecipeTests: XCTestCase {
     @MainActor
     private func clearText(in identifier: String, app: XCUIApplication, save: String = "food-save") {
         let field = scrolled(to: identifier, in: app, save: save, above: save == "recipe-save")
+        #if os(iOS)
+        // At an accessibility text size the element is the label above the
+        // number, and only the number takes the focus.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.8)).tap()
+        #else
         press(field)
+        #endif
         let original = field.value as? String
         #if os(macOS)
         app.typeKey("a", modifierFlags: .command)
@@ -673,7 +679,7 @@ final class RecipeTests: XCTestCase {
         // Wait for the delete to show before trying again, as above.
         for _ in 0..<3 {
             if field.stringValue != original { break }
-            field.doubleTap()
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.8)).doubleTap()
             field.typeText(XCUIKeyboardKey.delete.rawValue)
             let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", original ?? ""), object: field)
             _ = XCTWaiter().wait(for: [changed], timeout: 5)
