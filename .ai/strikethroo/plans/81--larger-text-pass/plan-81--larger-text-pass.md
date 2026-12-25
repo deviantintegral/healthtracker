@@ -41,6 +41,12 @@ The user delegated questions to the coordinator. "Coordinator" rows follow the t
 | Refinement: does the new class need a durations-table or iPad-list entry? | Auto-resolved (README "UI test shards", `ui-test-selection.sh`): no. A class missing from `ui-test-durations.txt` counts as 60 seconds and is still run; the table is refreshed from full runs by the usual routine. iPad is not part of this pass (iPhone first, per the triage), so no iPad-list entry. |
 | Refinement: how are default-size layouts checked unchanged in phase 2? | Coordinator (refinement): phase 2's evidence runs only for changed test classes, so add the `ui-evidence` label once the code is final, re-run, compare the changed screens' default-size screenshots with the same ones in `main`'s latest `ui-media`, and remove the label. |
 | What changed in the banners since this was written? | Note (2026-12-22): plan 87 made `ActionBanner` one line with no Dismiss button, which goes by itself. At accessibility sizes the message wraps with the action below. Check that layout here instead of fixing it, and ignore mentions of keeping Dismiss. |
+| Refinement 2 (2026-12-25): which findings does phase 2 fix? | Coordinator: every layout problem in "Phase 1 Results", the minor ones too where the fix is small. The meal header and the Log Again banner are already fine and aren't touched. |
+| Refinement 2: how should charts look at these sizes? | Coordinator: fewer axis and value labels, so nothing overlaps or is cut, at the same chart height. The values stay readable in the card or by VoiceOver. |
+| Refinement 2: what about the other three product decisions? | Unresolved, waiting for the user: whether the Log's day and calorie summary scroll away, whether Trends' range picker becomes a menu, and whether Name and Brand in the food form grow to several lines. Nothing changes there, so the food form's name and brand still truncate at these sizes. |
+| Refinement 2: what goes in the chart when a weight goal is set? | Auto-resolved (`WeightCard` in `TrendCards.swift`): "Goal Weight" is drawn over the plot in caption text, which can't fit at these sizes. The legend names the line instead, and the note for a goal off the axis goes under the chart. No seed photographed this, so the Weight evidence test gains Trends screenshots with a goal. |
+| Refinement 2: can the long barcode and "Polyunsaturated" stop breaking? | Assumption: no. One word is wider than the row at the largest size, and shrinking it is against the plan's rules. Both stay as they are; every character shows. |
+| Refinement 2: how is the default size shown to be unchanged? | Auto-resolved (coordinator's instruction): the same default-size evidence tests run on a Mac VM on `main` and on this branch, and the screenshots are compared. The `ui-evidence` label is a fallback only. |
 
 ## Executive Summary
 
@@ -186,6 +192,7 @@ Phase 1 adds test code only. Phase 2 changes iOS layout under accessibility size
 
 - Schedule: after plans 67–80 and 83 have merged; plan 82 is independent.
 - 2026-12-16: Refined: execution across two PRs without archiving after phase 1, the nothing-found case, durations table and iPad scope, default-size comparison through the `ui-evidence` label, and a concrete diff check in Self Validation.
+- 2026-12-25: Refined for phase 2 against "Phase 1 Results": concrete fixes in tasks 3–5, the chart rule, the default-size comparison on the VM, and three product decisions left open for the user.
 
 ## Phase 1 Results
 

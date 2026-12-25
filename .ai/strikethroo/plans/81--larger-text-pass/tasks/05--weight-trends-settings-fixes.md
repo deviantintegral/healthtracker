@@ -7,7 +7,7 @@ created: 2026-12-16
 skills:
   - swiftui
 complexity_score: 4
-complexity_notes: "Scope is set by task 2's results; refine with st-refine-plan before starting. Split the task if the results list more than a few views."
+complexity_notes: "Refined 2026-12-25 from task 2's results."
 execution_profile: "standard-implementation"
 ---
 # Larger-text fixes: Weight, Trends and Settings
@@ -33,6 +33,16 @@ Task 2's "Phase 1 Results" table, merged on `main`.
 
 ## Output Artifacts
 Layout fixes in the app's views for these screens.
+
+## Concrete Fixes
+
+From the 2026-12-25 refinement. Each applies only at accessibility text sizes.
+
+- Trends (`Trends/TrendCards.swift`): legends and macro shares stack; the y-axis labels only its first and last lines, with the unit at the other side; days label only the first date; the "≥" marks are whole; a chosen day's values aren't cut at two lines; Goal Weight is named in the legend or under the chart.
+- Settings root (`Settings/SettingsView.swift`): the icon above the title, with task 4's shared modifier.
+- Backup rows (`Settings/DataSettingsSection.swift`): the button under the text.
+- Backup & Restore's title: the inline title, which reads whole.
+- Not changed: Trends' range picker (user's decision).
 
 ## Implementation Notes
 <details>

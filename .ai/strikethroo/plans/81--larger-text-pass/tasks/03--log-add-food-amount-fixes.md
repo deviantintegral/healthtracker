@@ -7,7 +7,7 @@ created: 2026-12-16
 skills:
   - swiftui
 complexity_score: 4
-complexity_notes: "Scope is set by task 2's results; refine with st-refine-plan before starting. Split the task if the results list more than a few views."
+complexity_notes: "Refined 2026-12-25 from task 2's results."
 execution_profile: "standard-implementation"
 ---
 # Larger-text fixes: Log, Add Food and amount
@@ -33,6 +33,18 @@ Task 2's "Phase 1 Results" table, merged on `main`.
 
 ## Output Artifacts
 Layout fixes in the app's views for these screens.
+
+## Concrete Fixes
+
+From the 2026-12-25 refinement. Each applies only at accessibility text sizes.
+
+- `EntryRow` (`Log/LogView.swift`): energy under the name and amount. `MealHeaderTitle` already lays a title and a value out this way, so share it.
+- `DayCalorieSummaryLine` (`Today/DaySummarySections.swift`): when both figures don't fit on one line, break between them, so no line starts with "·".
+- `DayNavigationBar` (`Log/DayNavigation.swift`): the day wraps, and Today goes under it. VoiceOver order stays Previous Day, day, Today, Next Day.
+- Add Food's rows (`row` and `referenceRow`, `Log/EntryForm.swift`): the + and star go under the text.
+- `ReferenceFoodRow` and `ReferenceSourceTag` (`Foods/ReferenceFoods.swift`): the tag above the energy, in a shape that holds two lines.
+- The Unit row (`AmountFields`, `Log/EntryForm.swift`): a menu whose label wraps, with the same choices, identifier and VoiceOver label.
+- Meal header, Log Again banner: already fine, unchanged.
 
 ## Implementation Notes
 <details>

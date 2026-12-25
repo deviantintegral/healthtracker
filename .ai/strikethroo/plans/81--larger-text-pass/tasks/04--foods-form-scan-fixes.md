@@ -7,7 +7,7 @@ created: 2026-12-16
 skills:
   - swiftui
 complexity_score: 4
-complexity_notes: "Scope is set by task 2's results; refine with st-refine-plan before starting. Split the task if the results list more than a few views."
+complexity_notes: "Refined 2026-12-25 from task 2's results."
 execution_profile: "standard-implementation"
 ---
 # Larger-text fixes: Foods, food form, scan review and Check Label
@@ -33,6 +33,17 @@ Task 2's "Phase 1 Results" table, merged on `main`.
 
 ## Output Artifacts
 Layout fixes in the app's views for these screens.
+
+## Concrete Fixes
+
+From the 2026-12-25 refinement. Each applies only at accessibility text sizes.
+
+- `PendingScanRow` (`Scanning/PendingScansSection.swift`): the photo above the text.
+- `ScanPhotosRow` (`Foods/FoodForm.swift`): the thumbnails above "Compare with Photos".
+- `FlagNotes`, "Check the photo", Enter Barcode…, Edit Barcode… and Remove Barcode: the icon above the text, through one shared modifier.
+- Food details (`Foods/FoodDetail.swift` or the view it uses): a sub-nutrient's value is indented as its name is.
+- Listed In (`Scanning/BarcodeSupport.swift`): its value is leading, as the other rows' are.
+- Not changed: Name and Brand (user's decision) and the barcode's line break (wider than the row).
 
 ## Implementation Notes
 <details>
