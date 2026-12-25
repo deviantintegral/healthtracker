@@ -282,7 +282,7 @@ After the last phase, run Self Validation, add the `ui-evidence` label and re-ru
 
 ### Results
 
-The recipe editor opens on the name with 1 serving, says why Save is off, and keeps the ingredient picker open until Done. An imported line that needs a food offers a suggested one, Remove All clears the rest after asking, and lines with no amount go to the end of the method. A shared recipe's review has a name field and Open Your Recipe. The rules are in HealthCore (`RecipeSaveCheck`, `IngredientMatcher.suggestion` and `hasNoAmount`, `RecipeNames`). README, `docs/ui-text.md` and CLAUDE.md are updated. The PR (#437) lists what was tested and what wasn't.
+The recipe editor opens on the name with 1 serving, says why Save is off, and keeps the ingredient picker open until Done. An imported line that needs a food offers a suggested one, Remove All clears the rest after asking, and lines with no amount go to the end of the method. A shared recipe's review has a name field and Open Your Recipe. The rules are in HealthCore (`RecipeSaveCheck`, `IngredientMatcher.suggestion` and `hasNoAmount`, `RecipeNames`). The docs are updated: `docs/guide/recipes.md`, `docs/ui-text.md` and `AGENTS.md` (which #429 split from README and CLAUDE.md). The PR (#437) lists what was tested and what wasn't.
 
 ### Code Review
 
