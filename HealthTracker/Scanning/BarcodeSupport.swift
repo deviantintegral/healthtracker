@@ -143,6 +143,8 @@ struct BarcodeSourceSection: View {
     /// Removes the barcode from a scan's draft, when given.
     var onRemove: (() -> Void)?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// The last lookup, kept so typing in the form doesn't repeat it.
     @State private var lookup: Lookup?
 
@@ -170,7 +172,8 @@ struct BarcodeSourceSection: View {
             if let source, !valuesAreFromLabel {
                 LabeledContent("Listed In") {
                     Text(verbatim: "\(source.name) (\(source.licenceName))")
-                        .multilineTextAlignment(.trailing)
+                        // Under its label, not beside it, at accessibility sizes.
+                        .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
                 }
                 .accessibilityIdentifier("food-barcode-source")
             }
@@ -179,10 +182,12 @@ struct BarcodeSourceSection: View {
             }
             if let onEdit {
                 Button("Edit Barcode…", systemImage: "pencil", action: onEdit)
+                    .stacksIconAtAccessibilitySizes()
                     .accessibilityIdentifier("food-barcode-edit")
             }
             if let onRemove {
                 Button("Remove Barcode", systemImage: "minus.circle", role: .destructive, action: onRemove)
+                    .stacksIconAtAccessibilitySizes()
                     .accessibilityIdentifier("food-barcode-remove")
             }
         } footer: {

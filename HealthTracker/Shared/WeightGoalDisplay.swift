@@ -37,11 +37,19 @@ struct WeightGoalHeader: View {
     let unit: BodyWeightUnit
     let identifier: String
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         let goal = WeightGoalText.goal(summary.goalKilograms, unit: unit.goalTextUnit)
         let progress = summary.progressText(unit: unit)
         VStack(alignment: .leading, spacing: 2) {
-            LabeledContent("Goal Weight", value: goal)
+            if dynamicTypeSize.isAccessibilitySize {
+                Text("Goal Weight")
+                Text(goal)
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent("Goal Weight", value: goal)
+            }
             if let progress {
                 Text(progress)
                     .font(.subheadline)

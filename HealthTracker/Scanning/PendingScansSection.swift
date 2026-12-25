@@ -35,7 +35,7 @@ struct PendingScanRow: View {
     let scan: PendingScan
 
     var body: some View {
-        HStack(spacing: 10) {
+        AdaptiveRow(spacing: 10) {
             if let photo = scan.frontPhotoData ?? scan.panelPhotoData {
                 FoodThumbnail(data: photo, name: title, identifierPrefix: "pending-scan-thumbnail")
             }
@@ -469,6 +469,7 @@ private struct CorrectionReview: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                 }
+                .stacksIconAtAccessibilitySizes()
                 .font(.footnote)
             }
         }

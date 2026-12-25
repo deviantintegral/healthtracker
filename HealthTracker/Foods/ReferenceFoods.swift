@@ -133,14 +133,22 @@ enum ReferenceSourceText {
 struct ReferenceSourceTag: View {
     let dataset: ReferenceDataset
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         Text(dataset.localizedTag)
             .font(.caption.weight(.semibold))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
             .foregroundStyle(.secondary)
-            .background(.quaternary, in: Capsule())
+            .background(.quaternary, in: shape)
             .accessibilityLabel(String(localized: "Source: \(dataset.localizedName)"))
+    }
+
+    /// At accessibility sizes the tag can take two lines, which a capsule's
+    /// round ends would cut into.
+    private var shape: AnyShape {
+        dynamicTypeSize.isAccessibilitySize ? AnyShape(RoundedRectangle(cornerRadius: 10)) : AnyShape(Capsule())
     }
 }
 
@@ -155,7 +163,7 @@ struct ReferenceFoodRow: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(food.name)
                 .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 6) {
+            AdaptiveRow(spacing: 6) {
                 ReferenceSourceTag(dataset: food.dataset)
                 Text(energyText)
                     .font(.subheadline)

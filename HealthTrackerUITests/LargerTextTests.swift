@@ -80,7 +80,8 @@ final class LargerTextTests: XCTestCase {
         attachPages(named: "Amount", of: app, upTo: 5)
         let unit = found("amount-unit", in: app)
         scroll(to: unit, in: app, direction: .up, x: margin)
-        press(unit)
+        // Low in the row, which can be partly under the navigation bar.
+        unit.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
         let grams = app.buttons["grams (g)"].firstMatch
         XCTAssertTrue(grams.waitToExist(timeout: 10), "The Unit menu didn't open")
         waitUntilSettled(grams)
@@ -130,20 +131,26 @@ final class LargerTextTests: XCTestCase {
         attach("Scan review More Nutrients", app: app)
     }
 
-    /// Weight with its goal header and history, and Log Weight.
+    /// Weight with its goal header and history, Log Weight, and Trends'
+    /// Weight card with the goal.
     @MainActor
     func testEvidenceWeight() {
         let app = launch(["-seed-weight-goal", "full", "-bodyWeightUnit", "kg"])
         select(section: "weight", title: "Weight", in: app)
         _ = element("weight.goalHeader", in: app)
         attachPages(named: "Weight", of: app, upTo: 3)
+        select(section: "trends", title: "Trends", in: app)
+        _ = element("trends-weight-chart", in: app)
+        attachPages(named: "Trends with a goal", of: app, upTo: 3)
+        select(section: "weight", title: "Weight", in: app)
         press("add-weight", in: app)
         XCTAssertTrue(waitForKeyboardFocus("weight-value", in: app), "Weight isn't focused")
         // Drags start above the number pad.
         attachPages(named: "Log Weight", of: app, upTo: 2, from: 0.55)
     }
 
-    /// Trends: each range's Weight card, and Month to the bottom.
+    /// Trends: each range's Weight card, Year and Month to the bottom, and
+    /// a chosen day in Macros.
     @MainActor
     func testEvidenceTrends() {
         let app = launch(["-seed-trends", "YES"])
@@ -153,8 +160,12 @@ final class LargerTextTests: XCTestCase {
             scroll(to: found("trends-range", in: app), in: app, direction: .up, x: margin)
             press(app.buttons[range].firstMatch)
             _ = element("trends-weight-chart", in: app)
-            attachPages(named: "Trends \(range)", of: app, upTo: range == "Month" ? 8 : 2)
+            attachPages(named: "Trends \(range)", of: app, upTo: ["Year", "Month"].contains(range) ? 8 : 2)
         }
+        let macros = scroll(to: found("trends-macros-chart", in: app), in: app, direction: .up, x: margin)
+        macros.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.6)).tap()
+        scroll(to: element("trends-macros-selection", in: app), in: app, direction: .up, x: margin)
+        attach("Trends chosen day", app: app)
     }
 
     // MARK: Helpers

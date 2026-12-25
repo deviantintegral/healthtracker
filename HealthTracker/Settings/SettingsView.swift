@@ -12,6 +12,7 @@ struct SettingsView: View {
     @Environment(ReminderRouter.self) private var reminderRouter: ReminderRouter?
     /// The panes pushed on the stack.
     @State private var path: [SettingsPane]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// `initialPane` opens Settings with that pane already pushed.
     init(initialPane: SettingsPane? = nil) {
@@ -47,7 +48,13 @@ struct SettingsView: View {
             Form {
                 ForEach(SettingsPane.available) { pane in
                     NavigationLink(value: pane) {
-                        Label(pane.title, systemImage: pane.systemImage)
+                        // Without its icon, which makes the title wrap and
+                        // hyphenate, at accessibility sizes.
+                        if dynamicTypeSize.isAccessibilitySize {
+                            Text(pane.title)
+                        } else {
+                            Label(pane.title, systemImage: pane.systemImage)
+                        }
                     }
                     .accessibilityIdentifier(pane.accessibilityIdentifier)
                 }
@@ -127,12 +134,27 @@ private extension View {
         #else
         accessibilityIdentifier("settings-form")
             .navigationTitle(pane.title)
+            .modifier(PaneTitleDisplay(pane: pane))
             .numberFieldForm()
         #endif
     }
 }
 
 #if os(iOS)
+/// Backup & Restore's large title doesn't fit at accessibility text sizes
+/// and would be cut; the inline one reads whole.
+private struct PaneTitleDisplay: ViewModifier {
+    let pane: SettingsPane
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    func body(content: Content) -> some View {
+        content.navigationBarTitleDisplayMode(
+            pane == .backup && dynamicTypeSize.isAccessibilitySize ? .inline : .automatic
+        )
+    }
+}
+
 extension SettingsView {
     private func closeForTappedReminder() {
         if reminderRouter?.pending != nil { dismiss() }

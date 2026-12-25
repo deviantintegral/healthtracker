@@ -70,14 +70,20 @@ struct InspectorNutrientRow: View {
     var incomplete = false
     let energyUnit: EnergyUnit
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         LabeledContent {
             Text((incomplete ? "≥ " : "") + value)
+                // Under the name, not beside it, at accessibility sizes.
+                .padding(.leading, dynamicTypeSize.isAccessibilitySize ? indent : 0)
         } label: {
             Text(nutrient.name)
-                .padding(.leading, CGFloat(nutrient.labelIndent) * 12)
+                .padding(.leading, indent)
         }
     }
+
+    private var indent: CGFloat { CGFloat(nutrient.labelIndent) * 12 }
 
     private var value: String {
         nutrient == .energy ? energyUnit.format(kilocalories: amount) : nutrient.format(amount)

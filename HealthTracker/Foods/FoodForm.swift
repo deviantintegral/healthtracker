@@ -157,6 +157,7 @@ struct FoodForm: View {
                         // A scan whose photos showed no barcode.
                         Section {
                             Button("Enter Barcode…", systemImage: "barcode") { barcodeEntryShown = true }
+                                .stacksIconAtAccessibilitySizes()
                                 .accessibilityIdentifier("food-enter-barcode")
                         }
                     }
@@ -786,26 +787,44 @@ private struct ScanPhotosRow: View {
 
     private var images: [CGImage] { [photos.panel, photos.front].compactMap { $0 } }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         Button(action: show) {
-            HStack {
-                ForEach(images.indices, id: \.self) { index in
-                    Image(decorative: images[index], scale: 1)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 56, height: 56)
-                        .clipShape(.rect(cornerRadius: 6))
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading) {
+                    HStack { thumbnails }
+                    HStack { title }
                 }
-                Text("Compare with Photos")
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+            } else {
+                HStack {
+                    thumbnails
+                    title
+                }
             }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Show the scan photos"))
         .accessibilityIdentifier("scan-photos-row")
+    }
+
+    private var thumbnails: some View {
+        ForEach(images.indices, id: \.self) { index in
+            Image(decorative: images[index], scale: 1)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 56, height: 56)
+                .clipShape(.rect(cornerRadius: 6))
+        }
+    }
+
+    @ViewBuilder
+    private var title: some View {
+        Text("Compare with Photos")
+        Spacer()
+        Image(systemName: "chevron.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.tertiary)
     }
 }
 
@@ -829,6 +848,7 @@ private struct FlagNotes: View {
                     }
                 }
             }
+            .stacksIconAtAccessibilitySizes()
             .font(.callout)
             .foregroundStyle(.secondary)
             .accessibilityElement(children: .combine)

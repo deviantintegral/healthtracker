@@ -228,10 +228,11 @@ struct DayCalorieSummaryLine: View {
     let day: LoggedDay
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         DaySummaryReader(day: day) { summary in
-            Text(text(summary))
+            line(text(summary))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
@@ -240,6 +241,22 @@ struct DayCalorieSummaryLine: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity)
                 .accessibilityIdentifier("log-calorie-summary")
+        }
+    }
+
+    /// At accessibility sizes, when both figures don't fit on one line, each
+    /// starts its own, so no line starts with the "·" between them.
+    @ViewBuilder
+    private func line(_ text: String) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                Text(text)
+                    .lineLimit(1)
+                Text(text.replacing(" · ", with: "\n"))
+                    .accessibilityLabel(text)
+            }
+        } else {
+            Text(text)
         }
     }
 
