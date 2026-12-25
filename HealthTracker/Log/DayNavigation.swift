@@ -95,8 +95,9 @@ struct DayNavigationBar: View {
         } label: {
             Text(day.label())
                 .font(.headline)
+                // Wraps at accessibility sizes, rather than shrinking.
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(day.spokenLabel())
