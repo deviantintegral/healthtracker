@@ -758,7 +758,7 @@ final class ScanFlowTests: XCTestCase {
     @MainActor
     func testAPhotoAtTheBarcodeStepWithAndWithoutABarcode() throws {
         let folder = try writeFixtures()
-        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-barcode-region", "CA"])
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES", "-barcode-region", "CA", "-stub-image-import-delay", "5"])
         app.menuBars.menuBarItems["File"].click()
         app.menuBars.menuItems["Scan Food…"].click()
         press("barcode-choose", in: app)
@@ -770,6 +770,9 @@ final class ScanFlowTests: XCTestCase {
         attachScreenshot(named: "Photo without a barcode goes to the photo step", app: app)
         press("capture-cancel", in: app)
         waitUntilGone("capture-cancel", in: app)
+        try XCTContext.runActivity(named: "Pasted photos wait for an open form") { _ in
+            try pastedPhotosWaitForAnOpenForm(folder.appendingPathComponent("front.png"), in: app)
+        }
 
         app.terminate()
         let withBarcode = launchApp(arguments: ["-stub-label-scanner", "YES", "-barcode-region", "CA", "-stub-photo-barcode", "068100084665"])
@@ -781,6 +784,34 @@ final class ScanFlowTests: XCTestCase {
         XCTAssertTrue("\(found.label) \(found.value ?? "")".contains("Peanut Butter"), "the photo's barcode didn't find the peanut butter")
         _ = element("barcode-front-choose-file", in: withBarcode)
         XCTAssertFalse(withBarcode.descendants(matching: .any).matching(identifier: "barcode-front-photo").firstMatch.exists, "the barcode's photo became the front photo")
+    }
+
+    /// A photo pasted into Foods loads in the background. A form opened
+    /// before it arrives stays, with its text, and Scan Food opens with the
+    /// photo once the form has closed.
+    @MainActor
+    private func pastedPhotosWaitForAnOpenForm(_ photo: URL, in app: XCUIApplication) throws {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        XCTAssertTrue(pasteboard.setData(try Data(contentsOf: photo), forType: .png))
+        // Paste needs the keyboard focus in the list, which is empty here.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)).click()
+        app.typeKey("v", modifierFlags: .command)
+        app.typeKey("n", modifierFlags: [.command, .control])
+        type("Typed before the photo", into: "food-name", in: app)
+        // Past the delay the photo arrives after.
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "capture-cancel").firstMatch.waitForExistence(timeout: 8),
+            "the photo replaced the open form"
+        )
+        XCTAssertEqual(element("food-name", in: app).stringValue, "Typed before the photo")
+        attachScreenshot(named: "Pasted photo waits for the open form", app: app)
+        app.sheets.firstMatch.buttons["Cancel"].firstMatch.click()
+        press("discard-changes", in: app)
+        _ = element("barcode-not-found", in: app)
+        attachScreenshot(named: "Scan Food after the form closed", app: app)
+        press("capture-cancel", in: app)
+        waitUntilGone("capture-cancel", in: app)
     }
 
     /// Two readable photos and a file named like one that isn't.

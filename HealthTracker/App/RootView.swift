@@ -59,6 +59,10 @@ struct RootView: View {
     /// An opened recipe file waiting for this window's form to close:
     /// showing Foods would close the form with its section.
     @State private var waitingRecipe: URL?
+    /// Photos dropped on, pasted into or imported to the Mac's Foods, for
+    /// Scan Food: one element for each drop. They load in the background, so
+    /// a form can open before they arrive. They wait here until it closes.
+    @State private var waitingPhotos: [[CGImage]] = []
     @Environment(\.modelContext) private var modelContext
     /// Pending scans, for the Foods badge. They change only when a scan is
     /// queued, read, dismissed or synced.
@@ -115,6 +119,9 @@ struct RootView: View {
             // window shows New Food with the name filled in.
             .onChange(of: SiriRequests.shared.pendingNewFoodName) { presentNext() }
             .onChange(of: waitingBackup) { presentNext() }
+            .onChange(of: waitingPhotos.count) { previous, count in
+                if count > previous { presentNext() }
+            }
             .onAppear(perform: presentNext)
             .onChange(of: isFrontmost) { presentNext() }
             .onChange(of: showsForm) {
@@ -168,10 +175,11 @@ struct RootView: View {
     }
 
     /// Lets one thing from outside this window's own buttons and menus
-    /// present, once no form is open: an opened backup, an opened recipe, a
-    /// tapped reminder, Siri's New Food, then the welcome or What's New. The
-    /// rest keep waiting, and the next goes when that form closes. Each has
-    /// to open something `OpenForms` counts, which ends its turn.
+    /// present, once no form is open: an opened backup, an opened recipe,
+    /// photos for Scan Food, a tapped reminder, Siri's New Food, then the
+    /// welcome or What's New. The rest keep waiting, and the next goes when
+    /// that form closes. Each has to open something `OpenForms` counts,
+    /// which ends its turn.
     private func presentNext() {
         guard !showsForm, newItem == nil else { return }
         guard turn == nil else {
@@ -181,7 +189,7 @@ struct RootView: View {
         if waitingBackup != nil {
             turnNumber += 1
             turn = .backup
-        } else if showWaitingRecipe() || openTappedReminder() || claimSiriRequest() || claimWelcome() {
+        } else if showWaitingRecipe() || scanWaitingPhotos() || openTappedReminder() || claimSiriRequest() || claimWelcome() {
             turnNumber += 1
             turn = .other
         }
@@ -232,6 +240,13 @@ struct RootView: View {
         waitingRecipe = nil
         selection = .foods
         openedRecipe = url
+        return true
+    }
+
+    /// Opens Scan Food in Foods, which takes the first waiting photos.
+    private func scanWaitingPhotos() -> Bool {
+        guard !waitingPhotos.isEmpty else { return false }
+        newItem = .scanFood
         return true
     }
 
@@ -328,7 +343,7 @@ struct RootView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             NavigationStack {
-                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
+                SectionView(section: selection, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, waitingPhotos: $waitingPhotos, inspectorShown: $inspectorShown)
             }
         }
         // Show Inspector, once per window, here rather than in each section
@@ -374,7 +389,7 @@ struct RootView: View {
             ForEach(AppSection.allCases) { section in
                 Tab(section.title, systemImage: section.systemImage, value: section) {
                     NavigationStack {
-                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, inspectorShown: $inspectorShown)
+                        SectionView(section: section, newItem: $newItem, newFoodName: $newFoodName, openedRecipe: $openedRecipe, waitingPhotos: $waitingPhotos, inspectorShown: $inspectorShown)
                             // Today only, to keep the other tabs' toolbars
                             // clear. Leading, as Today's + is trailing.
                             .toolbar {

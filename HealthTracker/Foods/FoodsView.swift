@@ -18,6 +18,9 @@ struct FoodsView: View {
     @Binding var newFoodName: String?
     /// A recipe file opened from outside the app, for the import review.
     @Binding var openedRecipe: URL?
+    /// Photos waiting for Scan Food. `RootView` asks for `.scanFood` once no
+    /// form is open.
+    @Binding var waitingPhotos: [[CGImage]]
     /// The window's Show/Hide Inspector choice.
     @Binding var inspectorShown: Bool
     @Environment(\.inspectorAvailable) private var usesInspector
@@ -351,9 +354,10 @@ struct FoodsView: View {
             requestDelete(selection.compactMap(food(for:)), scans: selection.compactMap(scan(for:)))
         }
         // Photos dropped, pasted or imported from an iPhone open Scan Food
-        // with them.
+        // with them. They load in the background, so a form may have opened
+        // meanwhile: `RootView` holds them until it closes.
         .importsImages { images in
-            if !images.isEmpty { sheet = .scan(images: images) }
+            if !images.isEmpty { waitingPhotos.append(images) }
         }
         #endif
         .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: FoodSearchScope.prompt)
@@ -640,7 +644,9 @@ struct FoodsView: View {
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         .onNewItem(.importRecipe, request: $newItem) { sheet = .importRecipe }
         .onNewItem(.importRecipeFile, request: $newItem) { chooseRecipeFile() }
-        .onNewItem(.scanFood, request: $newItem) { sheet = .scan(images: []) }
+        .onNewItem(.scanFood, request: $newItem) {
+            sheet = .scan(images: waitingPhotos.isEmpty ? [] : waitingPhotos.removeFirst())
+        }
         // Siri found no food with a name and the user chose to add it: only
         // the name is filled in, nothing is estimated.
         .onAppear(perform: receiveNewFoodName)
