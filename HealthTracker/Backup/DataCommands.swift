@@ -12,7 +12,7 @@ enum DataAction: String, Identifiable {
 }
 
 extension FocusedValues {
-    /// Set by the focused window; a command sets it to start that action
+    /// Set by the focused window while it shows no form (`OpenForms`); a command sets it to start that action
     /// there, so the save or open panel appears on that window.
     @Entry var dataAction: Binding<DataAction?>?
 }

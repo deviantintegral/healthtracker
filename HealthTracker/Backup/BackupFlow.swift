@@ -11,8 +11,8 @@ extension View {
     ///
     /// A backup opened from Finder or Files arrives through `openedFile`
     /// and gets the same confirmation as Restore from Backup…. It waits
-    /// while `canPresentOpenedFile` is false (a sheet this flow can't see is
-    /// open) or while another of this flow's presentations is up, except
+    /// while `canPresentOpenedFile` is false (a form is open in the
+    /// window) or while another of this flow's presentations is up, except
     /// that it replaces a restore confirmation that hasn't started.
     func backupFlow(
         request: Binding<DataAction?>,
@@ -130,6 +130,8 @@ private struct BackupFlow: ViewModifier {
             .observes(pendingRestore?.id)
             .observes(freshStartShown)
             .observes(message?.id)
+            // Menu commands wait for these to close, as for any form.
+            .countsAsOpenForm(while: isPresenting)
             // A restore or Fresh Start replaces every record, so earlier undo steps would
             // act on data that no longer exists. Every window clears its own.
             .onReceive(NotificationCenter.default.publisher(for: .healthTrackerDataRestored)) { _ in

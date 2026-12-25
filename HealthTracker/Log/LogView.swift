@@ -211,7 +211,7 @@ struct LogView: View {
                     #endif
                     }
                 }
-                // A tapped reminder waits for this sheet to close.
+                // Menu commands and a tapped reminder wait for it to close.
                 .countsAsOpenForm()
             }
             // And while one sheet hands over to the next (New Meal's Save
