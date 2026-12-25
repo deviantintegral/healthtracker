@@ -335,6 +335,8 @@ struct IngredientMatcherTests {
         #expect(suggestion("100 g diced onions", [food("ring", "Onion rings"), food("onion", "Onion")])?.id == "onion")
         #expect(suggestion("1 cup lentils, rinsed", [food("cooked", "Lentils, cooked", servings: [ServingSize(name: "1 cup", grams: 198)])])
             == IngredientSuggestion(id: "cooked", amount: .servings(1, servingName: "1 cup")))
+        // The user's own "Lentils, …" before a reference food's.
+        #expect(suggestion("1 cup lentils, rinsed", [reference("cnf:9", "Lentils, flour"), food("cooked", "Lentils, cooked")])?.id == "cooked")
     }
 
     @Test func suggestsNothingWithoutAllOfTheFoodWords() {

@@ -96,6 +96,10 @@ public enum IngredientMatcher {
     /// contain the food words ("Garlic powder" for "garlic"). Among equals
     /// the lower rank wins, then the candidates' own order.
     ///
+    /// Unlike in `match`, the user's own "Lentils, cooked" is an exact name
+    /// for "lentils", as a reference food's is: otherwise "Lentils, flour"
+    /// from the reference foods would come before it.
+    ///
     /// - Parameter candidates: as for `match`.
     public static func suggestion<ID>(for line: ParsedIngredientLine, candidates: [IngredientCandidate<ID>]) -> IngredientSuggestion<ID>? {
         let phrase = phraseWords(line.food)
@@ -103,8 +107,13 @@ public enum IngredientMatcher {
         let stripped = foodWords(phrase)
 
         func tier(_ candidate: IngredientCandidate<ID>) -> Int? {
-            if isExact(phrase, candidate) { return 0 }
-            if isExact(stripped, candidate) { return 1 }
+            var candidate = candidate
+            for (order, words) in [phrase, stripped].enumerated() {
+                candidate.isReference = false
+                if isExact(words, candidate) { return order }
+                candidate.isReference = true
+                if isExact(words, candidate) { return order }
+            }
             return Set(stripped).isSubset(of: phraseWords(candidate.name)) ? 2 : nil
         }
         let best = candidates.enumerated()

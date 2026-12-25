@@ -21,13 +21,23 @@ struct RecipeImportTextTests {
             .failed,
         ]
         for status in statuses {
-            let notice = RecipeImportService.notice(for: recipe, status: status, rows: [])
+            let notice = RecipeImportService.notice(for: recipe, status: status, rows: [], unmeasured: [])
             #expect(notice.messages.count == 1, "\(status)")
             let message = try #require(notice.messages.first)
             #expect(message.first?.isUppercase == true, "\(message)")
             #expect(message.contains("so only lines that start with an amount were read. Add any ingredients that are missing."), "\(message)")
             #expect(notice.canOpenSettings == (status == .unavailable(.appleIntelligenceNotEnabled)), "\(status)")
         }
+    }
+
+    /// Lines moved to the method are named when there is one, else counted.
+    @Test func linesWithNoAmountAreExplained() {
+        func last(_ lines: [String]) -> String? {
+            RecipeImportService.notice(for: recipe, status: .read, rows: [], unmeasured: lines).messages.last
+        }
+        #expect(last([]) == nil)
+        #expect(last(["Salt, to taste"]) == "“Salt, to taste” has no amount, so it’s at the end of Method instead of in the ingredients.")
+        #expect(last(["Salt, to taste", "Oil for frying"]) == "2 lines have no amount, so they’re at the end of Method instead of in the ingredients.")
     }
 
     /// An unexpected download error shows a plain sentence with a next

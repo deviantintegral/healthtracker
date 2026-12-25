@@ -23,9 +23,9 @@ final class RecipeImportTests: XCTestCase {
         launchApp(arguments: ["-seed-recipes", "YES", "-stub-label-scanner", "YES", "-ui-appearance", appearance, "-ui-animations", "NO"])
     }
 
-    /// Imports the sample page by link, resolves an unmatched line through
-    /// the picker, removes the rest, saves, and reopens the recipe with its
-    /// method and link.
+    /// Imports the sample page by link, uses a line's suggested food,
+    /// removes the lines left over at once, saves, and reopens the recipe
+    /// with its method (with the line that has no amount) and link.
     @MainActor
     func testImportFromALinkResolveAndSave() {
         let app = launch(appearance: "light")
@@ -45,40 +45,40 @@ final class RecipeImportTests: XCTestCase {
         // nothing saved yet.
         let name = element("recipe-name", in: app)
         XCTAssertEqual(name.value as? String, soup)
-        _ = element("recipe-import-notice", in: app)
-        _ = scrolledTo("recipe-unmatched-1 cup lentils, rinsed", app: app)
+        XCTAssertTrue(displayedText("recipe-import-notice", in: app).contains("“Salt and pepper, to taste” has no amount"), "the notice doesn't say where the salt went")
+
+        // The lentils' suggestion is the user's own food, and the line's
+        // cup fits it: one press adds it.
+        let use = scrolledTo("recipe-unmatched-use-1 cup lentils, rinsed", app: app)
+        XCTAssertTrue(use.label.contains("Use Lentils, cooked"), "the suggestion is \(use.label)")
         XCTAssertFalse(element("recipe-save", in: app).isEnabled, "Save is enabled with unmatched lines")
         attachScreenshot(named: "Recipe Import 03 Pre-filled editor", app: app)
-        _ = scrolledTo("recipe-ingredient-Olive oil", app: app)
-        attachScreenshot(named: "Recipe Import 04 Matched ingredients", app: app)
+        press(use, app: app)
+        XCTAssertTrue(use.waitToDisappear(timeout: 10), "the line still needs a food")
+        XCTAssertFalse(element("recipe-save", in: app).isEnabled, "Save is enabled with unmatched lines")
+        attachScreenshot(named: "Recipe Import 04 After using a suggestion", app: app)
 
-        // Choose a food for the lentils: the picker starts with the line's
-        // food words and the amount with its "1 cup".
-        press(scrolledTo("recipe-unmatched-1 cup lentils, rinsed", app: app, direction: .up))
-        attachScreenshot(named: "Recipe Import 05 Picker for an unmatched line", app: app)
-        press("ingredient-food-Lentils, cooked", in: app)
-        _ = element("entry-amount", in: app)
-        attachScreenshot(named: "Recipe Import 06 Amount from the line", app: app)
-        press("entry-save", in: app)
+        // Remove All asks first, then the lines left are gone.
+        press(scrolledTo("recipe-unmatched-remove-all", app: app, direction: .up), app: app)
+        let confirm = removeLinesButton(in: app)
+        XCTAssertTrue(confirm.waitToExist(timeout: 10), "Remove All didn't ask")
+        attachScreenshot(named: "Recipe Import 05 Remove All asks", app: app)
+        press(confirm)
+        let footer = app.descendants(matching: .any).matching(identifier: "recipe-unmatched-footer").firstMatch
+        XCTAssertTrue(footer.waitToDisappear(timeout: 10), "unmatched lines remain")
+        XCTAssertTrue(element("recipe-save", in: app).wait(for: \.isEnabled, toEqual: true, timeout: 10), "Save is disabled after resolving every line")
         _ = scrolledTo("recipe-ingredient-Lentils, cooked", app: app)
+        attachScreenshot(named: "Recipe Import 06 Every line resolved", app: app)
 
-        // Remove the lines left without a food (listed above this footer).
-        _ = scrolledTo("recipe-unmatched-footer", app: app, direction: .up)
-        let removes = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "recipe-unmatched-remove-"))
-        for _ in 0..<10 {
-            if !removes.firstMatch.exists { break }
-            press(removes.firstMatch)
-        }
-        XCTAssertFalse(removes.firstMatch.exists, "unmatched lines remain")
-
-        // The method and link came along.
+        // The method and link came along, and the line with no amount is at
+        // the method's end.
         let method = scrolledTo("recipe-method", app: app)
         XCTAssertTrue((method.value as? String ?? "").contains("Heat the oil"), "the method wasn't imported")
+        XCTAssertTrue((method.value as? String ?? "").hasSuffix("Also: Salt and pepper, to taste"), "the line with no amount isn't in the method")
         XCTAssertEqual(scrolledTo("recipe-source", app: app).value as? String, link)
         _ = scrolledTo("recipe-source-open", app: app)
         attachScreenshot(named: "Recipe Import 07 Method and source", app: app)
 
-        XCTAssertTrue(element("recipe-save", in: app).isEnabled, "Save is disabled after resolving every line")
         press("recipe-save", in: app)
         _ = element("food-row-\(soup)", in: app)
         attachScreenshot(named: "Recipe Import 08 Saved recipe", app: app)
@@ -90,8 +90,9 @@ final class RecipeImportTests: XCTestCase {
         cancelSheet(app)
     }
 
-    /// Reads the sample photos; the unsure garlic line needs a food and the
-    /// method comes from the photos' text. Then a page with no recipe.
+    /// Reads the sample photos; the unsure garlic line needs a food, the
+    /// lentils get theirs from the picker, and the method comes from the
+    /// photos' text. Then a page with no recipe.
     @MainActor
     func testImportFromPhotosAndAPageWithoutARecipe() {
         let app = launch(appearance: "light")
@@ -112,6 +113,18 @@ final class RecipeImportTests: XCTestCase {
         XCTAssertTrue(displayedText("recipe-import-notice", in: app).contains("Read from 2 photos"))
         _ = scrolledTo("recipe-unmatched-2 cloves garlic, minced", app: app)
         attachScreenshot(named: "Recipe Import 11 Editor from photos", app: app)
+        // Choose Food… for the lentils: the picker starts with the line's
+        // food words and the amount with its "1 cup". It resolves one line,
+        // so it goes back to the editor by itself.
+        press(scrolledTo("recipe-unmatched-1 cup lentils, rinsed", app: app), app: app)
+        let lentils = element("ingredient-food-Lentils, cooked", in: app)
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "ingredient-picker-done").firstMatch.exists, "the picker for one line has Done")
+        attachScreenshot(named: "Recipe Import 11b Picker for an unmatched line", app: app)
+        press(lentils)
+        _ = element("entry-amount", in: app)
+        attachScreenshot(named: "Recipe Import 11c Amount from the line", app: app)
+        press("entry-save", in: app)
+        _ = scrolledTo("recipe-ingredient-Lentils, cooked", app: app)
         XCTAssertTrue((scrolledTo("recipe-method", app: app).value as? String ?? "").contains("Simmer for 25 minutes"))
         let source = scrolledTo("recipe-source", app: app)
         XCTAssertTrue((source.value as? String ?? "").isEmpty || source.value as? String == "https://example.com/recipe", "a photo import has no link")
@@ -141,7 +154,6 @@ final class RecipeImportTests: XCTestCase {
         #else
         pressToolbarButton("add-recipe", label: "New Recipe", in: app)
         #endif
-        type("1", into: "recipe-servings", in: app)
         #if os(macOS)
         type("Garlic toast", into: "recipe-name", in: app)
         #else
@@ -151,6 +163,7 @@ final class RecipeImportTests: XCTestCase {
         press(scrolledTo("recipe-add-ingredient", app: app), app: app)
         press("ingredient-food-Olive oil", in: app)
         press("entry-save", in: app)
+        press("ingredient-picker-done", in: app)
         _ = element("recipe-ingredient-Olive oil", in: app)
         attachScreenshot(named: "Recipe Import 13 Empty method and source", app: app)
 
@@ -186,15 +199,56 @@ final class RecipeImportTests: XCTestCase {
         #endif
         _ = element("recipe-import-notice", in: app)
         attachScreenshot(named: "Dark Recipe Import editor", app: app)
-        // With five unmatched lines the iPad sheet is over five screens
-        // long, more than one scroll's drags, so stop at the method first.
+        captureSuggestions(app, name: "Dark Recipe Import")
+        // The iPad sheet can be several screens long, more than one
+        // scroll's drags, so stop at the method first.
         _ = scrolledTo("recipe-method", app: app)
         _ = scrolledTo("recipe-source", app: app)
         attachScreenshot(named: "Dark Recipe Import method and source", app: app)
         cancelSheet(app, discarding: true)
     }
 
+    #if os(iOS)
+    /// The lines that need a food at an accessibility text size.
+    @MainActor
+    func testEvidenceSuggestionsWithAccessibilityText() {
+        let app = launchApp(arguments: [
+            "-seed-recipes", "YES", "-stub-label-scanner", "YES", "-ui-appearance", "light",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
+        ])
+        select(section: "foods", title: "Foods", in: app)
+        openImport(app, viaShortcut: false)
+        type(link + "\n", into: "recipe-import-link", in: app)
+        _ = element("recipe-import-notice", in: app)
+        captureSuggestions(app, name: "Accessibility text Recipe Import")
+        cancelSheet(app, discarding: true)
+    }
+    #endif
+
     // MARK: Helpers
+
+    /// Screenshots of the lines that need a food, with a suggestion that
+    /// has an amount, and of Remove All's question, which removes them.
+    @MainActor
+    private func captureSuggestions(_ app: XCUIApplication, name: String) {
+        let use = scrolledTo("recipe-unmatched-use-1 cup lentils, rinsed", app: app)
+        #if os(macOS)
+        reveal(use)
+        #endif
+        attachScreenshot(named: "\(name) suggestions", app: app)
+        press(scrolledTo("recipe-unmatched-remove-all", app: app, direction: .up), app: app)
+        let confirm = removeLinesButton(in: app)
+        XCTAssertTrue(confirm.waitToExist(timeout: 10), "Remove All didn't ask")
+        attachScreenshot(named: "\(name) Remove All asks", app: app)
+        press(confirm)
+    }
+
+    /// Remove All's Remove Lines button. iOS can drop an identifier in a
+    /// dialog.
+    @MainActor
+    private func removeLinesButton(in app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "confirm-remove-unmatched", "Remove Lines")).firstMatch
+    }
 
     /// ⌥⇧⌘N or File > Import Recipe… on macOS; the Foods toolbar on iOS.
     @MainActor

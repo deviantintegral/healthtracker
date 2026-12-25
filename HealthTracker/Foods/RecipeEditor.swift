@@ -6,9 +6,9 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Creates or edits a recipe: its photo and rating, name, servings, optional
-/// cooked weight and ingredients, with a live summary of nutrition per
-/// serving. Nothing is written until Save, which goes through `RecipeStore` as one undoable
+/// Creates or edits a recipe: its name, servings, optional cooked weight and
+/// ingredients, with a live summary of nutrition per serving, then its photo
+/// and rating, method and source. Nothing is written until Save, which goes through `RecipeStore` as one undoable
 /// change, recalculating every recipe that contains this one.
 struct RecipeEditor: View {
     /// `nil` for a new recipe.
@@ -34,6 +34,10 @@ struct RecipeEditor: View {
     @State private var sourceLink: String
     /// An import being reviewed (`RecipeImportReview`).
     @State private var review: RecipeImportReview
+    /// Asking whether to remove every line that needs a food, and how many
+    /// there were: the question still shows the number as it closes.
+    @State private var confirmingRemoveAll = false
+    @State private var linesToRemove = 0
 
     /// The dish's photo as it will be stored: a JPEG thumbnail.
     @State private var photo: Data?
@@ -81,10 +85,14 @@ struct RecipeEditor: View {
         self.recipe = recipe
         self.windowUndoManager = undoManager
         self.start = start
+        // An empty recipe makes 1 serving until the user says otherwise, so
+        // it can be saved from its first ingredient. An import that doesn't
+        // say leaves them for the user to enter.
+        let startServings: Double? = recipe == nil && imported == nil && start == nil ? 1 : nil
         let review = RecipeImportReview.start(imported)
         let opened = RecipeFormState(
             name: recipe?.name ?? imported?.name ?? start?.name ?? "",
-            servings: recipe?.recipeServings ?? imported?.servings ?? start?.servings,
+            servings: recipe?.recipeServings ?? imported?.servings ?? start?.servings ?? startServings,
             cookedWeightGrams: recipe?.recipeCookedWeightGrams,
             ingredients: recipe?.sortedIngredients.map(RecipeIngredientDraft.init) ?? start?.ingredients ?? review.ingredients,
             method: recipe?.recipeMethod ?? imported?.method ?? "",
@@ -130,12 +138,15 @@ struct RecipeEditor: View {
         RecipeStore.calculate(ingredients, servings: servings, cookedWeightGrams: cookedWeightGrams)
     }
 
-    /// Save waits for a photo still loading from Photos, so the recipe isn't
-    /// saved without it, and for every imported line to have a food or be
-    /// removed, and for a valid link (or none).
-    private var canSave: Bool {
-        !name.trimmed.isEmpty && calculation.isValid && photosLoad == nil
-            && review.unmatched.isEmpty && RecipeLink.parse(sourceLink) != .invalid
+    /// Why Save is disabled, if it is.
+    private var saveCheck: RecipeSaveCheck {
+        RecipeSaveCheck(
+            nameIsBlank: name.trimmed.isEmpty,
+            problems: calculation.problems,
+            unmatchedLines: review.unmatched.count,
+            linkIsInvalid: RecipeLink.parse(sourceLink) == .invalid,
+            photoIsLoading: photosLoad != nil
+        )
     }
 
     /// Whether the form differs from the saved recipe, so Share (which
@@ -171,22 +182,28 @@ struct RecipeEditor: View {
     }
 
     var body: some View {
+        let saveCheck = saveCheck
         NavigationStack(path: $path) {
             Form {
                 if let notice = review.notice {
                     RecipeImportNoticeSection(notice: notice)
                 }
-                photoSection
-                detailsSection
+                detailsSection(saveCheck)
                 if !review.unmatched.isEmpty {
-                    UnmatchedIngredientsSection(items: review.unmatched) { id in
+                    UnmatchedIngredientsSection(items: review.unmatched) { item in
+                        useSuggestion(for: item)
+                    } choose: { id in
                         path.append(.chooseFood(id))
                     } remove: { id in
                         review.remove(id)
+                    } removeAll: {
+                        linesToRemove = review.unmatched.count
+                        confirmingRemoveAll = true
                     }
                 }
                 ingredientsSection
                 nutritionSection
+                photoSection
                 RecipeMethodSourceSections(method: $method, sourceLink: $sourceLink)
                 #if os(macOS)
                 // A Mac sheet shows only its Cancel and Save in the bottom
@@ -222,7 +239,8 @@ struct RecipeEditor: View {
                 #endif
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
-                        .disabled(!canSave)
+                        .disabled(!saveCheck.canSave)
+                        .accessibilityHint(saveCheck.first.map { Text($0.message) } ?? Text(verbatim: ""))
                         .accessibilityIdentifier("recipe-save")
                 }
             }
@@ -231,6 +249,16 @@ struct RecipeEditor: View {
             }
             .alert(isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } }), error: saveError.map { RecipeSaveAlert(error: $0) }) {
                 Button("OK") { saveError = nil }
+            }
+            .confirmationDialog(
+                "Remove \(linesToRemove) lines that need a food?",
+                isPresented: $confirmingRemoveAll,
+                titleVisibility: .visible
+            ) {
+                Button("Remove Lines", role: .destructive) { review.unmatched.removeAll() }
+                    .accessibilityIdentifier("confirm-remove-unmatched")
+            } message: {
+                Text("The recipe won’t include them or their nutrition.")
             }
             // One presenter of each kind, outside the form (issue #56): the
             // photo is added only once the camera has closed.
@@ -304,7 +332,10 @@ struct RecipeEditor: View {
         )
     }
 
-    private var detailsSection: some View {
+    /// The name, servings and cooked weight, with what they still need in
+    /// the footer. A missing name is only mentioned once there is an
+    /// ingredient, so a new recipe doesn't open on a warning.
+    private func detailsSection(_ saveCheck: RecipeSaveCheck) -> some View {
         Section {
             TextField("Name", text: $name, selection: $nameSelection)
                 .focused($nameFocused)
@@ -331,8 +362,27 @@ struct RecipeEditor: View {
                 }
             }
         } footer: {
-            Text("How many servings the recipe makes. Weigh the finished dish to log portions in grams as well.")
+            VStack(alignment: .leading, spacing: 4) {
+                if saveCheck.reasons.contains(.name), !ingredients.isEmpty {
+                    needed(.name, identifier: "recipe-needs-name")
+                }
+                if saveCheck.reasons.contains(.servings) {
+                    needed(.servings, identifier: "recipe-needs-servings")
+                }
+                if saveCheck.reasons.contains(.cookedWeight) {
+                    needed(.cookedWeight, identifier: "recipe-needs-cooked-weight")
+                }
+                if !saveCheck.reasons.contains(.servings), !saveCheck.reasons.contains(.cookedWeight) {
+                    Text("How many servings the recipe makes. Weigh the finished dish to log portions in grams as well.")
+                }
+            }
         }
+    }
+
+    private func needed(_ reason: RecipeSaveCheck.Reason, identifier: String) -> some View {
+        Text(reason.message)
+            .foregroundStyle(.red)
+            .accessibilityIdentifier(identifier)
     }
 
     @ViewBuilder
@@ -408,9 +458,8 @@ struct RecipeEditor: View {
                 Text("Nutrition per serving appears here as you add ingredients.")
                     .foregroundStyle(.secondary)
             } else if calculation.problems.contains(.invalidServings) {
-                Text("Enter how many servings this recipe makes.")
+                Text("Nutrition per serving appears here once you enter the servings.")
                     .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("recipe-needs-servings")
             } else {
                 let perServing = calculation.perServing
                 LabeledContent("Energy") {
@@ -445,7 +494,9 @@ struct RecipeEditor: View {
     private func destination(_ route: RecipeRoute) -> some View {
         switch route {
         case .addIngredient:
-            IngredientPicker(recipe: recipe) { food in
+            IngredientPicker(recipe: recipe, ingredients: ingredients) {
+                path.removeAll()
+            } onChoose: { food in
                 path.append(.newAmount(food))
             } onChooseReference: { reference in
                 path.append(.newReferenceAmount(reference))
@@ -458,8 +509,7 @@ struct RecipeEditor: View {
                 servings: food.servingSizes,
                 labelNutrients: food.nutrients
             ) { amount in
-                ingredients.append(RecipeIngredientDraft(food: food, amount: amount))
-                path.removeAll()
+                add(RecipeIngredientDraft(food: food, amount: amount))
             }
         case .newReferenceAmount(let reference):
             // Save copies the reference food, in the recipe's undoable edit.
@@ -469,12 +519,11 @@ struct RecipeEditor: View {
                 servings: reference.portions,
                 labelNutrients: reference.nutrients
             ) { amount in
-                ingredients.append(RecipeIngredientDraft(reference: reference, amount: amount))
-                path.removeAll()
+                add(RecipeIngredientDraft(reference: reference, amount: amount))
             }
         case .chooseFood(let id):
             if let item = review.unmatched.first(where: { $0.id == id }) {
-                IngredientPicker(recipe: recipe, initialSearch: item.searchQuery) { food in
+                IngredientPicker(recipe: recipe, ingredients: ingredients, initialSearch: item.searchQuery) { food in
                     path.append(.resolveAmount(id, food))
                 } onChooseReference: { reference in
                     path.append(.resolveReferenceAmount(id, reference))
@@ -611,6 +660,39 @@ struct RecipeEditor: View {
         ingredients.swapAt(index, target)
     }
 
+    /// Adds an ingredient and goes back to the picker for the next one.
+    private func add(_ draft: RecipeIngredientDraft) {
+        ingredients.append(draft)
+        path = [.addIngredient]
+        AccessibilityNotification.Announcement(String(localized: "Added \(draft.label.name)")).post()
+    }
+
+    /// Resolves an imported line with its suggested food: at once when the
+    /// line's amount fits it, else after the user enters one.
+    private func useSuggestion(for item: UnmatchedIngredient) {
+        switch item.usableSuggestion {
+        case .food(let food, let amount):
+            // Deleted meanwhile (another window, or iCloud): choose another.
+            guard let food = modelContext.liveModel(food.persistentModelID, as: Food.self) else {
+                path.append(.chooseFood(item.id))
+                return
+            }
+            if let amount {
+                review.resolve(item.id, with: RecipeIngredientDraft(food: food, amount: amount), in: &ingredients)
+            } else {
+                path.append(.resolveAmount(item.id, food))
+            }
+        case .reference(let reference, let amount):
+            if let amount {
+                review.resolve(item.id, with: RecipeIngredientDraft(reference: reference, amount: amount), in: &ingredients)
+            } else {
+                path.append(.resolveReferenceAmount(item.id, reference))
+            }
+        case nil:
+            break
+        }
+    }
+
     private func remove(_ id: UUID) {
         ingredients.removeAll { $0.id == id }
     }
@@ -658,6 +740,22 @@ enum RecipeRoute: Hashable {
     case chooseFood(UUID)
     case resolveAmount(UUID, Food)
     case resolveReferenceAmount(UUID, ReferenceFood)
+}
+
+private extension RecipeSaveCheck.Reason {
+    /// What to do about it: beside the field, and as Save's VoiceOver hint.
+    var message: String {
+        switch self {
+        case .name: String(localized: "Give the recipe a name.")
+        case .servings: String(localized: "Enter how many servings this recipe makes.")
+        case .cookedWeight: String(localized: "Enter the finished dish’s weight in grams, or leave it empty.")
+        case .noIngredients: String(localized: "Add an ingredient.")
+        case .unmatchedLines: String(localized: "Choose a food for each line that needs one, or remove the line.")
+        case .unconvertibleAmount: String(localized: "Choose another amount for the ingredient that can’t be converted.")
+        case .invalidLink: String(localized: "Enter a web link, such as https://example.com/recipe.")
+        case .photoLoading: String(localized: "The photo is still loading.")
+        }
+    }
 }
 
 /// Why Save didn't work, for the editor's alert. Save is disabled while the
@@ -737,16 +835,33 @@ private struct IngredientRow: View {
 
 /// Chooses a food to add to a recipe: any food or recipe except this recipe
 /// and the recipes that contain it.
+///
+/// While adding ingredients it stays open: the editor comes back here after
+/// each amount, with the search cleared and the food marked, until Done.
 struct IngredientPicker: View {
     let recipe: Food?
+    /// The recipe's ingredients so far, which are marked in the list.
+    let ingredients: [RecipeIngredientDraft]
+    /// Closes the picker. `nil` while choosing the food for one imported
+    /// line, which goes back to the editor by itself.
+    let onDone: (() -> Void)?
     let onChoose: (Food) -> Void
     /// A reference food, copied when the recipe is saved.
     let onChooseReference: (ReferenceFood) -> Void
 
     /// - Parameter initialSearch: the search to start with, such as an
     ///   imported line's food words.
-    init(recipe: Food?, initialSearch: String = "", onChoose: @escaping (Food) -> Void, onChooseReference: @escaping (ReferenceFood) -> Void) {
+    init(
+        recipe: Food?,
+        ingredients: [RecipeIngredientDraft],
+        initialSearch: String = "",
+        onDone: (() -> Void)? = nil,
+        onChoose: @escaping (Food) -> Void,
+        onChooseReference: @escaping (ReferenceFood) -> Void
+    ) {
         self.recipe = recipe
+        self.ingredients = ingredients
+        self.onDone = onDone
         self.onChoose = onChoose
         self.onChooseReference = onChooseReference
         _searchText = State(initialValue: initialSearch)
@@ -757,6 +872,11 @@ struct IngredientPicker: View {
     // Refreshes the list when foods change, and finds reference copies.
     @Query(Food.byName) private var foods: [Food]
     @State private var searchText = ""
+    #if os(iOS)
+    /// Whether the search is active. An added ingredient ends it: an active
+    /// search hides Done on iPhone.
+    @State private var searchPresented = false
+    #endif
     @State private var addingFood = false
     @State private var referenceResults = ReferenceResults()
 
@@ -766,9 +886,11 @@ struct IngredientPicker: View {
         let candidates = loadCandidates()
         let shown = (candidates ?? []).filter { $0.matches(searchText) }
         let references = candidates != nil && isSearching ? referenceResults.foods : []
+        let added = Set(ingredients.compactMap { $0.liveFood?.persistentModelID })
+        let addedReferences = Set(ingredients.compactMap { $0.reference?.id })
         List {
             ForEach(shown) { food in
-                foodRow(food)
+                foodRow(food, isAdded: added.contains(food.persistentModelID))
             }
             ReferenceFoodsSection(results: references) { reference in
                 Button {
@@ -777,6 +899,7 @@ struct IngredientPicker: View {
                     HStack {
                         ReferenceFoodRow(food: reference, energyUnit: energyUnit)
                         Spacer()
+                        if addedReferences.contains(reference.id) { addedMark }
                     }
                     .contentShape(Rectangle())
                 }
@@ -810,25 +933,62 @@ struct IngredientPicker: View {
             let results = await ReferenceSearch.results(for: searchText, excluding: ReferenceSearch.copiedIDs(foods))
             if !Task.isCancelled { referenceResults = results }
         }
+        #if os(iOS)
+        .searchable(text: $searchText, isPresented: $searchPresented, prompt: "Search Foods")
+        #else
         .searchable(text: $searchText, prompt: "Search Foods")
+        #endif
+        .onChange(of: ingredients.count) {
+            searchText = ""
+            #if os(iOS)
+            searchPresented = false
+            #endif
+        }
         .navigationTitle("Add Ingredient")
+        .toolbar {
+            if let onDone {
+                #if os(macOS)
+                // A Mac sheet draws a confirmation action as its default
+                // button, which would take Return from the search field. Here
+                // Done is a plain button that also closes with Escape, as in
+                // Add Food.
+                ToolbarItem(placement: .cancellationAction) { doneButton(onDone) }
+                #else
+                ToolbarItem(placement: .confirmationAction) { doneButton(onDone) }
+                #endif
+            }
+        }
         .sheet(isPresented: $addingFood) {
             NewFoodSheet()
         }
     }
 
-    private func foodRow(_ food: Food) -> some View {
+    private func doneButton(_ onDone: @escaping () -> Void) -> some View {
+        Button("Done", action: onDone)
+            .accessibilityIdentifier("ingredient-picker-done")
+    }
+
+    /// Marks a food that is already in the recipe. It can be added again.
+    private var addedMark: some View {
+        Image(systemName: "checkmark")
+            .foregroundStyle(.tint)
+            .accessibilityLabel("Added")
+    }
+
+    private func foodRow(_ food: Food, isAdded: Bool) -> some View {
         Button {
             onChoose(food)
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(food.name)
-                    Text(food.energySummary(in: energyUnit))
+                    // "Oikos · 130 kcal per ¾ cup (175 g)", as in Foods.
+                    Text([food.brand, food.energySummary(in: energyUnit)].compactMap(\.self).joined(separator: " · "))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                if isAdded { addedMark }
             }
             .contentShape(Rectangle())
         }
