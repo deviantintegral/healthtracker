@@ -907,13 +907,26 @@ final class BarcodeTests: XCTestCase {
             ("barcode-found-energy", "90"), ("barcode-found-fat", "7"),
             ("barcode-found-carbohydrate", "3"), ("barcode-found-protein", "4"),
         ] {
-            let row = element(identifier, in: app)
+            let row = foundRow(identifier, in: app)
             let text = "\(row.label) \(row.value ?? "")"
             XCTAssertTrue(text.contains(expected), "\(identifier) reads \(text), not \(expected)")
             XCTAssertFalse(text.contains("—"), "\(identifier) shows no value")
         }
-        let serving = element("barcode-found-serving", in: app)
+        let serving = foundRow("barcode-found-serving", in: app)
         XCTAssertTrue("\(serving.label) \(serving.value ?? "")".contains("1 tbsp"), "no Serving row for the label serving")
+    }
+
+    /// A row of the found step, scrolled to on iOS: the form loads its rows
+    /// lazily, and on iPad the sheet ends above the nutrition's last rows.
+    @MainActor
+    private func foundRow(_ identifier: String, in app: XCUIApplication) -> XCUIElement {
+        #if os(iOS)
+        let row = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        if !row.waitToExist(timeout: 2) {
+            scroll(to: row, in: element("scan-food-form", in: app))
+        }
+        #endif
+        return element(identifier, in: app)
     }
 
     /// Replaces the open barcode sheet's digits and uses them.
@@ -1023,6 +1036,15 @@ final class BarcodeTests: XCTestCase {
         let text = row.descendants(matching: .staticText).matching(NSPredicate(format: "label == %@ OR value == %@", "\(count)", "\(count)")).firstMatch
         XCTAssertTrue(row.wait(for: \.[showing: "\(count)"], toEqual: true, timeout: 10) || text.waitToExist(timeout: 5), "the Foods row has no badge of \(count)", file: file, line: line)
         #else
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad's tab bar draws the badge, but its buttons don't expose
+            // it to accessibility (iPadOS 27). The tab's content has it as
+            // its value.
+            let content = app.otherElements.matching(NSPredicate(format: "value == %@", "\(count)"))
+                .containing(.navigationBar, identifier: "Foods").firstMatch
+            XCTAssertTrue(content.waitToExist(timeout: 10), "the Foods tab has no badge of \(count)", file: file, line: line)
+            return
+        }
         // The tab bar button's value carries the badge, for example "2 items".
         let tab = tabButton("Foods", in: app)
         XCTAssertTrue(tab.wait(for: \.[showing: "\(count)"], toEqual: true, timeout: 10), "the Foods tab has no badge of \(count): \(tab.label) \(String(describing: tab.value))", file: file, line: line)
