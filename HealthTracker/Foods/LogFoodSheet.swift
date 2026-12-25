@@ -93,6 +93,6 @@ struct LogFoodAction: Equatable {
 
 extension FocusedValues {
     /// Set by a window's Foods while one food is selected (or its details
-    /// are pushed) and no sheet is open.
+    /// are pushed).
     @Entry var logFood: LogFoodAction?
 }

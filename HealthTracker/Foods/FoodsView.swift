@@ -127,7 +127,7 @@ struct FoodsView: View {
 
     /// The one food Food > Log… acts on.
     private var loggableFood: Food? {
-        sheet == nil && commandSelection.count == 1 ? commandFoods.first : nil
+        commandSelection.count == 1 ? commandFoods.first : nil
     }
 
     /// To Review hides while searching or showing favourites.
@@ -614,12 +614,12 @@ struct FoodsView: View {
                 self.sheet = nil
             }
         }
-        .focusedSceneValue(\.reviewScan, sheet == nil ? firstReviewableScan.map { scan in ReviewScanAction { review(scan) } } : nil)
+        .focusedSceneValue(\.reviewScan, firstReviewableScan.map { scan in ReviewScanAction { review(scan) } })
         .focusedSceneValue(\.rescanScans, rescannable.isEmpty ? nil : RescanScansAction {
             for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
         })
         .focusedSceneValue(\.logFood, loggableFood.map { food in LogFoodAction(id: food.persistentModelID) { sheet = .log(food) } })
-        .focusedSceneValue(\.mergeFoods, commandFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(commandFoods) } : nil)
+        .focusedSceneValue(\.mergeFoods, commandFoods.count >= 2 ? MergeFoodsAction { merge(commandFoods) } : nil)
         #if os(macOS)
         .focusedSceneValue(\.shareableRecipe, shareableRecipe)
         #endif
@@ -933,10 +933,10 @@ struct FoodsView: View {
         selection.count == 1 ? previewRequest(for: selection.first) : nil
     }
 
-    /// File > Quick Look Photo for the one selected item with a photo, while
-    /// no sheet is shown. It stays equal while the selection does.
+    /// File > Quick Look Photo for the one selected item with a photo. It
+    /// stays equal while the selection does.
     private var quickLookPhotoAction: QuickLookPhotoAction? {
-        guard sheet == nil, commandSelection.count == 1, let item = commandSelection.first,
+        guard commandSelection.count == 1, let item = commandSelection.first,
               previewRequest(for: item) != nil else { return nil }
         return QuickLookPhotoAction(id: item) { photoPreview = previewRequest(for: item) }
     }

@@ -189,7 +189,85 @@ Phase 1 adds test code only. Phase 2 changes iOS layout under accessibility size
 
 ## Phase 1 Results
 
-_Not yet run._
+Taken 2026-12-25 on a Mac VM's iPhone 17 simulator (402 points wide), at `abb7f3d5` plus the new tests. All 86 screenshots were looked at. Numbered screenshots are one screen scrolled down a drag at a time. Every name ends in "at the largest text size". Text passing under a translucent navigation, tab or search bar is normal scrolling and isn't listed.
+
+**Predicted problems**
+
+| Prediction | Real? |
+| --- | --- |
+| Log meal header clips (A18) | No longer. `MealHeaderTitle` (`LogView.swift`) already puts the energy under the name and time; the Meal Actions menu shows and opens. Nothing to do. |
+| Log Again banner clips (A18) | No longer. `ActionBanner` (`Shared/ActionBanner.swift`) already stacks the message over Show Today. The Undo banner is fine too. Nothing to do. |
+| Settings rows ("Re-minders", D17) | **Yes.** "Re-minders" hyphenates, and the second line of My Goals, Reminders, Apple Health and Backup & Restore starts under the icon. |
+| My Goals taken mid-push (C24) | Fixed by this phase: the form is settled, and the Birth Date row has its own screenshot. |
+
+**Every screenshot**
+
+| Screenshot | Result | View and file |
+| --- | --- | --- |
+| Log 1–6, Log Again banner (the Log on yesterday) | **Truncated:** the day reads "Yesterd…". **Hyphenated:** the Today button reads "To-day" on two lines. | `DayNavigationBar`, `Log/DayNavigation.swift` |
+| Log 1–6, Log today 2 | **Bad wrap:** the energy stays beside the food, so "225 kcal" breaks over two lines and squeezes the name ("Sour-dough Bread", "Large / Flake / Oats"). Nothing is cut off. | `EntryRow`, `Log/LogView.swift` |
+| Log 1–6 | **Bad wrap (minor):** the summary's second line starts with the separator, "· 973 kcal left". | `DayCalorieSummaryLine`, `Today/DaySummarySections.swift` |
+| Log today 1, 3, 4 | OK: Today, the meal headers, empty meals and Add Food read whole. The pinned day and summary take about 35% of the screen (42% on yesterday): see Product decisions. | `Log/LogView.swift` |
+| Meal Actions menu | OK (the system menu scrolls). | – |
+| Log Again banner | Banner OK. | `ActionBanner` |
+| Add Food 1–4 | **Broken inside words:** with the + and star beside it, "Broccoli, Steamed" reads "Broccoli / , / Steame / d" and "Chicken" reads "Chick-en"; "1 medium · 118 g" takes three lines. Buttons are whole and separate. | `row(_:amount:quickLogs:identifier:)`, `Log/EntryForm.swift` |
+| Add Food Undo banner | OK. | `ActionBanner` |
+| Add Food search with the keyboard | OK for My Foods; Reference Foods are under the keyboard and scroll. | `Log/EntryForm.swift` |
+| Add Food search 1–3 | My Foods OK. Reference Foods: **broken inside words and spilling out of its shape:** the source tag reads "Cana / da" and "USD / A SR / Lega / cy", its letters crossing the capsule's edge; the energy beside it is a narrow column ("105 / kcal / per 1 / medi- / um / (118 / g)"). The worst rows on these screens. | `ReferenceFoodRow` and `ReferenceSourceTag`, `Foods/ReferenceFoods.swift` (also used by Foods' search and Add Ingredient) |
+| Amount 1 | **Truncated:** the chosen unit reads "Servi…18 g)". | The Unit `Picker` in `AmountFields`, `Log/EntryForm.swift` |
+| Amount 2 | OK. The stepper keeps its system size. | – |
+| Amount Unit menu | OK: both units read whole. | – |
+| Foods with To Review 1–4 | Food rows OK. To Review rows: **bad wrap:** the photo and then the warning triangle indent the status, so it reads "3 / differ- / ences to / check". The search prompt just fits. | `PendingScanRow`, `Scanning/PendingScansSection.swift` |
+| Check Label 1–4 | **Bad wrap (minor):** "Check / the photo" continues under its triangle. The rest is OK. | `CorrectionReview.differenceRow`, `Scanning/PendingScansSection.swift` |
+| Check Label outcomes | OK: Apply Scanned Label reads whole. Keep Saved Values is just below the edge, reached but not seen whole. | `CorrectionReview.outcomesSection` |
+| Food details 1–5 | OK. "Polyunsatu-rated" and "Monounsatu-rated" hyphenate because the word is wider than the row. **Misaligned (minor):** a sub-nutrient's name is indented and its value under it isn't. | `Foods/FoodDetail.swift` |
+| Edit Food 1 | **Truncated:** the brand reads "ONLY PEAN…". | `textField(…)`, `Foods/FoodForm.swift` |
+| Edit Food 2 | **Bad wrap (minor):** the barcode breaks as "0681000846 / 65"; every digit shows. | Barcode row, `Scanning/BarcodeSupport.swift` |
+| Edit Food 2, 3 | **Misaligned (minor):** Listed In's value is right-aligned but stops short of the edge. | Listed In row, `Scanning/BarcodeSupport.swift` |
+| Edit Food 4–10 | OK. | – |
+| Scan review 1, 2 | **Truncated:** the scanned name reads "Pineapple Pa…", on the screen meant for checking it. | `textField(…)`, `Foods/FoodForm.swift` |
+| Scan review 2, 8, 9 | **Bad wrap (minor):** the Brand and Energy flags continue under their triangle. | `FlagNotes`, `Foods/FoodForm.swift` |
+| Scan review 3, 4 | **Bad wrap (minor):** "Enter / Barcode…" continues under its icon. | Barcode row, `Foods/FoodForm.swift` |
+| Scan review 5, 6 | OK. | – |
+| Scan review 7, 8 | **Hyphenated:** "Com-pare / with / Photos" beside two thumbnails and the chevron. | `ScanPhotosRow`, `Foods/FoodForm.swift` |
+| Scan review 10, More Nutrients | OK. | – |
+| Weight 1–3 | OK. | – |
+| Log Weight 1, 2 | OK: the date, time and note scroll above the number pad. | – |
+| Trends Week 1, Month 1 (and 2) | **Bad wrap:** the legend reads "Weigh / -ins". | `WeightCard`'s legend, made of `LegendItem`s, `Trends/TrendCards.swift` |
+| Trends 6 Months, Year and All 1 | **Hyphenated:** the legend reads "Week- / ly / aver- / age". | The same |
+| Trends Week 2, Month 2, 6 Months 2, Year 2, All 2 | **Overlapping:** the weight chart's value labels touch each other and "kg", and on Year and All are printed over each other. **Truncated:** Week's and Month's dates read "D…", "N…". | `chart` with the fixed `chartHeight` of 200, `Trends/TrendCards.swift` |
+| Trends Month 3, 4 (Calories) | **Broken inside words:** the legend reads "Eat / en", "Bu / dg / et", "Dai / ly / Go / al". **Truncated:** every date is only "…". **Overlapping:** the value labels touch. The headline and captions are OK. | `CaloriesCard`, `Trends/TrendCards.swift` |
+| Trends Month 4, 5 (Macros) | **Broken inside words:** "Pr / ote / in", "Ca / rb / oh / ydr / ate". **Overlapping and truncated** axis labels as above. **Clipped:** the "≥" marks are cut at both sides and sit on the lines, so they read as slashes. | `MacrosCard`, `Trends/TrendCards.swift` |
+| Trends Month 6, 7 | **Broken inside words:** the shares read "27 / %" over "Pr / ot / ei / n" and "C / ar / bo / hy / dr / at / e". | `MacrosCard.shares`, `Trends/TrendCards.swift` |
+| Settings root | **Hyphenated and badly wrapped:** see Predicted problems. | `SettingsView` root rows, `Settings/SettingsView.swift` |
+| My Goals; weightGoal.result; profile.birthDate; profile.heightCentimetres | OK. | – |
+| iCloud Sync problem | **Truncated:** the large title reads "Backup & R…"; the small title is whole after scrolling. The status is OK. | `navigationTitle`, `Settings/SettingsView.swift` |
+| iCloud Sync Copy Details | iCloud Sync OK. **Broken inside a word:** the Backup row under it starts "Backu"; the rest is off screen. | `row(…)`, `Settings/DataSettingsSection.swift` |
+
+Nothing was found that can't be reached by scrolling.
+
+**Product decisions, not layout fixes** (no issues opened yet)
+
+- Should the Log's day and calorie summary scroll away at accessibility sizes? Pinned, they leave about half the screen for meals once the tab bar is counted.
+- Should Trends' range picker become a menu? The system's segmented control doesn't grow with the text size, so its labels stay small.
+- Should a long name in the food form grow to several lines, as Notes does? It would stop the truncation, but changes what Return does in Name and Brand.
+- How much should charts say at these sizes: taller charts, or fewer axis labels?
+
+**Not covered:** Foods' search, Quick Calories, the Scan Food camera sheet, the welcome, the recipe editor and import (plan 76), a chosen day in Trends, the Calories and Macros cards of ranges other than Month, and the smaller accessibility sizes.
+
+**Suggested groups for phase 2**
+
+1. Trends (task 05): the legends, shares, axis labels and "≥" marks, all in `TrendCards.swift`. The most broken screen.
+2. Rows with side-by-side parts (tasks 03 and 04): `ReferenceFoodRow`, Add Food's rows, the Log's `EntryRow`, `PendingScanRow` and `ScanPhotosRow`. One pattern: stack at accessibility sizes.
+3. The Log's day bar and the amount screen's Unit row (task 03).
+4. Icon rows (tasks 04 and 05): Settings' root, `FlagNotes`, "Check the photo" and Enter Barcode…. One label style that stacks or drops the icon could serve all of them.
+5. The food form's Name and Brand (task 04), after its product decision, and the Backup rows (task 05).
+
+**Decisions made while running phase 1**
+
+- The plan's amount "presets" no longer exist (plan 68 replaced them with the stepper), so the stepper and Unit menu are photographed instead.
+- The sample data has no favourites, so the test stars Banana in its details first.
+- Tasks 01 and 02 were run directly by one agent, not passed to a second one as the task router suggested.
 
 ## Execution Blueprint
 

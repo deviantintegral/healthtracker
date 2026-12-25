@@ -7,7 +7,7 @@ import Testing
 
 /// The app's side of Settings > iCloud Sync: copying CloudKit's errors and
 /// noticing local saves. The rules are tested in HealthCore. Nothing touches
-/// iCloud; real sync is checked by hand (README).
+/// iCloud; real sync is checked by hand (docs/icloud-sync.md).
 @MainActor
 struct ICloudSyncMonitorTests {
     @Test func aPartialFailureKeepsItsCauseWithoutTheRecord() throws {

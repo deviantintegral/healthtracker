@@ -47,11 +47,11 @@ extension View {
 }
 
 extension FocusedValues {
-    /// Set by the focused window while it shows no form (`OpenForms`); a
-    /// command sets it to open that item's form.
+    /// Set by the focused window; a command sets it to open that item's
+    /// form.
     @Entry var newItem: Binding<NewItem?>?
-    /// Set while the focused window shows the Log, or on the Mac Today, with
-    /// no sheet open: File > Add Food to ‹Meal›….
+    /// Set while the focused window shows the Log, or on the Mac Today:
+    /// File > Add Food to ‹Meal›….
     @Entry var logAddFood: LogAddFoodAction?
 }
 
@@ -71,35 +71,35 @@ struct LogAddFoodAction {
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @FocusedValue(\.logAddFood) private var addFood
-    @FocusedValue(\.showsForm) private var showsForm
+    @FocusedValue(\.openForms) private var openForms
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Meal") { newItem?.wrappedValue = .meal }
+            Button("New Meal") { openForms.ifNoFormIsOpen { newItem?.wrappedValue = .meal } }
                 .keyboardShortcut("n", modifiers: .command)
                 .disabled(newItem == nil)
             Button(addFood.map { String(localized: "Add Food to \($0.mealName)…") } ?? String(localized: "Add Food to Meal…")) {
-                addFood?.perform()
+                openForms.ifNoFormIsOpen { addFood?.perform() }
             }
             .keyboardShortcut("a", modifiers: [.command, .shift])
-            .disabled(addFood == nil || showsForm == true)
-            Button("New Food") { newItem?.wrappedValue = .food }
+            .disabled(addFood == nil)
+            Button("New Food") { openForms.ifNoFormIsOpen { newItem?.wrappedValue = .food } }
                 .keyboardShortcut("n", modifiers: [.command, .control])
                 .disabled(newItem == nil)
-            Button("Scan Food…") { newItem?.wrappedValue = .scanFood }
+            Button("Scan Food…") { openForms.ifNoFormIsOpen { newItem?.wrappedValue = .scanFood } }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(newItem == nil)
-            Button("New Recipe") { newItem?.wrappedValue = .recipe }
+            Button("New Recipe") { openForms.ifNoFormIsOpen { newItem?.wrappedValue = .recipe } }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(newItem == nil)
-            Button("Import Recipe…") { newItem?.wrappedValue = .importRecipe }
+            Button("Import Recipe…") { openForms.ifNoFormIsOpen { newItem?.wrappedValue = .importRecipe } }
                 .keyboardShortcut("n", modifiers: [.command, .shift, .option])
                 .disabled(newItem == nil)
-            Button("Import Recipe File…") { newItem?.wrappedValue = .importRecipeFile }
+            Button("Import Recipe File…") { openForms.ifNoFormIsOpen { newItem?.wrappedValue = .importRecipeFile } }
                 .keyboardShortcut("o", modifiers: .command)
                 .disabled(newItem == nil)
-            Button("Log Weight…") { newItem?.wrappedValue = .weight }
+            Button("Log Weight…") { openForms.ifNoFormIsOpen { newItem?.wrappedValue = .weight } }
                 .keyboardShortcut("w", modifiers: [.command, .control])
                 .disabled(newItem == nil)
             Divider()
