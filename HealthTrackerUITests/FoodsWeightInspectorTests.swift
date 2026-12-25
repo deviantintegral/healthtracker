@@ -150,15 +150,16 @@ final class FoodsWeightInspectorTests: XCTestCase {
         #endif
 
         #if os(iOS)
-        // A tap opens a food's details, so it shows a hidden inspector.
+        // A tap opens a food's details, so it shows a hidden inspector, even
+        // on the food it showed before.
         press("toggle-inspector", in: app)
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "inspector-title").firstMatch.waitToDisappear(timeout: 10),
             "Hide Inspector didn't hide it"
         )
-        press("food-row-Tomato lentil soup", in: app)
-        XCTAssertTrue(waitForText("Tomato lentil soup", in: "inspector-title", app: app), "The tap didn't show the inspector")
         #endif
+        press("food-row-Lentils, cooked", in: app)
+        XCTAssertTrue(waitForText("Lentils, cooked", in: "inspector-title", app: app), "Selecting the food didn't show its details")
 
         // Log… opens the amount and meal for today.
         press("food-detail-log", in: app)

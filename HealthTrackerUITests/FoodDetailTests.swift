@@ -120,6 +120,8 @@ final class FoodDetailTests: XCTestCase {
         scroll(to: entry, in: app)
         #endif
         XCTAssertTrue(entry.waitToExist(timeout: 20), "Today doesn't show the logged food")
+        // In Dinner, the meal chosen, not Lunch, the one for the time.
+        XCTAssertEqual(displayedText("meal-energy-Dinner", in: app), "240 kcal", "The food isn't in Dinner")
         attachScreenshot(named: "Food detail 09 Today", app: app)
         select(section: "foods", title: "Foods", in: app)
         closeFoodDetail(in: app)

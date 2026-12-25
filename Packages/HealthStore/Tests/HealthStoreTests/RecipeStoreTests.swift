@@ -495,6 +495,28 @@ struct RecipeStoreTests {
         #expect(throws: RecipeSaveError.recipeDeleted) {
             try RecipeStore.save(recipes.pasta, name: "Lentil pasta", servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [one(recipes.spaghetti)], in: context)
         }
+
+        // Undoing the deletion re-creates it, and the open editor's Save
+        // goes to that one.
+        undoManager.undo()
+        try edit {
+            try RecipeStore.save(recipes.pasta, name: "Plain pasta", servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [one(recipes.spaghetti)], in: context)
+        }
+        #expect(try stored("Plain pasta").sortedIngredients.map { $0.food?.name } == ["Spaghetti, cooked"])
+        #expect(try !ModelContext(container).fetch(Food.byName).contains { $0.name == "Lentil pasta" })
+    }
+
+    /// Sync deletes through another context, which the editor's own copy of
+    /// the recipe doesn't show (issue #426).
+    @Test func savingARecipeDeletedThroughAnotherContextIsRefused() throws {
+        let recipes = try makeNestedRecipes()
+        let other = ModelContext(container)
+        RecipeStore.delete([try #require(other.liveModel(of: recipes.pasta))], in: other)
+        try other.save()
+
+        #expect(throws: RecipeSaveError.recipeDeleted) {
+            try RecipeStore.save(recipes.pasta, name: "Lentil pasta", servings: 1, cookedWeightGrams: nil, photo: nil, rating: nil, ingredients: [one(recipes.spaghetti)], in: context)
+        }
     }
 
     @Test func aStoredLoopStopsRecalculationInsteadOfHanging() throws {

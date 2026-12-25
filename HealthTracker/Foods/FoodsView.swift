@@ -111,14 +111,23 @@ struct FoodsView: View {
         #endif
     }
 
-    /// The one food Food > Log… acts on: the one selected, or the one whose
-    /// details are pushed.
-    private var loggableFood: Food? {
-        guard sheet == nil else { return nil }
+    /// What the menu commands act on: the food whose details are pushed,
+    /// over a list that may still have a selection, or else the selection.
+    private var commandSelection: Set<FoodListItem> {
         #if os(iOS)
-        if let detailFood { return detailFood }
+        if let detailFood { return [.food(detailFood.persistentModelID)] }
         #endif
-        return selection.count == 1 ? selectedFoods.first : nil
+        return selection
+    }
+
+    /// The user's foods among `commandSelection`.
+    private var commandFoods: [Food] {
+        foods.filter { commandSelection.contains(.food($0.persistentModelID)) }
+    }
+
+    /// The one food Food > Log… acts on.
+    private var loggableFood: Food? {
+        sheet == nil && commandSelection.count == 1 ? commandFoods.first : nil
     }
 
     /// To Review hides while searching or showing favourites.
@@ -315,7 +324,9 @@ struct FoodsView: View {
                     }
             }
         }
-        .measuresInsertedRows(shownRows)
+        // A search also moves the user's foods into a section, which
+        // inserts their rows again even when the same ones show.
+        .measuresInsertedRows([AnyHashable(isSearching), AnyHashable(shownRows)])
         // One modifier whether or not there's a primary action, so the list
         // keeps its identity (and scroll position) when edit mode or the
         // inspector's availability changes it.
@@ -347,7 +358,7 @@ struct FoodsView: View {
         #endif
         .searchable(text: $searchText, isPresented: $searchPresented, placement: searchPlacement, prompt: FoodSearchScope.prompt)
         .overlay {
-            if foods.isEmpty && pendingScans.isEmpty && !isSearching {
+            if foods.isEmpty && pendingScans.isEmpty && !isSearching && !showsSearchScope {
                 ContentUnavailableView {
                     Label("No Foods", systemImage: AppSection.foods.systemImage)
                 } description: {
@@ -507,7 +518,7 @@ struct FoodsView: View {
                         undoOffer = offer
                     } onDismissScan: { offer in
                         self.sheet = nil
-                        undoOffer = offer
+                        offerUndo(offer)
                     }
                 case .merge(let foods):
                     MergeFoodsSheet(foods: foods) { plan in
@@ -548,21 +559,28 @@ struct FoodsView: View {
         }
         #if os(iOS)
         // A tap selects where the list has no primary action, so a tapped
-        // scan opens its review from the selection, and a tapped food its
-        // details, in the inspector.
-        .onChange(of: selection) { _, items in
+        // scan opens its review from the selection, and a food its details,
+        // in the inspector. So does a food selected for the user, such as
+        // the one a merge kept.
+        .onChange(of: selection) { previous, items in
             guard usesInspector, !editMode.isEditing, items.count == 1, let item = items.first else { return }
             if let scan = scan(for: item) {
                 review(scan)
                 selection.removeAll()
-            } else if case .food = item {
+            } else if case .food = item, !previous.contains(item) {
                 inspectorShown = true
             }
         }
+        // Tapping the selected row again changes nothing, so hiding the
+        // inspector deselects it: the next tap opens its details again.
+        .onChange(of: inspectorShown) { _, shown in
+            if !shown, usesInspector, !editMode.isEditing, selection.count == 1 { selection.removeAll() }
+        }
         #endif
         // A merge or deletion, in this window or another, removes foods:
-        // drop them from the selection, and close a sheet or pushed details
-        // that show one.
+        // drop them from the selection, and close Merge Foods, Log… or
+        // pushed details that show one. An editor stays open with what was
+        // typed; its Save says the food was deleted.
         .onChange(of: foods.map(\.persistentModelID)) { _, ids in
             let live = Set(ids)
             selection = selection.filter { item in
@@ -597,12 +615,12 @@ struct FoodsView: View {
             for scan in rescannable { PendingScanActions.rescan(scan, in: modelContext, undoManager: undoManager) }
         })
         .focusedSceneValue(\.logFood, loggableFood.map { food in LogFoodAction(id: food.persistentModelID) { sheet = .log(food) } })
-        .focusedSceneValue(\.mergeFoods, selectedFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(selectedFoods) } : nil)
+        .focusedSceneValue(\.mergeFoods, commandFoods.count >= 2 && sheet == nil ? MergeFoodsAction { merge(commandFoods) } : nil)
         #if os(macOS)
         .focusedSceneValue(\.shareableRecipe, shareableRecipe)
         #endif
         .focusedSceneValue(\.quickLookPhoto, quickLookPhotoAction)
-        .focusedFavoriteTarget(selectedFoods, context: modelContext, undoManager: undoManager)
+        .focusedFavoriteTarget(commandFoods, context: modelContext, undoManager: undoManager)
         .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
             _ = addToMyFoods(selectedReferences)
         })
@@ -892,7 +910,7 @@ struct FoodsView: View {
     /// File > Quick Look Photo for the one selected item with a photo, while
     /// no sheet is shown. It stays equal while the selection does.
     private var quickLookPhotoAction: QuickLookPhotoAction? {
-        guard sheet == nil, selection.count == 1, let item = selection.first,
+        guard sheet == nil, commandSelection.count == 1, let item = commandSelection.first,
               previewRequest(for: item) != nil else { return nil }
         return QuickLookPhotoAction(id: item) { photoPreview = previewRequest(for: item) }
     }
@@ -949,7 +967,8 @@ struct FoodsView: View {
         }
     }
 
-    /// Offers Undo after Log…, on the details if they're pushed.
+    /// Offers Undo on the pushed details if there are any, else on the
+    /// list.
     private func offerUndo(_ offer: UndoOffer?) {
         #if os(iOS)
         if detailFood != nil {
@@ -1099,11 +1118,11 @@ private enum FoodSheet: Identifiable {
         }
     }
 
-    /// The existing foods the sheet shows.
+    /// The existing foods the sheet can't stay open without.
     var foods: [Food] {
         switch self {
-        case .new, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference: []
-        case .editFood(let food), .editRecipe(let food), .log(let food): [food]
+        case .new, .editFood, .editRecipe, .scan, .reviewScan, .newRecipe, .importRecipe, .reviewSharedRecipe, .reference: []
+        case .log(let food): [food]
         case .merge(let foods): foods
         }
     }
@@ -1169,6 +1188,9 @@ struct EditFoodSheet: View {
                 discardTitle: String(localized: "Discard your changes to this food?"),
                 addsBarcodeTo: food.persistentModelID
             ) { draft in
+                // The form has checked that the food is still there; undo
+                // may have re-created it.
+                guard let food = modelContext.liveModel(of: food) else { return }
                 // Recipes containing the food are recalculated, and a
                 // barcode added in the form is kept, in the same undoable
                 // change.

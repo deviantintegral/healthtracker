@@ -345,6 +345,7 @@ final class ReferenceFoodsTests: XCTestCase {
                 app.descendants(matching: .any).matching(identifier: "food-name").firstMatch.exists,
                 "Add to My Foods opened the editor"
             )
+            XCTAssertTrue(copy.wait(for: \.isSelected, toEqual: true, timeout: 10), "Add to My Foods didn't select the copy")
             openContextMenu(of: copy)
             let edit = app.buttons["Edit…"].firstMatch
             XCTAssertTrue(edit.waitToExist(timeout: 10), "Edit… missing for \(name)")

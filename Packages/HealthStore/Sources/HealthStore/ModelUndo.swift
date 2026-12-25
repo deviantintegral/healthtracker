@@ -101,6 +101,17 @@ extension ModelContext {
         }
         return live(id, as: type, in: self)
     }
+
+    /// The live model for one an editor was opened on, or `nil` if it was
+    /// deleted meanwhile, in this context or another. An editor's Save
+    /// checks this before it reads or writes the model, and writes to the
+    /// result: it's another object once undo re-created the model. The
+    /// model's own `isDeleted` and `modelContext` don't show a deletion
+    /// made through another context.
+    @MainActor
+    public func liveModel<M: PersistentModel>(of model: M) -> M? {
+        liveModel(model.persistentModelID, as: M.self)
+    }
 }
 
 /// Records app edits on an undo manager and reverses them on undo.

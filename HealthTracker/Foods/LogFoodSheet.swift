@@ -58,7 +58,7 @@ struct LogFoodSheet: View {
     private func log(_ amount: EntryAmount) {
         let entry = modelContext.edit(undoManager: undoManager) { () -> FoodEntry? in
             // Deleted in another window meanwhile, or re-created by its undo.
-            guard let food = modelContext.liveModel(food.persistentModelID, as: Food.self),
+            guard let food = modelContext.liveModel(of: food),
                   let target = try? Meal.spokenTarget(meal: mealType, day: nil, in: modelContext)
             else { return nil }
             return try? FoodEntry.log([SpokenLogItem(food: food, amount: amount)], into: target, in: modelContext).entries.first

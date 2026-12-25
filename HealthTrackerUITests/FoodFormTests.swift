@@ -108,7 +108,7 @@ final class FoodFormTests: XCTestCase {
         XCTAssertEqual(displayedText("inspector-title", in: app), yogurt)
         attachScreenshot(named: "Food form 3 After Show Food", app: app)
         closeFoodDetail(in: app)
-        XCTAssertTrue(element("food-row-\(yogurt)", in: app).isHittable, "Show Food didn't scroll to the food")
+        XCTAssertTrue(element("food-row-\(yogurt)", in: app).isHittable, "The food's row isn't in the list after Show Food")
         XCTAssertFalse(found("food-row-Greek yogurt plain", in: app).exists, "Show Food saved a new food")
     }
 
