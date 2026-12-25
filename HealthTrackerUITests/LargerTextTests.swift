@@ -21,8 +21,7 @@ final class LargerTextTests: XCTestCase {
     @MainActor
     func testEvidenceLog() {
         let app = launch(["-seed-sample-data", "YES"])
-        select(section: "log", title: "Log", in: app)
-        press(app.buttons["Previous Day"].firstMatch)
+        showYesterdaysLog(in: app)
         press("meal-actions-Breakfast", in: app)
         let again = element("meal-log-again", in: app)
         waitUntilSettled(again)
@@ -35,9 +34,8 @@ final class LargerTextTests: XCTestCase {
         XCTAssertTrue(found("log-again-confirmation", in: app).waitToDisappear(timeout: 10), "The banner stayed after Show Today")
         attachPages(named: "Log today", of: app, upTo: 4)
 
-        // The Log's tab scrolls it back to the top.
-        select(section: "log", title: "Log", in: app)
-        press(app.buttons["Previous Day"].firstMatch)
+        // The Log's tab also scrolls it back to the top.
+        showYesterdaysLog(in: app)
         _ = element("meal-actions-Breakfast", in: app)
         attachPages(named: "Log", of: app, upTo: 6)
     }
@@ -180,6 +178,15 @@ final class LargerTextTests: XCTestCase {
             "-ui-appearance", "light",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
+    }
+
+    /// The pause lets the tab change finish: a tap on Previous Day right
+    /// after it was once lost, and the Log stayed on today.
+    @MainActor
+    private func showYesterdaysLog(in app: XCUIApplication) {
+        select(section: "log", title: "Log", in: app)
+        sleep(1)
+        press(app.buttons["Previous Day"].firstMatch)
     }
 
     @MainActor
