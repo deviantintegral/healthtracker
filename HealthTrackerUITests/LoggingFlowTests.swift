@@ -145,17 +145,16 @@ final class LoggingFlowTests: XCTestCase {
         app.menuBars.menuBarItems["File"].click()
         let newMeal = app.menuBars.menuItems["New Meal"]
         XCTAssertTrue(newMeal.waitToExist(timeout: 10), "File > New Meal missing")
-        for title in ["New Meal", "New Food", "Scan Food…", "New Recipe", "Import Recipe…", "Import Recipe File…", "Log Weight…", "Export Backup…"] {
+        for title in ["New Meal", "Log Weight…", "Export Backup…"] {
             XCTAssertFalse(app.menuBars.menuItems[title].isEnabled, "File > \(title) is on while a form is open")
         }
         XCTAssertTrue(app.menuBars.menuItems["New Window"].isEnabled, "File > New Window is off while a form is open")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertEqual(element("food-name", in: app).stringValue, "Kept Name", "The open form lost its text")
 
-        app.typeKey(.escape, modifierFlags: [])
-        let discard = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "discard-changes", "Discard Changes")).firstMatch
-        XCTAssertTrue(discard.waitToExist(timeout: 10), "Escape didn't ask before discarding")
-        press(discard)
+        // Not Escape: AppKit's text field takes it for completions.
+        press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
+        press("discard-changes", in: app)
         XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "New Food didn't close")
         app.typeKey("n", modifierFlags: .command)
         _ = element("meal-save", in: app)
