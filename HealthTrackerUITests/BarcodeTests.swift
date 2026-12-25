@@ -547,9 +547,9 @@ final class BarcodeTests: XCTestCase {
         attachScreenshot(named: "Barcode 14 US product found", app: app)
         press("barcode-save", in: app)
 
-        let row = element("food-row-\(usCheerios)", in: app)
+        _ = element("food-row-\(usCheerios)", in: app)
         attachScreenshot(named: "Barcode 15 US food saved", app: app)
-        open(row)
+        openForEditing(usCheerios, in: app)
         #if os(macOS)
         let sourceRow = element("food-barcode-source", in: app)
         reveal(sourceRow)
