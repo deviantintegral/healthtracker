@@ -495,10 +495,10 @@ Tasks 14, 15, 16 and 17 all edit `FoodsView.swift`, so they are chained rather t
 **Parallel Tasks:**
 - ✔️ Task 17: Restaurants list and a restaurant's menu (depends on: 07, 14, 16)
 
-### Phase 9: Tests and documentation
+### ✅ Phase 9: Tests and documentation
 **Parallel Tasks:**
-- Task 18: UI tests, evidence and test selection (depends on: 17)
-- Task 20: Documentation and manual checks issue (depends on: 08, 17, 19)
+- ✔️ Task 18: UI tests, evidence and test selection (depends on: 17)
+- ✔️ Task 20: Documentation and manual checks issue (depends on: 08, 17, 19)
 
 ### Post-phase Actions
 

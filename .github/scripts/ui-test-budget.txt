@@ -28,7 +28,8 @@
 # startup included) split by the tests' baseline times, and one launch each.
 # Replace them with measured numbers from the first full run on main.
 # FoodFormTests (plan 73) is from one run on a Mac VM (macOS 119 s, iPhone 84 s),
-# until a full run measures it.
+# until a full run measures it. RestaurantMenuTests (plan 90) is from Mac VM runs
+# too (slowest: macOS 91 s, iPhone 79 s), until a full run measures it.
 AboutVersionTests 15 1 25 1
 AddFoodTests 60 2 90 2
 AmountTests 95 3 110 2
@@ -48,6 +49,7 @@ QuickLoggingTests 170 3 190 3
 RecipeImportTests 140 3 590 3
 RecipeSharingTests 45 3 85 3  # plan 80: the refused-file alert is a gate test (estimate)
 RecipeTests 210 3 290 3
+RestaurantMenuTests 105 1 95 1
 ReferenceFoodsTests 150 2 135 2
 ReminderTests - - 175 8  # iOS only
 ScanFlowTests 390 11 190 5

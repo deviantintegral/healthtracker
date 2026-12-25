@@ -53,12 +53,13 @@ struct RestaurantImportPreviewColumnRow: View {
                 Text(nutrient.name).tag(MenuColumnRole.nutrient(nutrient))
             }
         } label: {
-            Text(verbatim: title)
+            // Hidden, and what VoiceOver reads. An `accessibilityLabel` as
+            // well made it say the header twice.
+            column.roleSource == .modelGuess ? Text("\(title), guess") : Text(verbatim: title)
         }
         .labelsHidden()
         .pickerStyle(.menu)
         .fixedSize()
-        .accessibilityLabel(column.roleSource == .modelGuess ? Text("\(title), guess") : Text(verbatim: title))
         .accessibilityIdentifier("restaurant-preview-column-\(table)-\(index)")
     }
 }

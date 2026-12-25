@@ -479,6 +479,7 @@ struct FoodsView: View {
             }
             // A tapped reminder waits for this sheet to close.
             .countsAsOpenForm()
+            .uiTestColorScheme()
         }
         // A selection made where the inspector was available would otherwise
         // stay behind the compact list.

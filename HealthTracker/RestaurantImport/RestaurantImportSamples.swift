@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import HealthCore
 
 /// The restaurant menu stub mode (`-stub-label-scanner`) uses in place of the
 /// network, so UI tests read a page and a PDF without one. Written for
@@ -46,6 +47,25 @@ enum RestaurantImportSamples {
             ["Oat and Pear Crumble", "200", "370", "14", "8", "30", "180", "58", "6", "33", "5"],
         ]),
     ]
+
+    /// The menu as an import saves it, for `-seed-restaurant-menu`.
+    static var menuItems: [RestaurantMenuItem] {
+        // The columns after the name and serving size. Roughage is fibre.
+        let nutrients: [Nutrient] = [
+            .energy, .totalFat, .saturatedFat, .cholesterol, .sodium, .totalCarbohydrate, .dietaryFiber, .totalSugars, .protein,
+        ]
+        return sections.flatMap { section in
+            section.foods.map { food in
+                let grams = Double(food[1])
+                let values = zip(nutrients, food.dropFirst(2)).compactMap { nutrient, text in
+                    Double(text).map { (nutrient, $0) }
+                }
+                return RestaurantMenuItem(
+                    name: food[0], section: section.title, servingText: "\(food[1]) g", servingGrams: grams,
+                    nutrients: Dictionary(uniqueKeysWithValues: values))
+            }
+        }
+    }
 
     // MARK: - Pages
 

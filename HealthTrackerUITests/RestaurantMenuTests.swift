@@ -1,0 +1,630 @@
+import XCTest
+
+/// Restaurant menu import with the stubbed pipeline (`-stub-label-scanner`):
+/// any link reads the sample menu of Juniper Lane Grill (14 foods, with one
+/// column to guess and one food to check), a `.pdf` link reads it as a PDF, a
+/// `no-menu` link has no nutrition, and `-open-menu sample` opens the sample
+/// PDF at launch the way Finder or Files would. `-seed-restaurant-menu YES`
+/// saves the menu, so the evidence tests don't import first.
+///
+/// XCTest has no screen recording under `xcodebuild test`; the PR's flow is
+/// shown with the gate test's numbered screenshots.
+final class RestaurantMenuTests: XCTestCase {
+    private let restaurant = "Juniper Lane Grill"
+    private let burger = "Lane Smash Burger"
+    private let chowder = "Charred Corn Chowder"
+    private let renamed = "Juniper Lane Bistro"
+
+    private static let stubArguments = ["-stub-label-scanner", "YES", "-ui-appearance", "light", "-ui-animations", "NO"]
+    private static let seedArguments = stubArguments + ["-seed-restaurant-menu", "YES"]
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    // MARK: Gate
+
+    /// One launch: the opened PDF's preview (and a column's role changed
+    /// there), a link with no menu, a PDF link saved, the page link added to
+    /// the same restaurant, a restaurant food logged, logged again from My
+    /// Foods and undone, and the Restaurants list.
+    @MainActor
+    func testImportLogAndManageARestaurantMenu() {
+        let app = launchApp(arguments: Self.stubArguments + ["-ui-test-backups", "YES", "-open-menu", "sample"])
+
+        XCTContext.runActivity(named: "A PDF opened from outside shows its preview, where a column's role changes a food") { _ in
+            checkOpenedPDF(in: app)
+        }
+        XCTContext.runActivity(named: "A link with no menu says so, and a PDF link saves the restaurant") { _ in
+            saveFromPDFLink(in: app)
+        }
+        XCTContext.runActivity(named: "The page link matches the saved restaurant and adds to its menu") { _ in
+            addFromPageLink(in: app)
+        }
+        XCTContext.runActivity(named: "A restaurant food is confirmed and logged") { _ in
+            logRestaurantFood(in: app)
+        }
+        XCTContext.runActivity(named: "The same food goes straight to the amount, and its log is undone") { _ in
+            logAgainAndUndo(in: app)
+        }
+        XCTContext.runActivity(named: "The restaurant is browsed, renamed, deleted and brought back") { _ in
+            manageRestaurant(in: app)
+        }
+    }
+
+    // MARK: Stages
+
+    @MainActor
+    private func checkOpenedPDF(in app: XCUIApplication) {
+        // The launch opened the sample PDF: the preview, with nothing tapped.
+        _ = element("restaurant-preview-save", in: app)
+        XCTAssertEqual(element("restaurant-preview-name", in: app).value as? String, restaurant)
+        capture("Restaurant 01 Preview of an opened PDF", in: app)
+
+        // The calories column set to Not Used takes the energy off a food.
+        XCTAssertTrue(previewRow("charred corn chowder", in: app)[showing: "310 kcal"], "Chowder has no energy")
+        chooseRole("Not Used", ofColumn: "Calories", in: app)
+        let changed = previewRow("charred corn chowder", in: app)
+        XCTAssertTrue(
+            changed.wait(for: \.[showing: "310 kcal"], toEqual: false, timeout: 10), "The energy stayed on the chowder")
+        cancelImport(in: app)
+    }
+
+    @MainActor
+    private func saveFromPDFLink(in app: XCUIApplication) {
+        openImport(in: app)
+        capture("Restaurant 02 Import", in: app)
+        importLink("example.com/about/no-menu", in: app)
+        XCTAssertTrue(
+            displayedText("restaurant-import-error", in: app).contains("No nutrition table was found"),
+            "No failure for a page without a menu")
+
+        clearLink(in: app)
+        importLink("example.com/nutrition.pdf", in: app)
+        XCTAssertEqual(element("restaurant-preview-name", in: app).value as? String, restaurant)
+        press("restaurant-preview-save", in: app)
+        closed("restaurant-preview", in: app)
+        _ = element("foods-restaurants", in: app)
+        capture("Restaurant 03 Saved", in: app)
+    }
+
+    @MainActor
+    private func addFromPageLink(in app: XCUIApplication) {
+        openImport(in: app)
+        importLink("example.com/nutrition", in: app)
+        _ = element("restaurant-preview-already-saved", in: app)
+        capture("Restaurant 04 Already saved", in: app)
+        press("restaurant-preview-add", in: app)
+        closed("restaurant-preview", in: app)
+        #if os(iOS)
+        _ = element("undo-banner", in: app)
+        #endif
+    }
+
+    @MainActor
+    private func logRestaurantFood(in app: XCUIApplication) {
+        openAddFood(in: app)
+        search("smash", in: app)
+        let row = restaurantRow("lane smash burger", in: app)
+        capture("Restaurant 05 Search", in: app)
+        waitUntilSettled(row)
+        press(row)
+        _ = element("restaurant-confirm-use", in: app)
+        capture("Restaurant 06 Confirm", in: app)
+        press("restaurant-confirm-use", in: app)
+        _ = element("entry-amount", in: app)
+        capture("Restaurant 07 Amount", in: app)
+        press("entry-save", in: app)
+        _ = element("add-food-logged", in: app)
+        press("entry-done", in: app)
+        closed("entry-done", in: app)
+        XCTAssertTrue(waitForCount(1, of: "entry-row-\(burger)", in: app), "The burger isn't in the meal")
+        capture("Restaurant 08 Logged", in: app)
+    }
+
+    @MainActor
+    private func logAgainAndUndo(in app: XCUIApplication) {
+        openAddFood(in: app)
+        search("smash", in: app)
+        // It's in My Foods now, so it isn't offered again as a restaurant
+        // food, and there's nothing to confirm.
+        press("entry-food-\(burger)", in: app)
+        _ = element("entry-amount", in: app)
+        XCTAssertFalse(exists("restaurant-confirm-use", in: app), "A copied food was confirmed again")
+        XCTAssertFalse(exists("restaurant-foods-header", in: app), "A copied food is still a restaurant food")
+        press("entry-save", in: app)
+        // A tap while the banner slides in misses its Undo.
+        _ = element("add-food-logged", in: app)
+        waitForBannerAnimation()
+        capture("Restaurant 09 Undo", in: app)
+        press("add-food-undo", in: app)
+        closed("add-food-logged", in: app)
+        press("entry-done", in: app)
+        closed("entry-done", in: app)
+        XCTAssertTrue(waitForCount(1, of: "entry-row-\(burger)", in: app), "Undo didn't remove the second burger")
+    }
+
+    @MainActor
+    private func manageRestaurant(in app: XCUIApplication) {
+        select(section: "foods", title: "Foods", in: app)
+        press("foods-restaurants", in: app)
+        _ = element("saved-restaurant-\(restaurant)", in: app)
+        #if os(macOS)
+        // View > Show Restaurants opens the same list from any section.
+        select(section: "log", title: "Log", in: app)
+        app.typeKey("r", modifierFlags: [.command, .control])
+        #endif
+        let saved = element("saved-restaurant-\(restaurant)", in: app)
+        XCTAssertTrue(saved[showing: "14 foods"], "The menu doesn't have its 14 foods")
+        capture("Restaurant 10 Restaurants", in: app)
+        open(saved)
+
+        // Add a food from its menu to My Foods.
+        let food = prefixed("saved-menu-food-charred corn chowder|", in: app)
+        XCTAssertTrue(food.waitToExist(timeout: 10), "The chowder isn't on the menu")
+        capture("Restaurant 11 Menu", in: app)
+        open(food)
+        press("restaurant-confirm-use", in: app)
+        XCTAssertEqual(element("food-name", in: app).value as? String, chowder)
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        press(app.navigationBars.buttons["Cancel"].firstMatch)
+        #endif
+        closed("food-name", in: app)
+
+        rename(to: renamed, in: app)
+        XCTAssertTrue(titled(renamed, in: app), "The restaurant wasn't renamed")
+        #if os(macOS)
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssertTrue(titled(restaurant, in: app), "Undo didn't restore the name")
+        let name = restaurant
+        #else
+        // iPhone's only Undo for a rename is a shake, which XCUITest can't
+        // make, so the new name stays.
+        let name = renamed
+        #endif
+
+        delete(in: app)
+        XCTAssertTrue(waitForCount(0, of: "saved-restaurant-\(name)", in: app), "The restaurant wasn't deleted")
+        #if os(macOS)
+        app.typeKey("z", modifierFlags: .command)
+        #else
+        _ = element("undo-banner", in: app)
+        capture("Restaurant 12 Deleted", in: app)
+        press("undo-banner-undo", in: app)
+        #endif
+        XCTAssertTrue(
+            element("saved-restaurant-\(name)", in: app).wait(for: \.[showing: "14 foods"], toEqual: true, timeout: 10),
+            "Undo didn't bring the menu back with its foods")
+    }
+
+    // MARK: Evidence
+
+    /// The import sheet empty, failed and in preview: everything recognised,
+    /// then a guessed column, a flagged food and a matching name.
+    @MainActor
+    func testEvidenceImportScreens() {
+        let app = launchApp(arguments: Self.seedArguments)
+        select(section: "foods", title: "Foods", in: app)
+        for appearance in ["light", "dark"] {
+            setAppearance(appearance, in: app)
+            openImport(in: app)
+            capture("Restaurant Import empty, \(appearance)", in: app)
+            importLink("example.com/about/no-menu", in: app)
+            _ = element("restaurant-import-error", in: app)
+            capture("Restaurant Import failed, \(appearance)", in: app)
+            clearLink(in: app)
+            importLink("example.com/single", in: app)
+            _ = element("restaurant-preview-already-saved", in: app)
+            capture("Restaurant Preview all recognised, matching name, \(appearance)", in: app)
+            cancelImport(in: app)
+
+            openImport(in: app)
+            importLink("example.com/nutrition", in: app)
+            _ = element("restaurant-preview-already-saved", in: app)
+            capture("Restaurant Preview top, \(appearance)", in: app)
+            _ = scrolled(to: "restaurant-preview-guess-0-", in: app)
+            capture("Restaurant Preview guessed column, \(appearance)", in: app)
+            _ = scrolled(to: "restaurant-preview-check-market greens", in: app)
+            capture("Restaurant Preview flagged food, \(appearance)", in: app)
+            cancelImport(in: app)
+        }
+    }
+
+    /// The list, a menu, the first-use check for a new food and for one
+    /// whose copy differs, Add Food's and Foods' search, and the add menus.
+    @MainActor
+    func testEvidenceRestaurantScreens() {
+        let app = launchApp(arguments: Self.seedArguments)
+        for appearance in ["light", "dark"] {
+            // Before anything is presented: iOS doesn't restyle an open
+            // sheet.
+            setAppearance(appearance, in: app)
+            select(section: "foods", title: "Foods", in: app)
+            press("foods-restaurants", in: app)
+            let saved = element("saved-restaurant-\(restaurant)", in: app)
+            capture("Restaurants list, \(appearance)", in: app)
+            open(saved)
+            let food = prefixed("saved-menu-food-charred corn chowder|", in: app)
+            XCTAssertTrue(food.waitToExist(timeout: 10), "The chowder isn't on the menu")
+            capture("Restaurant menu, \(appearance)", in: app)
+            open(food)
+            _ = element("restaurant-confirm-use", in: app)
+            capture("Restaurant confirm new food, \(appearance)", in: app)
+            cancelConfirmation(in: app)
+            // The seeded copy of the burger has older values.
+            let older = prefixed("saved-menu-food-lane smash burger|", in: app)
+            _ = scrolled(to: older, in: app)
+            open(older)
+            _ = element("restaurant-confirm-update", in: app)
+            capture("Restaurant confirm changed food, \(appearance)", in: app)
+            cancelConfirmation(in: app)
+            back(to: "foods-restaurants", in: app)
+
+            search("chicken", in: app)
+            _ = element("restaurant-foods-header", in: app)
+            XCTAssertTrue(element("reference-foods-header", in: app).exists)
+            capture("Restaurant Foods search, \(appearance)", in: app)
+            endSearch(in: app)
+            openAddMenu(in: app)
+            #if os(macOS)
+            attach(app.menuBars.menuBarItems["File"].menus.firstMatch.screenshot(), named: "Restaurant File menu, \(appearance)")
+            #else
+            capture("Restaurant Foods add menu, \(appearance)", in: app)
+            #endif
+            closeMenu(in: app)
+
+            openAddFood(in: app)
+            search("chicken", in: app)
+            _ = element("restaurant-foods-header", in: app)
+            _ = element("reference-foods-header", in: app)
+            capture("Restaurant Add Food search, \(appearance)", in: app)
+            closeAddFood(in: app)
+        }
+    }
+
+    #if os(iOS)
+    /// The new screens at the largest text size, which needs its launch
+    /// argument.
+    @MainActor
+    func testEvidenceLargerText() {
+        let app = launchApp(arguments: Self.seedArguments + [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+        ])
+        select(section: "foods", title: "Foods", in: app)
+        openImport(in: app)
+        capture("Larger text Restaurant Import empty", in: app)
+        XCTAssertTrue(element("restaurant-import-paste", in: app).isHittable, "No Paste button at the largest text size")
+        importLink("example.com/nutrition", in: app)
+        _ = element("restaurant-preview-add", in: app)
+        capture("Larger text Restaurant Preview top", in: app)
+        _ = scrolled(to: "restaurant-preview-guess-0-", in: app)
+        capture("Larger text Restaurant Preview guessed column", in: app)
+        _ = scrolled(to: "restaurant-preview-check-market greens", in: app)
+        capture("Larger text Restaurant Preview flagged food", in: app)
+        cancelImport(in: app)
+
+        press("foods-restaurants", in: app)
+        let saved = element("saved-restaurant-\(restaurant)", in: app)
+        capture("Larger text Restaurants list", in: app)
+        open(saved)
+        let older = prefixed("saved-menu-food-lane smash burger|", in: app)
+        _ = scrolled(to: older, in: app)
+        capture("Larger text Restaurant menu", in: app)
+        open(older)
+        _ = element("restaurant-confirm", in: app)
+        capture("Larger text Restaurant confirm changed food", in: app)
+        // The buttons are under the two sets of values.
+        _ = scrolled(to: "restaurant-confirm-update", in: app)
+        capture("Larger text Restaurant confirm changed food buttons", in: app)
+        cancelConfirmation(in: app)
+        back(to: "foods-restaurants", in: app)
+
+        openAddFood(in: app)
+        search("chicken", in: app)
+        _ = element("restaurant-foods-header", in: app)
+        capture("Larger text Restaurant Add Food search", in: app)
+    }
+    #endif
+
+    // MARK: Helpers
+
+    /// A screenshot. On the Mac a sheet reaches below its window, so a
+    /// sheet is captured by itself.
+    @MainActor
+    private func capture(_ name: String, in app: XCUIApplication) {
+        #if os(macOS)
+        let sheet = app.sheets.firstMatch
+        if sheet.exists {
+            attach(sheet.screenshot(), named: name)
+            return
+        }
+        #endif
+        attachScreenshot(named: name, app: app)
+    }
+
+    #if os(macOS)
+    @MainActor
+    private func attach(_ screenshot: XCUIScreenshot, named name: String) {
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = "\(name) (\(Self.platformName))"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+    #endif
+
+    /// ⌥⌘O on the Mac; Foods' Import menu on iOS.
+    @MainActor
+    private func openImport(in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey("o", modifierFlags: [.command, .option])
+        #else
+        openAddMenu(in: app)
+        let item = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "import-restaurant-menu", "Import Restaurant Menu…")).firstMatch
+        XCTAssertTrue(item.waitToExist(timeout: 10), "Import > Import Restaurant Menu… missing")
+        press(item)
+        #endif
+        _ = element("restaurant-import-link", in: app)
+    }
+
+    /// Foods' Import menu on iOS; the File menu, which has the same command,
+    /// on the Mac.
+    @MainActor
+    private func openAddMenu(in app: XCUIApplication) {
+        #if os(macOS)
+        app.menuBars.menuBarItems["File"].click()
+        XCTAssertTrue(app.menuBars.menuItems["Import Restaurant Menu…"].waitToExist(timeout: 10), "File > Import Restaurant Menu… missing")
+        #else
+        pressToolbarButton("import-recipe", label: "Import", in: app)
+        XCTAssertTrue(app.buttons["Import Restaurant Menu…"].firstMatch.waitToExist(timeout: 10), "The Import menu didn't open")
+        #endif
+    }
+
+    @MainActor
+    private func closeMenu(in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(.escape, modifierFlags: [])
+        #else
+        // A tap away from the menu closes it.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.7)).tap()
+        XCTAssertTrue(app.buttons["Import Restaurant Menu…"].firstMatch.waitToDisappear(timeout: 10), "The menu stayed open")
+        #endif
+    }
+
+    /// Types a link and imports it.
+    @MainActor
+    private func importLink(_ link: String, in app: XCUIApplication) {
+        #if os(macOS)
+        type(link, into: "restaurant-import-link", in: app)
+        press("restaurant-import-link-go", in: app)
+        #else
+        // Return imports (`onSubmit`) and closes the keyboard.
+        type(link + "\n", into: "restaurant-import-link", in: app)
+        #endif
+    }
+
+    @MainActor
+    private func clearLink(in app: XCUIApplication) {
+        let field = element("restaurant-import-link", in: app)
+        #if os(macOS)
+        press(field)
+        app.typeKey("a", modifierFlags: .command)
+        app.typeKey(.delete, modifierFlags: [])
+        #else
+        // At its trailing end, so the cursor is after the text.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        let current = field.value as? String ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        #endif
+    }
+
+    /// Cancel, discarding what was entered or read.
+    @MainActor
+    private func cancelImport(in app: XCUIApplication) {
+        press("restaurant-import-cancel", in: app)
+        let discard = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "discard-changes", "Discard Changes")).firstMatch
+        XCTAssertTrue(discard.waitToExist(timeout: 10), "Cancel didn't ask before discarding")
+        press(discard)
+        closed("restaurant-import-cancel", in: app)
+    }
+
+    @MainActor
+    private func cancelConfirmation(in app: XCUIApplication) {
+        press("restaurant-confirm-cancel", in: app)
+        closed("restaurant-confirm-cancel", in: app)
+    }
+
+    /// Waits for a sheet or banner to go: a tap while it slides away is lost.
+    @MainActor
+    private func closed(_ identifier: String, in app: XCUIApplication) {
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: identifier).firstMatch.waitToDisappear(timeout: 30),
+            "\(identifier) is still shown")
+    }
+
+    /// The first element whose identifier starts with `prefix`. Menu items'
+    /// identifiers end in their key, which holds the serving as printed.
+    @MainActor
+    private func prefixed(_ prefix: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    /// Scrolls the preview, the confirmation or a menu down to `identifier`.
+    @MainActor
+    @discardableResult
+    private func scrolled(to identifier: String, in app: XCUIApplication) -> XCUIElement {
+        let target = prefixed(identifier, in: app)
+        return scrolled(to: target, in: app)
+    }
+
+    @MainActor
+    @discardableResult
+    private func scrolled(to target: XCUIElement, in app: XCUIApplication) -> XCUIElement {
+        #if os(iOS)
+        let forms = ["restaurant-confirm", "restaurant-preview"].map { app.descendants(matching: .any).matching(identifier: $0).firstMatch }
+        // Drag in the margin, clear of the rows' pickers.
+        scroll(to: target, in: forms.first(where: \.exists) ?? app.collectionViews.firstMatch, maxDrags: 30, x: 0.02)
+        XCTAssertTrue(target.waitToExist(timeout: 10), "not found after scrolling")
+        #else
+        XCTAssertTrue(target.waitToExist(timeout: 10), "not found")
+        // `reveal` leaves a row that is wholly below the sheet, so scroll
+        // the sheet's form to it, or the window's list.
+        let sheet = app.sheets.firstMatch
+        let container = sheet.exists ? sheet.scrollViews.firstMatch : app.windows.firstMatch
+        for _ in 0..<30 {
+            let visible = container.frame
+            if target.frame.minY >= visible.minY && target.frame.maxY <= visible.maxY { break }
+            container.scroll(byDeltaX: 0, deltaY: target.frame.midY > visible.midY ? -120 : 120)
+        }
+        #endif
+        return target
+    }
+
+    /// A food's row in the preview, by the start of its key.
+    @MainActor
+    private func previewRow(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        scrolled(to: "restaurant-preview-food-\(name)|", in: app)
+    }
+
+    @MainActor
+    private func restaurantRow(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        let row = prefixed("entry-restaurant-\(restaurant)-\(name)|", in: app)
+        XCTAssertTrue(row.waitToExist(timeout: 10), "\(name) isn't under Restaurant Foods")
+        return row
+    }
+
+    /// Chooses what a column of the preview holds.
+    @MainActor
+    private func chooseRole(_ role: String, ofColumn title: String, in app: XCUIApplication) {
+        let picker = app.descendants(matching: .any)
+            // VoiceOver reads the header, then what it was read as.
+            .matching(NSPredicate(
+                format: "identifier BEGINSWITH %@ AND (label == %@ OR label BEGINSWITH %@)",
+                "restaurant-preview-column-0-", title, "\(title), ")).firstMatch
+        #if os(iOS)
+        // The columns are above the foods, which the check before scrolled to.
+        let preview = app.descendants(matching: .any).matching(identifier: "restaurant-preview").firstMatch
+        scroll(to: picker, in: preview, direction: .up, maxDrags: 30, x: 0.02)
+        #endif
+        XCTAssertTrue(picker.waitToExist(timeout: 10), "No \(title) column")
+        waitUntilSettled(picker)
+        press(picker)
+        #if os(macOS)
+        let choice = app.menuItems[role].firstMatch
+        #else
+        let choice = app.buttons[role].firstMatch
+        #endif
+        XCTAssertTrue(choice.waitToExist(timeout: 10), "\(role) isn't offered")
+        press(choice)
+    }
+
+    @MainActor
+    private func openAddFood(in app: XCUIApplication) {
+        select(section: "log", title: "Log", in: app)
+        chooseFromLogAddMenu("log-add-food", in: app)
+        _ = element("entry-cancel", in: app)
+    }
+
+    @MainActor
+    private func closeAddFood(in app: XCUIApplication) {
+        #if os(iOS)
+        // An active search hides the navigation bar's buttons.
+        endSearch(in: app)
+        #endif
+        press("entry-cancel", in: app)
+        closed("entry-cancel", in: app)
+    }
+
+    /// Opens a list row: a tap on iOS, a double-click on the Mac.
+    @MainActor
+    private func open(_ row: XCUIElement) {
+        waitUntilSettled(row)
+        #if os(macOS)
+        row.doubleClick()
+        #else
+        row.tap()
+        #endif
+    }
+
+    /// Back from a restaurant's menu, then from the list, to Foods.
+    @MainActor
+    private func back(to identifier: String, in app: XCUIApplication) {
+        let target = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+        for _ in 0..<2 {
+            if target.waitToExist(timeout: 2) { break }
+            #if os(macOS)
+            press(app.toolbars.buttons["Back"].firstMatch)
+            #else
+            press(app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch)
+            #endif
+        }
+        XCTAssertTrue(target.waitToExist(timeout: 10), "Didn't get back to \(identifier)")
+    }
+
+    @MainActor
+    private func rename(to name: String, in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey("e", modifierFlags: [.command, .control])
+        #else
+        press("restaurant-actions", in: app)
+        press("restaurant-rename", in: app)
+        #endif
+        // An alert's field doesn't keep its identifier. On the Mac the
+        // alert is a sheet.
+        #if os(macOS)
+        let field = app.sheets.textFields.firstMatch
+        #else
+        let field = app.alerts.textFields.firstMatch
+        #endif
+        XCTAssertTrue(field.waitToExist(timeout: 10), "Rename didn't ask for a name")
+        press(field)
+        #if os(macOS)
+        app.typeKey("a", modifierFlags: .command)
+        field.typeText(name)
+        #else
+        let current = field.value as? String ?? ""
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + name)
+        #endif
+        press(app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "restaurant-rename-confirm", "Rename")).firstMatch)
+    }
+
+    @MainActor
+    private func delete(in app: XCUIApplication) {
+        #if os(macOS)
+        app.typeKey(.delete, modifierFlags: [.command, .control])
+        #else
+        press("restaurant-actions", in: app)
+        press("restaurant-delete", in: app)
+        #endif
+        let confirm = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "restaurant-delete-confirm", "Delete Restaurant")).firstMatch
+        XCTAssertTrue(confirm.waitToExist(timeout: 10), "Delete didn't ask first")
+        press(confirm)
+    }
+
+    /// Whether the open screen's title is `title`.
+    @MainActor
+    private func titled(_ title: String, in app: XCUIApplication) -> Bool {
+        #if os(macOS)
+        app.windows.matching(NSPredicate(format: "title == %@", title)).firstMatch.waitToExist(timeout: 10)
+        #else
+        app.navigationBars[title].firstMatch.waitToExist(timeout: 10)
+        #endif
+    }
+
+    @MainActor
+    private func exists(_ identifier: String, in app: XCUIApplication) -> Bool {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch.exists
+    }
+
+    @MainActor
+    private func waitForCount(_ count: Int, of identifier: String, in app: XCUIApplication) -> Bool {
+        let query = app.descendants(matching: .any).matching(identifier: identifier)
+        let deadline = Date.now.addingTimeInterval(10)
+        while Date.now < deadline {
+            if query.count == count { return true }
+            RunLoop.current.run(until: .now.addingTimeInterval(0.25))
+        }
+        return query.count == count
+    }
+}

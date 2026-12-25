@@ -28,6 +28,7 @@ struct RestaurantImportSheet: View {
     @State private var lastRequest: RestaurantImportRequest?
     @State private var fileImporterShown = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private enum Phase {
         case input
@@ -156,21 +157,17 @@ struct RestaurantImportSheet: View {
                 #endif
                 .onSubmit(importLink)
                 .accessibilityIdentifier("restaurant-import-link")
-            HStack {
-                PasteButton(supportedContentTypes: RestaurantImportSheetItems.types) { providers in
-                    receive(providers)
+            // A row each at the largest text sizes: side by side, "Import"
+            // broke in two.
+            if dynamicTypeSize.isAccessibilitySize {
+                pasteButton
+                importButton
+            } else {
+                HStack {
+                    pasteButton
+                    Spacer()
+                    importButton
                 }
-                .labelStyle(.titleAndIcon)
-                #if os(macOS)
-                // The link field has the focus, and would paste a copied PDF
-                // as its path.
-                .keyboardShortcut("v", modifiers: .command)
-                #endif
-                .accessibilityIdentifier("restaurant-import-paste")
-                Spacer()
-                Button("Import", action: importLink)
-                    .disabled(!isValidLink)
-                    .accessibilityIdentifier("restaurant-import-link-go")
             }
         } header: {
             Text("From a Link")
@@ -182,6 +179,25 @@ struct RestaurantImportSheet: View {
                     .accessibilityIdentifier("restaurant-import-link-invalid")
             }
         }
+    }
+
+    private var pasteButton: some View {
+        PasteButton(supportedContentTypes: RestaurantImportSheetItems.types) { providers in
+            receive(providers)
+        }
+        .labelStyle(.titleAndIcon)
+        #if os(macOS)
+        // The link field has the focus, and would paste a copied PDF as its
+        // path.
+        .keyboardShortcut("v", modifiers: .command)
+        #endif
+        .accessibilityIdentifier("restaurant-import-paste")
+    }
+
+    private var importButton: some View {
+        Button("Import", action: importLink)
+            .disabled(!isValidLink)
+            .accessibilityIdentifier("restaurant-import-link-go")
     }
 
     private var fileSection: some View {

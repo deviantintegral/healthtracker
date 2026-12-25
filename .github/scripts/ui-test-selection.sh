@@ -162,10 +162,11 @@ quarantine="${UI_TEST_QUARANTINE:-$(cd "$(dirname "$0")" && pwd)/ui-test-quarant
 
 # Sharding (see the header). Seconds: a run is split when its estimate
 # reaches the threshold; the unit tests and a class the table doesn't list
-# count as the last two. The unit tests ran in about a second on iPhone.
+# count as the last two. The unit tests ran in 36 s on the iPhone simulator
+# (2026-12-24, with the page loader's tests).
 durations="$(cd "$(dirname "$0")" && pwd)/ui-test-durations.txt"
 shard_threshold=900
-unit_seconds=10
+unit_seconds=36
 unknown_seconds=60
 # The time cap on a narrow run (see the header), in the table's seconds. A
 # Test step takes about 1.2 to 1.5 times its table seconds, so this is
@@ -235,8 +236,8 @@ WelcomeTests/testEvidenceWhatsNew
 # goes after them and never displaces an iPhone class.
 scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests MealRecipeTests"
 health="HealthUITests BackupUITests DeveloperSettingsUITests"
-log="LoggingFlowTests QuickLoggingTests EmptyMealsTests LogDayTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests LogDragTests QuickCaloriesTests"
-foods="FoodFormTests FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests"
+log="LoggingFlowTests QuickLoggingTests EmptyMealsTests LogDayTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests LogDragTests QuickCaloriesTests RestaurantMenuTests"
+foods="FoodFormTests FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests RestaurantMenuTests"
 recipes="RecipeTests MealRecipeTests RecipeImportTests FoodsWeightInspectorTests"
 
 # Changed path to gate classes (see the header). First match wins.
@@ -284,6 +285,7 @@ Packages/HealthSync/ $health
 HealthTracker/App/UITestSeed+Trends.swift TrendsTests FoodsWeightInspectorTests
 HealthTracker/App/UITestSeed+Barcodes.swift BarcodeTests
 HealthTracker/App/UITestSeed+WeightGoal.swift WeightGoalTests
+HealthTracker/App/UITestSeed+Restaurants.swift RestaurantMenuTests
 HealthTracker/App/SampleDishPhoto.swift $recipes
 HealthTracker/App/ICloudEvents.swift SettingsTests
 HealthTracker/App/ICloudSyncMonitor.swift SettingsTests
@@ -298,10 +300,12 @@ HealthTracker/Settings/ICloudSyncSection.swift SettingsTests BackupUITests
 HealthTracker/Settings/ core
 HealthTracker/Log/ $log
 HealthTracker/Foods/FoodForm.swift FoodFormTests ScrollingTests $foods
+HealthTracker/Foods/Restaurant RestaurantMenuTests $foods
 HealthTracker/Foods/ $foods
 HealthTracker/Today/ core
 HealthTracker/Weight/ FoodsWeightInspectorTests HealthUITests LoggingFlowTests ScrollingTests WeightGoalTests TrendsTests ReminderTests UndoTests
 HealthTracker/Trends/ TrendsTests DeveloperSettingsUITests SettingsTests
+HealthTracker/Backup/OpenedFiles.swift BackupUITests DeveloperSettingsUITests RecipeSharingTests RestaurantMenuTests
 HealthTracker/Backup/ BackupUITests DeveloperSettingsUITests
 HealthTracker/Health/ $health
 HealthTracker/Reminders/ ReminderTests
@@ -309,7 +313,7 @@ HealthTracker/Onboarding/ WelcomeTests
 HealthTracker/Scanning/ $scan
 HealthTracker/Photos/ $foods $scan $recipes
 HealthTracker/RecipeImport/ RecipeImportTests RecipeTests
-HealthTracker/RestaurantImport/ smoke
+HealthTracker/RestaurantImport/ RestaurantMenuTests
 HealthTracker/Sharing/ RecipeSharingTests $recipes
 HealthTracker/Siri/ SiriTests $log $foods
 HealthTracker/Resources/ smoke
