@@ -7,9 +7,6 @@ import UIKit
 /// toolbar's menus, and a search that covers every food. The recipe seed
 /// (`-seed-recipes`) has Tomato lentil soup, with a photo, a method and a
 /// source, and Olive oil, which is also a Reference Food.
-///
-/// XCTest has no screen recording under `xcodebuild test`; the PR's flow
-/// video is made from the numbered screenshots in order.
 final class FoodDetailTests: XCTestCase {
     private let soup = "Tomato lentil soup"
     private let oil = "Olive oil"
