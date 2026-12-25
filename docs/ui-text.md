@@ -104,4 +104,4 @@ Rules and a glossary for everything a person reads or hears from the app: SwiftU
 
 ## Out of scope
 
-Reference food names and attributions, What’s New’s notes (commit subjects, in English), `Credits.rtf`, UI test seed data (`UITestSeed*`), stub-only buttons, log messages, README and `docs/`, and identifiers.
+Reference food names and attributions, What’s New’s notes (commit subjects, in English), `Credits.rtf`, UI test seed data (`UITestSeed*`), stub-only buttons, log messages, and identifiers. The README and `docs/` follow the [writing guide](writing-guide.md) instead.

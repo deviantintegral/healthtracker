@@ -129,3 +129,8 @@ Export as CSV writes two files into the chosen folder. Both are RFC 4180 CSV in 
 **`HealthTracker Weights <date>.csv`**: `Date`, `Time`, `Time Zone`, `Weight (kg)`, `Note`, `Source` (`HealthTracker` or the Health source's name). Weights store no time zone, so dates and times use the exporting device's, named in the `Time Zone` column.
 
 CSV is export-only. Goals and Active Energy are in the JSON backup only.
+
+## Related
+
+- [Back up and restore](guide/backup.md): what a backup holds and what a restore replaces.
+- [Share a recipe](guide/recipes.md#share-a-recipe): how a `.htrecipe` file is made and opened.
