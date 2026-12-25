@@ -114,15 +114,20 @@ final class LoggingFlowTests: XCTestCase {
     }
 
     #if os(macOS)
-    /// Each section's File > New command opens its form. The flow above
-    /// uses the toolbar + buttons.
+    /// Each section's File > New command opens its form, New Food and Log
+    /// Weight… by their ⌃⌘ shortcuts. Each starts in another section (the
+    /// flow above ends in Weight). The flow above uses the toolbar + buttons.
     @MainActor
     private func fileMenuOpensNewItemForms(in app: XCUIApplication) {
-        for (menuItem, field) in [("New Food", "food-name"), ("New Meal", "meal-save"), ("Log Weight…", "weight-value")] {
-            app.menuBars.menuBarItems["File"].click()
-            let item = app.menuBars.menuItems[menuItem]
-            XCTAssertTrue(item.waitToExist(timeout: 10), "File > \(menuItem) missing")
-            item.click()
+        for (menuItem, key, field) in [("New Food", "n", "food-name"), ("New Meal", nil, "meal-save"), ("Log Weight…", "w", "weight-value")] {
+            if let key {
+                app.typeKey(key, modifierFlags: [.command, .control])
+            } else {
+                app.menuBars.menuBarItems["File"].click()
+                let item = app.menuBars.menuItems[menuItem]
+                XCTAssertTrue(item.waitToExist(timeout: 10), "File > \(menuItem) missing")
+                item.click()
+            }
             _ = element(field, in: app)
             app.typeKey(.escape, modifierFlags: [])
             XCTAssertTrue(app.sheets.firstMatch.waitToDisappear(timeout: 30), "\(menuItem) form didn't close")

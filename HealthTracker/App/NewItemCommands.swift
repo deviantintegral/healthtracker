@@ -67,7 +67,7 @@ struct LogAddFoodAction {
 /// Recipe… ⌥⇧⌘N. Import Recipe File… takes ⌘O, as Open does elsewhere,
 /// since the app has no documents to open. Scan Food… takes ⇧⌘O. Add Food
 /// to ‹Meal›… takes ⇧⌘A and acts only on a window showing the Log or,
-/// on the Mac, Today.
+/// on the Mac, Today. New Food takes ⌃⌘N and Log Weight… ⌃⌘W.
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @FocusedValue(\.logAddFood) private var addFood
@@ -85,6 +85,7 @@ struct NewItemCommands: Commands {
             .keyboardShortcut("a", modifiers: [.command, .shift])
             .disabled(addFood == nil || showsForm == true)
             Button("New Food") { newItem?.wrappedValue = .food }
+                .keyboardShortcut("n", modifiers: [.command, .control])
                 .disabled(newItem == nil)
             Button("Scan Food…") { newItem?.wrappedValue = .scanFood }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
@@ -99,6 +100,7 @@ struct NewItemCommands: Commands {
                 .keyboardShortcut("o", modifiers: .command)
                 .disabled(newItem == nil)
             Button("Log Weight…") { newItem?.wrappedValue = .weight }
+                .keyboardShortcut("w", modifiers: [.command, .control])
                 .disabled(newItem == nil)
             Divider()
             Button("New Window") { openWindow(id: HealthTrackerApp.mainWindowID) }

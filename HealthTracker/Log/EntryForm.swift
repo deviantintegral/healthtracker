@@ -861,6 +861,10 @@ struct EntryAmountEditor: View {
     /// The logged food, while Edit Food… or Edit Recipe… shows its editor
     /// over this one.
     @State private var editedFood: Food?
+    @State private var entryDeleted = false
+    /// Whether the entry had a meal when the editor opened. The Meal and
+    /// Date fields stay if the entry is deleted meanwhile.
+    @State private var showsMealFields: Bool
 
     init(
         entry: FoodEntry,
@@ -874,12 +878,13 @@ struct EntryAmountEditor: View {
         self.onDelete = onDelete
         _mealType = State(initialValue: entry.meal?.mealType ?? .snack)
         _date = State(initialValue: (entry.meal?.loggedDay ?? .today).start(in: .current))
+        _showsMealFields = State(initialValue: entry.meal != nil)
     }
 
     private var day: LoggedDay { LoggedDay(date: date, timeZone: .current) }
 
     /// Whether the Meal or Date field differs from the entry's meal.
-    private var moves: Bool {
+    private func moves(_ entry: FoodEntry) -> Bool {
         guard let meal = entry.meal else { return false }
         return mealType != meal.mealType || day != meal.loggedDay
     }
@@ -893,7 +898,7 @@ struct EntryAmountEditor: View {
                 servings: entry.snapshotServingSizes,
                 labelNutrients: entry.labelNutrients,
                 initial: entry.amount,
-                leading: entry.meal == nil ? nil : AnyView(mealFields),
+                leading: showsMealFields ? AnyView(mealFields) : nil,
                 trailing: AnyView(actionSections)
             ) { amount in
                 save(amount)
@@ -908,6 +913,7 @@ struct EntryAmountEditor: View {
             EditFoodSheet(food: food, undoManager: undoManager)
         }
         .observes(editedFood == nil)
+        .deletedItemAlert(.loggedFood, isPresented: $entryDeleted)
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 320)
         #endif
@@ -944,7 +950,11 @@ struct EntryAmountEditor: View {
     /// Saves the amount and the move as one undoable change, named "Move"
     /// when the food moved. Nothing changed: nothing is recorded.
     private func save(_ amount: EntryAmount) {
-        let moving = moves
+        guard let entry = modelContext.liveModel(of: entry) else {
+            entryDeleted = true
+            return
+        }
+        let moving = moves(entry)
         // The form shows the amount as stored, so only a different amount
         // is a change.
         let amountChanged = amount != entry.amount
