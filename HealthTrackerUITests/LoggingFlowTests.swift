@@ -12,7 +12,9 @@ final class LoggingFlowTests: XCTestCase {
     /// before it.
     @MainActor
     func testLogFoodAndSeeRemainingCaloriesInBothUnits() {
-        let app = launchApp()
+        // The stub camera: the real one asks for access when Scan Food
+        // opens, and that alert covers its Cancel button.
+        let app = launchApp(arguments: ["-stub-label-scanner", "YES"])
         XCTContext.runActivity(named: "testLogFoodAndSeeRemainingCaloriesInBothUnits") { _ in
             logFoodAndSeeRemainingCaloriesInBothUnits(in: app)
         }
