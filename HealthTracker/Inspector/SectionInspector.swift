@@ -32,7 +32,8 @@ import SwiftUI
 //    inspector column's own may not be the window's.
 // 4. "Open for editing" actions (double-click, Return, Edit…) set
 //    `inspectorShown = true` and move focus to the first field. Selecting
-//    something never opens a hidden inspector. Where the inspector isn't
+//    something never opens a hidden inspector, except a food in Foods on
+//    iPad, where a tap opens its details, as on iPhone. Where the inspector isn't
 //    available (the `inspectorAvailable` environment value, never the
 //    section's own size classes), those actions keep their
 //    sheets.
