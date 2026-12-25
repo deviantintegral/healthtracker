@@ -60,11 +60,12 @@ final class RecipeSharingTests: XCTestCase {
         importRecipeFile(app)
         let review = element("recipe-import-review", in: app)
         #if os(iOS)
-        // Below the fold on the iPad's shorter sheet.
-        scroll(to: app.descendants(matching: .any).matching(identifier: "import-recipe-row-\(inner)").firstMatch, in: review)
+        // The shared recipe is listed last, below the fold on the iPad's
+        // shorter sheet.
+        scroll(to: app.descendants(matching: .any).matching(identifier: "import-recipe-row-\(outer)").firstMatch, in: review)
         #endif
-        _ = element("import-recipe-row-\(outer)", in: app)
         _ = element("import-recipe-row-\(inner)", in: app)
+        _ = element("import-recipe-row-\(outer)", in: app)
         #if os(iOS)
         scroll(to: app.descendants(matching: .any).matching(identifier: "import-recipe-name").firstMatch, in: review, direction: .up)
         #endif

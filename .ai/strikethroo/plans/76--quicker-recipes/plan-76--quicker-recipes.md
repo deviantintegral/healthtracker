@@ -217,6 +217,21 @@ Land after plan 67, so the suggestions use its ranking in the screenshots; the c
 - 2026-12-16 (refinement): recorded the method notice, deleted-food suggestions, loop safety, the picker's Done on macOS, a taken name typed in the review, and the default serving's effect on plan 72's discard check; tied suggestions to live foods in Imported lines.
 - Does this plan need to update documentation or AGENTS.md? Yes: README "Recipes" and the CLAUDE.md Recipes bullet, as listed above. There is no AGENTS.md.
 
+### Change Log
+
+- 2026-12-16: Created from the UX review's findings B14 to B16.
+- 2026-12-24 (execution): Checked against today's code. Plans 67, 68, 72 and 73 have shipped, 75 hasn't. Plan 72's discard question compares the form with how it opened, so the default serving doesn't count as a change. `EditFoodSheet` (#405) hosts the recipe editor too. Merged #431, #432 and #433 while in progress, with #433's rules for editors whose model was deleted.
+- 2026-12-24 (execution): Decided these gaps with the plan's intent:
+  - A line moves to the method only when no word in it may be an amount. One with an amount the parser doesn't read ("Juice of a lemon", "Scant cup sugar", "Small onion, diced") stays under Needs a Food, so its nutrition isn't lost.
+  - For a suggestion, the user's own "Lentils, cooked" counts as an exact name for "lentils", as a reference food's does. Otherwise "Lentils, flour" from the reference foods came first.
+  - A suggestion whose amount is still to be entered reads "Use Garlic, raw…", by the ellipsis rule in `docs/ui-text.md`.
+  - `RecipeSaveCheck` leaves out "no ingredients" while lines still need a food: resolving them adds the ingredients.
+  - The picker's Done is the confirmation button on iOS. On macOS it's in the Cancel position, as in Add Food, so Escape presses it and Return in the search field doesn't. The picker for one imported line has no Done, because it goes back by itself.
+  - The picker shows the brand before the energy on the same line ("General Mills · 100 kcal…"), as Foods' rows do, not on a line of its own.
+  - Remove All shows only with two or more lines, and its question is presented outside the form (issue #56).
+  - The import, not the editor, adds the "Also: …" line to the method, with the lines as written.
+  - Open Your Recipe selects the recipe and opens its editor on every platform. It closes the review without asking, even if the name was edited.
+
 ## Execution Blueprint
 
 **Validation Gates:**
@@ -239,18 +254,18 @@ graph TD
 **Parallel Tasks:**
 - ✔️ Task 1: HealthCore rules for quicker recipes
 
-### Phase 2: Editor and shared review
+### ✅ Phase 2: Editor and shared review
 **Parallel Tasks:**
-- Task 2: Recipe editor: name first, one serving, reasons in view, picker loop (depends on: 1)
-- Task 4: Shared recipe review: editable name and Open Your Recipe (depends on: 1)
+- ✔️ Task 2: Recipe editor: name first, one serving, reasons in view, picker loop (depends on: 1)
+- ✔️ Task 4: Shared recipe review: editable name and Open Your Recipe (depends on: 1)
 
-### Phase 3: Imported lines
+### ✅ Phase 3: Imported lines
 **Parallel Tasks:**
-- Task 3: Imported lines: one-tap suggestions, Remove All, no-amount lines to Method (depends on: 1, 2)
+- ✔️ Task 3: Imported lines: one-tap suggestions, Remove All, no-amount lines to Method (depends on: 1, 2)
 
-### Phase 4: Documentation
+### ✅ Phase 4: Documentation
 **Parallel Tasks:**
-- Task 5: Document quicker recipes (depends on: 2, 3, 4)
+- ✔️ Task 5: Document quicker recipes (depends on: 2, 3, 4)
 
 ### Post-phase Actions
 
