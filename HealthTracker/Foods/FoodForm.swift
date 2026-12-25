@@ -28,9 +28,10 @@ struct FoodForm: View {
     let discardTitle: String
     let discardMessage: String?
     /// The food being edited, in Edit Food only: the form then offers Add
-    /// Barcode… while the draft has no barcode. nil in New Food, the scan
-    /// review and recipes. The save writes the barcode
-    /// (`BarcodeFoodStore.keep`): the draft's `apply(to:)` doesn't.
+    /// Barcode… while the draft has no barcode, and Save says so if the
+    /// food was deleted meanwhile. nil in New Food, the scan review and
+    /// recipes. The save writes the barcode (`BarcodeFoodStore.keep`): the
+    /// draft's `apply(to:)` doesn't.
     let addsBarcodeTo: PersistentIdentifier?
 
     @State private var draft: FoodDraft
@@ -51,6 +52,7 @@ struct FoodForm: View {
     @State private var barcodeEntryShown = false
     /// The name of the other food that has the barcode just read, if any.
     @State private var barcodeTakenBy: String?
+    @State private var foodDeleted = false
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     #endif
@@ -226,6 +228,10 @@ struct FoodForm: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        if let addsBarcodeTo, modelContext.liveModel(addsBarcodeTo, as: Food.self) == nil {
+                            foodDeleted = true
+                            return
+                        }
                         onSave(draft)
                         dismiss()
                     }
@@ -255,6 +261,7 @@ struct FoodForm: View {
         .barcodeEntry(
             isPresented: $barcodeEntryShown, editing: draft.barcode.flatMap { GTIN($0) }, afterClosing: false, onUse: useBarcode)
         .observes(barcodeEntryShown)
+        .deletedItemAlert(.food, isPresented: $foodDeleted)
         #if os(macOS)
         // The sheet adds its title bar to this height. The minimum leaves
         // room for it in the default 960×640 window; the form scrolls.

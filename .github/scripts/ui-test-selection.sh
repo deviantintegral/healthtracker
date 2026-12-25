@@ -289,6 +289,7 @@ HealthTracker/App/ICloudEvents.swift SettingsTests
 HealthTracker/App/ICloudSyncMonitor.swift SettingsTests
 HealthTracker/App/ core
 HealthTracker/Shared/ActionBanner.swift UndoTests AddFoodTests QuickLoggingTests WeightGoalTests
+HealthTracker/Shared/DeletedItemAlert.swift UndoTests
 HealthTracker/Shared/UndoBanner.swift UndoTests AddFoodTests WeightGoalTests
 HealthTracker/Shared/UnsavedChanges.swift UndoTests ScanFlowTests RecipeImportTests RecipeTests MealRecipeTests RecipeSharingTests DuplicateFoodTests ScrollingTests FoodsWeightInspectorTests ReferenceFoodsTests BarcodeTests
 HealthTracker/Shared/ core

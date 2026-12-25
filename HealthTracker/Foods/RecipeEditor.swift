@@ -81,6 +81,10 @@ struct RecipeEditor: View {
         self.recipe = recipe
         self.windowUndoManager = undoManager
         self.start = start
+        // The presenter re-creates this view while it's open. Reading the
+        // photo of a recipe deleted meanwhile crashes, and the form keeps
+        // the values it opened with anyway.
+        let recipe = recipe.flatMap { $0.modelContext?.liveModel(of: $0) }
         let review = RecipeImportReview.start(imported)
         let opened = RecipeFormState(
             name: recipe?.name ?? imported?.name ?? start?.name ?? "",
@@ -665,7 +669,9 @@ enum RecipeRoute: Hashable {
 private struct RecipeSaveAlert: LocalizedError {
     let error: RecipeSaveError
 
-    var errorDescription: String? { String(localized: "Couldn’t Save the Recipe") }
+    var errorDescription: String? {
+        error == .recipeDeleted ? DeletedItem.recipe.title : String(localized: "Couldn’t Save the Recipe")
+    }
 
     var recoverySuggestion: String? {
         switch error {
@@ -676,7 +682,7 @@ private struct RecipeSaveAlert: LocalizedError {
         case .invalid:
             String(localized: "Check the servings, cooked weight and ingredient amounts.")
         case .recipeDeleted:
-            String(localized: "This recipe was deleted, perhaps in another window.")
+            DeletedItem.message
         }
     }
 }

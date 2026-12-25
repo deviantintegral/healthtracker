@@ -216,6 +216,67 @@ struct ModelUndoTests {
         #expect(!undoManager.canUndo)
     }
 
+    /// What an editor's Save checks (issue #426): the model it was opened on
+    /// is gone once deleted, in its context or another, and undoing the
+    /// deletion gives Save the re-created one to write to.
+    @Test func anEditorFindsItsModelUntilDeletedAndAgainAfterUndo() throws {
+        let food = bar()
+        let meal = Meal(timestamp: .now, mealType: .lunch)
+        let weight = WeightEntry(kilograms: 80)
+        var logged: FoodEntry?
+        try edit {
+            context.insert(food)
+            context.insert(meal)
+            context.insert(weight)
+            logged = try FoodEntry.log(food, amount: .servings(1, servingName: "1 bar"), into: meal, orNewMealOf: .lunch, at: .now, in: context)
+        }
+        let entry = try #require(logged)
+        #expect(context.liveModel(of: food) === food)
+        #expect(context.liveModel(of: entry) === entry)
+        #expect(context.liveModel(of: meal) === meal)
+        #expect(context.liveModel(of: weight) === weight)
+
+        try edit {
+            RecipeStore.delete([food], in: context)
+            HealthRecords.delete(meal, in: context)
+            try HealthRecords.delete(weight, in: context)
+        }
+        #expect(context.liveModel(of: food) == nil)
+        #expect(context.liveModel(of: entry) == nil)
+        #expect(context.liveModel(of: meal) == nil)
+        #expect(context.liveModel(of: weight) == nil)
+
+        undoManager.undo()
+        let restoredFood = try #require(context.liveModel(of: food))
+        let restoredEntry = try #require(context.liveModel(of: entry))
+        let restoredMeal = try #require(context.liveModel(of: meal))
+        let restoredWeight = try #require(context.liveModel(of: weight))
+        try edit {
+            restoredFood.name = "Granola bar"
+            try restoredEntry.setAmount(.servings(2, servingName: "1 bar"))
+            restoredMeal.note = "Late"
+            try restoredWeight.update(kilograms: 81)
+        }
+        #expect(try stored(Food.self).map(\.name) == ["Granola bar"])
+        #expect(try stored(FoodEntry.self).map(\.amount) == [.servings(2, servingName: "1 bar")])
+        #expect(try stored(Meal.self).map(\.note) == ["Late"])
+        #expect(try stored(WeightEntry.self).map(\.kilograms) == [81])
+    }
+
+    /// Sync deletes through another context. The model's own `isDeleted` and
+    /// `modelContext` don't show that, so Save can't go by them.
+    @Test func anEditorNoticesADeletionInAnotherContext() throws {
+        let weight = WeightEntry(kilograms: 80)
+        edit { context.insert(weight) }
+
+        let other = ModelContext(container)
+        other.delete(try #require(other.liveModel(of: weight)))
+        try other.save()
+
+        #expect(!weight.isDeleted && weight.modelContext != nil)
+        #expect(context.liveModel(of: weight) == nil)
+    }
+
     /// Every user-edited model is undoable, and its `UndoValues` cover every
     /// stored property. When this fails after a schema change, add the new
     /// property to the model's extension in UndoableModels.swift.
