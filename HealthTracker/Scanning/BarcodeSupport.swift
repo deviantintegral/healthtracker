@@ -143,9 +143,19 @@ struct BarcodeSourceSection: View {
     /// Removes the barcode from a scan's draft, when given.
     var onRemove: (() -> Void)?
 
-    @State private var source: BarcodeSourceInfo?
+    /// The last lookup, kept so typing in the form doesn't repeat it.
+    @State private var lookup: Lookup?
+
+    private struct Lookup {
+        let barcode: GTIN
+        let source: BarcodeSourceInfo?
+    }
 
     var body: some View {
+        // Looked up before the section first shows, not after: on iPhone, a
+        // Listed In row added while the section is still appearing leaves
+        // the footer at its old one-line height, cut off (issue #417).
+        let source = lookup?.barcode == barcode ? lookup?.source : findSource()
         Section {
             LabeledContent("Barcode") {
                 Text(verbatim: barcode.displayCode)
@@ -185,8 +195,12 @@ struct BarcodeSourceSection: View {
             }
         }
         .task(id: barcode) {
-            source = BarcodeFoodStore.bundledProduct(for: barcode, named: name, region: BarcodeRegion.current)?.source
+            lookup = Lookup(barcode: barcode, source: findSource())
         }
+    }
+
+    private func findSource() -> BarcodeSourceInfo? {
+        BarcodeFoodStore.bundledProduct(for: barcode, named: name, region: BarcodeRegion.current)?.source
     }
 }
 
