@@ -1,14 +1,18 @@
 import HealthCore
 import HealthStore
 import LabelScanning
+import SwiftData
 import SwiftUI
 
-/// The inspector's view of one of the user's foods or recipes: its photo,
-/// details, ingredients and nutrients, with Edit… to open the editor. It
-/// never writes the food; saves go through the editor sheets.
-struct FoodInspector: View {
+/// One of the user's foods or recipes, read-only: its photo, servings,
+/// ingredients, method, nutrients and notes, with Log… and Edit…. It is the
+/// inspector's content on the Mac and iPad, and `FoodDetailScreen`'s on
+/// iPhone. It never writes the food: the actions open the presenter's sheets.
+struct FoodDetail: View {
     let food: Food
-    let onEdit: () -> Void
+    /// `nil` where Edit is elsewhere (`FoodDetailScreen`'s toolbar).
+    var onEdit: (() -> Void)?
+    let onLog: () -> Void
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
     /// The food's photos being shown full size in Quick Look.
@@ -19,8 +23,12 @@ struct FoodInspector: View {
             // At the top: a form loads rows lazily on iPad, and a long
             // recipe would push it out of reach.
             Section {
-                Button("Edit…", action: onEdit)
-                    .accessibilityIdentifier("inspector-food-edit")
+                Button("Log…", action: onLog)
+                    .accessibilityIdentifier("food-detail-log")
+                if let onEdit {
+                    Button("Edit…", action: onEdit)
+                        .accessibilityIdentifier("inspector-food-edit")
+                }
             }
             // Deleted in another window, the food can be drawn once more
             // before the selection drops it. Reading its photo then crashes.
@@ -31,7 +39,7 @@ struct FoodInspector: View {
                     Button {
                         photoPreview = .food(name: food.name, front: data, panel: food.panelPhotoData)
                     } label: {
-                        FoodInspectorPhoto(data: data)
+                        FoodDetailPhoto(data: data)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(food.isRecipe ? "Recipe photo" : "Product photo")
@@ -43,14 +51,33 @@ struct FoodInspector: View {
                 details
                 LabeledContent("Logged", value: food.loggedDescription)
                     .accessibilityIdentifier("inspector-food-logged")
+                    // A new row for each value, as for the amount form's
+                    // Energy: on macOS the row's accessibility value
+                    // sometimes kept "Never logged" after Log…, though the
+                    // screen showed "Logged once".
+                    .id(food.loggedDescription)
                 if food.isRecipe {
                     StaleIngredientsWarning(recipe: food)
                 }
             }
             if food.isRecipe {
                 ingredients
+                method
             }
             nutrients
+            if let notes = food.notes?.nonBlank {
+                Section("Notes") {
+                    Text(notes)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("food-detail-notes")
+                }
+            }
+            if food.isRecipe, let source = food.recipeSourceURL?.nonBlank {
+                Section("Source") {
+                    recipeSource(source)
+                        .accessibilityIdentifier("food-detail-source")
+                }
+            }
         }
         .photoPreview($photoPreview)
     }
@@ -105,6 +132,29 @@ struct FoodInspector: View {
         }
     }
 
+    /// Before the nutrients: it's what someone cooking from it reads.
+    @ViewBuilder
+    private var method: some View {
+        if let method = food.recipeMethod?.nonBlank {
+            Section("Method") {
+                Text(method)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("food-detail-method")
+            }
+        }
+    }
+
+    /// A web link when the source is one, else what was typed.
+    @ViewBuilder
+    private func recipeSource(_ source: String) -> some View {
+        if let url = URL(string: source), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme) {
+            Link(source, destination: url)
+        } else {
+            Text(source)
+                .textSelection(.enabled)
+        }
+    }
+
     private var nutrients: some View {
         Section(nutrientsTitle) {
             let known = food.nutrients.knownNutrients
@@ -144,19 +194,22 @@ struct FoodInspector: View {
         }
     }
 
+    /// Rounded to one decimal, only where shown: a copied Reference Food
+    /// keeps its published weight (46.07 g).
     private func amountText(for serving: ServingSize) -> String {
-        if let grams = serving.grams {
-            "\(grams.formatted()) g"
+        let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...1))
+        return if let grams = serving.grams {
+            "\(grams.formatted(format)) g"
         } else if let milliliters = serving.milliliters {
-            "\(milliliters.formatted()) ml"
+            "\(milliliters.formatted(format)) ml"
         } else {
             "—"
         }
     }
 }
 
-/// A food's photo at inspector size, decoded off the body.
-private struct FoodInspectorPhoto: View {
+/// A food's photo at the detail's size, decoded off the body.
+private struct FoodDetailPhoto: View {
     let data: Data
     @State private var image: CGImage?
 
@@ -180,3 +233,49 @@ private struct FoodInspectorPhoto: View {
         }
     }
 }
+
+extension String {
+    /// The text without surrounding blanks, or `nil` if nothing is left.
+    fileprivate var nonBlank: String? {
+        let text = trimmed
+        return text.isEmpty ? nil : text
+    }
+}
+
+#if os(iOS)
+/// A food or recipe's details pushed over the Foods list, where there's no
+/// room for the inspector (iPhone, compact iPad). Its only write is the
+/// Favourite button's. Edit and Log… call back to Foods, which presents
+/// every sheet.
+struct FoodDetailScreen: View {
+    let food: Food
+    let onEdit: () -> Void
+    let onLog: () -> Void
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.undoManager) private var undoManager
+
+    var body: some View {
+        FoodDetail(food: food, onLog: onLog)
+            .navigationTitle(food.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button(Favorites.title(for: [food]), systemImage: Favorites.systemImage(for: [food])) {
+                        Favorites.toggle([food], in: modelContext, undoManager: undoManager)
+                    }
+                    .accessibilityIdentifier("food-detail-favorite")
+                    // Not for a food deleted while the screen is closing.
+                    if food.isRecipe, !food.isDeleted, food.modelContext != nil, RecipeShareExporter.problem(for: food) == nil {
+                        ShareRecipeButton(recipe: food)
+                    }
+                }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Edit", action: onEdit)
+                        .accessibilityIdentifier("food-detail-edit")
+                }
+            }
+    }
+}
+#endif

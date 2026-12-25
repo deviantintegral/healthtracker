@@ -432,7 +432,9 @@ enum UITestSeed {
 
         let soup = try? RecipeStore.save(
             nil, name: "Tomato lentil soup", servings: 3, cookedWeightGrams: 900,
-            photo: SampleDishPhoto.make().flatMap { LabelImage.thumbnailJPEG(from: $0) }, rating: 4, ingredients: [ingredient(lentils), ingredient(tomatoes, 2), ingredient(oil)], in: context
+            photo: SampleDishPhoto.make().flatMap { LabelImage.thumbnailJPEG(from: $0) }, rating: 4, ingredients: [ingredient(lentils), ingredient(tomatoes, 2), ingredient(oil)],
+            method: "Heat the oil in a pot over medium heat.\n\nAdd the tomatoes and lentils with 2 cups of water, and simmer for 20 minutes.\n\nSeason to taste and serve.",
+            sourceURL: "https://example.com/tomato-lentil-soup", in: context
         )
         _ = try? RecipeStore.save(
             nil, name: "Taco seasoning", servings: 6, cookedWeightGrams: nil,
