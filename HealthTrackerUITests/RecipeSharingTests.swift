@@ -58,9 +58,16 @@ final class RecipeSharingTests: XCTestCase {
         waitForRowToGo(inner, app: app)
 
         importRecipeFile(app)
-        _ = element("recipe-import-review", in: app)
+        let review = element("recipe-import-review", in: app)
+        #if os(iOS)
+        // Below the fold on the iPad's shorter sheet.
+        scroll(to: app.descendants(matching: .any).matching(identifier: "import-recipe-row-\(inner)").firstMatch, in: review)
+        #endif
         _ = element("import-recipe-row-\(outer)", in: app)
         _ = element("import-recipe-row-\(inner)", in: app)
+        #if os(iOS)
+        scroll(to: app.descendants(matching: .any).matching(identifier: "import-recipe-name").firstMatch, in: review, direction: .up)
+        #endif
         XCTAssertEqual(element("import-recipe-name", in: app).value as? String, outer, "The review doesn't name the recipe")
         XCTAssertFalse(app.buttons.matching(identifier: "import-recipe-open-existing").firstMatch.exists, "The review offers a recipe the user doesn't have")
         let reviewed = shownValue(displayedText("import-recipe-energy", in: app))

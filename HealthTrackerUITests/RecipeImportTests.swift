@@ -92,6 +92,10 @@ final class RecipeImportTests: XCTestCase {
         attachScreenshot(named: "Recipe Import 07 Method and source", app: app)
 
         press("recipe-save", in: app)
+        #if os(iOS)
+        // The foods the import added can push the recipe below the fold.
+        scroll(to: app.descendants(matching: .any).matching(identifier: "food-row-\(soup)").firstMatch, in: app)
+        #endif
         _ = element("food-row-\(soup)", in: app)
         attachScreenshot(named: "Recipe Import 08 Saved recipe", app: app)
 

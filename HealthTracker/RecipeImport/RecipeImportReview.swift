@@ -137,9 +137,11 @@ struct UnmatchedIngredientsSection: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(suggestion.title)
                                 if let amount = suggestion.amountText {
+                                    // Not `.secondary`, which would dim the
+                                    // button's own style: grey on the Mac.
                                     Text(amount)
                                         .font(.subheadline)
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(Color.secondary)
                                 }
                             }
                             .multilineTextAlignment(.leading)
