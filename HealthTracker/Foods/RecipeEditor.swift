@@ -233,8 +233,11 @@ struct RecipeEditor: View {
             .navigationDestination(for: RecipeRoute.self) { route in
                 destination(route)
             }
-            .alert(isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } }), error: saveError.map { RecipeSaveAlert(error: $0) }) {
+            .alert(isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } }), error: saveError.map { RecipeSaveAlert(error: $0) }) { _ in
                 Button("OK") { saveError = nil }
+            } message: { alert in
+                // The alert shows only the error's description by itself.
+                Text(alert.recoverySuggestion ?? "")
             }
             // One presenter of each kind, outside the form (issue #56): the
             // photo is added only once the camera has closed.

@@ -254,6 +254,8 @@ final class UndoTests: XCTestCase {
     private func acknowledgeAlert(_ title: String, in app: XCUIApplication) {
         let text = app.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@", title, title)).firstMatch
         XCTAssertTrue(text.waitToExist(timeout: 10), "No “\(title)” alert")
+        let message = NSPredicate(format: "value BEGINSWITH %@ OR label BEGINSWITH %@", "Your changes can’t be saved.", "Your changes can’t be saved.")
+        XCTAssertTrue(app.staticTexts.matching(message).firstMatch.waitToExist(timeout: 5), "The alert doesn't say the changes can't be saved")
         press(app.buttons["OK"].firstMatch)
         XCTAssertTrue(text.waitToDisappear(timeout: 10), "OK didn't close the alert")
     }

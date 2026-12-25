@@ -22,7 +22,9 @@ struct FoodInspector: View {
                 Button("Edit…", action: onEdit)
                     .accessibilityIdentifier("inspector-food-edit")
             }
-            if let data = food.thumbnailData {
+            // Deleted in another window, the food can be drawn once more
+            // before the selection drops it. Reading its photo then crashes.
+            if !food.isDeleted, food.modelContext != nil, let data = food.thumbnailData {
                 Section {
                     // Opens the photo (and a scanned food's nutrition
                     // panel) full size in Quick Look.
