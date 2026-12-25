@@ -48,6 +48,14 @@ struct RootView: View {
     /// A recipe file opened from Finder or Files; Foods shows its import
     /// review and clears it.
     @State private var openedRecipe: URL?
+    /// An opened backup `backupFlow` holds until its turn.
+    @State private var waitingBackup: URL?
+    /// What `presentNext` last let present, until its form is on screen.
+    /// Nothing else may present in between, or one would replace the other.
+    @State private var turn: Turn?
+    /// Counts the turns, so `dropStaleTurn` drops only the one it checked.
+    @State private var turnNumber = 0
+    private enum Turn { case backup, other }
     /// An opened recipe file waiting for this window's form to close:
     /// showing Foods would close the form with its section.
     @State private var waitingRecipe: URL?
@@ -95,21 +103,24 @@ struct RootView: View {
             // A tapped reminder opens its form in the active window: iOS
             // brings that window forward for the tap. `take()` clears the
             // request, so other windows don't open it too.
-            .onAppear(perform: openTappedReminder)
             .onChange(of: scenePhase) {
                 if scenePhase == .background { reminderRouter.didEnterBackground() }
-                openTappedReminder()
+                presentNext()
             }
-            .onChange(of: reminderRouter.pending) { openTappedReminder() }
-            .onChange(of: reminderRouter.openSettingsSheets) { openTappedReminder() }
-            .onChange(of: showsForm) { openTappedReminder() }
+            .onChange(of: reminderRouter.pending) { presentNext() }
+            .onChange(of: reminderRouter.openSettingsSheets) { presentNext() }
+            .onChange(of: settingsShown) { presentNext() }
             #endif
-            .onChange(of: showsForm) { showWaitingRecipe() }
             // Siri's "add it" after a food wasn't found: the frontmost
             // window shows New Food with the name filled in.
-            .onAppear(perform: claimSiriRequest)
-            .onChange(of: SiriRequests.shared.pendingNewFoodName) { claimSiriRequest() }
-            .onChange(of: isFrontmost) { claimSiriRequest() }
+            .onChange(of: SiriRequests.shared.pendingNewFoodName) { presentNext() }
+            .onChange(of: waitingBackup) { presentNext() }
+            .onAppear(perform: presentNext)
+            .onChange(of: isFrontmost) { presentNext() }
+            .onChange(of: showsForm) {
+                turn = nil
+                presentNext()
+            }
             // The welcome opens in one window, once nothing else is waiting
             // to present. Any way of closing it records that it was seen,
             // except while it still checks iCloud.
@@ -124,24 +135,14 @@ struct RootView: View {
             // have been asked for meanwhile (Help).
             .sheet(isPresented: $whatsNewShown, onDismiss: {
                 onboarding?.finishWhatsNew()
-                claimWelcome()
+                presentNext()
             }, content: {
                 WhatsNewSheet(releases: onboarding?.whatsNew ?? [])
                     .uiTestColorScheme()
                     .countsAsOpenForm()
             })
-            // Not on an opened file or Siri request being taken: that is
-            // when its own sheet presents.
-            .onAppear(perform: claimWelcome)
-            .onChange(of: onboarding?.welcomeRequested) { claimWelcome() }
+            .onChange(of: onboarding?.welcomeRequested) { presentNext() }
             .onChange(of: onboarding?.launch) { welcomeDidMoveOn() }
-            .onChange(of: isFrontmost) { claimWelcome() }
-            .onChange(of: showsForm) { claimWelcome() }
-            #if os(iOS)
-            .onChange(of: settingsShown) { claimWelcome() }
-            .onChange(of: reminderRouter.pending) { claimWelcome() }
-            .onChange(of: reminderRouter.openSettingsSheets) { claimWelcome() }
-            #endif
             // Last, so the sheets above count too.
             .environment(openForms)
     }
@@ -157,9 +158,50 @@ struct RootView: View {
             .focusedSceneValue(\.newItem, showsForm ? nil : $newItem)
             .focusedSceneValue(\.dataAction, showsForm ? nil : $dataAction)
             .focusedSceneValue(\.showsForm, showsForm)
-            // An opened backup waits for an open form: its confirmation
-            // can't present over it.
-            .backupFlow(request: $dataAction, openedFile: $openedBackup, canPresentOpenedFile: !showsForm)
+            // An opened backup waits for its turn (`presentNext`).
+            .backupFlow(
+                request: $dataAction,
+                openedFile: $openedBackup,
+                waitingFile: $waitingBackup,
+                canPresentOpenedFile: !showsForm && turn == .backup
+            )
+    }
+
+    /// Lets one thing from outside this window's own buttons and menus
+    /// present, once no form is open: an opened backup, an opened recipe, a
+    /// tapped reminder, Siri's New Food, then the welcome or What's New. The
+    /// rest keep waiting, and the next goes when that form closes. Each has
+    /// to open something `OpenForms` counts, which ends its turn.
+    private func presentNext() {
+        guard !showsForm, newItem == nil else { return }
+        guard turn == nil else {
+            dropStaleTurn()
+            return
+        }
+        if waitingBackup != nil {
+            turnNumber += 1
+            turn = .backup
+        } else if showWaitingRecipe() || openTappedReminder() || claimSiriRequest() || claimWelcome() {
+            turnNumber += 1
+            turn = .other
+        }
+    }
+
+    /// Something asked to present while an earlier turn had opened nothing.
+    /// Usually its form is about to appear, a few updates later. If there is
+    /// still none after a second, none is coming: the turn ends, so nothing
+    /// waits for ever. In the background no form appears, so the check waits
+    /// for the window to be frontmost again, which calls `presentNext`.
+    private func dropStaleTurn() {
+        let checked = turnNumber
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard turnNumber == checked, turn != nil, isFrontmost, !showsForm, newItem == nil,
+                  openedRecipe == nil, newFoodName == nil, !welcomeShown, !whatsNewShown
+            else { return }
+            turn = nil
+            presentNext()
+        }
     }
 
     /// Routes a file opened from outside the app to what handles it here.
@@ -172,19 +214,25 @@ struct RootView: View {
             // waits; a file it replaces before Foods took it is let go.
             if let waiting = waitingRecipe ?? openedRecipe, waiting != url { OpenedFiles.release(waiting) }
             OpenedFiles.retain(url)
-            openedRecipe = nil
-            waitingRecipe = url
-            showWaitingRecipe()
+            if openedRecipe != nil {
+                // Foods is about to open the earlier file: it gets this one.
+                openedRecipe = url
+            } else {
+                waitingRecipe = url
+                presentNext()
+            }
         case nil: break
         }
     }
 
-    /// Hands an opened recipe file to Foods once no form is open here.
-    private func showWaitingRecipe() {
-        guard !showsForm, let url = waitingRecipe else { return }
+    /// Hands an opened recipe file to Foods. Like the others `presentNext`
+    /// calls, returns whether there was one.
+    private func showWaitingRecipe() -> Bool {
+        guard let url = waitingRecipe else { return false }
         waitingRecipe = nil
         selection = .foods
         openedRecipe = url
+        return true
     }
 
     /// `-open-backup` under UI testing: opens a file at launch through the
@@ -201,35 +249,38 @@ struct RootView: View {
         pendingScans.count { PendingScanStatus($0).isAttention }
     }
 
-    private func claimSiriRequest() {
+    private func claimSiriRequest() -> Bool {
         guard isFrontmost, SiriRequests.shared.pendingNewFoodName != nil,
               let name = SiriRequests.shared.claimNewFood()
-        else { return }
+        else { return false }
         selection = .foods
         newFoodName = name
+        return true
     }
 
     /// Shows the welcome, or else What's New after an update, in this window
     /// if it was requested and nothing else
-    /// is waiting to present here: it is frontmost, and no open form, menu request,
-    /// opened backup or recipe, Siri New Food or (on iOS) tapped reminder or Settings sheet
-    /// is. `Onboarding` hands each request to one window only.
-    private func claimWelcome() {
+    /// is waiting to present here (`presentNext` asks it last): it is
+    /// frontmost, and no opened backup, Siri New Food or (on iOS) tapped
+    /// reminder or Settings sheet is. `Onboarding` hands each request to one window only.
+    private func claimWelcome() -> Bool {
         guard let onboarding, onboarding.welcomeRequested || !onboarding.whatsNew.isEmpty,
               !welcomeShown, !whatsNewShown, isFrontmost,
-              !showsForm, newItem == nil,
-              openedBackup == nil, openedRecipe == nil, waitingRecipe == nil, SiriRequests.shared.pendingNewFoodName == nil
-        else { return }
+              openedBackup == nil, SiriRequests.shared.pendingNewFoodName == nil
+        else { return false }
         #if os(iOS)
         guard !settingsShown, reminderRouter.pending == nil, reminderRouter.openSettingsSheets == 0
-        else { return }
+        else { return false }
         #endif
         if onboarding.claimWelcome() {
             welcomeShowTips = onboarding.tipsOn
             welcomeShown = true
         } else if onboarding.claimWhatsNew() {
             whatsNewShown = true
+        } else {
+            return false
         }
+        return true
     }
 
     /// The open welcome's iCloud check ended: with nothing to show, the
@@ -239,23 +290,29 @@ struct RootView: View {
         guard welcomeShown, let onboarding else { return }
         if onboarding.launch == .none {
             welcomeShown = false
+            // It may close before it was ever on screen.
+            turn = nil
+            presentNext()
         } else {
             welcomeShowTips = onboarding.tipsOn
         }
     }
 
-    #if os(iOS)
-    private func openTappedReminder() {
+    private func openTappedReminder() -> Bool {
+        #if os(iOS)
         // An open Settings sheet closes itself for the tap first: the
         // section can't present its form over it. Any other form open in
         // this window stays, and the tap waits until the user closes it
         // (issue #310).
         guard scenePhase == .active, reminderRouter.pending != nil, reminderRouter.openSettingsSheets == 0,
-              !showsForm, let reminder = reminderRouter.take()
-        else { return }
+              let reminder = reminderRouter.take()
+        else { return false }
         newItem = reminder.newItem
+        return true
+        #else
+        return false
+        #endif
     }
-    #endif
 
     #if os(macOS)
     private var content: some View {

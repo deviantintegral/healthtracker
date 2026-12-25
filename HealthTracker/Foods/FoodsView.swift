@@ -419,7 +419,8 @@ struct FoodsView: View {
             // Menu commands and a tapped reminder wait for it to close.
             .countsAsOpenForm()
         }
-        .countsAsOpenForm(while: sheet != nil)
+        // A recipe file's panel and message too: `RootView` waits for them.
+        .countsAsOpenForm(while: sheet != nil || recipeFileFailure != nil || recipeFileImporterShown || choosingAnotherRecipeFile)
         // A selection made where the inspector was available would otherwise
         // stay behind the compact list.
         .onChange(of: usesInspector) { _, available in
@@ -483,13 +484,8 @@ struct FoodsView: View {
         .onNewItem(.scanFood, request: $newItem) { sheet = .scan(images: []) }
         // Siri found no food with a name and the user chose to add it: only
         // the name is filled in, nothing is estimated.
-        .task(id: newFoodName) {
-            guard let name = newFoodName else { return }
-            newFoodName = nil
-            var draft = FoodDraft()
-            draft.name = name
-            sheet = .new(draft)
-        }
+        .onAppear(perform: receiveNewFoodName)
+        .onChange(of: newFoodName) { receiveNewFoodName() }
         // The toolbar buttons (New Food, Scan Food, New
         // Recipe, Import Recipe, Merge) set
         // `sheet`, and Import Recipe File… sets `recipeFileImporterShown`;
@@ -532,6 +528,16 @@ struct FoodsView: View {
         .onChange(of: choosingAnotherRecipeFile) { chooseAnotherRecipeFileIfAsked() }
         .observes(recipeFileImporterShown)
         .observes(recipeFileFailure?.id)
+    }
+
+    /// From `onChange`, not `task(id:)`, which doesn't run while a pushed
+    /// screen covers the list.
+    private func receiveNewFoodName() {
+        guard let name = newFoodName else { return }
+        newFoodName = nil
+        var draft = FoodDraft()
+        draft.name = name
+        sheet = .new(draft)
     }
 
     // MARK: Shared recipe files

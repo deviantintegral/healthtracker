@@ -17,9 +17,21 @@ final class SiriTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// On iOS a tapped reminder's form is open first: New Food waits until
+    /// it closes, and still opens then.
     @MainActor
     func testNewFoodOpensWithTheSpokenName() {
+        #if os(iOS)
+        let app = launchApp(arguments: ["-open-reminder", "weight"], environment: newFood(shortName))
+        _ = element("weight-value", in: app)
+        XCTAssertFalse(
+            app.descendants(matching: .any).matching(identifier: "food-name").firstMatch.waitForExistence(timeout: 3),
+            "Siri's New Food replaced Log Weight"
+        )
+        press(app.navigationBars.buttons["Cancel"].firstMatch)
+        #else
         let app = launchApp(environment: newFood(shortName))
+        #endif
         checkPrefilledForm(app, name: shortName)
         attachScreenshot(named: "New Food from Siri", app: app)
 
