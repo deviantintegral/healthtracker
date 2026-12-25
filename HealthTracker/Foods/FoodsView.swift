@@ -625,6 +625,14 @@ struct FoodsView: View {
         .focusedSceneValue(\.referenceTarget, selectedReferences.isEmpty ? nil : ReferenceTarget {
             _ = addToMyFoods(selectedReferences)
         })
+        #if os(iOS)
+        // `onNewItem` doesn't run while pushed details cover the list, so a
+        // request (a keyboard shortcut) closes them first. The list also
+        // shows what comes of it, such as a queued scan.
+        .onChange(of: newItem) { _, item in
+            if item?.section == .foods { detailFood = nil }
+        }
+        #endif
         .onNewItem(.food, request: $newItem) { sheet = .new(FoodDraft()) }
         .onNewItem(.recipe, request: $newItem) { sheet = .newRecipe }
         .onNewItem(.importRecipe, request: $newItem) { sheet = .importRecipe }

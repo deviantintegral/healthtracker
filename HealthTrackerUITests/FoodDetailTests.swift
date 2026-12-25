@@ -17,7 +17,8 @@ final class FoodDetailTests: XCTestCase {
 
     @MainActor
     private func launch(_ extra: [String] = []) -> XCUIApplication {
-        launchApp(arguments: ["-seed-recipes", "YES", "-ui-appearance", "light"] + extra)
+        // The stub camera: the real one asks for access when Scan Food opens.
+        launchApp(arguments: ["-seed-recipes", "YES", "-ui-appearance", "light", "-stub-label-scanner", "YES"] + extra)
     }
 
     /// Mac and iPad in regular width show the details in the inspector.
@@ -42,6 +43,9 @@ final class FoodDetailTests: XCTestCase {
         #endif
         XCTContext.runActivity(named: "aTapOpensTheDetails") { _ in aTapOpensTheDetails(in: app) }
         XCTContext.runActivity(named: "logFromTheDetails") { _ in logFromTheDetails(in: app) }
+        #if os(iOS)
+        XCTContext.runActivity(named: "shortcutsWorkOverTheDetails") { _ in shortcutsWorkOverTheDetails(in: app) }
+        #endif
         #if os(macOS)
         XCTContext.runActivity(named: "foodMenuLogsOneSelectedFood") { _ in foodMenuLogsOneSelectedFood(in: app) }
         #endif
@@ -68,6 +72,32 @@ final class FoodDetailTests: XCTestCase {
         _ = element("foods-no-favorites", in: app)
         filterFoods(favourites: false, in: app)
         _ = element("food-row-\(soup)", in: app)
+    }
+    #endif
+
+    #if os(iOS)
+    /// With a food's details open, a hardware keyboard's shortcuts for new
+    /// foods and recipes open their forms, from another tab too. On iPhone
+    /// the details close first: they cover the list that opens the forms.
+    @MainActor
+    private func shortcutsWorkOverTheDetails(in app: XCUIApplication) {
+        let requests: [(key: String, modifiers: XCUIElement.KeyModifierFlags, field: String, from: String?)] = [
+            ("n", [.command, .control], "food-name", nil),
+            ("n", [.command, .shift], "recipe-name", nil),
+            ("o", [.command, .shift], "capture-cancel", nil),
+            ("n", [.command, .shift, .option], "recipe-import-link", nil),
+            ("n", [.command, .control], "food-name", "Today"),
+        ]
+        for request in requests {
+            press("food-row-\(oil)", in: app)
+            _ = element("inspector-title", in: app)
+            if let tab = request.from { select(section: tab.lowercased(), title: tab, in: app) }
+            app.typeKey(request.key, modifierFlags: request.modifiers)
+            _ = element(request.field, in: app)
+            press(app.buttons["Cancel"].firstMatch)
+            XCTAssertTrue(waitUntilGone(request.field, in: app), "Cancel didn't close the form with \(request.field)")
+            _ = element("food-row-\(oil)", in: app)
+        }
     }
     #endif
 
