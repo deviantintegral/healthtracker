@@ -47,7 +47,8 @@ extension View {
 }
 
 extension FocusedValues {
-    /// Set by the focused window; a command sets it to open that item's form.
+    /// Set by the focused window while it shows no form (`OpenForms`); a
+    /// command sets it to open that item's form.
     @Entry var newItem: Binding<NewItem?>?
     /// Set while the focused window shows the Log, or on the Mac Today, with
     /// no sheet open: File > Add Food to ‹Meal›….
@@ -70,6 +71,7 @@ struct LogAddFoodAction {
 struct NewItemCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @FocusedValue(\.logAddFood) private var addFood
+    @FocusedValue(\.showsForm) private var showsForm
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
@@ -81,7 +83,7 @@ struct NewItemCommands: Commands {
                 addFood?.perform()
             }
             .keyboardShortcut("a", modifiers: [.command, .shift])
-            .disabled(addFood == nil)
+            .disabled(addFood == nil || showsForm == true)
             Button("New Food") { newItem?.wrappedValue = .food }
                 .disabled(newItem == nil)
             Button("Scan Food…") { newItem?.wrappedValue = .scanFood }

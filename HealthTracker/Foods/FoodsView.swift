@@ -416,9 +416,10 @@ struct FoodsView: View {
                     }
                 }
             }
-            // A tapped reminder waits for this sheet to close.
+            // Menu commands and a tapped reminder wait for it to close.
             .countsAsOpenForm()
         }
+        .countsAsOpenForm(while: sheet != nil)
         // A selection made where the inspector was available would otherwise
         // stay behind the compact list.
         .onChange(of: usesInspector) { _, available in

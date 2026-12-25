@@ -26,14 +26,16 @@ struct RootView: View {
     @State private var settingsShown = false
     /// Tapped reminders, shared by every window.
     @Environment(ReminderRouter.self) private var reminderRouter
-    /// The forms open as sheets in this window. A tapped reminder waits
-    /// for them to close.
-    @State private var openForms = OpenForms()
     /// The window's size classes, which decide whether sections have room
     /// for the inspector (`inspectorAvailable`).
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
+
+    /// The forms open as sheets in this window. Until they close, menu
+    /// commands that would replace one are disabled (issue #436), and a
+    /// tapped reminder, an opened file and the welcome wait.
+    @State private var openForms = OpenForms()
 
     /// Set by File menu commands. The section that owns the item shows its
     /// form and clears the request.
@@ -46,6 +48,9 @@ struct RootView: View {
     /// A recipe file opened from Finder or Files; Foods shows its import
     /// review and clears it.
     @State private var openedRecipe: URL?
+    /// An opened recipe file waiting for this window's form to close:
+    /// showing Foods would close the form with its section.
+    @State private var waitingRecipe: URL?
     @Environment(\.modelContext) private var modelContext
     /// Pending scans, for the Foods badge. They change only when a scan is
     /// queued, read, dismissed or synced.
@@ -71,11 +76,7 @@ struct RootView: View {
     #endif
 
     var body: some View {
-        content
-            .focusedSceneValue(\.selectedSection, $selection)
-            .focusedSceneValue(\.newItem, $newItem)
-            .focusedSceneValue(\.dataAction, $dataAction)
-            .backupFlow(request: $dataAction, openedFile: $openedBackup, canPresentOpenedFile: canPresentOpenedFile)
+        contentWithCommands
             // Files opened from Finder or Files. With `handlesExternalEvents`,
             // one window gets each file: an open one if there is one.
             .onOpenURL(perform: route)
@@ -101,9 +102,9 @@ struct RootView: View {
             }
             .onChange(of: reminderRouter.pending) { openTappedReminder() }
             .onChange(of: reminderRouter.openSettingsSheets) { openTappedReminder() }
-            .onChange(of: openForms.count) { openTappedReminder() }
-            .environment(openForms)
+            .onChange(of: showsForm) { openTappedReminder() }
             #endif
+            .onChange(of: showsForm) { showWaitingRecipe() }
             // Siri's "add it" after a food wasn't found: the frontmost
             // window shows New Food with the name filled in.
             .onAppear(perform: claimSiriRequest)
@@ -117,6 +118,7 @@ struct RootView: View {
             }, content: {
                 WelcomeSheet(showTips: $welcomeShowTips)
                     .uiTestColorScheme()
+                    .countsAsOpenForm()
             })
             // What's New after an update opens the same way. The welcome may
             // have been asked for meanwhile (Help).
@@ -126,6 +128,7 @@ struct RootView: View {
             }, content: {
                 WhatsNewSheet(releases: onboarding?.whatsNew ?? [])
                     .uiTestColorScheme()
+                    .countsAsOpenForm()
             })
             // Not on an opened file or Siri request being taken: that is
             // when its own sheet presents.
@@ -133,11 +136,31 @@ struct RootView: View {
             .onChange(of: onboarding?.welcomeRequested) { claimWelcome() }
             .onChange(of: onboarding?.launch) { welcomeDidMoveOn() }
             .onChange(of: isFrontmost) { claimWelcome() }
+            .onChange(of: showsForm) { claimWelcome() }
             #if os(iOS)
             .onChange(of: settingsShown) { claimWelcome() }
             .onChange(of: reminderRouter.pending) { claimWelcome() }
             .onChange(of: reminderRouter.openSettingsSheets) { claimWelcome() }
             #endif
+            // Last, so the sheets above count too.
+            .environment(openForms)
+    }
+
+    private var showsForm: Bool { openForms.count > 0 }
+
+    /// The sections, with what menu commands reach in this window. Apart
+    /// from `body`, which is too long to type-check with these.
+    private var contentWithCommands: some View {
+        content
+            // Withheld while a form is open, which each would replace.
+            .focusedSceneValue(\.selectedSection, showsForm ? nil : $selection)
+            .focusedSceneValue(\.newItem, showsForm ? nil : $newItem)
+            .focusedSceneValue(\.dataAction, showsForm ? nil : $dataAction)
+            .focusedSceneValue(\.showsForm, showsForm)
+            // An opened backup waits for an open form: its confirmation
+            // can't present over it on iPhone and iPad, and would replace
+            // it on the Mac.
+            .backupFlow(request: $dataAction, openedFile: $openedBackup, canPresentOpenedFile: !showsForm)
     }
 
     /// Routes a file opened from outside the app to what handles it here.
@@ -146,14 +169,23 @@ struct RootView: View {
         switch OpenedFile(url: url) {
         case .backup(let url): openedBackup = url
         case .recipe(let url):
-            selection = .foods
             // Held from now, so the iOS Inbox sweep can't delete it while it
-            // waits for Foods; a file it replaces before Foods took it is let go.
-            if let waiting = openedRecipe, waiting != url { OpenedFiles.release(waiting) }
+            // waits; a file it replaces before Foods took it is let go.
+            if let waiting = waitingRecipe ?? openedRecipe, waiting != url { OpenedFiles.release(waiting) }
             OpenedFiles.retain(url)
-            openedRecipe = url
+            openedRecipe = nil
+            waitingRecipe = url
+            showWaitingRecipe()
         case nil: break
         }
+    }
+
+    /// Hands an opened recipe file to Foods once no form is open here.
+    private func showWaitingRecipe() {
+        guard !showsForm, let url = waitingRecipe else { return }
+        waitingRecipe = nil
+        selection = .foods
+        openedRecipe = url
     }
 
     /// `-open-backup` under UI testing: opens a file at launch through the
@@ -162,18 +194,6 @@ struct RootView: View {
         if let url = await OpenedFiles.claimUITestFile(container: modelContext.container) {
             route(url)
         }
-    }
-
-    /// Whether this window can show an opened backup now. On iPhone and
-    /// iPad, the restore confirmation can't present over the Settings sheet,
-    /// so the file waits until Settings closes; Settings > Backup & Restore's own
-    /// actions are unaffected.
-    private var canPresentOpenedFile: Bool {
-        #if os(iOS)
-        !settingsShown
-        #else
-        true
-        #endif
     }
 
     /// How many scans in To Review need the user (`PendingScanStatus`),
@@ -192,13 +212,14 @@ struct RootView: View {
 
     /// Shows the welcome, or else What's New after an update, in this window
     /// if it was requested and nothing else
-    /// is waiting to present here: it is frontmost, and no opened backup or
-    /// recipe, Siri New Food or (on iOS) tapped reminder or Settings sheet
+    /// is waiting to present here: it is frontmost, and no open form, menu request,
+    /// opened backup or recipe, Siri New Food or (on iOS) tapped reminder or Settings sheet
     /// is. `Onboarding` hands each request to one window only.
     private func claimWelcome() {
         guard let onboarding, onboarding.welcomeRequested || !onboarding.whatsNew.isEmpty,
               !welcomeShown, !whatsNewShown, isFrontmost,
-              openedBackup == nil, openedRecipe == nil, SiriRequests.shared.pendingNewFoodName == nil
+              !showsForm, newItem == nil,
+              openedBackup == nil, openedRecipe == nil, waitingRecipe == nil, SiriRequests.shared.pendingNewFoodName == nil
         else { return }
         #if os(iOS)
         guard !settingsShown, reminderRouter.pending == nil, reminderRouter.openSettingsSheets == 0
@@ -231,7 +252,7 @@ struct RootView: View {
         // this window stays, and the tap waits until the user closes it
         // (issue #310).
         guard scenePhase == .active, reminderRouter.pending != nil, reminderRouter.openSettingsSheets == 0,
-              openForms.count == 0, let reminder = reminderRouter.take()
+              !showsForm, let reminder = reminderRouter.take()
         else { return }
         newItem = reminder.newItem
     }
@@ -321,6 +342,7 @@ struct RootView: View {
         .sheet(isPresented: $settingsShown) {
             SettingsView()
                 .uiTestColorScheme()
+                .countsAsOpenForm()
         }
         // From the window, not each tab: a tab's own size class changes
         // with its inspector column (see `inspectorAvailable`).
