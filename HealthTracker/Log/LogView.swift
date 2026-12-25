@@ -48,6 +48,9 @@ struct LogView: View {
     @State private var banner: LogBanner?
     /// The meal Delete Meal… asks about.
     @State private var mealToDelete: Meal?
+    /// The entry an editor sheet's Delete from Log deletes, once the sheet
+    /// has closed.
+    @State private var entryToDelete: PersistentIdentifier?
     /// Counts drops, so every meal clears its drop highlight after one.
     @State private var dropCount = 0
     /// Unsaved meals added with + or changed with Edit Meal…, for `day`.
@@ -171,7 +174,7 @@ struct LogView: View {
             // The only sheet on this screen: meal sections ask for theirs
             // through `present`, because nested sheet modifiers don't
             // reliably present on macOS.
-            .sheet(item: $sheet) { sheet in
+            .sheet(item: $sheet, onDismiss: deleteEditedEntry) { sheet in
                 Group {
                     switch sheet {
                     case .newMeal:
@@ -188,9 +191,9 @@ struct LogView: View {
                     case .editMeal(let meal): MealForm(meal: meal, undoManager: undoManager)
                     case .editEntry(let entry):
                         if entry.isQuickCalories {
-                            QuickCaloriesEditSheet(entry: entry)
+                            QuickCaloriesEditSheet(entry: entry) { closeAndDelete(entry) }
                         } else {
-                            EntryAmountEditor(entry: entry, unsavedMeals: unsavedMeals, moved: followMoved)
+                            EntryAmountEditor(entry: entry, unsavedMeals: unsavedMeals, moved: followMoved) { closeAndDelete(entry) }
                         }
                     case .addToEmptyMeal(let meal):
                         // Once saved, the meal fills its type's slot itself.
@@ -350,6 +353,7 @@ struct LogView: View {
             inspect: inspect,
             logAgain: logAgain,
             logMealAgain: logMealAgain,
+            favorite: { Favorites.toggle(Self.foods(of: $0), in: modelContext, undoManager: undoManager) },
             copyMeal: copy,
             copy: copy,
             cut: cut,
@@ -612,6 +616,22 @@ struct LogView: View {
         return updated
     }
 
+    /// An editor sheet's Delete from Log: closes the sheet, and
+    /// `deleteEditedEntry` deletes once it has gone. The closing sheet still
+    /// draws the entry, and a deleted model has no values left to read.
+    private func closeAndDelete(_ entry: FoodEntry) {
+        entryToDelete = entry.persistentModelID
+        sheet = nil
+    }
+
+    private func deleteEditedEntry() {
+        guard let id = entryToDelete else { return }
+        entryToDelete = nil
+        // Gone meanwhile (another window, or sync): nothing to delete.
+        guard let entry = FoodEntry.withID(id, in: modelContext) else { return }
+        delete([entry])
+    }
+
     private func delete(_ entries: [FoodEntry]) {
         // Read before deleting: a deleted model's values are gone.
         let names = entries.map(\.name)
@@ -820,9 +840,13 @@ struct LogView: View {
             .sorted { $0.createdAt < $1.createdAt }
     }
 
-    private var selectedFoods: [Food] {
+    private var selectedFoods: [Food] { Self.foods(of: selectedEntries) }
+
+    /// The foods `entries` logged, each once. Quick calories and entries
+    /// whose food was deleted have none.
+    fileprivate static func foods(of entries: [FoodEntry]) -> [Food] {
         var seen = Set<PersistentIdentifier>()
-        return selectedEntries.compactMap(\.food).filter { seen.insert($0.persistentModelID).inserted }
+        return entries.compactMap(\.food).filter { seen.insert($0.persistentModelID).inserted }
     }
 
     /// The one meal the selection is in: a selected stored meal, the meal
@@ -922,6 +946,8 @@ private struct LogActions {
     let inspect: (LogSelection) -> Void
     let logAgain: ([FoodEntry]) -> Void
     let logMealAgain: (Meal) -> Void
+    /// Adds the entries' foods to Favourites, or removes them.
+    let favorite: ([FoodEntry]) -> Void
     let copyMeal: (Meal) -> Void
     let copy: ([FoodEntry]) -> Void
     /// Marks foods as cut; Paste moves them.
@@ -1246,6 +1272,7 @@ private struct DayMealsList: View {
                 .disabled(items.count != 1)
             Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain(chosen) }
                 .accessibilityIdentifier("entry-log-again")
+            FavoriteEntriesButton(entries: chosen, actions: actions)
             saveAsRecipeButton(recipe)
             Divider()
             MoveToMenu(entries: chosen, meals: meals, actions: actions)
@@ -1414,6 +1441,7 @@ private struct MealSection: View {
                 EditEntryButton(entry: entry, actions: actions)
                 Button("Log Again Today", systemImage: "arrow.uturn.forward") { actions.logAgain([entry]) }
                     .accessibilityIdentifier("entry-log-again")
+                FavoriteEntriesButton(entries: [entry], actions: actions)
                 Divider()
                 MoveToMenu(entries: [entry], meals: dayMeals, actions: actions)
                 EntryClipboardItems(entries: [entry], target: .saved(meal), actions: actions)
@@ -1732,6 +1760,21 @@ private struct EditEntryButton: View {
                 .accessibilityIdentifier("entry-edit-quick-calories")
         } else {
             Button("Edit Amount…") { actions.present(.editEntry(entry)) }
+        }
+    }
+}
+
+/// Add to or Remove from Favourites in a logged food's context menu, for
+/// the foods that were logged. Absent when there are none (`foods(of:)`).
+private struct FavoriteEntriesButton: View {
+    let entries: [FoodEntry]
+    let actions: LogActions
+
+    var body: some View {
+        let foods = LogView.foods(of: entries)
+        if !foods.isEmpty {
+            Button(Favorites.title(for: foods), systemImage: Favorites.systemImage(for: foods)) { actions.favorite(entries) }
+                .accessibilityIdentifier("entry-toggle-favorite")
         }
     }
 }

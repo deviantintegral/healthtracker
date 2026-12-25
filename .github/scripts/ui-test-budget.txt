@@ -40,7 +40,10 @@ EmptyMealsTests 35 2 70 2
 FoodFormTests 140 1 100 1
 FoodsWeightInspectorTests 75 3 5 0
 HealthUITests 10 1 45 1
-InspectorTests 75 3 30 1
+# InspectorTests: raised for the logged food's actions (issue #308; 71 s on the
+# Mac and 42-68 s on the iPhone of a Mac VM, plus 15%), until a full run
+# measures it.
+InspectorTests 85 3 80 1
 LogDragTests 85 1 - -  # macOS only
 LoggingFlowTests 70 1 110 1
 MealRecipeTests 80 4 145 3

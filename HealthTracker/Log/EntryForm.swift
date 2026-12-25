@@ -765,6 +765,8 @@ struct AmountForm: View {
     /// Rows above the amount, in their own section: the logged-food
     /// editor's Meal and Date.
     var leading: AnyView?
+    /// Sections below the amount: the logged-food editor's actions.
+    var trailing: AnyView?
     let onSave: (EntryAmount) -> Void
 
     @State private var choice: AmountUnit?
@@ -797,6 +799,7 @@ struct AmountForm: View {
             Section {
                 AmountFields(options: options, choice: $choice, quantity: $quantity)
             }
+            trailing
         }
         .formStyle(.grouped)
         .numberFieldForm()
@@ -837,6 +840,9 @@ struct AmountForm: View {
 /// (a saved one, else the window's unsaved one), or a new one
 /// (`FoodEntry.move(_:toDay:…)`). The time is the meal's, so there's no
 /// time field: Edit Meal… changes it.
+///
+/// Below them it can favourite or edit the food that was logged, while it's
+/// still in My Foods, and delete the entry from the Log.
 struct EntryAmountEditor: View {
     let entry: FoodEntry
     /// The Log window's unsaved meals, which a move can fill.
@@ -844,17 +850,28 @@ struct EntryAmountEditor: View {
     /// Called after Save moved the entry, with the day it's on now, so the
     /// Log can show that day.
     var moved: (FoodEntry, LoggedDay) -> Void = { _, _ in }
+    /// Closes the editor, then deletes the entry.
+    let onDelete: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.undoManager) private var undoManager
     @Environment(\.dismiss) private var dismiss
     @State private var mealType: MealType
     @State private var date: Date
+    /// The logged food, while Edit Food… or Edit Recipe… shows its editor
+    /// over this one.
+    @State private var editedFood: Food?
 
-    init(entry: FoodEntry, unsavedMeals: UnsavedMeals = UnsavedMeals(), moved: @escaping (FoodEntry, LoggedDay) -> Void = { _, _ in }) {
+    init(
+        entry: FoodEntry,
+        unsavedMeals: UnsavedMeals = UnsavedMeals(),
+        moved: @escaping (FoodEntry, LoggedDay) -> Void = { _, _ in },
+        onDelete: @escaping () -> Void
+    ) {
         self.entry = entry
         self.unsavedMeals = unsavedMeals
         self.moved = moved
+        self.onDelete = onDelete
         _mealType = State(initialValue: entry.meal?.mealType ?? .snack)
         _date = State(initialValue: (entry.meal?.loggedDay ?? .today).start(in: .current))
     }
@@ -876,7 +893,8 @@ struct EntryAmountEditor: View {
                 servings: entry.snapshotServingSizes,
                 labelNutrients: entry.labelNutrients,
                 initial: entry.amount,
-                leading: entry.meal == nil ? nil : AnyView(mealFields)
+                leading: entry.meal == nil ? nil : AnyView(mealFields),
+                trailing: AnyView(actionSections)
             ) { amount in
                 save(amount)
             }
@@ -886,9 +904,34 @@ struct EntryAmountEditor: View {
                 }
             }
         }
+        .sheet(item: $editedFood) { food in
+            EditFoodSheet(food: food, undoManager: undoManager)
+        }
+        .observes(editedFood == nil)
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 320)
         #endif
+    }
+
+    /// The food's actions, absent once the food was deleted, then Delete.
+    @ViewBuilder
+    private var actionSections: some View {
+        if let food = entry.food {
+            Section {
+                Button(Favorites.title(for: [food]), systemImage: Favorites.systemImage(for: [food])) {
+                    Favorites.toggle([food], in: modelContext, undoManager: undoManager)
+                }
+                .accessibilityIdentifier("entry-editor-favorite")
+                Button(food.isRecipe ? "Edit Recipe…" : "Edit Food…", systemImage: "pencil") { editedFood = food }
+                    .accessibilityIdentifier("entry-editor-edit-food")
+            } footer: {
+                // The entry keeps the label it was logged with.
+                Text(food.isRecipe
+                    ? "Editing the recipe doesn’t change what you already logged."
+                    : "Editing the food doesn’t change what you already logged.")
+            }
+        }
+        DeleteFromLogSection(action: onDelete)
     }
 
     @ViewBuilder
@@ -920,6 +963,22 @@ struct EntryAmountEditor: View {
         dismiss()
         if let filled = move.filled { unsavedMeals.filled(filled) }
         if let destination = move.meal { moved(entry, destination.loggedDay) }
+    }
+}
+
+/// Delete at the end of a logged food's editor. "Delete from Log", because
+/// the food itself, which stays in My Foods, can be edited there too. It
+/// doesn't ask: the Log offers Undo, as after a swipe.
+struct DeleteFromLogSection: View {
+    let action: () -> Void
+
+    var body: some View {
+        Section {
+            // No icon, as in the app's other Delete buttons: in a form row the
+            // role colours only the title, and an icon stays blue.
+            Button("Delete from Log", role: .destructive, action: action)
+                .accessibilityIdentifier("entry-editor-delete")
+        }
     }
 }
 
