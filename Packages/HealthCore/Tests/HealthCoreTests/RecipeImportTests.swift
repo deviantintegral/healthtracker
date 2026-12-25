@@ -311,4 +311,46 @@ struct IngredientMatcherTests {
         #expect(IngredientMatcher.searchQuery(for: IngredientLineParser.parse("3 large ripe tomatoes, chopped")!) == "ripe tomato")
         #expect(IngredientMatcher.searchQuery(for: IngredientLineParser.parse("2 cups all-purpose flour")!) == "all purpose flour")
     }
+
+    private func suggestion(_ line: String, _ candidates: [IngredientCandidate<String>]) -> IngredientSuggestion<String>? {
+        IngredientMatcher.suggestion(for: IngredientLineParser.parse(line)!, candidates: candidates)
+    }
+
+    @Test func suggestsTheBestCandidateForALineLeftUnresolved() {
+        let clove = ServingSize(name: "1 clove", grams: 3)
+        // An exact name beats one that contains the words, whatever the rank;
+        // among equals the lower rank wins, then the given order.
+        let powder = food("powder", "Garlic powder")
+        let fdc = reference("fdc:1", "Garlic, raw", rank: 2, portions: [clove])
+        let raw = reference("cnf:1", "Garlic, raw", rank: 1, portions: [clove])
+        let roasted = reference("cnf:2", "Garlic, roasted", rank: 1)
+        #expect(match("2 cloves garlic, minced", [powder, fdc, raw, roasted]) == .unresolved)
+        #expect(suggestion("2 cloves garlic, minced", [powder, fdc, raw, roasted])
+            == IngredientSuggestion(id: "cnf:1", amount: .servings(2, servingName: "1 clove")))
+        // The user's own food comes first among names with the food words.
+        // Its label can't take cloves, so the user enters the amount.
+        #expect(suggestion("2 cloves garlic", [reference("cnf:3", "Bread, garlic"), powder]) == IngredientSuggestion(id: "powder", amount: nil))
+        // Descriptors aren't food words, but a name that has them is better.
+        #expect(suggestion("100 g chopped onions", [food("onion", "Onion"), food("chopped", "Chopped onions")])?.id == "chopped")
+        #expect(suggestion("100 g diced onions", [food("ring", "Onion rings"), food("onion", "Onion")])?.id == "onion")
+        #expect(suggestion("1 cup lentils, rinsed", [food("cooked", "Lentils, cooked", servings: [ServingSize(name: "1 cup", grams: 198)])])
+            == IngredientSuggestion(id: "cooked", amount: .servings(1, servingName: "1 cup")))
+    }
+
+    @Test func suggestsNothingWithoutAllOfTheFoodWords() {
+        #expect(suggestion("1 cup vegetable broth", [food("oil", "Vegetable oil"), reference("cnf:1", "Carrot, raw")]) == nil)
+        #expect(suggestion("100 g cream", []) == nil)
+    }
+
+    @Test func onlyLinesWithNothingMeasurableHaveNoAmount() {
+        func hasNoAmount(_ line: String) -> Bool { IngredientMatcher.hasNoAmount(IngredientLineParser.parse(line)!) }
+        for line in ["Salt and pepper, to taste", "Oil for frying", "Flour, for dusting", "Fresh basil (optional)"] {
+            #expect(hasNoAmount(line), "\(line)")
+        }
+        // After the first two, lines with an amount the parser doesn't read.
+        for line in ["1 onion", "a pinch of salt", "Juice of 1 lemon", "Butter, 100 g", "Half an onion", "A small onion",
+                     "Can of chickpeas", "Zest of two limes", "Sugar (½ cup)"] {
+            #expect(!hasNoAmount(line), "\(line)")
+        }
+    }
 }

@@ -235,9 +235,9 @@ graph TD
     004 --> 005
 ```
 
-### Phase 1: HealthCore rules
+### ✅ Phase 1: HealthCore rules
 **Parallel Tasks:**
-- Task 1: HealthCore rules for quicker recipes
+- ✔️ Task 1: HealthCore rules for quicker recipes
 
 ### Phase 2: Editor and shared review
 **Parallel Tasks:**
