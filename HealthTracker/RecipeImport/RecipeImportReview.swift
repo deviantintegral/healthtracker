@@ -149,7 +149,7 @@ struct UnmatchedIngredientsSection: View {
                         .accessibilityIdentifier("recipe-unmatched-use-\(item.text)")
                     }
                     Button("Choose Food…") { choose(item.id) }
-                        .accessibilityLabel(Text("Choose a food for \(item.text)"))
+                        .accessibilityLabel(Text("Choose Food for \(item.text)"))
                         .accessibilityIdentifier("recipe-unmatched-\(item.text)")
                 }
                 // Each button takes only its own taps, not the row's.

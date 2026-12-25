@@ -351,7 +351,9 @@ struct IngredientMatcherTests {
         }
         // After the first two, lines with an amount the parser doesn't read.
         for line in ["1 onion", "a pinch of salt", "Juice of 1 lemon", "Butter, 100 g", "Half an onion", "A small onion",
-                     "Can of chickpeas", "Zest of two limes", "Sugar (½ cup)"] {
+                     "Can of chickpeas", "Zest of two limes", "Sugar (½ cup)", "Juice of a lemon", "Large can of chickpeas",
+                     "Small onion, diced", "Scant cup sugar", "Heaping tablespoon of peanut butter", "I cup flour", "Dozen eggs",
+                     "Couple of eggs", "Several cloves of garlic", "Tomatoes, a can"] {
             #expect(!hasNoAmount(line), "\(line)")
         }
     }

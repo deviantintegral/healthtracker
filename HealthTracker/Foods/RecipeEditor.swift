@@ -672,7 +672,6 @@ struct RecipeEditor: View {
     private func useSuggestion(for item: UnmatchedIngredient) {
         switch item.usableSuggestion {
         case .food(let food, let amount):
-            // Deleted meanwhile (another window, or iCloud): choose another.
             guard let food = modelContext.liveModel(food.persistentModelID, as: Food.self) else {
                 path.append(.chooseFood(item.id))
                 return
@@ -689,7 +688,9 @@ struct RecipeEditor: View {
                 path.append(.resolveReferenceAmount(item.id, reference))
             }
         case nil:
-            break
+            // Deleted since the row was drawn (another window, or iCloud),
+            // as above.
+            path.append(.chooseFood(item.id))
         }
     }
 

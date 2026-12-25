@@ -83,11 +83,7 @@ final class RecipeTests: XCTestCase {
         type("2", into: "recipe-servings", in: app)
         #endif
         XCTAssertEqual(energyPerServing(app), "140 kcal")
-        let photo = shown(emptyPhotoID, in: app)
-        let energy = app.descendants(matching: .any).matching(identifier: "recipe-energy-per-serving").firstMatch
-        if energy.exists {
-            XCTAssertLessThan(energy.frame.minY, photo.frame.minY, "the photo isn't below the nutrition")
-        }
+        assertOrder(["recipe-servings", "recipe-ingredient-Crushed tomatoes", "recipe-energy-per-serving", emptyPhotoID, "recipe-method", "recipe-source"], app: app)
         _ = scrolled(to: "recipe-energy-per-serving", in: app, above: true)
         attachScreenshot(named: "Recipes 05 Lentil sauce", app: app)
         press("recipe-save", in: app)
@@ -387,6 +383,22 @@ final class RecipeTests: XCTestCase {
         _ = scrolled(to: "recipe-energy-per-serving", in: app)
         attachScreenshot(named: "\(name) 5 Ready to save", app: app)
         cancelSheet(app, discarding: true)
+    }
+
+    /// Checks that each element of the editor's form is below the one
+    /// before it.
+    @MainActor
+    private func assertOrder(_ identifiers: [String], app: XCUIApplication) {
+        var above = scrolled(to: identifiers[0], in: app, above: true)
+        for identifier in identifiers.dropFirst() {
+            let next = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+            if next.exists {
+                XCTAssertLessThan(above.frame.minY, next.frame.minY, "\(identifier) is too high in the form")
+            }
+            // iOS loads rows as they come into view, so one not loaded yet
+            // is below only if scrolling down finds it, as this does.
+            above = scrolled(to: identifier, in: app)
+        }
     }
 
     @MainActor

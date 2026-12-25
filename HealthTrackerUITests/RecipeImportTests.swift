@@ -58,6 +58,17 @@ final class RecipeImportTests: XCTestCase {
         XCTAssertFalse(element("recipe-save", in: app).isEnabled, "Save is enabled with unmatched lines")
         attachScreenshot(named: "Recipe Import 04 After using a suggestion", app: app)
 
+        // The onion's suggestion is a reference food that isn't weighed by
+        // the onion, so it asks for the amount.
+        let useOnion = scrolledTo("recipe-unmatched-use-1 onion, finely chopped", app: app, direction: .up)
+        XCTAssertTrue(useOnion.label.contains("Use Onion"), "the suggestion is \(useOnion.label)")
+        let onions = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "recipe-ingredient-Onion")).firstMatch
+        XCTAssertFalse(onions.exists)
+        press(useOnion, app: app)
+        _ = element("entry-amount", in: app)
+        press("entry-save", in: app)
+        XCTAssertTrue(useOnion.waitToDisappear(timeout: 10), "the onion still needs a food")
+
         // Remove All asks first, then the lines left are gone.
         press(scrolledTo("recipe-unmatched-remove-all", app: app, direction: .up), app: app)
         let confirm = removeLinesButton(in: app)
@@ -68,6 +79,7 @@ final class RecipeImportTests: XCTestCase {
         XCTAssertTrue(footer.waitToDisappear(timeout: 10), "unmatched lines remain")
         XCTAssertTrue(element("recipe-save", in: app).wait(for: \.isEnabled, toEqual: true, timeout: 10), "Save is disabled after resolving every line")
         _ = scrolledTo("recipe-ingredient-Lentils, cooked", app: app)
+        XCTAssertTrue(onions.exists, "the suggested onion isn't an ingredient")
         attachScreenshot(named: "Recipe Import 06 Every line resolved", app: app)
 
         // The method and link came along, and the line with no amount is at

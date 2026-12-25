@@ -129,17 +129,22 @@ public enum IngredientMatcher {
     /// asking for its food.
     ///
     /// Only when that is certain. A line that has an amount the parser
-    /// didn't read ("Juice of 1 lemon", "Butter, 100 g", "Half an onion",
-    /// "A small onion", "Can of chickpeas") still needs a food: moving it
-    /// would leave its nutrition out without saying so.
+    /// didn't read ("Juice of a lemon", "Butter, 100 g", "Half an onion",
+    /// "Small onion, diced", "Scant cup sugar") still needs a food: moving
+    /// it would leave its nutrition out of the recipe. So a word that may
+    /// be an amount, anywhere in the line, keeps it in the ingredients.
     public static func hasNoAmount(_ line: ParsedIngredientLine) -> Bool {
         guard line.quantity == nil else { return false }
-        let words = SpokenText.words(line.text)
-        guard let first = words.first, first != "a", first != "an", IngredientUnit.canonical(first) == nil else { return false }
-        return !words.contains { word in
-            word == "half" || word == "quarter" || word.contains(where: \.isNumber) || SpokenText.number(word) != nil
+        return !SpokenText.words(line.text).contains { word in
+            amountWords.contains(word) || word.contains(where: \.isNumber)
+                || SpokenText.number(word) != nil || IngredientUnit.canonical(word) != nil
         }
     }
+
+    /// Words that count or size something without a number or a unit.
+    private static let amountWords: Set<String> = [
+        "a", "an", "half", "third", "quarter", "dozen", "couple", "few", "several", "small", "medium", "large",
+    ]
 
     /// The line's amount for one food, or `nil` when it doesn't fit: grams
     /// and ounces against a weight, millilitres and spoons against a
