@@ -167,7 +167,7 @@ Phase 2:
 1. Run `scripts/mac-vm/run.sh packages`, `build`, and `ios --changed` / `macos --changed`; confirm they pass with no warnings.
 2. Re-run the larger-text tests as in phase 1, open the after-screenshots, and confirm each recorded problem is gone: no clipped or truncated text, every button visible and reachable.
 3. Open the default-size and Mac screenshots CI produces for the changed screens and confirm their layout hasn't changed.
-4. Run `git diff origin/main -- HealthTracker | grep -n "^+.*\(minimumScaleFactor\|\.dynamicTypeSize(\)"` and confirm it prints nothing (no caps or scale factors added).
+4. Run `git diff origin/main -- HealthTracker | grep -n "^+.*\(minimumScaleFactor\|\.dynamicTypeSize(\)"` and confirm it prints nothing (no caps or scale factors added), except the day bar's existing scale factor, which moved and is now off at accessibility sizes.
 5. Embed before and after screenshots in the phase 2 PR and read the body back to confirm the images load.
 
 ## Documentation
@@ -275,6 +275,43 @@ Nothing was found that can't be reached by scrolling.
 - The plan's amount "presets" no longer exist (plan 68 replaced them with the stepper), so the stepper and Unit menu are photographed instead.
 - The sample data has no favourites, so the test stars Banana in its details first.
 - Tasks 01 and 02 were run directly by one agent, not passed to a second one as the task router suggested.
+
+## Phase 2 Results
+
+Every row of "Phase 1 Results" that wasn't OK, after the fixes. Looked at on a Mac VM's iPhone 17 simulator (402 points wide) at the largest text size.
+
+| Phase 1 problem | After |
+| --- | --- |
+| Settings rows hyphenate | Fixed: the icon goes, so each title starts at the edge. Stacked icons pushed Backup & Restore and About off the screen. |
+| Day bar: "Yesterd…", "To-day" | Fixed: Today is under the day, and both read whole. The bar is no taller than before. |
+| Log entries: the energy squeezes the name | Fixed: the energy is under the amount. |
+| Summary's second line starts with "·" | Fixed: a line for each figure when both don't fit on one. |
+| Add Food's rows break inside words | Fixed: the + and star are under the text. |
+| Reference food rows and source tag | Fixed: the tag, then the energy, in a shape that holds two lines. |
+| Amount's Unit is cut | Fixed: a menu whose label wraps. |
+| To Review status squeezed | Fixed: the photo and the triangle are above the text. |
+| Check the photo, field flags, Enter Barcode… | Fixed: the icon is above the text. Add, Edit and Remove Barcode, and the note for a barcode another food has, match. |
+| Food details: a sub-nutrient's value isn't indented | Fixed, on Today and the inspectors too (one shared row). |
+| Edit Food's brand and the scan review's name are cut | Not changed: waiting for the user (below). |
+| A barcode breaks over two lines | Not changed: it's wider than the row, and every digit shows. |
+| "Polyunsatu-rated" hyphenates | Not changed: the word is wider than the row. |
+| Listed In stops short of the edge | Fixed: leading, as the other rows are. |
+| Compare with Photos hyphenates | Fixed: the thumbnails are above it. |
+| Trends' legends and macro shares break inside words | Fixed: stacked. |
+| Trends' value labels overlap, dates are cut | Fixed: each chart labels its lowest and highest line and its first date, with the unit on the other side. |
+| Trends' "≥" marks are cut | Fixed: whole, one a day at most and never on each other. They still cross the lines, because the plot is about 100 points high. |
+| Backup & Restore's title is cut | Fixed: the inline title. |
+| Backup rows break inside a word | Fixed: the button is under the text. |
+
+**Found while fixing, and fixed:** Trends' weight card with a goal printed "Goal Weight" over the plot, and "Goal Weight 75.0 kg" under it broke over two columns. A chosen day's values were cut at two lines.
+
+**Default size and Mac:** see the pull request for the comparison with `main`.
+
+**Open for the user**
+
+- Should the Log's day and calorie summary scroll away at accessibility sizes?
+- Should Trends' range picker become a menu? Its labels don't grow with the text size.
+- Should Name and Brand in the food form grow to several lines? Until then a long name is cut there, also in the scan review.
 
 ## Execution Blueprint
 

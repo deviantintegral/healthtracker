@@ -290,6 +290,7 @@ struct FoodForm: View {
     private var addBarcodeSection: some View {
         Section {
             Button("Add Barcode…", systemImage: "barcode.viewfinder") { barcodeSheetShown = true }
+                .stacksIconAtAccessibilitySizes()
                 .accessibilityIdentifier("food-add-barcode")
             if let barcodeTakenBy {
                 BarcodeTakenLabel(name: barcodeTakenBy)

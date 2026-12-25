@@ -41,7 +41,7 @@ struct PendingScanRow: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                HStack(spacing: 4) {
+                AdaptiveRow(spacing: 4) {
                     if status.isWorking {
                         ProgressView()
                             .controlSize(.mini)

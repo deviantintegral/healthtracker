@@ -219,6 +219,7 @@ struct BarcodeTakenLabel: View {
         } icon: {
             Image(systemName: "exclamationmark.triangle")
         }
+        .stacksIconAtAccessibilitySizes()
         .foregroundStyle(.secondary)
         .accessibilityIdentifier("food-barcode-taken")
     }

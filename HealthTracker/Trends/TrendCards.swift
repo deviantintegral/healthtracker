@@ -297,6 +297,16 @@ private struct TrendAxes: ViewModifier {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// With the year where the axis can span several: the only label can't
+    /// leave it to the others.
+    private var firstDateFormat: Date.FormatStyle {
+        switch granularity {
+        case .day: .dateTime.month(.abbreviated).day()
+        case .week: .dateTime.month(.abbreviated)
+        case .month: .dateTime.month(.abbreviated).year()
+        }
+    }
+
     @ViewBuilder
     func body(content: Content) -> some View {
         if dynamicTypeSize.isAccessibilitySize {
@@ -307,7 +317,7 @@ private struct TrendAxes: ViewModifier {
                         AxisTick()
                         if value.index == 0, let date = value.as(Date.self) {
                             AxisValueLabel(collisionResolution: .disabled) {
-                                Text(date, format: granularity == .day ? .dateTime.month(.abbreviated).day() : .dateTime.month(.abbreviated))
+                                Text(date, format: firstDateFormat)
                                     .fixedSize()
                             }
                         }
@@ -799,8 +809,8 @@ struct MacrosCard: View {
     var inspection: TrendInspection?
     @State private var selection: TrendBucket?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// How far above its point the middle of a "≥" is at accessibility sizes.
-    @ScaledMetric(relativeTo: .caption2) private var lowerBoundMarkOffset: CGFloat = 8
+    /// About the width and height of a "≥" at accessibility sizes.
+    @ScaledMetric(relativeTo: .caption2) private var lowerBoundMarkSize: CGFloat = 8
 
     var body: some View {
         TrendCard(title: String(localized: "Macros"), systemImage: "chart.pie", onBackgroundTap: { selection = nil }) {
@@ -885,25 +895,22 @@ struct MacrosCard: View {
         .accessibilityIdentifier("trends-macros-chart")
     }
 
-    /// The "≥" marks at accessibility sizes: one a day, above the highest of
-    /// its lower bounds, because one for each macro would overlap. It has
-    /// that macro's colour, or no macro's when it stands for several; choosing
-    /// the day says which. Drawn over the chart, because a mark's symbol is
-    /// cut to a size too small for this text.
+    /// The "≥" marks at accessibility sizes. A day has one, above the highest
+    /// of its lower bounds, in that macro's colour, or in no macro's when it
+    /// stands for several. A day too close to the last mark for its own shares
+    /// it. Choosing a day says which of its macros are lower bounds.
+    /// Drawn over the chart, because a mark's symbol is cut to a size too
+    /// small for this text.
     private func largerTextLowerBoundMarks(of logged: [MacroPoint], proxy: ChartProxy) -> some View {
         GeometryReader { geometry in
             if let plotFrame = proxy.plotFrame {
                 let plot = geometry[plotFrame]
-                ForEach(logged.filter { !$0.incomplete.isEmpty }) { point in
-                    let macros = Macro.allCases.filter(point.incomplete.contains)
-                    let grams = macros.compactMap { point.grams[$0] }.max() ?? 0
-                    if let x = middle(of: point.bucket, proxy: proxy), let y = proxy.position(forY: grams) {
-                        Text("≥")
-                            .font(.caption2.bold())
-                            .foregroundStyle(macros.count == 1 ? macros[0].color : Color.primary)
-                            .fixedSize()
-                            .position(x: plot.minX + x, y: plot.minY + y - lowerBoundMarkOffset)
-                    }
+                ForEach(lowerBoundMarks(of: logged, proxy: proxy)) { mark in
+                    Text("≥")
+                        .font(.caption2.bold())
+                        .foregroundStyle(mark.color)
+                        .fixedSize()
+                        .position(x: plot.minX + mark.x, y: plot.minY + mark.y)
                 }
             }
         }
@@ -911,6 +918,32 @@ struct MacrosCard: View {
         // VoiceOver.
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private struct LowerBoundMark: Identifiable {
+        let x: CGFloat
+        let y: CGFloat
+        let color: Color
+
+        var id: CGFloat { x }
+    }
+
+    /// Where each "≥" goes in the plot, at least a mark's width apart and
+    /// clear of the unit above the plot.
+    private func lowerBoundMarks(of logged: [MacroPoint], proxy: ChartProxy) -> [LowerBoundMark] {
+        var marks: [LowerBoundMark] = []
+        for point in logged where !point.incomplete.isEmpty {
+            let macros = Macro.allCases.filter(point.incomplete.contains)
+            let grams = macros.compactMap { point.grams[$0] }.max() ?? 0
+            guard let x = middle(of: point.bucket, proxy: proxy), let y = proxy.position(forY: grams) else { continue }
+            if let last = marks.last, x - last.x < lowerBoundMarkSize { continue }
+            marks.append(LowerBoundMark(
+                x: x,
+                y: max(y - lowerBoundMarkSize, lowerBoundMarkSize / 2),
+                color: macros.count == 1 ? macros[0].color : .primary
+            ))
+        }
+        return marks
     }
 
     /// Where the chart draws a bucket's point: midway between its start and

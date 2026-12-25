@@ -39,7 +39,7 @@ Layout fixes in the app's views for these screens.
 From the 2026-12-25 refinement. Each applies only at accessibility text sizes.
 
 - Trends (`Trends/TrendCards.swift`): legends and macro shares stack; the y-axis labels only its first and last lines, with the unit at the other side; days label only the first date; the "≥" marks are whole; a chosen day's values aren't cut at two lines; Goal Weight is named in the legend or under the chart.
-- Settings root (`Settings/SettingsView.swift`): the icon above the title, with task 4's shared modifier.
+- Settings root (`Settings/SettingsView.swift`): the title without its icon. (The icon above the title was tried first: the taller rows pushed the last panes off the screen.)
 - Backup rows (`Settings/DataSettingsSection.swift`): the button under the text.
 - Backup & Restore's title: the inline title, which reads whole.
 - Not changed: Trends' range picker (user's decision).
