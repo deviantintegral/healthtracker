@@ -21,7 +21,7 @@ On the Mac it is a Mac app, with menu commands, keyboard shortcuts, undo and mul
 
 ## What it doesn't do
 
-- **It doesn't guess.** HealthTracker never estimates the calories in a photo of your plate or a food it doesn't know. Scanning reads what the label prints, and Siri logs only foods you already have.
+- **It doesn't guess.** HealthTracker never estimates the calories in a photo of your plate or a food it doesn't know. Scanning reads what the label prints, and Siri logs only foods you already have or calories you state yourself.
 - **It has no server.** Food and barcode lookups use data inside the app. Apart from iCloud sync, the only thing the app downloads is a recipe page whose link you paste in.
 - **It isn't medical advice.** Goal figures are estimates.
 
