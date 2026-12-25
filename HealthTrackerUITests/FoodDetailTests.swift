@@ -108,10 +108,10 @@ final class FoodDetailTests: XCTestCase {
         attachScreenshot(named: "Food detail 02 Foods", app: app)
         press("food-row-\(soup)", in: app)
         XCTAssertEqual(displayedText("inspector-title", in: app), soup)
-        XCTAssertFalse(exists("recipe-name", in: app), "The recipe opened in its editor")
+        XCTAssertFalse(recipeEditorMark(in: app).exists, "The recipe opened in its editor")
         attachScreenshot(named: "Food detail 03 Recipe", app: app)
         press(hasInspector ? "inspector-food-edit" : "food-detail-edit", in: app)
-        _ = element("recipe-name", in: app)
+        XCTAssertTrue(recipeEditorMark(in: app).waitToExist(timeout: 30), "Edit didn't open the recipe editor")
         closeEditor(in: app)
         XCTAssertTrue(displayedText("food-detail-method", scrollingIn: app).hasPrefix("Heat the oil"), "The recipe's method isn't shown")
         attachScreenshot(named: "Food detail 04 Recipe method", app: app)
@@ -291,15 +291,28 @@ final class FoodDetailTests: XCTestCase {
         return displayedText(identifier, in: app)
     }
 
+    /// What shows that the recipe editor is open. On iOS that is its Cancel
+    /// button, not its Name field: in iPad's small sheet, a recipe's photo
+    /// and rating leave Name below the edge, where the form doesn't load it.
+    @MainActor
+    private func recipeEditorMark(in app: XCUIApplication) -> XCUIElement {
+        #if os(macOS)
+        app.descendants(matching: .any).matching(identifier: "recipe-name").firstMatch
+        #else
+        app.navigationBars.buttons["Cancel"].firstMatch
+        #endif
+    }
+
     /// Cancels the recipe editor.
     @MainActor
     private func closeEditor(in app: XCUIApplication) {
+        let mark = recipeEditorMark(in: app)
         #if os(macOS)
         app.typeKey(.escape, modifierFlags: [])
         #else
-        press(app.navigationBars.buttons["Cancel"].firstMatch)
+        press(mark)
         #endif
-        XCTAssertTrue(waitUntilGone("recipe-name", in: app), "Cancel didn't close the recipe editor")
+        XCTAssertTrue(mark.waitToDisappear(timeout: 30), "Cancel didn't close the recipe editor")
     }
 
     @MainActor
