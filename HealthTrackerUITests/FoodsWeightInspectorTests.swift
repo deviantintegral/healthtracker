@@ -149,12 +149,34 @@ final class FoodsWeightInspectorTests: XCTestCase {
         attachScreenshot(named: "Foods 04 several selected", app: app)
         #endif
 
+        #if os(iOS)
+        // A tap opens a food's details, so it shows a hidden inspector, even
+        // on the food it showed before.
+        press("toggle-inspector", in: app)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "inspector-title").firstMatch.waitToDisappear(timeout: 10),
+            "Hide Inspector didn't hide it"
+        )
+        #endif
+        press("food-row-Lentils, cooked", in: app)
+        XCTAssertTrue(waitForText("Lentils, cooked", in: "inspector-title", app: app), "Selecting the food didn't show its details")
+
+        // Log… opens the amount and meal for today.
+        press("food-detail-log", in: app)
+        _ = element("log-food-meal", in: app)
+        attachScreenshot(named: "Foods 05 Log… from the inspector", app: app)
+        press("log-food-cancel", in: app)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "log-food-meal").firstMatch.waitToDisappear(timeout: 10),
+            "Cancel didn't close Log…"
+        )
+
         // Edit… opens the recipe editor.
         press("food-row-Tomato lentil soup", in: app)
         XCTAssertTrue(waitForText("Tomato lentil soup", in: "inspector-title", app: app))
         press("inspector-food-edit", in: app)
         _ = element("recipe-save", in: app)
-        attachScreenshot(named: "Foods 05 recipe editor", app: app)
+        attachScreenshot(named: "Foods 06 recipe editor", app: app)
         press(app.buttons["Cancel"].firstMatch)
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "recipe-save").firstMatch.waitToDisappear(timeout: 10),
@@ -167,7 +189,7 @@ final class FoodsWeightInspectorTests: XCTestCase {
         XCTAssertTrue(reference.waitToExist(timeout: 30), "No reference food found")
         press(reference)
         _ = element("inspector-reference-add", in: app)
-        attachScreenshot(named: "Foods 06 reference food selected", app: app)
+        attachScreenshot(named: "Foods 07 reference food selected", app: app)
     }
 
     // MARK: Helpers

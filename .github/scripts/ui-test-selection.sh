@@ -201,6 +201,7 @@ BackupUITests/testExportRestoreAndRestorePreviousData
 TrendsTests
 DuplicateFoodTests
 FoodFormTests
+FoodDetailTests
 RecipeTests
 RecipeImportTests
 MealRecipeTests
@@ -236,8 +237,8 @@ WelcomeTests/testEvidenceWhatsNew
 scan="ScanFlowTests BarcodeTests AddFoodTests DuplicateFoodTests RecipeImportTests RecipeTests MealRecipeTests"
 health="HealthUITests BackupUITests DeveloperSettingsUITests"
 log="LoggingFlowTests QuickLoggingTests EmptyMealsTests LogDayTests AddFoodTests MealRecipeTests ScanFlowTests BarcodeTests ReferenceFoodsTests DuplicateFoodTests RecipeTests InspectorTests TodayTests ReminderTests DeveloperSettingsUITests UndoTests LogDragTests QuickCaloriesTests"
-foods="FoodFormTests FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests"
-recipes="RecipeTests MealRecipeTests RecipeImportTests FoodsWeightInspectorTests"
+foods="FoodFormTests FoodDetailTests FoodsWeightInspectorTests DuplicateFoodTests ReferenceFoodsTests RecipeTests MealRecipeTests RecipeImportTests BarcodeTests ScanFlowTests AddFoodTests SiriTests LoggingFlowTests QuickLoggingTests DeveloperSettingsUITests UndoTests"
+recipes="RecipeTests MealRecipeTests RecipeImportTests FoodDetailTests FoodsWeightInspectorTests"
 
 # Changed path to gate classes (see the header). First match wins.
 gate_map() {

@@ -230,7 +230,7 @@ Land after plan 67, so the suggestions use its ranking in the screenshots; the c
   - The picker shows the brand before the energy on the same line ("General Mills · 100 kcal…"), as Foods' rows do, not on a line of its own.
   - Remove All shows only with two or more lines, and its question is presented outside the form (issue #56).
   - The import, not the editor, adds the "Also: …" line to the method, with the lines as written.
-  - Open Your Recipe selects the recipe and opens its editor on every platform. It closes the review without asking, even if the name was edited.
+  - Open Your Recipe shows the recipe's details, as plan 75's Show Food does (`FoodsView.show`): pushed on iPhone, in the inspector on the Mac and iPad. It opened the editor until plan 75 (#442) was merged into this branch. It closes the review without asking, even if the name was edited.
 
 ## Execution Blueprint
 
@@ -305,4 +305,3 @@ The recipe editor opens on the name with 1 serving, says why Save is off, and ke
 
 - On the Mac, clicking into Servings doesn't select its number, so typing over the new default of 1 takes a double-click or Tab. Save as Recipe already worked this way.
 - Suggestions from the reference foods can be poor guesses ("1 cup water" suggests a flavoured water). The button names the food, so nothing is added unseen.
-- Once plan 75 (#442) is on `main`, Open Your Recipe should show the recipe's details, as a row tap then does, instead of its editor.

@@ -19,7 +19,7 @@ final class RecipeSharingTests: XCTestCase {
     }
 
     /// Shares the nested recipe and opens the file while the user still has
-    /// it: Open Your Recipe opens theirs and imports nothing. Then deletes
+    /// it: Open Your Recipe shows theirs and imports nothing. Then deletes
     /// it and its inner recipe, imports the file, and checks both come back
     /// with the same energy per serving. Importing once more adds a second
     /// recipe under the next free name. On macOS, Undo then removes them
@@ -38,16 +38,17 @@ final class RecipeSharingTests: XCTestCase {
         // Share writes the recipe, and the recipe it contains, to one file.
         chooseFromContextMenu("Share…", onRow: outer, app: app)
 
-        // The user already has it: open theirs instead of importing.
+        // The user already has it: show theirs instead of importing.
         importRecipeFile(app)
         XCTAssertTrue(displayedText("import-recipe-name-in-use", in: app).contains("You already have a recipe named \(outer)"))
         XCTAssertEqual(element("import-recipe-name", in: app).value as? String, "\(outer) 2", "the name isn't the next free one")
         attachScreenshot(named: "Share 00 Review of a recipe you have", app: app)
         press("import-recipe-open-existing", in: app)
-        XCTAssertEqual(element("recipe-name", in: app).value as? String, outer, "Open Your Recipe didn't open the recipe")
-        attachScreenshot(named: "Share 00b Your recipe opened", app: app)
-        closeEditor(app)
         waitForReviewToClose(app)
+        // Its details: pushed on iPhone, else in the inspector.
+        _ = element("inspector-ingredient-\(inner)", in: app)
+        attachScreenshot(named: "Share 00b Your recipe shown", app: app)
+        closeFoodDetail(in: app)
         XCTAssertFalse(rowExists("\(outer) 2", app: app), "Open Your Recipe imported the file")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "food-row-\(inner)").count, 1, "Open Your Recipe imported the file")
 
@@ -248,27 +249,14 @@ final class RecipeSharingTests: XCTestCase {
         #endif
     }
 
-    /// File > Import Recipe File… (⌘O) on macOS; the Foods toolbar's import
-    /// menu on iOS.
+    /// File > Import Recipe File… (⌘O) on macOS; the Foods toolbar's
+    /// + menu on iOS.
     @MainActor
     private func importRecipeFile(_ app: XCUIApplication) {
         #if os(macOS)
         app.typeKey("o", modifierFlags: .command)
         #else
-        let fileItem = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "import-recipe-file", "Import Recipe File…")).firstMatch
-        let menu = app.descendants(matching: .any).matching(identifier: "import-recipe").firstMatch
-        if menu.waitToExist(timeout: 5) {
-            press(menu)
-        } else {
-            // The toolbar folds its last buttons into the More menu, where
-            // the import menu is a submenu.
-            press(app.buttons.matching(identifier: "TopOverflowBarButtonItem").firstMatch)
-            let submenu = app.buttons.matching(NSPredicate(format: "label == %@", "Import Recipe")).firstMatch
-            XCTAssertTrue(submenu.waitForExistence(timeout: 10), "Import Recipe missing from the toolbar and its More menu")
-            press(submenu)
-        }
-        XCTAssertTrue(fileItem.waitForExistence(timeout: 10), "Import Recipe File… missing from the import menu")
-        press(fileItem)
+        pressFoodsAddItem("import-recipe-file", in: app)
         #endif
     }
 

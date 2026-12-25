@@ -486,7 +486,7 @@ final class RecipeTests: XCTestCase {
             item.click()
         }
         #else
-        pressToolbarButton("add-recipe", label: "New Recipe", in: app)
+        pressFoodsAddItem("add-recipe", in: app)
         #endif
         _ = element("recipe-name", in: app)
     }

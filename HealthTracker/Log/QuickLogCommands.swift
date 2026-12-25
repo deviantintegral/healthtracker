@@ -137,8 +137,8 @@ struct LogPasteboardCommands: Commands {
     }
 }
 
-/// The Food menu: log quick calories, repeat logged food, save a meal as a recipe, favourite
-/// foods and review scans in the focused window. ⌘D follows the Mac's
+/// The Food menu: log quick calories, repeat logged food, log the food
+/// selected in Foods, save a meal as a recipe, favourite foods and review scans in the focused window. ⌘D follows the Mac's
 /// Duplicate convention. Favourites use ⌥⌘L, not Mail's Flag (⇧⌘L): that is
 /// the system's Search With Google service, which a menu item here would
 /// take over even while disabled (issue #52). Services' default shortcuts
@@ -146,6 +146,7 @@ struct LogPasteboardCommands: Commands {
 struct FoodCommands: Commands {
     @FocusedValue(\.newItem) private var newItem
     @FocusedValue(\.logSelectionActions) private var log
+    @FocusedValue(\.logFood) private var logFood
     @FocusedValue(\.favoriteTarget) private var favorites
     @FocusedValue(\.referenceTarget) private var reference
     @FocusedValue(\.reviewScan) private var reviewScan
@@ -167,6 +168,11 @@ struct FoodCommands: Commands {
             Button("Log Meal Again Today") { log?.logMealAgain?() }
                 .keyboardShortcut("d", modifiers: [.command, .shift])
                 .disabled(log?.logMealAgain == nil)
+            // Foods' one selected food or recipe, to today. ⌘L isn't one of
+            // the system Services' shortcuts (issue #52).
+            Button("Log…") { logFood?.perform() }
+                .keyboardShortcut("l", modifiers: .command)
+                .disabled(logFood == nil || showsForm == true)
             // ⌥⇧⌘R: next to Review Scan… (⇧⌘R) and Rescan (⌥⌘R).
             Button("Save Meal as Recipe…") { log?.saveAsRecipe?() }
                 .keyboardShortcut("r", modifiers: [.command, .option, .shift])
