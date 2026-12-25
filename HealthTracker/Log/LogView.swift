@@ -313,11 +313,9 @@ struct LogView: View {
         }
     }
 
-    /// File > Add Food to ‹Meal›… for this window, withheld while a sheet
-    /// is open.
-    private var addFoodAction: LogAddFoodAction? {
-        guard sheet == nil else { return nil }
-        return LogAddFoodAction(mealName: addFoodTarget.mealType.name) { addFoodNow() }
+    /// File > Add Food to ‹Meal›… for this window.
+    private var addFoodAction: LogAddFoodAction {
+        LogAddFoodAction(mealName: addFoodTarget.mealType.name) { addFoodNow() }
     }
 
     // MARK: Today

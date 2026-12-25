@@ -12,7 +12,7 @@ enum DataAction: String, Identifiable {
 }
 
 extension FocusedValues {
-    /// Set by the focused window while it shows no form (`OpenForms`); a command sets it to start that action
+    /// Set by the focused window; a command sets it to start that action
     /// there, so the save or open panel appears on that window.
     @Entry var dataAction: Binding<DataAction?>?
 }
@@ -23,21 +23,22 @@ extension FocusedValues {
 /// (the recorded exception to the shortcut rule).
 struct DataCommands: Commands {
     @FocusedValue(\.dataAction) private var dataAction
+    @FocusedValue(\.openForms) private var openForms
 
     var body: some Commands {
         CommandGroup(replacing: .importExport) {
-            Button("Export Backup…") { dataAction?.wrappedValue = .exportBackup }
+            Button("Export Backup…") { openForms.ifNoFormIsOpen { dataAction?.wrappedValue = .exportBackup } }
                 .keyboardShortcut("e", modifiers: [.command, .shift])
                 .disabled(dataAction == nil)
-            Button("Export as CSV…") { dataAction?.wrappedValue = .exportCSV }
+            Button("Export as CSV…") { openForms.ifNoFormIsOpen { dataAction?.wrappedValue = .exportCSV } }
                 .keyboardShortcut("e", modifiers: [.command, .shift, .option])
                 .disabled(dataAction == nil)
             Divider()
-            Button("Restore from Backup…") { dataAction?.wrappedValue = .restoreBackup }
+            Button("Restore from Backup…") { openForms.ifNoFormIsOpen { dataAction?.wrappedValue = .restoreBackup } }
                 .disabled(dataAction == nil)
-            Button("Restore Previous Data…") { dataAction?.wrappedValue = .restorePrevious }
+            Button("Restore Previous Data…") { openForms.ifNoFormIsOpen { dataAction?.wrappedValue = .restorePrevious } }
                 .disabled(dataAction == nil)
-            Button("Fresh Start…") { dataAction?.wrappedValue = .freshStart }
+            Button("Fresh Start…") { openForms.ifNoFormIsOpen { dataAction?.wrappedValue = .freshStart } }
                 .disabled(dataAction == nil)
         }
     }

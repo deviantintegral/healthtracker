@@ -151,14 +151,14 @@ struct FoodCommands: Commands {
     @FocusedValue(\.referenceTarget) private var reference
     @FocusedValue(\.reviewScan) private var reviewScan
     @FocusedValue(\.rescanScans) private var rescanScans
-    @FocusedValue(\.showsForm) private var showsForm
+    @FocusedValue(\.openForms) private var openForms
 
     var body: some Commands {
         CommandMenu("Food") {
             // ⌥⌘E (E for energy): ⌥⌘ keeps clear of the system Services'
             // ⌘ and ⇧⌘ shortcuts (issue #52). It opens the form for the
             // Log's selected meal, else the current hour's.
-            Button("Log Quick Calories…") { newItem?.wrappedValue = .quickCalories }
+            Button("Log Quick Calories…") { openForms.ifNoFormIsOpen { newItem?.wrappedValue = .quickCalories } }
                 .keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(newItem == nil)
             Divider()
@@ -170,13 +170,13 @@ struct FoodCommands: Commands {
                 .disabled(log?.logMealAgain == nil)
             // Foods' one selected food or recipe, to today. ⌘L isn't one of
             // the system Services' shortcuts (issue #52).
-            Button("Log…") { logFood?.perform() }
+            Button("Log…") { openForms.ifNoFormIsOpen { logFood?.perform() } }
                 .keyboardShortcut("l", modifiers: .command)
-                .disabled(logFood == nil || showsForm == true)
+                .disabled(logFood == nil)
             // ⌥⇧⌘R: next to Review Scan… (⇧⌘R) and Rescan (⌥⌘R).
-            Button("Save Meal as Recipe…") { log?.saveAsRecipe?() }
+            Button("Save Meal as Recipe…") { openForms.ifNoFormIsOpen { log?.saveAsRecipe?() } }
                 .keyboardShortcut("r", modifiers: [.command, .option, .shift])
-                .disabled(log?.saveAsRecipe == nil || showsForm == true)
+                .disabled(log?.saveAsRecipe == nil)
             moveToMenu
             Divider()
             Button(favorites.map { Favorites.title(for: $0.foods) } ?? String(localized: "Add to Favourites")) {
@@ -189,14 +189,14 @@ struct FoodCommands: Commands {
                 .disabled(reference == nil)
             Divider()
             // Opens the first finished scan in Foods' To Review.
-            Button("Review Scan…") { reviewScan?.review() }
+            Button("Review Scan…") { openForms.ifNoFormIsOpen { reviewScan?.review() } }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
-                .disabled(reviewScan == nil || showsForm == true)
-            // Off while a form is open: a scan whose label then matches
+                .disabled(reviewScan == nil)
+            // Not while a form is open: a scan whose label then matches
             // is cleared, which closes its review.
-            Button("Rescan") { rescanScans?.rescan() }
+            Button("Rescan") { openForms.ifNoFormIsOpen { rescanScans?.rescan() } }
                 .keyboardShortcut("r", modifiers: [.command, .option])
-                .disabled(rescanScans == nil || showsForm == true)
+                .disabled(rescanScans == nil)
         }
     }
 
