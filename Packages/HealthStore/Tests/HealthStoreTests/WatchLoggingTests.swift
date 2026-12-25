@@ -1,5 +1,6 @@
 import Foundation
 import HealthCore
+import SQLite3
 import SwiftData
 import Testing
 @testable import HealthStore
@@ -670,5 +671,109 @@ struct WatchLoggingTests {
         #expect(try handle(lostUndo, ledger: &ledger, in: writable).failure == nil)
         let remaining = try writable.fetch(FetchDescriptor<FoodEntry>()).map(\.syncID)
         #expect(ledger.undoLookup(for: lost.id) == .entries(remaining))
+    }
+
+    // MARK: Other unsaved changes
+
+    /// Runs `body` with a context on a store file, and a function that runs
+    /// SQL on that file, for `refuseInserts(into:)`.
+    private func withStoreFile(_ body: (_ context: ModelContext, _ execute: (String) throws -> Void) throws -> Void) throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "WatchLoggingTests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appending(path: "Test.store")
+        let context = ModelContext(try HealthStoreContainer.make(.local(url: url)))
+        // Only the handler saves.
+        context.autosaveEnabled = false
+        try body(context) { sql in
+            var database: OpaquePointer?
+            defer { sqlite3_close(database) }
+            try #require(sqlite3_open_v2(url.path(percentEncoded: false), &database, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK)
+            try #require(sqlite3_exec(database, sql, nil, nil, nil) == SQLITE_OK, "\(String(cString: sqlite3_errmsg(database)))")
+        }
+    }
+
+    /// SQL that makes only the saves adding a row to `table` fail, unlike a
+    /// read-only store: the trigger reads a table that doesn't exist, which
+    /// Core Data reports as an I/O error.
+    private func refuseInserts(into table: String) -> String {
+        "CREATE TRIGGER refuse BEFORE INSERT ON \(table) BEGIN SELECT * FROM missing; END"
+    }
+
+    @Test func aRequestThatCantBeSavedKeepsOtherUnsavedChanges() throws {
+        try withStoreFile { context, execute in
+            let toast = Food(name: "Toast", labelBasis: .serving(ServingSize(name: serving, grams: nil)), nutrients: NutrientValues([.energy: 100]))
+            context.insert(toast)
+            try context.save()
+            try execute(refuseInserts(into: "ZFOODENTRY"))
+            // Unsaved when the watch's request arrives.
+            toast.name = "Rye toast"
+            WeightEntry.log(kilograms: 82.4, at: now, in: context)
+            var ledger = WatchRequestLedger()
+            let log = foodRequest
+
+            #expect(try handle(log, food: toast, ledger: &ledger, in: context) == WatchLogReply(requestID: log.id, failure: .notSaved))
+            #expect(ledger == WatchRequestLedger(outcomes: [WatchLogOutcome(requestID: log.id, failure: .notSaved)]))
+
+            // The other changes are kept, here and in the store; the
+            // request left nothing.
+            #expect(toast.name == "Rye toast")
+            #expect(!context.hasChanges)
+            for context in [context, ModelContext(context.container)] {
+                #expect(try context.fetch(FetchDescriptor<Food>()).map(\.name) == ["Rye toast"])
+                #expect(try context.fetch(FetchDescriptor<WeightEntry>()).map(\.kilograms) == [82.4])
+                #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
+                #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 0)
+            }
+
+            // Sent again once the store can save, it's logged.
+            try execute("DROP TRIGGER refuse")
+            #expect(try handle(log, food: toast, ledger: &ledger, in: context).failure == nil)
+            #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 1)
+        }
+    }
+
+    @Test func otherChangesThatCantBeSavedStayPendingAndFailTheRequest() throws {
+        try withStoreFile { context, execute in
+            try execute(refuseInserts(into: "ZWEIGHTENTRY"))
+            WeightEntry.log(kilograms: 82.4, at: now, in: context)
+            var ledger = WatchRequestLedger()
+            let log = request(.quickCalories(quick))
+
+            #expect(try handle(log, ledger: &ledger, in: context) == WatchLogReply(requestID: log.id, failure: .notSaved))
+            #expect(ledger == WatchRequestLedger(outcomes: [WatchLogOutcome(requestID: log.id, failure: .notSaved)]))
+            #expect(context.hasChanges)
+            #expect(try context.fetch(FetchDescriptor<WeightEntry>()).map(\.kilograms) == [82.4])
+            #expect(try context.fetchCount(FetchDescriptor<FoodEntry>()) == 0)
+            #expect(try context.fetchCount(FetchDescriptor<Meal>()) == 0)
+
+            // Both are saved when the request is sent again and the store
+            // can save.
+            try execute("DROP TRIGGER refuse")
+            #expect(try handle(log, ledger: &ledger, in: context).failure == nil)
+            #expect(!context.hasChanges)
+            let store = ModelContext(context.container)
+            #expect(try store.fetch(FetchDescriptor<WeightEntry>()).map(\.kilograms) == [82.4])
+            #expect(try store.fetch(FetchDescriptor<FoodEntry>()).map(\.quickCalories) == [quick])
+        }
+    }
+
+    @Test func aRequestIsSavedWithOtherChangesAndSeenByTheContextAtOnce() throws {
+        let toast = food("Toast")
+        let lunch = Meal(timestamp: now, timeZone: toronto, mealType: .lunch)
+        context.insert(lunch)
+        try context.save()
+        toast.name = "Rye toast"
+        var ledger = WatchRequestLedger()
+
+        #expect(try handle(foodRequest, food: toast, ledger: &ledger).failure == nil)
+
+        // No fetch: the models a screen already holds have the entry.
+        #expect(lunch.sortedEntries.map(\.name) == ["Rye toast"])
+        #expect(!context.hasChanges)
+        let store = ModelContext(context.container)
+        #expect(try store.fetch(FetchDescriptor<Food>()).map(\.name) == ["Rye toast"])
+        #expect(try store.fetchCount(FetchDescriptor<FoodEntry>()) == 1)
     }
 }
