@@ -45,6 +45,7 @@ HealthUITests 10 1 45 1
 # Mac and 42-68 s on the iPhone of a Mac VM, plus 15%), until a full run
 # measures it.
 InspectorTests 85 3 80 1
+LargerTextTests - - 5 0  # iOS only, evidence tests only
 LogDragTests 85 1 - -  # macOS only
 LoggingFlowTests 70 1 110 1
 MealRecipeTests 80 4 145 3
