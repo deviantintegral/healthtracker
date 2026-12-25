@@ -1,8 +1,10 @@
-# Mac VMs for the local loop
+# Mac VMs
 
-The Linux VM can't build Apple code, so without help every app change is pushed untested and checked by CI, which takes 10–20 minutes per run. Up to two macOS VMs in UTM on a Mac let the Linux VM build and test a change before pushing. They speed up the edit, test and fix loop. They don't replace CI, which still runs on every PR and is still the required check.
+A Linux machine can't build Apple code. Up to two macOS VMs, run in UTM on a Mac, let you build and test a change from Linux before you push it. This page covers how they work, how to set one up, how to run jobs on them, and what to do when one misbehaves.
 
-The VMs are optional and may be off. When none is reachable, `scripts/mac-vm/run.sh` exits with status 75 and work falls back to pushing for CI.
+Without them, every app change is pushed untested and checked by CI, which takes 10 to 20 minutes a run. The VMs speed up the edit, test and fix loop. They don't replace CI, which still runs on every pull request and is still the required check.
+
+The VMs are optional and may be off. When none is reachable, `scripts/mac-vm/run.sh` exits with status 75. That isn't a failure: push the change and let CI test it.
 
 ## How it fits together
 
@@ -47,7 +49,7 @@ Steps 1–6 are done by hand for each guest. After that, the Linux VM provisions
    echo "$(whoami) ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/healthtracker
    ```
 
-5. **Link the keys.** On the Linux VM (Claude can run these):
+5. **Link the keys.** On the Linux VM (a coding agent can run these):
 
    ```sh
    scripts/mac-vm/connect.sh key        # prints the Linux VM's public key
@@ -116,11 +118,11 @@ With a package name, `packages` runs that package only and passes the rest on to
 
 `build` runs `build-for-testing` for macOS and for the iPhone simulator, then CI's `.github/scripts/check-build-warnings.sh` on each result bundle. It fails on a compile error or any warning, naming the file and line, and runs no tests: run it before pushing an app change. `macos`, `ios` and `ipad` run the same build and check first, and stop there on a warning, as CI does.
 
-The test presets choose tests as CI does (README "UI test selection"): `macos` and `ios` run the gate tests, `--evidence` adds every evidence test (`testEvidence…`), and `ipad` runs CI's full iPad list. Explicit `-only-testing:` arguments replace that choice. Each test has CI's execution time allowance (5 minutes, 10 at most), so a hung test fails as it does in CI. `ios` runs all of the iPhone tests on the one VM, not in CI's two shards (README "UI test shards"); to run one shard, pass its `.github/scripts/ui-test-selection.sh --shard K/N ios` arguments.
+The test presets choose tests as CI does (see [UI tests](ui-tests.md#which-tests-a-run-chooses)): `macos` and `ios` run the gate tests, `--evidence` adds every evidence test (`testEvidence…`), and `ipad` runs CI's full iPad list. Explicit `-only-testing:` arguments replace that choice. Each test has CI's execution time allowance (5 minutes, 10 at most), so a hung test fails as it does in CI. `ios` runs all of the iPhone tests on the one VM, not in CI's two shards (see [Shards](ui-tests.md#shards)); to run one shard, pass its `.github/scripts/ui-test-selection.sh --shard K/N ios` arguments.
 
 `--changed` (on `macos` and `ios`, not `ipad`) selects as a PR run would. The host lists the files changed since the merge base with `origin/main`, plus uncommitted and untracked ones, and sends them to the guest as `.changed-files`. The guest hands the list to `.github/scripts/ui-test-selection.sh`, as CI's `changes` job does, and that script decides what runs. With no merge base (fetch `origin/main`), `run.sh` warns and runs without `--changed`. `scripts/mac-vm/run.sh --print-changed` prints the list. A run with `-only-testing:` (from `--changed` or by hand) that ran no test fails, as in CI.
 
-#### Jobs side by side
+### Jobs side by side
 
 A guest runs jobs in different lanes at the same time, so up to one `macos`, one `ios` or `ipad`, and one compile job (`packages` or `build`) run together on a guest. Two jobs for the same lane don't: the second waits on the other guest, or until the lane frees up.
 
@@ -135,15 +137,15 @@ Measured on `utm-mac-2` in December 2026, with `SmokeTests` and `QuickLoggingTes
 | macOS | 188, 207, 259 s, all passed | 228, 227, 231 s, all passed |
 | iPhone | 228, 223, 230 s, all passed | 230, 236, 238 s, all passed |
 
-Swap use stayed about 0.6 GB. A `LoggingFlowTests` and `BarcodeTests` run on macOS took about 500–530 s alone and 580–605 s beside an iPhone run. It failed the same menu tests ("timed out while waiting for menu open notification") either way, so those failures don't come from lanes.
+Swap use stayed about 0.6 GB. A `LoggingFlowTests` and `BarcodeTests` run on macOS took about 500–530 s alone and 580–605 s beside an iPhone run.
 
 Measured on `utm-mac-1` (6 cores, 16 GB) in December 2026:
 
 | Preset | Time | Where it goes |
 | --- | --- | --- |
 | `packages` | about 40 s | Mostly compiling; the tests take about 2 s |
-| `macos` | about 15 min (measured with 18 UI tests; there are now 43, gate and evidence) | Almost all UI tests; the build and unit tests take under 30 s |
-| `ios` | about 13 min (measured with 15 UI tests; now 44) | Almost all UI tests |
+| `macos` | about 15 min with 18 UI tests. There are more now, so expect longer. | Almost all UI tests; the build and unit tests take under 30 s |
+| `ios` | about 13 min with 15 UI tests. There are more now, so expect longer. | Almost all UI tests |
 
 So for a fast loop, run the package tests, and the UI tests a change reaches with `--changed`. Leave the full UI suites to CI.
 
@@ -163,6 +165,8 @@ Jobs in other lanes run beside it, so cleanup has its own lock (`.lanes/cleanup.
 A removed checkout costs one cold build the next time it is synced.
 
 Every checkout shares the guest's app data, which a CI runner never has: a store written by one branch's newer schema made another branch's app-hosted unit tests crash at launch ("Cannot use staged migration with an unknown model version"). So before testing, `macos` removes the app's container (`~/Library/Containers/ca.furrypaws.healthtracker.app.dev`), and `ios` and `ipad` uninstall the app from the simulator, so each run starts empty, as on CI.
+
+### Exit status and settings
 
 | Exit status | Meaning |
 | --- | --- |
@@ -188,17 +192,10 @@ Every checkout shares the guest's app data, which a CI runner never has: a store
   ```
 
   `kill -- -PGID` ends that job's process group only (its `lockf`, `guest-run.sh` and `xcodebuild` processes), so the lane frees and jobs in other lanes keep running.
-- **"is up but not provisioned (run provision.sh)":** the branch's `run.sh` is the old one, which doesn't know lanes, and the guest has been switched to lanes. Merge `main` into the branch. Don't run `provision.sh` from that branch: it fails at its last step and changes nothing.
+- **"is up but not provisioned for lanes":** the guest is reachable but its setup hasn't finished. Run `scripts/mac-vm/provision.sh <guest>` from `main`. It is safe to run again.
 
-### Switching a guest to lanes, and back
+## Related
 
-A guest is switched by running `provision.sh` for it from `main` (or a branch with the lanes scripts). Its last step makes the old scripts' `.ready` marker a folder, so a branch with the old scripts can't start a job on the guest. It then waits until the jobs the old scripts already started have ended, queued ones included (at least two minutes), and only then writes `.lanes/ready`, so a lane job never runs beside an old one.
-
-To go back, on the guest:
-
-```sh
-cd ~/healthtracker-jobs
-rmdir .ready
-date -u +%Y-%m-%dT%H:%M:%SZ > .ready
-rm .lanes/ready
-```
+- [Set up a development environment](development.md)
+- [Continuous integration](ci.md)
+- [UI tests](ui-tests.md)
