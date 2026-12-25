@@ -50,8 +50,8 @@ final class FakeCloudStore: CloudPreferenceStore {
 }
 
 /// `PreferenceMirror` between an isolated `UserDefaults` suite and a fake
-/// iCloud store. Real iCloud sync between devices is checked by hand (README
-/// "Two-device sync checklist").
+/// iCloud store. Real iCloud sync between devices is checked by hand
+/// (docs/icloud-sync.md, "Two-device checklist").
 @MainActor
 final class PreferenceMirrorTests {
     private let suiteName = UUID().uuidString
