@@ -44,6 +44,7 @@ extension LoggedDay {
 struct DayNavigationBar: View {
     @Binding var day: LoggedDay
     @State private var choosingDate = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         HStack {
@@ -55,30 +56,14 @@ struct DayNavigationBar: View {
                     .minimumHitTarget()
             }
             Spacer()
-            Button {
-                choosingDate = true
-            } label: {
-                Text(day.label())
-                    .font(.headline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(day.spokenLabel())
-            .accessibilityHint("Opens a calendar to choose the day.")
-            .accessibilityIdentifier("log-day-label")
-            .popover(isPresented: $choosingDate) {
-                DatePicker("Day", selection: date, displayedComponents: .date)
-                    .datePickerStyle(.graphical)
-                    .labelsHidden()
-                    .padding()
-                    .frame(minWidth: 320)
-                    .presentationCompactAdaptation(.popover)
-                    .accessibilityIdentifier("log-day-picker")
-            }
-            if day != .today {
-                Button("Today") { day = .today }
-                    .accessibilityIdentifier("log-day-today")
+            // At accessibility sizes there's no room for Today beside the
+            // day, so it goes under it.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack {
+                    dayAndToday
+                }
+            } else {
+                dayAndToday
             }
             Spacer()
             Button {
@@ -100,6 +85,37 @@ struct DayNavigationBar: View {
         // button still changes day; a tap still presses the button.
         .simultaneousGesture(swipe)
         #endif
+    }
+
+    /// The day's name, which opens a calendar, and Today on another day.
+    @ViewBuilder
+    private var dayAndToday: some View {
+        Button {
+            choosingDate = true
+        } label: {
+            Text(day.label())
+                .font(.headline)
+                // Wraps at accessibility sizes, rather than shrinking.
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 1 : 0.8)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(day.spokenLabel())
+        .accessibilityHint("Opens a calendar to choose the day.")
+        .accessibilityIdentifier("log-day-label")
+        .popover(isPresented: $choosingDate) {
+            DatePicker("Day", selection: date, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .padding()
+                .frame(minWidth: 320)
+                .presentationCompactAdaptation(.popover)
+                .accessibilityIdentifier("log-day-picker")
+        }
+        if day != .today {
+            Button("Today") { day = .today }
+                .accessibilityIdentifier("log-day-today")
+        }
     }
 
     #if os(iOS)

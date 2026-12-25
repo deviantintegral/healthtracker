@@ -41,6 +41,12 @@ The user delegated questions to the coordinator. "Coordinator" rows follow the t
 | Refinement: does the new class need a durations-table or iPad-list entry? | Auto-resolved (README "UI test shards", `ui-test-selection.sh`): no. A class missing from `ui-test-durations.txt` counts as 60 seconds and is still run; the table is refreshed from full runs by the usual routine. iPad is not part of this pass (iPhone first, per the triage), so no iPad-list entry. |
 | Refinement: how are default-size layouts checked unchanged in phase 2? | Coordinator (refinement): phase 2's evidence runs only for changed test classes, so add the `ui-evidence` label once the code is final, re-run, compare the changed screens' default-size screenshots with the same ones in `main`'s latest `ui-media`, and remove the label. |
 | What changed in the banners since this was written? | Note (2026-12-22): plan 87 made `ActionBanner` one line with no Dismiss button, which goes by itself. At accessibility sizes the message wraps with the action below. Check that layout here instead of fixing it, and ignore mentions of keeping Dismiss. |
+| Refinement 2 (2026-12-25): which findings does phase 2 fix? | Coordinator: every layout problem in "Phase 1 Results", the minor ones too where the fix is small. The meal header and the Log Again banner are already fine and aren't touched. |
+| Refinement 2: how should charts look at these sizes? | Coordinator: fewer axis and value labels, so nothing overlaps or is cut, at the same chart height. The values stay readable in the card or by VoiceOver. |
+| Refinement 2: what about the other three product decisions? | Unresolved, waiting for the user: whether the Log's day and calorie summary scroll away, whether Trends' range picker becomes a menu, and whether Name and Brand in the food form grow to several lines. Nothing changes there, so the food form's name and brand still truncate at these sizes. |
+| Refinement 2: what goes in the chart when a weight goal is set? | Auto-resolved (`WeightCard` in `TrendCards.swift`): "Goal Weight" is drawn over the plot in caption text, which can't fit at these sizes. The legend names the line instead, and the note for a goal off the axis goes under the chart. No seed photographed this, so the Weight evidence test gains Trends screenshots with a goal. |
+| Refinement 2: can the long barcode and "Polyunsaturated" stop breaking? | Assumption: no. One word is wider than the row at the largest size, and shrinking it is against the plan's rules. Both stay as they are; every character shows. |
+| Refinement 2: how is the default size shown to be unchanged? | Auto-resolved (coordinator's instruction): the same default-size evidence tests run on a Mac VM on `main` and on this branch, and the screenshots are compared. The `ui-evidence` label is a fallback only. |
 
 ## Executive Summary
 
@@ -161,7 +167,7 @@ Phase 2:
 1. Run `scripts/mac-vm/run.sh packages`, `build`, and `ios --changed` / `macos --changed`; confirm they pass with no warnings.
 2. Re-run the larger-text tests as in phase 1, open the after-screenshots, and confirm each recorded problem is gone: no clipped or truncated text, every button visible and reachable.
 3. Open the default-size and Mac screenshots CI produces for the changed screens and confirm their layout hasn't changed.
-4. Run `git diff origin/main -- HealthTracker | grep -n "^+.*\(minimumScaleFactor\|\.dynamicTypeSize(\)"` and confirm it prints nothing (no caps or scale factors added).
+4. Run `git diff origin/main -- HealthTracker | grep -n "^+.*\(minimumScaleFactor\|\.dynamicTypeSize(\)"` and confirm it prints nothing (no caps or scale factors added), except the day bar's existing scale factor, which moved and is now off at accessibility sizes.
 5. Embed before and after screenshots in the phase 2 PR and read the body back to confirm the images load.
 
 ## Documentation
@@ -186,6 +192,7 @@ Phase 1 adds test code only. Phase 2 changes iOS layout under accessibility size
 
 - Schedule: after plans 67–80 and 83 have merged; plan 82 is independent.
 - 2026-12-16: Refined: execution across two PRs without archiving after phase 1, the nothing-found case, durations table and iPad scope, default-size comparison through the `ui-evidence` label, and a concrete diff check in Self Validation.
+- 2026-12-25: Refined for phase 2 against "Phase 1 Results": concrete fixes in tasks 3–5, the chart rule, the default-size comparison on the VM, and three product decisions left open for the user.
 
 ## Phase 1 Results
 
@@ -269,6 +276,43 @@ Nothing was found that can't be reached by scrolling.
 - The sample data has no favourites, so the test stars Banana in its details first.
 - Tasks 01 and 02 were run directly by one agent, not passed to a second one as the task router suggested.
 
+## Phase 2 Results
+
+Every row of "Phase 1 Results" that wasn't OK, after the fixes. Looked at on a Mac VM's iPhone 17 simulator (402 points wide) at the largest text size.
+
+| Phase 1 problem | After |
+| --- | --- |
+| Settings rows hyphenate | Fixed: the icon goes, so each title starts at the edge. Stacked icons pushed Backup & Restore and About off the screen. |
+| Day bar: "Yesterd…", "To-day" | Fixed: Today is under the day, and both read whole. The bar is no taller than before. |
+| Log entries: the energy squeezes the name | Fixed: the energy is under the amount. |
+| Summary's second line starts with "·" | Fixed: a line for each figure when both don't fit on one. |
+| Add Food's rows break inside words | Fixed: the + and star are under the text. |
+| Reference food rows and source tag | Fixed: the tag, then the energy, in a shape that holds two lines. |
+| Amount's Unit is cut | Fixed: a menu whose label wraps. |
+| To Review status squeezed | Fixed: the photo is above the text. The triangle stays beside the status: above it, "3 differences to check" was cut. |
+| Check the photo, field flags, Enter Barcode… | Fixed: the icon is above the text. Add, Edit and Remove Barcode, and the note for a barcode another food has, match. |
+| Food details: a sub-nutrient's value isn't indented | Fixed, on Today and the inspectors too (one shared row). |
+| Edit Food's brand and the scan review's name are cut | Not changed: waiting for the user (below). |
+| A barcode breaks over two lines | Not changed: it's wider than the row, and every digit shows. |
+| "Polyunsatu-rated" hyphenates | Not changed: the word is wider than the row. |
+| Listed In stops short of the edge | Fixed: leading, as the other rows are. |
+| Compare with Photos hyphenates | Fixed: the thumbnails are above it. |
+| Trends' legends and macro shares break inside words | Fixed: stacked. |
+| Trends' value labels overlap, dates are cut | Fixed: each chart labels its lowest and highest line and its first date, with the unit on the other side. |
+| Trends' "≥" marks are cut | Fixed: whole, one a day at most and never on each other. They still cross the lines, because the plot is about 100 points high. |
+| Backup & Restore's title is cut | Fixed: the inline title. |
+| Backup rows break inside a word | Fixed: the button is under the text. |
+
+**Found while fixing, and fixed:** Trends' weight card with a goal printed "Goal Weight" over the plot, and "Goal Weight 75.0 kg" under it broke over two columns. A chosen day's values were cut at two lines.
+
+**Default size and Mac:** compared with `main`'s screenshots, made on the same Mac VMs. On the iPhone they are pixel for pixel the same, apart from clock times, dates, the commit hash in About and a tiny difference in the Log's toolbar that can't be seen. On the Mac (56 screenshots) they differ only in times, dates, the commit hash, the cursor and focus, and the Log's list sitting 2.5 points lower in one run: `main` itself produces both positions.
+
+**Open for the user**
+
+- Should the Log's day and calorie summary scroll away at accessibility sizes?
+- Should Trends' range picker become a menu? Its labels don't grow with the text size.
+- Should Name and Brand in the food form grow to several lines? Until then a long name is cut there, also in the scan review.
+
 ## Execution Blueprint
 
 **Validation Gates:**
@@ -291,23 +335,23 @@ graph TD
 
 No cycles.
 
-### Phase 1: Evidence tests
+### ✅ Phase 1: Evidence tests
 **Parallel Tasks:**
-- Task 01: Larger-text evidence tests and the C24 fix
+- ✔️ Task 01: Larger-text evidence tests and the C24 fix
 
-### Phase 2: Phase 1 results
+### ✅ Phase 2: Phase 1 results
 **Parallel Tasks:**
-- Task 02: Record phase 1 results and open the phase 1 PR (depends on: 01)
+- ✔️ Task 02: Record phase 1 results and open the phase 1 PR (depends on: 01)
 
-### Phase 3: Layout fixes
+### ✅ Phase 3: Layout fixes
 **Parallel Tasks:**
-- Task 03: Larger-text fixes: Log, Add Food and amount (depends on: 02)
-- Task 04: Larger-text fixes: Foods, food form, scan review and Check Label (depends on: 02)
-- Task 05: Larger-text fixes: Weight, Trends and Settings (depends on: 02)
+- ✔️ Task 03: Larger-text fixes: Log, Add Food and amount (depends on: 02)
+- ✔️ Task 04: Larger-text fixes: Foods, food form, scan review and Check Label (depends on: 02)
+- ✔️ Task 05: Larger-text fixes: Weight, Trends and Settings (depends on: 02)
 
-### Phase 4: Phase 2 evidence
+### ✅ Phase 4: Phase 2 evidence
 **Parallel Tasks:**
-- Task 06: Phase 2 evidence and checks (depends on: 03, 04, 05)
+- ✔️ Task 06: Phase 2 evidence and checks (depends on: 03, 04, 05)
 
 ### Post-phase Actions
 After phase 2: merge PR 1, then refine tasks 3–5 before phase 3. After phase 4: the phase 2 PR, then archive the plan.
@@ -315,3 +359,33 @@ After phase 2: merge PR 1, then refine tasks 3–5 before phase 3. After phase 4
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 6
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully
+**Completed Date**: 2026-12-25
+
+### Results
+
+- Phase 1 (evidence tests, no app change) merged first. Phase 2 fixes the layouts its screenshots showed break: see "Phase 2 Results" for each one.
+- `HealthTracker/Shared/LargerTextLayout.swift` holds the shared layouts: a row that stacks, a title with a value, and an icon above its text. They apply only at accessibility text sizes.
+- `LargerTextTests` also photographs Trends with a goal and with a day chosen, and `SettingsTests` the Backup rows.
+
+### Code Review
+
+Gate: skipped (no-reviewer-candidate). It doesn't certify this change. A separate agent (Opus) reviewed the diff read-only and found no crash, data loss, or change to the VoiceOver order, the default size or the Mac.
+
+- Fixed from it: the spacing of Trends' "≥" marks, the year on monthly labels, and icons beside Add Barcode and the note for a barcode another food has.
+- Tried and put back: the warning triangle above To Review's status, which cut the status.
+- Left: an open calendar may close if the text size changes to or from an accessibility size while it's open.
+
+### Noteworthy Events
+
+- Icons above the titles in Settings pushed Backup & Restore off the screen, so the icons go at these sizes instead.
+- `testEvidenceLog` failed once: a tap on Previous Day straight after the tab change did nothing. The cause isn't proven. The test now waits a second, and passed in the next run.
+- The default-size comparison came from the Mac VMs, so the `ui-evidence` label wasn't needed.
+
+### Necessary follow-ups
+
+- The user's three decisions in "Open for the user".
+- Not looked at: a real iPhone, VoiceOver by ear, iPhones 375 points wide ("Yesterday" may hyphenate), the iPad, and the recipe editor, Quick Calories, the welcome and the camera at these sizes.

@@ -1425,10 +1425,10 @@ private struct MealSection: View {
         HStack {
             // At accessibility sizes the energy goes under the name and
             // time, so neither is squeezed beside the Meal Actions menu.
-            MealHeaderTitle {
+            TitleAndValue {
                 Text("\(meal.mealType.name) · \(meal.timestamp.formatted(date: .omitted, time: .shortened))")
                     .accessibilityIdentifier("meal-header")
-            } energy: {
+            } value: {
                 Text(energyUnit.format(kilocalories: meal.nutrients[.energy] ?? 0))
                     .accessibilityIdentifier("meal-energy-\(meal.mealType.name)")
             }
@@ -1635,9 +1635,9 @@ private struct EmptyMealSection: View {
                     .accessibilityIdentifier("empty-meal-\(meal.mealType.name)")
                 Spacer()
             } else {
-                MealHeaderTitle {
+                TitleAndValue {
                     title(at: .now)
-                } energy: {
+                } value: {
                     Text(energyUnit.format(kilocalories: 0))
                         // The title already says nothing is logged.
                         .accessibilityHidden(true)
@@ -1660,30 +1660,6 @@ private struct EmptyMealSection: View {
         return Text("\(meal.mealType.name) · \(time)")
             .accessibilityLabel("\(meal.mealType.name), nothing logged, \(time)")
             .accessibilityIdentifier("empty-meal-\(meal.mealType.name)")
-    }
-}
-
-/// A meal header's title and energy: side by side with the energy at the
-/// trailing edge, or, at accessibility text sizes, the energy under the
-/// title. Either way it fills the row up to the Meal Actions menu.
-private struct MealHeaderTitle<Title: View, Energy: View>: View {
-    @ViewBuilder let title: Title
-    @ViewBuilder let energy: Energy
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 2) {
-                title
-                energy
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            title
-            Spacer()
-            energy
-        }
     }
 }
 
@@ -1852,17 +1828,19 @@ private struct EntryRow: View {
 
     private var content: some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.name)
-                if !hidesAmount {
-                    Text(amountText)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
+            TitleAndValue {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.name)
+                    if !hidesAmount {
+                        Text(amountText)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                 }
+            } value: {
+                Text(entry.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? "—")
+                    .foregroundStyle(.secondary)
             }
-            Spacer()
-            Text(entry.nutrients[.energy].map { energyUnit.format(kilocalories: $0) } ?? "—")
-                .foregroundStyle(.secondary)
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)

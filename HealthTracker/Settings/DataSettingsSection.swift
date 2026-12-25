@@ -15,6 +15,7 @@ struct DataSettingsSection: View {
     @Query(DataSettingsSection.first(CalorieGoal.self)) private var goals: [CalorieGoal]
     @Query(DataSettingsSection.first(DailyActivity.self)) private var activity: [DailyActivity]
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var safetyBackupDate: Date?
     @State private var hasSafetyBackup = false
 
@@ -120,7 +121,7 @@ struct DataSettingsSection: View {
         identifier: String,
         action: DataAction
     ) -> some View {
-        HStack(spacing: 12) {
+        AdaptiveRow(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                 Text(detail)
@@ -128,7 +129,9 @@ struct DataSettingsSection: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 8)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: 8)
+            }
             Button(button, role: role) { request = action }
                 .buttonStyle(.bordered)
                 .accessibilityLabel(accessibilityLabel)

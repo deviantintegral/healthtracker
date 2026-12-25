@@ -399,7 +399,7 @@ struct EntryForm: View {
     /// favourite it in place. Recent and favourite rows also log `amount`
     /// in one tap.
     private func row(_ food: Food, amount: EntryAmount?, quickLogs: Bool = false, identifier: String) -> some View {
-        HStack {
+        AdaptiveRow {
             Button {
                 chosenFood = food
             } label: {
@@ -418,10 +418,12 @@ struct EntryForm: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier(identifier)
-            if quickLogs, let amount {
-                quickLogButton(food, amount: amount)
+            HStack {
+                if quickLogs, let amount {
+                    quickLogButton(food, amount: amount)
+                }
+                FavoriteButton(food: food)
             }
-            FavoriteButton(food: food)
         }
     }
 
@@ -443,7 +445,7 @@ struct EntryForm: View {
     /// A reference food to choose, with a star that copies and favourites
     /// it in place.
     private func referenceRow(_ reference: ReferenceFood) -> some View {
-        HStack {
+        AdaptiveRow {
             Button {
                 chosenReference = reference
             } label: {
@@ -659,28 +661,13 @@ struct AmountFields: View {
 
     @AppStorage(PreferenceKey.energyUnit) private var energyUnit: EnergyUnit = .localeDefault
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     /// The macronutrients previewed under Energy.
     private static let macros: [Nutrient] = [.protein, .totalCarbohydrate, .totalFat]
 
     var body: some View {
-        // A pick the user makes converts the number (one of a named size,
-        // or the current amount in g or ml). Restoring a stored amount sets
-        // `choice` directly, so it keeps its number.
-        Picker("Unit", selection: Binding(
-            get: { choice },
-            set: { newChoice in
-                if let newChoice, newChoice != choice,
-                   let converted = options.rules.quantity(switching: amount, to: newChoice) {
-                    quantity = converted
-                }
-                choice = newChoice
-            }
-        )) {
-            ForEach(pickerChoices, id: \.self) { choice in
-                Text(options.label(for: choice, quantity: quantity)).tag(Optional(choice))
-            }
-        }
-        .accessibilityIdentifier("amount-unit")
+        unitRow
         LabeledContent {
             HStack {
                 amountField
@@ -726,6 +713,61 @@ struct AmountFields: View {
     }
 
     private var amount: EntryAmount? { options.amount(choice, quantity) }
+
+    /// The Unit picker. The system's shows its choice on one line and cuts
+    /// it, so at accessibility sizes a menu whose label wraps holds it.
+    @ViewBuilder
+    private var unitRow: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            let chosen = choice.map { options.label(for: $0, quantity: quantity) } ?? ""
+            Menu {
+                unitPicker
+                    .pickerStyle(.inline)
+            } label: {
+                VStack(alignment: .leading) {
+                    Text("Unit")
+                        .foregroundStyle(Color.primary)
+                    HStack {
+                        Text(chosen)
+                            .multilineTextAlignment(.leading)
+                        Spacer()
+                        Image(systemName: "chevron.up.chevron.down")
+                            .imageScale(.small)
+                    }
+                    // `Color.secondary`: the hierarchical style would be a
+                    // pale tint in a menu's label.
+                    .foregroundStyle(Color.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Unit")
+            .accessibilityValue(chosen)
+            .accessibilityIdentifier("amount-unit")
+        } else {
+            unitPicker
+                .accessibilityIdentifier("amount-unit")
+        }
+    }
+
+    /// A pick the user makes converts the number (one of a named size, or
+    /// the current amount in g or ml). Restoring a stored amount sets
+    /// `choice` directly, so it keeps its number.
+    private var unitPicker: some View {
+        Picker("Unit", selection: Binding(
+            get: { choice },
+            set: { newChoice in
+                if let newChoice, newChoice != choice,
+                   let converted = options.rules.quantity(switching: amount, to: newChoice) {
+                    quantity = converted
+                }
+                choice = newChoice
+            }
+        )) {
+            ForEach(pickerChoices, id: \.self) { choice in
+                Text(options.label(for: choice, quantity: quantity)).tag(Optional(choice))
+            }
+        }
+    }
 
     /// The offered units, plus the shown one if the label doesn't offer it
     /// (an old entry), so the picker never selects a missing tag.

@@ -21,8 +21,7 @@ final class LargerTextTests: XCTestCase {
     @MainActor
     func testEvidenceLog() {
         let app = launch(["-seed-sample-data", "YES"])
-        select(section: "log", title: "Log", in: app)
-        press(app.buttons["Previous Day"].firstMatch)
+        showYesterdaysLog(in: app)
         press("meal-actions-Breakfast", in: app)
         let again = element("meal-log-again", in: app)
         waitUntilSettled(again)
@@ -35,9 +34,8 @@ final class LargerTextTests: XCTestCase {
         XCTAssertTrue(found("log-again-confirmation", in: app).waitToDisappear(timeout: 10), "The banner stayed after Show Today")
         attachPages(named: "Log today", of: app, upTo: 4)
 
-        // The Log's tab scrolls it back to the top.
-        select(section: "log", title: "Log", in: app)
-        press(app.buttons["Previous Day"].firstMatch)
+        // The Log's tab also scrolls it back to the top.
+        showYesterdaysLog(in: app)
         _ = element("meal-actions-Breakfast", in: app)
         attachPages(named: "Log", of: app, upTo: 6)
     }
@@ -80,7 +78,8 @@ final class LargerTextTests: XCTestCase {
         attachPages(named: "Amount", of: app, upTo: 5)
         let unit = found("amount-unit", in: app)
         scroll(to: unit, in: app, direction: .up, x: margin)
-        press(unit)
+        // Low in the row, which can be partly under the navigation bar.
+        unit.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
         let grams = app.buttons["grams (g)"].firstMatch
         XCTAssertTrue(grams.waitToExist(timeout: 10), "The Unit menu didn't open")
         waitUntilSettled(grams)
@@ -130,20 +129,26 @@ final class LargerTextTests: XCTestCase {
         attach("Scan review More Nutrients", app: app)
     }
 
-    /// Weight with its goal header and history, and Log Weight.
+    /// Weight with its goal header and history, Log Weight, and Trends'
+    /// Weight card with the goal.
     @MainActor
     func testEvidenceWeight() {
         let app = launch(["-seed-weight-goal", "full", "-bodyWeightUnit", "kg"])
         select(section: "weight", title: "Weight", in: app)
         _ = element("weight.goalHeader", in: app)
         attachPages(named: "Weight", of: app, upTo: 3)
+        select(section: "trends", title: "Trends", in: app)
+        _ = element("trends-weight-chart", in: app)
+        attachPages(named: "Trends with a goal", of: app, upTo: 3)
+        select(section: "weight", title: "Weight", in: app)
         press("add-weight", in: app)
         XCTAssertTrue(waitForKeyboardFocus("weight-value", in: app), "Weight isn't focused")
         // Drags start above the number pad.
         attachPages(named: "Log Weight", of: app, upTo: 2, from: 0.55)
     }
 
-    /// Trends: each range's Weight card, and Month to the bottom.
+    /// Trends: each range's Weight card, Year and Month to the bottom, and
+    /// a chosen day in Macros.
     @MainActor
     func testEvidenceTrends() {
         let app = launch(["-seed-trends", "YES"])
@@ -153,8 +158,12 @@ final class LargerTextTests: XCTestCase {
             scroll(to: found("trends-range", in: app), in: app, direction: .up, x: margin)
             press(app.buttons[range].firstMatch)
             _ = element("trends-weight-chart", in: app)
-            attachPages(named: "Trends \(range)", of: app, upTo: range == "Month" ? 8 : 2)
+            attachPages(named: "Trends \(range)", of: app, upTo: ["Year", "Month"].contains(range) ? 8 : 2)
         }
+        let macros = scroll(to: found("trends-macros-chart", in: app), in: app, direction: .up, x: margin)
+        macros.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.6)).tap()
+        scroll(to: element("trends-macros-selection", in: app), in: app, direction: .up, x: margin)
+        attach("Trends chosen day", app: app)
     }
 
     // MARK: Helpers
@@ -169,6 +178,15 @@ final class LargerTextTests: XCTestCase {
             "-ui-appearance", "light",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
+    }
+
+    /// The pause lets the tab change finish: a tap on Previous Day right
+    /// after it was once lost, and the Log stayed on today.
+    @MainActor
+    private func showYesterdaysLog(in app: XCUIApplication) {
+        select(section: "log", title: "Log", in: app)
+        sleep(1)
+        press(app.buttons["Previous Day"].firstMatch)
     }
 
     @MainActor
