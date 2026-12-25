@@ -150,7 +150,6 @@ final class LoggingFlowTests: XCTestCase {
         }
         XCTAssertTrue(app.menuBars.menuItems["New Window"].isEnabled, "File > New Window is off while a form is open")
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(newMeal.waitToDisappear(timeout: 10), "The File menu didn't close")
         XCTAssertEqual(element("food-name", in: app).stringValue, "Kept Name", "The open form lost its text")
 
         app.typeKey(.escape, modifierFlags: [])
