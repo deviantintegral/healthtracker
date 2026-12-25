@@ -158,8 +158,7 @@ struct RootView: View {
             .focusedSceneValue(\.dataAction, showsForm ? nil : $dataAction)
             .focusedSceneValue(\.showsForm, showsForm)
             // An opened backup waits for an open form: its confirmation
-            // can't present over it on iPhone and iPad, and would replace
-            // it on the Mac.
+            // can't present over it.
             .backupFlow(request: $dataAction, openedFile: $openedBackup, canPresentOpenedFile: !showsForm)
     }
 
