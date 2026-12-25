@@ -139,7 +139,7 @@ final class RecipeImportTests: XCTestCase {
         #if os(macOS)
         app.typeKey("n", modifierFlags: [.command, .shift])
         #else
-        pressToolbarButton("add-recipe", label: "New Recipe", in: app)
+        pressFoodsAddItem("add-recipe", in: app)
         #endif
         type("1", into: "recipe-servings", in: app)
         #if os(macOS)
@@ -209,10 +209,7 @@ final class RecipeImportTests: XCTestCase {
             item.click()
         }
         #else
-        pressToolbarButton("import-recipe", label: "Import Recipe", in: app)
-        let item = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "import-recipe-link-or-photos", "From a Link or Photos…")).firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 10), "Import Recipe > From a Link or Photos… missing")
-        press(item)
+        pressFoodsAddItem("import-recipe-link-or-photos", in: app)
         #endif
         _ = element("recipe-import-link", in: app)
     }

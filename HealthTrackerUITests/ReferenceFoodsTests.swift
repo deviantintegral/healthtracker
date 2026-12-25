@@ -23,6 +23,7 @@ final class ReferenceFoodsTests: XCTestCase {
     private let cnfApple = "cnf:1696"
     private let cnfAppleName = "Apple, raw, with skin"
     private let cofidApple = "cofid:14-319"
+    private let cofidAppleName = "Apples, eating, raw, flesh and skin"
     private let usdaFlour = "fdc:168894"
     private let usdaFlourName = "Wheat flour, white, all-purpose, enriched, bleached"
     private let cnfPizza = "cnf:7654"
@@ -104,12 +105,12 @@ final class ReferenceFoodsTests: XCTestCase {
         attachScreenshot(named: "Reference 02 UK apple detail", app: app)
         // The copy carries the fibre note too. (Moved here from the
         // dark-mode evidence test, which only takes screenshots.)
-        addShownReference(app)
+        addShownReference(cofidAppleName, app: app)
         _ = scrolledTo("food-source-excludes-fibre", in: app)
         cancelSheet(app)
 
-        // 5. The CNF apple's detail; Add to My Foods opens the new food with
-        // its Source row.
+        // 5. The CNF apple's detail; the copy's editor has its Source
+        // row.
         search("apple raw with skin", in: app)
         // Its row shows the energy of one apple: 52 kcal per 100 g, for
         // the source's 182 g medium fruit (issue #307).
@@ -120,7 +121,7 @@ final class ReferenceFoodsTests: XCTestCase {
         open(element("reference-row-\(cnfApple)", in: app))
         XCTAssertTrue(waitForDetail(cnfAppleName, app: app), "the detail doesn't show \(cnfAppleName)")
         attachScreenshot(named: "Reference 03 Canadian apple detail", app: app)
-        addShownReference(app)
+        addShownReference(cnfAppleName, app: app)
         _ = scrolledTo("food-source", in: app)
         let source = displayedText("food-source", in: app)
         XCTAssertTrue(source.contains("Canadian Nutrient File, Health Canada, 2026 · food code 1696"), "Source row reads “\(source)”")
@@ -148,7 +149,7 @@ final class ReferenceFoodsTests: XCTestCase {
         open(element("reference-row-\(fnddsStirFry)", in: app))
         XCTAssertTrue(waitForDetail(fnddsStirFryName, app: app), "the detail doesn't show \(fnddsStirFryName)")
         attachScreenshot(named: "Reference 14 FNDDS stir-fry detail", app: app)
-        addShownReference(app)
+        addShownReference(fnddsStirFryName, app: app)
         _ = scrolledTo("food-source", in: app)
         let surveySource = displayedText("food-source", in: app)
         XCTAssertTrue(
@@ -177,7 +178,7 @@ final class ReferenceFoodsTests: XCTestCase {
         open(element("reference-row-\(cofidApple)", in: app))
         _ = scrolledTo("reference-excludes-fibre", in: app, x: detailX)
         attachScreenshot(named: "Dark UK apple detail", app: app)
-        addShownReference(app)
+        addShownReference(cofidAppleName, app: app)
         _ = scrolledTo("food-source-excludes-fibre", in: app)
         attachScreenshot(named: "Dark copied food with its Source row", app: app)
         cancelSheet(app)
@@ -322,11 +323,11 @@ final class ReferenceFoodsTests: XCTestCase {
         element(detailName, in: app).wait(for: \.[showing: name], toEqual: true, timeout: 10)
     }
 
-    /// Add to My Foods from the details, then opens the copy's editor: the
-    /// sheet does that itself; the inspector selects the copy, whose Edit…
-    /// opens it.
+    /// Add to My Foods from the details of `name`, then opens the copy's
+    /// editor. The inspector selects the copy, whose Edit… opens it. The
+    /// sheet (iPhone) closes on the list, with the copy selected.
     @MainActor
-    private func addShownReference(_ app: XCUIApplication) {
+    private func addShownReference(_ name: String, app: XCUIApplication) {
         if hasInspector {
             #if !os(macOS)
             // Add to My Foods is the inspector's first row. On a short iPad
@@ -339,6 +340,15 @@ final class ReferenceFoodsTests: XCTestCase {
             press("inspector-food-edit", in: app)
         } else {
             press("reference-add", in: app)
+            let copy = element("food-row-\(name)", in: app)
+            XCTAssertFalse(
+                app.descendants(matching: .any).matching(identifier: "food-name").firstMatch.exists,
+                "Add to My Foods opened the editor"
+            )
+            openContextMenu(of: copy)
+            let edit = app.buttons["Edit…"].firstMatch
+            XCTAssertTrue(edit.waitToExist(timeout: 10), "Edit… missing for \(name)")
+            press(edit)
         }
     }
 

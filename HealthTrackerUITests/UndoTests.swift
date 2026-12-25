@@ -100,13 +100,13 @@ final class UndoTests: XCTestCase {
         select(section: "foods", title: "Foods", in: app)
 
         // Untouched: Cancel closes at once.
-        pressToolbarButton("add-food", label: "New Food", in: app)
+        pressFoodsAddItem("add-food", in: app)
         _ = element("food-name", in: app)
         press(app.navigationBars["New Food"].buttons["Cancel"].firstMatch)
         XCTAssertTrue(waitUntilGone("food-name", in: app), "An untouched New Food didn't close")
 
         // Typed in: the sheet springs back, and Cancel asks.
-        pressToolbarButton("add-food", label: "New Food", in: app)
+        pressFoodsAddItem("add-food", in: app)
         type("Test pasta", into: "food-name", in: app)
         app.navigationBars["New Food"].swipeDown(velocity: .fast)
         XCTAssertFalse(
@@ -122,11 +122,11 @@ final class UndoTests: XCTestCase {
         XCTAssertFalse(exists("food-row-Test pasta", in: app), "Discard Changes saved the food")
 
         // The recipe editor: untouched closes, typed in asks.
-        pressToolbarButton("add-recipe", label: "New Recipe", in: app)
+        pressFoodsAddItem("add-recipe", in: app)
         _ = element("recipe-name", in: app)
         press(app.navigationBars["New Recipe"].buttons["Cancel"].firstMatch)
         XCTAssertTrue(waitUntilGone("recipe-name", in: app), "An untouched New Recipe didn't close")
-        pressToolbarButton("add-recipe", label: "New Recipe", in: app)
+        pressFoodsAddItem("add-recipe", in: app)
         type("Test stew", into: "recipe-name", in: app)
         press(app.navigationBars["New Recipe"].buttons["Cancel"].firstMatch)
         press("discard-changes", in: app)
@@ -160,7 +160,7 @@ final class UndoTests: XCTestCase {
 
         // Cancel in New Food with a name typed asks. (Not Escape: in a
         // focused text field, AppKit's Escape first offers completions.)
-        pressToolbarButton("add-food", label: "New Food", in: app)
+        pressFoodsAddItem("add-food", in: app)
         type("Test pasta", into: "food-name", in: app)
         press(app.sheets.firstMatch.buttons["Cancel"].firstMatch)
         press("discard-changes", in: app)
@@ -193,7 +193,7 @@ final class UndoTests: XCTestCase {
             attachScreenshot(named: "Undo 2 Food in use, \(appearance)", app: app)
             cancelDialog(confirm, in: app)
 
-            pressToolbarButton("add-food", label: "New Food", in: app)
+            pressFoodsAddItem("add-food", in: app)
             type("Test pasta", into: "food-name", in: app)
             #if os(iOS)
             press(app.navigationBars["New Food"].buttons["Cancel"].firstMatch)

@@ -36,9 +36,18 @@ final class LoggingFlowTests: XCTestCase {
         attachScreenshot(named: "Settings", app: app)
         closeSettings(in: app)
 
-        // Food: 150 kcal per serving.
+        // Food: 150 kcal per serving. With no foods yet, the list offers
+        // Scan Food and New Food.
         select(section: "foods", title: "Foods", in: app)
-        press("add-food", in: app)
+        waitUntilSettled(element("foods-empty-scan-food", in: app))
+        attachScreenshot(named: "Logging flow 00 No Foods", app: app)
+        press("foods-empty-scan-food", in: app)
+        press("capture-cancel", in: app)
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "capture-cancel").firstMatch.waitToDisappear(timeout: 30),
+            "Cancel didn't close Scan Food"
+        )
+        press("foods-empty-new-food", in: app)
         #if os(macOS)
         type("Test Oats", into: "food-name", in: app)
         #else
