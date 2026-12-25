@@ -135,6 +135,8 @@ struct DayCommands: Commands {
     @FocusedValue(\.logDay) private var day
     @FocusedValue(\.trendInspected) private var inspected
     @FocusedValue(\.trendSteps) private var steps
+    /// The Log's forms are for the day behind them, so it stays put.
+    @FocusedValue(\.showsForm) private var showsForm
 
     var body: some Commands {
         CommandGroup(after: .sidebar) {
@@ -148,7 +150,7 @@ struct DayCommands: Commands {
                 Text(trendSteps?.previousTitle ?? "Previous Day")
             }
             .keyboardShortcut("[", modifiers: .command)
-            .disabled(day == nil && (inspected == nil || steps?.previous == nil))
+            .disabled(showsForm == true || (day == nil && (inspected == nil || steps?.previous == nil)))
             Button {
                 if let day {
                     day.wrappedValue = day.wrappedValue.adding(days: 1)
@@ -159,7 +161,7 @@ struct DayCommands: Commands {
                 Text(trendSteps?.nextTitle ?? "Next Day")
             }
             .keyboardShortcut("]", modifiers: .command)
-            .disabled(day == nil && (inspected == nil || steps?.next == nil))
+            .disabled(showsForm == true || (day == nil && (inspected == nil || steps?.next == nil)))
             Button("Go to Today") {
                 if let day {
                     day.wrappedValue = .today
@@ -169,7 +171,7 @@ struct DayCommands: Commands {
             }
             .keyboardShortcut("t", modifiers: [.command, .shift])
             // Trends: already on the latest day or week.
-            .disabled(day == nil && (inspected == nil || steps?.next == nil))
+            .disabled(showsForm == true || (day == nil && (inspected == nil || steps?.next == nil)))
         }
     }
 

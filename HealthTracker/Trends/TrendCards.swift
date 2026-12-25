@@ -583,7 +583,7 @@ struct CaloriesCard: View {
         #else
         Button("Set Goal…") { settingsShown = true }
             .accessibilityIdentifier("trends-set-goal")
-            .sheet(isPresented: $settingsShown) { SettingsView(initialPane: .myGoals) }
+            .sheet(isPresented: $settingsShown) { SettingsView(initialPane: .myGoals).countsAsOpenForm() }
         #endif
     }
 

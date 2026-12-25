@@ -151,6 +151,7 @@ struct FoodCommands: Commands {
     @FocusedValue(\.referenceTarget) private var reference
     @FocusedValue(\.reviewScan) private var reviewScan
     @FocusedValue(\.rescanScans) private var rescanScans
+    @FocusedValue(\.showsForm) private var showsForm
 
     var body: some Commands {
         CommandMenu("Food") {
@@ -175,7 +176,7 @@ struct FoodCommands: Commands {
             // ⌥⇧⌘R: next to Review Scan… (⇧⌘R) and Rescan (⌥⌘R).
             Button("Save Meal as Recipe…") { log?.saveAsRecipe?() }
                 .keyboardShortcut("r", modifiers: [.command, .option, .shift])
-                .disabled(log?.saveAsRecipe == nil)
+                .disabled(log?.saveAsRecipe == nil || showsForm == true)
             moveToMenu
             Divider()
             Button(favorites.map { Favorites.title(for: $0.foods) } ?? String(localized: "Add to Favourites")) {
@@ -190,10 +191,12 @@ struct FoodCommands: Commands {
             // Opens the first finished scan in Foods' To Review.
             Button("Review Scan…") { reviewScan?.review() }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
-                .disabled(reviewScan == nil)
+                .disabled(reviewScan == nil || showsForm == true)
+            // Off while a form is open: a scan whose label then matches
+            // is cleared, which closes its review.
             Button("Rescan") { rescanScans?.rescan() }
                 .keyboardShortcut("r", modifiers: [.command, .option])
-                .disabled(rescanScans == nil)
+                .disabled(rescanScans == nil || showsForm == true)
         }
     }
 
