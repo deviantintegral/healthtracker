@@ -227,8 +227,9 @@ final class LogDayTests: XCTestCase {
         attachFullScreenshot(named: "Log Day 11 Sheet Date calendar")
         waitUntilSettled(cell)
         cell.tap()
-        // A tap outside the calendar, at the bottom of the sheet, closes it.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        // A tap outside the calendar closes it, and also reaches what is
+        // under it: tap the sheet's title, not its Delete from Log.
+        app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(cell.waitToDisappear(timeout: 10), "The calendar didn't close")
         press("entry-save", in: app)
 

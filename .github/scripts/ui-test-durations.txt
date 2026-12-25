@@ -22,6 +22,9 @@ BarcodeTests 421 103
 DeveloperSettingsUITests 87 19
 DuplicateFoodTests 123 32
 EmptyMealsTests 49 20
+# FoodDetailTests: one run on a Mac VM iPhone (plan 75), until a full run
+# refreshes it.
+FoodDetailTests 57 54
 # FoodFormTests: one run on a Mac VM iPhone (plan 73), until a full run
 # refreshes it.
 FoodFormTests 84 119

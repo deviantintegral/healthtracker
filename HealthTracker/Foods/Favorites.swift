@@ -32,6 +32,14 @@ enum Favorites {
         }
         undoManager?.setActionName(String(localized: "Favourite"))
     }
+
+    /// Whether the action for `foods` does what a context menu item titled
+    /// for `titled` says. The item acts on those of `titled` still chosen
+    /// (`SelectionMenuTarget`), and "Add to Favourites" must never remove a
+    /// favourite.
+    static func keepsTitle(_ foods: [Food], titledFor titled: [Food]) -> Bool {
+        !foods.isEmpty && adds(foods) == adds(titled)
+    }
 }
 
 /// A star button that favourites or unfavourites one food in place.

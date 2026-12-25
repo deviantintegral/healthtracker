@@ -2,14 +2,22 @@ import Observation
 import SwiftUI
 
 /// The forms open as sheets in one window (New Meal, Add Food, Edit Food,
-/// Log Weight and so on). A tapped reminder waits until they have closed,
-/// so its form never replaces one in progress (issue #310). `RootView`
-/// puts one in each window's environment on iOS; the Mac has no reminders
-/// and none.
+/// Log Weight and so on), with the window's other sheets and backup
+/// messages. While there is one, menu commands that would replace it are
+/// disabled (issue #436), and a tapped reminder waits until it has closed
+/// (issue #310). `RootView` puts one in each window's environment; the
+/// Mac's Settings window has none.
 @Observable
 @MainActor
 final class OpenForms {
     var count = 0
+}
+
+extension FocusedValues {
+    /// Whether the focused window shows a form (`OpenForms`). A command that
+    /// opens a sheet there or changes what is behind it is disabled then.
+    /// `nil` in a window without `RootView`, such as Settings on the Mac.
+    @Entry var showsForm: Bool?
 }
 
 extension View {

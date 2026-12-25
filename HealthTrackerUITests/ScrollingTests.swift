@@ -13,8 +13,8 @@ final class ScrollingTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// One launch, in stages: Weight, Today, Foods, then two sheets over
-    /// Foods, Edit Food and a scan's review (each stage leaves the app where
+    /// One launch, in stages: Weight, Today, Foods, then Edit Food, Show
+    /// Food and a scan's review over Foods (each stage leaves the app where
     /// the next can start). The pending scans give the review its photos.
     @MainActor
     func testWeightReturnsToLargeTitle() throws {
@@ -48,6 +48,22 @@ final class ScrollingTests: XCTestCase {
             scrollDownAndBack(title: "Edit Food", list: foodForm(in: app), inSheet: true, in: app)
             press(app.navigationBars.buttons["Cancel"].firstMatch)
             XCTAssertTrue(foodForm(in: app).waitToDisappear(timeout: 10), "Edit Food didn't close")
+        }
+        // New Food's Show Food goes to a food far down the list: its
+        // details, over the list scrolled to its row.
+        XCTContext.runActivity(named: "testShowFoodScrollsToTheFood") { _ in
+            let name = "Wild Blueberries"
+            let row = app.descendants(matching: .any).matching(identifier: "food-row-\(name)").firstMatch
+            XCTAssertFalse(row.exists && row.isHittable, "\(name) is already on screen, so this can't show scrolling")
+            pressFoodsAddItem("add-food", in: app)
+            type(name, into: "food-name", in: app)
+            press("duplicate-show-\(name)", in: app)
+            XCTAssertEqual(displayedText("inspector-title", in: app), name)
+            closeFoodDetail(in: app)
+            XCTAssertTrue(row.waitForExistence(timeout: 10) && row.isHittable, "Show Food didn't scroll to \(name)")
+            attachScreenshot(named: "Foods 4 after Show Food", app: app)
+            app.collectionViews.firstMatch.swipeDown(velocity: .fast)
+            app.collectionViews.firstMatch.swipeDown(velocity: .fast)
         }
         // The food form with a scan's photos, which on iPhone show in a
         // sheet of their own, not an inspector.

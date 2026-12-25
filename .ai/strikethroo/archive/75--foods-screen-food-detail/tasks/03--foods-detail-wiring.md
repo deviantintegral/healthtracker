@@ -2,7 +2,7 @@
 id: 3
 group: "foods-list"
 dependencies: [1, 2, 4]
-status: "pending"
+status: "completed"
 created: 2026-12-16
 skills:
   - swiftui
