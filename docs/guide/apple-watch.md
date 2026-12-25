@@ -41,7 +41,7 @@ It goes into the current meal as "Quick Calories", with no food created. To name
 
 *Undo* appears under the last food or quick calories you logged. It asks the iPhone to delete what that tap logged, even if you have since edited or moved it on the iPhone. The watch then says "Deleted".
 
-*Undo* is offered only for the last log, until you log something else, relaunch the watch app, or the day changes. If the iPhone can't do it, the watch says "Couldn't undo this. Delete it on your iPhone."
+*Undo* is offered only for the last log, until you log something else, relaunch the watch app, or the day changes. If the iPhone can't do it (for example, the log is older than the last 100 requests it remembers), the watch says "Couldn't undo this. Delete it on your iPhone."
 
 ## Log your weight
 

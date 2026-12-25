@@ -8,7 +8,7 @@ This page gets you from a clone to a running app and passing tests. HealthTracke
 | --- | --- |
 | Linux | Build and test `Packages/HealthCore`, which holds the app's logic. |
 | A Mac | Everything: generate the project, run the app, and run every test. |
-| GitHub Actions | The same tests as a Mac, on every pull request and push to `main`. See [Continuous integration](ci.md). |
+| GitHub Actions | The package tests on every pull request, and the app's unit tests and a selection of its UI tests once the pull request is ready and on every push to `main`. See [Continuous integration](ci.md). |
 | Mac VMs (optional) | The Apple-only tests, driven from a Linux machine before you push. See [Mac VMs](mac-vm.md). |
 
 Nothing that imports SwiftUI or another Apple framework builds on Linux. If you work on Linux, app and UI code is checked only by CI, a Mac or a Mac VM. Say so in your pull request instead of claiming it works.
@@ -98,7 +98,7 @@ HealthTrackerTests/         The app's unit tests
 HealthTrackerUITests/       UI tests, which also take the screenshots for pull requests
 Packages/HealthCore/        Logic, with no Apple-only imports. Builds on Linux.
 Packages/HealthStore/       Persistence (SwiftData): schema, migrations, helpers
-Packages/HealthSync/        Apple Health sync (HealthKit). iOS only.
+Packages/HealthSync/        Apple Health sync (HealthKit). The app links it on iOS only.
 Packages/HealthIntents/     Siri, Shortcuts and Spotlight (App Intents)
 Packages/LabelScanning/     Label scanning (Vision, Foundation Models)
 LabelScanningEvaluation/    Label photos and expected values for the scanning evaluation

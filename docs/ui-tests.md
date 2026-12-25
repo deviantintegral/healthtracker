@@ -17,7 +17,7 @@ An evidence test launches once per seed and switches the colour scheme in place 
 
 ## Launch arguments
 
-UI tests launch the app with `-ui-testing YES`, which uses an in-memory store and skips the welcome, tips and What's New. Other arguments set up a state.
+UI tests launch the app with `-ui-testing YES`, which uses an in-memory store and skips the welcome, tips and What's New. Other arguments set up a state. The table lists the ones most tests use. The rest are read in the app's code, starting with `HealthTracker/App/UITestSeed.swift`, and set by the tests in `HealthTrackerUITests/`.
 
 | Argument | What it does |
 | --- | --- |
@@ -39,7 +39,7 @@ UI tests launch the app with `-ui-testing YES`, which uses an in-memory store an
 | `-fake-health-profile YES` | Gives the fake a birth date, sex and height |
 | `-show-welcome YES`, `-show-tips YES`, `-show-whats-new YES` | Shows the welcome, the tips or What's New, which UI tests otherwise skip |
 | `-icloud-check arrives\|none\|waiting` | With `-show-welcome YES`, scripts the first launch's check of iCloud |
-| `-icloud-sync <state>` | Scripts the iCloud sync status: `completed`, `syncing`, `first-sync`, `waiting`, `offline`, `not-signed-in`, `storage-full` or `not-accepted`. The default is `off`. |
+| `-icloud-sync <state>` | Scripts the iCloud sync status: `completed`, `syncing`, `first-sync`, `waiting`, `offline`, `not-signed-in`, `storage-full` or `not-accepted`. The default is `off`. A running test can switch the state with a Darwin notification (`ICloudSyncMonitor.swift`). |
 | `-stub-label-scanner YES` | Scans without a camera or model. It also stubs recipe import's page download with a sample page. |
 | `-stub-label-ocr-text YES` | Gives the stub sample OCR text, so the flags that come from the label's text show |
 
@@ -52,7 +52,7 @@ A UI test sets `SIRI_NEW_FOOD=<name>` in the app's environment to check the *New
 | Ready pull request | Unit tests, `SmokeTests`, the gate classes the changed files reach up to the time cap, and the evidence tests of the UI test classes the pull request changes | Not run |
 | Draft pull request | Not run | Not run |
 | Pull request with the `ui-evidence` label | Everything | The full iPad list |
-| Push to `main` | As for a pull request but with no evidence tests, from the files changed since the newest passing `main` run | Not run |
+| Push to `main` | As for a pull request but with no evidence tests, from the files changed since the newest passing `main` run. Every gate test when those files can't be listed. | Not run |
 | Every 4 hours, when `main` changed | Every gate test, no evidence tests, quarantined tests non-blocking | Not run |
 | Nightly, or a manual run | Everything | The full iPad list |
 
@@ -68,7 +68,7 @@ The map (`gate_map` in `ui-test-selection.sh`, kept by hand) takes each changed 
 What the map sends where:
 
 - **Every gate test:** only `HealthTrackerUITests/UITestSupport.swift`, and the `ui-evidence` label.
-- **The core set:** HealthStore, the app shell, `Shared`, `Sections`, `Today`, `project.yml`, `Config/`, the workflows, and any path the map doesn't list.
+- **The core set:** HealthStore, the app shell, `Shared`, `Sections`, `Inspector`, `Settings`, `Today`, `project.yml`, `Config/`, the workflows, and any path the map doesn't list.
 - **`SmokeTests` only:** docs, HealthCore, the unit tests, the watch app, the map files and `scripts/check-ui-test-map.sh`.
 
 Because an unlisted path reaches the core set, a new test class needs no map entry. A new feature folder does need one, or every change in it runs the core set.
@@ -87,11 +87,12 @@ Adding a label doesn't start a run, so re-run the workflow afterwards. The label
 
 ### Quarantine
 
-`.github/scripts/ui-test-quarantine.txt` lists tests known to fail on unchanged `main`, one `Class/test #ISSUE` per line. Blocking runs skip them. A separate, non-blocking step runs them in the 4-hourly and nightly runs, and in a pull request that changes that test's file. It reports a failure as a warning only.
+`.github/scripts/ui-test-quarantine.txt` lists tests known to fail on unchanged `main`, one `Class/test #ISSUE` per line. Blocking runs skip them. A separate, non-blocking step runs them in every run of all the gate tests (4-hourly, nightly, manual and `ui-evidence` runs), and in a pull request that changes that test's file. It reports a failure as a warning only.
 
 A failed test is a flake only with a link to a run on `main` where the same test failed without your change. Without that link, the failure is yours.
 
 - A test **joins** the list through a pull request that links the failed `main` run and the tracking issue.
+- A flaky test can join too: one that failed and then passed on the same app code in any CI run (a retry in the same job, or a re-run), with that evidence in its tracking issue.
 - A test **leaves** it through a pull request that links non-blocking runs where it passed. That pull request also raises the class's line in the budget file.
 
 ## Shards

@@ -27,10 +27,10 @@ HealthTracker is a SwiftUI app for iPhone, iPad and Mac, with an Apple Watch com
 These hold everywhere. The sections below give the detail for each area.
 
 - **Logic goes in HealthCore.** Views only draw what it computes.
-- **Write through the named helper.** Most models have one function that every write goes through, so undo, recipes, Apple Health and sync stay correct. Use it, and never `context.insert` or `context.delete` around it.
+- **Write through the named helper.** Most models have one function that every write goes through, so undo, recipes, Apple Health and sync stay correct. Use it instead of `context.insert` or `context.delete`. The few places that insert directly are named in their sections.
 - **Never auto-save AI output.** A scan only pre-fills a form. The user reviews and saves.
 - **Never estimate.** Not a density, not a nutrient, not a food Siri couldn't match.
-- **No network calls** for food, barcode or scanning data. Everything is bundled.
+- **No network calls** for barcode lookups or in the scanning pipeline. Reference foods and barcode data are bundled.
 - **Say what is unverified.** App and UI code can't be built on Linux. Say so instead of claiming it works.
 - **Never push to `main`.** Every change goes through a pull request.
 
@@ -289,7 +289,7 @@ See [`docs/ci.md`](docs/ci.md) and [`docs/ui-tests.md`](docs/ui-tests.md).
 - **Docs-only commits** after a green Apple run skip the Apple jobs.
 - **Evidence and iPad.** CI runs evidence tests only for the UI test classes a pull request changes, and the iPad job only with the `ui-evidence` label (also nightly and manual runs). Add the label once when the code is final, re-run, and remove it after.
 - **A pull request run doesn't prove every screen works.** This is an accepted trade-off: a regression in a class it didn't run is found by the next full run on `main`.
-- **Full runs.** Every gate test runs every 4 hours (00, 08, 12, 16 and 20 UTC) when `main` has changed since the newest completed scheduled run, and everything runs nightly at 04:00 UTC. A failed push to `main`, 4-hourly or nightly run reports to the "Full CI run failed" issue, with the commits since the last passing full run.
+- **Full runs.** Every gate test runs every 4 hours (00, 08, 12, 16 and 20 UTC) when `main` has changed since the newest completed scheduled run, and everything runs nightly at 04:00 UTC. A failed push to `main`, 4-hourly or nightly run reports to the "Full CI run failed" issue. A scheduled run's report links the commits since the last scheduled run that passed.
 - **Quarantine.** Known-failing tests are listed in `.github/scripts/ui-test-quarantine.txt` (`Class/test #ISSUE`). Blocking runs skip them, and a non-blocking step runs them in 4-hourly and nightly runs and in pull requests that change the test's file.
 
 ### Mac VMs

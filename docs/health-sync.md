@@ -68,6 +68,7 @@ If Health rejects the device's position in the weight history, the next sync rea
 
 - It removes only weights that this device imported itself. With iCloud on, a weight another device imported may never have been in this device's Health store, and removing it would remove it everywhere.
 - It removes none when no weights from other sources come back at all, which is what turning off weight reading looks like.
+- A weight imported before the device started recording which weights it imported is never removed this way, unless a later sync reads it from that device's Health again.
 
 ## Entitlements
 

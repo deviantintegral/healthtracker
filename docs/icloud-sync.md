@@ -22,7 +22,7 @@ Never put iCloud or CloudKit entitlements in the default build.
 
 ### Entitlements in the default build
 
-On iOS the default build uses `HealthTracker/HealthTracker-HealthKit-iOS.entitlements`: HealthKit and its background delivery. The macOS build has no entitlements file. Its App Sandbox, outgoing network access and user-selected read-only file access come from build settings in `Config/HealthTracker.xcconfig`.
+On iOS the default build uses `HealthTracker/HealthTracker-HealthKit-iOS.entitlements`: HealthKit and its background delivery. The macOS build has no entitlements file. Its App Sandbox, outgoing network access, camera access and read-write access to files the user chooses (for backups and CSV files) come from build settings in `Config/HealthTracker.xcconfig`.
 
 ## Create and deploy the CloudKit schema
 
@@ -85,7 +85,7 @@ While that launch's welcome is open, HealthStore's `SetupHold` keeps what the we
 
 ## Two-device checklist
 
-Automated tests can't reach iCloud, so sync is checked by hand. Use two devices signed in to the same Apple Account, both running a Debug build with the flag on.
+Automated tests can't reach iCloud, so this checklist is the only check of the CloudKit path. Use two devices signed in to the same Apple Account, both running a Debug build with the flag on.
 
 1. On device A, open Foods and add a food with a name, energy and at least two other nutrients (for example protein and sodium).
 2. Bring the app to the foreground on device B. Within a minute or so the food appears in Foods with the same nutrient values.

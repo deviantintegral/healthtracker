@@ -17,12 +17,12 @@ The workflow is `.github/workflows/ci.yml`. It uses no secrets and no signing id
 
 ### Changes that skip the test jobs
 
-The `changes` job decides what a run needs. The `linux` job and the Apple jobs are skipped when a change touches only docs (any `.md` file), plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`), or release and Renovate config. The required check still passes.
+The `changes` job decides what a run needs. The `linux` job and the Apple jobs are skipped when a change touches only docs (any `.md` file), plans (`.ai/`), `.claude/`, the Mac VM scripts (`scripts/mac-vm/`), the licence files, release and Renovate config, or the `pr-title.yml`, `release-please.yml` and `testflight.yml` workflows. The required check still passes.
 
 - A pull request is judged over its whole diff.
 - A push to `main` is compared with the newest passing `main` run, and runs every job if that comparison isn't available.
 - A ready pull request also skips the Apple jobs for a commit that changes only such paths, when its newest green run (one whose macOS job ran) is an ancestor of the head. Any doubt runs the jobs.
-- Scheduled and manual runs always run everything.
+- Nightly and manual runs never skip. A 4-hourly run skips its test jobs when `main` hasn't changed since the newest completed scheduled run.
 
 ## The jobs
 
@@ -56,8 +56,8 @@ Each job uploads its artifacts through `.github/actions/upload-diagnostics`, whi
 | --- | --- | --- |
 | Job | 70 minutes | 80 minutes |
 | Test step | 35 minutes | 50 minutes |
-| Job, in a run of every gate test | 90 minutes | 110 minutes |
-| Test step, in a run of every gate test | 55 minutes | 80 minutes |
+| Job, in a run of every gate test | 110 minutes | 110 minutes |
+| Test step, in a run of every gate test | 75 minutes | 80 minutes |
 
 The non-blocking quarantine step has 20 minutes. Each test has an XCTest execution time allowance of 5 minutes, or up to 10 for a test that sets a longer `executionTimeAllowance`. A test past its allowance fails with a spindump attached.
 
@@ -79,7 +79,7 @@ Locally, warnings stay warnings: Xcode and `swift build` don't fail on them. To 
 
 The nightly, 4-hourly and manual runs have their own concurrency groups, so they never cancel a `main` run or each other.
 
-When one of them fails, or a push to `main` does, the `report` job opens a "Full CI run failed" issue, or comments on the open one. The comment names the kind of run and links the commits since the last passing full run, which are the suspects. Whoever fixes it closes the issue.
+When one of them fails, or a push to `main` does, the `report` job opens a "Full CI run failed" issue, or comments on the open one. The comment names the kind of run. For a scheduled run it also links the commits since the newest scheduled run that passed, which are the suspects. Whoever fixes it closes the issue.
 
 A pull request run doesn't prove that every screen works. It runs the tests its files reach, within a time cap. A regression in a class it didn't run merges, and the next full run on `main` finds it. This is an accepted trade-off for faster pull requests.
 

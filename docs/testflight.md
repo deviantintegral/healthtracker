@@ -1,6 +1,6 @@
 # TestFlight
 
-This page sets up TestFlight for HealthTracker, in order. These are the manual steps in the Apple developer portal, App Store Connect, CloudKit Console and GitHub. You do them once for an Apple Developer account.
+This page sets up TestFlight for HealthTracker, in order. These are the manual steps in the Apple developer portal, App Store Connect, CloudKit Console and GitHub. You do most of them once for an Apple Developer account. Step 9 comes back whenever the schema changes.
 
 `.github/workflows/testflight.yml` does the rest. It builds, signs, checks and uploads the iPhone app, with the Apple Watch app and its complications, and the Mac app. It runs when release-please tags a release, or when you start it by hand on `main`, and each run waits for your approval. It is the only workflow that signs, and it never runs on a pull request.
 
@@ -104,7 +104,7 @@ Merging a release-please PR starts the same upload: once release-please tags the
 
 Each upload's build number is the UTC time (`YYYYMMDDHHMM`). The version comes from release-please, so a manual run between releases has the current version with a newer build number.
 
-Uploaded builds have iCloud on and Private Cloud Compute off. The workflow sets this itself. They don't sync until step 9 is done.
+Uploaded builds have iCloud on and Private Cloud Compute off. The workflow sets this itself. They don't sync until step 9 has been done for the first time.
 
 The upload command is `xcrun altool --upload-app`, with `--api-key` and `--api-issuer`.
 
@@ -120,7 +120,10 @@ Do this for the first release, and again whenever a schema change adds a record 
    - `CD_…_ckAsset` fields, which hold large values as assets. CloudKit always encrypts those.
    - Relationships: `CD_recipe` and `CD_food` on `CD_RecipeIngredient`, `CD_food` and `CD_meal` on `CD_FoodEntry`, and `CD_food` on `CD_PendingScan`.
    - `CD_entityName` and any other field Core Data adds for itself, which hold none of the user's values.
-4. If a field that should be encrypted isn't, stop. CloudKit can't encrypt a field that already exists. Fix the model, choose *Reset Environment* for Development (it deletes Development's data and record types, and doesn't touch Production), and start again from step 2.
+4. If a field that should be encrypted isn't, stop. CloudKit can't encrypt a field that already exists. Fix the model, then reset Development and start again from step 2:
+   1. In HealthTracker Dev on each device, export a backup if you want to keep its data.
+   2. Delete HealthTracker Dev from every device. An older build would create the plain field again, and an installed app may not sync correctly after a reset.
+   3. Choose *Reset Environment* for Development. It deletes Development's data and record types, and doesn't touch Production.
 5. Run the [two-device checklist](icloud-sync.md#two-device-checklist).
 6. Deploy the schema changes to Production.
 
