@@ -419,7 +419,8 @@ struct FoodsView: View {
             // Menu commands and a tapped reminder wait for it to close.
             .countsAsOpenForm()
         }
-        .countsAsOpenForm(while: sheet != nil)
+        // A recipe file's panel and message too: `RootView` waits for them.
+        .countsAsOpenForm(while: sheet != nil || recipeFileFailure != nil || recipeFileImporterShown || choosingAnotherRecipeFile)
         // A selection made where the inspector was available would otherwise
         // stay behind the compact list.
         .onChange(of: usesInspector) { _, available in
