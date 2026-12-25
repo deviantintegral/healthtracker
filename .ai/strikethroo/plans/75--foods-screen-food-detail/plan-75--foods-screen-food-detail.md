@@ -259,6 +259,19 @@ Implement after plans 70 and 72 if they're merged by then (order in the triage: 
 - Out of scope: the recipe ingredient picker's search (plan 76), delete confirmation and the merge button (B11, plan 72), the food form (plan 73), scan and barcode behaviour (plan 74), recipe editor order (plan 76), the Weight and Log empty states (plans 77 and 71), the Settings gear (plan 80), a broader larger-text pass (plan 81).
 - 2026-12-16 (refinement): Log… no longer has its own disabled state (`AmountForm` covers it); a pushed detail pops when the inspector becomes available; Log…'s undo is tested on the Mac only; reference foods keep Add to My Foods without Log…; recorded the entry time rule from `SpokenLogTarget`. Folded in the user's search feedback (Search All Foods, scope row, My Foods and Reference Foods sections, shared with plan 70).
 
+### Change Log
+
+- 2026-12-25: Checked against `origin/main` (06cfc6d) and adapted. Plans 70, 72, 73, 74, 80, 83 and 87 have shipped since the plan was written.
+  - **Reused, not built:** `FoodSearchScope`, `MyFoodsSection`, the scope footer and the rounded catalogue count (plan 70), the "Search All Foods" prompt and glossary entry (plan 87), and `AmountForm`'s `leading` section and confirm title. So HealthCore doesn't change, and the My Foods header keeps its identifier `my-foods-header`.
+  - **Undo banner:** plan 72's is on `main`, so Log… offers "Logged Olive oil to Dinner" with Undo on iOS, on the pushed details if they're showing, else on the list.
+  - **One Edit on iPhone:** in the navigation bar. The Edit… row is only in the inspector.
+  - **Show Food and a barcode that finds your own food** open the food's details (inspector or pushed) over the list scrolled to its row. A saved scan, a merge, Add to My Foods and similar select the row and scroll to it.
+  - **iPad:** any food newly selected shows its details, by a tap or by the app (a merge's result, for example). Hiding the inspector deselects the food, so tapping it again opens its details.
+  - **Menu commands** (Log…, Favourites, Quick Look Photo, Merge) act on the pushed details' food, not on a selection left in the list behind them.
+  - **Log… closes when its food is deleted** elsewhere, unlike an editor (issue #426): there's nothing left to log, and no typed text to keep.
+  - **"+" menu:** new kinds of import go at its end, which leaves plan 90's restaurant menu a place.
+  - **No `openFoodEditor` test helper:** the existing helpers use the context menu's Edit…, which didn't change. `FoodDetailTests` covers a tap followed by Edit.
+
 ### Dependency Diagram
 
 ```mermaid
@@ -285,25 +298,25 @@ Tasks 03, 04 and 05 all edit `FoodsView.swift`, so they run one after another.
 **Validation Gates:**
 - Reference: `/config/hooks/POST_PHASE.md`
 
-### Phase 1: Building blocks
+### ✅ Phase 1: Building blocks
 **Parallel Tasks:**
-- Task 01: Shared read-only food detail
-- Task 02: Log… sheet
-- Task 04: iOS Foods toolbar, empty state, Add to My Foods and recipe rows
+- ✔️ Task 01: Shared read-only food detail — completed
+- ✔️ Task 02: Log… sheet — completed
+- ✔️ Task 04: iOS Foods toolbar, empty state, Add to My Foods and recipe rows — completed
 
-### Phase 2: Detail-first Foods
+### ✅ Phase 2: Detail-first Foods
 **Parallel Tasks:**
-- Task 03: Foods: tap opens the detail, Log… everywhere (depends on: 01, 02, 04)
+- ✔️ Task 03: Foods: tap opens the detail, Log… everywhere (depends on: 01, 02, 04) — completed
 
-### Phase 3: Search and existing tests
+### ✅ Phase 3: Search and existing tests
 **Parallel Tasks:**
-- Task 05: Search all foods on the Foods tab (depends on: 03)
-- Task 06: Update existing UI tests (depends on: 03, 04)
+- ✔️ Task 05: Search all foods on the Foods tab (depends on: 03) — completed
+- ✔️ Task 06: Update existing UI tests (depends on: 03, 04) — completed
 
-### Phase 4: New tests and docs
+### ✅ Phase 4: New tests and docs
 **Parallel Tasks:**
-- Task 07: FoodDetailTests: gate and evidence tests (depends on: 03, 04, 05, 06)
-- Task 08: README updates (depends on: 03, 04, 05)
+- ✔️ Task 07: FoodDetailTests: gate and evidence tests (depends on: 03, 04, 05, 06) — completed
+- ✔️ Task 08: README updates (depends on: 03, 04, 05) — completed
 
 ### Post-phase Actions
 
@@ -312,3 +325,38 @@ Open the PR with the screenshots and video from task 07, per POST_EXECUTION's "P
 ### Execution Summary
 - Total Phases: 4
 - Total Tasks: 8
+
+## Execution Summary
+
+**Status**: ✅ Completed Successfully, after fixes from an independent review
+**Completed Date**: 2026-12-25
+
+### Results
+
+Tapping a food or recipe in Foods opens its details first: pushed on iPhone, in the inspector on iPad and the Mac. They have Log…, Edit, a recipe's method and source, and a food's notes. Log… is also in the context menu and the Mac's Food menu (⌘L). On iPhone and iPad the toolbar is Scan Food and one "+" menu, with the favourites filter in a menu beside Edit. No Foods has Scan Food and New Food buttons, and a search says it covers all foods. The Change Log lists where this differs from the plan.
+
+@@RESULTS@@
+
+### Code Review
+
+Failed: the gate was skipped, with no certified review. An independent, uncertified review was done instead (below).
+
+### Noteworthy Events
+
+- The review gate ran once, with `ANTHROPIC_MODEL=opus`. Its result, shortened to leave out account details: `kind` "skipped", `reason` "no-reviewer-candidate", `action` "continue". There were no findings to act on.
+- **The independent review** (one Opus agent, given the plan and the diff; it read the code and ran nothing on a Mac) found no high-severity defects. All nine findings were acted on:
+  1. *Mac: rows could be cut off when a search matches every food*, because the foods move into a section without their list changing. The row-measuring workaround (issue #388) now also runs when a search starts or ends. This one was reasoned from the code, not reproduced.
+  2. *Favourites and Quick Look Photo ignored the pushed details.* They now act on that food.
+  3. *iPad: tapping the selected food again after hiding the inspector did nothing.* Fixed, and tested in `FoodsWeightInspectorTests`. Its second half, that a selection the app makes also opens the inspector, is kept on purpose (Change Log).
+  4. *No Foods could cover the search scope row.* It's hidden while that row shows.
+  5. *Dismissing a scan over pushed details put the Undo banner on the list behind.* It's now on the details.
+  6. *The Show Food scroll check couldn't fail*, with five foods on screen. `ScrollingTests` now does it with a food far down the list.
+  7. *The chosen meal wasn't checked.* `FoodDetailTests` now finds the food in Dinner.
+  8. *Selecting the added copy wasn't checked.* `ReferenceFoodsTests` now does.
+  9. *README's Share bullet* didn't mention the details' button.
+- `BarcodeTests.testUSBarcodeComesFromFoodDataCentral` tapped a row to reach the editor, a caller the first pass missed. The full iPhone run found it.
+
+### Necessary follow-ups
+
+- `FoodDetailTests`' duration and budget lines come from single Mac VM runs. Replace them after a full run on `main`.
+- Not verifiable here: the feel on a real iPhone or iPad, VoiceOver's reading order, and ⌘L beside third-party apps' shortcuts.
