@@ -132,6 +132,10 @@ public enum WatchRequestHandler {
     ///   One of a log that failed, or that made no entries, succeeds with
     ///   nothing to delete; one of a log the ledger doesn't know fails with
     ///   `undoNotFound`.
+    /// - Changes already waiting in `context` are saved first, on their own,
+    ///   so rolling back a request never discards them. If they can't be
+    ///   saved they stay pending, and the request isn't applied but answered
+    ///   with `notSaved`.
     /// - A save that fails is rolled back and answered with `notSaved`. The
     ///   ledger keeps that outcome (the watch's snapshot carries it), but not
     ///   the request as applied, nor any entries, so it can be sent again.
@@ -183,6 +187,12 @@ public enum WatchRequestHandler {
             }
         }
         var loggedEntryIDs: [UUID] = []
+        // `rollback` below discards everything unsaved in the context (the
+        // app's main one), so nothing but the request may be unsaved then.
+        if needsEdit, !save(context) {
+            failure = .notSaved
+            needsEdit = false
+        }
         if needsEdit {
             // No undo manager: like Siri, the watch isn't one of the windows
             // whose Edit > Undo would reach it.
@@ -191,15 +201,10 @@ public enum WatchRequestHandler {
             }
             failure = result.failure
             loggedEntryIDs = result.loggedEntryIDs
-        }
-        // `edit` saves without reporting an error. Save again to see one, so
-        // a request that didn't reach the store is neither reported as done
-        // nor recorded as applied.
-        if context.hasChanges {
-            do {
-                try context.save()
-            } catch {
-                logger.error("Couldn’t save a watch request: \(error.localizedDescription, privacy: .public)")
+            // `edit` saves without reporting an error. Save again to see one,
+            // so a request that didn't reach the store is neither reported as
+            // done nor recorded as applied.
+            if !save(context) {
                 context.rollback()
                 failure = .notSaved
             }
@@ -208,6 +213,18 @@ public enum WatchRequestHandler {
         var ledger = ledger
         ledger.record(request.id, failure: failure, entries: failure == nil ? loggedEntryIDs : [])
         return (WatchLogReply(requestID: request.id, failure: failure), ledger)
+    }
+
+    /// Saves any unsaved changes in `context`. `false` if that failed.
+    private static func save(_ context: ModelContext) -> Bool {
+        guard context.hasChanges else { return true }
+        do {
+            try context.save()
+            return true
+        } catch {
+            logger.error("Couldn’t save for a watch request: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
     }
 }
 
